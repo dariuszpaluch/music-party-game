@@ -7,6 +7,7 @@ import {
   lockIn,
   openParty,
   PARTY_SEED,
+  PARTY_TIMEOUT_MS,
   prepare,
   STEAL_WINDOW_MS,
   turnInfo,
@@ -14,7 +15,7 @@ import {
 } from './partyTable';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: STEAL_WINDOW_MS });
-test.beforeEach(() => test.slow());
+test.beforeEach(() => test.setTimeout(PARTY_TIMEOUT_MS));
 
 test('a steal with the wrong gap costs a token, and a reload of the host screen loses nothing', async ({
   page,

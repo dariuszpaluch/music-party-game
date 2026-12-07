@@ -12,6 +12,7 @@ import {
   lockIn,
   openParty,
   PARTY_SEED,
+  PARTY_TIMEOUT_MS,
   prepare,
   RECONNECT,
   STEAL_WINDOW_MS,
@@ -20,7 +21,7 @@ import {
 } from './partyTable';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
-test.beforeEach(() => test.slow());
+test.beforeEach(() => test.setTimeout(PARTY_TIMEOUT_MS));
 
 test('the start of a party: the join link, Wi-Fi loss, an undo, a skip and a steal', async ({ page, party }) => {
   const { host, phones, received, order, shown, checkHidden, waitFor, next } = await openParty(party, page);

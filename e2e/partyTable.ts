@@ -7,6 +7,12 @@ import { joinAs } from './table';
 /** A busy machine (WebKit next to other jobs) needs longer than the 5 s of a normal check; the party specs use this `expect`. */
 export const expect = baseExpect.configure({ timeout: 15_000 });
 
+/**
+ * Time of a whole party spec. `test.slow()` gives 90 s on desktop and 180 s on iOS; a spec with four WebKit contexts
+ * on a busy runner (a click can take 5 s) needs more.
+ */
+export const PARTY_TIMEOUT_MS = 300_000;
+
 /** The seed of every party spec: with it the deck, the turn order and the start cards are the same in each run. */
 export const PARTY_SEED = 1;
 /** The target of the party games (the smallest the host can set). */
