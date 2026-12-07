@@ -12,6 +12,7 @@ import {
 } from '../../shared/game';
 import { targetReached } from './ending';
 import { placementIsRight } from './turn';
+import { nextUndo } from './undo';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
 /**
@@ -127,6 +128,7 @@ const tableOfView = (state: GameState, nowMs: number): TableView | null =>
  */
 export const hostView = (state: GameState, nowMs: number = Date.now()): HostView => ({
   phase: state.phase,
+  undo: nextUndo(state),
   players: state.players.map(publicPlayer),
   table: tableOfView(state, nowMs),
   problem: state.table?.turn.problem ?? null,

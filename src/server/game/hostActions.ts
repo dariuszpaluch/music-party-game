@@ -67,9 +67,16 @@ export const playFor = (state: GameState, gap: number, typed?: Answer): GameStat
  * @param state - Current game.
  * @param playerId - Who goes.
  * @returns the new state.
+ * Undo steps are cleared: a snapshot would bring the player back.
  * @throws HttpError 400 `no-player` for an unknown id, `not-playing` after the game has ended.
  */
-export const removePlayer = (state: GameState, playerId: string): GameState => {
+export const removePlayer = (state: GameState, playerId: string): GameState => ({
+  ...removeSeat(state, playerId),
+  undo: [],
+});
+
+/** The rules of `removePlayer`, before the undo stack is cleared. */
+const removeSeat = (state: GameState, playerId: string): GameState => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
   if (state.phase === 'ended') return refuse('not-playing');
   // The turn ends without a reveal when the active player goes: the tokens of the steals come back.

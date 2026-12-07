@@ -12,6 +12,7 @@ import { endTurn, playFor, setPaused } from './hostActions';
 import { skip, trade } from './spend';
 import { steal, startSteal } from './steal';
 import type { createStealTimer } from './stealTimer';
+import { recordUndo, undoLast } from './undo';
 import { judgeAnswer, lockIn, next, start, tableOf } from './turn';
 import { turnIdOf } from './views';
 import type { createTurnEffects } from './turnEffects';
@@ -83,7 +84,7 @@ export const createGameRoutes = ({
   });
   // "Next" may end the game: then the music stops
   host.post('/game/next', async (_req, res) => {
-    const after = await changeGame(next);
+    const after = await changeGame((state) => recordUndo(state, 'next', null, next(state)));
     await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
     res.status(204).end();
   });
@@ -99,7 +100,7 @@ export const createGameRoutes = ({
       const { turn } = tableOf(state);
       // A click from an old reveal must not judge the next one
       if (turn.step === 'revealed' && turnIdOf(turn.card.trackId) !== turnId) refuse('stale-turn');
-      return judgeAnswer(state, accepted);
+      return recordUndo(state, 'answer', turn.playerId, judgeAnswer(state, accepted));
     });
     res.status(204).end();
   });
@@ -123,8 +124,23 @@ export const createGameRoutes = ({
   // The host plays the active player's turn (no phone): same lock-in and answer check as the phone's
   host.post('/game/play-for', async (req, res) => {
     const { gap, title, artist } = parseWith(lockInSchema, req.body);
-    await changeGame((state) => playFor(state, gap, { title, artist }));
+    await changeGame((state) =>
+      recordUndo(state, 'reveal', tableOf(state).turn.playerId, playFor(state, gap, { title, artist })),
+    );
     await effects.revealTurn();
+    res.status(204).end();
+  });
+  // "Cofnij ruch": the game goes back to before the last move, the music to match the restored turn
+  host.post('/game/undo', async (_req, res) => {
+    const { table, phase } = await game.get();
+    const before = table?.turn;
+    const after = await changeGame((state) => undoLast(state, now()));
+    const turn = after.table?.turn;
+    // Only a revealed song that is already playing keeps playing (a judge or a late steal undone)
+    const keepsPlaying = turn?.step === 'revealed' && turn.card.trackId === before?.card.trackId && phase !== 'ended';
+    await (keepsPlaying ? effects.revealTurn() : effects.replayTurn());
+    if (turn?.step === 'revealed' && !keepsPlaying) await effects.revealTurn();
+    await stealTimer.sync();
     res.status(204).end();
   });
   // The host fixed the speaker (or Spotify): play the song of the turn again
@@ -142,7 +158,9 @@ export const createGameRoutes = ({
   player.post('/player/lock-in', async (req, res) => {
     const { gap, title, artist } = parseWith(lockInSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    const after = await changeGame((state) => startSteal(lockIn(state, id, gap, { title, artist }), now(), stealMs));
+    const after = await changeGame((state) =>
+      recordUndo(state, 'lock-in', id, startSteal(lockIn(state, id, gap, { title, artist }), now(), stealMs)),
+    );
     await (after.table?.turn.step === 'revealed' ? effects.revealTurn() : stealTimer.sync());
     res.status(204).end();
   });
@@ -150,20 +168,20 @@ export const createGameRoutes = ({
   player.post('/player/steal', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    await changeGame((state) => steal(state, id, gap, now()));
+    await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, gap, now())));
     res.status(204).end();
   });
   // Skip my song for 1 token: a new card plays from the start
   player.post('/player/skip', async (req, res) => {
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    await changeGame((state) => skip(state, id));
+    await changeGame((state) => recordUndo(state, 'skip', id, skip(state, id)));
     await effects.playTurn();
     res.status(204).end();
   });
   // Trade 3 tokens for a card, on any turn: no music changes
   player.post('/player/trade', async (req, res) => {
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    await changeGame((state) => trade(state, id));
+    await changeGame((state) => recordUndo(state, 'trade', id, trade(state, id)));
     res.status(204).end();
   });
   return { host, player };

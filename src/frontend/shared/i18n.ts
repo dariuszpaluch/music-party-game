@@ -1,6 +1,6 @@
 // Every text of the screens, in Polish and English. The host screen uses Polish; the phone has a switch.
 import { useCallback, useEffect, useState } from 'react';
-import { NAME_MAX_LENGTH, type GameError, type JoinError } from '../../shared/game';
+import { NAME_MAX_LENGTH, type GameError, type JoinError, type UndoMove } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { UnsureReason } from '../../shared/years';
 import type { GapBounds } from './timeline';
@@ -132,6 +132,7 @@ const pl = {
     'already-stole': 'Już kradniesz w tej turze.',
     'locked-in': 'Odpowiedź jest już zablokowana.',
     'not-ended': 'Gra jeszcze trwa.',
+    'nothing-to-undo': 'Nie ma już ruchu do cofnięcia.',
     failed: 'Nie udało się. Sprawdź Wi-Fi i spróbuj ponownie.',
   } satisfies Record<GameProblem, string>,
   targetLabel: 'Cel: liczba kart',
@@ -239,6 +240,21 @@ const pl = {
   answerReject: 'Odrzuć',
   answerAccept: 'Uznaj',
   answerFull: 'bez żetonu (maks.)',
+  undo: 'Cofnij ruch',
+  undoQuestion: (move: UndoMove, player: string | null) => {
+    const who = player ?? 'gracza';
+    const moves: Record<UndoMove, string> = {
+      'lock-in': `zablokowanie luki (${who})`,
+      reveal: 'odsłonięcie piosenki',
+      answer: 'ocenę odpowiedzi',
+      skip: `pominięcie piosenki (${who})`,
+      trade: `wymianę żetonów (${who})`,
+      steal: `kradzież (${who})`,
+      next: 'przejście do następnego',
+    };
+    return `Cofnąć: ${moves[move]}?`;
+  },
+  undoLead: 'Gra wróci do stanu sprzed tego ruchu: karty, żetony i tura. Możesz cofać kolejne ruchy.',
   pause: 'Pauza',
   resume: 'Wznów',
   playersButton: 'Gracze',
@@ -421,6 +437,7 @@ const en: Dictionary = {
     'already-stole': 'You already steal in this turn.',
     'locked-in': 'The answer is already locked in.',
     'not-ended': 'The game is still running.',
+    'nothing-to-undo': 'There is no move left to undo.',
     failed: 'That did not work. Check the Wi-Fi and try again.',
   },
   targetLabel: 'Target: number of cards',
@@ -528,6 +545,21 @@ const en: Dictionary = {
   answerReject: 'Reject',
   answerAccept: 'Accept',
   answerFull: 'no token (max)',
+  undo: 'Undo move',
+  undoQuestion: (move: UndoMove, player: string | null) => {
+    const who = player ?? 'the player';
+    const moves: Record<UndoMove, string> = {
+      'lock-in': `the lock-in of ${who}`,
+      reveal: 'the reveal',
+      answer: 'the answer verdict',
+      skip: `the skip of ${who}`,
+      trade: `the trade of ${who}`,
+      steal: `the steal of ${who}`,
+      next: '"Next"',
+    };
+    return `Undo ${moves[move]}?`;
+  },
+  undoLead: 'The game goes back to before this move: cards, tokens and the turn. You can undo more moves.',
   pause: 'Pause',
   resume: 'Resume',
   playersButton: 'Players',

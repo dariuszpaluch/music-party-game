@@ -209,6 +209,7 @@ describe('app', () => {
         problem: null,
         target: 10,
         standings: null,
+        undo: null,
       });
       const kasia = await seatOf('Kasia');
       expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);

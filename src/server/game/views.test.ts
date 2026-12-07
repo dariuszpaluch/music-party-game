@@ -9,6 +9,7 @@ const STATE: GameState = {
   phase: 'lobby',
   target: 10,
   result: null,
+  undo: [],
   players: [
     {
       id: 'p1',
@@ -73,6 +74,7 @@ describe('views', () => {
       problem: null,
       target: 10,
       standings: null,
+      undo: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });

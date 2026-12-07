@@ -40,7 +40,7 @@ const problemOf = (error: unknown): MusicProblem => {
 /**
  * Creates the music effects of the turn.
  * @param options - Game, change function, player, speaker, volume and cover lookup.
- * @returns `playTurn` (after start, "Next" and the host's retry), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
+ * @returns `playTurn` (after start, "Next" and the host's retry), `replayTurn` (after an undo: any step), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
  */
 export const createTurnEffects = ({ game, changeGame, player, speaker, volume, cover }: TurnEffectsOptions) => {
   // Every music effect runs after the one before it: a fast "Next" must not play the new song before the old reveal
@@ -55,18 +55,24 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
   /** The turn of a table that may make sound: not paused (a pause must stay silent until "Wznów"). */
   const playable = (table: GameState['table']) => (table?.paused ? undefined : table?.turn);
 
-  /** Plays the song of the turn from the start at half the volume. An unplayable track is swapped for the next card. */
-  const playNow = async (): Promise<void> => {
+  /**
+   * Plays the song of the turn from the start at half the volume. An unplayable track is swapped for the next card.
+   * With `anyStep` it also plays a turn that is past the guess (after an undo), at the volume of its step.
+   */
+  const playNow = async (anyStep = false): Promise<void> => {
     for (let attempt = 0; attempt <= MAX_SKIPS; attempt += 1) {
       const turn = playable((await game.get()).table);
-      if (!turn || turn.step !== 'guessing') return;
+      if (!turn || (!anyStep && turn.step !== 'guessing')) return;
       const { trackId } = turn.card;
       try {
         const device = await speaker();
         // The host may have paused while the speaker was asked
         if (!playable((await game.get()).table)) return;
         // Volume first: Spotify does not keep the order of calls sent together
-        if (device.supportsVolume) await player.setVolume(guessingVolume(await volume()), device.id);
+        if (device.supportsVolume) {
+          const level = await volume();
+          await player.setVolume(turn.step === 'revealed' ? level : guessingVolume(level), device.id);
+        }
         await player.play(`spotify:track:${trackId}`, device.id);
         if (turn.problem) await changeGame((state) => setProblem(state, trackId, null));
         return;
@@ -118,7 +124,8 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
   };
 
   return {
-    playTurn: () => serial(playNow),
+    playTurn: () => serial(() => playNow()),
+    replayTurn: () => serial(() => playNow(true)),
     revealTurn: () => serial(revealNow),
     pauseTurn: () => serial(setSpeakerPaused(true)),
     resumeTurn: () => serial(setSpeakerPaused(false)),

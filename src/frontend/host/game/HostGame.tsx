@@ -8,6 +8,7 @@ import { postAction } from '../../shared/postAction';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { PlayersDialog } from '../PlayersDialog';
 import { PlayForDialog } from '../PlayForDialog';
+import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import styles from './HostGame.module.css';
 import { RevealMain } from './RevealMain';
@@ -195,6 +196,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           </span>
         )}
         <div className={styles.controls}>
+          <UndoButton undo={view.undo} paused={paused} className={styles.ghost} onProblem={setProblem} />
           <button
             type="button"
             className={styles.ghost}

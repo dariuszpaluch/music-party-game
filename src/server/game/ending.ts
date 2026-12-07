@@ -79,5 +79,6 @@ export const restart = (state: GameState): GameState => {
     table: null,
     target: state.table?.target ?? DEFAULT_TARGET,
     result: null,
+    undo: [],
   };
 };

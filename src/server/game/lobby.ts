@@ -62,7 +62,7 @@ export const joinLobby = (state: GameState, { name, id, token, joinedAt, phone =
   const { table } = state;
   // After the end the new player just waits for the next game, like in the lobby
   if (!table || state.phase === 'ended')
-    return { ok: true, state: { ...state, players: [...state.players, player] }, player };
+    return { ok: true, state: { ...state, players: [...state.players, player], undo: [] }, player };
   const drawn = drawCard(table.deck);
   if (!drawn) return { ok: false, error: 'no-cards' };
   const late: Player = { ...player, timeline: [drawn.card] };
@@ -72,6 +72,7 @@ export const joinLobby = (state: GameState, { name, id, token, joinedAt, phone =
     state: {
       ...state,
       players: [...state.players, late],
+      undo: [],
       table: { ...table, deck: drawn.deck, pending: [...table.pending, id] },
     },
   };

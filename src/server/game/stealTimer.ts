@@ -2,6 +2,7 @@
 // pure rule `finishSteal` decides whether it is time to reveal.
 import type { ChangeGame, GameDocument } from './gameStore';
 import { finishSteal } from './steal';
+import { recordUndo } from './undo';
 import type { createTurnEffects } from './turnEffects';
 
 type StealTimerOptions = {
@@ -25,7 +26,9 @@ export const createStealTimer = ({ game, changeGame, effects, now }: StealTimerO
   const fire = async (): Promise<void> => {
     try {
       const before = (await game.get()).table?.turn.step;
-      const after = await changeGame((state) => finishSteal(state, now()));
+      const after = await changeGame((state) =>
+        recordUndo(state, 'reveal', state.table?.turn.playerId ?? null, finishSteal(state, now())),
+      );
       if (before === 'stealing' && after.table?.turn.step === 'revealed') await effects.revealTurn();
       // A timer can fire a millisecond early: arm again for what is left
       else if (after.table?.turn.step === 'stealing') await sync();

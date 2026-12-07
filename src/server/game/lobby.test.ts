@@ -52,6 +52,7 @@ describe('joinLobby', () => {
         table: null,
         target: 10,
         result: null,
+        undo: [],
       },
     });
   });

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { MUSIC_PROBLEMS } from '../../shared/music';
-import { DEFAULT_TARGET, OUTCOMES, PHASES, START_TOKENS, STEAL_MS, TURN_STEPS } from '../../shared/game';
+import { DEFAULT_TARGET, OUTCOMES, PHASES, START_TOKENS, STEAL_MS, TURN_STEPS, UNDO_MOVES } from '../../shared/game';
 
 const EDITION_CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]];
 
@@ -94,6 +94,24 @@ export type Table = z.infer<typeof tableSchema>;
 /** The final ranking, set when the game ends. */
 export const standingSchema = z.object({ playerId: z.string(), place: z.number().int() });
 
+/**
+ * One undo step: the game as it was just before a move. The deck is not copied (it is big): `drawn` holds the cards the
+ * move took from its top, so an undo puts them back.
+ */
+export const undoEntrySchema = z.object({
+  move: z.enum(UNDO_MOVES),
+  /** Name of the player who made the move; null for the host's moves. */
+  player: z.string().nullable(),
+  snapshot: z.object({
+    phase: z.enum(PHASES),
+    players: z.array(playerSchema),
+    table: tableSchema.nullable(),
+    result: z.array(standingSchema).nullable(),
+  }),
+  drawn: z.array(cardSchema),
+});
+export type UndoEntry = z.infer<typeof undoEntrySchema>;
+
 /** The whole game, saved as one kv document. `table` is set while the phase is `playing` (and stays for the end screen). */
 export const gameSchema = z.object({
   phase: z.enum(PHASES),
@@ -105,6 +123,8 @@ export const gameSchema = z.object({
   target: z.number().int().default(DEFAULT_TARGET),
   /** Set when the phase is `ended`. */
   result: z.array(standingSchema).nullable().default(null),
+  /** Steps of "Cofnij ruch", the last one at the end. Cleared when the game starts or restarts and when the seats change. */
+  undo: z.array(undoEntrySchema).default([]),
 });
 export type GameState = z.infer<typeof gameSchema>;
 
@@ -119,4 +139,5 @@ export const newGame = (): GameState => ({
   table: null,
   target: DEFAULT_TARGET,
   result: null,
+  undo: [],
 });

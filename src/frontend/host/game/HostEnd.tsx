@@ -1,11 +1,12 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import type { PublicPlayer, Standing } from '../../../shared/game';
+import type { PublicPlayer, Standing, UndoView } from '../../../shared/game';
 import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
 import { decadeColor } from '../../shared/timeline';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { UndoButton } from '../UndoButton';
 import styles from './HostEnd.module.css';
 
 const t = DICTIONARY.pl;
@@ -63,11 +64,13 @@ export const HostEnd = ({
   standings,
   rounds,
   pending,
+  undo,
 }: {
   players: PublicPlayer[];
   standings: Standing[];
   rounds: number;
   pending: string[];
+  undo: UndoView | null;
 }): ReactNode => {
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
@@ -155,6 +158,7 @@ export const HostEnd = ({
             {t.gameErrors[problem]}
           </span>
         )}
+        <UndoButton undo={undo} className={styles.ghost} onProblem={setProblem} />
         <button type="button" className={styles.again} data-testid="play-again" onClick={() => setAsking(true)}>
           <Icon name="rotate-ccw" size={18} strokeWidth={2.5} />
           {t.playAgain}

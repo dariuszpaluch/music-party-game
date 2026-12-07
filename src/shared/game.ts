@@ -129,12 +129,24 @@ export type TableView = {
   lastRound: boolean;
 };
 
+/** The moves the host can undo. */
+export const UNDO_MOVES = ['lock-in', 'reveal', 'answer', 'skip', 'trade', 'steal', 'next'] as const;
+export type UndoMove = (typeof UNDO_MOVES)[number];
+
+/** The next undo step as the host screen shows it: the move and the name of the player who made it (if any). */
+export type UndoView = { move: UndoMove; player: string | null };
+
+/** How many moves back the host can go. */
+export const UNDO_LIMIT = 20;
+
 /**
  * What the host screen gets on its stream. `problem`: why the song of the turn does not play (host only). `target`:
  * the setting of the lobby. `standings`: the final ranking, set when the phase is `ended`.
  */
 export type HostView = {
   phase: Phase;
+  /** The move "Cofnij ruch" would undo; null when there is nothing to undo. */
+  undo: UndoView | null;
   players: PublicPlayer[];
   table: TableView | null;
   problem: MusicProblem | null;
@@ -177,6 +189,7 @@ export const GAME_ERRORS = [
   'already-stole',
   'locked-in',
   'not-ended',
+  'nothing-to-undo',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

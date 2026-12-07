@@ -210,6 +210,11 @@
   cursor: pointer;
 }
 
+.ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .next:disabled {
   background: #2a2d45;
   color: var(--muted);

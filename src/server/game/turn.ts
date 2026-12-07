@@ -84,6 +84,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
   return {
     ...state,
     phase: 'playing',
+    undo: [],
     players: state.players.map((player) => ({ ...player, tokens: START_TOKENS, timeline: [startingCard(player.id)] })),
     table: {
       paused: false,
