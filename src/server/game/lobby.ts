@@ -1,4 +1,4 @@
-import { NAME_MAX_LENGTH, PLAYER_COLORS, type JoinError } from '../../shared/game';
+import { NAME_MAX_LENGTH, PLAYER_COLORS, START_TOKENS, type JoinError } from '../../shared/game';
 import type { GameState, Player } from './state';
 
 export type JoinInput = { name: string; id: string; token: string; joinedAt: string };
@@ -41,7 +41,7 @@ export const joinLobby = (state: GameState, { name, id, token, joinedAt }: JoinI
   if (error) return { ok: false, error };
   const color = PLAYER_COLORS.find((c) => !state.players.some((player) => player.color === c));
   if (!color) return { ok: false, error: 'lobby-full' };
-  const player: Player = { id, name: trimmed, color, token, joinedAt, timeline: [] };
+  const player: Player = { id, name: trimmed, color, token, joinedAt, tokens: START_TOKENS, timeline: [] };
   return { ok: true, state: { ...state, players: [...state.players, player] }, player };
 };
 

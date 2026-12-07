@@ -3,9 +3,10 @@
 const SPACES = /\s+/g;
 const BRACKETS = /\s*[([][^)\]]*[)\]]/g;
 const AFTER_DASH = /\s+-\s+.*$/;
-const FEATURING = /\s+(?:feat|ft|featuring)\b.*$/;
+const FEATURING = /\s+(?:feat|ft|featuring)\b.*$/i;
+const FEATURING_ANYWHERE = /[([]?\s*\b(?:feat|ft|featuring)\b\.?/gi;
 const NOT_LETTERS = /[^\p{L}\p{N}\s]/gu;
-const SEVERAL_ARTISTS = /\s*(?:,|&|\+|\s x\s|\sand\s|\swith\s|\/\/)\s*/;
+const SEVERAL_ARTISTS = /\s*(?:,|&|\+|\sx\s|\sand\s|\swith\s|\/\/)\s*/i;
 
 /**
  * Lowercase, no accents and no apostrophes. "ł" has no accent form, so it is mapped by hand.
@@ -74,3 +75,12 @@ export const primaryArtistWords = (artist: string): string =>
  * @returns true when the first artists are equal.
  */
 export const artistMatches = (a: string, b: string): boolean => primaryArtist(a) === primaryArtist(b);
+
+/**
+ * Every artist of a field like "A, B", "A & B", "A x B" or "A feat. B", each cleaned. A typed answer and a card use
+ * the same list, so one artist in common is enough.
+ * @param artist - Artist field.
+ * @returns the cleaned names, without empty ones.
+ */
+export const artistNames = (artist: string): string[] =>
+  artist.replace(FEATURING_ANYWHERE, ',').split(SEVERAL_ARTISTS).map(normalizeArtist).filter(Boolean);

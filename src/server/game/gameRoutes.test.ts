@@ -140,6 +140,7 @@ describe('game routes (start, lock-in, next)', () => {
       card: { title: secret.title, artist: secret.artist, year: secret.year },
       cover: COVER,
       outcome: 'right',
+      answer: null,
     });
     expect(revealed.players.find(({ id }) => id === ola.playerId)!.timeline).toHaveLength(2);
     expect(music.calls.slice(2)).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 50 }]);
@@ -195,5 +196,78 @@ describe('game routes (start, lock-in, next)', () => {
     expect((await send('/api/host/game/retry')).status).toBe(204);
     expect((await hostView()).problem).toBeNull();
     expect(music.calls.at(-1)).toMatchObject({ action: 'play', deviceId: 'sonos-kuchnia' });
+  });
+
+  describe('the typed answer and the tokens', () => {
+    const tokensOf = (view: HostView, id: string) => view.players.find((p) => p.id === id)!.tokens;
+
+    it('gives a token at the reveal for a loose match, and lets the host reject and accept it', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      const secret = await secretCard();
+      // Wrong gap on purpose: the token comes anyway
+      const lockedIn = await send(
+        '/api/player/lock-in',
+        { gap: 1, title: ` ${secret.title.toUpperCase()} `, artist: secret.artist.toLowerCase() },
+        { 'X-Player-Token': ola.token },
+      );
+      expect(lockedIn.status).toBe(204);
+
+      const revealed = await hostView();
+      expect(revealed.table!.turn.reveal!.answer).toEqual({
+        title: secret.title.toUpperCase(),
+        artist: secret.artist.toLowerCase(),
+        correct: true,
+        tokenGranted: true,
+      });
+      expect(tokensOf(revealed, ola.playerId)).toBe(3);
+
+      expect((await send('/api/host/game/answer', { accepted: false })).status).toBe(204);
+      const rejected = await hostView();
+      expect(rejected.table!.turn.reveal!.answer).toMatchObject({ correct: false, tokenGranted: false });
+      expect(tokensOf(rejected, ola.playerId)).toBe(2);
+      // The same verdict again changes nothing
+      await send('/api/host/game/answer', { accepted: false });
+      expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
+
+      await send('/api/host/game/answer', { accepted: true });
+      expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
+    });
+
+    it('keeps the typed answer out of the views before the reveal', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+      // A refused lock-in (bad gap) must not store or echo the answer
+      await send(
+        '/api/player/lock-in',
+        { gap: 9, title: 'Typed Secret', artist: 'Typed Artist' },
+        { 'X-Player-Token': ola.token },
+      );
+
+      for (const view of [await hostView(), await phoneView(kasia), await phoneView(ola)]) {
+        expect(JSON.stringify(view)).not.toContain('Typed');
+      }
+    });
+
+    it('refuses a verdict before the reveal, without an answer and from a phone', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      expect(await errorOf(await send('/api/host/game/answer', { accepted: true }))).toEqual([400, 'not-revealed']);
+
+      await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Token': ola.token });
+      expect(await errorOf(await send('/api/host/game/answer', { accepted: true }))).toEqual([400, 'no-answer']);
+      expect((await send('/api/host/game/answer', { accepted: 'yes' })).status).toBe(400);
+      expect((await send('/api/host/game/answer', { accepted: true }, {})).status).toBe(403);
+    });
+
+    it('refuses a typed answer that is too long', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+
+      const res = await send('/api/player/lock-in', { gap: 0, title: 'x'.repeat(81) }, { 'X-Player-Token': ola.token });
+
+      expect(res.status).toBe(400);
+      expect((await hostView()).table!.turn.step).toBe('guessing');
+    });
   });
 });

@@ -6,14 +6,14 @@ const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
   phase: 'lobby',
   players: [
-    { id: 'p1', name: 'Kasia', color: '#5CC8FF', token: 'secret-1', joinedAt: AT, timeline: [] },
-    { id: 'p2', name: 'Ola', color: '#FF9F43', token: 'secret-2', joinedAt: AT, timeline: [] },
+    { id: 'p1', name: 'Kasia', color: '#5CC8FF', token: 'secret-1', joinedAt: AT, tokens: 2, timeline: [] },
+    { id: 'p2', name: 'Ola', color: '#FF9F43', token: 'secret-2', joinedAt: AT, tokens: 2, timeline: [] },
   ],
   table: null,
 };
 const PUBLIC_PLAYERS = [
-  { id: 'p1', name: 'Kasia', color: '#5CC8FF', timeline: [] },
-  { id: 'p2', name: 'Ola', color: '#FF9F43', timeline: [] },
+  { id: 'p1', name: 'Kasia', color: '#5CC8FF', tokens: 2, timeline: [] },
+  { id: 'p2', name: 'Ola', color: '#FF9F43', tokens: 2, timeline: [] },
 ];
 
 /** The song of the first turn: every field is a value no other card has. */
@@ -61,6 +61,7 @@ describe('views', () => {
 
     expect(view.table).toEqual({
       round: 1,
+      target: 10,
       order: ['p2', 'p1'],
       editions: ['aaae0001'],
       turn: { playerId: 'p2', step: 'guessing', gap: null, reveal: null },
@@ -90,11 +91,32 @@ describe('views', () => {
       card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 },
       cover: COVER,
       outcome: 'right',
+      answer: null,
     };
 
     expect(hostView(revealed).table?.turn.reveal).toEqual(shown);
     expect(playerView(revealed, 'p1')?.table?.turn.reveal).toEqual(shown);
     expect(JSON.stringify(hostView(revealed))).not.toContain(SECRET.trackId);
+  });
+
+  it('keeps the typed answer out of every view until the reveal', () => {
+    const typed = { title: 'Typed Secret Title', artist: 'Typed Secret Artist' };
+    const locked = lockIn(playing, 'p2', 0, typed);
+
+    [hostView(locked), playerView(locked, 'p1'), playerView(locked, 'p2')].forEach((view) => {
+      expect(JSON.stringify(view)).not.toContain('Typed Secret');
+      expect(JSON.stringify(view)).not.toContain('tokenGranted');
+    });
+  });
+
+  it('shows the typed answer, the verdict and the token to everyone after the reveal', () => {
+    const typed = { title: 'hidden title', artist: 'HIDDEN ARTIST' };
+    const revealed = reveal(lockIn(playing, 'p2', 0, typed));
+    const answer = { title: 'hidden title', artist: 'HIDDEN ARTIST', correct: true, tokenGranted: true };
+
+    expect(hostView(revealed).table?.turn.reveal?.answer).toEqual(answer);
+    expect(playerView(revealed, 'p1')?.table?.turn.reveal?.answer).toEqual(answer);
+    expect(hostView(revealed).players.map(({ tokens }) => tokens)).toEqual([2, 3]);
   });
 
   it('shows the music problem to the host only', () => {

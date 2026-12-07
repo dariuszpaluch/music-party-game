@@ -1,4 +1,4 @@
-import { artistMatches, normalizeArtist, normalizeTitle, primaryArtist, primaryArtistWords } from './normalize';
+import { artistMatches, artistNames, normalizeArtist, normalizeTitle, primaryArtist, primaryArtistWords } from './normalize';
 
 describe('normalizeTitle', () => {
   it.each([
@@ -45,5 +45,17 @@ describe('primaryArtist and artistMatches', () => {
     expect(artistMatches('Jay-Z & Alicia Keys', 'JAY-Z feat. Alicia Keys')).toBe(true);
     expect(artistMatches('The Waterboys', 'Waterboys')).toBe(true);
     expect(artistMatches('ABBA', 'Boney M.')).toBe(false);
+  });
+});
+
+describe('artistNames', () => {
+  it.each([
+    ['Icona Pop, Charli xcx', ['icona pop', 'charli xcx']],
+    ['Earth, Wind & Fire', ['earth', 'wind', 'fire']],
+    ['Madonna feat. Justin Timberlake', ['madonna', 'justin timberlake']],
+    ['Hero (Feat. Josey Scott)', ['hero', 'josey scott']],
+    ['A X B', ['a', 'b']],
+  ])('%s', (raw, expected) => {
+    expect(artistNames(raw)).toEqual(expected);
   });
 });

@@ -22,6 +22,14 @@ export const PLAYER_COLORS = [
 
 export const NAME_MAX_LENGTH = 16;
 
+/** Tokens: each player starts with 2 and never holds more than 5. */
+export const START_TOKENS = 2;
+export const MAX_TOKENS = 5;
+/** Cards a player needs to finish the game (the setting UI comes with the game end). */
+export const DEFAULT_TARGET = 10;
+/** Longest typed title or artist. */
+export const ANSWER_MAX_LENGTH = 80;
+
 /** Why the server refused a join. The phone shows the text of the code in its language. */
 export const JOIN_ERRORS = ['name-empty', 'name-too-long', 'name-taken', 'lobby-full', 'already-started'] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
@@ -38,16 +46,30 @@ export type Outcome = (typeof OUTCOMES)[number];
 export type PublicCard = { title: string; artist: string; year: number };
 
 /** A player as every screen may see it: never the seat token. `timeline` is sorted by year (empty in the lobby). */
-export type PublicPlayer = { id: string; name: string; color: string; timeline: PublicCard[] };
+export type PublicPlayer = { id: string; name: string; color: string; tokens: number; timeline: PublicCard[] };
 
 /** The current song after the reveal. Before the reveal no view has any of it. */
-export type RevealView = { card: PublicCard; cover: string | null; outcome: Outcome };
+export type RevealView = {
+  card: PublicCard;
+  cover: string | null;
+  outcome: Outcome;
+  answer: AnswerView | null;
+};
+
+/** The typed answer after the reveal: `correct` is the verdict (the host may change it), `tokenGranted` whether a token was given for it. */
+export type AnswerView = { title: string; artist: string; correct: boolean; tokenGranted: boolean };
 
 /** The current turn. `gap` is the locked gap (index into the active player's timeline, 0 = before the first card). */
 export type TurnView = { playerId: string; step: TurnStep; gap: number | null; reveal: RevealView | null };
 
 /** The running game: round, turn order (player ids), the picked editions and the turn. */
-export type TableView = { round: number; order: string[]; editions: EditionCode[]; turn: TurnView };
+export type TableView = {
+  round: number;
+  target: number;
+  order: string[];
+  editions: EditionCode[];
+  turn: TurnView;
+};
 
 /** What the host screen gets on its stream. `problem`: why the song of the turn does not play (host only). */
 export type HostView = { phase: Phase; players: PublicPlayer[]; table: TableView | null; problem: MusicProblem | null };
@@ -66,6 +88,7 @@ export const GAME_ERRORS = [
   'not-your-turn',
   'bad-gap',
   'not-revealed',
+  'no-answer',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

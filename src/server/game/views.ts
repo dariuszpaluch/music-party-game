@@ -15,10 +15,11 @@ const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, arti
  * @param player - Stored player.
  * @returns the public part.
  */
-const publicPlayer = ({ id, name, color, timeline }: Player): PublicPlayer => ({
+const publicPlayer = ({ id, name, color, tokens, timeline }: Player): PublicPlayer => ({
   id,
   name,
   color,
+  tokens,
   timeline: timeline.map(publicCard),
 });
 
@@ -27,8 +28,9 @@ const publicPlayer = ({ id, name, color, timeline }: Player): PublicPlayer => ({
  * @param table - Stored table.
  * @returns the table view.
  */
-const tableView = ({ round, order, editions, turn }: Table): TableView => ({
+const tableView = ({ round, target, order, editions, turn }: Table): TableView => ({
   round,
+  target,
   order,
   editions,
   turn: {
@@ -37,7 +39,7 @@ const tableView = ({ round, order, editions, turn }: Table): TableView => ({
     gap: turn.gap,
     reveal:
       turn.step === 'revealed' && turn.outcome
-        ? { card: publicCard(turn.card), cover: turn.cover, outcome: turn.outcome }
+        ? { card: publicCard(turn.card), cover: turn.cover, outcome: turn.outcome, answer: turn.answer }
         : null,
   },
 });

@@ -1,8 +1,10 @@
 // The turn rules: pure functions (state in, new state out). Music and timers live in `turnEffects.ts`.
+import { DEFAULT_TARGET, MAX_TOKENS, START_TOKENS } from '../../shared/game';
 import { shuffle } from '../decks/buildDeck';
 import { refuse } from './gameStore';
 import type { MusicProblem } from '../../shared/music';
-import type { Card, GameState, Table, Turn } from './state';
+import { checkAnswer, type Answer } from './answer';
+import type { Card, GameState, Player, Table, Turn } from './state';
 
 /**
  * Whether a card of `year` fits into `gap` of a sorted timeline. A card with the same year fits just before or just
@@ -53,6 +55,7 @@ const newTurn = (playerId: string, card: Card): Turn => ({
   outcome: null,
   cover: null,
   problem: null,
+  answer: null,
 });
 
 /**
@@ -74,7 +77,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
   const firstTurnCard = cards[order.length];
   return {
     phase: 'playing',
-    players: state.players.map((player) => ({ ...player, timeline: [startingCard(player.id)] })),
+    players: state.players.map((player) => ({ ...player, tokens: START_TOKENS, timeline: [startingCard(player.id)] })),
     table: {
       editions,
       deck: cards.slice(order.length + 1),
@@ -82,6 +85,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
       order,
       turnIndex: 0,
       round: 1,
+      target: DEFAULT_TARGET,
       turn: newTurn(order[0], firstTurnCard),
     },
   };
@@ -123,14 +127,71 @@ const withTurn = (state: GameState, change: Partial<Turn>): GameState => {
  * @param state - Current game.
  * @param playerId - Who sends the lock-in.
  * @param gap - 0 = before the first card, timeline length = after the last.
- * @returns the state with the gap set; the reveal follows.
+ * @param typed - Title and artist the player typed (both may be empty).
+ * @returns the state with the gap and the answer set; the reveal follows.
  */
-export const lockIn = (state: GameState, playerId: string, gap: number): GameState => {
+export const lockIn = (
+  state: GameState,
+  playerId: string,
+  gap: number,
+  typed: Answer = { title: '', artist: '' },
+): GameState => {
   const { turn } = tableOf(state);
   if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.gap !== null) return refuse('not-your-turn');
   const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
   if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) return refuse('bad-gap');
-  return withTurn(state, { gap });
+  const title = typed.title.trim();
+  const artist = typed.artist.trim();
+  const answer = title || artist ? { title, artist, correct: false, tokenGranted: false } : null;
+  return withTurn(state, { gap, answer });
+};
+
+/**
+ * A copy of a player with their tokens changed by `by`, kept between 0 and `MAX_TOKENS`.
+ * @param player - The player.
+ * @param by - +1 or -1.
+ */
+const addToken = (player: Player, by: 1 | -1): Player => ({
+  ...player,
+  tokens: Math.min(MAX_TOKENS, Math.max(0, player.tokens + by)),
+});
+
+/**
+ * Sets the verdict of the typed answer and moves the active player's token to match. A token is given only below the
+ * cap and taken back only when it was given, so accept and reject can be repeated.
+ * @param state - Game with a revealed turn that has an answer.
+ * @param correct - The verdict.
+ * @returns the new state.
+ */
+const settleAnswer = (state: GameState, correct: boolean): GameState => {
+  const { turn } = tableOf(state);
+  const { answer } = turn;
+  if (!answer) return refuse('no-answer');
+  const active = state.players.find(({ id }) => id === turn.playerId);
+  const grant = correct && !answer.correct && (active?.tokens ?? MAX_TOKENS) < MAX_TOKENS;
+  const takeBack = !correct && answer.tokenGranted;
+  const tokenGranted = grant || (correct && answer.tokenGranted);
+  return withTurn(
+    {
+      ...state,
+      players: state.players.map((player) =>
+        player.id === turn.playerId && (grant || takeBack) ? addToken(player, grant ? 1 : -1) : player,
+      ),
+    },
+    { answer: { ...answer, correct, tokenGranted } },
+  );
+};
+
+/**
+ * The host accepts or rejects the typed answer by hand (after the reveal, on the current turn only).
+ * @param state - Current game.
+ * @param accepted - true = the answer counts, false = it does not.
+ * @returns the state with the verdict and the token count to match.
+ */
+export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
+  const { turn } = tableOf(state);
+  if (turn.step !== 'revealed') return refuse('not-revealed');
+  return settleAnswer(state, accepted);
 };
 
 /**
@@ -144,7 +205,7 @@ export const reveal = (state: GameState): GameState => {
   if (turn.step !== 'guessing' || turn.gap === null) return refuse('not-your-turn');
   const active = state.players.find(({ id }) => id === turn.playerId);
   const right = placementIsRight(active?.timeline ?? [], turn.gap, turn.card.year);
-  return {
+  const placed: GameState = {
     ...state,
     players: state.players.map((player) =>
       // A right gap keeps the order, so the card goes exactly where the player put it (matters for same years)
@@ -158,6 +219,9 @@ export const reveal = (state: GameState): GameState => {
       turn: { ...turn, step: 'revealed', outcome: right ? 'right' : 'wrong' },
     },
   };
+  // The token comes with the answer, also when the gap is wrong
+  const answer = turn.answer;
+  return answer && checkAnswer(answer, turn.card).correct ? settleAnswer(placed, true) : placed;
 };
 
 /**

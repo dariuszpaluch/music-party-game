@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { MUSIC_PROBLEMS } from '../../shared/music';
-import { OUTCOMES, PHASES, TURN_STEPS } from '../../shared/game';
+import { DEFAULT_TARGET, OUTCOMES, PHASES, START_TOKENS, TURN_STEPS } from '../../shared/game';
 
 const EDITION_CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]];
 
@@ -21,10 +21,24 @@ export const playerSchema = z.object({
   /** Secret of the seat: the phone sends it to get the same player back. */
   token: z.string(),
   joinedAt: z.string(),
+  /** Tokens, 0 to `MAX_TOKENS`. */
+  tokens: z.number().int().default(START_TOKENS),
   /** Face-up cards, sorted by year. Empty in the lobby. */
   timeline: z.array(cardSchema).default([]),
 });
 export type Player = z.infer<typeof playerSchema>;
+
+/**
+ * What the active player typed with the lock-in. Never in a view before the reveal. `correct` is the verdict (set at
+ * the reveal, changed by the host); `tokenGranted` says whether a token was really given, so a reject takes back only that.
+ */
+export const answerSchema = z.object({
+  title: z.string(),
+  artist: z.string(),
+  correct: z.boolean(),
+  tokenGranted: z.boolean(),
+});
+export type StoredAnswer = z.infer<typeof answerSchema>;
 
 /** The current turn. `gap` is set by the lock-in; `outcome` and `cover` by the reveal. */
 export const turnSchema = z.object({
@@ -37,6 +51,8 @@ export const turnSchema = z.object({
   cover: z.string().nullable(),
   /** Why the song does not play; the host sees it with a retry button. */
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
+  /** Typed title and artist; null when the player typed nothing. */
+  answer: answerSchema.nullable().default(null),
 });
 export type Turn = z.infer<typeof turnSchema>;
 
@@ -48,6 +64,8 @@ export const tableSchema = z.object({
   order: z.array(z.string()),
   turnIndex: z.number().int(),
   round: z.number().int(),
+  /** Cards that end the game. */
+  target: z.number().int().default(DEFAULT_TARGET),
   turn: turnSchema,
 });
 export type Table = z.infer<typeof tableSchema>;

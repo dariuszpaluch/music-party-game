@@ -3,6 +3,7 @@ import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import {
   insertSorted,
+  judgeAnswer,
   lockIn,
   next,
   placementIsRight,
@@ -132,6 +133,7 @@ describe('start', () => {
       outcome: null,
       cover: null,
       problem: null,
+      answer: null,
     });
     expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(table.discard).toEqual([]);
@@ -254,5 +256,107 @@ describe('song problems and the cover', () => {
     expect(setCover(started, 'track-3', 'https://i.scdn.co/x')).toBe(started);
     const revealed = reveal(lockIn(started, 'p2', 0));
     expect(setCover(revealed, 'track-3', 'https://i.scdn.co/x').table!.turn.cover).toBe('https://i.scdn.co/x');
+  });
+});
+
+describe('tokens and the title and artist answer', () => {
+  // Order p2, p3, p1; the first turn is p2's with the card "Song 4" by "Artist 4"
+  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, editions: [], random: FIRST });
+  const right = { title: 'song 4', artist: 'ARTIST 4' };
+  const tokensOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.tokens;
+  /** The state with p2 at a number of tokens. */
+  const withTokens = (state: GameState, tokens: number): GameState => ({
+    ...state,
+    players: state.players.map((player) => (player.id === 'p2' ? { ...player, tokens } : player)),
+  });
+
+  it('gives each player 2 tokens at the start and the table a target of 10', () => {
+    expect(started.players.map(({ tokens }) => tokens)).toEqual([2, 2, 2]);
+    expect(started.table!.target).toBe(10);
+    expect(lobby('Kasia').players[0].tokens).toBe(2);
+  });
+
+  it('keeps the typed answer in the turn without a verdict before the reveal', () => {
+    const locked = lockIn(started, 'p2', 1, { title: '  song 4 ', artist: 'ARTIST 4' });
+
+    expect(locked.table!.turn.answer).toEqual({
+      title: 'song 4',
+      artist: 'ARTIST 4',
+      correct: false,
+      tokenGranted: false,
+    });
+    expect(tokensOf(locked, 'p2')).toBe(2);
+  });
+
+  it('has no answer when both fields are empty', () => {
+    expect(lockIn(started, 'p2', 1).table!.turn.answer).toBeNull();
+    expect(lockIn(started, 'p2', 1, { title: ' ', artist: '' }).table!.turn.answer).toBeNull();
+  });
+
+  it('gives a token for a correct answer, also on a wrong gap', () => {
+    const wrongGap = reveal(lockIn(started, 'p2', 0, right));
+
+    expect(wrongGap.table!.turn.outcome).toBe('wrong');
+    expect(wrongGap.table!.turn.answer).toEqual({
+      title: 'song 4',
+      artist: 'ARTIST 4',
+      correct: true,
+      tokenGranted: true,
+    });
+    expect(tokensOf(wrongGap, 'p2')).toBe(3);
+  });
+
+  it('gives nothing for a wrong or a half answer, or none', () => {
+    expect(tokensOf(reveal(lockIn(started, 'p2', 1, { title: 'song 4', artist: 'nobody' })), 'p2')).toBe(2);
+    expect(tokensOf(reveal(lockIn(started, 'p2', 1)), 'p2')).toBe(2);
+  });
+
+  it('never goes above 5 tokens, and records that no token was given', () => {
+    const revealed = reveal(lockIn(withTokens(started, 5), 'p2', 1, right));
+
+    expect(tokensOf(revealed, 'p2')).toBe(5);
+    expect(revealed.table!.turn.answer).toMatchObject({ correct: true, tokenGranted: false });
+  });
+
+  it('lets the host reject an answer: the token goes back', () => {
+    const rejected = judgeAnswer(reveal(lockIn(started, 'p2', 1, right)), false);
+
+    expect(tokensOf(rejected, 'p2')).toBe(2);
+    expect(rejected.table!.turn.answer).toMatchObject({ correct: false, tokenGranted: false });
+  });
+
+  it('takes back only a token that was given', () => {
+    const rejected = judgeAnswer(reveal(lockIn(withTokens(started, 5), 'p2', 1, right)), false);
+
+    expect(tokensOf(rejected, 'p2')).toBe(5);
+  });
+
+  it('lets the host accept a wrong answer, and accept again after a reject', () => {
+    const revealed = reveal(lockIn(started, 'p2', 1, { title: 'song 4', artist: 'nobody' }));
+    const accepted = judgeAnswer(revealed, true);
+    expect(tokensOf(accepted, 'p2')).toBe(3);
+    expect(accepted.table!.turn.answer).toMatchObject({ correct: true, tokenGranted: true });
+
+    expect(tokensOf(judgeAnswer(judgeAnswer(accepted, false), true), 'p2')).toBe(3);
+  });
+
+  it('is idempotent: the same verdict twice changes nothing', () => {
+    const accepted = judgeAnswer(reveal(lockIn(started, 'p2', 1, { title: 'x', artist: 'y' })), true);
+
+    expect(judgeAnswer(accepted, true)).toEqual(accepted);
+    expect(tokensOf(judgeAnswer(judgeAnswer(accepted, false), false), 'p2')).toBe(2);
+  });
+
+  it('does not exceed 5 when the host accepts', () => {
+    const accepted = judgeAnswer(reveal(lockIn(withTokens(started, 5), 'p2', 1, { title: 'x', artist: 'y' })), true);
+
+    expect(tokensOf(accepted, 'p2')).toBe(5);
+    expect(accepted.table!.turn.answer).toMatchObject({ correct: true, tokenGranted: false });
+  });
+
+  it('refuses a verdict before the reveal and for a turn without an answer', () => {
+    expect(refusal(() => judgeAnswer(lockIn(started, 'p2', 1, right), true))).toBe('not-revealed');
+    expect(refusal(() => judgeAnswer(reveal(lockIn(started, 'p2', 1)), true))).toBe('no-answer');
+    expect(refusal(() => judgeAnswer(newGame(), true))).toBe('not-playing');
   });
 });
