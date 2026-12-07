@@ -1,0 +1,53 @@
+import { useCallback, useState, type ReactNode } from 'react';
+import type { PlayerView, Seat } from '../../shared/game';
+import { Brand } from '../shared/Brand';
+import { DICTIONARY, useLang } from '../shared/i18n';
+import { useViewStream } from '../shared/useViewStream';
+import { seatExists } from './api';
+import { JoinForm } from './JoinForm';
+import { LangSwitch } from './LangSwitch';
+import { PhoneLobby } from './PhoneLobby';
+import styles from './PhoneScreen.module.css';
+import { readSeat, saveSeat } from './seat';
+
+/**
+ * The phone: the join form, then the player's own screen, live from the server.
+ * @returns the screen.
+ */
+export const PhoneScreen = (): ReactNode => {
+  const [lang, setLang] = useLang();
+  const t = DICTIONARY[lang];
+  const [seat, setSeat] = useState<Seat | undefined>(readSeat);
+  const forgetSeat = useCallback(() => {
+    saveSeat(undefined);
+    setSeat(undefined);
+  }, []);
+  // The server refuses the stream of a seat it does not know: show the join form again
+  const checkSeat = useCallback(() => {
+    if (seat) void seatExists(seat.token).then((exists) => exists || forgetSeat());
+  }, [seat, forgetSeat]);
+  const { view } = useViewStream<PlayerView>(
+    seat ? `/api/player/events?token=${encodeURIComponent(seat.token)}` : null,
+    checkSeat,
+  );
+  const joined = (next: Seat): void => {
+    saveSeat(next);
+    setSeat(next);
+  };
+
+  return (
+    <div className={styles.phone}>
+      <header className={styles.header}>
+        <Brand />
+        <LangSwitch lang={lang} onChange={setLang} label={t.langGroup} />
+      </header>
+      {!seat ? (
+        <JoinForm t={t} onJoined={joined} />
+      ) : view ? (
+        <PhoneLobby t={t} view={view} />
+      ) : (
+        <p className={styles.connecting}>{t.connecting}</p>
+      )}
+    </div>
+  );
+};

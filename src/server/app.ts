@@ -1,0 +1,69 @@
+import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from '@home/core';
+import express, { type Express } from 'express';
+import path from 'path';
+import { createChangeGame, createGameDocument } from './game/gameStore';
+import { createHostAccess } from './host/hostAccess';
+import { createHostRoutes } from './host/hostRoutes';
+import { createPlayerRoutes } from './player/playerRoutes';
+import { createHub } from './realtime/hub';
+import { readBuiltAssets, type PageAssets } from './web/pageAssets';
+
+export const NAME = 'music-party';
+const HTTP_NOT_FOUND = 404;
+
+const manifest = pwaManifest({
+  name: 'Music Party',
+  description: 'Muzyczna gra imprezowa: telewizor pokazuje planszę, gracze grają na telefonach',
+  backgroundColor: '#0E0F1A',
+});
+
+type AppOptions = {
+  /** kv store; tests pass `new KvStore(':memory:')`. */
+  store: Kv;
+  /** Folder with `views/` and `public/` (the compiled dir in production). */
+  rootDir: string;
+  /** Secret of the host link (`MUSIC_PARTY_HOST_KEY`). */
+  hostKey: string;
+  /** Origin the phones open (`PUBLIC_URL`). Default: the origin of the host screen's request. */
+  publicUrl?: string;
+  /** Version of the client files. Default: computed from `rootDir/public`. */
+  version?: string;
+  /** Bundle URLs for the page. Default: the Vite manifest in `rootDir/public`. */
+  pageAssets?: () => PageAssets;
+  /** Clock; tests may fix it. */
+  now?: () => Date;
+};
+
+/**
+ * Builds the Express app: the phone page at `/`, the host page at `/host`, the JSON API and the SSE streams at
+ * `/api`, and `/healthz` from core.
+ * @param options - Store, root dir, host key and page assets.
+ * @returns the app, not listening yet.
+ */
+export const createApp = ({
+  store,
+  rootDir,
+  hostKey,
+  publicUrl,
+  version = buildVersion(path.join(rootDir, 'public')),
+  pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
+  now = () => new Date(),
+}: AppOptions): Express => {
+  const app = createAppServer({ name: NAME, rootDir, manifest, release: version });
+  const game = createGameDocument(store);
+  const hub = createHub();
+  const changeGame = createChangeGame(game, hub);
+  const { requireHost, hostLink } = createHostAccess(hostKey);
+
+  const api = express.Router();
+  api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }));
+  api.use(createPlayerRoutes({ game, hub, changeGame, now }));
+  api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
+  app.use('/api', api);
+
+  const renderShell: express.RequestHandler = (_req, res) => res.render('index', { version, assets: pageAssets() });
+  app.get('/', renderShell);
+  app.get('/host', hostLink, requireHost, renderShell);
+  app.use(jsonErrorHandler);
+  return app;
+};

@@ -1,0 +1,4 @@
+{
+  "output": "src/frontend/shared/lucide.ts",
+  "icons": ["check", "disc"]
+}

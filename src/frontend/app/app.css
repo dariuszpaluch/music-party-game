@@ -1,0 +1,42 @@
+/* Global styles: colours and fonts of the design canvas (docs/mockups). Components import their own CSS Modules. */
+:root {
+  --bg: #0e0f1a;
+  --surface: #181a2a;
+  --surface-2: #22253a;
+  --line: #2e3150;
+  --text: #f4f1ea;
+  --text-2: #c9cce0;
+  --muted: #a3a7c2;
+  --yellow: #ffd23f;
+  --yellow-dark: #e0a800;
+  --error: #ff8fa3;
+  --error-line: #ff5c7a;
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --font-body: Inter, sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}

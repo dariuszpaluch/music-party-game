@@ -1,0 +1,126 @@
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 48px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -1px;
+  white-space: pre-line;
+}
+
+.lead {
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 2px solid var(--yellow);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--error-line);
+}
+
+.error {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--error);
+}
+
+.startBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.startLabel {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.startItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.startItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.card {
+  width: 22px;
+  height: 28px;
+  border-radius: 5px;
+  background: var(--text);
+}
+
+.token {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 4px var(--yellow-dark);
+}
+
+.secondToken {
+  margin-left: -16px;
+}
+
+.join {
+  margin-top: auto;
+  min-height: 60px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--yellow);
+  color: var(--bg);
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.join:disabled {
+  opacity: 0.6;
+}

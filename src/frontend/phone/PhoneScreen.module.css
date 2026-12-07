@@ -1,0 +1,24 @@
+/* Phone frame (docs/mockups/Phone-Join.dc.html, 390x844). Works from 320 px and with the keyboard open. */
+.phone {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 20px 32px;
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.connecting {
+  margin-top: 48px;
+  font-size: 17px;
+  color: var(--text-2);
+}
