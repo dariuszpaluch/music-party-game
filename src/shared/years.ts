@@ -1,7 +1,13 @@
 // Original-year types that both the server and the host screen read. Phones never get any of this.
 
 /** Why a year is marked unsure. */
-export const UNSURE_REASONS = ['no-match', 'later-than-csv', 'candidates-disagree', 'single-hit-far', 'no-clear-earliest'] as const;
+export const UNSURE_REASONS = [
+  'no-match',
+  'later-than-csv',
+  'candidates-disagree',
+  'single-hit-far',
+  'no-clear-earliest',
+] as const;
 export type UnsureReason = (typeof UNSURE_REASONS)[number];
 
 /** `ok`: MusicBrainz is clear; `unsure`: needs a look; `fixed`: the host set it by hand and it is never looked up again. */

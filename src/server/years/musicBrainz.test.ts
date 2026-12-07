@@ -93,7 +93,12 @@ describe('createMusicBrainz', () => {
     // A fetch that never answers, except that it rejects when its signal aborts, like the real one
     const hanging = (_url: string, { signal }: RequestInit): Promise<Response> =>
       new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
-    const client = createMusicBrainz({ contact: undefined, fetch: hanging, sleep: async () => undefined, timeoutMs: 20 });
+    const client = createMusicBrainz({
+      contact: undefined,
+      fetch: hanging,
+      sleep: async () => undefined,
+      timeoutMs: 20,
+    });
     await expect(client.searchRecordings('a', 'b')).rejects.toThrow();
   });
 });

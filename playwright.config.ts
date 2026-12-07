@@ -21,7 +21,8 @@ export default defineConfig({
   // its own 1440x810 context in every project.
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'ios', use: { ...devices['iPhone 15'] } },
+    // WebKit on the CI runner is slow; multi-turn party tests need more than 30 s
+    { name: 'ios', use: { ...devices['iPhone 15'] }, timeout: 60_000 },
     { name: 'android', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
