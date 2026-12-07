@@ -240,11 +240,12 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
       <div className={styles.bottom}>
         {!picking && !mine && me.tokens < STEAL_COST && <span className={styles.hint}>{t.stealNoTokens}</span>}
         {picking && !mine && <span className={styles.hint}>{t.stealHint}</span>}
-        {picking && !mine ? (
+        {picking && !mine && (
           <button type="button" className={styles.back} data-testid="steal-back" onClick={close}>
             {t.stealBack}
           </button>
-        ) : (
+        )}
+        {!picking && !mine && (
           <button type="button" className={styles.steal} data-testid="steal-button" disabled={!canSteal} onClick={open}>
             {t.stealButton}
             <span className={styles.stealCost}>

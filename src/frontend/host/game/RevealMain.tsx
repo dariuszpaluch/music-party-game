@@ -98,7 +98,7 @@ const StealResult = ({
       ? t.stealFailedTitle
       : t.stealNobodyTitle;
   const sentence = stealer
-    ? t.stealRevealSentence(t.gapShort(gapBounds(active.timeline, pick?.gap ?? 0)))
+    ? t.stealRevealSentence(t.gapShort(gapBounds(active.timeline, pick?.gap ?? 0)), stealer.name)
     : reveal.outcome === 'right'
       ? t.stealFailedSentence
       : t.stealNobodySentence;
