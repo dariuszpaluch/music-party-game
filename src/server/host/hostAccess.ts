@@ -2,7 +2,7 @@
 // remembers it. Guests never get the key, so they get 403.
 import { HttpError } from '@home/core';
 import { timingSafeEqual } from 'crypto';
-import type { Request, RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 
 export const HOST_COOKIE = 'music-party-host';
 const HTTP_FORBIDDEN = 403;
@@ -32,6 +32,31 @@ const hostCookieOf = (req: Request): string | undefined => {
   return match ? decodeURIComponent(match[1]) : undefined;
 };
 
+/** Small dark page for a guest who opened the host screen by mistake. Plain HTML: no bundle for a refused visitor. */
+const FORBIDDEN_PAGE = `<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Party</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#0E0F1A;color:#F4F4FA;font:18px/1.5 Inter,system-ui,sans-serif;text-align:center}
+main{max-width:30rem}p{margin:0 0 12px}.en{color:#A9AABF}
+a{display:inline-block;margin-top:12px;padding:12px 24px;border-radius:999px;background:#F4F4FA;color:#0E0F1A;font-weight:700;text-decoration:none}
+</style></head><body><main data-testid="host-forbidden">
+<p>Ten ekran jest tylko dla gospodarza gry. Chcesz zagrać? Dołącz z telefonu.</p>
+<p class="en">This screen is for the host only. Want to play? Join from your phone.</p>
+<a href="/">Dołącz do gry / Join the game</a>
+</main></body></html>`;
+
+/**
+ * Refuses a request: the page gets a small HTML page, the API gets JSON.
+ * @param req - Request.
+ * @param res - Response.
+ * @throws HttpError 403 for an API route.
+ */
+const deny = (req: Request, res: Response): void => {
+  if (req.originalUrl.startsWith('/api')) throw new HttpError(HTTP_FORBIDDEN, 'host-only');
+  res.status(HTTP_FORBIDDEN).type('html').send(FORBIDDEN_PAGE);
+};
+
 /**
  * Host guards for one key.
  * @param hostKey - `MUSIC_PARTY_HOST_KEY`.
@@ -39,8 +64,8 @@ const hostCookieOf = (req: Request): string | undefined => {
  */
 export const createHostAccess = (hostKey: string) => {
   /** Passes a request with the host cookie, answers 403 to anyone else. */
-  const requireHost: RequestHandler = (req, _res, next) => {
-    if (!sameKey(hostCookieOf(req), hostKey)) throw new HttpError(HTTP_FORBIDDEN, 'host-only');
+  const requireHost: RequestHandler = (req, res, next) => {
+    if (!sameKey(hostCookieOf(req), hostKey)) return deny(req, res);
     next();
   };
 
@@ -48,7 +73,7 @@ export const createHostAccess = (hostKey: string) => {
   const hostLink: RequestHandler = (req, res, next) => {
     const key = typeof req.query.key === 'string' ? req.query.key : undefined;
     if (key === undefined) return next();
-    if (!sameKey(key, hostKey)) throw new HttpError(HTTP_FORBIDDEN, 'host-only');
+    if (!sameKey(key, hostKey)) return deny(req, res);
     res.cookie(HOST_COOKIE, key, { httpOnly: true, sameSite: 'lax', maxAge: COOKIE_MAX_AGE_MS, path: '/' });
     res.redirect(HTTP_SEE_OTHER, '/host');
   };

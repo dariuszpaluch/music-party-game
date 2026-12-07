@@ -92,6 +92,45 @@ test('a guest cannot open the host screen', async ({ page, party }) => {
   expect((await page.request.get('/host?key=guess')).status()).toBe(403);
 });
 
+test('a guest on the host page sees a short note with a way to join, not raw JSON', async ({ page, party: _game }) => {
+  await page.goto('/host');
+  const note = page.getByTestId('host-forbidden');
+  await expect(note).toContainText('Ten ekran jest tylko dla gospodarza');
+  await expect(note).toContainText('This screen is for the host only');
+  await page.getByRole('link', { name: /Dołącz do gry/ }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByTestId('name-input')).toBeVisible();
+});
+
+test('a phone with a seat the server does not know gets the join form and forgets the seat', async ({
+  page,
+  party: _game,
+}) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('music-party-seat'))
+      localStorage.setItem('music-party-seat', JSON.stringify({ playerId: 'gone', token: 'gone-token' }));
+  });
+  await page.goto('/');
+
+  await expect(page.getByTestId('name-input')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('music-party-seat'))).toBeNull();
+  await page.reload();
+  await expect(page.getByTestId('name-input')).toBeVisible();
+});
+
+test('the host screen shows the QR code even when the first request for the link fails', async ({ party }) => {
+  const host = await party.openHost();
+  let failed = false;
+  await host.route('**/api/host/join', (route) => {
+    if (failed) return route.continue();
+    failed = true;
+    return route.fulfill({ status: 404, body: '' });
+  });
+  await host.reload();
+  await expect(host.getByTestId('join-qr')).toBeVisible({ timeout: 10_000 });
+  expect(failed).toBe(true);
+});
+
 // `party` gives the test its own game
 test('the phone switches between Polish and English and remembers it', async ({ page, party: _game }) => {
   await page.goto('/');

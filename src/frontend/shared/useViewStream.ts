@@ -22,6 +22,9 @@ export const useViewStream = <T>(
   refused.current = onRefused;
 
   useEffect(() => {
+    // A new stream (e.g. a fresh join) must not show the view of the previous one
+    setView(undefined);
+    setLive(false);
     if (!url) return undefined;
     let source: EventSource | undefined;
     let reopen: ReturnType<typeof setTimeout> | undefined;

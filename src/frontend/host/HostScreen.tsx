@@ -9,17 +9,31 @@ import styles from './HostScreen.module.css';
 /** The host screen is in Polish: the TV is for everyone at the table. */
 const t = DICTIONARY.pl;
 
+/** Wait before the join link is asked for again after a failure (the server may still be starting). */
+const RETRY_MS = 2_000;
+
 /**
- * The address and QR code of the join page, loaded once.
+ * The address and QR code of the join page. Asked again every 2 s until it arrives.
  * @returns the link, undefined while it loads.
  */
 const useJoinLink = (): JoinLink | undefined => {
   const [link, setLink] = useState<JoinLink>();
   useEffect(() => {
-    fetch('/api/host/join')
-      .then((res) => (res.ok ? (res.json() as Promise<JoinLink>) : undefined))
-      .then(setLink)
-      .catch(() => undefined);
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const load = (): void => {
+      fetch('/api/host/join')
+        .then((res) => (res.ok ? (res.json() as Promise<JoinLink>) : Promise.reject(new Error(String(res.status)))))
+        .then((next) => !stopped && setLink(next))
+        .catch(() => {
+          if (!stopped) retry = setTimeout(load, RETRY_MS);
+        });
+    };
+    load();
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+    };
   }, []);
   return link;
 };

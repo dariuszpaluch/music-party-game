@@ -111,6 +111,20 @@ describe('app', () => {
       expect((await get('/api/host/join')).status).toBe(403);
     });
 
+    it('answers a guest who opens the host page with a small HTML page, and the API with JSON', async () => {
+      const page = await get('/host', { Accept: 'text/html' });
+      expect(page.status).toBe(403);
+      expect(page.headers.get('content-type')).toMatch(/text\/html/);
+      const html = await page.text();
+      expect(html).toContain('Ten ekran jest tylko dla gospodarza');
+      expect(html).toContain('This screen is for the host only');
+      expect(html).toContain('href="/"');
+      expect((await get('/host?key=wrong', { Accept: 'text/html' })).headers.get('content-type')).toMatch(/html/);
+      const api = await get('/api/host/join', { Accept: 'text/html' });
+      expect(api.status).toBe(403);
+      expect(await api.json()).toEqual({ error: 'host-only' });
+    });
+
     it('remembers the host link in an HttpOnly cookie and drops the key from the address', async () => {
       const res = await get(`/host?key=${HOST_KEY}`);
 
