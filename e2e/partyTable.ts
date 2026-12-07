@@ -8,8 +8,8 @@ import { joinAs } from './table';
 export const PARTY_SEED = 1;
 /** The target of the party games (the smallest the host can set). */
 export const TARGET = 5;
-/** A steal window long enough for the clicks of a phone in WebKit (1-2 s each), as in `steal.spec.ts`. */
-export const STEAL_WINDOW_MS = 25_000;
+/** A steal window long enough for the clicks of a phone in WebKit on a busy machine (a click takes 1-5 s). */
+export const STEAL_WINDOW_MS = 40_000;
 /** Wait for a reveal that comes at the end of the steal window. */
 export const WINDOW_END = { timeout: STEAL_WINDOW_MS + 10_000 };
 /** A phone that lost Wi-Fi opens its stream again after the browser's own retry. */
@@ -115,12 +115,17 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
 };
 
 /**
- * The two taps of the lock-in ("Zatwierdź", then "Tak, zatwierdzam").
+ * The two taps of the lock-in ("Zatwierdź", then "Tak, zatwierdzam"). The question goes back after 10 s, so on a busy
+ * machine the first tap is repeated until the question shows, and the second tap comes right after it.
  * @param phone - The active phone.
  */
 export const lockIn = async (phone: Page): Promise<void> => {
-  await phone.getByTestId('lock-in').click();
-  await phone.getByTestId('lock-in').click();
+  const button = phone.getByTestId('lock-in');
+  await expect(async () => {
+    await button.click({ timeout: 5_000 });
+    await expect(button).toHaveText('Tak, zatwierdzam', { timeout: 2_000 });
+  }).toPass();
+  await button.click();
 };
 
 /**
