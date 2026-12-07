@@ -134,7 +134,12 @@ export const UNDO_MOVES = ['lock-in', 'reveal', 'answer', 'skip', 'trade', 'stea
 export type UndoMove = (typeof UNDO_MOVES)[number];
 
 /** The next undo step as the host screen shows it: the move and the name of the player who made it (if any). */
-export type UndoView = { move: UndoMove; player: string | null };
+export type UndoView = {
+  move: UndoMove;
+  player: string | null;
+  /** How many steps are on the stack. The host sends it back with the move, so a changed stack is refused. */
+  depth: number;
+};
 
 /** How many moves back the host can go. */
 export const UNDO_LIMIT = 20;
@@ -190,6 +195,7 @@ export const GAME_ERRORS = [
   'locked-in',
   'not-ended',
   'nothing-to-undo',
+  'stale-undo',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

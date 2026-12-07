@@ -1,7 +1,9 @@
 import type { PlayerView } from '../../shared/game';
 import { endGame } from './ending';
 import type { GameState } from './state';
+import { skip } from './spend';
 import { lockIn, reveal, setCover, setProblem, start } from './turn';
+import { recordUndo } from './undo';
 import { hostView, playerView, turnIdOf } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -193,5 +195,21 @@ describe('views', () => {
     expect(hostView(ended).table?.lastRound).toBe(false);
     expect((playerView(ended, 'p1') as PlayerView).standings).toEqual(ended.result);
     expectNoSecret(hostView(ended));
+  });
+
+  it('never shows the undo snapshots: no hidden song, no snapshot or drawn keys', () => {
+    const drawn = { trackId: 'DrawnTrack456', title: 'Drawn Title', artist: 'Drawn Artist', year: 1955 };
+    const game = start(STATE, { cards: [...STARTERS, SECRET, drawn], editions: ['aaae0001'], random: () => 0 });
+    // Skip: the snapshot holds the hidden song and `drawn` holds the card that took its place
+    const moved = recordUndo(game, 'skip', 'p2', skip(game, 'p2'));
+    expect(moved.undo).toHaveLength(1);
+
+    [hostView(moved), playerView(moved, 'p1'), playerView(moved, 'p2')].forEach((view) => {
+      expectNoSecret(view);
+      const json = JSON.stringify(view);
+      expect(json).not.toContain('snapshot');
+      expect(json).not.toContain('drawn');
+      expect(json).not.toContain(drawn.title);
+    });
   });
 });

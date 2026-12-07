@@ -6,7 +6,8 @@ import { skip, trade } from './spend';
 import { finishSteal, startSteal, steal } from './steal';
 import { newGame, type Card, type GameState } from './state';
 import { judgeAnswer, lockIn, next, start } from './turn';
-import { nextUndo, recordUndo, undoLast } from './undo';
+import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
+import { skipUnavailable } from './turn';
 import { restart } from './ending';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -57,7 +58,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const after = recordUndo(before, 'lock-in', 'p2', startSteal(lockIn(before, 'p2', wrongGap), NOW));
 
     expect(after.table!.turn.step).toBe('stealing');
-    expect(nextUndo(after)).toEqual({ move: 'lock-in', player: 'Ola' });
+    expect(nextUndo(after)).toEqual({ move: 'lock-in', player: 'Ola', depth: 1 });
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
@@ -101,8 +102,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const after = recordUndo(before, 'trade', 'p1', trade(before, 'p1'));
 
     expect(after.players[0].timeline).toHaveLength(2);
-    const restored = undoLast(after, NOW);
-    expect(bare(restored)).toEqual(bare({ ...before, table: { ...before.table!, lastTrade: after.table!.lastTrade } }));
+    expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
   it('steal (the token comes back, the pick is gone)', () => {
@@ -120,7 +120,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const after = recordUndo(revealed, 'next', null, next(revealed));
 
     expect(after.table!.turn.playerId).toBe('p3');
-    expect(nextUndo(after)).toEqual({ move: 'next', player: null });
+    expect(nextUndo(after)).toEqual({ move: 'next', player: null, depth: 1 });
     expect(bare(undoLast(after, NOW))).toEqual(bare(revealed));
   });
 
@@ -197,10 +197,34 @@ describe('undo: the stack', () => {
     expect(ended.undo).toHaveLength(1);
   });
 
-  it('keeps the trade notice of the TV (same id), so it does not play again', () => {
+  it('takes the trade notice back with the trade, so the TV can hide it', () => {
     const s0 = playing();
     const s1 = recordUndo(s0, 'trade', 'p1', trade(s0, 'p1'));
 
-    expect(undoLast(s1, NOW).table!.lastTrade).toEqual(s1.table!.lastTrade);
+    expect(s1.table!.lastTrade).not.toBeNull();
+    expect(undoLast(s1, NOW).table!.lastTrade).toBeNull();
+  });
+
+  it('refuses a step other than the one the host confirmed (stale-undo)', () => {
+    const s0 = playing();
+    const s1 = recordUndo(s0, 'trade', 'p1', trade(s0, 'p1'));
+    const s2 = recordUndo(s1, 'skip', 'p2', skip(s1, 'p2'));
+
+    expect(refusal(() => undoLast(s2, NOW, { move: 'trade', depth: 1 }))).toBe('stale-undo');
+    expect(refusal(() => undoLast(s2, NOW, { move: 'skip', depth: 1 }))).toBe('stale-undo');
+    expect(undoLast(s2, NOW, { move: 'skip', depth: 2 }).undo).toHaveLength(1);
+  });
+
+  it('puts back the card an unplayable song was swapped for (skipUnavailable after the move)', () => {
+    const before = playing();
+    const moved = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
+    const unplayable = moved.table!.turn.card;
+    const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.trackId));
+
+    expect(swapped.table!.turn.card).not.toEqual(unplayable);
+    expect(swapped.table!.discard).toContainEqual(unplayable);
+    const restored = undoLast(swapped, NOW);
+    expect(restored.table!.deck).toEqual(before.table!.deck);
+    expect(bare(restored)).toEqual(bare(before));
   });
 });

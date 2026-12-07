@@ -2,7 +2,7 @@ import { parseWith } from '@home/core';
 import express from 'express';
 import { z } from 'zod';
 import type { DeckCard, EditionCode } from '../../shared/decks';
-import { ANSWER_MAX_LENGTH, MAX_TARGET, MIN_TARGET } from '../../shared/game';
+import { ANSWER_MAX_LENGTH, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import { restart, setTarget } from './ending';
@@ -21,6 +21,7 @@ const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, artist: typed });
 const gapSchema = z.object({ gap: z.number().int().min(0) });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
+const undoSchema = z.object({ move: z.enum(UNDO_MOVES), depth: z.number().int().min(1) });
 const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
@@ -131,15 +132,24 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   // "Cofnij ruch": the game goes back to before the last move, the music to match the restored turn
-  host.post('/game/undo', async (_req, res) => {
-    const { table, phase } = await game.get();
-    const before = table?.turn;
-    const after = await changeGame((state) => undoLast(state, now()));
+  host.post('/game/undo', async (req, res) => {
+    const expected = parseWith(undoSchema, req.body);
+    let before: { trackId?: string; step?: string; ended: boolean } = { ended: false };
+    const after = await changeGame((state) => {
+      before = {
+        trackId: state.table?.turn.card.trackId,
+        step: state.table?.turn.step,
+        ended: state.phase === 'ended',
+      };
+      return undoLast(state, now(), expected);
+    });
     const turn = after.table?.turn;
-    // Only a revealed song that is already playing keeps playing (a judge or a late steal undone)
-    const keepsPlaying = turn?.step === 'revealed' && turn.card.trackId === before?.card.trackId && phase !== 'ended';
-    await (keepsPlaying ? effects.revealTurn() : effects.replayTurn());
-    if (turn?.step === 'revealed' && !keepsPlaying) await effects.revealTurn();
+    // The same song is still playing when the move did not touch it (a judge, a trade, a steal or a late reveal undone)
+    const sameSong = !!turn && turn.card.trackId === before.trackId && !before.ended;
+    if (!sameSong) await effects.replayTurn();
+    else if (turn.step === 'revealed') await effects.revealTurn();
+    else if (before.step === 'revealed') await effects.levelTurn();
+    if (!sameSong && turn?.step === 'revealed') await effects.revealTurn();
     await stealTimer.sync();
     res.status(204).end();
   });

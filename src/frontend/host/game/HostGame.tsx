@@ -33,7 +33,13 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
   const seen = useRef(trade?.id ?? 0);
   const id = trade?.id;
   useEffect(() => {
-    if (!trade || trade.id === seen.current) return undefined;
+    // An undone trade takes the id back (or clears it): hide its notice, and the next trade is new again
+    if (!trade || trade.id < seen.current) {
+      seen.current = trade?.id ?? 0;
+      setShown(null);
+      return undefined;
+    }
+    if (trade.id === seen.current) return undefined;
     seen.current = trade.id;
     setShown(trade);
     const timer = setTimeout(() => setShown(null), TRADE_NOTICE_MS);

@@ -76,7 +76,10 @@ describe('undo routes (a real window of 400 ms)', () => {
     const { undo, table, ...rest } = await createGameDocument(store).get();
     return { rest, table: { ...table!, deck: undefined }, undo: undo.length };
   };
-  const host = async (path: string) => send(`/api/host/game/${path}`);
+  const host = async (path: string) =>
+    path === 'undo'
+      ? send('/api/host/game/undo', (await hostSteps()).undo ?? { move: 'next', depth: 1 })
+      : send(`/api/host/game/${path}`);
   const hostSteps = async (): Promise<HostView> => {
     // The stream sends the current view first; read it and close
     const abort = new AbortController();
@@ -92,7 +95,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     await started();
 
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
-    expect((await send('/api/host/game/undo', {}, {})).status).toBe(403);
+    expect((await send('/api/host/game/undo', { move: 'next', depth: 1 }, {})).status).toBe(403);
   });
 
   it('lock-in, steal and the reveal by the timer: three undos go back to the start', async () => {
@@ -130,7 +133,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     await wait(WINDOW_MS + 300);
     const revealed = await snapshotOf();
     await host('next');
-    expect((await hostSteps()).undo).toEqual({ move: 'next', player: null });
+    expect((await hostSteps()).undo).toEqual({ move: 'next', player: null, depth: 3 });
     const song = (await createGameDocument(store).get()).table!.turn.card.trackId;
     music.calls.length = 0;
 
@@ -171,5 +174,58 @@ describe('undo routes (a real window of 400 ms)', () => {
 
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
     expect((await hostSteps()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
+  });
+
+  it('refuses a step the host did not confirm: the timer revealed meanwhile, and a double tap (stale-undo)', async () => {
+    const { active, wrong } = await started();
+    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    // The host reads the step of the dialog ("lock-in") ...
+    const asked = (await hostSteps()).undo;
+    expect(asked).toMatchObject({ move: 'lock-in', depth: 1 });
+    // ... and the timer reveals before the host taps "Tak"
+    await wait(WINDOW_MS + 300);
+
+    expect(await errorOf(await send('/api/host/game/undo', asked))).toEqual([400, 'stale-undo']);
+    expect((await phoneView(active)).table!.turn.step).toBe('revealed');
+
+    // A fast double "Tak" with the same step undoes one move only
+    const second = (await hostSteps()).undo;
+    expect((await send('/api/host/game/undo', second)).status).toBe(204);
+    expect(await errorOf(await send('/api/host/game/undo', second))).toEqual([400, 'stale-undo']);
+    expect((await hostSteps()).undo).toMatchObject({ move: 'lock-in', depth: 1 });
+  });
+
+  it('undo of the lock-in stops the steal timer: no reveal and no new step after the old deadline', async () => {
+    const { active, wrong } = await started();
+    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await wait(WINDOW_MS - 150);
+
+    expect((await host('undo')).status).toBe(204);
+    await wait(300);
+
+    expect((await phoneView(active)).table!.turn.step).toBe('guessing');
+    expect((await hostSteps()).undo).toBeNull();
+  });
+
+  it('undo of a steal keeps the same song playing: no new play call, no volume change', async () => {
+    const { active, others, wrong } = await started();
+    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await send('/api/player/steal', { gap: wrong === 0 ? 1 : 0 }, as(others[0]));
+    music.calls.length = 0;
+
+    expect((await host('undo')).status).toBe(204);
+
+    expect(music.calls).toEqual([]);
+  });
+
+  it('undo of the reveal in the stealing step keeps the song and only lowers the volume to half', async () => {
+    const { active, wrong } = await started();
+    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await wait(WINDOW_MS + 300);
+    music.calls.length = 0;
+
+    expect((await host('undo')).status).toBe(204);
+
+    expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 25 }]);
   });
 });

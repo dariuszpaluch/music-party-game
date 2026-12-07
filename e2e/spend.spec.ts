@@ -88,4 +88,10 @@ test('a phone trades 3 tokens for a card on another turn, and the TV shows it', 
   // The turn of the other player went on untouched
   await expect(first.other.getByTestId('my-turn')).toBeVisible();
   await expect(host.getByTestId('mystery-card')).toBeVisible();
+
+  // Undo of the trade takes the notice off the TV and the tokens back
+  await host.getByTestId('undo').click();
+  await host.getByTestId('confirm-yes').click();
+  await expect(host.getByTestId('trade-notice')).toBeHidden();
+  await expect(trader.getByTestId('tokens-value')).toHaveText('3 / 5');
 });

@@ -5,6 +5,7 @@ import { MusicError, type MusicPlayer } from '../music/musicPlayer';
 import type { ChangeGame, GameDocument } from './gameStore';
 import type { GameState } from './state';
 import { setCover, setProblem, skipUnavailable } from './turn';
+import { keepDrawn } from './undo';
 
 /** How many unplayable cards in a row are swapped before the host is asked to look. */
 export const MAX_SKIPS = 5;
@@ -40,7 +41,7 @@ const problemOf = (error: unknown): MusicProblem => {
 /**
  * Creates the music effects of the turn.
  * @param options - Game, change function, player, speaker, volume and cover lookup.
- * @returns `playTurn` (after start, "Next" and the host's retry), `replayTurn` (after an undo: any step), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
+ * @returns `playTurn` (after start, "Next" and the host's retry), `replayTurn` (after an undo: any step), `levelTurn` (an undo that keeps the song: half volume), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
  */
 export const createTurnEffects = ({ game, changeGame, player, speaker, volume, cover }: TurnEffectsOptions) => {
   // Every music effect runs after the one before it: a fast "Next" must not play the new song before the old reveal
@@ -82,7 +83,7 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
           await changeGame((state) => setProblem(state, trackId, problem));
           return;
         }
-        const after = await changeGame((state) => skipUnavailable(state, trackId));
+        const after = await changeGame((state) => keepDrawn(state, skipUnavailable(state, trackId)));
         // No card left to swap in: the problem is shown, the host decides
         if (after.table?.turn.card.trackId === trackId) return;
       }
@@ -108,6 +109,20 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
     if (url) await changeGame((state) => setCover(state, trackId, url));
   };
 
+  /** The song plays on, but its step needs another volume (after an undo of the reveal): half while guessing. */
+  const levelNow = async (): Promise<void> => {
+    const turn = playable((await game.get()).table);
+    if (!turn || turn.step === 'revealed') return;
+    const { trackId } = turn.card;
+    try {
+      const device = await speaker();
+      if (device.supportsVolume) await player.setVolume(guessingVolume(await volume()), device.id);
+    } catch (error) {
+      const problem = problemOf(error);
+      await changeGame((state) => setProblem(state, trackId, problem));
+    }
+  };
+
   /** Pauses or resumes the speaker. A failure shows as the problem of the turn; the pause itself stays set. */
   const setSpeakerPaused = (paused: boolean) => async (): Promise<void> => {
     const turn = (await game.get()).table?.turn;
@@ -126,6 +141,7 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
   return {
     playTurn: () => serial(() => playNow()),
     replayTurn: () => serial(() => playNow(true)),
+    levelTurn: () => serial(levelNow),
     revealTurn: () => serial(revealNow),
     pauseTurn: () => serial(setSpeakerPaused(true)),
     resumeTurn: () => serial(setSpeakerPaused(false)),
