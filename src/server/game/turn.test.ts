@@ -200,8 +200,8 @@ describe('a full turn: lock-in, reveal, next', () => {
 
     const revealedThird = reveal(lockIn(third, 'p1', 0));
     expect(timelineOf(revealedThird, 'p1')).toEqual([card(6, 1975), card(3, 1992)]);
-    // The deck is used up: the game end ticket ends the game here; until then "Next" is refused
-    expect(refusal(() => next(revealedThird))).toBe('deck-empty');
+    // The deck is used up: "Next" ends the game
+    expect(next(revealedThird).phase).toBe('ended');
     const longer = start(lobby('Kasia', 'Ola', 'Tomek'), {
       cards: [...DECK, card(7, 2001)],
       editions: [],

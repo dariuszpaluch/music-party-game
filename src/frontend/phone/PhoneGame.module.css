@@ -35,6 +35,17 @@
   color: var(--muted);
 }
 
+.lastRound {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(255 210 63 / 14%);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--yellow);
+  white-space: nowrap;
+}
+
 .banner {
   display: flex;
   align-items: center;

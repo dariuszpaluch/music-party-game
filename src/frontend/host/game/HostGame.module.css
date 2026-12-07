@@ -31,6 +31,16 @@
   white-space: nowrap;
 }
 
+.lastRound {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(255 210 63 / 14%);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--yellow);
+  white-space: nowrap;
+}
+
 .headerText {
   font-size: 15px;
   color: var(--muted);

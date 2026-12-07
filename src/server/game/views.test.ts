@@ -1,4 +1,5 @@
 import type { PlayerView } from '../../shared/game';
+import { endGame } from './ending';
 import type { GameState } from './state';
 import { lockIn, reveal, setCover, setProblem, start } from './turn';
 import { hostView, playerView, turnIdOf } from './views';
@@ -6,6 +7,8 @@ import { hostView, playerView, turnIdOf } from './views';
 const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
   phase: 'lobby',
+  target: 10,
+  result: null,
   players: [
     {
       id: 'p1',
@@ -16,7 +19,7 @@ const STATE: GameState = {
       phone: true,
       tokens: 2,
       timeline: [],
-      stats: { steals: 0 },
+      stats: { steals: 0, right: 0 },
     },
     {
       id: 'p2',
@@ -27,15 +30,15 @@ const STATE: GameState = {
       phone: true,
       tokens: 2,
       timeline: [],
-      stats: { steals: 0 },
+      stats: { steals: 0, right: 0 },
     },
   ],
   removed: [],
   table: null,
 };
 const PUBLIC_PLAYERS = [
-  { id: 'p1', name: 'Kasia', color: '#5CC8FF', phone: true, tokens: 2, timeline: [], stats: { steals: 0 } },
-  { id: 'p2', name: 'Ola', color: '#FF9F43', phone: true, tokens: 2, timeline: [], stats: { steals: 0 } },
+  { id: 'p1', name: 'Kasia', color: '#5CC8FF', phone: true, tokens: 2, timeline: [], stats: { steals: 0, right: 0 } },
+  { id: 'p2', name: 'Ola', color: '#FF9F43', phone: true, tokens: 2, timeline: [], stats: { steals: 0, right: 0 } },
 ];
 
 /** The song of the first turn: every field is a value no other card has. */
@@ -63,14 +66,27 @@ describe('views', () => {
   it('shows the host the players without their tokens', () => {
     const view = hostView(STATE);
 
-    expect(view).toEqual({ phase: 'lobby', players: PUBLIC_PLAYERS, table: null, problem: null });
+    expect(view).toEqual({
+      phase: 'lobby',
+      players: PUBLIC_PLAYERS,
+      table: null,
+      problem: null,
+      target: 10,
+      standings: null,
+    });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
 
   it('shows a player their own seat and the table, without any token', () => {
     const view = playerView(STATE, 'p2');
 
-    expect(view).toEqual({ phase: 'lobby', me: PUBLIC_PLAYERS[1], players: PUBLIC_PLAYERS, table: null });
+    expect(view).toEqual({
+      phase: 'lobby',
+      me: PUBLIC_PLAYERS[1],
+      players: PUBLIC_PLAYERS,
+      table: null,
+      standings: null,
+    });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
 
@@ -87,6 +103,7 @@ describe('views', () => {
       round: 1,
       target: 10,
       trade: null,
+      lastRound: false,
       order: ['p2', 'p1'],
       editions: ['aaae0001'],
       turn: { playerId: 'p2', step: 'guessing', gap: null, steal: null, reveal: null },
@@ -158,5 +175,21 @@ describe('views', () => {
 
     expect(hostView(failing).problem).toBe('speaker-offline');
     expect(JSON.stringify(playerView(failing, 'p1'))).not.toContain('speaker-offline');
+  });
+
+  it('says "last round" once a player has the target, and shows the ranking after the end', () => {
+    const atTarget: GameState = {
+      ...playing,
+      table: { ...playing.table!, target: 1 },
+    };
+    const ended = endGame(atTarget);
+
+    expect(hostView(playing).table?.lastRound).toBe(false);
+    expect(hostView(atTarget).table?.lastRound).toBe(true);
+    expect((playerView(atTarget, 'p1') as PlayerView).table?.lastRound).toBe(true);
+    expect(hostView(ended)).toMatchObject({ phase: 'ended', standings: ended.result });
+    expect(hostView(ended).table?.lastRound).toBe(false);
+    expect((playerView(ended, 'p1') as PlayerView).standings).toEqual(ended.result);
+    expectNoSecret(hostView(ended));
   });
 });

@@ -17,15 +17,6 @@ const changePlayer = (state: GameState, playerId: string, change: (player: Playe
 });
 
 /**
- * Hook for the game end ticket: runs after a player gained a card outside a turn (a trade). Today it changes
- * nothing; "target reached -> finish the round" goes here.
- * @param state - The game after the card landed.
- * @param _playerId - Who gained the card.
- * @returns the game.
- */
-export const afterCardGained = (state: GameState, _playerId: string): GameState => state;
-
-/**
  * Skip: the active player pays 1 token while they guess; the song goes to the discard pile and they get the next card.
  * @param state - Current game.
  * @param playerId - Who skips.
@@ -74,7 +65,7 @@ export const trade = (state: GameState, playerId: string): GameState => {
     tokens: player.tokens - TRADE_COST,
     timeline: insertSorted(player.timeline, drawn.card),
   }));
-  const traded: GameState = {
+  return {
     ...paid,
     table: {
       ...table,
@@ -82,5 +73,4 @@ export const trade = (state: GameState, playerId: string): GameState => {
       lastTrade: { id: (table.lastTrade?.id ?? 0) + 1, playerId, card: drawn.card },
     },
   };
-  return afterCardGained(traded, playerId);
 };

@@ -363,6 +363,11 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         <span className={styles.dot} style={{ background: me.color }} />
         <span className={styles.me}>{me.name}</span>
         <span className={styles.round}>{t.round(table.round)}</span>
+        {table.lastRound && (
+          <span className={styles.lastRound} data-testid="phone-last-round">
+            {t.lastRound}
+          </span>
+        )}
       </div>
 
       <PhoneTiles t={t} me={me} target={table.target} />

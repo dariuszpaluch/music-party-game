@@ -111,8 +111,10 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, stealTimer,
     });
     // The active player went: the next turn has a new song
     if (after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before) await effects.playTurn();
-    // Nobody is left to play: the state is not paused, but the song must stop
-    else if (hadOrder && after.table && !after.table.order.length) await effects.pauseTurn();
+    // Nobody is left to play, or the game ended: the state is not paused, but the song must stop
+    else if (after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length)) {
+      await effects.pauseTurn();
+    }
     await stealTimer.sync();
     res.status(204).end();
   });

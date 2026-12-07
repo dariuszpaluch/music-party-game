@@ -6,6 +6,7 @@ import { useViewStream } from '../shared/useViewStream';
 import { seatExists } from './api';
 import { JoinForm } from './JoinForm';
 import { LangSwitch } from './LangSwitch';
+import { PhoneEnd } from './PhoneEnd';
 import { PhoneGame } from './PhoneGame';
 import { PhoneLobby } from './PhoneLobby';
 import { PhoneRemoved } from './PhoneRemoved';
@@ -48,6 +49,8 @@ export const PhoneScreen = (): ReactNode => {
       ) : view && 'removed' in view ? (
         // The seat is gone on the server: "Dołącz ponownie" forgets it and shows the join form
         <PhoneRemoved t={t} onRejoin={forgetSeat} />
+      ) : view?.phase === 'ended' && view.table && view.standings ? (
+        <PhoneEnd t={t} view={view} table={view.table} standings={view.standings} />
       ) : view?.table ? (
         <PhoneGame t={t} view={{ ...view, table: view.table }} token={seat.token} />
       ) : view ? (

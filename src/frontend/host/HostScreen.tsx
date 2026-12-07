@@ -5,6 +5,7 @@ import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { PlayerChip } from '../shared/PlayerChip';
 import { useViewStream } from '../shared/useViewStream';
+import { HostEnd } from './game/HostEnd';
 import { HostGame } from './game/HostGame';
 import { PlayersDialog } from './PlayersDialog';
 import styles from './HostScreen.module.css';
@@ -48,16 +49,26 @@ const useJoinLink = (): JoinLink | undefined => {
  */
 export const HostScreen = (): ReactNode => {
   const { view } = useViewStream<HostView>('/api/host/events');
+  if (view?.phase === 'ended' && view.table && view.standings) {
+    return (
+      <HostEnd
+        players={view.players}
+        standings={view.standings}
+        rounds={view.table.round}
+        pending={view.table.pending}
+      />
+    );
+  }
   if (view?.table) return <HostGame view={{ ...view, table: view.table }} />;
-  return <HostLobby players={view?.players ?? []} />;
+  return <HostLobby players={view?.players ?? []} target={view?.target} />;
 };
 
 /**
  * The lobby: the QR code to join and the players at the table, updated live, and the settings.
- * @param props - Players at the table.
+ * @param props - Players at the table and the saved target cards (undefined until the first view).
  * @returns the lobby.
  */
-const HostLobby = ({ players }: { players: PublicPlayer[] }): ReactNode => {
+const HostLobby = ({ players, target }: { players: PublicPlayer[]; target: number | undefined }): ReactNode => {
   const link = useJoinLink();
   const [managing, setManaging] = useState(false);
 
@@ -111,7 +122,8 @@ const HostLobby = ({ players }: { players: PublicPlayer[] }): ReactNode => {
           </ul>
         </section>
       </div>
-      <SettingsPanel />
+      {/* The slider keeps the value it starts with, so it waits for the first view */}
+      {target !== undefined && <SettingsPanel target={target} />}
       {managing && <PlayersDialog players={players} table={null} onClose={() => setManaging(false)} />}
     </div>
   );

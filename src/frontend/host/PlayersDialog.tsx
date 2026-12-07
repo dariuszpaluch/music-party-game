@@ -95,7 +95,7 @@ export const PlayersDialog = ({
 
       {removeProblem && (
         <p className={styles.problem} role="alert" data-testid="remove-problem">
-          {removeProblem === 'deck-empty' ? t.deckUsedUp : t.gameErrors[removeProblem]}
+          {t.gameErrors[removeProblem]}
         </p>
       )}
 

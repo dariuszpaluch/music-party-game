@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { LOGIN_PARAM, LOGIN_PROBLEMS, VOLUME_MAX, type LoginProblem, type MusicStatus } from '../../shared/music';
+import { MAX_TARGET, MIN_TARGET } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
+import { postAction } from '../shared/postAction';
 import { DeckPicker } from './DeckPicker';
 import styles from './SettingsPanel.module.css';
 import { StartButton } from './StartButton';
@@ -12,20 +14,33 @@ const t = DICTIONARY.pl;
 /** The slider sends its value this long after the last move, not on every pixel. */
 const VOLUME_DEBOUNCE_MS = 300;
 
+type RangeControlProps = {
+  id: string;
+  label: string;
+  min: number;
+  max: number;
+  /** Written after the value, e.g. "%". */
+  unit?: string;
+  saved: number;
+  disabled?: boolean;
+  onChange: (value: number) => void;
+};
+
 /**
- * Volume slider: shows the value at once, tells the server after a short pause.
- * @param props - The saved volume and the save function.
+ * A slider: shows the value at once, tells the server after a short pause.
+ * @param props - The saved value, the limits and the save function.
  * @returns the control.
  */
-const VolumeControl = ({
+const RangeControl = ({
+  id,
+  label,
+  min,
+  max,
+  unit = '',
   saved,
-  disabled,
+  disabled = false,
   onChange,
-}: {
-  saved: number;
-  disabled: boolean;
-  onChange: (percent: number) => void;
-}): ReactNode => {
+}: RangeControlProps): ReactNode => {
   const [value, setValue] = useState(saved);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pending = useRef<number>(undefined);
@@ -40,20 +55,21 @@ const VolumeControl = ({
   return (
     <div className={styles.field}>
       <div className={styles.fieldHead}>
-        <label htmlFor="volume" className={styles.label}>
-          {t.volumeLabel}
+        <label htmlFor={id} className={styles.label}>
+          {label}
         </label>
-        <span className={styles.value} data-testid="volume-value">
-          {value}%
+        <span className={styles.value} data-testid={`${id}-value`}>
+          {value}
+          {unit}
         </span>
       </div>
       <input
-        id="volume"
+        id={id}
         type="range"
-        min={0}
-        max={VOLUME_MAX}
+        min={min}
+        max={max}
         value={value}
-        data-testid="volume"
+        data-testid={id}
         disabled={disabled}
         onPointerUp={flush}
         onKeyUp={flush}
@@ -110,7 +126,16 @@ const SpeakerControls = ({
           ))}
         </select>
       </div>
-      <VolumeControl saved={status.volume} disabled={noVolume} onChange={(percent) => void setVolume(percent)} />
+      <RangeControl
+        id="volume"
+        label={t.volumeLabel}
+        min={0}
+        max={VOLUME_MAX}
+        unit="%"
+        saved={status.volume}
+        disabled={noVolume}
+        onChange={(percent) => void setVolume(percent)}
+      />
       <button
         type="button"
         className={styles.test}
@@ -143,10 +168,11 @@ const takeLoginProblem = (): LoginProblem | undefined => {
 };
 
 /**
- * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Decks, the Spotify part and Start.
+ * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Decks, target cards, the Spotify part and Start.
+ * @param props - The target cards the server has saved.
  * @returns the panel.
  */
-export const SettingsPanel = (): ReactNode => {
+export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
   const { status, problem, pickSpeaker, setVolume, test } = useMusic();
   const [loginProblem] = useState(takeLoginProblem);
   const connected = status?.connected ?? false;
@@ -165,7 +191,14 @@ export const SettingsPanel = (): ReactNode => {
       </div>
       <DeckPicker />
       <YearsPanel />
-      {/* Slot: target cards (MPG 10) */}
+      <RangeControl
+        id="target"
+        label={t.targetLabel}
+        min={MIN_TARGET}
+        max={MAX_TARGET}
+        saved={target}
+        onChange={(value) => void postAction('/api/host/game/target', { target: value })}
+      />
       {status && !connected && (
         <a className={styles.connect} href="/api/host/spotify/login" data-testid="spotify-connect">
           {problem === 'token-invalid' ? t.reconnectSpotify : t.connectSpotify}

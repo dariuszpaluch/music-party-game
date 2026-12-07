@@ -257,10 +257,21 @@ describe('removePlayer', () => {
     expect(after.table?.discard).toHaveLength(1);
   });
 
-  it('refuses when the next turn has no card to draw', () => {
+  it('ends the game when the next turn has no card to draw', () => {
     const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), editions: [], random: FIRST });
+    const after = removePlayer(state, 'p2');
 
-    expect(refusal(() => removePlayer(state, 'p2'))).toBe('deck-empty');
+    expect(after.phase).toBe('ended');
+    expect(after.result).toEqual([{ playerId: 'p1', place: 1 }]);
+  });
+
+  it('ends the game when the active player leaves at the end of a round and someone is at the target', () => {
+    // Order p2, p1. Both reach 2 cards with a right gap; the target is 2.
+    const state = start({ ...lobby('Kasia', 'Ola'), target: 2 }, { cards: DECK, editions: [], random: FIRST });
+    const second = next(reveal(lockIn(state, 'p2', 1)));
+    const lastTurn = lockIn(second, 'p1', 1);
+
+    expect(removePlayer(lastTurn, 'p1').phase).toBe('ended');
   });
 });
 

@@ -1,8 +1,9 @@
 // The turn rules: pure functions (state in, new state out). Music and timers live in `turnEffects.ts`.
-import { DEFAULT_TARGET, MAX_TOKENS, START_TOKENS, STEAL_MS } from '../../shared/game';
+import { MAX_TOKENS, START_TOKENS, STEAL_MS } from '../../shared/game';
 import { shuffle } from '../decks/buildDeck';
 import { refuse } from './gameStore';
 import type { MusicProblem } from '../../shared/music';
+import { endGame, targetReached } from './ending';
 import { checkAnswer, type Answer } from './answer';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
@@ -81,9 +82,9 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
   const startingCard = (playerId: string): Card => cards[order.indexOf(playerId)];
   const firstTurnCard = cards[order.length];
   return {
+    ...state,
     phase: 'playing',
     players: state.players.map((player) => ({ ...player, tokens: START_TOKENS, timeline: [startingCard(player.id)] })),
-    removed: state.removed,
     table: {
       paused: false,
       pending: [],
@@ -93,7 +94,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
       order,
       turnIndex: 0,
       round: 1,
-      target: DEFAULT_TARGET,
+      target: state.target,
       turn: newTurn(order[0], firstTurnCard),
       lastTrade: null,
     },
@@ -116,9 +117,10 @@ const insertAt = (timeline: readonly Card[], index: number, card: Card): Card[] 
  * The table of a running game.
  * @param state - Current game.
  * @returns the table.
- * @throws HttpError 400 `not-playing` in the lobby.
+ * @throws HttpError 400 `not-playing` in the lobby and after the end.
  */
-export const tableOf = (state: GameState): Table => state.table ?? refuse('not-playing');
+export const tableOf = (state: GameState): Table =>
+  state.phase === 'playing' && state.table ? state.table : refuse('not-playing');
 
 /**
  * Changes the turn.
@@ -230,13 +232,17 @@ export const reveal = (state: GameState): GameState => {
     players: state.players.map((player) => {
       // A right gap keeps the order, so the card goes exactly where the player put it (matters for same years)
       if (right && player.id === turn.playerId) {
-        return { ...player, timeline: insertAt(player.timeline, turn.gap ?? 0, turn.card) };
+        return {
+          ...player,
+          timeline: insertAt(player.timeline, turn.gap ?? 0, turn.card),
+          stats: { ...player.stats, right: player.stats.right + 1 },
+        };
       }
       if (player.id !== stealer?.playerId) return player;
       return {
         ...player,
         timeline: insertSorted(player.timeline, turn.card),
-        stats: { steals: player.stats.steals + 1 },
+        stats: { ...player.stats, steals: player.stats.steals + 1 },
       };
     }),
     table: {
@@ -278,15 +284,19 @@ export const moveTo = (table: Table, index: number): Table =>
     : { ...table, order: [...table.order, ...table.pending], pending: [], turnIndex: 0, round: table.round + 1 };
 
 /**
- * "Next" on the host screen: the next player in the order gets a new card. After the last player a new round starts.
+ * "Next" on the host screen: the next player in the order gets a new card. After the last player a new round starts,
+ * unless someone has reached the target: then the game ends, so everyone has had the same number of turns. An empty
+ * deck ends the game at once.
  * @param state - Game after the reveal.
- * @returns the state with the new turn.
+ * @returns the state with the new turn, or the ended game.
  */
 export const next = (state: GameState): GameState => {
   const table = tableOf(state);
   if (table.paused) return refuse('paused');
   if (table.turn.step !== 'revealed') return refuse('not-revealed');
-  const drawn = drawCard(table.deck) ?? refuse('deck-empty');
+  const drawn = drawCard(table.deck);
+  const roundEnds = table.turnIndex + 1 >= table.order.length;
+  if (!drawn || (roundEnds && targetReached(state))) return endGame(state);
   const moved = moveTo(table, table.turnIndex + 1);
   const playerId = moved.order[moved.turnIndex] ?? refuse('no-players');
   return { ...state, table: { ...moved, deck: drawn.deck, turn: newTurn(playerId, drawn.card) } };

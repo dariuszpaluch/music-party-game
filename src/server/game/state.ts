@@ -27,7 +27,9 @@ export const playerSchema = z.object({
   tokens: z.number().int().default(START_TOKENS),
   /** Face-up cards, sorted by year. Empty in the lobby. */
   timeline: z.array(cardSchema).default([]),
-  stats: z.object({ steals: z.number().int().default(0) }).default({ steals: 0 }),
+  stats: z
+    .object({ steals: z.number().int().default(0), right: z.number().int().default(0) })
+    .default({ steals: 0, right: 0 }),
 });
 export type Player = z.infer<typeof playerSchema>;
 
@@ -89,13 +91,20 @@ export const tableSchema = z.object({
 });
 export type Table = z.infer<typeof tableSchema>;
 
-/** The whole game, saved as one kv document. `table` is set while the phase is `playing`. */
+/** The final ranking, set when the game ends. */
+export const standingSchema = z.object({ playerId: z.string(), place: z.number().int() });
+
+/** The whole game, saved as one kv document. `table` is set while the phase is `playing` (and stays for the end screen). */
 export const gameSchema = z.object({
   phase: z.enum(PHASES),
   players: z.array(playerSchema),
   /** Seats the host took away: the phone with such a token is told it was removed. */
   removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
   table: tableSchema.nullable().default(null),
+  /** Target cards of the next game (the lobby setting). */
+  target: z.number().int().default(DEFAULT_TARGET),
+  /** Set when the phase is `ended`. */
+  result: z.array(standingSchema).nullable().default(null),
 });
 export type GameState = z.infer<typeof gameSchema>;
 
@@ -103,4 +112,11 @@ export type GameState = z.infer<typeof gameSchema>;
  * An empty lobby.
  * @returns the state of a new game.
  */
-export const newGame = (): GameState => ({ phase: 'lobby', players: [], removed: [], table: null });
+export const newGame = (): GameState => ({
+  phase: 'lobby',
+  players: [],
+  removed: [],
+  table: null,
+  target: DEFAULT_TARGET,
+  result: null,
+});

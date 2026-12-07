@@ -560,4 +560,63 @@ describe('game routes (start, lock-in, next)', () => {
       expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
     });
   });
+
+  describe('game end', () => {
+    const SALON = { deviceId: 'sonos-salon' };
+    const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
+    /** The active player locks in the first gap and the host presses "Next". */
+    const playTurn = async (seats: Seat[]): Promise<number> => {
+      const view = await hostView();
+      const active = seats.find(({ playerId }) => playerId === view.table!.turn.playerId)!;
+      await send('/api/player/lock-in', { gap: 0 }, as(active));
+      return (await send('/api/host/game/next')).status;
+    };
+
+    it('saves the target in the lobby (5-15) and refuses it during a game', async () => {
+      expect((await hostView()).target).toBe(10);
+      expect((await send('/api/host/game/target', { target: 7 })).status).toBe(204);
+      expect((await hostView()).target).toBe(7);
+      expect((await send('/api/host/game/target', { target: 4 })).status).toBe(400);
+      expect((await send('/api/host/game/target', { target: 16 })).status).toBe(400);
+      expect((await send('/api/host/game/target', { target: 7 }, {})).status).toBe(403);
+      await ready();
+      await send('/api/host/game/start');
+      expect((await hostView()).table?.target).toBe(7);
+      expect(await errorOf(await send('/api/host/game/target', { target: 9 }))).toEqual([400, 'already-started']);
+    });
+
+    it('ends the game when the deck runs out, stops the music and sends everybody the ranking', async () => {
+      const seats = Object.values(await ready());
+      await send('/api/host/game/start');
+      expect(await playTurn(seats)).toBe(204);
+      expect((await hostView()).phase).toBe('playing');
+      expect(await playTurn(seats)).toBe(204);
+
+      const view = await hostView();
+      expect(view.phase).toBe('ended');
+      expect(view.standings).toHaveLength(2);
+      expect(music.calls.at(-1)).toEqual({ action: 'pause', ...SALON });
+      expect((await phoneView(seats[0])).standings).toEqual(view.standings);
+      expect(await errorOf(await send('/api/host/game/next'))).toEqual([400, 'not-playing']);
+      expect(await errorOf(await send('/api/player/trade', {}, as(seats[0])))).toEqual([400, 'not-playing']);
+    });
+
+    it('plays again: the same seats and target in the lobby, then a new start', async () => {
+      const seats = Object.values(await ready());
+      await send('/api/host/game/start');
+      await playTurn(seats);
+      await playTurn(seats);
+      expect((await hostView()).phase).toBe('ended');
+
+      expect((await send('/api/host/game/restart')).status).toBe(204);
+
+      const lobby = await hostView();
+      expect(lobby).toMatchObject({ phase: 'lobby', table: null, standings: null });
+      expect(lobby.players.map(({ timeline }) => timeline.length)).toEqual([0, 0]);
+      expect((await phoneView(seats[0])).me.id).toBe(seats[0].playerId);
+      expect(await errorOf(await send('/api/host/game/restart'))).toEqual([400, 'not-ended']);
+      expect((await send('/api/host/game/start')).status).toBe(204);
+      expect((await hostView()).phase).toBe('playing');
+    });
+  });
 });

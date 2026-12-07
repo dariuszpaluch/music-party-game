@@ -1,6 +1,7 @@
 // What the host does on the host screen besides "Next": pause, end a turn, play for a player and remove a player.
 // Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
+import { endGame, targetReached } from './ending';
 import { refuse } from './gameStore';
 import type { Answer } from './answer';
 import type { GameState, Turn } from './state';
@@ -62,11 +63,11 @@ export const playFor = (state: GameState, gap: number, typed?: Answer): GameStat
  * phone can say it was removed. In a running game they leave the order too. When the active player goes, the current
  * card is discarded and the next player's turn starts at once with a new card (this also ends a pause: a new song
  * starts). When nobody is left to play, the turn stays revealed with outcome `ended` and the order is empty; "Next"
- * works again after the host adds a player.
+ * works again after the host adds a player. An empty deck, or a new round with someone at the target, ends the game.
  * @param state - Current game.
  * @param playerId - Who goes.
  * @returns the new state.
- * @throws HttpError 400 `no-player` for an unknown id, `deck-empty` when the next turn has no card to draw.
+ * @throws HttpError 400 `no-player` for an unknown id.
  */
 export const removePlayer = (state: GameState, playerId: string): GameState => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
@@ -105,6 +106,12 @@ export const removePlayer = (state: GameState, playerId: string): GameState => {
     const ended: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' };
     return { ...left, table: { ...discarded, paused: false, turn: ended } };
   }
-  const drawn = drawCard(moved.deck) ?? refuse('deck-empty');
+  const drawn = drawCard(moved.deck);
+  // Same end rule as "Next": a new round does not start when someone has reached the target, and an empty deck ends the game
+  const wraps = index >= discarded.order.length;
+  if (!drawn || (wraps && targetReached(left))) {
+    const over: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' };
+    return endGame({ ...left, table: { ...discarded, paused: false, turn: over } });
+  }
   return { ...left, table: { ...moved, deck: drawn.deck, turn: newTurn(playerAfter, drawn.card) } };
 };

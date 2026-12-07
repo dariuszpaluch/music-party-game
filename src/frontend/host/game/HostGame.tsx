@@ -90,6 +90,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const revealed = turn.reveal !== null;
   const active = players.find(({ id }) => id === turn.playerId);
   const nextPlayer = nextPlayerOf(table, players);
+  // The last turn of the last round: "Next" shows the results
+  const finalTurn = table.lastRound && table.order.at(-1) === turn.playerId;
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | null>(null);
@@ -128,6 +130,11 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             </span>
             <span className={styles.pill}>{editions.join(' + ')}</span>
           </div>
+        )}
+        {table.lastRound && (
+          <span className={styles.lastRound} data-testid="last-round">
+            {t.lastRound}
+          </span>
         )}
         <SpeakerStatus revealed={revealed} />
       </header>
@@ -184,7 +191,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         <span className={styles.footerText}>{revealed ? t.hostControlsReveal : t.hostControls}</span>
         {problem && (
           <span className={styles.footerProblem} role="alert" data-testid="next-problem">
-            {problem === 'deck-empty' ? t.deckUsedUp : t.gameErrors[problem]}
+            {t.gameErrors[problem]}
           </span>
         )}
         <div className={styles.controls}>
@@ -220,7 +227,11 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             disabled={!revealed || sending || paused}
             onClick={() => void send('next')}
           >
-            {revealed && nextPlayer ? t.nextPlayer(nextPlayer.name) : t.nextAfterReveal}
+            {revealed && finalTurn
+              ? t.showResults
+              : revealed && nextPlayer
+                ? t.nextPlayer(nextPlayer.name)
+                : t.nextAfterReveal}
             <Icon name="chevron-right" size={18} strokeWidth={2.5} />
           </button>
         </div>

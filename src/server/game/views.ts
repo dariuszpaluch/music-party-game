@@ -10,6 +10,7 @@ import {
   type StealWindow,
   type TableView,
 } from '../../shared/game';
+import { targetReached } from './ending';
 import { placementIsRight } from './turn';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
@@ -64,12 +65,14 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
  * @param table - Stored table.
  * @param players - Everybody at the table (the reveal says which steals were right).
  * @param nowMs - The time now (ms since 1970).
+ * @param lastRound - Whether someone has reached the target and the game is still running.
  * @returns the table view.
  */
 const tableView = (
   { paused, pending, round, target, order, editions, turn, lastTrade }: Table,
   players: readonly Player[],
   nowMs: number,
+  lastRound: boolean,
 ): TableView => ({
   paused,
   pending,
@@ -104,7 +107,17 @@ const tableView = (
   },
   // A traded card is face up (it never was the song of a turn), so it may be shown
   trade: lastTrade && { id: lastTrade.id, playerId: lastTrade.playerId, card: publicCard(lastTrade.card) },
+  lastRound,
 });
+
+/**
+ * The table of a state for a view.
+ * @param state - Current game.
+ * @param nowMs - The time now (ms since 1970).
+ * @returns the table view, or null in the lobby.
+ */
+const tableOfView = (state: GameState, nowMs: number): TableView | null =>
+  state.table && tableView(state.table, state.players, nowMs, state.phase === 'playing' && targetReached(state));
 
 /**
  * The host screen (the TV): everyone at the table, the turn and why the song does not play.
@@ -115,8 +128,10 @@ const tableView = (
 export const hostView = (state: GameState, nowMs: number = Date.now()): HostView => ({
   phase: state.phase,
   players: state.players.map(publicPlayer),
-  table: state.table && tableView(state.table, state.players, nowMs),
+  table: tableOfView(state, nowMs),
   problem: state.table?.turn.problem ?? null,
+  target: state.target,
+  standings: state.result,
 });
 
 /**
@@ -137,6 +152,7 @@ export const playerView = (
     phase: state.phase,
     me: publicPlayer(me),
     players: state.players.map(publicPlayer),
-    table: state.table && tableView(state.table, state.players, nowMs),
+    table: tableOfView(state, nowMs),
+    standings: state.result,
   };
 };

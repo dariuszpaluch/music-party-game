@@ -2,9 +2,10 @@ import { parseWith } from '@home/core';
 import express from 'express';
 import { z } from 'zod';
 import type { DeckCard, EditionCode } from '../../shared/decks';
-import { ANSWER_MAX_LENGTH } from '../../shared/game';
+import { ANSWER_MAX_LENGTH, MAX_TARGET, MIN_TARGET } from '../../shared/game';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
+import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import type { Card } from './state';
 import { endTurn, playFor, setPaused } from './hostActions';
@@ -18,6 +19,7 @@ import type { createTurnEffects } from './turnEffects';
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, artist: typed });
 const gapSchema = z.object({ gap: z.number().int().min(0) });
+const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
 const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
@@ -44,7 +46,7 @@ type GameRouteOptions = {
 const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
 
 /**
- * The game moves: start, "Next", pause, end turn, play for a player and the answer verdict for the host, the lock-in, skip and trade for a phone. Each answers 204 after the state
+ * The game moves: target, start, "Next", restart, pause, end turn, play for a player and the answer verdict for the host, the lock-in, skip and trade for a phone. Each answers 204 after the state
  * is saved and the music is done; a music failure shows in the host view, never as an error answer.
  * @param options - Game, music, deck builder, effects and the random function.
  * @returns `host` (mount under `/api/host`) and `player` (mount under `/api`).
@@ -73,9 +75,21 @@ export const createGameRoutes = ({
     await effects.playTurn();
     res.status(204).end();
   });
+  // The target cards of the next game (lobby only)
+  host.post('/game/target', async (req, res) => {
+    const { target } = parseWith(targetSchema, req.body);
+    await changeGame((state) => setTarget(state, target));
+    res.status(204).end();
+  });
+  // "Next" may end the game: then the music stops
   host.post('/game/next', async (_req, res) => {
-    await changeGame(next);
-    await effects.playTurn();
+    const after = await changeGame(next);
+    await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
+    res.status(204).end();
+  });
+  // "Zagraj jeszcze raz": back to the lobby with the same players
+  host.post('/game/restart', async (_req, res) => {
+    await changeGame(restart);
     res.status(204).end();
   });
   // The host accepts or rejects the typed answer of the revealed turn

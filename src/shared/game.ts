@@ -2,8 +2,8 @@
 import type { EditionCode } from './decks';
 import type { MusicProblem } from './music';
 
-/** Phases of a game. The game end ticket adds `ended`. */
-export const PHASES = ['lobby', 'playing'] as const;
+/** Phases of a game. `ended`: the target was reached (or the deck ran out) and the end screen shows the result. */
+export const PHASES = ['lobby', 'playing', 'ended'] as const;
 export type Phase = (typeof PHASES)[number];
 
 /** One colour per player, in join order. The first six come from the design; the length is the player limit. */
@@ -28,8 +28,10 @@ export const MAX_TOKENS = 5;
 /** What a skip and a trade cost, in tokens. */
 export const SKIP_COST = 1;
 export const TRADE_COST = 3;
-/** Cards a player needs to finish the game (the setting UI comes with the game end). */
+/** Cards that finish the game: the host picks a target between the limits in the lobby. */
 export const DEFAULT_TARGET = 10;
+export const MIN_TARGET = 5;
+export const MAX_TARGET = 15;
 /** Longest typed title or artist. */
 export const ANSWER_MAX_LENGTH = 80;
 
@@ -61,9 +63,12 @@ export type PublicPlayer = {
   phone: boolean;
   tokens: number;
   timeline: PublicCard[];
-  /** `steals`: cards this player took from another's turn. */
-  stats: { steals: number };
+  /** `steals`: cards this player took from another's turn. `right`: own turns where the gap was right. */
+  stats: { steals: number; right: number };
 };
+
+/** One line of the final ranking. Equal scores share a place (1, 1, 3). */
+export type Standing = { playerId: string; place: number };
 
 /** A steal: who picked which gap of the active player's timeline. */
 export type StealPick = { playerId: string; gap: number };
@@ -120,13 +125,31 @@ export type TableView = {
   editions: EditionCode[];
   turn: TurnView;
   trade: TradeView | null;
+  /** Someone has reached the target: the round that runs is the last one. */
+  lastRound: boolean;
 };
 
-/** What the host screen gets on its stream. `problem`: why the song of the turn does not play (host only). */
-export type HostView = { phase: Phase; players: PublicPlayer[]; table: TableView | null; problem: MusicProblem | null };
+/**
+ * What the host screen gets on its stream. `problem`: why the song of the turn does not play (host only). `target`:
+ * the setting of the lobby. `standings`: the final ranking, set when the phase is `ended`.
+ */
+export type HostView = {
+  phase: Phase;
+  players: PublicPlayer[];
+  table: TableView | null;
+  problem: MusicProblem | null;
+  target: number;
+  standings: Standing[] | null;
+};
 
 /** What one phone gets on its stream: the game plus its own seat. */
-export type PlayerView = { phase: Phase; me: PublicPlayer; players: PublicPlayer[]; table: TableView | null };
+export type PlayerView = {
+  phase: Phase;
+  me: PublicPlayer;
+  players: PublicPlayer[];
+  table: TableView | null;
+  standings: Standing[] | null;
+};
 
 /** What the phone of a removed player gets: the host took the seat away. */
 export type RemovedView = { removed: true };
@@ -153,6 +176,7 @@ export const GAME_ERRORS = [
   'gap-taken',
   'already-stole',
   'locked-in',
+  'not-ended',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 
