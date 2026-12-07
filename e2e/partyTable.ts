@@ -122,7 +122,8 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
 export const lockIn = async (phone: Page): Promise<void> => {
   const button = phone.getByTestId('lock-in');
   await expect(async () => {
-    await button.click({ timeout: 5_000 });
+    // Not a second tap when the question is already there: that tap would lock in
+    if ((await button.textContent({ timeout: 5_000 })) !== 'Tak, zatwierdzam') await button.click({ timeout: 5_000 });
     await expect(button).toHaveText('Tak, zatwierdzam', { timeout: 2_000 });
   }).toPass();
   await button.click();
