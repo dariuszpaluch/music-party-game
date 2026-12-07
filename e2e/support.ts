@@ -12,6 +12,8 @@ const IGNORED_CONSOLE = [
   /status of 4\d\d/,
   /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED|Connection terminated unexpectedly/,
   /interactive-widget/,
+  // WebKit logs a failed `<link rel=preconnect>` to Google Fonts (blocked or offline runner); the fonts are routed away
+  /Failed to preconnect/,
 ];
 // WebKit reports a fetch that a reload cancels as a page error, although the app catches it. Setup steps reload the
 // host screen right after its first view, while the settings requests are in flight.

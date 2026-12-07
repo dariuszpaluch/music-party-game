@@ -2,9 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support';
 import { joinAs, setUpTable } from './table';
 
-// Close to the real 10 s: every click on a phone takes about 2 s in WebKit on a slow runner, and the stealer needs
-// three of them before the window closes
-const STEAL_MS = 12_000;
+// Longer than the real 10 s: a click on a phone takes 1-2 s in WebKit on a slow runner, and the stealer needs
+// about eight steps before the window closes
+const STEAL_MS = 25_000;
 // The reveal comes when the window ends, so a wait for it can be as long as the window
 const WINDOW_END = { timeout: STEAL_MS };
 test.use({ stealMs: STEAL_MS });
