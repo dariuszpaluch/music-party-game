@@ -288,8 +288,15 @@
   border-radius: 50%;
 }
 
-.playerName {
+.nameAndCoins {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.playerName {
   min-width: 0;
   font-size: 17px;
   font-weight: 600;

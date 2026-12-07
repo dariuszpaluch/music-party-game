@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { PublicCard, PublicPlayer, RevealView } from '../../../shared/game';
+import type { AnswerView, PublicCard, PublicPlayer, RevealView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { decadeColor, gapBounds } from '../../shared/timeline';
@@ -25,7 +25,55 @@ const SmallCard = ({ card, role }: { card: PublicCard; role?: 'landed' | 'fallin
 );
 
 /**
- * The reveal on the TV (docs/mockups/Host-Reveal.dc.html without the steal panel and the answer row): the song in its
+ * The typed title and artist, the token it won and the host's button to reject (or accept) it.
+ * @param props - The answer (null = nothing typed), the judge callback and whether a verdict is on its way.
+ * @returns the row.
+ */
+const AnswerRow = ({
+  answer,
+  onJudge,
+  judging,
+}: {
+  answer: AnswerView | null;
+  onJudge: (accepted: boolean) => void;
+  judging: boolean;
+}): ReactNode => (
+  <div className={styles.answer} data-testid="reveal-answer" data-correct={answer?.correct ?? 'none'}>
+    <div className={styles.answerText}>
+      <span className={styles.answerLabel}>{t.answerRowLabel}</span>
+      {answer ? (
+        <span className={styles.answerTyped} data-testid="reveal-answer-text">
+          {[answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ')}
+        </span>
+      ) : (
+        <span className={styles.answerNone} data-testid="reveal-answer-text">
+          {t.answerNone}
+        </span>
+      )}
+    </div>
+    {answer?.tokenGranted && (
+      <span className={styles.plusOne} data-testid="reveal-token-won">
+        <span className={styles.coin} />
+        +1
+      </span>
+    )}
+    {answer?.correct && !answer.tokenGranted && <span className={styles.answerNone}>{t.answerFull}</span>}
+    {answer && (
+      <button
+        type="button"
+        className={styles.judge}
+        data-testid="judge-answer"
+        disabled={judging}
+        onClick={() => onJudge(!answer.correct)}
+      >
+        {answer.correct ? t.answerReject : t.answerAccept}
+      </button>
+    )}
+  </div>
+);
+
+/**
+ * The reveal on the TV (docs/mockups/Host-Reveal.dc.html without the steal panel): the song in its
  * decade colour, the active player's result and their timeline, where the card jumps in or falls off.
  * @param props - Active player (their timeline already holds a right card), the locked gap and the revealed song.
  * @returns the main part of the screen.
@@ -34,10 +82,15 @@ export const RevealMain = ({
   active,
   gap,
   reveal,
+  onJudge,
+  judging,
 }: {
   active: PublicPlayer;
   gap: number;
   reveal: RevealView;
+  /** The host accepts (true) or rejects (false) the typed answer. */
+  onJudge: (accepted: boolean) => void;
+  judging: boolean;
 }): ReactNode => {
   const { card, cover, outcome } = reveal;
   const right = outcome === 'right';
@@ -81,6 +134,7 @@ export const RevealMain = ({
             </span>
           </div>
           <p className={styles.sentence}>{t.outcomeSentence[outcome](gapText)}</p>
+          <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} />
         </div>
 
         <div className={styles.timelineBox} style={{ '--player': active.color } as CSSProperties}>

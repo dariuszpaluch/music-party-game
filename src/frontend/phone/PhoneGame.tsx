@@ -1,10 +1,19 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { PlayerView, PublicCard, PublicPlayer, RevealView, TableView } from '../../shared/game';
+import {
+  ANSWER_MAX_LENGTH,
+  type AnswerView,
+  type PlayerView,
+  type PublicCard,
+  type PublicPlayer,
+  type RevealView,
+  type TableView,
+} from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
 import { decadeColor, gapBounds } from '../shared/timeline';
 import styles from './PhoneGame.module.css';
+import { PhoneTiles } from './PhoneTiles';
 
 /** The confirm state of "Zatwierdź" goes back after this long, so a stray second tap later does not lock in. */
 const CONFIRM_MS = 4_000;
@@ -42,6 +51,8 @@ const GapPicker = ({ t, timeline, token }: { t: Dictionary; timeline: PublicCard
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
+  const [title, setTitle] = useState('');
+  const [artist, setArtist] = useState('');
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
 
@@ -63,7 +74,7 @@ const GapPicker = ({ t, timeline, token }: { t: Dictionary; timeline: PublicCard
     inFlight.current = true;
     setSending(true);
     // On success the live view moves the phone to the result, so only a refusal needs handling here
-    void postAction('/api/player/lock-in', { gap }, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction('/api/player/lock-in', { gap, title, artist }, { [TOKEN_HEADER]: token }).then((refused) => {
       // "Not your turn" for a picker that still shows my turn means the live view is a moment behind: it moves on by itself
       setProblem(refused === 'not-your-turn' ? null : refused);
       inFlight.current = false;
@@ -113,6 +124,46 @@ const GapPicker = ({ t, timeline, token }: { t: Dictionary; timeline: PublicCard
           </Fragment>
         ))}
         {gapButton(timeline.length)}
+      </div>
+      <div className={styles.answer}>
+        <div className={styles.field}>
+          <label htmlFor="answer-title" className={styles.fieldLabel}>
+            {t.titleLabel} <span className={styles.bonus}>{t.titleBonus}</span>
+          </label>
+          <input
+            id="answer-title"
+            data-testid="answer-title"
+            className={styles.input}
+            type="text"
+            value={title}
+            maxLength={ANSWER_MAX_LENGTH}
+            placeholder={t.optional}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="answer-artist" className={styles.fieldLabel}>
+            {t.artistLabel}
+          </label>
+          <input
+            id="answer-artist"
+            data-testid="answer-artist"
+            className={styles.input}
+            type="text"
+            value={artist}
+            maxLength={ANSWER_MAX_LENGTH}
+            placeholder={t.optional}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            onChange={(event) => setArtist(event.target.value)}
+          />
+        </div>
       </div>
       <div className={styles.actions}>
         {problem && (
@@ -180,8 +231,34 @@ const ResultBanner = ({
 );
 
 /**
+ * What my typed answer scored: the words I typed, whether they matched and the token won.
+ * @param props - Texts and my answer.
+ * @returns the row.
+ */
+const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): ReactNode => (
+  <div className={styles.answerResult} data-testid="phone-answer" data-correct={answer.correct}>
+    <span className={answer.correct ? styles.right : styles.wrong}>
+      <Icon name={answer.correct ? 'check' : 'x'} size={22} strokeWidth={3} />
+    </span>
+    <div className={styles.bannerText}>
+      <span className={styles.answerLabel}>{t.myAnswer}</span>
+      <span className={styles.answerTyped}>{[answer.title, answer.artist].filter(Boolean).join(' · ')}</span>
+      <span className={styles.lead}>{answer.correct ? t.answerCorrect : t.answerWrong}</span>
+    </div>
+    {answer.tokenGranted ? (
+      <span className={styles.won} data-testid="phone-token-won">
+        <span className={styles.coin} />
+        {t.answerTokenWon}
+      </span>
+    ) : (
+      answer.correct && <span className={styles.lead}>{t.answerTokenFull}</span>
+    )}
+  </div>
+);
+
+/**
  * The phone during the game: my turn (pick a gap, lock in), someone else's turn (who plays, my timeline) and the
- * result after the reveal. Layout of docs/mockups/Phone-Turn.dc.html; tokens, title/artist, skip and trade come later.
+ * result after the reveal. Layout of docs/mockups/Phone-Turn.dc.html; skip and trade come later.
  * @param props - Texts, the player view of a running game and my seat token.
  * @returns the screen.
  */
@@ -201,10 +278,13 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         <span className={styles.round}>{t.round(table.round)}</span>
       </div>
 
+      <PhoneTiles t={t} me={me} target={table.target} />
+
       {turn.reveal && active ? (
         <>
           <ResultBanner t={t} reveal={turn.reveal} active={active} mine={mine} />
           <CardRow card={turn.reveal.card} />
+          {mine && turn.reveal.answer && <AnswerResult t={t} answer={turn.reveal.answer} />}
         </>
       ) : myTurnNow ? (
         <div className={styles.banner} data-testid="my-turn">

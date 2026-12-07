@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { PublicCard, PublicPlayer } from '../../../shared/game';
+import { Coins } from '../../shared/Coins';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { decadeColor, gapBounds } from '../../shared/timeline';
@@ -122,7 +123,10 @@ export const TurnMain = ({
               data-player-id={player.id}
             >
               <span className={styles.dot} style={{ background: player.color }} />
-              <span className={styles.playerName}>{player.name}</span>
+              <span className={styles.nameAndCoins}>
+                <span className={styles.playerName}>{player.name}</span>
+                <Coins count={player.tokens} size={14} />
+              </span>
               <span className={styles.count}>
                 <span className={styles.countValue} data-testid="tv-card-count">
                   {player.timeline.length}

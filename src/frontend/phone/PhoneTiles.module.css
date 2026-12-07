@@ -1,0 +1,61 @@
+/* Phone - the two tiles (docs/mockups/Phone-Turn.dc.html). */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.label {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.value {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.yellow {
+  color: var(--yellow);
+}
+
+.max {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.bars {
+  display: flex;
+  gap: 3px;
+  height: 18px;
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px;
+  background: #2a2d45;
+}

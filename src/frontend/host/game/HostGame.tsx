@@ -45,7 +45,7 @@ const SpeakerStatus = ({ revealed }: { revealed: boolean }): ReactNode => {
 };
 
 /**
- * The host screen during the game (docs/mockups/Main.dc.html and Host-Reveal.dc.html, without steal and tokens):
+ * The host screen during the game (docs/mockups/Main.dc.html and Host-Reveal.dc.html, without steal):
  * header, the turn or the reveal, and the host controls with "Next".
  * @param props - The host view of a running game.
  * @returns the screen.
@@ -59,6 +59,13 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const editions = table.editions.map((code) => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code);
+
+  const judge = (accepted: boolean): void => {
+    setSending(true);
+    postAction('/api/host/game/answer', { accepted })
+      .then(setProblem)
+      .finally(() => setSending(false));
+  };
 
   const send = (action: 'next' | 'retry'): void => {
     setSending(true);
@@ -104,7 +111,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
 
       {active &&
         (turn.reveal ? (
-          <RevealMain active={active} gap={turn.gap ?? 0} reveal={turn.reveal} />
+          <RevealMain active={active} gap={turn.gap ?? 0} reveal={turn.reveal} onJudge={judge} judging={sending} />
         ) : (
           <TurnMain active={active} players={players} gap={turn.gap} />
         ))}

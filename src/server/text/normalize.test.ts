@@ -1,4 +1,11 @@
-import { artistMatches, artistNames, normalizeArtist, normalizeTitle, primaryArtist, primaryArtistWords } from './normalize';
+import {
+  artistMatches,
+  artistNames,
+  normalizeArtist,
+  normalizeTitle,
+  primaryArtist,
+  primaryArtistWords,
+} from './normalize';
 
 describe('normalizeTitle', () => {
   it.each([

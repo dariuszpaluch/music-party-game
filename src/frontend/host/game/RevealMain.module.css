@@ -1,4 +1,4 @@
-/* Host - reveal (docs/mockups/Host-Reveal.dc.html, without the steal panel and the answer row). */
+/* Host - reveal (docs/mockups/Host-Reveal.dc.html, without the steal panel). */
 .main {
   display: grid;
   flex: 1;
@@ -139,6 +139,75 @@
   font-size: 17px;
   line-height: 1.45;
   color: var(--text-2);
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.answerText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.answerLabel {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.answerTyped {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.answerNone {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.plusOne {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--yellow);
+}
+
+.coin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 3px var(--yellow-dark);
+}
+
+.judge {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 14px;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.judge:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .timelineTitle {

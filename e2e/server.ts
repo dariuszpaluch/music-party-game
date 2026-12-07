@@ -7,6 +7,7 @@ import express, { type Express } from 'express';
 import type { ServerResponse } from 'http';
 import path from 'path';
 import { createApp } from '../src/server/app';
+import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
 import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
 
@@ -77,6 +78,13 @@ const main = (): void => {
     tenant.streams.forEach((stream) => stream.socket?.destroy());
     tenant.streams.clear();
     res.sendStatus(204);
+  });
+  // The song of the current turn, so a test can type the right answer before the reveal (no browser may see it)
+  server.get('/__e2e/turn-card', async (req, res) => {
+    const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
+    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    const { title, artist } = (await createGameDocument(tenant.store).get()).table?.turn.card ?? {};
+    res.json({ title, artist });
   });
   server.use((req, res, next) => {
     const id = tenantOf(req.headers.cookie);
