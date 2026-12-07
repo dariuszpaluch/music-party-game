@@ -6,11 +6,11 @@ import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
 /** Size of the laptop screen on the TV (the design boards). */
 const HOST_VIEWPORT = { width: 1440, height: 810 };
 // Expected browser messages: a refused join or a gone seat answers 4xx, and a cut live stream (Wi-Fi loss)
-// fails its request; the browser logs both as errors. WebKit also logs the Android viewport key
-// `interactive-widget` as an error.
+// fails its request (Chromium: ERR_*, WebKit: "Connection terminated"); the browser logs both as errors.
+// WebKit also logs the Android viewport key `interactive-widget` as an error.
 const IGNORED_CONSOLE = [
   /status of 4\d\d/,
-  /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED/,
+  /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED|Connection terminated unexpectedly/,
   /interactive-widget/,
 ];
 
