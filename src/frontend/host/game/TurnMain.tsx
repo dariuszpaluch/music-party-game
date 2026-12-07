@@ -56,16 +56,19 @@ export const MysteryCard = ({ player }: { player?: PublicPlayer }): ReactNode =>
 
 /**
  * The turn on the TV: who plays, their timeline (the "?" card at the locked gap) and the players.
- * @param props - Active player, everyone at the table and the locked gap (null while guessing).
+ * @param props - Active player, everyone at the table, the late players and the locked gap (null while guessing).
  * @returns the main part of the screen.
  */
 export const TurnMain = ({
   active,
   players,
+  pending,
   gap,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
+  /** Late players (ids) who play from the next round. */
+  pending: string[];
   gap: number | null;
 }): ReactNode => {
   const { timeline } = active;
@@ -84,7 +87,11 @@ export const TurnMain = ({
             <div className={styles.state}>
               <Icon name="audio-lines" size={22} />
               <span data-testid="turn-state">
-                {gap === null ? t.pickingGap : t.lockedGap(t.gapShort(gapBounds(timeline, gap)))}
+                {gap === null
+                  ? active.phone
+                    ? t.pickingGap
+                    : t.pickingGapHost
+                  : t.lockedGap(t.gapShort(gapBounds(timeline, gap)))}
               </span>
             </div>
           </div>
@@ -121,10 +128,16 @@ export const TurnMain = ({
               style={{ '--player': player.color } as CSSProperties}
               data-testid="tv-player"
               data-player-id={player.id}
+              data-pending={pending.includes(player.id)}
             >
               <span className={styles.dot} style={{ background: player.color }} />
               <span className={styles.nameAndCoins}>
                 <span className={styles.playerName}>{player.name}</span>
+                {pending.includes(player.id) && (
+                  <span className={styles.pendingTag} data-testid="tv-pending">
+                    {t.playerFromNextRound}
+                  </span>
+                )}
                 <Coins count={player.tokens} size={14} />
               </span>
               <span className={styles.count}>

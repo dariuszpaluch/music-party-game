@@ -47,7 +47,7 @@ type StartInput = {
  * @param card - The song they guess.
  * @returns the turn, guessing.
  */
-const newTurn = (playerId: string, card: Card): Turn => ({
+export const newTurn = (playerId: string, card: Card): Turn => ({
   playerId,
   card,
   step: 'guessing',
@@ -78,7 +78,10 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
   return {
     phase: 'playing',
     players: state.players.map((player) => ({ ...player, tokens: START_TOKENS, timeline: [startingCard(player.id)] })),
+    removed: state.removed,
     table: {
+      paused: false,
+      pending: [],
       editions,
       deck: cards.slice(order.length + 1),
       discard: [],
@@ -109,7 +112,7 @@ const insertAt = (timeline: readonly Card[], index: number, card: Card): Card[] 
  * @returns the table.
  * @throws HttpError 400 `not-playing` in the lobby.
  */
-const tableOf = (state: GameState): Table => state.table ?? refuse('not-playing');
+export const tableOf = (state: GameState): Table => state.table ?? refuse('not-playing');
 
 /**
  * Changes the turn.
@@ -117,7 +120,7 @@ const tableOf = (state: GameState): Table => state.table ?? refuse('not-playing'
  * @param change - New turn fields.
  * @returns the new state.
  */
-const withTurn = (state: GameState, change: Partial<Turn>): GameState => {
+export const withTurn = (state: GameState, change: Partial<Turn>): GameState => {
   const table = tableOf(state);
   return { ...state, table: { ...table, turn: { ...table.turn, ...change } } };
 };
@@ -136,7 +139,10 @@ export const lockIn = (
   gap: number,
   typed: Answer = { title: '', artist: '' },
 ): GameState => {
-  const { turn } = tableOf(state);
+  const { turn, paused } = tableOf(state);
+  // The pause check of every phone action. The steal, skip and trade tickets add theirs here too, and the steal
+  // countdown must stop while `paused` is set.
+  if (paused) return refuse('paused');
   if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.gap !== null) return refuse('not-your-turn');
   const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
   if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) return refuse('bad-gap');
@@ -233,25 +239,30 @@ export const drawCard = (deck: readonly Card[]): { card: Card; deck: Card[] } | 
   deck.length ? { card: deck[0], deck: deck.slice(1) } : undefined;
 
 /**
+ * The table with the turn pointer on `index` of the order. Past the last player a new round starts and the late players
+ * join the end of the order.
+ * @param table - Current table (not changed).
+ * @param index - Wanted position; `order.length` or more means the round is over.
+ * @returns the table with the new `turnIndex`, `order`, `pending` and `round` (the turn itself is not changed).
+ */
+export const moveTo = (table: Table, index: number): Table =>
+  index < table.order.length
+    ? { ...table, turnIndex: index }
+    : { ...table, order: [...table.order, ...table.pending], pending: [], turnIndex: 0, round: table.round + 1 };
+
+/**
  * "Next" on the host screen: the next player in the order gets a new card. After the last player a new round starts.
  * @param state - Game after the reveal.
  * @returns the state with the new turn.
  */
 export const next = (state: GameState): GameState => {
   const table = tableOf(state);
+  if (table.paused) return refuse('paused');
   if (table.turn.step !== 'revealed') return refuse('not-revealed');
   const drawn = drawCard(table.deck) ?? refuse('deck-empty');
-  const turnIndex = (table.turnIndex + 1) % table.order.length;
-  return {
-    ...state,
-    table: {
-      ...table,
-      deck: drawn.deck,
-      turnIndex,
-      round: turnIndex === 0 ? table.round + 1 : table.round,
-      turn: newTurn(table.order[turnIndex], drawn.card),
-    },
-  };
+  const moved = moveTo(table, table.turnIndex + 1);
+  const playerId = moved.order[moved.turnIndex] ?? refuse('no-players');
+  return { ...state, table: { ...moved, deck: drawn.deck, turn: newTurn(playerId, drawn.card) } };
 };
 
 /**

@@ -2,9 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { HostView, JoinLink, PublicPlayer } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY } from '../shared/i18n';
+import { Icon } from '../shared/Icon';
 import { PlayerChip } from '../shared/PlayerChip';
 import { useViewStream } from '../shared/useViewStream';
 import { HostGame } from './game/HostGame';
+import { PlayersDialog } from './PlayersDialog';
 import styles from './HostScreen.module.css';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -57,6 +59,7 @@ export const HostScreen = (): ReactNode => {
  */
 const HostLobby = ({ players }: { players: PublicPlayer[] }): ReactNode => {
   const link = useJoinLink();
+  const [managing, setManaging] = useState(false);
 
   return (
     <div className={styles.board}>
@@ -90,6 +93,15 @@ const HostLobby = ({ players }: { players: PublicPlayer[] }): ReactNode => {
             <span className={styles.count} data-testid="player-count">
               {t.playersWaiting(players.length)}
             </span>
+            <button
+              type="button"
+              className={styles.playersButton}
+              data-testid="players-open"
+              onClick={() => setManaging(true)}
+            >
+              <Icon name="users" size={18} />
+              {t.playersButton}
+            </button>
           </div>
           <ul className={styles.chips}>
             {players.map((player) => (
@@ -100,6 +112,7 @@ const HostLobby = ({ players }: { players: PublicPlayer[] }): ReactNode => {
         </section>
       </div>
       <SettingsPanel />
+      {managing && <PlayersDialog players={players} table={null} onClose={() => setManaging(false)} />}
     </div>
   );
 };

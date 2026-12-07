@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import type { PlayerView, Seat } from '../../shared/game';
+import type { PlayerView, RemovedView, Seat } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY, useLang } from '../shared/i18n';
 import { useViewStream } from '../shared/useViewStream';
@@ -8,6 +8,7 @@ import { JoinForm } from './JoinForm';
 import { LangSwitch } from './LangSwitch';
 import { PhoneGame } from './PhoneGame';
 import { PhoneLobby } from './PhoneLobby';
+import { PhoneRemoved } from './PhoneRemoved';
 import styles from './PhoneScreen.module.css';
 import { readSeat, saveSeat } from './seat';
 
@@ -27,7 +28,7 @@ export const PhoneScreen = (): ReactNode => {
   const checkSeat = useCallback(() => {
     if (seat) void seatExists(seat.token).then((exists) => exists || forgetSeat());
   }, [seat, forgetSeat]);
-  const { view } = useViewStream<PlayerView>(
+  const { view } = useViewStream<PlayerView | RemovedView>(
     seat ? `/api/player/events?token=${encodeURIComponent(seat.token)}` : null,
     checkSeat,
   );
@@ -44,6 +45,9 @@ export const PhoneScreen = (): ReactNode => {
       </header>
       {!seat ? (
         <JoinForm t={t} onJoined={joined} />
+      ) : view && 'removed' in view ? (
+        // The seat is gone on the server: "Dołącz ponownie" forgets it and shows the join form
+        <PhoneRemoved t={t} onRejoin={forgetSeat} />
       ) : view?.table ? (
         <PhoneGame t={t} view={{ ...view, table: view.table }} token={seat.token} />
       ) : view ? (

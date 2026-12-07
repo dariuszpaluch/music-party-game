@@ -43,10 +43,20 @@ const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean })
 
 /**
  * My turn: the timeline with tappable gaps and "Zatwierdź". The first tap asks for a second one on the same button.
- * @param props - Texts, my timeline and my seat token.
+ * @param props - Texts, my timeline, my seat token and whether the host paused the game (no lock-in then).
  * @returns the picker.
  */
-const GapPicker = ({ t, timeline, token }: { t: Dictionary; timeline: PublicCard[]; token: string }): ReactNode => {
+const GapPicker = ({
+  t,
+  timeline,
+  token,
+  paused,
+}: {
+  t: Dictionary;
+  timeline: PublicCard[];
+  token: string;
+  paused: boolean;
+}): ReactNode => {
   const [gap, setGap] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
@@ -175,7 +185,7 @@ const GapPicker = ({ t, timeline, token }: { t: Dictionary; timeline: PublicCard
           type="button"
           className={confirming ? `${styles.lockIn} ${styles.confirming}` : styles.lockIn}
           data-testid="lock-in"
-          disabled={gap === null || sending}
+          disabled={gap === null || sending || paused}
           onClick={submit}
         >
           {sending ? t.lockInSending : confirming ? t.lockInConfirm : t.lockIn}
@@ -268,6 +278,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const active = players.find(({ id }) => id === turn.playerId);
   const mine = turn.playerId === me.id;
   const myTurnNow = mine && turn.step === 'guessing';
+  const late = table.pending.includes(me.id);
   const freshCard = mine && turn.reveal?.outcome === 'right' ? (turn.gap ?? undefined) : undefined;
 
   return (
@@ -279,6 +290,16 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       </div>
 
       <PhoneTiles t={t} me={me} target={table.target} />
+
+      {table.paused && (
+        <div className={styles.paused} role="status" data-testid="phone-paused">
+          <Icon name="pause" size={24} strokeWidth={2.5} />
+          <div className={styles.bannerText}>
+            <h1 className={styles.bannerTitle}>{t.pausedTitle}</h1>
+            <span className={styles.lead}>{t.pausedPhone}</span>
+          </div>
+        </div>
+      )}
 
       {turn.reveal && active ? (
         <>
@@ -292,6 +313,14 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           <div className={styles.bannerRow}>
             <h1 className={styles.bannerTitle}>{t.yourTurn}</h1>
             <span className={styles.lead}>{t.whereFits}</span>
+          </div>
+        </div>
+      ) : late ? (
+        <div className={styles.banner} data-testid="late-banner">
+          <Icon name="users" size={26} />
+          <div className={styles.bannerText}>
+            <h1 className={styles.bannerTitle}>{t.lateTitle}</h1>
+            <span className={styles.lead}>{t.lateLead}</span>
           </div>
         </div>
       ) : (
@@ -308,7 +337,13 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
 
       {myTurnNow ? (
         // A new turn of mine starts with no gap picked
-        <GapPicker key={`${table.round}-${turn.playerId}`} t={t} timeline={me.timeline} token={token} />
+        <GapPicker
+          key={`${table.round}-${turn.playerId}`}
+          t={t}
+          timeline={me.timeline}
+          token={token}
+          paused={table.paused}
+        />
       ) : (
         <Timeline title={t.myTimeline} cards={me.timeline} fresh={freshCard} />
       )}

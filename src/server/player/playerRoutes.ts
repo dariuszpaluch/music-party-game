@@ -6,6 +6,8 @@ import type { Seat } from '../../shared/game';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import { findPlayerByToken, joinLobby } from '../game/lobby';
 import type { GameState, Player } from '../game/state';
+import { removePlayer } from '../game/hostActions';
+import type { createTurnEffects } from '../game/turnEffects';
 import { playerView } from '../game/views';
 import type { Hub } from '../realtime/hub';
 
@@ -20,6 +22,7 @@ type PlayerRouteOptions = {
   game: GameDocument;
   hub: Hub;
   changeGame: ChangeGame;
+  effects: ReturnType<typeof createTurnEffects>;
   now: () => Date;
 };
 
@@ -37,38 +40,74 @@ export const requireSeat = (state: GameState, token: unknown): Player => {
 };
 
 /**
+ * The player id of a token, also when the host has removed that seat (the phone then gets the "removed" view).
+ * @param state - Current game.
+ * @param token - Token from the header or the query.
+ * @returns the id.
+ * @throws HttpError 404 `no-seat` for a missing or unknown token.
+ */
+const seatIdOf = (state: GameState, token: unknown): string => {
+  if (typeof token !== 'string') throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
+  const removed = state.removed.find((seat) => seat.token === token);
+  return removed?.id ?? requireSeat(state, token).id;
+};
+
+/**
  * The token of a JSON request.
  * @param req - Request.
  */
 export const tokenOf = (req: Request): string | undefined => req.get(TOKEN_HEADER);
 
 /**
- * Player API: join, the phone's view and its live stream.
- * @param options - Game, hub, change function and clock.
- * @returns the router.
+ * Player API: join, the phone's view and its live stream; and the host's calls that add or remove a player.
+ * @param options - Game, hub, change function, music effects and clock.
+ * @returns `player` (mount under `/api`) and `host` (mount under `/api/host`).
  */
-export const createPlayerRoutes = ({ game, hub, changeGame, now }: PlayerRouteOptions) => {
+export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: PlayerRouteOptions) => {
   const router = express.Router();
+
+  /** Seats a new player (lobby or late join) and returns the seat. */
+  const seatPlayer = async (name: string, phone: boolean): Promise<Seat> => {
+    const seat: Seat = { playerId: randomUUID(), token: randomBytes(TOKEN_BYTES).toString('base64url') };
+    await changeGame((state) => {
+      const input = { name, id: seat.playerId, token: seat.token, joinedAt: now().toISOString(), phone };
+      const result = joinLobby(state, input);
+      return result.ok ? result.state : refuse(result.error);
+    });
+    return seat;
+  };
 
   router.post('/join', async (req, res) => {
     const { name } = parseWith(joinSchema, req.body);
-    const seat: Seat = { playerId: randomUUID(), token: randomBytes(TOKEN_BYTES).toString('base64url') };
-    await changeGame((state) => {
-      const result = joinLobby(state, { name, id: seat.playerId, token: seat.token, joinedAt: now().toISOString() });
-      return result.ok ? result.state : refuse(result.error);
-    });
-    res.json(seat);
+    res.json(await seatPlayer(name, true));
   });
 
   router.get('/player/view', async (req, res) => {
     const state = await game.get();
-    res.json(playerView(state, requireSeat(state, tokenOf(req)).id));
+    res.json(playerView(state, seatIdOf(state, tokenOf(req))));
   });
 
   router.get('/player/events', async (req, res) => {
     const state = await game.get();
-    hub.open(req, res, { kind: 'player', playerId: requireSeat(state, req.query.token).id }, state);
+    hub.open(req, res, { kind: 'player', playerId: seatIdOf(state, req.query.token) }, state);
   });
 
-  return router;
+  const host = express.Router();
+  // A player without a phone: the same name rules and the same late-join rule as a phone join
+  host.post('/players', async (req, res) => {
+    const { name } = parseWith(joinSchema, req.body);
+    await seatPlayer(name, false);
+    res.status(204).end();
+  });
+  host.delete('/players/:id', async (req, res) => {
+    let before: string | undefined;
+    const after = await changeGame((state) => {
+      before = state.table?.turn.card.trackId;
+      return removePlayer(state, req.params.id);
+    });
+    // The active player went: the next turn has a new song
+    if (after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before) await effects.playTurn();
+    res.status(204).end();
+  });
+  return { player: router, host };
 };

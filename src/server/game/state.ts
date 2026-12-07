@@ -21,6 +21,8 @@ export const playerSchema = z.object({
   /** Secret of the seat: the phone sends it to get the same player back. */
   token: z.string(),
   joinedAt: z.string(),
+  /** False for a player the host added by hand: nobody holds the token. */
+  phone: z.boolean().default(true),
   /** Tokens, 0 to `MAX_TOKENS`. */
   tokens: z.number().int().default(START_TOKENS),
   /** Face-up cards, sorted by year. Empty in the lobby. */
@@ -58,6 +60,10 @@ export type Turn = z.infer<typeof turnSchema>;
 
 /** The running game. `deck` never leaves the server. `order` holds player ids; `turnIndex` points into it. */
 export const tableSchema = z.object({
+  /** The host paused the game: the music is paused and no phone can act. */
+  paused: z.boolean().default(false),
+  /** Late players (ids). They hold a card and tokens but join `order` when the next round starts. */
+  pending: z.array(z.string()).default([]),
   editions: z.array(z.enum(EDITION_CODES)),
   deck: z.array(cardSchema),
   discard: z.array(cardSchema),
@@ -74,6 +80,8 @@ export type Table = z.infer<typeof tableSchema>;
 export const gameSchema = z.object({
   phase: z.enum(PHASES),
   players: z.array(playerSchema),
+  /** Seats the host took away: the phone with such a token is told it was removed. */
+  removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
   table: tableSchema.nullable().default(null),
 });
 export type GameState = z.infer<typeof gameSchema>;
@@ -82,4 +90,4 @@ export type GameState = z.infer<typeof gameSchema>;
  * An empty lobby.
  * @returns the state of a new game.
  */
-export const newGame = (): GameState => ({ phase: 'lobby', players: [], table: null });
+export const newGame = (): GameState => ({ phase: 'lobby', players: [], removed: [], table: null });

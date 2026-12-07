@@ -5,6 +5,9 @@ import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
+import { ConfirmDialog } from '../ConfirmDialog';
+import { PlayersDialog } from '../PlayersDialog';
+import { PlayForDialog } from '../PlayForDialog';
 import { useMusic } from '../useMusic';
 import styles from './HostGame.module.css';
 import { RevealMain } from './RevealMain';
@@ -58,6 +61,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const nextPlayer = nextPlayerOf(table, players);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | null>(null);
+  const { paused } = table;
   const editions = table.editions.map((code) => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code);
 
   const judge = (accepted: boolean): void => {
@@ -67,15 +72,17 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       .finally(() => setSending(false));
   };
 
-  const send = (action: 'next' | 'retry'): void => {
+  const send = (action: 'next' | 'retry' | 'pause' | 'resume' | 'end-turn'): Promise<void> => {
     setSending(true);
-    postAction(`/api/host/game/${action}`)
+    return postAction(`/api/host/game/${action}`)
       .then(setProblem)
       .finally(() => setSending(false));
   };
+  // "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it
+  const canPlayFor = !revealed && !paused && active !== undefined;
 
   return (
-    <div className={styles.board} data-testid="host-game" data-step={turn.step}>
+    <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused}>
       <header className={styles.header}>
         <Brand tv />
         {revealed ? (
@@ -90,6 +97,14 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         )}
         <SpeakerStatus revealed={revealed} />
       </header>
+
+      {paused && (
+        <div className={styles.paused} role="status" data-testid="paused-banner">
+          <Icon name="pause" size={28} strokeWidth={2.5} />
+          <span className={styles.pausedTitle}>{t.pausedTitle}</span>
+          <span>{t.pausedTv}</span>
+        </div>
+      )}
 
       {view.problem && (
         <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
@@ -109,11 +124,17 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         </div>
       )}
 
+      {!active && (
+        <main className={styles.nobody} data-testid="nobody-playing">
+          <h1 className={styles.nobodyTitle}>{t.noPlayersTitle}</h1>
+          <p>{t.noPlayersLead}</p>
+        </main>
+      )}
       {active &&
         (turn.reveal ? (
           <RevealMain active={active} gap={turn.gap ?? 0} reveal={turn.reveal} onJudge={judge} judging={sending} />
         ) : (
-          <TurnMain active={active} players={players} gap={turn.gap} />
+          <TurnMain active={active} players={players} pending={table.pending} gap={turn.gap} />
         ))}
 
       <footer className={styles.footer}>
@@ -123,17 +144,63 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             {problem === 'deck-empty' ? t.deckUsedUp : t.gameErrors[problem]}
           </span>
         )}
-        <button
-          type="button"
-          className={styles.next}
-          data-testid="next-turn"
-          disabled={!revealed || sending}
-          onClick={() => send('next')}
-        >
-          {revealed && nextPlayer ? t.nextPlayer(nextPlayer.name) : t.nextAfterReveal}
-          <Icon name="chevron-right" size={18} strokeWidth={2.5} />
-        </button>
+        <div className={styles.controls}>
+          <button
+            type="button"
+            className={styles.ghost}
+            data-testid="pause-toggle"
+            disabled={sending}
+            onClick={() => void send(paused ? 'resume' : 'pause')}
+          >
+            <Icon name={paused ? 'play' : 'pause'} size={18} />
+            {paused ? t.resume : t.pause}
+          </button>
+          <button
+            type="button"
+            className={styles.ghost}
+            data-testid="players-open"
+            onClick={() => setDialog('players')}
+          >
+            <Icon name="users" size={18} />
+            {t.playersButton}
+          </button>
+          {!revealed && !paused && (
+            <button type="button" className={styles.ghost} data-testid="end-turn" onClick={() => setDialog('end-turn')}>
+              <Icon name="x" size={18} />
+              {t.endTurn}
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.next}
+            data-testid="next-turn"
+            disabled={!revealed || sending || paused}
+            onClick={() => void send('next')}
+          >
+            {revealed && nextPlayer ? t.nextPlayer(nextPlayer.name) : t.nextAfterReveal}
+            <Icon name="chevron-right" size={18} strokeWidth={2.5} />
+          </button>
+        </div>
       </footer>
+
+      {dialog === 'players' && (
+        <PlayersDialog
+          players={players}
+          table={table}
+          onClose={() => setDialog(null)}
+          onPlayFor={canPlayFor ? () => setDialog('play-for') : undefined}
+        />
+      )}
+      {dialog === 'play-for' && active && <PlayForDialog active={active} onClose={() => setDialog(null)} />}
+      {dialog === 'end-turn' && active && (
+        <ConfirmDialog
+          title={t.confirmEnd(active.name)}
+          lead={t.confirmEndLead}
+          busy={sending}
+          onConfirm={() => void send('end-turn').then(() => setDialog(null))}
+          onCancel={() => setDialog(null)}
+        />
+      )}
     </div>
   );
 };

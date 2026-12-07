@@ -7,6 +7,7 @@ import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import type { Card } from './state';
+import { endTurn, playFor, setPaused } from './hostActions';
 import { judgeAnswer, lockIn, next, reveal, start } from './turn';
 import type { createTurnEffects } from './turnEffects';
 
@@ -33,7 +34,7 @@ type GameRouteOptions = {
 const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
 
 /**
- * The game moves: start, "Next" and the answer verdict for the host, the lock-in for the active phone. Each answers 204 after the state
+ * The game moves: start, "Next", pause, end turn, play for a player and the answer verdict for the host, the lock-in for the active phone. Each answers 204 after the state
  * is saved and the music is done; a music failure shows in the host view, never as an error answer.
  * @param options - Game, music, deck builder, effects and the random function.
  * @returns `host` (mount under `/api/host`) and `player` (mount under `/api`).
@@ -68,6 +69,29 @@ export const createGameRoutes = ({
   host.post('/game/answer', async (req, res) => {
     const { accepted } = parseWith(answerSchema, req.body);
     await changeGame((state) => judgeAnswer(state, accepted));
+    res.status(204).end();
+  });
+  host.post('/game/pause', async (_req, res) => {
+    await changeGame((state) => setPaused(state, true));
+    await effects.pauseTurn();
+    res.status(204).end();
+  });
+  host.post('/game/resume', async (_req, res) => {
+    await changeGame((state) => setPaused(state, false));
+    await effects.resumeTurn();
+    res.status(204).end();
+  });
+  // The host ends a slow player's turn: the card is out, the TV shows the song
+  host.post('/game/end-turn', async (_req, res) => {
+    await changeGame(endTurn);
+    await effects.revealTurn();
+    res.status(204).end();
+  });
+  // The host plays the active player's turn (no phone): same lock-in and answer check as the phone's
+  host.post('/game/play-for', async (req, res) => {
+    const { gap, title, artist } = parseWith(lockInSchema, req.body);
+    await changeGame((state) => playFor(state, gap, { title, artist }));
+    await effects.revealTurn();
     res.status(204).end();
   });
   // The host fixed the speaker (or Spotify): play the song of the turn again

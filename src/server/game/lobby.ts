@@ -1,7 +1,15 @@
 import { NAME_MAX_LENGTH, PLAYER_COLORS, START_TOKENS, type JoinError } from '../../shared/game';
 import type { GameState, Player } from './state';
+import { drawCard } from './turn';
 
-export type JoinInput = { name: string; id: string; token: string; joinedAt: string };
+export type JoinInput = {
+  name: string;
+  id: string;
+  token: string;
+  joinedAt: string;
+  /** False for a player the host adds by hand (default true). */
+  phone?: boolean;
+};
 export type JoinResult = { ok: true; state: GameState; player: Player } | { ok: false; error: JoinError };
 
 /**
@@ -28,21 +36,33 @@ const nameError = (state: GameState, name: string): JoinError | undefined => {
 };
 
 /**
- * Seats a new player in the lobby with the first free colour.
+ * Seats a new player. In the lobby they just wait. In a running game they are a late player: a starting card from the
+ * deck and the start tokens at once, and a place at the end of the order when the next round starts.
  * @param state - Current game (not changed).
  * @param input - Typed name, and the id, token and time made by the caller.
  * @returns the new state and player, or why the join is refused.
  */
-export const joinLobby = (state: GameState, { name, id, token, joinedAt }: JoinInput): JoinResult => {
-  // Late join is a later ticket: a phone that joins mid-game would not be in the turn order
-  if (state.phase !== 'lobby') return { ok: false, error: 'already-started' };
+export const joinLobby = (state: GameState, { name, id, token, joinedAt, phone = true }: JoinInput): JoinResult => {
   const trimmed = name.trim();
   const error = nameError(state, trimmed);
   if (error) return { ok: false, error };
   const color = PLAYER_COLORS.find((c) => !state.players.some((player) => player.color === c));
   if (!color) return { ok: false, error: 'lobby-full' };
-  const player: Player = { id, name: trimmed, color, token, joinedAt, tokens: START_TOKENS, timeline: [] };
-  return { ok: true, state: { ...state, players: [...state.players, player] }, player };
+  const player: Player = { id, name: trimmed, color, phone, token, joinedAt, tokens: START_TOKENS, timeline: [] };
+  const { table } = state;
+  if (!table) return { ok: true, state: { ...state, players: [...state.players, player] }, player };
+  const drawn = drawCard(table.deck);
+  if (!drawn) return { ok: false, error: 'no-cards' };
+  const late: Player = { ...player, timeline: [drawn.card] };
+  return {
+    ok: true,
+    player: late,
+    state: {
+      ...state,
+      players: [...state.players, late],
+      table: { ...table, deck: drawn.deck, pending: [...table.pending, id] },
+    },
+  };
 };
 
 /**

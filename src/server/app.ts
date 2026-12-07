@@ -107,10 +107,12 @@ export const createApp = ({
     effects,
     random,
   });
+  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, now });
   api.use(
     '/host',
     requireHost,
     createHostRoutes({ game, hub, publicUrl }),
+    playerRoutes.host,
     musicRoutes.host,
     decks.host,
     years.host,
@@ -118,7 +120,7 @@ export const createApp = ({
   );
   // Spotify sends the host's browser here after the login, so it carries the host cookie too
   api.get('/spotify/callback', requireHost, musicRoutes.callback);
-  api.use(createPlayerRoutes({ game, hub, changeGame, now }), gameRoutes.player);
+  api.use(playerRoutes.player, gameRoutes.player);
   api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 

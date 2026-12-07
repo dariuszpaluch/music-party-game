@@ -94,6 +94,7 @@ export const RevealMain = ({
 }): ReactNode => {
   const { card, cover, outcome } = reveal;
   const right = outcome === 'right';
+  const ended = outcome === 'ended';
   // On a right gap the card is in the timeline at the gap; on a wrong one the timeline is as before the turn
   const before = right ? active.timeline.filter((_, i) => i !== gap) : active.timeline;
   const gapText = t.gapShort(gapBounds(before, gap));
@@ -142,9 +143,9 @@ export const RevealMain = ({
           <div className={styles.cards}>
             {before.map((other, i) => (
               // The list only grows by one card per turn; the index is a stable enough key
-              <SmallCardAt key={i} index={i} gap={gap} card={other} newCard={card} right={right} />
+              <SmallCardAt key={i} index={i} gap={ended ? -1 : gap} card={other} newCard={card} right={right} />
             ))}
-            {gap === before.length && <SmallCard card={card} role={right ? 'landed' : 'falling'} />}
+            {!ended && gap === before.length && <SmallCard card={card} role={right ? 'landed' : 'falling'} />}
           </div>
         </div>
       </aside>

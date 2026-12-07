@@ -39,7 +39,7 @@ const problemOf = (error: unknown): MusicProblem => {
 /**
  * Creates the music effects of the turn.
  * @param options - Game, change function, player, speaker, volume and cover lookup.
- * @returns `playTurn` (after start, "Next" and the host's retry) and `revealTurn` (after the reveal).
+ * @returns `playTurn` (after start, "Next" and the host's retry), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
  */
 export const createTurnEffects = ({ game, changeGame, player, speaker, volume, cover }: TurnEffectsOptions) => {
   // Every music effect runs after the one before it: a fast "Next" must not play the new song before the old reveal
@@ -96,5 +96,25 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
     if (url) await changeGame((state) => setCover(state, trackId, url));
   };
 
-  return { playTurn: () => serial(playNow), revealTurn: () => serial(revealNow) };
+  /** Pauses or resumes the speaker. A failure shows as the problem of the turn; the pause itself stays set. */
+  const setSpeakerPaused = (paused: boolean) => async (): Promise<void> => {
+    const turn = (await game.get()).table?.turn;
+    if (!turn) return;
+    const { trackId } = turn.card;
+    try {
+      const device = await speaker();
+      await (paused ? player.pause(device.id) : player.resume(device.id));
+      if (turn.problem) await changeGame((state) => setProblem(state, trackId, null));
+    } catch (error) {
+      const problem = problemOf(error);
+      await changeGame((state) => setProblem(state, trackId, problem));
+    }
+  };
+
+  return {
+    playTurn: () => serial(playNow),
+    revealTurn: () => serial(revealNow),
+    pauseTurn: () => serial(setSpeakerPaused(true)),
+    resumeTurn: () => serial(setSpeakerPaused(false)),
+  };
 };

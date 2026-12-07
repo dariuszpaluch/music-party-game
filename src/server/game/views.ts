@@ -1,6 +1,6 @@
 // What each screen may see. Every byte a browser gets about the game goes through these functions.
 // Before the reveal no view holds anything of the current song (the turn card is read only once it is revealed).
-import type { HostView, PlayerView, PublicCard, PublicPlayer, TableView } from '../../shared/game';
+import type { HostView, PlayerView, PublicCard, PublicPlayer, RemovedView, TableView } from '../../shared/game';
 import type { Card, GameState, Player, Table } from './state';
 
 /**
@@ -15,10 +15,11 @@ const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, arti
  * @param player - Stored player.
  * @returns the public part.
  */
-const publicPlayer = ({ id, name, color, tokens, timeline }: Player): PublicPlayer => ({
+const publicPlayer = ({ id, name, color, phone, tokens, timeline }: Player): PublicPlayer => ({
   id,
   name,
   color,
+  phone,
   tokens,
   timeline: timeline.map(publicCard),
 });
@@ -28,7 +29,9 @@ const publicPlayer = ({ id, name, color, tokens, timeline }: Player): PublicPlay
  * @param table - Stored table.
  * @returns the table view.
  */
-const tableView = ({ round, target, order, editions, turn }: Table): TableView => ({
+const tableView = ({ paused, pending, round, target, order, editions, turn }: Table): TableView => ({
+  paused,
+  pending,
   round,
   target,
   order,
@@ -60,11 +63,11 @@ export const hostView = (state: GameState): HostView => ({
  * One phone: the table plus its own seat. Music problems are the host's to fix, so phones do not get them.
  * @param state - Current game.
  * @param playerId - The phone's player.
- * @returns the view, or undefined when the player is not in the game.
+ * @returns the view; `{ removed: true }` for a player the host removed; undefined for an unknown player.
  */
-export const playerView = (state: GameState, playerId: string): PlayerView | undefined => {
+export const playerView = (state: GameState, playerId: string): PlayerView | RemovedView | undefined => {
   const me = state.players.find((player) => player.id === playerId);
-  if (!me) return undefined;
+  if (!me) return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;
   return {
     phase: state.phase,
     me: publicPlayer(me),
