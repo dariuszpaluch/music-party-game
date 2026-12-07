@@ -1,7 +1,7 @@
 import type { PlayerView } from '../../shared/game';
 import type { GameState } from './state';
 import { lockIn, reveal, setCover, setProblem, start } from './turn';
-import { hostView, playerView } from './views';
+import { hostView, playerView, turnIdOf } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
@@ -101,6 +101,7 @@ describe('views', () => {
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {
     const revealed = setCover(reveal(lockIn(playing, 'p2', 0)), SECRET.trackId, COVER);
     const shown = {
+      turnId: turnIdOf(SECRET.trackId),
       card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 },
       cover: COVER,
       outcome: 'right',

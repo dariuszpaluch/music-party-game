@@ -66,8 +66,10 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const editions = table.editions.map((code) => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code);
 
   const judge = (accepted: boolean): void => {
+    if (!turn.reveal) return;
     setSending(true);
-    postAction('/api/host/game/answer', { accepted })
+    // The turn id keeps a late click from judging the next turn
+    postAction('/api/host/game/answer', { accepted, turnId: turn.reveal.turnId })
       .then(setProblem)
       .finally(() => setSending(false));
   };

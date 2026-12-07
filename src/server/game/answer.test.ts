@@ -23,6 +23,26 @@ const GONZALEZ: Row = {
 };
 const HERO: Row = { title: 'Hero (feat. Josey Scott)', artist: 'Chad Kroeger, Josey Scott' };
 const PLATOON: Row = { title: 'Theme - From "Platoon"', artist: 'Georges Delerue' };
+const SATISFACTION: Row = { title: "(I Can't Get No) Satisfaction", artist: 'The Rolling Stones' };
+const ADAMS: Row = { title: '(Everything I Do) I Do It For You', artist: 'Bryan Adams' };
+const DOCK: Row = { title: "(Sittin' On) the Dock of the Bay", artist: 'Otis Redding' };
+const DIED: Row = { title: '(I Just) Died In Your Arms', artist: 'Cutting Crew' };
+
+describe('checkAnswer', () => {
+  it.each<[string, Row, string]>([
+    ['the part after the bracket', SATISFACTION, 'Satisfaction'],
+    ['the whole title', SATISFACTION, "I can't get no satisfaction"],
+    ['the whole title with brackets', SATISFACTION, "(I Can't Get No) Satisfaction"],
+    ['the whole title', ADAMS, 'Everything I do I do it for you'],
+    ['the part after the bracket', ADAMS, 'I do it for you'],
+    ['the whole title', DOCK, 'Sittin on the dock of the bay'],
+    ['the part after the bracket', DOCK, 'the dock of the bay'],
+    ['the whole title', DIED, 'I just died in your arms'],
+    ['the part after the bracket', DIED, 'Died in your arms'],
+  ])('leading bracket in the title: %s of %s', (_name, card, title) => {
+    expect(checkAnswer({ title, artist: card.artist }, card).titleOk).toBe(true);
+  });
+});
 
 describe('checkAnswer', () => {
   it.each<[string, Row, Row, boolean]>([

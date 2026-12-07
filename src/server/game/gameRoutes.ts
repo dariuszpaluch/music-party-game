@@ -8,12 +8,13 @@ import { requireSeat, tokenOf } from '../player/playerRoutes';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import type { Card } from './state';
 import { endTurn, playFor, setPaused } from './hostActions';
-import { judgeAnswer, lockIn, next, reveal, start } from './turn';
+import { judgeAnswer, lockIn, next, reveal, start, tableOf } from './turn';
+import { turnIdOf } from './views';
 import type { createTurnEffects } from './turnEffects';
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, artist: typed });
-const answerSchema = z.object({ accepted: z.boolean() });
+const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
   game: GameDocument;
@@ -67,8 +68,13 @@ export const createGameRoutes = ({
   });
   // The host accepts or rejects the typed answer of the revealed turn
   host.post('/game/answer', async (req, res) => {
-    const { accepted } = parseWith(answerSchema, req.body);
-    await changeGame((state) => judgeAnswer(state, accepted));
+    const { accepted, turnId } = parseWith(answerSchema, req.body);
+    await changeGame((state) => {
+      const { turn } = tableOf(state);
+      // A click from an old reveal must not judge the next one
+      if (turn.step === 'revealed' && turnIdOf(turn.card.trackId) !== turnId) refuse('stale-turn');
+      return judgeAnswer(state, accepted);
+    });
     res.status(204).end();
   });
   host.post('/game/pause', async (_req, res) => {
@@ -96,6 +102,8 @@ export const createGameRoutes = ({
   });
   // The host fixed the speaker (or Spotify): play the song of the turn again
   host.post('/game/retry', async (_req, res) => {
+    // Retry would start the music again
+    if ((await game.get()).table?.paused) refuse('paused');
     // A restart between the saved reveal and its music leaves the volume at half and no cover
     const step = (await game.get()).table?.turn.step;
     await (step === 'revealed' ? effects.revealTurn() : effects.playTurn());

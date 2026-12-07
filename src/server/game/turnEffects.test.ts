@@ -6,6 +6,7 @@ import { createChangeGame, createGameDocument, type GameDocument } from './gameS
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import { lockIn, next, reveal, start } from './turn';
+import { setPaused } from './hostActions';
 import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -168,6 +169,29 @@ describe('turn effects (fake speaker)', () => {
     await expect(effects.playTurn()).resolves.toBeUndefined();
 
     expect((await turn()).problem).toBe('failed');
+  });
+
+  it('never plays or raises the volume while the game is paused', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    await game.update((state: GameState) => setPaused(state, true));
+
+    await effects.playTurn();
+    await game.update((state: GameState) => setPaused(reveal(lockIn(setPaused(state, false), 'p1', 1)), true));
+    await effects.revealTurn();
+
+    expect(music.calls).toEqual([]);
+  });
+
+  it('stays silent when the host pauses while the speaker is being asked', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    speaker = async () => {
+      await game.update((state: GameState) => setPaused(state, true));
+      return SALON;
+    };
+
+    await effects.playTurn();
+
+    expect(music.calls).toEqual([]);
   });
 
   it('just plays the song on a speaker without volume control', async () => {

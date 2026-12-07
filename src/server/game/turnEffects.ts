@@ -3,6 +3,7 @@
 import type { MusicProblem, SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicPlayer } from '../music/musicPlayer';
 import type { ChangeGame, GameDocument } from './gameStore';
+import type { GameState } from './state';
 import { setCover, setProblem, skipUnavailable } from './turn';
 
 /** How many unplayable cards in a row are swapped before the host is asked to look. */
@@ -51,14 +52,19 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
     return result;
   };
 
+  /** The turn of a table that may make sound: not paused (a pause must stay silent until "Wznów"). */
+  const playable = (table: GameState['table']) => (table?.paused ? undefined : table?.turn);
+
   /** Plays the song of the turn from the start at half the volume. An unplayable track is swapped for the next card. */
   const playNow = async (): Promise<void> => {
     for (let attempt = 0; attempt <= MAX_SKIPS; attempt += 1) {
-      const turn = (await game.get()).table?.turn;
+      const turn = playable((await game.get()).table);
       if (!turn || turn.step !== 'guessing') return;
       const { trackId } = turn.card;
       try {
         const device = await speaker();
+        // The host may have paused while the speaker was asked
+        if (!playable((await game.get()).table)) return;
         // Volume first: Spotify does not keep the order of calls sent together
         if (device.supportsVolume) await player.setVolume(guessingVolume(await volume()), device.id);
         await player.play(`spotify:track:${trackId}`, device.id);
@@ -85,7 +91,7 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
     try {
       const device = await speaker();
       // The host may have pressed "Next" while the speaker was asked: the volume belongs to the old song
-      const now = (await game.get()).table?.turn;
+      const now = playable((await game.get()).table);
       if (now?.step !== 'revealed' || now.card.trackId !== trackId) return;
       if (device.supportsVolume) await player.setVolume(await volume(), device.id);
     } catch (error) {

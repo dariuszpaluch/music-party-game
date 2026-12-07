@@ -101,12 +101,16 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
   });
   host.delete('/players/:id', async (req, res) => {
     let before: string | undefined;
+    let hadOrder = false;
     const after = await changeGame((state) => {
       before = state.table?.turn.card.trackId;
+      hadOrder = Boolean(state.table?.order.length);
       return removePlayer(state, req.params.id);
     });
     // The active player went: the next turn has a new song
     if (after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before) await effects.playTurn();
+    // Nobody is left to play: the state is not paused, but the song must stop
+    else if (hadOrder && after.table && !after.table.order.length) await effects.pauseTurn();
     res.status(204).end();
   });
   return { player: router, host };

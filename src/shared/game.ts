@@ -57,6 +57,8 @@ export type PublicPlayer = {
 
 /** The current song after the reveal. Before the reveal no view has any of it. */
 export type RevealView = {
+  /** Names this turn for the host's verdict (a hash of the Spotify id, never the id itself). */
+  turnId: string;
   card: PublicCard;
   cover: string | null;
   outcome: Outcome;
@@ -107,6 +109,7 @@ export const GAME_ERRORS = [
   'paused',
   'not-guessing',
   'no-player',
+  'stale-turn',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

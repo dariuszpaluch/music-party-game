@@ -49,6 +49,8 @@ describe('game routes (start, lock-in, next)', () => {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+  /** The turn id the host screen sends: the revealed card's, or a made-up one before the reveal. */
+  const turnId = async (): Promise<string> => (await hostView()).table!.turn.reveal?.turnId ?? 'none';
   const join = async (name: string): Promise<Seat> => (await (await send('/api/join', { name }, {})).json()) as Seat;
   const hostView = async (): Promise<HostView> => {
     // The stream sends the current view first; read it and close
@@ -137,6 +139,7 @@ describe('game routes (start, lock-in, next)', () => {
     const revealed = await phoneView(kasia);
     expect(revealed.table!.turn).toMatchObject({ step: 'revealed', gap: 0 });
     expect(revealed.table!.turn.reveal).toEqual({
+      turnId: expect.any(String),
       card: { title: secret.title, artist: secret.artist, year: secret.year },
       cover: COVER,
       outcome: 'right',
@@ -213,16 +216,28 @@ describe('game routes (start, lock-in, next)', () => {
       });
       expect(tokensOf(revealed, ola.playerId)).toBe(3);
 
-      expect((await send('/api/host/game/answer', { accepted: false })).status).toBe(204);
+      expect((await send('/api/host/game/answer', { accepted: false, turnId: await turnId() })).status).toBe(204);
       const rejected = await hostView();
       expect(rejected.table!.turn.reveal!.answer).toMatchObject({ correct: false, tokenGranted: false });
       expect(tokensOf(rejected, ola.playerId)).toBe(2);
       // The same verdict again changes nothing
-      await send('/api/host/game/answer', { accepted: false });
+      await send('/api/host/game/answer', { accepted: false, turnId: await turnId() });
       expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
 
-      await send('/api/host/game/answer', { accepted: true });
+      await send('/api/host/game/answer', { accepted: true, turnId: await turnId() });
       expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
+    });
+
+    it('refuses a verdict that names another turn', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      await send('/api/player/lock-in', { gap: 0, title: 'x' }, { 'X-Player-Token': ola.token });
+
+      expect(await errorOf(await send('/api/host/game/answer', { accepted: true, turnId: 'old-turn' }))).toEqual([
+        400,
+        'stale-turn',
+      ]);
+      expect((await send('/api/host/game/answer', { accepted: true })).status).toBe(400);
     });
 
     it('keeps the typed answer out of the views before the reveal', async () => {
@@ -243,12 +258,18 @@ describe('game routes (start, lock-in, next)', () => {
     it('refuses a verdict before the reveal, without an answer and from a phone', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
-      expect(await errorOf(await send('/api/host/game/answer', { accepted: true }))).toEqual([400, 'not-revealed']);
+      expect(await errorOf(await send('/api/host/game/answer', { accepted: true, turnId: await turnId() }))).toEqual([
+        400,
+        'not-revealed',
+      ]);
 
       await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Token': ola.token });
-      expect(await errorOf(await send('/api/host/game/answer', { accepted: true }))).toEqual([400, 'no-answer']);
-      expect((await send('/api/host/game/answer', { accepted: 'yes' })).status).toBe(400);
-      expect((await send('/api/host/game/answer', { accepted: true }, {})).status).toBe(403);
+      expect(await errorOf(await send('/api/host/game/answer', { accepted: true, turnId: await turnId() }))).toEqual([
+        400,
+        'no-answer',
+      ]);
+      expect((await send('/api/host/game/answer', { accepted: 'yes', turnId: await turnId() })).status).toBe(400);
+      expect((await send('/api/host/game/answer', { accepted: true, turnId: 'x' }, {})).status).toBe(403);
     });
 
     it('refuses a typed answer that is too long', async () => {
@@ -306,6 +327,7 @@ describe('game routes (start, lock-in, next)', () => {
 
       const view = await hostView();
       expect(view.table!.turn.reveal).toEqual({
+        turnId: expect.any(String),
         card: { title: secret.title, artist: secret.artist, year: secret.year },
         cover: COVER,
         outcome: 'ended',
@@ -394,6 +416,27 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.table!.turn).toMatchObject({ playerId: kasia.playerId, step: 'guessing' });
       expect((await secretCard()).trackId).not.toBe(before.trackId);
       expect(music.calls.filter(({ action }) => action === 'play')).toHaveLength(playsBefore + 1);
+    });
+
+    it('pauses the speaker when the last player is removed', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+      await removePlayer(kasia.playerId);
+
+      await removePlayer(ola.playerId);
+
+      expect(music.calls.at(-1)).toEqual({ action: 'pause', ...SALON });
+    });
+
+    it('refuses a retry during a pause and keeps the speaker silent', async () => {
+      await ready();
+      await send('/api/host/game/start');
+      await send('/api/host/game/pause');
+      const calls = music.calls.length;
+
+      expect(await errorOf(await send('/api/host/game/retry'))).toEqual([400, 'paused']);
+
+      expect(music.calls).toHaveLength(calls);
     });
 
     it('lets a removed phone join again as a new seat', async () => {

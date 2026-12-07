@@ -1,5 +1,6 @@
 // What each screen may see. Every byte a browser gets about the game goes through these functions.
 // Before the reveal no view holds anything of the current song (the turn card is read only once it is revealed).
+import { createHash } from 'crypto';
 import type { HostView, PlayerView, PublicCard, PublicPlayer, RemovedView, TableView } from '../../shared/game';
 import type { Card, GameState, Player, Table } from './state';
 
@@ -9,6 +10,13 @@ import type { Card, GameState, Player, Table } from './state';
  * @returns the public part.
  */
 const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, artist, year });
+
+/**
+ * A short name for the turn of a card. A host click names it, so a late click cannot judge the next turn.
+ * @param trackId - Spotify id of the turn's card.
+ * @returns a hash that does not give the id away.
+ */
+export const turnIdOf = (trackId: string): string => createHash('sha256').update(trackId).digest('hex').slice(0, 12);
 
 /**
  * A player without the seat token.
@@ -42,7 +50,13 @@ const tableView = ({ paused, pending, round, target, order, editions, turn }: Ta
     gap: turn.gap,
     reveal:
       turn.step === 'revealed' && turn.outcome
-        ? { card: publicCard(turn.card), cover: turn.cover, outcome: turn.outcome, answer: turn.answer }
+        ? {
+            turnId: turnIdOf(turn.card.trackId),
+            card: publicCard(turn.card),
+            cover: turn.cover,
+            outcome: turn.outcome,
+            answer: turn.answer,
+          }
         : null,
   },
 });

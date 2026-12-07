@@ -11,6 +11,7 @@ export type AnswerCheck = { titleOk: boolean; artistOk: boolean; correct: boolea
 /** Words that join titles and names; "&" is already gone after the cleaning. */
 const JOINERS = new Set(['and', 'i']);
 const TITLE_PARTS = /\s+\/\s+/;
+const BRACKET_CHARS = /[()[\]]/g;
 const CHARS_PER_TYPO = 4;
 
 /**
@@ -66,7 +67,11 @@ const titleKey = (title: string): string =>
  */
 export const checkAnswer = (answer: Answer, card: { title: string; artist: string }): AnswerCheck => {
   const typedTitle = titleKey(answer.title);
-  const titleOk = [card.title, ...card.title.split(TITLE_PARTS)].some((target) => close(typedTitle, titleKey(target)));
+  // The cleaning cuts a bracket part, but "(I Can't Get No) Satisfaction" also has the bracket text in its name
+  const titles = [card.title, card.title.replace(BRACKET_CHARS, ' ')];
+  const titleOk = titles
+    .flatMap((title) => [title, ...title.split(TITLE_PARTS)])
+    .some((target) => close(typedTitle, titleKey(target)));
   const typedArtists = [...artistNames(answer.artist), normalizeArtist(answer.artist)];
   const cardArtists = [...artistNames(card.artist), normalizeArtist(card.artist)];
   const artistOk = typedArtists.some((typed) => cardArtists.some((target) => close(typed, target)));
