@@ -1,7 +1,17 @@
 // The simulated party, part 2: a steal with the wrong gap, and a reload of the host screen in the middle of a turn.
 // See `party.spec.ts` for the whole picture. The first two turns end by the host so the test comes to the third fast.
-import { expect, test } from './support';
-import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, STEAL_WINDOW_MS, turnInfo, WINDOW_END } from './partyTable';
+import { test } from './support';
+import {
+  expect,
+  gapsFor,
+  lockIn,
+  openParty,
+  PARTY_SEED,
+  prepare,
+  STEAL_WINDOW_MS,
+  turnInfo,
+  WINDOW_END,
+} from './partyTable';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: STEAL_WINDOW_MS });
 test.beforeEach(() => test.slow());

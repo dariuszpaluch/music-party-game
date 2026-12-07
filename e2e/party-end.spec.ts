@@ -1,8 +1,9 @@
 // The simulated party, part 3: a whole game from the lobby to the end screen and "Zagraj jeszcze raz". One player
 // answers right twice, steals a card and trades for the 5th card; the host ends the turns of the other two. See
 // `party.spec.ts` for the whole picture.
-import { expect, test } from './support';
+import { test } from './support';
 import {
+  expect,
   gapsFor,
   lockIn,
   openParty,

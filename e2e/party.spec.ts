@@ -3,8 +3,9 @@
 // `party-end.spec.ts`; together they are one whole party (one test would run too long in WebKit). The deck and the
 // turn order are fixed by a seed, so the script knows who plays when. The real-device party (Sonos, Spotify, real
 // phones) is the owner's check; these tests prove the flow and that no screen gets the song before the reveal.
-import { expect, test } from './support';
+import { test } from './support';
 import {
+  expect,
   expectHidden,
   gapsFor,
   loseWifi,

@@ -1,8 +1,11 @@
 // Shared steps of the party specs: three phones and a host in one game with a fixed seed, a record of everything each
 // screen receives, and the check that no screen has the song of a running turn.
 import type { Page } from '@playwright/test';
-import { expect, type Party } from './support';
+import { expect as baseExpect, type Party } from './support';
 import { joinAs } from './table';
+
+/** A busy machine (WebKit next to other jobs) needs longer than the 5 s of a normal check; the party specs use this `expect`. */
+export const expect = baseExpect.configure({ timeout: 15_000 });
 
 /** The seed of every party spec: with it the deck, the turn order and the start cards are the same in each run. */
 export const PARTY_SEED = 1;
