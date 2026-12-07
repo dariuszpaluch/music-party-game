@@ -8,6 +8,8 @@ const STEAL_MS = 25_000;
 // The reveal comes when the window ends, so a wait for it can be as long as the window
 const WINDOW_END = { timeout: STEAL_MS };
 test.use({ stealMs: STEAL_MS });
+// The tests wait for the end of the window, which is longer than the 30 s of the desktop and android projects
+test.beforeEach(() => test.slow());
 
 /**
  * Three phones at the table, the game started, and the roles read from the server: who plays, who can steal, and
