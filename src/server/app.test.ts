@@ -161,7 +161,14 @@ describe('app', () => {
       const res = await get('/api/player/view', { 'X-Player-Token': seat.token });
       expect(res.status).toBe(200);
       const view = (await res.json()) as PlayerView;
-      expect(view.me).toEqual({ id: seat.playerId, name: 'Tomek', color: '#5CC8FF', tokens: 2, timeline: [] });
+      expect(view.me).toEqual({
+        id: seat.playerId,
+        name: 'Tomek',
+        color: '#5CC8FF',
+        phone: true,
+        tokens: 2,
+        timeline: [],
+      });
       expect(view.players).toHaveLength(1);
       expect(JSON.stringify(view)).not.toContain(seat.token);
     });

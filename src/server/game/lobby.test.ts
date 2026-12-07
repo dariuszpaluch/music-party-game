@@ -22,10 +22,31 @@ describe('joinLobby', () => {
 
     expect(result).toEqual({
       ok: true,
-      player: { id: 'p1', name: 'Tomek', color: '#5CC8FF', token: 't1', joinedAt: AT, tokens: 2, timeline: [] },
+      player: {
+        id: 'p1',
+        name: 'Tomek',
+        color: '#5CC8FF',
+        token: 't1',
+        joinedAt: AT,
+        phone: true,
+        tokens: 2,
+        timeline: [],
+      },
       state: {
         phase: 'lobby',
-        players: [{ id: 'p1', name: 'Tomek', color: '#5CC8FF', token: 't1', joinedAt: AT, tokens: 2, timeline: [] }],
+        players: [
+          {
+            id: 'p1',
+            name: 'Tomek',
+            color: '#5CC8FF',
+            token: 't1',
+            joinedAt: AT,
+            phone: true,
+            tokens: 2,
+            timeline: [],
+          },
+        ],
+        removed: [],
         table: null,
       },
     });
@@ -78,17 +99,6 @@ describe('joinLobby', () => {
     expect(joinLobby(state, { name: 'Late', id: 'x', token: 'x', joinedAt: AT })).toEqual({
       ok: false,
       error: 'lobby-full',
-    });
-  });
-});
-
-describe('joinLobby during a game', () => {
-  it('refuses a new player once the game is playing', () => {
-    const playing: GameState = { ...join(newGame(), 'Kasia'), phase: 'playing' };
-
-    expect(joinLobby(playing, { name: 'Late', id: 'x', token: 'x', joinedAt: AT })).toEqual({
-      ok: false,
-      error: 'already-started',
     });
   });
 });

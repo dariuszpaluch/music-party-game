@@ -64,9 +64,10 @@ export const joinAs = async (phone: Page, name: string): Promise<void> => {
  * Two phones join, the host connects Spotify, picks Sonos Salon and the editions aaae0001 + aaae0002 (4 cards).
  * @param party - Fixture.
  * @param page - The first phone.
+ * @param bigDeck - Also pick edition aaae0005 (8 more cards), for games that last more than one turn.
  * @returns the host and the phones by name.
  */
-export const setUpTable = async (party: Party, page: Page) => {
+export const setUpTable = async (party: Party, page: Page, bigDeck = false) => {
   await page.addInitScript(RECORD_VIEWS);
   const host = await party.openHost();
   await host.addInitScript(RECORD_VIEWS);
@@ -84,6 +85,10 @@ export const setUpTable = async (party: Party, page: Page) => {
   await picked;
   await host.getByTestId('deck-aaae0002').locator('input').click();
   await expect(host.getByTestId('decks-summary')).toHaveText('4 karty w talii · 4 pominięte');
+  if (bigDeck) {
+    await host.getByTestId('deck-aaae0004').locator('input').click();
+    await expect(host.getByTestId('decks-summary')).toHaveText('13 kart w talii · 4 pominięte');
+  }
   return { host, phones: { Kasia: page, Ola: ola } as Record<string, Page> };
 };
 
@@ -96,4 +101,21 @@ export const activePhones = async (host: Page, phones: Record<string, Page>) => 
   const name = (await host.getByTestId('active-player').textContent()) ?? '';
   const otherName = Object.keys(phones).find((other) => other !== name) ?? '';
   return { name, active: phones[name], otherName, other: phones[otherName] };
+};
+
+/**
+ * The active phone locks in the first gap, the TV reveals, and the host presses "Next".
+ * @param host - Host page.
+ * @param phones - Phones by name (every player has one).
+ * @returns the name of the player who played.
+ */
+export const playTurn = async (host: Page, phones: Record<string, Page>): Promise<string> => {
+  const { name, active } = await activePhones(host, phones);
+  await active.getByTestId('gap-0').click();
+  await active.getByTestId('lock-in').click();
+  await active.getByTestId('lock-in').click();
+  await expect(host.getByTestId('reveal')).toBeVisible();
+  await host.getByTestId('next-turn').click();
+  await expect(host.getByTestId('reveal')).toBeHidden();
+  return name;
 };

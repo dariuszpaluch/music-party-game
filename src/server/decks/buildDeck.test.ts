@@ -80,7 +80,7 @@ describe('loadEditions', () => {
     expect(editions.filter((e) => e.available).map((e) => [e.code, e.rows.length, e.skipped])).toEqual([
       ['aaae0001', 3, 2],
       ['aaae0002', 2, 2],
-      ['aaae0004', 2, 0],
+      ['aaae0004', 10, 0],
     ]);
   });
 
@@ -97,7 +97,7 @@ describe('buildDeck', () => {
     const { cards, skipped } = buildDeck(editions, ['aaae0001', 'aaae0002', 'aaae0004'], noShuffle);
     const ids = cards.map((card) => card.trackId).sort();
     expect(ids).toEqual([...new Set(ids)]);
-    expect(ids).toHaveLength(5);
+    expect(ids).toHaveLength(13);
     const moon = cards.find((card) => card.trackId === 'AAAAAAAAAAAAAAAAAAAAA2');
     expect(moon).toMatchObject({
       title: 'The Whole of the Moon - 2004 Remaster',
@@ -110,7 +110,7 @@ describe('buildDeck', () => {
   it('ignores the editions that are not picked', async () => {
     const { editions } = await loadEditions(FIXTURES);
     const { cards, skipped } = buildDeck(editions, ['aaae0004'], noShuffle);
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(10);
     expect(skipped).toBe(0);
   });
 

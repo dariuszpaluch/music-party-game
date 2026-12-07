@@ -48,7 +48,7 @@ describe('deck routes (host settings, fixture editions)', () => {
     expect(status.editions.slice(0, 3)).toEqual([
       { code: 'aaae0001', available: true, broken: false, cards: 3, skipped: 2 },
       { code: 'aaae0002', available: true, broken: false, cards: 2, skipped: 2 },
-      { code: 'aaae0004', available: true, broken: false, cards: 2, skipped: 0 },
+      { code: 'aaae0004', available: true, broken: false, cards: 10, skipped: 0 },
     ]);
     expect(status).toMatchObject({ picked: ['aaae0001'], deckSize: 3, skipped: 2 });
     expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);
@@ -57,8 +57,12 @@ describe('deck routes (host settings, fixture editions)', () => {
   it('saves the pick, counts each track once and refuses an empty pick', async () => {
     await start(FIXTURES);
     const saved = await host('POST', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
-    expect(await saved.json()).toMatchObject({ picked: ['aaae0001', 'aaae0002', 'aaae0004'], deckSize: 5, skipped: 4 });
-    expect(await (await host('GET')).json()).toMatchObject({ deckSize: 5 });
+    expect(await saved.json()).toMatchObject({
+      picked: ['aaae0001', 'aaae0002', 'aaae0004'],
+      deckSize: 13,
+      skipped: 4,
+    });
+    expect(await (await host('GET')).json()).toMatchObject({ deckSize: 13 });
     expect((await host('POST', { picked: [] })).status).toBe(400);
     expect(await (await host('GET')).json()).toMatchObject({ picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
   });

@@ -1,3 +1,4 @@
+import type { PlayerView } from '../../shared/game';
 import type { GameState } from './state';
 import { lockIn, reveal, setCover, setProblem, start } from './turn';
 import { hostView, playerView } from './views';
@@ -6,14 +7,24 @@ const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
   phase: 'lobby',
   players: [
-    { id: 'p1', name: 'Kasia', color: '#5CC8FF', token: 'secret-1', joinedAt: AT, tokens: 2, timeline: [] },
-    { id: 'p2', name: 'Ola', color: '#FF9F43', token: 'secret-2', joinedAt: AT, tokens: 2, timeline: [] },
+    {
+      id: 'p1',
+      name: 'Kasia',
+      color: '#5CC8FF',
+      token: 'secret-1',
+      joinedAt: AT,
+      phone: true,
+      tokens: 2,
+      timeline: [],
+    },
+    { id: 'p2', name: 'Ola', color: '#FF9F43', token: 'secret-2', joinedAt: AT, phone: true, tokens: 2, timeline: [] },
   ],
+  removed: [],
   table: null,
 };
 const PUBLIC_PLAYERS = [
-  { id: 'p1', name: 'Kasia', color: '#5CC8FF', tokens: 2, timeline: [] },
-  { id: 'p2', name: 'Ola', color: '#FF9F43', tokens: 2, timeline: [] },
+  { id: 'p1', name: 'Kasia', color: '#5CC8FF', phone: true, tokens: 2, timeline: [] },
+  { id: 'p2', name: 'Ola', color: '#FF9F43', phone: true, tokens: 2, timeline: [] },
 ];
 
 /** The song of the first turn: every field is a value no other card has. */
@@ -60,6 +71,8 @@ describe('views', () => {
     const view = hostView(playing);
 
     expect(view.table).toEqual({
+      paused: false,
+      pending: [],
       round: 1,
       target: 10,
       order: ['p2', 'p1'],
@@ -95,7 +108,7 @@ describe('views', () => {
     };
 
     expect(hostView(revealed).table?.turn.reveal).toEqual(shown);
-    expect(playerView(revealed, 'p1')?.table?.turn.reveal).toEqual(shown);
+    expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal).toEqual(shown);
     expect(JSON.stringify(hostView(revealed))).not.toContain(SECRET.trackId);
   });
 
@@ -115,7 +128,7 @@ describe('views', () => {
     const answer = { title: 'hidden title', artist: 'HIDDEN ARTIST', correct: true, tokenGranted: true };
 
     expect(hostView(revealed).table?.turn.reveal?.answer).toEqual(answer);
-    expect(playerView(revealed, 'p1')?.table?.turn.reveal?.answer).toEqual(answer);
+    expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal?.answer).toEqual(answer);
     expect(hostView(revealed).players.map(({ tokens }) => tokens)).toEqual([2, 3]);
   });
 

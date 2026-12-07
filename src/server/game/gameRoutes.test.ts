@@ -151,15 +151,6 @@ describe('game routes (start, lock-in, next)', () => {
     expect(music.calls.at(-1)).toMatchObject({ action: 'play' });
   });
 
-  it('refuses a join after the start and keeps the turn order as it was', async () => {
-    const { kasia, ola } = await ready();
-    await send('/api/host/game/start');
-
-    expect(await errorOf(await send('/api/join', { name: 'Late' }, {}))).toEqual([400, 'already-started']);
-    expect((await hostView()).table!.order).toEqual([ola.playerId, kasia.playerId]);
-    expect((await hostView()).players).toHaveLength(2);
-  });
-
   it('plays the reveal again, not the song, on retry after the reveal', async () => {
     const { ola } = await ready();
     await send('/api/host/game/start');
@@ -268,6 +259,152 @@ describe('game routes (start, lock-in, next)', () => {
 
       expect(res.status).toBe(400);
       expect((await hostView()).table!.turn.step).toBe('guessing');
+    });
+  });
+  describe('host turn controls', () => {
+    const SALON = { deviceId: 'sonos-salon' };
+    const removePlayer = (id: string) => fetch(`${url}/api/host/players/${id}`, { method: 'DELETE', headers: HOST });
+    const lockInAs = (seat: Seat, body: object = { gap: 0 }) =>
+      send('/api/player/lock-in', body, { 'X-Player-Token': seat.token });
+
+    it('pauses the music and refuses a phone lock-in and "Next" until the host resumes', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+
+      expect((await send('/api/host/game/pause')).status).toBe(204);
+
+      expect(music.calls.at(-1)).toEqual({ action: 'pause', ...SALON });
+      expect((await hostView()).table!.paused).toBe(true);
+      expect(await errorOf(await lockInAs(ola))).toEqual([400, 'paused']);
+      expect(await errorOf(await send('/api/host/game/next'))).toEqual([400, 'paused']);
+      expect((await hostView()).table!.turn.gap).toBeNull();
+
+      expect((await send('/api/host/game/resume')).status).toBe(204);
+
+      expect(music.calls.at(-1)).toEqual({ action: 'resume', ...SALON });
+      expect((await lockInAs(ola)).status).toBe(204);
+    });
+
+    it('shows a pause that the speaker refuses as a music problem, not as an error answer', async () => {
+      await ready();
+      await send('/api/host/game/start');
+      await send('/api/host/music/speaker', { deviceId: 'sonos-lazienka' });
+
+      expect((await send('/api/host/game/pause')).status).toBe(204);
+
+      const view = await hostView();
+      expect(view.table!.paused).toBe(true);
+      expect(view.problem).toBe('speaker-offline');
+    });
+
+    it('ends the turn of a slow player: the song is shown, nobody gets a card or a token', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      const secret = await secretCard();
+
+      expect((await send('/api/host/game/end-turn')).status).toBe(204);
+
+      const view = await hostView();
+      expect(view.table!.turn.reveal).toEqual({
+        card: { title: secret.title, artist: secret.artist, year: secret.year },
+        cover: COVER,
+        outcome: 'ended',
+        answer: null,
+      });
+      expect(view.players.find(({ id }) => id === ola.playerId)).toMatchObject({ tokens: 2 });
+      expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 50 });
+      expect(await errorOf(await send('/api/host/game/end-turn'))).toEqual([400, 'not-guessing']);
+      expect((await send('/api/host/game/end-turn', {}, {})).status).toBe(403);
+    });
+
+    it('plays the turn for the active player with the same answer check', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      const secret = await secretCard();
+
+      const played = await send('/api/host/game/play-for', { gap: 1, title: secret.title, artist: secret.artist });
+
+      expect(played.status).toBe(204);
+      const view = await hostView();
+      expect(view.table!.turn).toMatchObject({ step: 'revealed', gap: 1 });
+      expect(view.table!.turn.reveal!.answer).toMatchObject({ correct: true, tokenGranted: true });
+      expect(view.players.find(({ id }) => id === ola.playerId)!.tokens).toBe(3);
+      expect((await send('/api/host/game/play-for', { gap: 0 }, {})).status).toBe(403);
+    });
+
+    it('adds a player without a phone in the lobby and during the game, under the phone name rules', async () => {
+      await join('Kasia');
+      expect((await send('/api/host/players', { name: 'Babcia' })).status).toBe(204);
+      expect(await errorOf(await send('/api/host/players', { name: 'babcia' }))).toEqual([400, 'name-taken']);
+
+      const view = await hostView();
+      expect(view.players.map(({ name, phone }) => [name, phone])).toEqual([
+        ['Kasia', true],
+        ['Babcia', false],
+      ]);
+      expect((await send('/api/host/players', { name: 'Hacker' }, {})).status).toBe(403);
+    });
+
+    it('lets a phone join during the game: card and 2 tokens now, a place in the order next round', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+
+      const late = await join('Tomek');
+
+      const view = await phoneView(late);
+      expect(view.me).toMatchObject({ name: 'Tomek', tokens: 2 });
+      expect(view.me.timeline).toHaveLength(1);
+      expect(view.table).toMatchObject({ order: [ola.playerId, kasia.playerId], pending: [late.playerId] });
+      expect(await errorOf(await lockInAs(late))).toEqual([400, 'not-your-turn']);
+      expect((await hostView()).players).toHaveLength(3);
+    });
+
+    it('refuses a late join when the deck has no card left', async () => {
+      await ready();
+      await send('/api/host/game/start');
+      await join('Tomek');
+
+      expect(await errorOf(await send('/api/join', { name: 'Zofia' }, {}))).toEqual([400, 'no-cards']);
+    });
+
+    it('tells the phone of a removed player and keeps the others going', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+
+      expect((await removePlayer(kasia.playerId)).status).toBe(204);
+
+      const view = await hostView();
+      expect(view.players.map(({ id }) => id)).toEqual([ola.playerId]);
+      expect(view.table!.order).toEqual([ola.playerId]);
+      expect(await phoneView(kasia)).toEqual({ removed: true });
+      expect(await errorOf(await lockInAs(kasia))).toEqual([404, 'no-seat']);
+      expect((await removePlayer('nope')).status).toBe(400);
+      expect((await fetch(`${url}/api/host/players/${ola.playerId}`, { method: 'DELETE' })).status).toBe(403);
+    });
+
+    it('starts a new song at once when the active player is removed', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+      const before = await secretCard();
+      const playsBefore = music.calls.filter(({ action }) => action === 'play').length;
+
+      expect((await removePlayer(ola.playerId)).status).toBe(204);
+
+      const view = await hostView();
+      expect(view.table!.turn).toMatchObject({ playerId: kasia.playerId, step: 'guessing' });
+      expect((await secretCard()).trackId).not.toBe(before.trackId);
+      expect(music.calls.filter(({ action }) => action === 'play')).toHaveLength(playsBefore + 1);
+    });
+
+    it('lets a removed phone join again as a new seat', async () => {
+      const { kasia } = await ready();
+      await send('/api/host/game/start');
+      await removePlayer(kasia.playerId);
+
+      const again = await join('Kasia');
+
+      expect(again.playerId).not.toBe(kasia.playerId);
+      expect((await phoneView(again)).me.name).toBe('Kasia');
     });
   });
 });

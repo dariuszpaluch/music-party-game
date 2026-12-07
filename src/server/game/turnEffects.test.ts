@@ -4,7 +4,7 @@ import { MusicError } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { joinLobby } from './lobby';
-import type { Card, GameState } from './state';
+import { newGame, type Card, type GameState } from './state';
 import { lockIn, next, reveal, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 
@@ -25,10 +25,7 @@ describe('turn effects (fake speaker)', () => {
    * @param cards - Deck (the first card is Kasia's starting card).
    */
   const setUp = async (cards: Card[]) => {
-    const joined = joinLobby(
-      { phase: 'lobby', players: [], table: null },
-      { name: 'Kasia', id: 'p1', token: 't1', joinedAt: AT },
-    );
+    const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', token: 't1', joinedAt: AT });
     if (!joined.ok) throw new Error(joined.error);
     await game.set(start(joined.state, { cards, editions: [], random: () => 0 }));
     return createTurnEffects({
