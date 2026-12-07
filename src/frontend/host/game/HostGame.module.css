@@ -1,0 +1,142 @@
+/* Host - game frame (docs/mockups/Main.dc.html and Host-Reveal.dc.html), built for the 1440x810 laptop screen. */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100vh;
+  min-height: 640px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 36px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.pills {
+  display: flex;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.headerText {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.speaker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.volumeBar {
+  display: block;
+  width: 96px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #2a2d45;
+}
+
+.volumeFill,
+.volumeLoud {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+  transition: width 0.6s ease;
+}
+
+.volumeLoud {
+  background: var(--yellow);
+}
+
+.musicProblem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--error-line);
+  border-radius: 14px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--error);
+}
+
+.ghost {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 4px;
+  border-top: 1px solid var(--surface-2);
+}
+
+.footerText {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.footerProblem {
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--error);
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--bg);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.footerProblem + .next {
+  margin-left: 0;
+}
+
+.next:disabled {
+  background: #2a2d45;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: default;
+}

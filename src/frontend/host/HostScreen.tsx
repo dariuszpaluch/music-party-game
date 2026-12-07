@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { HostView, JoinLink } from '../../shared/game';
+import type { HostView, JoinLink, PublicPlayer } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY } from '../shared/i18n';
 import { PlayerChip } from '../shared/PlayerChip';
 import { useViewStream } from '../shared/useViewStream';
+import { HostGame } from './game/HostGame';
 import styles from './HostScreen.module.css';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -40,13 +41,22 @@ const useJoinLink = (): JoinLink | undefined => {
 };
 
 /**
- * The host screen on the TV. Lobby: the QR code to join and the players at the table, updated live.
+ * The host screen on the TV: the lobby until the start, then the game.
  * @returns the screen.
  */
 export const HostScreen = (): ReactNode => {
   const { view } = useViewStream<HostView>('/api/host/events');
+  if (view?.table) return <HostGame view={{ ...view, table: view.table }} />;
+  return <HostLobby players={view?.players ?? []} />;
+};
+
+/**
+ * The lobby: the QR code to join and the players at the table, updated live, and the settings.
+ * @param props - Players at the table.
+ * @returns the lobby.
+ */
+const HostLobby = ({ players }: { players: PublicPlayer[] }): ReactNode => {
   const link = useJoinLink();
-  const players = view?.players ?? [];
 
   return (
     <div className={styles.board}>

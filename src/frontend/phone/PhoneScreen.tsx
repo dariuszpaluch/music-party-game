@@ -6,6 +6,7 @@ import { useViewStream } from '../shared/useViewStream';
 import { seatExists } from './api';
 import { JoinForm } from './JoinForm';
 import { LangSwitch } from './LangSwitch';
+import { PhoneGame } from './PhoneGame';
 import { PhoneLobby } from './PhoneLobby';
 import styles from './PhoneScreen.module.css';
 import { readSeat, saveSeat } from './seat';
@@ -43,6 +44,8 @@ export const PhoneScreen = (): ReactNode => {
       </header>
       {!seat ? (
         <JoinForm t={t} onJoined={joined} />
+      ) : view?.table ? (
+        <PhoneGame t={t} view={{ ...view, table: view.table }} token={seat.token} />
       ) : view ? (
         <PhoneLobby t={t} view={view} />
       ) : (

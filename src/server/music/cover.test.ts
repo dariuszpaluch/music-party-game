@@ -13,6 +13,11 @@ describe('cover lookup (Spotify oEmbed)', () => {
     answer = () => Response.json({ thumbnail_url: 'https://i.scdn.co/image/abc' });
   });
 
+  it('takes the cover hosts oEmbed uses today', async () => {
+    answer = () => Response.json({ thumbnail_url: 'https://image-cdn-ak.spotifycdn.com/image/ab67' });
+    expect(await createCoverLookup(fakeFetch)('a')).toBe('https://image-cdn-ak.spotifycdn.com/image/ab67');
+  });
+
   it('asks oEmbed for the track page and caches the cover', async () => {
     const cover = createCoverLookup(fakeFetch);
 
@@ -27,7 +32,9 @@ describe('cover lookup (Spotify oEmbed)', () => {
     expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
     answer = () => Response.json({ title: 'x' });
     expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
-    answer = () => Response.json({ thumbnail_url: 'http://evil.test/x.png' });
+    answer = () => Response.json({ thumbnail_url: 'https://evil.test/x.png' });
+    expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
+    answer = () => Response.json({ thumbnail_url: 'http://image-cdn-ak.spotifycdn.com/x' });
     expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
     answer = () => {
       throw new TypeError('fetch failed');

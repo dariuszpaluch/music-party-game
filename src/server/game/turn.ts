@@ -19,7 +19,7 @@ export const placementIsRight = (timeline: readonly { year: number }[], gap: num
 };
 
 /**
- * Puts a card into a sorted timeline, after the cards of the same year. Ported from Needledrop (MIT):
+ * Puts a card into a sorted timeline, after the cards of the same year (for cards placed without a gap, e.g. a trade). Ported from Needledrop (MIT):
  * `insertSorted` in public/game.js.
  * @param timeline - Cards sorted by year (not changed).
  * @param card - New card.
@@ -88,6 +88,18 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
 };
 
 /**
+ * A copy of the timeline with the card at an index.
+ * @param timeline - Cards (not changed).
+ * @param index - Where the card goes.
+ * @param card - New card.
+ */
+const insertAt = (timeline: readonly Card[], index: number, card: Card): Card[] => [
+  ...timeline.slice(0, index),
+  card,
+  ...timeline.slice(index),
+];
+
+/**
  * The table of a running game.
  * @param state - Current game.
  * @returns the table.
@@ -135,7 +147,10 @@ export const reveal = (state: GameState): GameState => {
   return {
     ...state,
     players: state.players.map((player) =>
-      right && player.id === turn.playerId ? { ...player, timeline: insertSorted(player.timeline, turn.card) } : player,
+      // A right gap keeps the order, so the card goes exactly where the player put it (matters for same years)
+      right && player.id === turn.playerId
+        ? { ...player, timeline: insertAt(player.timeline, turn.gap ?? 0, turn.card) }
+        : player,
     ),
     table: {
       ...table,

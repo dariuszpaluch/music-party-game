@@ -2,8 +2,18 @@
 import { z } from 'zod';
 
 const OEMBED_URL = 'https://open.spotify.com/oembed';
-/** Spotify serves covers from this host; the page's CSP allows only it (see `COVER_ORIGIN` in app.ts). */
-export const COVER_ORIGIN = 'https://i.scdn.co';
+/** Hosts Spotify serves covers from (oEmbed gives image-cdn-*.spotifycdn.com). The page's CSP allows only these. */
+export const COVER_SOURCES = ['https://i.scdn.co', 'https://*.spotifycdn.com'];
+
+/**
+ * Whether a cover URL is on one of the allowed hosts, so the page may show it.
+ * @param url - `thumbnail_url` of the answer.
+ */
+const isAllowedCover = (url: string): boolean => {
+  if (!URL.canParse(url)) return false;
+  const { protocol, hostname } = new URL(url);
+  return protocol === 'https:' && (hostname === 'i.scdn.co' || hostname.endsWith('.spotifycdn.com'));
+};
 const TIMEOUT_MS = 3_000;
 const answerSchema = z.object({ thumbnail_url: z.string() });
 
@@ -24,7 +34,7 @@ export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
       });
       if (!res.ok) return null;
       const parsed = answerSchema.safeParse(await res.json());
-      if (!parsed.success || !parsed.data.thumbnail_url.startsWith(`${COVER_ORIGIN}/`)) return null;
+      if (!parsed.success || !isAllowedCover(parsed.data.thumbnail_url)) return null;
       cache.set(trackId, parsed.data.thumbnail_url);
       return parsed.data.thumbnail_url;
     } catch {

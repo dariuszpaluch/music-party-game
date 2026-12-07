@@ -1,4 +1,4 @@
 {
   "output": "src/frontend/shared/lucide.ts",
-  "icons": ["check", "disc", "play"]
+  "icons": ["audio-lines", "check", "chevron-right", "disc", "play", "plus", "refresh-cw", "volume-1", "volume-2", "x"]
 }

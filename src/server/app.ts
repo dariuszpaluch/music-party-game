@@ -7,7 +7,7 @@ import { createChangeGame, createGameDocument } from './game/gameStore';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostAccess } from './host/hostAccess';
 import { createHostRoutes } from './host/hostRoutes';
-import { COVER_ORIGIN } from './music/cover';
+import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
@@ -79,7 +79,7 @@ export const createApp = ({
     rootDir,
     manifest,
     release: version,
-    csp: { 'img-src': [COVER_ORIGIN] },
+    csp: { 'img-src': COVER_SOURCES },
   });
   const game = createGameDocument(store);
   const hub = createHub();

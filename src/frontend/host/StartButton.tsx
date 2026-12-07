@@ -1,0 +1,36 @@
+import { useState, type ReactNode } from 'react';
+import { DICTIONARY, type GameProblem } from '../shared/i18n';
+import { Icon } from '../shared/Icon';
+import { postAction } from '../shared/postAction';
+import styles from './SettingsPanel.module.css';
+
+const t = DICTIONARY.pl;
+
+/**
+ * "Start gry" at the bottom of the settings. The server checks players, Spotify, speaker and deck; a refusal shows
+ * its reason. On success the live view switches the screen to the game.
+ * @returns the button and its message.
+ */
+export const StartButton = (): ReactNode => {
+  const [starting, setStarting] = useState(false);
+  const [problem, setProblem] = useState<GameProblem | null>(null);
+  const startGame = (): void => {
+    setStarting(true);
+    postAction('/api/host/game/start')
+      .then(setProblem)
+      .finally(() => setStarting(false));
+  };
+  return (
+    <div className={styles.startBox}>
+      {problem && (
+        <p className={styles.problem} role="alert" data-testid="start-problem">
+          {t.gameErrors[problem]}
+        </p>
+      )}
+      <button type="button" className={styles.start} data-testid="start-game" disabled={starting} onClick={startGame}>
+        <Icon name="play" size={20} />
+        {starting ? t.starting : t.startGame}
+      </button>
+    </div>
+  );
+};

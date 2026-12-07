@@ -1,0 +1,273 @@
+/* Phone - game (docs/mockups/Phone-Turn.dc.html and Phone-Steal.dc.html). Works from 320 px wide. */
+.game {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.me {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.round {
+  flex: none;
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.banner > svg {
+  flex: none;
+  color: var(--yellow);
+}
+
+.bannerRow {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.bannerText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bannerTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.bigDot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.right,
+.wrong {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.right {
+  background: #173a30;
+  color: #3ddbb0;
+}
+
+.wrong {
+  background: #3a1f2a;
+  color: var(--error);
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mine .timeline {
+  gap: 6px;
+}
+
+.mineTitle {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--bg);
+}
+
+.fresh {
+  box-shadow: 0 0 0 3px var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fresh {
+    animation: land 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.2s both;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(1.06);
+  }
+}
+
+.year {
+  flex: none;
+  width: 62px;
+  font-family: Archivo, sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: -0.5px;
+}
+
+.song {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.artist {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.gap,
+.gapPicked {
+  display: flex;
+  align-items: center;
+  border: 0;
+  cursor: pointer;
+}
+
+.gap {
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: transparent;
+  color: #8a8ea8;
+}
+
+.gap svg {
+  flex: none;
+}
+
+.line {
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.gapPicked {
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 6px 0;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: normal;
+}
+
+.mark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+}
+
+/* "Zatwierdź" stays in reach while a long timeline scrolls */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 0 max(4px, env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+.problem {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--error);
+}
+
+.lockIn {
+  min-height: 56px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--yellow);
+  color: var(--bg);
+  font-size: 19px;
+  font-weight: 700;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.lockIn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.confirming {
+  box-shadow: 0 0 0 3px var(--text);
+}

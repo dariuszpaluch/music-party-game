@@ -1,13 +1,16 @@
 // Every text of the screens, in Polish and English. The host screen uses Polish; the phone has a switch.
 import { useCallback, useEffect, useState } from 'react';
-import { NAME_MAX_LENGTH, type JoinError } from '../../shared/game';
+import { NAME_MAX_LENGTH, type GameError, type JoinError } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { UnsureReason } from '../../shared/years';
+import type { GapBounds } from './timeline';
 
 export const LANGS = ['pl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 /** Join refusals of the server, plus what the phone shows when the request itself fails. */
 export type JoinProblem = JoinError | 'failed';
+/** Game refusals of the server, plus a failed request. */
+export type GameProblem = GameError | 'failed';
 
 const LANG_KEY = 'music-party-lang';
 
@@ -103,6 +106,76 @@ const pl = {
     'no-clear-earliest': 'wyniki się różnią i brak jasnego najstarszego',
   } satisfies Record<UnsureReason, string>,
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
+  startGame: 'Start gry',
+  starting: 'Zaczynam…',
+  gameErrors: {
+    'no-players': 'Nikt jeszcze nie dołączył. Poczekaj na graczy.',
+    'not-connected': 'Najpierw połącz Spotify.',
+    'no-speaker': 'Najpierw wybierz głośnik.',
+    'deck-empty': 'Za mało kart w talii. Wybierz więcej talii.',
+    'not-playing': 'Gra jeszcze się nie zaczęła.',
+    'already-started': 'Gra już trwa.',
+    'not-your-turn': 'To nie jest teraz twój ruch.',
+    'bad-gap': 'Wybierz lukę na osi czasu.',
+    'not-revealed': 'Najpierw odsłona.',
+    failed: 'Nie udało się. Sprawdź Wi-Fi i spróbuj ponownie.',
+  } satisfies Record<GameProblem, string>,
+  deckUsedUp: 'Talia się skończyła. W talii nie ma już kart na następną turę.',
+  round: (n: number) => `Runda ${n}`,
+  revealRound: (n: number) => `Runda ${n} · odsłona`,
+  louder: 'głośniej',
+  nowPlaying: 'Teraz gra',
+  pickingGap: 'Wybiera lukę na telefonie…',
+  lockedGap: (gap: string) => `Odpowiedź zablokowana - luka ${gap}`,
+  gapShort: ({ before, after }: GapBounds) =>
+    before !== null && after !== null
+      ? `${before} - ${after}`
+      : before !== null
+        ? `po ${before}`
+        : after !== null
+          ? `przed ${after}`
+          : 'na pustej osi',
+  gapLabel: ({ before, after }: GapBounds) =>
+    before !== null && after !== null
+      ? `Między ${before} a ${after}`
+      : before !== null
+        ? `Po ${before}`
+        : after !== null
+          ? `Przed ${after}`
+          : 'Tutaj',
+  gapPicked: ({ before, after }: GapBounds) =>
+    before !== null ? `Tutaj, po ${before}` : after !== null ? `Tutaj, przed ${after}` : 'Tutaj',
+  timelineTitle: (name: string, n: number) => `Oś czasu · ${name} · ${n} ${plPlural(n, ['karta', 'karty', 'kart'])}`,
+  olderNewer: 'starsze ← → nowsze',
+  playingNowCard: 'gra teraz',
+  playersTitle: 'Gracze',
+  cardsUnit: (n: number) => plPlural(n, ['karta', 'karty', 'kart']),
+  hostControls: 'Sterowanie hosta',
+  hostControlsReveal: 'Sterowanie hosta · piosenka gra dalej',
+  nextAfterReveal: 'Następny po odsłonie',
+  nextPlayer: (name: string) => `Następny: ${name}`,
+  retryMusic: 'Spróbuj ponownie',
+  coverPlaceholder: 'okładka ze Spotify',
+  coverAlt: (title: string) => `Okładka: ${title}`,
+  outcome: { right: 'dobra luka', wrong: 'zła luka' },
+  outcomeSentence: {
+    right: (gap: string) => `Luka ${gap}. Karta zostaje na osi.`,
+    wrong: (gap: string) => `Luka ${gap}. Karta odpada.`,
+  },
+  falls: 'odpada',
+  yourTurn: 'Twoja tura',
+  whereFits: 'Gdzie pasuje?',
+  pickGapGroup: 'Wybierz lukę na osi czasu',
+  lockIn: 'Zatwierdź',
+  lockInConfirm: 'Tak, zatwierdzam',
+  lockInSending: 'Wysyłam…',
+  theirTurn: (name: string) => `Teraz gra: ${name}`,
+  theirTurnLead: 'Słuchaj i zgaduj razem z innymi. Twoja tura przyjdzie.',
+  myTimeline: 'Twoja oś czasu',
+  myResult: { right: 'Dobra luka!', wrong: 'Zła luka' },
+  myResultLead: { right: 'Karta zostaje na twojej osi.', wrong: 'Karta odpada.' },
+  theirResult: (name: string, outcome: string) => `${name}: ${outcome}`,
+  waitNext: 'Za chwilę następna tura.',
 };
 export type Dictionary = typeof pl;
 
@@ -183,6 +256,76 @@ const en: Dictionary = {
     'no-clear-earliest': 'results disagree and no clear earliest',
   },
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
+  startGame: 'Start the game',
+  starting: 'Starting…',
+  gameErrors: {
+    'no-players': 'Nobody has joined yet. Wait for the players.',
+    'not-connected': 'Connect Spotify first.',
+    'no-speaker': 'Pick a speaker first.',
+    'deck-empty': 'Too few cards in the deck. Pick more decks.',
+    'not-playing': 'The game has not started yet.',
+    'already-started': 'The game is on already.',
+    'not-your-turn': 'It is not your move now.',
+    'bad-gap': 'Pick a gap on the timeline.',
+    'not-revealed': 'Reveal first.',
+    failed: 'That did not work. Check the Wi-Fi and try again.',
+  },
+  deckUsedUp: 'The deck is used up. There are no cards for the next turn.',
+  round: (n: number) => `Round ${n}`,
+  revealRound: (n: number) => `Round ${n} · reveal`,
+  louder: 'louder',
+  nowPlaying: 'Now playing',
+  pickingGap: 'Picking a gap on the phone…',
+  lockedGap: (gap: string) => `Answer locked - gap ${gap}`,
+  gapShort: ({ before, after }: GapBounds) =>
+    before !== null && after !== null
+      ? `${before} - ${after}`
+      : before !== null
+        ? `after ${before}`
+        : after !== null
+          ? `before ${after}`
+          : 'on an empty timeline',
+  gapLabel: ({ before, after }: GapBounds) =>
+    before !== null && after !== null
+      ? `Between ${before} and ${after}`
+      : before !== null
+        ? `After ${before}`
+        : after !== null
+          ? `Before ${after}`
+          : 'Here',
+  gapPicked: ({ before, after }: GapBounds) =>
+    before !== null ? `Here, after ${before}` : after !== null ? `Here, before ${after}` : 'Here',
+  timelineTitle: (name: string, n: number) => `Timeline · ${name} · ${n} ${n === 1 ? 'card' : 'cards'}`,
+  olderNewer: 'older ← → newer',
+  playingNowCard: 'playing now',
+  playersTitle: 'Players',
+  cardsUnit: (n: number) => (n === 1 ? 'card' : 'cards'),
+  hostControls: 'Host controls',
+  hostControlsReveal: 'Host controls · the song plays on',
+  nextAfterReveal: 'Next after the reveal',
+  nextPlayer: (name: string) => `Next: ${name}`,
+  retryMusic: 'Try again',
+  coverPlaceholder: 'cover from Spotify',
+  coverAlt: (title: string) => `Cover: ${title}`,
+  outcome: { right: 'right gap', wrong: 'wrong gap' },
+  outcomeSentence: {
+    right: (gap: string) => `Gap ${gap}. The card stays.`,
+    wrong: (gap: string) => `Gap ${gap}. The card is out.`,
+  },
+  falls: 'out',
+  yourTurn: 'Your turn',
+  whereFits: 'Where does it fit?',
+  pickGapGroup: 'Pick a gap on the timeline',
+  lockIn: 'Lock in',
+  lockInConfirm: 'Yes, lock in',
+  lockInSending: 'Sending…',
+  theirTurn: (name: string) => `Now playing: ${name}`,
+  theirTurnLead: 'Listen and guess along. Your turn will come.',
+  myTimeline: 'Your timeline',
+  myResult: { right: 'Right gap!', wrong: 'Wrong gap' },
+  myResultLead: { right: 'The card stays on your timeline.', wrong: 'The card is out.' },
+  theirResult: (name: string, outcome: string) => `${name}: ${outcome}`,
+  waitNext: 'The next turn starts soon.',
 };
 
 export const DICTIONARY: Record<Lang, Dictionary> = { pl, en };

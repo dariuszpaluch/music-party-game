@@ -4,6 +4,7 @@ import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { DeckPicker } from './DeckPicker';
 import styles from './SettingsPanel.module.css';
+import { StartButton } from './StartButton';
 import { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
@@ -142,7 +143,7 @@ const takeLoginProblem = (): LoginProblem | undefined => {
 };
 
 /**
- * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Built so far: decks and the Spotify part.
+ * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Decks, the Spotify part and Start.
  * @returns the panel.
  */
 export const SettingsPanel = (): ReactNode => {
@@ -188,7 +189,7 @@ export const SettingsPanel = (): ReactNode => {
           {t.musicProblems[problem]}
         </p>
       )}
-      {/* Slot: Start (MPG 06), pinned to the bottom */}
+      <StartButton />
     </aside>
   );
 };

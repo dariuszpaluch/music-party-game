@@ -167,6 +167,12 @@ describe('a full turn: lock-in, reveal, next', () => {
     expect(revealed.table!.discard).toEqual([]);
   });
 
+  it('puts a same-year card exactly into the locked gap', () => {
+    const sameYear = start(lobby('Kasia'), { cards: [card(1, 1990), card(2, 1990)], editions: [], random: FIRST });
+
+    expect(timelineOf(reveal(lockIn(sameYear, 'p1', 0)), 'p1')).toEqual([card(2, 1990), card(1, 1990)]);
+  });
+
   it('discards the card on a wrong gap', () => {
     const revealed = reveal(lockIn(started, 'p2', 0));
 
