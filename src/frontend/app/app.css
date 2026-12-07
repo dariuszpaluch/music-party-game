@@ -11,6 +11,8 @@
   --yellow-dark: #e0a800;
   --error: #ff8fa3;
   --error-line: #ff5c7a;
+  /* The steal accent of the design: the steal button, the countdown ring and the steal panel */
+  --pink: #ff5c7a;
   --font-display: 'Bricolage Grotesque', sans-serif;
   --font-body: Inter, sans-serif;
   color-scheme: dark;

@@ -9,10 +9,10 @@ const t = DICTIONARY.pl;
 
 /**
  * A small year card of the reveal timeline.
- * @param props - The card and its role: `landed` (the new card, jumps in) or `falling` (the new card, falls off).
+ * @param props - The card and its role: `landed` (the new card, jumps in), `falling` (the new card, falls off) or `flying` (a stolen card, flies to the stealer).
  * @returns the card.
  */
-const SmallCard = ({ card, role }: { card: PublicCard; role?: 'landed' | 'falling' }): ReactNode => (
+const SmallCard = ({ card, role }: { card: PublicCard; role?: 'landed' | 'falling' | 'flying' }): ReactNode => (
   <div
     className={role ? `${styles.small} ${styles[role]}` : styles.small}
     style={{ background: decadeColor(card.year) }}
@@ -73,19 +73,90 @@ const AnswerRow = ({
 );
 
 /**
- * The reveal on the TV (docs/mockups/Host-Reveal.dc.html without the steal panel): the song in its
+ * What the steals of the turn did (docs/mockups/Host-Reveal.dc.html, right panel): the stealer's timeline with the card
+ * flying in, or who lost a token for nothing.
+ * @param props - The reveal, the active player and everyone at the table.
+ * @returns the panel, or nothing when nobody stole.
+ */
+const StealResult = ({
+  reveal,
+  active,
+  players,
+}: {
+  reveal: RevealView;
+  active: PublicPlayer;
+  players: PublicPlayer[];
+}): ReactNode => {
+  const { steals, stolenBy, card } = reveal;
+  if (!steals.length) return null;
+  const stealer = players.find(({ id }) => id === stolenBy);
+  const losers = steals.map((steal) => players.find(({ id }) => id === steal.playerId)).filter((p) => p !== undefined);
+  const pick = steals.find((steal) => steal.playerId === stolenBy);
+  const title = stealer
+    ? t.stealsPanelTitle(stealer.name)
+    : reveal.outcome === 'right'
+      ? t.stealFailedTitle
+      : t.stealNobodyTitle;
+  const sentence = stealer
+    ? t.stealRevealSentence(t.gapShort(gapBounds(active.timeline, pick?.gap ?? 0)))
+    : reveal.outcome === 'right'
+      ? t.stealFailedSentence
+      : t.stealNobodySentence;
+  // The card is in the stealer's timeline now: find where, to let it fly in
+  const landed = stealer?.timeline.findIndex((other) => other.title === card.title && other.year === card.year);
+  return (
+    <div
+      className={stealer ? `${styles.stealPanel} ${styles.stealWon}` : styles.stealPanel}
+      style={{ '--player': stealer?.color ?? 'var(--pink)' } as CSSProperties}
+      data-testid="reveal-steal"
+      data-stolen-by={stolenBy ?? 'none'}
+    >
+      <div className={styles.resultHead}>
+        <span className={styles.dot} style={{ background: stealer?.color ?? 'var(--pink)' }} />
+        <span className={styles.resultName} data-testid="reveal-steal-title">
+          {title}
+        </span>
+      </div>
+      <ul className={styles.lost}>
+        {losers.map((loser) => (
+          <li key={loser.id} className={styles.lostItem} data-testid="reveal-token-lost">
+            <span className={styles.dot} style={{ background: loser.color }} />
+            {loser.name}
+            <span className={styles.lostToken}>
+              <span className={styles.emptyCoin} />
+              {t.oneTokenLost}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.sentence}>{sentence}</p>
+      {stealer && (
+        <div className={styles.cards}>
+          {stealer.timeline.map((other, i) => (
+            <SmallCard key={i} card={other} role={i === landed ? 'flying' : undefined} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * The reveal on the TV (docs/mockups/Host-Reveal.dc.html): the song in its
  * decade colour, the active player's result and their timeline, where the card jumps in or falls off.
  * @param props - Active player (their timeline already holds a right card), the locked gap and the revealed song.
  * @returns the main part of the screen.
  */
 export const RevealMain = ({
   active,
+  players,
   gap,
   reveal,
   onJudge,
   judging,
 }: {
   active: PublicPlayer;
+  players: PublicPlayer[];
   gap: number;
   reveal: RevealView;
   /** The host accepts (true) or rejects (false) the typed answer. */
@@ -138,16 +209,21 @@ export const RevealMain = ({
           <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} />
         </div>
 
-        <div className={styles.timelineBox} style={{ '--player': active.color } as CSSProperties}>
-          <h2 className={styles.timelineTitle}>{t.timelineTitle(active.name, active.timeline.length)}</h2>
-          <div className={styles.cards}>
-            {before.map((other, i) => (
-              // The list only grows by one card per turn; the index is a stable enough key
-              <SmallCardAt key={i} index={i} gap={ended ? -1 : gap} card={other} newCard={card} right={right} />
-            ))}
-            {!ended && gap === before.length && <SmallCard card={card} role={right ? 'landed' : 'falling'} />}
+        <StealResult reveal={reveal} active={active} players={players} />
+
+        {/* A stolen card does not fall off: it flies to the stealer's timeline in the panel above */}
+        {!reveal.stolenBy && (
+          <div className={styles.timelineBox} style={{ '--player': active.color } as CSSProperties}>
+            <h2 className={styles.timelineTitle}>{t.timelineTitle(active.name, active.timeline.length)}</h2>
+            <div className={styles.cards}>
+              {before.map((other, i) => (
+                // The list only grows by one card per turn; the index is a stable enough key
+                <SmallCardAt key={i} index={i} gap={ended ? -1 : gap} card={other} newCard={card} right={right} />
+              ))}
+              {!ended && gap === before.length && <SmallCard card={card} role={right ? 'landed' : 'falling'} />}
+            </div>
           </div>
-        </div>
+        )}
       </aside>
     </main>
   );

@@ -112,7 +112,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       .finally(() => setSending(false));
   };
   // "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it
-  const canPlayFor = !revealed && !paused && active !== undefined;
+  const guessing = turn.step === 'guessing';
+  const canPlayFor = guessing && !paused && active !== undefined;
 
   return (
     <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused}>
@@ -167,9 +168,16 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       )}
       {active &&
         (turn.reveal ? (
-          <RevealMain active={active} gap={turn.gap ?? 0} reveal={turn.reveal} onJudge={judge} judging={sending} />
+          <RevealMain
+            active={active}
+            players={players}
+            gap={turn.gap ?? 0}
+            reveal={turn.reveal}
+            onJudge={judge}
+            judging={sending}
+          />
         ) : (
-          <TurnMain active={active} players={players} pending={table.pending} gap={turn.gap} />
+          <TurnMain active={active} players={players} pending={table.pending} gap={turn.gap} steal={turn.steal} />
         ))}
 
       <footer className={styles.footer}>
@@ -199,7 +207,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             <Icon name="users" size={18} />
             {t.playersButton}
           </button>
-          {!revealed && !paused && (
+          {guessing && !paused && (
             <button type="button" className={styles.ghost} data-testid="end-turn" onClick={() => setDialog('end-turn')}>
               <Icon name="x" size={18} />
               {t.endTurn}

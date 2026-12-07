@@ -1,9 +1,10 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
-import type { PublicCard, PublicPlayer } from '../../../shared/game';
+import type { PublicCard, PublicPlayer, StealWindow } from '../../../shared/game';
 import { Coins } from '../../shared/Coins';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { decadeColor, gapBounds } from '../../shared/timeline';
+import { StealCountdown } from './StealCountdown';
 import styles from './TurnMain.module.css';
 
 const t = DICTIONARY.pl;
@@ -64,14 +65,31 @@ export const TurnMain = ({
   players,
   pending,
   gap,
+  steal,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
   /** Late players (ids) who play from the next round. */
   pending: string[];
   gap: number | null;
+  /** The steal window, or null before the lock-in. */
+  steal: StealWindow | null;
 }): ReactNode => {
   const { timeline } = active;
+  const picks = steal?.picks ?? [];
+  const pickAt = (index: number) => picks.find((pick) => pick.gap === index);
+  const playerOf = (id: string) => players.find((player) => player.id === id);
+  /** A gap: a thin line, or the dashed frame with the name of the player who steals it. */
+  const gapAt = (index: number): ReactNode => {
+    const pick = pickAt(index);
+    const stealer = pick && playerOf(pick.playerId);
+    if (!stealer) return <span className={styles.gap} />;
+    return (
+      <span className={styles.stealGap} data-testid="steal-gap" style={{ '--player': stealer.color } as CSSProperties}>
+        <span className={styles.stealChip}>{stealer.name}</span>
+      </span>
+    );
+  };
   return (
     <main className={styles.main}>
       <section className={styles.left}>
@@ -96,6 +114,7 @@ export const TurnMain = ({
             </div>
           </div>
           {gap === null && <MysteryCard />}
+          {steal && <StealCountdown steal={steal} />}
         </div>
 
         <div className={styles.timelineBox}>
@@ -107,12 +126,28 @@ export const TurnMain = ({
             {timeline.map((card, i) => (
               // The list only grows by one card per turn; the index is a stable enough key
               <Fragment key={i}>
-                {i === gap ? <MysteryCard player={active} /> : <span className={styles.gap} />}
+                {i === gap ? <MysteryCard player={active} /> : gapAt(i)}
                 <YearCard card={card} />
               </Fragment>
             ))}
-            {gap === timeline.length ? <MysteryCard player={active} /> : <span className={styles.gap} />}
+            {gap === timeline.length ? <MysteryCard player={active} /> : gapAt(timeline.length)}
           </div>
+          {picks.length > 0 && (
+            <div className={styles.steals} data-testid="steal-list">
+              <span className={styles.stealsLabel}>{t.stealsLabel}</span>
+              {picks.map((pick) => {
+                const stealer = playerOf(pick.playerId);
+                return (
+                  stealer && (
+                    <span key={pick.playerId} className={styles.stealItem} data-testid="steal-item">
+                      <span className={styles.stealDot} style={{ background: stealer.color }} />
+                      {t.stealChip(stealer.name, t.gapShort(gapBounds(timeline, pick.gap)))}
+                    </span>
+                  )
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 

@@ -24,9 +24,10 @@ type Tenant = { app: Express; store: KvStore; streams: Set<ServerResponse> };
 
 /**
  * A new app over an empty in-memory store.
+ * @param stealMs - Length of the steal window; 0 (the default) means no window, so a lock-in reveals at once.
  * @returns the tenant.
  */
-const createTenant = (): Tenant => {
+const createTenant = (stealMs = 0): Tenant => {
   const store = new KvStore(':memory:');
   return {
     app: createApp({
@@ -34,6 +35,7 @@ const createTenant = (): Tenant => {
       rootDir: ROOT_DIR,
       hostKey: E2E_HOST_KEY,
       decksDir: DECKS_DIR,
+      stealMs,
       // Finds nothing, after a pause, so the check shows as running first and the track ends up unsure
       musicBrainz: createFakeMusicBrainz({}, MUSICBRAINZ_DELAY_MS),
     }),
@@ -59,9 +61,9 @@ const main = (): void => {
   const files = createTenant();
 
   const server = express();
-  server.post('/__e2e/tenants', (_req, res) => {
+  server.post('/__e2e/tenants', (req, res) => {
     const id = randomUUID();
-    tenants.set(id, createTenant());
+    tenants.set(id, createTenant(Number(req.query.stealMs) || 0));
     res.json({ id });
   });
   // The test is over: free its store
@@ -83,8 +85,8 @@ const main = (): void => {
   server.get('/__e2e/turn-card', async (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
     if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
-    const { title, artist } = (await createGameDocument(tenant.store).get()).table?.turn.card ?? {};
-    res.json({ title, artist });
+    const { title, artist, year } = (await createGameDocument(tenant.store).get()).table?.turn.card ?? {};
+    res.json({ title, artist, year });
   });
   server.use((req, res, next) => {
     const id = tenantOf(req.headers.cookie);

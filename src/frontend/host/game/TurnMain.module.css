@@ -330,3 +330,58 @@
   color: var(--muted);
   white-space: nowrap;
 }
+
+/* A gap a challenger picked: a dashed frame, with the name of the player above it (docs/mockups/Main.dc.html) */
+.stealGap {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 64px;
+  border: 2px dashed var(--player);
+  border-radius: 12px;
+}
+
+.stealChip {
+  position: absolute;
+  top: -34px;
+  max-width: 120px;
+  padding: 4px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--player);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.steals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.stealsLabel {
+  color: var(--muted);
+}
+
+.stealItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.stealDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}

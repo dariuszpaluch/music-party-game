@@ -68,10 +68,12 @@ const postJoin = async (request: APIRequestContext, name: string): Promise<Seat>
  * Playwright `test` with `party`: an own game (tenant) for the test, already set on `page` (the guest's phone).
  * Any page error, unexpected console error or 5xx fails the test.
  */
-export const test = base.extend<{ party: Party }>({
-  party: async ({ page, browser, baseURL }, use, testInfo) => {
+export const test = base.extend<{ party: Party; stealMs: number }>({
+  // Length of the steal window of the test's game: 0 = none (a lock-in reveals at once); `test.use({ stealMs })` sets it
+  stealMs: [0, { option: true }],
+  party: async ({ page, browser, baseURL, stealMs }, use, testInfo) => {
     const url = baseURL ?? '';
-    const created = await page.request.post('/__e2e/tenants');
+    const created = await page.request.post(`/__e2e/tenants?stealMs=${stealMs}`);
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };
     const problems: string[] = [];

@@ -17,6 +17,7 @@ import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
 import { SpendActions } from './SpendActions';
+import { StealChallenger, StealOthersBanner } from './Steal';
 
 /**
  * The confirm state of "Zatwierdź" goes back after this long, so a stray second tap later does not lock in.
@@ -281,6 +282,40 @@ const ResultBanner = ({
 );
 
 /**
+ * What the steals did to me: my steal worked or failed, or where the stolen card went.
+ * @param props - Texts, the reveal, my id and everyone at the table.
+ * @returns the row, or nothing when no steal touched me.
+ */
+const StealNote = ({
+  t,
+  reveal,
+  meId,
+  players,
+}: {
+  t: Dictionary;
+  reveal: RevealView;
+  meId: string;
+  players: PublicPlayer[];
+}): ReactNode => {
+  const mySteal = reveal.steals.find((steal) => steal.playerId === meId);
+  const stealer = players.find(({ id }) => id === reveal.stolenBy);
+  if (!mySteal && !stealer) return null;
+  const won = reveal.stolenBy === meId;
+  const title = mySteal ? (won ? t.stealWon : t.stealLost) : t.stealCardGoesTo(stealer?.name ?? '');
+  return (
+    <div className={styles.answerResult} data-testid="phone-steal-result" data-won={won}>
+      <span className={won ? styles.right : styles.wrong}>
+        <Icon name={won ? 'check' : 'x'} size={22} strokeWidth={3} />
+      </span>
+      <div className={styles.bannerText}>
+        <span className={styles.answerTyped}>{title}</span>
+        {mySteal && <span className={styles.lead}>{won ? t.stealWonLead : t.stealLostLead}</span>}
+      </div>
+    </div>
+  );
+};
+
+/**
  * What my typed answer scored: the words I typed, whether they matched and the token won.
  * @param props - Texts and my answer.
  * @returns the row.
@@ -318,6 +353,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const active = players.find(({ id }) => id === turn.playerId);
   const mine = turn.playerId === me.id;
   const myTurnNow = mine && turn.step === 'guessing';
+  const { steal } = turn;
   const late = table.pending.includes(me.id);
   const freshCard = mine && turn.reveal?.outcome === 'right' ? (turn.gap ?? undefined) : undefined;
 
@@ -346,8 +382,11 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           <ResultBanner t={t} reveal={turn.reveal} active={active} mine={mine} />
           <CardRow card={turn.reveal.card} />
           {mine && turn.reveal.answer && <AnswerResult t={t} answer={turn.reveal.answer} />}
+          <StealNote t={t} reveal={turn.reveal} meId={me.id} players={players} />
         </>
-      ) : myTurnNow ? (
+      ) : steal && active && mine ? (
+        <StealOthersBanner t={t} steal={steal} />
+      ) : steal && active ? null : myTurnNow ? (
         <div className={styles.banner} data-testid="my-turn">
           <Icon name="audio-lines" size={26} />
           <div className={styles.bannerRow}>
@@ -375,7 +414,18 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         )
       )}
 
-      {myTurnNow ? (
+      {steal && active && !mine ? (
+        <StealChallenger
+          t={t}
+          token={token}
+          me={me}
+          players={players}
+          active={active}
+          lockedGap={turn.gap ?? 0}
+          steal={steal}
+          paused={table.paused}
+        />
+      ) : myTurnNow ? (
         // A new turn of mine starts with no gap picked
         <GapPicker
           key={`${table.round}-${turn.playerId}`}
@@ -390,7 +440,14 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         <>
           <Timeline title={t.myTimeline} cards={me.timeline} fresh={freshCard} />
           <div className={styles.actions}>
-            <SpendActions t={t} token={token} tokens={me.tokens} paused={table.paused} canSkip={false} />
+            {/* The active player's timeline is locked until the reveal, so trading is off for them (the server refuses it) */}
+            <SpendActions
+              t={t}
+              token={token}
+              tokens={me.tokens}
+              paused={table.paused || (mine && steal !== null)}
+              canSkip={false}
+            />
           </div>
         </>
       )}
