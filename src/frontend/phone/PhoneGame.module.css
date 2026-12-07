@@ -316,6 +316,29 @@
   color: var(--yellow);
 }
 
+/* On a narrow phone the chip goes under the text, so a long answer keeps the full width */
+@media (max-width: 360px) {
+  .answerResult {
+    flex-wrap: wrap;
+  }
+
+  .answerResult .bannerText {
+    flex: 1 1 calc(100% - 56px);
+  }
+
+  .answerResult > .won,
+  .answerResult > .lead {
+    margin-left: 52px;
+  }
+}
+
+.gap:disabled,
+.gapPicked:disabled,
+.input:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .coin {
   width: 16px;
   height: 16px;

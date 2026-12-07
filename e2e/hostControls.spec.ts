@@ -49,9 +49,25 @@ const removeByHost = async (host: Page, name: string): Promise<void> => {
   await host.getByTestId('dialog-player').filter({ hasText: name }).getByTestId('remove-player').click();
   await expect(host.getByTestId('confirm-dialog')).toContainText(`Usunąć gracza ${name}?`);
   await host.getByTestId('confirm-yes').click();
+  // A removal that went through closes the "Gracze" window too
   await expect(host.getByTestId('confirm-dialog')).toBeHidden();
-  await host.getByTestId('players-close').click();
+  await expect(host.getByTestId('players-dialog')).toBeHidden();
 };
+
+test('a reload keeps the picked gap and the typed answer of the turn', async ({ page, party }) => {
+  const { host, phones } = await setUpTable(party, page);
+  await host.getByTestId('start-game').click();
+  const { active } = await activePhones(host, phones);
+  await active.getByTestId('gap-1').click();
+  await active.getByTestId('answer-title').fill('Moja piosenka');
+  await active.getByTestId('answer-artist').fill('Ktoś');
+
+  await active.reload();
+
+  await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-checked', 'true');
+  await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
+  await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
+});
 
 test('a paused game stops the phones and shows "Pauza" everywhere, and resumes', async ({ page, party }) => {
   const { host, phones } = await setUpTable(party, page);
@@ -65,6 +81,9 @@ test('a paused game stops the phones and shows "Pauza" everywhere, and resumes',
   await expect(active.getByTestId('phone-paused')).toBeVisible();
   await expect(other.getByTestId('phone-paused')).toBeVisible();
   await expect(active.getByTestId('lock-in')).toBeDisabled();
+  await expect(active.getByTestId('gap-1')).toBeDisabled();
+  await expect(active.getByTestId('answer-title')).toBeDisabled();
+  await expect(active.getByTestId('answer-artist')).toBeDisabled();
   await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
   await expect(host.getByTestId('next-turn')).toBeDisabled();
   // A phone that sends the lock-in anyway is refused by the server

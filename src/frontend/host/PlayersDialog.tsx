@@ -42,7 +42,11 @@ export const PlayersDialog = ({
         return GAME_ERRORS.find((code) => code === answer.error) ?? 'failed';
       })
       .catch((): GameProblem => 'failed')
-      .then(setRemoveProblem)
+      .then((refused) => {
+        setRemoveProblem(refused);
+        // A removal that went through closes both windows; a refusal stays to show why
+        if (!refused) onClose();
+      })
       .finally(() => {
         setBusy(false);
         setRemoving(null);

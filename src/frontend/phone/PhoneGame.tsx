@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ANSWER_MAX_LENGTH,
+  MAX_TOKENS,
   type AnswerView,
   type PlayerView,
   type PublicCard,
@@ -12,6 +13,7 @@ import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
 import { decadeColor, gapBounds } from '../shared/timeline';
+import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
 
@@ -51,20 +53,28 @@ const GapPicker = ({
   timeline,
   token,
   paused,
+  turnKey,
+  tokens,
 }: {
   t: Dictionary;
   timeline: PublicCard[];
   token: string;
   paused: boolean;
+  /** Names the turn for the draft that survives a reload. */
+  turnKey: string;
+  tokens: number;
 }): ReactNode => {
-  const [gap, setGap] = useState<number | null>(null);
+  const [draft] = useState(() => loadDraft(turnKey));
+  const [gap, setGap] = useState<number | null>(draft.gap);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  const [title, setTitle] = useState('');
-  const [artist, setArtist] = useState('');
+  const [title, setTitle] = useState(draft.title);
+  const [artist, setArtist] = useState(draft.artist);
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
+
+  useEffect(() => saveDraft(turnKey, { gap, title, artist }), [turnKey, gap, title, artist]);
 
   useEffect(() => {
     if (!confirming) return undefined;
@@ -83,10 +93,13 @@ const GapPicker = ({
     if (inFlight.current) return;
     inFlight.current = true;
     setSending(true);
+    clearDraft();
     // On success the live view moves the phone to the result, so only a refusal needs handling here
     void postAction('/api/player/lock-in', { gap, title, artist }, { [TOKEN_HEADER]: token }).then((refused) => {
       // "Not your turn" for a picker that still shows my turn means the live view is a moment behind: it moves on by itself
       setProblem(refused === 'not-your-turn' ? null : refused);
+      // A refused lock-in leaves the turn open: the draft is still needed
+      if (refused) saveDraft(turnKey, { gap, title, artist });
       inFlight.current = false;
       setSending(false);
       setConfirming(false);
@@ -105,6 +118,7 @@ const GapPicker = ({
         aria-label={t.gapLabel(bounds)}
         className={picked ? styles.gapPicked : styles.gap}
         data-testid={`gap-${index}`}
+        disabled={paused}
         onClick={() => pick(index)}
       >
         {picked ? (
@@ -138,7 +152,7 @@ const GapPicker = ({
       <div className={styles.answer}>
         <div className={styles.field}>
           <label htmlFor="answer-title" className={styles.fieldLabel}>
-            {t.titleLabel} <span className={styles.bonus}>{t.titleBonus}</span>
+            {t.titleLabel} {tokens < MAX_TOKENS && <span className={styles.bonus}>{t.titleBonus}</span>}
           </label>
           <input
             id="answer-title"
@@ -151,6 +165,7 @@ const GapPicker = ({
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
+            disabled={paused}
             enterKeyHint="next"
             onChange={(event) => setTitle(event.target.value)}
           />
@@ -170,6 +185,7 @@ const GapPicker = ({
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
+            disabled={paused}
             enterKeyHint="done"
             onChange={(event) => setArtist(event.target.value)}
           />
@@ -339,6 +355,8 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         // A new turn of mine starts with no gap picked
         <GapPicker
           key={`${table.round}-${turn.playerId}`}
+          turnKey={`${table.round}-${turn.playerId}`}
+          tokens={me.tokens}
           t={t}
           timeline={me.timeline}
           token={token}
