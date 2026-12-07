@@ -150,7 +150,7 @@ export const createGameRoutes = ({
   player.post('/player/steal', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    await changeGame((state) => steal(state, id, gap));
+    await changeGame((state) => steal(state, id, gap, now()));
     res.status(204).end();
   });
   // Skip my song for 1 token: a new card plays from the start

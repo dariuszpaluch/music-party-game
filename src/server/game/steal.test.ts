@@ -2,7 +2,7 @@ import { HttpError } from '@home/core';
 import { STEAL_MS } from '../../shared/game';
 import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
-import { steal, startSteal, finishSteal } from './steal';
+import { steal as stealAt, startSteal, finishSteal } from './steal';
 import { trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
 import { lockIn, start } from './turn';
@@ -61,6 +61,10 @@ const refusal = (rule: () => unknown): string => {
   }
   throw new Error('not refused');
 };
+
+/** A pick at `at` (default: inside the window). */
+const steal = (state: GameState, playerId: string, gap: number, at = NOW + 1_000): GameState =>
+  stealAt(state, playerId, gap, at);
 
 /** The window ends: the reveal. */
 const end = (state: GameState): GameState => finishSteal(state, NOW + STEAL_MS);
@@ -205,6 +209,17 @@ describe('the window and other changes', () => {
     expect(playerOf(after, 'p3').tokens).toBe(2);
     expect(turnOf(after)).toMatchObject({ step: 'guessing', playerId: 'p3', steals: [] });
     expect(after.table!.discard).toContainEqual(card(4, 1990));
+  });
+
+  it('does not refund the challengers when the active player is removed after the reveal', () => {
+    const revealed = end(steal(window(1), 'p3', 0));
+    const after = removePlayer(revealed, 'p2');
+
+    expect(playerOf(after, 'p3').tokens).toBe(1);
+  });
+
+  it('refuses a pick after the deadline, before the timer fires', () => {
+    expect(refusal(() => steal(window(1), 'p3', 0, NOW + STEAL_MS))).toBe('not-stealing');
   });
 
   it('ignores the pick of a challenger who was removed', () => {

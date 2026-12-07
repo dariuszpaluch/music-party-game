@@ -36,14 +36,17 @@ export const startSteal = (state: GameState, nowMs: number, durationMs: number =
  * @param state - Game in the steal window.
  * @param playerId - Who steals.
  * @param gap - 0 = before the first card of the active player, their timeline length = after the last.
+ * @param nowMs - The time now (ms since 1970).
  * @returns the state with the pick and the token paid.
- * @throws HttpError 400 `paused`, `not-stealing`, `own-turn`, `already-stole`, `no-tokens`, `bad-gap` or `gap-taken`.
+ * @throws HttpError 400 `paused`, `not-stealing` (also after the deadline), `own-turn`, `already-stole`, `no-tokens`, `bad-gap` or `gap-taken`.
  */
-export const steal = (state: GameState, playerId: string, gap: number): GameState => {
+export const steal = (state: GameState, playerId: string, gap: number, nowMs: number): GameState => {
   const table = tableOf(state);
   const { turn } = table;
   if (table.paused) return refuse('paused');
   if (turn.step !== 'stealing') return refuse('not-stealing');
+  // The timer fires a little after the deadline: a pick in between is too late
+  if (turn.stealEndsAt !== null && nowMs >= turn.stealEndsAt) return refuse('not-stealing');
   if (turn.playerId === playerId) return refuse('own-turn');
   const me = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
   if (turn.steals.some((pick) => pick.playerId === playerId)) return refuse('already-stole');

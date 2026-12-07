@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { PlayerView, RemovedView, Seat } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY, useLang } from '../shared/i18n';
@@ -6,6 +6,7 @@ import { useViewStream } from '../shared/useViewStream';
 import { seatExists } from './api';
 import { JoinForm } from './JoinForm';
 import { LangSwitch } from './LangSwitch';
+import { clearDraft } from './draft';
 import { PhoneEnd } from './PhoneEnd';
 import { PhoneGame } from './PhoneGame';
 import { PhoneLobby } from './PhoneLobby';
@@ -33,6 +34,11 @@ export const PhoneScreen = (): ReactNode => {
     seat ? `/api/player/events?token=${encodeURIComponent(seat.token)}` : null,
     checkSeat,
   );
+  // The draft is keyed by round and player: it would show an old gap in the next game ("play again")
+  const phase = view && !('removed' in view) ? view.phase : undefined;
+  useEffect(() => {
+    if (phase && phase !== 'playing') clearDraft();
+  }, [phase]);
   const joined = (next: Seat): void => {
     saveSeat(next);
     setSeat(next);

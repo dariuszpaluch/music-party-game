@@ -273,6 +273,13 @@ describe('removePlayer', () => {
 
     expect(removePlayer(lastTurn, 'p1').phase).toBe('ended');
   });
+
+  it('refuses to remove a player after the game has ended', () => {
+    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), editions: [], random: FIRST });
+    const ended = removePlayer(state, 'p2');
+
+    expect(refusal(() => removePlayer(ended, 'p1'))).toBe('not-playing');
+  });
 });
 
 describe('late player', () => {

@@ -67,12 +67,18 @@ export const playFor = (state: GameState, gap: number, typed?: Answer): GameStat
  * @param state - Current game.
  * @param playerId - Who goes.
  * @returns the new state.
- * @throws HttpError 400 `no-player` for an unknown id.
+ * @throws HttpError 400 `no-player` for an unknown id, `not-playing` after the game has ended.
  */
 export const removePlayer = (state: GameState, playerId: string): GameState => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
-  // The turn ends without a reveal when the active player goes: the tokens of the steals come back
-  const refunded = state.table?.turn.playerId === playerId ? state.table.turn.steals.map((pick) => pick.playerId) : [];
+  if (state.phase === 'ended') return refuse('not-playing');
+  // The turn ends without a reveal when the active player goes: the tokens of the steals come back.
+  // Only while the window is open - after the reveal the challengers have paid for good.
+  const { table: current } = state;
+  const refunded =
+    current?.turn.playerId === playerId && current.turn.step === 'stealing'
+      ? current.turn.steals.map((pick) => pick.playerId)
+      : [];
   const left: GameState = {
     ...state,
     players: state.players
