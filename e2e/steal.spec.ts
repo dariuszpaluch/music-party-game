@@ -102,3 +102,20 @@ test('the active player is right: the steal costs the token and the card stays',
   await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
   await expect(table.active.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
 });
+
+test('on a short phone the question "Tak / Nie" stays on screen after a gap tap', async ({ page, party }) => {
+  const table = await startThree(page, party);
+  const small = { width: 320, height: 520 };
+  await table.stealer.setViewportSize(small);
+
+  await lockIn(table.active, table.wrong);
+  await table.stealer.getByTestId('steal-button').click();
+  await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
+
+  for (const id of ['steal-yes', 'steal-no']) {
+    const box = await table.stealer.getByTestId(id).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
+  }
+});

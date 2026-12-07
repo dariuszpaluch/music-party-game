@@ -171,14 +171,18 @@
   border-radius: 50%;
 }
 
+/* Sticky: the window lasts 10 s, so "Tak / Nie" must stay on screen even when the timeline is long */
 .ask {
+  position: sticky;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 12px;
   border: 2px solid var(--pink);
   border-radius: 14px;
-  background: rgb(255 92 122 / 10%);
+  background: linear-gradient(rgb(255 92 122 / 10%), rgb(255 92 122 / 10%)), var(--bg);
 }
 
 .askText {
@@ -273,4 +277,31 @@
   color: var(--text-2);
   font-size: 16px;
   cursor: pointer;
+}
+
+/* Small phones: the banner takes less room, so the timeline and the question fit */
+@media (max-height: 760px) {
+  .banner {
+    gap: 12px;
+    padding: 10px 12px;
+  }
+
+  .ring,
+  .ring svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .seconds {
+    font-size: 20px;
+  }
+
+  .bannerTitle {
+    font-size: 20px;
+  }
+
+  .lead {
+    font-size: 13px;
+    line-height: 1.3;
+  }
 }
