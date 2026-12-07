@@ -12,6 +12,8 @@ import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
 const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
+/** Three small editions that share a track and have rows without a link or a year. */
+const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
 const KEEP_ALIVE_MS = 120_000;
 
 /** `streams`: the open SSE responses, so a test can cut them like a lost Wi-Fi does. */
@@ -23,7 +25,11 @@ type Tenant = { app: Express; store: KvStore; streams: Set<ServerResponse> };
  */
 const createTenant = (): Tenant => {
   const store = new KvStore(':memory:');
-  return { app: createApp({ store, rootDir: ROOT_DIR, hostKey: E2E_HOST_KEY }), store, streams: new Set() };
+  return {
+    app: createApp({ store, rootDir: ROOT_DIR, hostKey: E2E_HOST_KEY, decksDir: DECKS_DIR }),
+    store,
+    streams: new Set(),
+  };
 };
 
 /**

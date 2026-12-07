@@ -30,6 +30,7 @@ describe('app', () => {
       publicUrl,
       version: 'test',
       pageAssets: () => PAGE_ASSETS,
+      decksDir: path.join(__dirname, 'decks/fixtures'),
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));

@@ -23,6 +23,7 @@ pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android 
 | `MUSIC_PARTY_HOST_KEY` | Secret of the host link `/host?key=<key>`. Required in production. Locally the default is `dev-host-key` |
 | `PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | The Spotify app (developer.spotify.com/dashboard, Web API). Register the redirect URI `${PUBLIC_URL}/api/spotify/callback` there (https or `http://127.0.0.1:<port>`, exact match). Empty: a fake speaker with made-up devices, so dev and tests need no Spotify |
+| `DECKS_DIR` | Folder with the CSV song lists of the 12 Polish editions (`aaae0001-*.csv` ...). Default `/path/to/decks`. Docker: `docker-compose.yml` mounts the NAS folder read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder or file does not stop the app: the settings say so and the edition cannot be picked |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly kv backups (core) |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |

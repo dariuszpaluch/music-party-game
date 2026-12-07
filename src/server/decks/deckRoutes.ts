@@ -1,0 +1,72 @@
+import { HttpError, KvDocument, parseWith, type Kv } from '@home/core';
+import express from 'express';
+import { z } from 'zod';
+import { DEFAULT_PICKED, EDITIONS, type DeckCard, type DecksStatus, type EditionCode } from '../../shared/decks';
+import { buildDeck } from './buildDeck';
+import { loadEditions } from './loadEditions';
+
+const HTTP_BAD_REQUEST = 400;
+const CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]];
+
+/** The host's picked editions, saved in the kv key `decks`. */
+const settingsSchema = z.object({ picked: z.array(z.enum(CODES)) });
+type DeckSettings = z.infer<typeof settingsSchema>;
+const pickSchema = z.object({ picked: z.array(z.enum(CODES)).min(1) });
+
+/**
+ * Deck settings: which editions are picked, and the deck built from them.
+ * @param options - kv store and the folder with the edition CSV files (`DECKS_DIR`).
+ * @returns `host` (mount under `/api/host`) and `buildGameDeck` (for the game start: a fresh shuffle each call).
+ */
+export const createDecks = ({ store, dir }: { store: Kv; dir: string }) => {
+  const settings = new KvDocument<DeckSettings>(store, 'decks', settingsSchema, () => ({ picked: DEFAULT_PICKED }));
+
+  /** Picked editions that have a file now (a file can vanish after the pick was saved). */
+  const current = async () => {
+    const loaded = await loadEditions(dir);
+    const available = loaded.editions.filter((edition) => edition.available).map(({ code }) => code);
+    const picked = (await settings.get()).picked.filter((code) => available.includes(code));
+    return { ...loaded, picked };
+  };
+
+  const status = async (): Promise<DecksStatus> => {
+    const { folderFound, editions, picked } = await current();
+    const { cards, skipped } = buildDeck(editions, picked);
+    return {
+      folderFound,
+      editions: editions.map(({ code, available, rows, skipped: left }) => ({
+        code,
+        available,
+        cards: rows.length,
+        skipped: left,
+      })),
+      picked,
+      deckSize: cards.length,
+      skipped,
+    };
+  };
+
+  /**
+   * The deck of a new game from the saved pick, shuffled now.
+   * @param random - Random function; tests inject one.
+   * @returns the cards and the number of CSV rows left out.
+   */
+  const buildGameDeck = async (random: () => number = Math.random): Promise<{ cards: DeckCard[]; skipped: number }> => {
+    const { editions, picked } = await current();
+    return buildDeck(editions, picked, random);
+  };
+
+  const host = express.Router();
+  host.get('/decks', async (_req, res) => void res.json(await status()));
+  host.post('/decks', express.json(), async (req, res) => {
+    const { picked } = parseWith(pickSchema, req.body);
+    const { editions } = await loadEditions(dir);
+    // The picked ones are all valid when each has a file
+    if (!picked.every((code) => editions.some((edition) => edition.code === code && edition.available))) {
+      throw new HttpError(HTTP_BAD_REQUEST, 'deck-missing');
+    }
+    await settings.set({ picked: [...new Set(picked)] });
+    res.json(await status());
+  });
+  return { host, buildGameDeck };
+};

@@ -1,6 +1,7 @@
 import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from '@home/core';
 import express, { type Express } from 'express';
 import path from 'path';
+import { createDecks } from './decks/deckRoutes';
 import { createChangeGame, createGameDocument } from './game/gameStore';
 import { createHostAccess } from './host/hostAccess';
 import { createHostRoutes } from './host/hostRoutes';
@@ -35,6 +36,8 @@ type AppOptions = {
   pageAssets?: () => PageAssets;
   /** Spotify login and the speaker. Default: the in-memory fake (dev without Spotify keys, tests). */
   music?: MusicBackend;
+  /** Folder with the edition CSV files (`DECKS_DIR`). Tests pass the fixture folder. */
+  decksDir: string;
   /** Clock; tests may fix it. */
   now?: () => Date;
 };
@@ -53,6 +56,7 @@ export const createApp = ({
   version = buildVersion(path.join(rootDir, 'public')),
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
   music = createFakeMusic(),
+  decksDir,
   now = () => new Date(),
 }: AppOptions): Express => {
   const app = createAppServer({ name: NAME, rootDir, manifest, release: version });
@@ -62,8 +66,9 @@ export const createApp = ({
   const { requireHost, hostLink } = createHostAccess(hostKey);
 
   const api = express.Router();
+  const decks = createDecks({ store, dir: decksDir });
   const musicRoutes = createMusicRoutes({ music, store, publicUrl });
-  api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }), musicRoutes.host);
+  api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }), musicRoutes.host, decks.host);
   // Spotify sends the host's browser here after the login, so it carries the host cookie too
   api.get('/spotify/callback', requireHost, musicRoutes.callback);
   api.use(createPlayerRoutes({ game, hub, changeGame, now }));

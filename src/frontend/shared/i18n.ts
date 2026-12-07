@@ -67,6 +67,12 @@ const pl = {
     'rate-limited': 'Spotify prosi o chwilę przerwy. Spróbuj za kilka sekund.',
     failed: 'Spotify nie odpowiada. Spróbuj ponownie.',
   } satisfies Record<MusicProblem, string>,
+  decksLegend: (n: number) => `Talie · ${n} ${plPlural(n, ['wybrana', 'wybrane', 'wybranych'])}`,
+  decksSummary: (cards: number, skipped: number) =>
+    `${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])} w talii · ${skipped} ${plPlural(skipped, ['pominięta', 'pominięte', 'pominiętych'])}`,
+  decksFolderMissing: 'Nie widzę folderu z taliami. Sprawdź, czy dysk NAS jest podłączony do serwera.',
+  decksFileMissing: 'brak pliku',
+  decksFailed: 'Nie udało się zapisać talii. Spróbuj ponownie.',
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
 };
 export type Dictionary = typeof pl;
@@ -115,6 +121,12 @@ const en: Dictionary = {
     'rate-limited': 'Spotify asks for a short break. Try again in a few seconds.',
     failed: 'Spotify does not answer. Try again.',
   },
+  decksLegend: (n: number) => `Decks · ${n} picked`,
+  decksSummary: (cards: number, skipped: number) =>
+    `${cards} ${cards === 1 ? 'card' : 'cards'} in the deck · ${skipped} skipped`,
+  decksFolderMissing: 'Cannot see the decks folder. Check that the NAS drive is connected to the server.',
+  decksFileMissing: 'file missing',
+  decksFailed: 'Could not save the decks. Try again.',
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
 };
 

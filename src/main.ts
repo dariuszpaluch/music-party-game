@@ -16,6 +16,8 @@ import { createSpotifyMusic } from './server/music/spotifyMusic';
 import type { PageAssets } from './server/web/pageAssets';
 
 const DEFAULT_PORT = 3007;
+/** Folder of the edition CSV files when `DECKS_DIR` is not set (the NAS share, as on the dev machine). */
+const DEFAULT_DECKS_DIR = '/path/to/decks';
 /** Host key outside production, so `pnpm dev` works without setup: open `/host?key=dev-host-key`. */
 export const DEV_HOST_KEY = 'dev-host-key';
 /** Folder with `views/` and `public/`. `pnpm dev` runs `src/dev.ts` with tsx and points it to `build/`. */
@@ -67,6 +69,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets) => {
     hostKey: process.env.MUSIC_PARTY_HOST_KEY || DEV_HOST_KEY,
     publicUrl: publicUrlFromEnv(),
     music: musicFromEnv(store),
+    decksDir: process.env.DECKS_DIR || DEFAULT_DECKS_DIR,
     version,
     pageAssets,
   });

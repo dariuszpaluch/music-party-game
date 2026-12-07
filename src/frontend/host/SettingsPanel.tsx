@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { VOLUME_MAX, type MusicStatus } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
+import { DeckPicker } from './DeckPicker';
 import styles from './SettingsPanel.module.css';
 import { useMusic } from './useMusic';
 
@@ -105,7 +106,7 @@ const SpeakerControls = ({
 };
 
 /**
- * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Built so far: the Spotify part.
+ * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Built so far: decks and the Spotify part.
  * @returns the panel.
  */
 export const SettingsPanel = (): ReactNode => {
@@ -124,7 +125,7 @@ export const SettingsPanel = (): ReactNode => {
           </span>
         )}
       </div>
-      {/* Slot: decks (MPG 04) */}
+      <DeckPicker />
       {/* Slot: target cards (MPG 10) */}
       {status && !connected && (
         <a className={styles.connect} href="/api/host/spotify/login" data-testid="spotify-connect">

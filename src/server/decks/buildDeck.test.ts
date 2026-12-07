@@ -1,0 +1,94 @@
+import { readFileSync } from 'fs';
+import path from 'path';
+import { buildDeck, shuffle } from './buildDeck';
+import { loadEditions } from './loadEditions';
+import { parseEditionCsv } from './parseCsv';
+
+const FIXTURES = path.join(__dirname, 'fixtures');
+const noShuffle = () => 0.999999;
+
+describe('parseEditionCsv', () => {
+  it('reads quoted commas and doubled quotes, strips the query of a link, counts bad rows', () => {
+    const { rows, skipped } = parseEditionCsv(
+      readFileSync(path.join(FIXTURES, 'aaae0001-fixture-original.csv'), 'utf8'),
+    );
+    expect(rows.map((row) => [row.trackId, row.title, row.year])).toEqual([
+      ['AAAAAAAAAAAAAAAAAAAAA1', 'Bad, Bad Leroy Brown', 1973],
+      ['AAAAAAAAAAAAAAAAAAAAA2', 'The Whole of the Moon - 2004 Remaster', 1985],
+      ['AAAAAAAAAAAAAAAAAAAAA3', 'Say "Yes" Tonight', 1980],
+    ]);
+    expect(skipped).toBe(2);
+  });
+
+  it('skips a link that is not a Spotify track and a year that is not a number', () => {
+    const csv =
+      'card,artist,title,year,year_source,spotify\n1,A,B,abc,x,https://open.spotify.com/track/T1\n2,A,B,2000,x,https://example.com/x\n';
+    expect(parseEditionCsv(csv)).toEqual({ rows: [], skipped: 2 });
+  });
+});
+
+describe('loadEditions', () => {
+  it('finds the files by the aaaeNNNN prefix and marks the other editions as missing', async () => {
+    const { folderFound, editions } = await loadEditions(FIXTURES);
+    expect(folderFound).toBe(true);
+    expect(editions).toHaveLength(12);
+    expect(editions.filter((e) => e.available).map((e) => [e.code, e.rows.length, e.skipped])).toEqual([
+      ['aaae0001', 3, 2],
+      ['aaae0002', 2, 2],
+      ['aaae0004', 2, 0],
+    ]);
+  });
+
+  it('reports a missing folder without throwing', async () => {
+    const { folderFound, editions } = await loadEditions(path.join(FIXTURES, 'nope'));
+    expect(folderFound).toBe(false);
+    expect(editions.every((e) => !e.available)).toBe(true);
+  });
+});
+
+describe('buildDeck', () => {
+  it('merges the picked editions, keeps each track once and lets the first edition win', async () => {
+    const { editions } = await loadEditions(FIXTURES);
+    const { cards, skipped } = buildDeck(editions, ['aaae0001', 'aaae0002', 'aaae0004'], noShuffle);
+    const ids = cards.map((card) => card.trackId).sort();
+    expect(ids).toEqual([...new Set(ids)]);
+    expect(ids).toHaveLength(5);
+    const moon = cards.find((card) => card.trackId === 'AAAAAAAAAAAAAAAAAAAAA2');
+    expect(moon).toMatchObject({
+      title: 'The Whole of the Moon - 2004 Remaster',
+      year: 1985,
+      editions: ['aaae0001', 'aaae0002'],
+    });
+    expect(skipped).toBe(4);
+  });
+
+  it('ignores the editions that are not picked', async () => {
+    const { editions } = await loadEditions(FIXTURES);
+    const { cards, skipped } = buildDeck(editions, ['aaae0004'], noShuffle);
+    expect(cards).toHaveLength(2);
+    expect(skipped).toBe(0);
+  });
+
+  it('shuffles with the given random function (Fisher-Yates) and a new order for each call', async () => {
+    const { editions } = await loadEditions(FIXTURES);
+    const picked = ['aaae0001', 'aaae0002', 'aaae0004'] as const;
+    const kept = buildDeck(editions, [...picked], noShuffle).cards.map((c) => c.trackId);
+    const first = buildDeck(editions, [...picked], () => 0).cards.map((c) => c.trackId);
+    expect(first).not.toEqual(kept);
+    expect([...first].sort()).toEqual([...kept].sort());
+    const seen = new Set(
+      Array.from({ length: 30 }, () =>
+        buildDeck(editions, [...picked], Math.random)
+          .cards.map((c) => c.trackId)
+          .join(),
+      ),
+    );
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it('shuffle does not change its input', () => {
+    const input = [1, 2, 3, 4];
+    expect(shuffle(input, () => 0)).toHaveLength(4);
+    expect(input).toEqual([1, 2, 3, 4]);
+  });
+});
