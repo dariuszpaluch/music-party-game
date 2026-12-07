@@ -42,8 +42,17 @@ const problemOf = (error: unknown): MusicProblem => {
  * @returns `playTurn` (after start, "Next" and the host's retry) and `revealTurn` (after the reveal).
  */
 export const createTurnEffects = ({ game, changeGame, player, speaker, volume, cover }: TurnEffectsOptions) => {
+  // Every music effect runs after the one before it: a fast "Next" must not play the new song before the old reveal
+  // has set its volume.
+  let tail: Promise<unknown> = Promise.resolve();
+  const serial = (effect: () => Promise<void>): Promise<void> => {
+    const result = tail.then(effect);
+    tail = result.catch(() => undefined);
+    return result;
+  };
+
   /** Plays the song of the turn from the start at half the volume. An unplayable track is swapped for the next card. */
-  const playTurn = async (): Promise<void> => {
+  const playNow = async (): Promise<void> => {
     for (let attempt = 0; attempt <= MAX_SKIPS; attempt += 1) {
       const turn = (await game.get()).table?.turn;
       if (!turn || turn.step !== 'guessing') return;
@@ -69,12 +78,15 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
   };
 
   /** The reveal: the volume back to the host's setting (the song plays on) and the cover of the song. */
-  const revealTurn = async (): Promise<void> => {
+  const revealNow = async (): Promise<void> => {
     const turn = (await game.get()).table?.turn;
     if (!turn || turn.step !== 'revealed') return;
     const { trackId } = turn.card;
     try {
       const device = await speaker();
+      // The host may have pressed "Next" while the speaker was asked: the volume belongs to the old song
+      const now = (await game.get()).table?.turn;
+      if (now?.step !== 'revealed' || now.card.trackId !== trackId) return;
       if (device.supportsVolume) await player.setVolume(await volume(), device.id);
     } catch (error) {
       const problem = problemOf(error);
@@ -84,5 +96,5 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
     if (url) await changeGame((state) => setCover(state, trackId, url));
   };
 
-  return { playTurn, revealTurn };
+  return { playTurn: () => serial(playNow), revealTurn: () => serial(revealNow) };
 };

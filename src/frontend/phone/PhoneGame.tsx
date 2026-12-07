@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerView, PublicCard, PublicPlayer, RevealView, TableView } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
@@ -26,7 +26,8 @@ const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean })
   >
     <span className={styles.year}>{card.year}</span>
     <span className={styles.song}>
-      {card.title} <span className={styles.artist}>· {card.artist}</span>
+      <span className={styles.title}>{card.title}</span>
+      <span className={styles.artist}>{card.artist}</span>
     </span>
   </div>
 );
@@ -41,6 +42,8 @@ const GapPicker = ({ t, timeline, token }: { t: Dictionary; timeline: PublicCard
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
+  // `sending` state lags a render behind: two taps in one tick would both pass it
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (!confirming) return undefined;
@@ -56,10 +59,14 @@ const GapPicker = ({ t, timeline, token }: { t: Dictionary; timeline: PublicCard
   const submit = (): void => {
     if (gap === null) return;
     if (!confirming) return setConfirming(true);
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSending(true);
     // On success the live view moves the phone to the result, so only a refusal needs handling here
     void postAction('/api/player/lock-in', { gap }, { [TOKEN_HEADER]: token }).then((refused) => {
-      setProblem(refused);
+      // "Not your turn" for a picker that still shows my turn means the live view is a moment behind: it moves on by itself
+      setProblem(refused === 'not-your-turn' ? null : refused);
+      inFlight.current = false;
       setSending(false);
       setConfirming(false);
     });

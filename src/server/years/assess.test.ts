@@ -51,6 +51,16 @@ describe('assessYear', () => {
     expect(verdict).toEqual({ status: 'unsure', year: 2015, mbYear: 1985, reason: 'candidates-disagree' });
   });
 
+  it('is unsure when one single match is more than 10 years before the CSV year', () => {
+    const verdict = assessYear(song, 2015, [rec('The Whole of the Moon', 'The Waterboys', 1985)]);
+    expect(verdict).toEqual({ status: 'unsure', year: 2015, mbYear: 1985, reason: 'single-hit-far' });
+  });
+
+  it('is ok with one single match up to 10 years before the CSV year', () => {
+    const verdict = assessYear(song, 1995, [rec('The Whole of the Moon', 'The Waterboys', 1985)]);
+    expect(verdict).toEqual({ status: 'ok', year: 1985, mbYear: 1985 });
+  });
+
   it('is unsure when the years spread over 2 and the best match is not the earliest', () => {
     const verdict = assessYear(song, 1999, [
       rec('The Whole of the Moon', 'The Waterboys', 1996, 100),

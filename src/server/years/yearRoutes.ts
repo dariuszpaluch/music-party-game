@@ -15,6 +15,8 @@ import { assessYear } from './assess';
 import type { MusicBrainzClient } from './musicBrainz';
 
 const HTTP_NOT_FOUND = 404;
+/** The host screen polls `GET /years`; the CSV files are read again only after this time (and at each check run). */
+const TRACKS_TTL_MS = 60_000;
 
 const entrySchema = z.object({
   csvYear: z.number().int(),
@@ -40,8 +42,17 @@ export const createYears = ({ store, dir, client }: { store: Kv; dir: string; cl
   let running: Promise<void> | undefined;
   let stopped = false;
 
+  let cached: { at: number; tracks: Track[] } | undefined;
+
   /** Every track of the available editions once, with the year of the first edition that holds it. */
-  const tracks = async (): Promise<Track[]> => {
+  const tracks = async (fresh = false): Promise<Track[]> => {
+    if (!fresh && cached && Date.now() - cached.at < TRACKS_TTL_MS) return cached.tracks;
+    const list = await readTracks();
+    cached = { at: Date.now(), tracks: list };
+    return list;
+  };
+
+  const readTracks = async (): Promise<Track[]> => {
     const { editions } = await loadEditions(dir);
     const byId = new Map<string, Track>();
     editions
@@ -83,7 +94,7 @@ export const createYears = ({ store, dir, client }: { store: Kv; dir: string; cl
   const check = async (): Promise<void> => {
     try {
       const map = await years.get();
-      const todo = (await tracks()).filter(({ printed, trackId }) => !printed && !map[trackId]);
+      const todo = (await tracks(true)).filter(({ printed, trackId }) => !printed && !map[trackId]);
       for (const { trackId, title, artist, csvYear } of todo) {
         const verdict = assessYear({ title, artist }, csvYear, await client.searchRecordings(title, artist));
         // A hand fix made meanwhile stays

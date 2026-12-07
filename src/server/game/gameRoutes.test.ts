@@ -150,6 +150,27 @@ describe('game routes (start, lock-in, next)', () => {
     expect(music.calls.at(-1)).toMatchObject({ action: 'play' });
   });
 
+  it('refuses a join after the start and keeps the turn order as it was', async () => {
+    const { kasia, ola } = await ready();
+    await send('/api/host/game/start');
+
+    expect(await errorOf(await send('/api/join', { name: 'Late' }, {}))).toEqual([400, 'already-started']);
+    expect((await hostView()).table!.order).toEqual([ola.playerId, kasia.playerId]);
+    expect((await hostView()).players).toHaveLength(2);
+  });
+
+  it('plays the reveal again, not the song, on retry after the reveal', async () => {
+    const { ola } = await ready();
+    await send('/api/host/game/start');
+    await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Token': ola.token });
+    const before = music.calls.length;
+
+    expect((await send('/api/host/game/retry')).status).toBe(204);
+
+    expect(music.calls.slice(before)).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 50 }]);
+    expect((await phoneView(ola)).table!.turn.reveal!.cover).toBe(COVER);
+  });
+
   it('refuses a bad gap and a phone without a seat', async () => {
     const { ola } = await ready();
     await send('/api/host/game/start');

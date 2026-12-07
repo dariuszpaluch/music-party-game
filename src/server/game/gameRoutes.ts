@@ -63,7 +63,9 @@ export const createGameRoutes = ({
   });
   // The host fixed the speaker (or Spotify): play the song of the turn again
   host.post('/game/retry', async (_req, res) => {
-    await effects.playTurn();
+    // A restart between the saved reveal and its music leaves the volume at half and no cover
+    const step = (await game.get()).table?.turn.step;
+    await (step === 'revealed' ? effects.revealTurn() : effects.playTurn());
     res.status(204).end();
   });
 

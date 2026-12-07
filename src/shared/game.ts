@@ -23,7 +23,7 @@ export const PLAYER_COLORS = [
 export const NAME_MAX_LENGTH = 16;
 
 /** Why the server refused a join. The phone shows the text of the code in its language. */
-export const JOIN_ERRORS = ['name-empty', 'name-too-long', 'name-taken', 'lobby-full'] as const;
+export const JOIN_ERRORS = ['name-empty', 'name-too-long', 'name-taken', 'lobby-full', 'already-started'] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
 /** Steps of a turn. `guessing` ends with the lock-in (`gap` set); the steal ticket adds a step between it and `revealed`. */

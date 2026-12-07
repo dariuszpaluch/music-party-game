@@ -138,7 +138,7 @@
   gap: 12px;
   min-height: 42px;
   min-width: 0;
-  padding: 0 14px;
+  padding: 6px 14px;
   border-radius: 12px;
   color: var(--bg);
 }
@@ -171,18 +171,28 @@
 }
 
 .song {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
-  overflow: hidden;
   font-size: 14px;
-  font-style: italic;
   line-height: 1.25;
+}
+
+/* Two lines so the artist stays visible at 320 px: each line has its own ellipsis */
+.title,
+.artist {
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.title {
+  font-style: italic;
+}
+
 .artist {
-  font-style: normal;
+  font-size: 13px;
   font-weight: 600;
 }
 

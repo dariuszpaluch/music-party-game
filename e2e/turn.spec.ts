@@ -213,3 +213,16 @@ test('a speaker problem keeps the turn waiting with a clear message and a retry'
   await host.getByTestId('retry-music').click();
   await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
 });
+
+test('a phone that tries to join during the game is told the game has started', async ({ page, party }) => {
+  const { host } = await setUpTable(party, page);
+  await host.getByTestId('start-game').click();
+  await expect(host.getByTestId('host-game')).toBeVisible();
+
+  const late = await party.openPhone();
+  await late.getByTestId('name-input').fill('Tomek');
+  await late.getByTestId('join-button').click();
+
+  await expect(late.getByTestId('join-error')).toHaveText('Gra już trwa - poproś gospodarza o dołączenie po kolejce.');
+  await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
+});

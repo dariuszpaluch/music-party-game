@@ -34,6 +34,8 @@ const nameError = (state: GameState, name: string): JoinError | undefined => {
  * @returns the new state and player, or why the join is refused.
  */
 export const joinLobby = (state: GameState, { name, id, token, joinedAt }: JoinInput): JoinResult => {
+  // Late join is a later ticket: a phone that joins mid-game would not be in the turn order
+  if (state.phase !== 'lobby') return { ok: false, error: 'already-started' };
   const trimmed = name.trim();
   const error = nameError(state, trimmed);
   if (error) return { ok: false, error };

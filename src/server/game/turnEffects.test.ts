@@ -5,7 +5,7 @@ import { createHub } from '../realtime/hub';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { joinLobby } from './lobby';
 import type { Card, GameState } from './state';
-import { lockIn, reveal, start } from './turn';
+import { lockIn, next, reveal, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -74,6 +74,50 @@ describe('turn effects (fake speaker)', () => {
 
     expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 70 }]);
     expect((await turn()).cover).toBe('https://i.scdn.co/image/song');
+  });
+
+  it('does not turn the volume up for a song that "Next" already replaced (slow speaker)', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)]);
+    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    speaker = async () => {
+      await gate;
+      return SALON;
+    };
+
+    const revealing = effects.revealTurn();
+    await game.update(next);
+    const playing = effects.playTurn();
+    release();
+    await Promise.all([revealing, playing]);
+
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:next' },
+    ]);
+  });
+
+  it('runs the music effects one after another: the old full volume comes before the new half volume', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)]);
+    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+    const setVolume = music.player.setVolume;
+    // The reveal volume call is slow; the next song must wait for it
+    music.player.setVolume = async (percent, deviceId) => {
+      if (percent === 70) await new Promise((resolve) => setTimeout(resolve, 30));
+      return setVolume(percent, deviceId);
+    };
+
+    const revealing = effects.revealTurn();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await game.update(next);
+    await Promise.all([revealing, effects.playTurn()]);
+
+    expect(music.calls.map((call) => (call.action === 'setVolume' ? call.percent : call.action))).toEqual([
+      70,
+      35,
+      'play',
+    ]);
   });
 
   it('skips a track Spotify cannot play and plays the next card for the same player', async () => {

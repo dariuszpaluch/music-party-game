@@ -1,5 +1,5 @@
 import { KvStore } from '@home/core';
-import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
@@ -118,6 +118,13 @@ describe('year routes (fake MusicBrainz)', () => {
     const finished = await runCheck();
     expect(musicBrainz.asked).toEqual(['Late Song|Late']);
     expect(finished.job).toMatchObject({ done: 3, stopped: false });
+  });
+
+  it('reads the CSV files once for the polls of the host screen, and again at a check', async () => {
+    await years();
+    appendFileSync(path.join(dir, 'aaae0002-b.csv'), `5,New,New Song,2001,spotify,${link('NEW')}\n`);
+    expect((await years()).job.total).toBe(3);
+    expect((await runCheck()).job.total).toBe(4);
   });
 
   it('a fixed year leaves the unsure list; a bad year or track is refused', async () => {

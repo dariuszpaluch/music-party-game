@@ -70,9 +70,30 @@ describe('createMusicBrainz', () => {
     await expect(bad.client.searchRecordings('a', 'b')).rejects.toThrow('503');
   });
 
-  it('fails at once on another error status', async () => {
-    const { client, fetchMock } = setup([answer(400)]);
-    await expect(client.searchRecordings('a', 'b')).rejects.toThrow('400');
+  it('fails at once on a server error status', async () => {
+    const { client, fetchMock } = setup([answer(500)]);
+    await expect(client.searchRecordings('a', 'b')).rejects.toThrow('500');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('finds nothing, without retries, when MusicBrainz refuses the query of one track (4xx)', async () => {
+    const { client, fetchMock } = setup([answer(400)]);
+    await expect(client.searchRecordings('a', 'b')).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('finds nothing, without a request, when the cleaned title or artist is empty', async () => {
+    const { client, fetchMock } = setup([]);
+    await expect(client.searchRecordings('???', 'b')).resolves.toEqual([]);
+    await expect(client.searchRecordings('a', '!!!')).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fails with an error when a request hangs past the timeout', async () => {
+    // A fetch that never answers, except that it rejects when its signal aborts, like the real one
+    const hanging = (_url: string, { signal }: RequestInit): Promise<Response> =>
+      new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
+    const client = createMusicBrainz({ contact: undefined, fetch: hanging, sleep: async () => undefined, timeoutMs: 20 });
+    await expect(client.searchRecordings('a', 'b')).rejects.toThrow();
   });
 });

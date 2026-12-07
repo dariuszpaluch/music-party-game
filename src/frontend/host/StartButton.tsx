@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
@@ -14,11 +14,18 @@ const t = DICTIONARY.pl;
 export const StartButton = (): ReactNode => {
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
+  const inFlight = useRef(false);
   const startGame = (): void => {
+    // `starting` lags a render behind: two taps in one tick would both pass it
+    if (inFlight.current) return;
+    inFlight.current = true;
     setStarting(true);
     postAction('/api/host/game/start')
       .then(setProblem)
-      .finally(() => setStarting(false));
+      .finally(() => {
+        inFlight.current = false;
+        setStarting(false);
+      });
   };
   return (
     <div className={styles.startBox}>

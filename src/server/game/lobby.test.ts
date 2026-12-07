@@ -82,6 +82,17 @@ describe('joinLobby', () => {
   });
 });
 
+describe('joinLobby during a game', () => {
+  it('refuses a new player once the game is playing', () => {
+    const playing: GameState = { ...join(newGame(), 'Kasia'), phase: 'playing' };
+
+    expect(joinLobby(playing, { name: 'Late', id: 'x', token: 'x', joinedAt: AT })).toEqual({
+      ok: false,
+      error: 'already-started',
+    });
+  });
+});
+
 describe('findPlayerByToken', () => {
   it('finds the seat of a token, and nothing for an unknown one', () => {
     const state = join(join(newGame(), 'Kasia'), 'Ola');

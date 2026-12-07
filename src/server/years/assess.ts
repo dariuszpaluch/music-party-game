@@ -37,7 +37,7 @@ const matching = (song: { title: string; artist: string }, recordings: readonly 
  * there is no matching hit (`no-match`); it is later than the CSV year, because an original cannot come after its
  * Spotify release (`later-than-csv`); the CSV year is more than 10 years later and only one hit holds the earliest
  * year (`candidates-disagree`); or the hits spread over more than 2 years and the best-scoring hit is not the
- * earliest one (`no-clear-earliest`). A big gap that two or more hits confirm is a real remaster or compilation: ok.
+ * earliest one (`no-clear-earliest`). A single matching hit more than 10 years before the CSV year is unsure too (`single-hit-far`; this check comes before the spread check). A big gap that two or more hits confirm is a real remaster or compilation: ok.
  * The CSV year as the earliest match is always ok. An unsure track keeps the CSV year until the host fixes it.
  * @param song - Title and artist from the CSV.
  * @param csvYear - Year from the CSV.
@@ -61,7 +61,10 @@ export const assessYear = (
   const mbYear = Math.min(...years);
   if (mbYear > csvYear) return unsure('later-than-csv', mbYear);
   // MusicBrainz confirms the CSV year as the earliest; later covers and live versions do not matter
-  if (mbYear === csvYear || Math.max(...years) - mbYear <= MAX_SPREAD) return { status: 'ok', year: mbYear, mbYear };
+  if (mbYear === csvYear) return { status: 'ok', year: mbYear, mbYear };
+  // Before the spread check: one lone hit has no spread, but it cannot confirm a big gap either
+  if (hits.length === 1 && csvYear - mbYear > MAX_PLAIN_GAP) return unsure('single-hit-far', mbYear);
+  if (Math.max(...years) - mbYear <= MAX_SPREAD) return { status: 'ok', year: mbYear, mbYear };
   if (csvYear - mbYear > MAX_PLAIN_GAP && years.filter((year) => year === mbYear).length < 2) {
     return unsure('candidates-disagree', mbYear);
   }
