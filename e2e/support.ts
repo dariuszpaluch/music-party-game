@@ -14,10 +14,13 @@ const IGNORED_CONSOLE = [
   /interactive-widget/,
   // WebKit logs a failed `<link rel=preconnect>` to Google Fonts (blocked or offline runner); the fonts are routed away
   /Failed to preconnect/,
+  // WebKit: a request that fails while a phone is offline (the live stream, which the browser retries)
+  /Failed to load resource: WebKit encountered an internal error/,
 ];
-// WebKit reports a fetch that a reload cancels as a page error, although the app catches it. Setup steps reload the
-// host screen right after its first view, while the settings requests are in flight.
-const CANCELLED_FETCH = /\/api\/host\/\w+ due to access control checks\.$/;
+// WebKit reports a fetch that a reload cancels, or that fails while the phone is offline, as a page error, although the
+// app catches it. Setup steps reload the host screen right after its first view, while the settings requests are in
+// flight.
+const CANCELLED_FETCH = /\/api\/(host|player)\/[\w-]+(\?.*)? due to access control checks\.$/;
 
 export type Party = {
   /** Opens the host screen through the host link in its own 1440x810 browser context. */

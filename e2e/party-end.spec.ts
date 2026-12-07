@@ -1,0 +1,96 @@
+// The simulated party, part 3: a whole game from the lobby to the end screen and "Zagraj jeszcze raz". One player
+// answers right twice, steals a card and trades for the 5th card; the host ends the turns of the other two. See
+// `party.spec.ts` for the whole picture.
+import { expect, test } from './support';
+import {
+  gapsFor,
+  lockIn,
+  openParty,
+  PARTY_SEED,
+  prepare,
+  STEAL_WINDOW_MS,
+  TARGET,
+  turnInfo,
+  WINDOW_END,
+} from './partyTable';
+
+test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
+test.beforeEach(() => test.slow());
+
+test('a game from the lobby to the end screen, and "Zagraj jeszcze raz"', async ({ page, party }) => {
+  const { host, phones, order, checkHidden, waitFor, next, skipTurn } = await openParty(party, page);
+  const [first, second, third] = order;
+  const winner = phones[first];
+
+  /** The first player picks a right gap and types the right answer (a token); the host then presses "Następny". */
+  const rightTurn = async (): Promise<void> => {
+    await waitFor(first);
+    const card = await turnInfo(page);
+    await prepare(winner, (await gapsFor(winner, card.year)).right[0], card);
+    await checkHidden();
+    await lockIn(winner);
+    await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+    await expect(host.getByTestId('reveal-token-won')).toBeVisible();
+    await next(card);
+  };
+
+  // Round 1: the first player is right (3 tokens). The second player picks a wrong gap, the first one steals the
+  // right gap and wins the card. The host ends the turn of the third player.
+  await rightTurn();
+  await expect(winner.getByTestId('tokens-value')).toHaveText('3 / 5');
+  await party.setStealMs(STEAL_WINDOW_MS);
+  const p2 = await waitFor(second);
+  const card2 = await turnInfo(page);
+  const gaps2 = await gapsFor(p2, card2.year);
+  expect(gaps2.wrong.length).toBeGreaterThan(0);
+  await prepare(p2, gaps2.wrong[0]);
+  await lockIn(p2);
+  await winner.getByTestId('steal-button').click();
+  await winner.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
+  await winner.getByTestId('steal-yes').click();
+  await expect(winner.getByTestId('steal-done')).toBeVisible();
+  await checkHidden();
+  await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`, WINDOW_END);
+  await expect(winner.getByTestId('cards-value')).toContainText('3 / 5');
+  await party.setStealMs(0);
+  await next(card2);
+  await waitFor(third);
+  await skipTurn(await turnInfo(page));
+
+  // Round 2: the 4th card. The host ends the other turns. In the turn of the second player the first one trades 3
+  // tokens for the 5th card: the last round starts.
+  await rightTurn();
+  await expect(winner.getByTestId('cards-value')).toContainText('4 / 5');
+  await waitFor(second);
+  await winner.getByTestId('trade').click();
+  await winner.getByTestId('spend-yes').click();
+  await expect(winner.getByTestId('cards-value')).toContainText('5 / 5');
+  await expect(winner.getByTestId('tokens-value')).toHaveText('0 / 5');
+  await expect(host.getByTestId('trade-notice')).toContainText(`${first} wymienia 3 żetony na kartę: `);
+  await expect(host.getByTestId('last-round')).toHaveText('Ostatnia runda');
+  await checkHidden();
+  await skipTurn(await turnInfo(page));
+
+  // The last turn of the last round: "Następny" shows the results
+  await waitFor(third);
+  await host.getByTestId('end-turn').click();
+  await host.getByTestId('confirm-yes').click();
+  await expect(host.getByTestId('next-turn')).toContainText('Pokaż wyniki');
+  await host.getByTestId('next-turn').click();
+
+  await expect(host.getByTestId('host-end')).toBeVisible();
+  await expect(host.getByTestId('end-winner')).toContainText(first);
+  await expect(host.getByTestId('end-row')).toHaveCount(3);
+  await expect(winner.getByTestId('phone-end-place')).toHaveText('1. miejsce');
+  for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-end')).toBeVisible();
+
+  // Play again: the lobby with the same players, then a new game starts
+  await host.getByTestId('play-again').click();
+  await host.getByTestId('confirm-yes').click();
+  await expect(host.getByTestId('player-count')).toContainText('3 gracze');
+  await expect(host.getByTestId('target-value')).toHaveText(String(TARGET));
+  for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-lobby')).toBeVisible();
+  await host.getByTestId('start-game').click();
+  await expect(host.getByTestId('host-game')).toBeVisible();
+  await expect(winner.getByTestId('cards-value')).toContainText(`1 / ${TARGET}`);
+});
