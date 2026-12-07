@@ -4,6 +4,9 @@ import type { JoinLink } from '../../shared/game';
 import type { GameDocument } from '../game/gameStore';
 import type { Hub } from '../realtime/hub';
 
+/** Dark modules on the light card of the design: phones read dark-on-light codes best. */
+const QR_COLORS = { dark: '#0E0F1A', light: '#F4F1EA' };
+
 type HostRouteOptions = { game: GameDocument; hub: Hub; publicUrl?: string };
 
 /**
@@ -27,7 +30,7 @@ export const createHostRoutes = ({ game, hub, publicUrl }: HostRouteOptions) => 
   });
   router.get('/join', async (req, res) => {
     const url = joinUrlOf(req, publicUrl);
-    const link: JoinLink = { url, qrSvg: await QRCode.toString(url, { type: 'svg', margin: 0 }) };
+    const link: JoinLink = { url, qrSvg: await QRCode.toString(url, { type: 'svg', margin: 0, color: QR_COLORS }) };
     res.json(link);
   });
   return router;

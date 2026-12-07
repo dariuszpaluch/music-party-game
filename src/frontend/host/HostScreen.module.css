@@ -24,7 +24,6 @@
   height: 280px;
   padding: 18px;
   border-radius: 20px;
-  /* Dark modules on the light card, like the design: phones read a dark-on-light code best */
   background: var(--text);
 }
 
@@ -39,6 +38,8 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+  /* The width of the text column in the design */
+  max-width: 600px;
 }
 
 .title {
