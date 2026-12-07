@@ -1,0 +1,140 @@
+import { KvStore } from '@home/core';
+import { FAKE_UNAVAILABLE_TRACK, createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { MusicError } from '../music/musicPlayer';
+import { createHub } from '../realtime/hub';
+import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
+import { joinLobby } from './lobby';
+import type { Card, GameState } from './state';
+import { lockIn, reveal, start } from './turn';
+import { createTurnEffects } from './turnEffects';
+
+const AT = '2026-12-07T18:00:00.000Z';
+const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
+const card = (trackId: string, year: number): Card => ({ trackId, title: trackId, artist: 'x', year });
+const UNAVAILABLE_ID = FAKE_UNAVAILABLE_TRACK.split(':')[2];
+
+describe('turn effects (fake speaker)', () => {
+  let store: KvStore;
+  let game: GameDocument;
+  let music: FakeMusic;
+  let speaker: () => Promise<typeof SALON>;
+  let covers: string[];
+
+  /**
+   * Starts a game of Kasia alone with the given deck, and the effects over it.
+   * @param cards - Deck (the first card is Kasia's starting card).
+   */
+  const setUp = async (cards: Card[]) => {
+    const joined = joinLobby(
+      { phase: 'lobby', players: [], table: null },
+      { name: 'Kasia', id: 'p1', token: 't1', joinedAt: AT },
+    );
+    if (!joined.ok) throw new Error(joined.error);
+    await game.set(start(joined.state, { cards, editions: [], random: () => 0 }));
+    return createTurnEffects({
+      game,
+      changeGame: createChangeGame(game, createHub()),
+      player: music.player,
+      speaker: () => speaker(),
+      volume: async () => 70,
+      cover: async (trackId) => {
+        covers.push(trackId);
+        return `https://i.scdn.co/image/${trackId}`;
+      },
+    });
+  };
+  const turn = async () => (await game.get()).table!.turn;
+
+  beforeEach(async () => {
+    store = new KvStore(':memory:');
+    game = createGameDocument(store);
+    music = createFakeMusic();
+    await music.completeLogin('c', 'r');
+    speaker = async () => SALON;
+    covers = [];
+  });
+  afterEach(() => store.close());
+
+  it('sets half of the volume, then plays the song from the start', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+
+    await effects.playTurn();
+
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song' },
+    ]);
+  });
+
+  it('turns the volume up at the reveal without a new play call, and adds the cover', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+
+    await effects.revealTurn();
+
+    expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 70 }]);
+    expect((await turn()).cover).toBe('https://i.scdn.co/image/song');
+  });
+
+  it('skips a track Spotify cannot play and plays the next card for the same player', async () => {
+    const effects = await setUp([card('start', 1980), card(UNAVAILABLE_ID, 1976), card('next', 1999)]);
+
+    await effects.playTurn();
+
+    expect(await turn()).toMatchObject({ playerId: 'p1', card: card('next', 1999), problem: null });
+    expect((await game.get()).table!.discard).toEqual([card(UNAVAILABLE_ID, 1976)]);
+    expect(music.calls.filter(({ action }) => action === 'play')).toEqual([
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:next' },
+    ]);
+  });
+
+  it('stops after a few unplayable cards in a row and shows the problem', async () => {
+    music.player.play = async () => {
+      throw new MusicError('track-unavailable');
+    };
+    const effects = await setUp([card('start', 1980), ...Array.from({ length: 10 }, (_, i) => card(`bad-${i}`, 1990))]);
+
+    await effects.playTurn();
+
+    expect((await turn()).problem).toBe('track-unavailable');
+    expect((await game.get()).table!.discard.length).toBeLessThan(10);
+  });
+
+  it('keeps the card when the speaker is the problem, shows it, and clears it after a working retry', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    speaker = async () => {
+      throw new MusicError('speaker-offline');
+    };
+
+    await effects.playTurn();
+
+    expect(await turn()).toMatchObject({ card: card('song', 1990), problem: 'speaker-offline' });
+    expect(music.calls).toEqual([]);
+
+    speaker = async () => SALON;
+    await effects.playTurn();
+    expect((await turn()).problem).toBeNull();
+    expect(music.calls.at(-1)).toEqual({ action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song' });
+  });
+
+  it('turns an unexpected error into "failed", never a crash', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    speaker = async () => {
+      throw new TypeError('boom');
+    };
+
+    await expect(effects.playTurn()).resolves.toBeUndefined();
+
+    expect((await turn()).problem).toBe('failed');
+  });
+
+  it('just plays the song on a speaker without volume control', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    speaker = async () => ({ ...SALON, supportsVolume: false });
+
+    await effects.playTurn();
+
+    expect(music.calls).toEqual([{ action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song' }]);
+  });
+});

@@ -34,7 +34,8 @@ type MusicRouteOptions = { music: MusicBackend; store: Kv; publicUrl?: string; n
 /**
  * The host's music API: status, speaker, volume, test and the Spotify login.
  * @param options - Backend, kv store, PUBLIC_URL (for the redirect address of the login) and the clock.
- * @returns `host` (mount under `/api/host`) and `callback` (the Spotify redirect; mount behind `requireHost`).
+ * @returns `host` (mount under `/api/host`), `callback` (the Spotify redirect; mount behind `requireHost`) and, for the
+ * game, `speaker` (the picked speaker if it can be used now), `speakerPicked` and `volume` (the host's setting).
  */
 export const createMusicRoutes = ({ music, store, publicUrl, now = Date.now }: MusicRouteOptions) => {
   const settings = new KvDocument<MusicSettings>(store, 'music', settingsSchema, () => ({
@@ -135,5 +136,11 @@ export const createMusicRoutes = ({ music, store, publicUrl, now = Date.now }: M
     res.redirect('/host');
   };
 
-  return { host, callback };
+  return {
+    host,
+    callback,
+    speaker: () => usableSpeaker(false),
+    speakerPicked: async () => (await settings.get()).speaker !== null,
+    volume: async () => (await settings.get()).volume,
+  };
 };

@@ -114,6 +114,29 @@ describe('Spotify music adapter', () => {
       ]);
     });
 
+    it('says the track is unavailable when the play fails and Spotify cannot play that track', async () => {
+      answers = [{ status: 404 }, { status: 404 }];
+      await expect(music.player.play('spotify:track:gone', 'd1')).rejects.toEqual(new MusicError('track-unavailable'));
+      expect(calls[1].url).toBe('https://api.spotify.com/v1/tracks/gone?market=from_token');
+
+      answers = [
+        { status: 403, json: { error: { reason: 'UNKNOWN' } } },
+        { status: 200, json: { is_playable: false } },
+      ];
+      await expect(music.player.play('spotify:track:blocked', 'd1')).rejects.toEqual(
+        new MusicError('track-unavailable'),
+      );
+    });
+
+    it('keeps the speaker problem when the track itself is fine', async () => {
+      answers = [{ status: 404 }, { status: 200, json: { is_playable: true } }];
+      await expect(music.player.play('spotify:track:ok', 'd1')).rejects.toEqual(new MusicError('speaker-offline'));
+
+      // The track check itself failing (e.g. refused for the app) says nothing about the track
+      answers = [{ status: 403, json: { error: { reason: 'UNKNOWN' } } }, { status: 403 }];
+      await expect(music.player.play('spotify:track:ok', 'd1')).rejects.toEqual(new MusicError('speaker-restricted'));
+    });
+
     it('refreshes the token before it expires and keeps the old refresh token when none comes back', async () => {
       clock += 3600 * 1000 - 30_000;
       answers = [{ status: 200, json: { access_token: 'access-2', expires_in: 3600 } }];

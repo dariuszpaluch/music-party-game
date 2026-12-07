@@ -2,9 +2,12 @@ import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv }
 import express, { type Express } from 'express';
 import path from 'path';
 import { createDecks } from './decks/deckRoutes';
+import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument } from './game/gameStore';
+import { createTurnEffects } from './game/turnEffects';
 import { createHostAccess } from './host/hostAccess';
 import { createHostRoutes } from './host/hostRoutes';
+import { COVER_ORIGIN } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
@@ -45,6 +48,10 @@ type AppOptions = {
   musicBrainz?: MusicBrainzClient;
   /** Clock; tests may fix it. */
   now?: () => Date;
+  /** Random function for the deck shuffle and the turn order; tests fix it. */
+  random?: () => number;
+  /** Cover image of a revealed track. Default: none (tests, e2e); `main.ts` passes the Spotify oEmbed lookup. */
+  covers?: (trackId: string) => Promise<string | null>;
 };
 
 /**
@@ -64,8 +71,16 @@ export const createApp = ({
   decksDir,
   musicBrainz = createFakeMusicBrainz(),
   now = () => new Date(),
+  random = Math.random,
+  covers = async () => null,
 }: AppOptions): Express => {
-  const app = createAppServer({ name: NAME, rootDir, manifest, release: version });
+  const app = createAppServer({
+    name: NAME,
+    rootDir,
+    manifest,
+    release: version,
+    csp: { 'img-src': [COVER_ORIGIN] },
+  });
   const game = createGameDocument(store);
   const hub = createHub();
   const changeGame = createChangeGame(game, hub);
@@ -75,10 +90,35 @@ export const createApp = ({
   const years = createYears({ store, dir: decksDir, client: musicBrainz });
   const decks = createDecks({ store, dir: decksDir, years: years.map });
   const musicRoutes = createMusicRoutes({ music, store, publicUrl, now: () => now().getTime() });
-  api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }), musicRoutes.host, decks.host, years.host);
+  const effects = createTurnEffects({
+    game,
+    changeGame,
+    player: music.player,
+    speaker: musicRoutes.speaker,
+    volume: musicRoutes.volume,
+    cover: covers,
+  });
+  const gameRoutes = createGameRoutes({
+    game,
+    changeGame,
+    music,
+    speakerPicked: musicRoutes.speakerPicked,
+    buildGameDeck: decks.buildGameDeck,
+    effects,
+    random,
+  });
+  api.use(
+    '/host',
+    requireHost,
+    createHostRoutes({ game, hub, publicUrl }),
+    musicRoutes.host,
+    decks.host,
+    years.host,
+    gameRoutes.host,
+  );
   // Spotify sends the host's browser here after the login, so it carries the host cookie too
   api.get('/spotify/callback', requireHost, musicRoutes.callback);
-  api.use(createPlayerRoutes({ game, hub, changeGame, now }));
+  api.use(createPlayerRoutes({ game, hub, changeGame, now }), gameRoutes.player);
   api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 

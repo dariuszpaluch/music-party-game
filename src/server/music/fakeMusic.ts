@@ -18,6 +18,8 @@ const DEVICES: SpeakerDevice[] = [
   { id: 'echo-taras', name: 'Echo Taras', restricted: false, supportsVolume: false },
 ];
 const ASLEEP_ID = 'sonos-lazienka';
+/** A fixture track (ABBA, edition aaae0004) that Spotify "cannot play": the game skips it. */
+export const FAKE_UNAVAILABLE_TRACK = 'spotify:track:CCCCCCCCCCCCCCCCCCCCC1';
 
 /**
  * A music backend that works in memory: dev without Spotify keys, e2e and unit tests.
@@ -49,7 +51,10 @@ export const createFakeMusic = (): FakeMusic => {
         if (!connected) throw new MusicError('not-connected');
         return DEVICES;
       },
-      play: (trackUri, deviceId) => command({ action: 'play', deviceId, trackUri }),
+      play: async (trackUri, deviceId) => {
+        if (trackUri === FAKE_UNAVAILABLE_TRACK) throw new MusicError('track-unavailable');
+        await command({ action: 'play', deviceId, trackUri });
+      },
       setVolume: (percent, deviceId) => command({ action: 'setVolume', deviceId, percent }),
       pause: (deviceId) => command({ action: 'pause', deviceId }),
       resume: (deviceId) => command({ action: 'resume', deviceId }),

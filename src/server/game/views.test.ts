@@ -86,7 +86,11 @@ describe('views', () => {
 
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {
     const revealed = setCover(reveal(lockIn(playing, 'p2', 0)), SECRET.trackId, COVER);
-    const shown = { card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 }, cover: COVER, outcome: 'right' };
+    const shown = {
+      card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 },
+      cover: COVER,
+      outcome: 'right',
+    };
 
     expect(hostView(revealed).table?.turn.reveal).toEqual(shown);
     expect(playerView(revealed, 'p1')?.table?.turn.reveal).toEqual(shown);

@@ -1,0 +1,37 @@
+import { createCoverLookup } from './cover';
+
+describe('cover lookup (Spotify oEmbed)', () => {
+  let asked: string[];
+  let answer: () => Response;
+  const fakeFetch: typeof fetch = async (input) => {
+    asked.push(String(input));
+    return answer();
+  };
+
+  beforeEach(() => {
+    asked = [];
+    answer = () => Response.json({ thumbnail_url: 'https://i.scdn.co/image/abc' });
+  });
+
+  it('asks oEmbed for the track page and caches the cover', async () => {
+    const cover = createCoverLookup(fakeFetch);
+
+    expect(await cover('Track1')).toBe('https://i.scdn.co/image/abc');
+    expect(await cover('Track1')).toBe('https://i.scdn.co/image/abc');
+
+    expect(asked).toEqual(['https://open.spotify.com/oembed?url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2FTrack1']);
+  });
+
+  it('gives null (the placeholder) for an error, a wrong shape, another image host or no network', async () => {
+    answer = () => new Response('nope', { status: 404 });
+    expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
+    answer = () => Response.json({ title: 'x' });
+    expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
+    answer = () => Response.json({ thumbnail_url: 'http://evil.test/x.png' });
+    expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
+    answer = () => {
+      throw new TypeError('fetch failed');
+    };
+    expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
+  });
+});

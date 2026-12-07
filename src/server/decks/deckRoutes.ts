@@ -51,11 +51,13 @@ export const createDecks = ({ store, dir, years }: { store: Kv; dir: string; yea
   /**
    * The deck of a new game from the saved pick, shuffled now.
    * @param random - Random function; tests inject one.
-   * @returns the cards and the number of CSV rows left out.
+   * @returns the cards, the number of CSV rows left out and the picked editions that have a file.
    */
-  const buildGameDeck = async (random: () => number = Math.random): Promise<{ cards: DeckCard[]; skipped: number }> => {
+  const buildGameDeck = async (
+    random: () => number = Math.random,
+  ): Promise<{ cards: DeckCard[]; skipped: number; picked: EditionCode[] }> => {
     const { editions, picked } = await current();
-    return buildDeck(editions, picked, random, await years());
+    return { ...buildDeck(editions, picked, random, await years()), picked };
   };
 
   const host = express.Router();

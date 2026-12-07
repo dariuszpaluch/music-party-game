@@ -10,6 +10,7 @@ import {
 } from '@home/core';
 import path from 'path';
 import { createApp, NAME } from './server/app';
+import { createCoverLookup } from './server/music/cover';
 import { createFakeMusic } from './server/music/fakeMusic';
 import type { MusicBackend } from './server/music/musicPlayer';
 import { createSpotifyMusic } from './server/music/spotifyMusic';
@@ -72,6 +73,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets) => {
     music: musicFromEnv(store),
     decksDir: process.env.DECKS_DIR || DEFAULT_DECKS_DIR,
     musicBrainz: createMusicBrainz({ contact: process.env.MUSICBRAINZ_CONTACT }),
+    covers: createCoverLookup(),
     version,
     pageAssets,
   });

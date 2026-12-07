@@ -5,6 +5,7 @@ import type { SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicBackend } from './musicPlayer';
 
 const API = 'https://api.spotify.com/v1/me/player';
+const TRACKS_API = 'https://api.spotify.com/v1/tracks';
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const SCOPES = 'user-read-playback-state user-modify-playback-state';
@@ -33,6 +34,10 @@ const PROBLEM_OF_STATUS: Record<number, MusicError['code']> = {
   404: 'speaker-offline',
   429: 'rate-limited',
 };
+
+const trackAnswerSchema = z.object({ is_playable: z.boolean().optional() });
+/** Spotify answers a play of a track it cannot play with one of these; the device can cause them too. */
+const MAYBE_TRACK_PROBLEMS: readonly MusicError['code'][] = ['speaker-offline', 'speaker-restricted'];
 
 const forbiddenSchema = z.object({ error: z.object({ reason: z.string() }) });
 
@@ -114,18 +119,37 @@ export const createSpotifyMusic = ({
     return refreshing;
   };
 
-  /** One Web API call. A 401 refreshes the token and tries once more. */
-  const call = async (method: string, path: string, query: Record<string, string> = {}, body?: unknown) => {
+  /** One Web API request. A 401 refreshes the token and tries once more. Any other answer is returned as it is. */
+  const request = async (method: string, url: string, body?: unknown): Promise<Response> => {
     const send = async (token: string): Promise<Response> =>
-      safeFetch(`${API}${path}${Object.keys(query).length ? `?${new URLSearchParams(query)}` : ''}`, {
+      safeFetch(url, {
         method,
         headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
       });
-    let res = await send(await accessToken());
-    if (res.status === 401) res = await send(await accessToken(true));
+    const res = await send(await accessToken());
+    return res.status === 401 ? send(await accessToken(true)) : res;
+  };
+
+  /** One player call; a refused one throws the problem the host sees. */
+  const call = async (method: string, path: string, query: Record<string, string> = {}, body?: unknown) => {
+    const search = Object.keys(query).length ? `?${new URLSearchParams(query)}` : '';
+    const res = await request(method, `${API}${path}${search}`, body);
     if (res.ok) return res;
     throw new MusicError(res.status === 403 ? await problemOf403(res) : (PROBLEM_OF_STATUS[res.status] ?? 'failed'));
+  };
+
+  /**
+   * Whether Spotify says it cannot play the track for this account (unknown id, or not playable in its country).
+   * A failed check says nothing about the track, so it counts as playable.
+   * @param trackId - Spotify track id.
+   */
+  const trackUnavailable = async (trackId: string): Promise<boolean> => {
+    const res = await request('GET', `${TRACKS_API}/${encodeURIComponent(trackId)}?market=from_token`);
+    if (res.status === 404) return true;
+    if (!res.ok) return false;
+    const answer = trackAnswerSchema.safeParse(await res.json().catch(() => undefined));
+    return answer.success && answer.data.is_playable === false;
   };
 
   return {
@@ -153,7 +177,15 @@ export const createSpotifyMusic = ({
         }));
       },
       play: async (trackUri, deviceId) => {
-        await call('PUT', '/play', { device_id: deviceId }, { uris: [trackUri], position_ms: 0 });
+        try {
+          await call('PUT', '/play', { device_id: deviceId }, { uris: [trackUri], position_ms: 0 });
+        } catch (error) {
+          const maybeTrack = error instanceof MusicError && MAYBE_TRACK_PROBLEMS.includes(error.code);
+          if (maybeTrack && (await trackUnavailable(trackUri.split(':').at(-1) ?? ''))) {
+            throw new MusicError('track-unavailable');
+          }
+          throw error;
+        }
       },
       setVolume: async (percent, deviceId) => {
         await call('PUT', '/volume', { volume_percent: String(percent), device_id: deviceId });

@@ -30,7 +30,7 @@ type PlayerRouteOptions = {
  * @returns the player.
  * @throws HttpError 404 `no-seat` when the token is missing or unknown: the phone shows the join form.
  */
-const requireSeat = (state: GameState, token: unknown): Player => {
+export const requireSeat = (state: GameState, token: unknown): Player => {
   const player = typeof token === 'string' ? findPlayerByToken(state, token) : undefined;
   if (!player) throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
   return player;
@@ -40,7 +40,7 @@ const requireSeat = (state: GameState, token: unknown): Player => {
  * The token of a JSON request.
  * @param req - Request.
  */
-const tokenOf = (req: Request): string | undefined => req.get(TOKEN_HEADER);
+export const tokenOf = (req: Request): string | undefined => req.get(TOKEN_HEADER);
 
 /**
  * Player API: join, the phone's view and its live stream.
