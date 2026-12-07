@@ -5,6 +5,8 @@ test('the round in which a player reaches the target is the last one, then the e
   page,
   party,
 }) => {
+  // Nine turns: more than the 60 s of the iOS project on a slow runner
+  test.slow();
   const { host, phones } = await setUpTable(party, page, true);
   const saved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));
   await host.getByTestId('target').fill('5');

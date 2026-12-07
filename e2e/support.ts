@@ -13,6 +13,9 @@ const IGNORED_CONSOLE = [
   /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED|Connection terminated unexpectedly/,
   /interactive-widget/,
 ];
+// WebKit reports a fetch that a reload cancels as a page error, although the app catches it. Setup steps reload the
+// host screen right after its first view, while the settings requests are in flight.
+const CANCELLED_FETCH = /\/api\/host\/\w+ due to access control checks\.$/;
 
 export type Party = {
   /** Opens the host screen through the host link in its own 1440x810 browser context. */
@@ -42,7 +45,10 @@ const blockFonts = async (context: BrowserContext): Promise<void> => {
  * @param problems - List the problems go to.
  */
 const watch = (page: Page, problems: string[]): void => {
-  page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+  page.on('pageerror', (error) => {
+    if (CANCELLED_FETCH.test(error.message)) return;
+    problems.push(`page error: ${error.message}`);
+  });
   page.on('console', (message) => {
     if (message.type() !== 'error' || IGNORED_CONSOLE.some((ignored) => ignored.test(message.text()))) return;
     problems.push(`console error: ${message.text()} (${message.location().url})`);

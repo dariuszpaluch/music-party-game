@@ -2,8 +2,12 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support';
 import { joinAs, setUpTable } from './table';
 
-// A short window keeps the iOS run on the slow CI runner inside its 60 s; the full 10 s is in the unit tests
-test.use({ stealMs: 3_000 });
+// Close to the real 10 s: every click on a phone takes about 2 s in WebKit on a slow runner, and the stealer needs
+// three of them before the window closes
+const STEAL_MS = 12_000;
+// The reveal comes when the window ends, so a wait for it can be as long as the window
+const WINDOW_END = { timeout: STEAL_MS };
+test.use({ stealMs: STEAL_MS });
 
 /**
  * Three phones at the table, the game started, and the roles read from the server: who plays, who can steal, and
@@ -61,7 +65,7 @@ test('the active player is wrong: another phone steals the right gap and the car
 
   // The window: countdown and steal button, the active phone only waits
   await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
-  await expect(table.host.getByTestId('steal-seconds')).toHaveText(/^[123]$/);
+  await expect(table.host.getByTestId('steal-seconds')).toHaveText(/^\d+$/);
   await expect(table.active.getByTestId('steal-others')).toBeVisible();
   await expect(table.stealer.getByTestId('steal-button')).toBeEnabled();
   await expect(table.host.getByTestId('reveal')).toBeHidden();
@@ -79,7 +83,7 @@ test('the active player is wrong: another phone steals the right gap and the car
   await expect(table.host.getByTestId('steal-item')).toContainText(`${table.stealerName} · `);
 
   // The reveal waits for the end of the window, then the card goes to the stealer
-  await expect(table.host.getByTestId('reveal')).toBeVisible();
+  await expect(table.host.getByTestId('reveal')).toBeVisible(WINDOW_END);
   await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(`${table.stealerName} kradnie!`);
   await expect(table.host.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
   await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
@@ -95,7 +99,7 @@ test('the active player is right: the steal costs the token and the card stays',
   await table.stealer.getByTestId(`steal-gap-${table.wrong}`).click();
   await table.stealer.getByTestId('steal-yes').click();
 
-  await expect(table.host.getByTestId('reveal')).toBeVisible();
+  await expect(table.host.getByTestId('reveal')).toBeVisible(WINDOW_END);
   await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
   await expect(table.host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
   await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');
