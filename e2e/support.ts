@@ -19,6 +19,8 @@ export type Party = {
   openHost: () => Promise<Page>;
   /** Seats a player from "another phone" through the API. */
   joinByApi: (name: string) => Promise<Seat>;
+  /** Opens one more phone (same device as `page`) in its own browser context, on `/`. */
+  openPhone: () => Promise<Page>;
   /** Cuts the open live streams of this game on the server side. */
   dropStreams: () => Promise<void>;
 };
@@ -67,35 +69,55 @@ const postJoin = async (request: APIRequestContext, name: string): Promise<Seat>
  * Any page error, unexpected console error or 5xx fails the test.
  */
 export const test = base.extend<{ party: Party }>({
-  party: async ({ page, browser, baseURL }, use) => {
+  party: async ({ page, browser, baseURL }, use, testInfo) => {
     const url = baseURL ?? '';
     const created = await page.request.post('/__e2e/tenants');
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };
     const problems: string[] = [];
     const contexts: BrowserContext[] = [];
+    let host: BrowserContext | undefined;
 
     await page.context().addCookies([cookie]);
     await blockFonts(page.context());
     watch(page, problems);
 
     const hostContext = async (): Promise<BrowserContext> => {
-      if (contexts[0]) return contexts[0];
-      const context = await browser.newContext({ baseURL: url, viewport: HOST_VIEWPORT, locale: 'pl-PL' });
-      await context.addCookies([cookie]);
-      await blockFonts(context);
-      contexts.push(context);
-      return context;
+      if (host) return host;
+      host = await browser.newContext({ baseURL: url, viewport: HOST_VIEWPORT, locale: 'pl-PL' });
+      await host.addCookies([cookie]);
+      await blockFonts(host);
+      contexts.push(host);
+      return host;
     };
 
     await use({
       openHost: async () => {
-        const host = await (await hostContext()).newPage();
-        watch(host, problems);
-        await host.goto(`/host?key=${E2E_HOST_KEY}`);
-        return host;
+        const hostPage = await (await hostContext()).newPage();
+        watch(hostPage, problems);
+        await hostPage.goto(`/host?key=${E2E_HOST_KEY}`);
+        return hostPage;
       },
       joinByApi: async (name) => postJoin((await hostContext()).request, name),
+      openPhone: async () => {
+        const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, locale } = testInfo.project.use;
+        const context = await browser.newContext({
+          baseURL: url,
+          viewport,
+          userAgent,
+          isMobile,
+          hasTouch,
+          deviceScaleFactor,
+          locale,
+        });
+        await context.addCookies([cookie]);
+        await blockFonts(context);
+        contexts.push(context);
+        const phone = await context.newPage();
+        watch(phone, problems);
+        await phone.goto('/');
+        return phone;
+      },
       dropStreams: async () => {
         expect((await page.request.post('/__e2e/streams/drop')).ok(), 'streams dropped').toBe(true);
       },
