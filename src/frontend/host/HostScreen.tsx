@@ -5,6 +5,7 @@ import { DICTIONARY } from '../shared/i18n';
 import { PlayerChip } from '../shared/PlayerChip';
 import { useViewStream } from '../shared/useViewStream';
 import styles from './HostScreen.module.css';
+import { SettingsPanel } from './SettingsPanel';
 
 /** The host screen is in Polish: the TV is for everyone at the table. */
 const t = DICTIONARY.pl;
@@ -49,43 +50,46 @@ export const HostScreen = (): ReactNode => {
 
   return (
     <div className={styles.board}>
-      <Brand tv />
-      <section className={styles.joinCard}>
-        <div className={styles.qr}>
-          {link && (
-            <img
-              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(link.qrSvg)}`}
-              alt={t.qrAlt}
-              data-testid="join-qr"
-            />
-          )}
-        </div>
-        <div className={styles.joinText}>
-          <h1 className={styles.title}>{t.hostJoinTitle}</h1>
-          <p className={styles.lead}>{t.hostJoinLead}</p>
-          {link && (
-            <span className={styles.url} data-testid="join-url">
-              {link.url}
+      <div className={styles.main}>
+        <Brand tv />
+        <section className={styles.joinCard}>
+          <div className={styles.qr}>
+            {link && (
+              <img
+                src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(link.qrSvg)}`}
+                alt={t.qrAlt}
+                data-testid="join-qr"
+              />
+            )}
+          </div>
+          <div className={styles.joinText}>
+            <h1 className={styles.title}>{t.hostJoinTitle}</h1>
+            <p className={styles.lead}>{t.hostJoinLead}</p>
+            {link && (
+              <span className={styles.url} data-testid="join-url">
+                {link.url}
+              </span>
+            )}
+          </div>
+        </section>
+        <section className={styles.table} aria-labelledby="table-title">
+          <div className={styles.tableHead}>
+            <h2 id="table-title" className={styles.tableTitle}>
+              {t.atTable}
+            </h2>
+            <span className={styles.count} data-testid="player-count">
+              {t.playersWaiting(players.length)}
             </span>
-          )}
-        </div>
-      </section>
-      <section className={styles.table} aria-labelledby="table-title">
-        <div className={styles.tableHead}>
-          <h2 id="table-title" className={styles.tableTitle}>
-            {t.atTable}
-          </h2>
-          <span className={styles.count} data-testid="player-count">
-            {t.playersWaiting(players.length)}
-          </span>
-        </div>
-        <ul className={styles.chips}>
-          {players.map((player) => (
-            <PlayerChip key={player.id} player={player} tv />
-          ))}
-          <li className={styles.waiting}>{t.waiting}</li>
-        </ul>
-      </section>
+          </div>
+          <ul className={styles.chips}>
+            {players.map((player) => (
+              <PlayerChip key={player.id} player={player} tv />
+            ))}
+            <li className={styles.waiting}>{t.waiting}</li>
+          </ul>
+        </section>
+      </div>
+      <SettingsPanel />
     </div>
   );
 };

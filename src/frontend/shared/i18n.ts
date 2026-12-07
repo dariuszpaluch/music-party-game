@@ -1,6 +1,7 @@
 // Every text of the screens, in Polish and English. The host screen uses Polish; the phone has a switch.
 import { useCallback, useEffect, useState } from 'react';
 import { NAME_MAX_LENGTH, type JoinError } from '../../shared/game';
+import type { MusicProblem } from '../../shared/music';
 
 export const LANGS = ['pl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -46,6 +47,26 @@ const pl = {
   hostJoinLead: 'Zeskanuj kod aparatem telefonu i wpisz swoje imię. Potrzebna domowa sieć Wi-Fi.',
   qrAlt: 'Kod QR do dołączenia',
   waiting: 'czekamy…',
+  settings: 'Ustawienia',
+  spotifyConnected: 'Spotify połączone',
+  spotifyNotConnected: 'Spotify niepołączone',
+  connectSpotify: 'Połącz ze Spotify',
+  reconnectSpotify: 'Zaloguj się ponownie',
+  speakerLabel: 'Głośnik (Spotify Connect)',
+  speakerPick: 'Wybierz głośnik',
+  speakerLocked: 'bez sterowania',
+  volumeLabel: 'Głośność',
+  testSpeaker: 'Test',
+  musicProblems: {
+    'not-connected': 'Spotify nie jest połączone. Połącz konto, żeby wybrać głośnik.',
+    'token-invalid': 'Logowanie do Spotify wygasło. Zaloguj się ponownie.',
+    'speaker-offline': 'Nie widzę tego głośnika. Włącz go, otwórz na nim Spotify i spróbuj ponownie.',
+    'speaker-restricted': 'Spotify nie pozwala sterować tym głośnikiem z aplikacji. Wybierz inny.',
+    'no-volume': 'Ten głośnik nie pozwala zmienić głośności z aplikacji. Ustaw ją na samym głośniku.',
+    'no-speaker': 'Najpierw wybierz głośnik.',
+    'rate-limited': 'Spotify prosi o chwilę przerwy. Spróbuj za kilka sekund.',
+    failed: 'Spotify nie odpowiada. Spróbuj ponownie.',
+  } satisfies Record<MusicProblem, string>,
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
 };
 export type Dictionary = typeof pl;
@@ -74,6 +95,26 @@ const en: Dictionary = {
   hostJoinLead: 'Scan the code with your phone camera and type your name. You need the home Wi-Fi.',
   qrAlt: 'QR code to join',
   waiting: 'waiting…',
+  settings: 'Settings',
+  spotifyConnected: 'Spotify connected',
+  spotifyNotConnected: 'Spotify not connected',
+  connectSpotify: 'Connect Spotify',
+  reconnectSpotify: 'Log in again',
+  speakerLabel: 'Speaker (Spotify Connect)',
+  speakerPick: 'Pick a speaker',
+  speakerLocked: 'no control',
+  volumeLabel: 'Volume',
+  testSpeaker: 'Test',
+  musicProblems: {
+    'not-connected': 'Spotify is not connected. Connect the account to pick a speaker.',
+    'token-invalid': 'The Spotify login has expired. Log in again.',
+    'speaker-offline': 'Cannot see this speaker. Turn it on, open Spotify on it and try again.',
+    'speaker-restricted': 'Spotify does not let the app control this speaker. Pick another one.',
+    'no-volume': 'This speaker does not let the app change the volume. Set it on the speaker.',
+    'no-speaker': 'Pick a speaker first.',
+    'rate-limited': 'Spotify asks for a short break. Try again in a few seconds.',
+    failed: 'Spotify does not answer. Try again.',
+  },
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
 };
 

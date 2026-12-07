@@ -1,0 +1,210 @@
+import { KvStore } from '@home/core';
+import type { Server } from 'http';
+import type { AddressInfo } from 'net';
+import path from 'path';
+import type { MusicStatus } from '../../shared/music';
+import { createApp } from '../app';
+import { createFakeMusic, type FakeMusic } from './fakeMusic';
+
+const HOST_KEY = 'test-host-key';
+const HOST = { Cookie: `music-party-host=${HOST_KEY}` };
+const TEST_TRACK = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
+
+describe('music routes (host settings, fake speaker)', () => {
+  let store: KvStore;
+  let server: Server;
+  let url: string;
+  let music: FakeMusic;
+
+  const start = async (): Promise<void> => {
+    const app = createApp({
+      store,
+      rootDir: path.join(__dirname, '../..'),
+      hostKey: HOST_KEY,
+      version: 'test',
+      pageAssets: () => ({ js: '/x.js', css: [] }),
+      music,
+    });
+    server = await new Promise<Server>((resolve) => {
+      const listening = app.listen(0, () => resolve(listening));
+    });
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  };
+  const stop = async (): Promise<void> => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  };
+  const host = (path: string, method = 'GET', body?: unknown) =>
+    fetch(`${url}${path}`, {
+      method,
+      redirect: 'manual',
+      headers: { ...HOST, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const status = async (): Promise<MusicStatus> => (await host('/api/host/music')).json() as Promise<MusicStatus>;
+  /** The whole login: the host's browser follows the redirects. */
+  const login = async (): Promise<void> => {
+    const toSpotify = await host('/api/host/spotify/login');
+    expect(toSpotify.status).toBe(302);
+    const callback = new URL(toSpotify.headers.get('location')!);
+    const back = await host(`${callback.pathname}${callback.search}`);
+    expect(back.status).toBe(302);
+    expect(back.headers.get('location')).toBe('/host');
+  };
+
+  beforeEach(async () => {
+    store = new KvStore(':memory:');
+    music = createFakeMusic();
+    await start();
+  });
+  afterEach(async () => {
+    await stop();
+    store.close();
+  });
+
+  it('refuses every music route without the host key', async () => {
+    for (const path of ['/api/host/music', '/api/host/spotify/login', '/api/spotify/callback?code=x&state=y']) {
+      expect((await fetch(`${url}${path}`, { redirect: 'manual' })).status).toBe(403);
+    }
+    expect((await fetch(`${url}/api/host/music/test`, { method: 'POST' })).status).toBe(403);
+  });
+
+  it('says Spotify is not connected, with no devices', async () => {
+    expect(await status()).toEqual({
+      connected: false,
+      speaker: null,
+      volume: 50,
+      devices: [],
+      problem: 'not-connected',
+    });
+  });
+
+  it('connects after the login and lists the devices', async () => {
+    await login();
+
+    const after = await status();
+    expect(after.connected).toBe(true);
+    expect(after.problem).toBeNull();
+    expect(after.devices.map((d) => d.name)).toEqual([
+      'Sonos Salon',
+      'Sonos Kuchnia',
+      'Sonos Łazienka',
+      'Sonos Garaż',
+      'Echo Taras',
+    ]);
+  });
+
+  it('refuses a callback with a wrong or a used state', async () => {
+    const toSpotify = await host('/api/host/spotify/login');
+    const state = new URL(toSpotify.headers.get('location')!).searchParams.get('state')!;
+
+    expect((await host('/api/spotify/callback?code=x&state=nope')).status).toBe(400);
+    expect((await host(`/api/spotify/callback?code=x&state=${state}`)).status).toBe(302);
+    expect((await host(`/api/spotify/callback?code=x&state=${state}`)).status).toBe(400);
+  });
+
+  it('goes back to the host screen, still not connected, when the host denies the login', async () => {
+    const state = new URL((await host('/api/host/spotify/login')).headers.get('location')!).searchParams.get('state')!;
+
+    const back = await host(`/api/spotify/callback?error=access_denied&state=${state}`);
+
+    expect(back.headers.get('location')).toBe('/host');
+    expect((await status()).connected).toBe(false);
+  });
+
+  it('remembers the picked speaker and the volume across a restart', async () => {
+    await login();
+    expect((await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-kuchnia' })).status).toBe(200);
+    expect((await host('/api/host/music/volume', 'POST', { percent: 35 })).status).toBe(200);
+    await stop();
+    await start();
+
+    expect(await status()).toMatchObject({ speaker: { id: 'sonos-kuchnia', name: 'Sonos Kuchnia' }, volume: 35 });
+  });
+
+  it('refuses a speaker that is not in the list', async () => {
+    await login();
+    const res = await host('/api/host/music/speaker', 'POST', { deviceId: 'ghost' });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'speaker-offline' });
+  });
+
+  it('sets the speaker volume, and only values 0-100', async () => {
+    await login();
+    await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+
+    await host('/api/host/music/volume', 'POST', { percent: 70 });
+
+    expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 70 }]);
+    for (const percent of [-1, 101, 5.5, 'x']) {
+      expect((await host('/api/host/music/volume', 'POST', { percent })).status).toBe(400);
+    }
+  });
+
+  it('keeps the volume when no speaker is picked yet, without a call to Spotify', async () => {
+    await login();
+    await host('/api/host/music/volume', 'POST', { percent: 20 });
+
+    expect((await status()).volume).toBe(20);
+    expect(music.calls).toEqual([]);
+  });
+
+  it('plays the test track from the start on the picked speaker, at the saved volume', async () => {
+    await login();
+    await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+    await host('/api/host/music/volume', 'POST', { percent: 40 });
+    music.calls.length = 0;
+
+    expect((await host('/api/host/music/test', 'POST')).status).toBe(204);
+
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 40 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: TEST_TRACK },
+    ]);
+  });
+
+  it.each([
+    ['before the login', undefined, 'not-connected'],
+    ['without a speaker', 'login', 'no-speaker'],
+    ['on a speaker that is asleep', 'sonos-lazienka', 'speaker-offline'],
+    ['on a restricted speaker', 'garaz-locked', 'speaker-restricted'],
+  ])('answers the test %s with %s', async (_name, setup, error) => {
+    if (setup) await login();
+    if (setup && setup !== 'login') await host('/api/host/music/speaker', 'POST', { deviceId: setup });
+
+    const res = await host('/api/host/music/test', 'POST');
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error });
+  });
+
+  it('says a speaker without volume support cannot change the volume, but keeps the value and still plays', async () => {
+    await login();
+    await host('/api/host/music/speaker', 'POST', { deviceId: 'echo-taras' });
+
+    const res = await host('/api/host/music/volume', 'POST', { percent: 30 });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'no-volume' });
+    expect((await status()).volume).toBe(30);
+    expect((await host('/api/host/music/test', 'POST')).status).toBe(204);
+    expect(music.calls).toEqual([{ action: 'play', deviceId: 'echo-taras', trackUri: TEST_TRACK }]);
+  });
+
+  it('sends nothing about Spotify to a phone', async () => {
+    await login();
+    await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+    const seat = (await (
+      await fetch(`${url}/api/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Kasia' }),
+      })
+    ).json()) as { token: string };
+
+    const view = await (await fetch(`${url}/api/player/view`, { headers: { 'X-Player-Token': seat.token } })).text();
+
+    expect(view).not.toMatch(/sonos|spotify|device/i);
+    expect((await fetch(`${url}/api/host/music`)).status).toBe(403);
+  });
+});

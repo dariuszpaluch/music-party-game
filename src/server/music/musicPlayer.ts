@@ -1,0 +1,30 @@
+import type { MusicProblem, SpeakerDevice } from '../../shared/music';
+
+/** A speaker action failed for a reason the host can fix. The host screen shows the text of `code`. */
+export class MusicError extends Error {
+  /** @param code - Why it failed. */
+  constructor(readonly code: MusicProblem) {
+    super(code);
+  }
+}
+
+/** The speaker: lists Spotify Connect devices and plays on one of them. Every method may throw `MusicError`. */
+export type MusicPlayer = {
+  devices: () => Promise<SpeakerDevice[]>;
+  /** Starts the track from position 0. */
+  play: (trackUri: string, deviceId: string) => Promise<void>;
+  setVolume: (percent: number, deviceId: string) => Promise<void>;
+  pause: (deviceId: string) => Promise<void>;
+  /** Continues the paused track. */
+  resume: (deviceId: string) => Promise<void>;
+};
+
+/** The player plus the Spotify login. The real one talks to Spotify; the fake one answers from memory. */
+export type MusicBackend = {
+  player: MusicPlayer;
+  connected: () => Promise<boolean>;
+  /** Where the host's browser goes to log in. */
+  loginUrl: (state: string, redirectUri: string) => string;
+  /** Finishes the login with the code Spotify sent back. */
+  completeLogin: (code: string, redirectUri: string) => Promise<void>;
+};

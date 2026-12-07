@@ -1,0 +1,158 @@
+import { KvStore } from '@home/core';
+import { MusicError } from './musicPlayer';
+import { createSpotifyMusic } from './spotifyMusic';
+
+type Call = { method: string; url: string; headers: Record<string, string>; body?: string };
+
+describe('Spotify music adapter', () => {
+  let store: KvStore;
+  let calls: Call[];
+  let clock: number;
+  /** Answers by order of the call: a status (or a JSON body) per request; the default is 204. */
+  let answers: Array<{ status: number; json?: unknown }>;
+
+  const fakeFetch: typeof fetch = async (input, init) => {
+    calls.push({
+      method: init?.method ?? 'GET',
+      url: String(input),
+      headers: init?.headers as Record<string, string>,
+      body: init?.body as string | undefined,
+    });
+    const { status, json } = answers.shift() ?? { status: 204 };
+    return new Response(json === undefined ? null : JSON.stringify(json), { status });
+  };
+  const build = () =>
+    createSpotifyMusic({ store, clientId: 'cid', clientSecret: 'secret', fetchFn: fakeFetch, now: () => clock });
+  const TOKEN = { access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 3600 };
+
+  beforeEach(() => {
+    store = new KvStore(':memory:');
+    calls = [];
+    clock = 1_000_000;
+    answers = [];
+  });
+  afterEach(() => store.close());
+
+  it('builds the login address with the scopes, the state and the redirect', () => {
+    const url = new URL(build().loginUrl('abc', 'https://x.test/api/spotify/callback'));
+
+    expect(url.origin + url.pathname).toBe('https://accounts.spotify.com/authorize');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      response_type: 'code',
+      client_id: 'cid',
+      scope: 'user-read-playback-state user-modify-playback-state',
+      redirect_uri: 'https://x.test/api/spotify/callback',
+      state: 'abc',
+    });
+  });
+
+  it('is not connected until the login code is exchanged, then keeps the tokens in the store', async () => {
+    const music = build();
+    expect(await music.connected()).toBe(false);
+    answers = [{ status: 200, json: TOKEN }];
+
+    await music.completeLogin('the-code', 'https://x.test/cb');
+
+    expect(calls[0].url).toBe('https://accounts.spotify.com/api/token');
+    expect(calls[0].headers.Authorization).toBe(`Basic ${Buffer.from('cid:secret').toString('base64')}`);
+    expect(calls[0].body).toBe('grant_type=authorization_code&code=the-code&redirect_uri=https%3A%2F%2Fx.test%2Fcb');
+    expect(await music.connected()).toBe(true);
+    // A restart (a new adapter over the same store) stays connected
+    expect(await build().connected()).toBe(true);
+  });
+
+  it('refuses a player call before the login', async () => {
+    await expect(build().player.devices()).rejects.toEqual(new MusicError('not-connected'));
+    expect(calls).toEqual([]);
+  });
+
+  describe('after the login', () => {
+    let music: ReturnType<typeof build>;
+    beforeEach(async () => {
+      music = build();
+      answers = [{ status: 200, json: TOKEN }];
+      await music.completeLogin('c', 'r');
+      calls = [];
+    });
+
+    it('lists the devices with the access token', async () => {
+      answers = [
+        {
+          status: 200,
+          json: {
+            devices: [
+              { id: 'd1', name: 'Sonos Salon', is_restricted: false, supports_volume: true, volume_percent: 30 },
+              { id: 'd2', name: 'Echo', is_restricted: true, supports_volume: false, volume_percent: 0 },
+            ],
+          },
+        },
+      ];
+
+      expect(await music.player.devices()).toEqual([
+        { id: 'd1', name: 'Sonos Salon', restricted: false, supportsVolume: true },
+        { id: 'd2', name: 'Echo', restricted: true, supportsVolume: false },
+      ]);
+      expect(calls[0].url).toBe('https://api.spotify.com/v1/me/player/devices');
+      expect(calls[0].headers.Authorization).toBe('Bearer access-1');
+    });
+
+    it('plays a track from the start on the device, sets the volume, pauses and resumes', async () => {
+      await music.player.play('spotify:track:abc', 'd1');
+      await music.player.setVolume(40, 'd1');
+      await music.player.pause('d1');
+      await music.player.resume('d1');
+
+      expect(calls.map(({ method, url, body }) => [method, url, body])).toEqual([
+        [
+          'PUT',
+          'https://api.spotify.com/v1/me/player/play?device_id=d1',
+          JSON.stringify({ uris: ['spotify:track:abc'], position_ms: 0 }),
+        ],
+        ['PUT', 'https://api.spotify.com/v1/me/player/volume?volume_percent=40&device_id=d1', undefined],
+        ['PUT', 'https://api.spotify.com/v1/me/player/pause?device_id=d1', undefined],
+        ['PUT', 'https://api.spotify.com/v1/me/player/play?device_id=d1', undefined],
+      ]);
+    });
+
+    it('refreshes the token before it expires and keeps the old refresh token when none comes back', async () => {
+      clock += 3600 * 1000 - 30_000;
+      answers = [{ status: 200, json: { access_token: 'access-2', expires_in: 3600 } }];
+
+      await music.player.pause('d1');
+
+      expect(calls[0].body).toBe('grant_type=refresh_token&refresh_token=refresh-1');
+      expect(calls[1].headers.Authorization).toBe('Bearer access-2');
+    });
+
+    it('refreshes once and retries when Spotify answers 401', async () => {
+      answers = [{ status: 401 }, { status: 200, json: { access_token: 'access-3', expires_in: 3600 } }];
+
+      await music.player.pause('d1');
+
+      expect(calls.map((call) => call.url)).toEqual([
+        'https://api.spotify.com/v1/me/player/pause?device_id=d1',
+        'https://accounts.spotify.com/api/token',
+        'https://api.spotify.com/v1/me/player/pause?device_id=d1',
+      ]);
+      expect(calls[2].headers.Authorization).toBe('Bearer access-3');
+    });
+
+    it('says the token is invalid when the refresh is refused or 401 stays', async () => {
+      answers = [{ status: 401 }, { status: 400, json: { error: 'invalid_grant' } }];
+      await expect(music.player.pause('d1')).rejects.toEqual(new MusicError('token-invalid'));
+
+      answers = [{ status: 401 }, { status: 200, json: { access_token: 'a', expires_in: 3600 } }, { status: 401 }];
+      await expect(music.player.pause('d1')).rejects.toEqual(new MusicError('token-invalid'));
+    });
+
+    it.each([
+      [403, 'speaker-restricted'],
+      [404, 'speaker-offline'],
+      [429, 'rate-limited'],
+      [500, 'failed'],
+    ])('maps Spotify %i to %s', async (status, code) => {
+      answers = [{ status }];
+      await expect(music.player.play('spotify:track:abc', 'd1')).rejects.toEqual(new MusicError(code as never));
+    });
+  });
+});

@@ -15,7 +15,7 @@ type HostRouteOptions = { game: GameDocument; hub: Hub; publicUrl?: string };
  * @param publicUrl - PUBLIC_URL, if set.
  * @returns the join URL with a trailing slash.
  */
-const joinUrlOf = (req: Request, publicUrl: string | undefined): string =>
+export const joinUrlOf = (req: Request, publicUrl: string | undefined): string =>
   new URL('/', publicUrl ?? `${req.protocol}://${req.get('host')}`).href;
 
 /**

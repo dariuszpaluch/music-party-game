@@ -1,0 +1,32 @@
+// Speaker and Spotify types that both the server and the host screen read. Phones never get any of this.
+
+/** Why a speaker action failed. The host screen shows the text of the code. */
+export const MUSIC_PROBLEMS = [
+  'not-connected',
+  'token-invalid',
+  'speaker-offline',
+  'speaker-restricted',
+  'no-volume',
+  'no-speaker',
+  'rate-limited',
+  'failed',
+] as const;
+export type MusicProblem = (typeof MUSIC_PROBLEMS)[number];
+
+/** A Spotify Connect device. `restricted`: Spotify refuses Web API commands for it. */
+export type SpeakerDevice = { id: string; name: string; restricted: boolean; supportsVolume: boolean };
+
+/** The speaker the host picked. */
+export type SpeakerChoice = { id: string; name: string };
+
+/** Answer of `GET /api/host/music`: everything the settings panel shows. `problem` is why the devices are missing. */
+export type MusicStatus = {
+  connected: boolean;
+  speaker: SpeakerChoice | null;
+  volume: number;
+  devices: SpeakerDevice[];
+  problem: MusicProblem | null;
+};
+
+export const VOLUME_DEFAULT = 50;
+export const VOLUME_MAX = 100;

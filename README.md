@@ -22,6 +22,7 @@ pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android 
 | --- | --- |
 | `MUSIC_PARTY_HOST_KEY` | Secret of the host link `/host?key=<key>`. Required in production. Locally the default is `dev-host-key` |
 | `PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | The Spotify app (developer.spotify.com/dashboard, Web API). Register the redirect URI `${PUBLIC_URL}/api/spotify/callback` there (https or `http://127.0.0.1:<port>`, exact match). Empty: a fake speaker with made-up devices, so dev and tests need no Spotify |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly kv backups (core) |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
@@ -35,3 +36,4 @@ Make a host key with `openssl rand -base64url 24` (or any long random text witho
 - `src/server/realtime/hub.ts` - one Server-Sent Events stream per open screen. After each change every stream gets a fresh view of its own (event `view`).
 - `src/server/host/` - host key check and the host API. `src/server/player/` - join and the phone's stream.
 - `src/frontend/` - React. `app/app.ts` picks the screen by the address: `/host` is the host screen, `/` the phone. All texts are in `shared/i18n.ts` (Polish and English).
+- `src/server/music/` - the speaker. `MusicBackend` = `MusicPlayer` (devices, play from the start, volume, pause, resume) + the Spotify login. `spotifyMusic.ts` is the real one (Web API over fetch; tokens in the kv key `spotify-auth`, refreshed before they expire and on a 401). `fakeMusic.ts` is used without `SPOTIFY_CLIENT_ID` and in all tests. The host's picked speaker and volume are in the kv key `music`. Phones get nothing about Spotify.

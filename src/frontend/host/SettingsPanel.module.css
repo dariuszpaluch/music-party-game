@@ -1,0 +1,117 @@
+/* Settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.connected,
+.disconnected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.connected {
+  color: #3ddbb0;
+}
+
+.disconnected {
+  color: var(--muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fieldHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.value {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.panel input[type='range'] {
+  width: 100%;
+  accent-color: var(--yellow);
+}
+
+.test,
+.connect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: normal;
+}
+
+.test {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.test:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.connect {
+  background: var(--yellow);
+  color: var(--bg);
+}
+
+.problem {
+  padding: 12px 14px;
+  border: 1px solid var(--error-line);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--error);
+}

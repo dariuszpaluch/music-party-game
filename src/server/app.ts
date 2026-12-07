@@ -4,6 +4,9 @@ import path from 'path';
 import { createChangeGame, createGameDocument } from './game/gameStore';
 import { createHostAccess } from './host/hostAccess';
 import { createHostRoutes } from './host/hostRoutes';
+import { createFakeMusic } from './music/fakeMusic';
+import type { MusicBackend } from './music/musicPlayer';
+import { createMusicRoutes } from './music/musicRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
@@ -30,6 +33,8 @@ type AppOptions = {
   version?: string;
   /** Bundle URLs for the page. Default: the Vite manifest in `rootDir/public`. */
   pageAssets?: () => PageAssets;
+  /** Spotify login and the speaker. Default: the in-memory fake (dev without Spotify keys, tests). */
+  music?: MusicBackend;
   /** Clock; tests may fix it. */
   now?: () => Date;
 };
@@ -47,6 +52,7 @@ export const createApp = ({
   publicUrl,
   version = buildVersion(path.join(rootDir, 'public')),
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
+  music = createFakeMusic(),
   now = () => new Date(),
 }: AppOptions): Express => {
   const app = createAppServer({ name: NAME, rootDir, manifest, release: version });
@@ -56,7 +62,10 @@ export const createApp = ({
   const { requireHost, hostLink } = createHostAccess(hostKey);
 
   const api = express.Router();
-  api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }));
+  const musicRoutes = createMusicRoutes({ music, store, publicUrl });
+  api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }), musicRoutes.host);
+  // Spotify sends the host's browser here after the login, so it carries the host cookie too
+  api.get('/spotify/callback', requireHost, musicRoutes.callback);
   api.use(createPlayerRoutes({ game, hub, changeGame, now }));
   api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);

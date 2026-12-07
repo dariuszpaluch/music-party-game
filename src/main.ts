@@ -6,9 +6,13 @@ import {
   initErrorTracking,
   listen,
   requireEnv,
+  type Kv,
 } from '@home/core';
 import path from 'path';
 import { createApp, NAME } from './server/app';
+import { createFakeMusic } from './server/music/fakeMusic';
+import type { MusicBackend } from './server/music/musicPlayer';
+import { createSpotifyMusic } from './server/music/spotifyMusic';
 import type { PageAssets } from './server/web/pageAssets';
 
 const DEFAULT_PORT = 3007;
@@ -31,6 +35,20 @@ const publicUrlFromEnv = (): string | undefined => {
 };
 
 /**
+ * The real Spotify backend when the app has keys; otherwise the in-memory fake, so `pnpm dev` works without setup.
+ * @param store - The app kv store (the tokens live there).
+ * @returns the backend.
+ */
+const musicFromEnv = (store: Kv): MusicBackend => {
+  const { SPOTIFY_CLIENT_ID: clientId, SPOTIFY_CLIENT_SECRET: clientSecret } = process.env;
+  if (!clientId || !clientSecret) {
+    console.warn(`[${NAME}] SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET is not set: using a fake speaker`);
+    return createFakeMusic();
+  }
+  return createSpotifyMusic({ store, clientId, clientSecret });
+};
+
+/**
  * Music Party - a party music game: the TV shows the board, guests play on their phones.
  * @param pageAssets - Bundle URLs; default: the Vite manifest of the build. `src/dev.ts` passes the Vite dev URLs.
  * @returns the app, not listening yet.
@@ -48,6 +66,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets) => {
     rootDir: ROOT_DIR,
     hostKey: process.env.MUSIC_PARTY_HOST_KEY || DEV_HOST_KEY,
     publicUrl: publicUrlFromEnv(),
+    music: musicFromEnv(store),
     version,
     pageAssets,
   });

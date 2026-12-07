@@ -1,12 +1,26 @@
 /* Host - lobby (docs/mockups/Host-Lobby.dc.html): built for a 1440x810 laptop screen on the TV. */
 .board {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  /* The settings aside is 420 px wide in the design */
+  grid-template-columns: minmax(0, 1fr) 420px;
   gap: 28px;
   min-height: 100vh;
   max-width: 1440px;
   margin: 0 auto;
   padding: 28px 36px;
+}
+
+@media (max-width: 1000px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
 }
 
 .joinCard {

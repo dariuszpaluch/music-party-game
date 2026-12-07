@@ -1,0 +1,147 @@
+// Spotify Web API over fetch (no SDK). The secrets stay here: tokens live in the kv store, never in a view.
+import { KvDocument, type Kv } from '@home/core';
+import { z } from 'zod';
+import type { SpeakerDevice } from '../../shared/music';
+import { MusicError, type MusicBackend } from './musicPlayer';
+
+const API = 'https://api.spotify.com/v1/me/player';
+const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
+const TOKEN_URL = 'https://accounts.spotify.com/api/token';
+const SCOPES = 'user-read-playback-state user-modify-playback-state';
+/** Refresh this long before the token expires. */
+const REFRESH_MARGIN_MS = 60_000;
+
+const authSchema = z.object({ refreshToken: z.string(), accessToken: z.string(), expiresAt: z.number() }).nullable();
+type Auth = z.infer<typeof authSchema>;
+
+const tokenAnswerSchema = z.object({
+  access_token: z.string(),
+  refresh_token: z.string().optional(),
+  expires_in: z.number(),
+});
+
+const devicesAnswerSchema = z.object({
+  devices: z.array(
+    z.object({ id: z.string(), name: z.string(), is_restricted: z.boolean(), supports_volume: z.boolean() }),
+  ),
+});
+
+/** Spotify status code to the problem the host sees. */
+const PROBLEM_OF_STATUS: Record<number, MusicError['code']> = {
+  401: 'token-invalid',
+  403: 'speaker-restricted',
+  404: 'speaker-offline',
+  429: 'rate-limited',
+};
+
+type Options = {
+  store: Kv;
+  clientId: string;
+  clientSecret: string;
+  /** Tests pass a fake. */
+  fetchFn?: typeof fetch;
+  now?: () => number;
+};
+
+/**
+ * The real music backend: Authorization Code login, token refresh and the player calls.
+ * @param options - Store (kv key `spotify-auth`), the Spotify app's id and secret.
+ * @returns the backend.
+ */
+export const createSpotifyMusic = ({
+  store,
+  clientId,
+  clientSecret,
+  fetchFn = fetch,
+  now = Date.now,
+}: Options): MusicBackend => {
+  const auth = new KvDocument<Auth>(store, 'spotify-auth', authSchema, () => null);
+  let refreshing: Promise<string> | undefined;
+
+  /** Asks the token endpoint. A refused refresh token means the host must log in again. */
+  const requestToken = async (params: Record<string, string>): Promise<z.infer<typeof tokenAnswerSchema>> => {
+    const res = await fetchFn(TOKEN_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams(params).toString(),
+    });
+    if (res.status === 400 || res.status === 401) throw new MusicError('token-invalid');
+    if (!res.ok) throw new MusicError('failed');
+    return tokenAnswerSchema.parse(await res.json());
+  };
+
+  const saveToken = async (answer: z.infer<typeof tokenAnswerSchema>, oldRefreshToken?: string): Promise<string> => {
+    const refreshToken = answer.refresh_token ?? oldRefreshToken;
+    if (!refreshToken) throw new MusicError('failed');
+    await auth.set({ refreshToken, accessToken: answer.access_token, expiresAt: now() + answer.expires_in * 1000 });
+    return answer.access_token;
+  };
+
+  /** A valid access token. Refreshes when it is about to expire (or `force`), once at a time. */
+  const accessToken = async (force = false): Promise<string> => {
+    const saved = await auth.get();
+    if (!saved) throw new MusicError('not-connected');
+    if (!force && saved.expiresAt - now() > REFRESH_MARGIN_MS) return saved.accessToken;
+    refreshing ??= requestToken({ grant_type: 'refresh_token', refresh_token: saved.refreshToken })
+      .then((answer) => saveToken(answer, saved.refreshToken))
+      .finally(() => {
+        refreshing = undefined;
+      });
+    return refreshing;
+  };
+
+  /** One Web API call. A 401 refreshes the token and tries once more. */
+  const call = async (method: string, path: string, query: Record<string, string> = {}, body?: unknown) => {
+    const send = async (token: string): Promise<Response> =>
+      fetchFn(`${API}${path}${Object.keys(query).length ? `?${new URLSearchParams(query)}` : ''}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    let res = await send(await accessToken());
+    if (res.status === 401) res = await send(await accessToken(true));
+    if (res.ok) return res;
+    throw new MusicError(PROBLEM_OF_STATUS[res.status] ?? 'failed');
+  };
+
+  return {
+    connected: async () => (await auth.get()) !== null,
+    loginUrl: (state, redirectUri) =>
+      `${AUTHORIZE_URL}?${new URLSearchParams({
+        response_type: 'code',
+        client_id: clientId,
+        scope: SCOPES,
+        redirect_uri: redirectUri,
+        state,
+      })}`,
+    completeLogin: async (code, redirectUri) => {
+      await saveToken(await requestToken({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }));
+    },
+    player: {
+      devices: async (): Promise<SpeakerDevice[]> => {
+        const { devices } = devicesAnswerSchema.parse(await (await call('GET', '/devices')).json());
+        return devices.map((d) => ({
+          id: d.id,
+          name: d.name,
+          restricted: d.is_restricted,
+          supportsVolume: d.supports_volume,
+        }));
+      },
+      play: async (trackUri, deviceId) => {
+        await call('PUT', '/play', { device_id: deviceId }, { uris: [trackUri], position_ms: 0 });
+      },
+      setVolume: async (percent, deviceId) => {
+        await call('PUT', '/volume', { volume_percent: String(percent), device_id: deviceId });
+      },
+      pause: async (deviceId) => {
+        await call('PUT', '/pause', { device_id: deviceId });
+      },
+      resume: async (deviceId) => {
+        await call('PUT', '/play', { device_id: deviceId });
+      },
+    },
+  };
+};
