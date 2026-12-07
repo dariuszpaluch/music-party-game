@@ -18,8 +18,11 @@ import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
 import { SpendActions } from './SpendActions';
 
-/** The confirm state of "Zatwierdź" goes back after this long, so a stray second tap later does not lock in. */
-const CONFIRM_MS = 4_000;
+/**
+ * The confirm state of "Zatwierdź" goes back after this long, so a stray second tap later does not lock in.
+ * 4 s was too tight: on a slow WebKit phone the second tap came after it and silently started over.
+ */
+const CONFIRM_MS = 10_000;
 const TOKEN_HEADER = 'X-Player-Token';
 
 /** A player view of a running game. */
