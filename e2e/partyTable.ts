@@ -118,18 +118,20 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
 };
 
 /**
- * The two taps of the lock-in ("Zatwierdź", then "Tak, zatwierdzam"). The question goes back after 10 s, so on a busy
- * machine the first tap is repeated until the question shows, and the second tap comes right after it.
+ * The two taps of the lock-in ("Zatwierdź", then "Tak, zatwierdzam"). The question goes back after 10 s, and a click
+ * in WebKit on a busy machine can take that long, so the second tap is sent at once (no wait for the button to
+ * settle), and the whole step starts again when the question went back.
  * @param phone - The active phone.
  */
 export const lockIn = async (phone: Page): Promise<void> => {
   const button = phone.getByTestId('lock-in');
   await expect(async () => {
     // Not a second tap when the question is already there: that tap would lock in
-    if ((await button.textContent({ timeout: 5_000 })) !== 'Tak, zatwierdzam') await button.click({ timeout: 5_000 });
+    if ((await button.textContent({ timeout: 5_000 })) !== 'Tak, zatwierdzam') await button.click({ timeout: 20_000 });
     await expect(button).toHaveText('Tak, zatwierdzam', { timeout: 2_000 });
+    await button.dispatchEvent('click');
+    await expect(button).toBeHidden({ timeout: 5_000 });
   }).toPass();
-  await button.click();
 };
 
 /**
