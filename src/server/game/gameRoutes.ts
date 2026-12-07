@@ -9,12 +9,15 @@ import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import type { Card } from './state';
 import { endTurn, playFor, setPaused } from './hostActions';
 import { skip, trade } from './spend';
-import { judgeAnswer, lockIn, next, reveal, start, tableOf } from './turn';
+import { steal, startSteal } from './steal';
+import type { createStealTimer } from './stealTimer';
+import { judgeAnswer, lockIn, next, start, tableOf } from './turn';
 import { turnIdOf } from './views';
 import type { createTurnEffects } from './turnEffects';
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, artist: typed });
+const gapSchema = z.object({ gap: z.number().int().min(0) });
 const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
@@ -25,6 +28,11 @@ type GameRouteOptions = {
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; picked: EditionCode[] }>;
   effects: ReturnType<typeof createTurnEffects>;
+  stealTimer: ReturnType<typeof createStealTimer>;
+  /** Clock in ms since 1970. */
+  now: () => number;
+  /** Length of the steal window in ms. */
+  stealMs: number;
   random: () => number;
 };
 
@@ -48,6 +56,9 @@ export const createGameRoutes = ({
   speakerPicked,
   buildGameDeck,
   effects,
+  stealTimer,
+  now,
+  stealMs,
   random,
 }: GameRouteOptions) => {
   const host = express.Router();
@@ -79,12 +90,13 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   host.post('/game/pause', async (_req, res) => {
-    await changeGame((state) => setPaused(state, true));
+    await changeGame((state) => setPaused(state, true, now()));
     await effects.pauseTurn();
     res.status(204).end();
   });
   host.post('/game/resume', async (_req, res) => {
-    await changeGame((state) => setPaused(state, false));
+    await changeGame((state) => setPaused(state, false, now()));
+    await stealTimer.sync();
     await effects.resumeTurn();
     res.status(204).end();
   });
@@ -112,12 +124,19 @@ export const createGameRoutes = ({
   });
 
   const player = express.Router();
-  // No steal window yet: the reveal follows the lock-in at once
+  // The lock-in opens the steal window; with nobody able to steal the reveal follows at once
   player.post('/player/lock-in', async (req, res) => {
     const { gap, title, artist } = parseWith(lockInSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    await changeGame((state) => reveal(lockIn(state, id, gap, { title, artist })));
-    await effects.revealTurn();
+    const after = await changeGame((state) => startSteal(lockIn(state, id, gap, { title, artist }), now(), stealMs));
+    await (after.table?.turn.step === 'revealed' ? effects.revealTurn() : stealTimer.sync());
+    res.status(204).end();
+  });
+  // A challenger pays 1 token and picks another gap of the active player's timeline
+  player.post('/player/steal', async (req, res) => {
+    const { gap } = parseWith(gapSchema, req.body);
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    await changeGame((state) => steal(state, id, gap));
     res.status(204).end();
   });
   // Skip my song for 1 token: a new card plays from the start

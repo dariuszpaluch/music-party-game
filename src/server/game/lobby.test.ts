@@ -31,6 +31,7 @@ describe('joinLobby', () => {
         phone: true,
         tokens: 2,
         timeline: [],
+        stats: { steals: 0 },
       },
       state: {
         phase: 'lobby',
@@ -44,6 +45,7 @@ describe('joinLobby', () => {
             phone: true,
             tokens: 2,
             timeline: [],
+            stats: { steals: 0 },
           },
         ],
         removed: [],

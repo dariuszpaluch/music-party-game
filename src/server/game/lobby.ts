@@ -48,7 +48,17 @@ export const joinLobby = (state: GameState, { name, id, token, joinedAt, phone =
   if (error) return { ok: false, error };
   const color = PLAYER_COLORS.find((c) => !state.players.some((player) => player.color === c));
   if (!color) return { ok: false, error: 'lobby-full' };
-  const player: Player = { id, name: trimmed, color, phone, token, joinedAt, tokens: START_TOKENS, timeline: [] };
+  const player: Player = {
+    id,
+    name: trimmed,
+    color,
+    phone,
+    token,
+    joinedAt,
+    tokens: START_TOKENS,
+    timeline: [],
+    stats: { steals: 0 },
+  };
   const { table } = state;
   if (!table) return { ok: true, state: { ...state, players: [...state.players, player] }, player };
   const drawn = drawCard(table.deck);

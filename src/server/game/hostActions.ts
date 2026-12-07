@@ -1,19 +1,28 @@
 // What the host does on the host screen besides "Next": pause, end a turn, play for a player and remove a player.
 // Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
+import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
 import { refuse } from './gameStore';
 import type { Answer } from './answer';
 import type { GameState, Turn } from './state';
 import { drawCard, lockIn, moveTo, newTurn, reveal, tableOf } from './turn';
 
 /**
- * Pauses or resumes the game. While paused no phone can act and "Next" is refused.
+ * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window freezes:
+ * the time left is kept, and resume sets a new deadline.
  * @param state - Game with a table.
  * @param paused - The new value; setting the same value again changes nothing.
+ * @param nowMs - The time of the change (ms since 1970).
  * @returns the new state.
  */
-export const setPaused = (state: GameState, paused: boolean): GameState => {
+export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {
   const table = tableOf(state);
-  return table.paused === paused ? state : { ...state, table: { ...table, paused } };
+  if (table.paused === paused) return state;
+  const { turn } = table;
+  if (turn.step !== 'stealing') return { ...state, table: { ...table, paused } };
+  const timing = paused
+    ? { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null }
+    : { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
+  return { ...state, table: { ...table, paused, turn: { ...turn, ...timing } } };
 };
 
 /**
@@ -61,9 +70,15 @@ export const playFor = (state: GameState, gap: number, typed?: Answer): GameStat
  */
 export const removePlayer = (state: GameState, playerId: string): GameState => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
+  // The turn ends without a reveal when the active player goes: the tokens of the steals come back
+  const refunded = state.table?.turn.playerId === playerId ? state.table.turn.steals.map((pick) => pick.playerId) : [];
   const left: GameState = {
     ...state,
-    players: state.players.filter(({ id }) => id !== playerId),
+    players: state.players
+      .filter(({ id }) => id !== playerId)
+      .map((other) =>
+        refunded.includes(other.id) ? { ...other, tokens: Math.min(MAX_TOKENS, other.tokens + STEAL_COST) } : other,
+      ),
     removed: [...state.removed, { id: player.id, token: player.token }],
   };
   const { table } = state;
@@ -82,7 +97,8 @@ export const removePlayer = (state: GameState, playerId: string): GameState => {
     return { ...left, table: { ...base, turnIndex } };
   }
   // A card that is still guessed is not on a timeline or in the discard pile yet
-  const discarded = turn.step === 'guessing' ? { ...base, discard: [...base.discard, turn.card] } : base;
+  const open = turn.step === 'guessing' || turn.step === 'stealing';
+  const discarded = open ? { ...base, discard: [...base.discard, turn.card] } : base;
   const moved = moveTo({ ...discarded, paused: false }, index);
   const playerAfter = moved.order[moved.turnIndex];
   if (!playerAfter) {

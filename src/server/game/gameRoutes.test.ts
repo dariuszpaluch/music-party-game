@@ -29,6 +29,8 @@ describe('game routes (start, lock-in, next)', () => {
       decksDir: path.join(__dirname, '../decks/fixtures'),
       // Always the first choice: the deck order and the turn order are fixed
       random: () => 0,
+      // No steal window here: the lock-in reveals at once (the window has its own tests)
+      stealMs: 0,
       covers: async () => COVER,
     });
     server = await new Promise<Server>((resolve) => {
@@ -114,7 +116,13 @@ describe('game routes (start, lock-in, next)', () => {
       order: [ola.playerId, kasia.playerId],
       editions: ['aaae0001', 'aaae0002'],
     });
-    expect(started.table!.turn).toEqual({ playerId: ola.playerId, step: 'guessing', gap: null, reveal: null });
+    expect(started.table!.turn).toEqual({
+      playerId: ola.playerId,
+      step: 'guessing',
+      gap: null,
+      steal: null,
+      reveal: null,
+    });
     expect(started.players.map(({ timeline }) => timeline.length)).toEqual([1, 1]);
     const secret = await secretCard();
     expect(music.calls).toEqual([
@@ -144,13 +152,21 @@ describe('game routes (start, lock-in, next)', () => {
       cover: COVER,
       outcome: 'right',
       answer: null,
+      steals: [],
+      stolenBy: null,
     });
     expect(revealed.players.find(({ id }) => id === ola.playerId)!.timeline).toHaveLength(2);
     expect(music.calls.slice(2)).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 50 }]);
 
     expect((await send('/api/host/game/next')).status).toBe(204);
     const second = await hostView();
-    expect(second.table!.turn).toEqual({ playerId: kasia.playerId, step: 'guessing', gap: null, reveal: null });
+    expect(second.table!.turn).toEqual({
+      playerId: kasia.playerId,
+      step: 'guessing',
+      gap: null,
+      steal: null,
+      reveal: null,
+    });
     expect(music.calls.at(-1)).toMatchObject({ action: 'play' });
   });
 
@@ -331,6 +347,8 @@ describe('game routes (start, lock-in, next)', () => {
         card: { title: secret.title, artist: secret.artist, year: secret.year },
         cover: COVER,
         outcome: 'ended',
+        steals: [],
+        stolenBy: null,
         answer: null,
       });
       expect(view.players.find(({ id }) => id === ola.playerId)).toMatchObject({ tokens: 2 });
@@ -472,7 +490,13 @@ describe('game routes (start, lock-in, next)', () => {
 
       const view = await hostView();
       expect(tokensOf(view, ola.playerId)).toBe(1);
-      expect(view.table!.turn).toEqual({ playerId: ola.playerId, step: 'guessing', gap: null, reveal: null });
+      expect(view.table!.turn).toEqual({
+        playerId: ola.playerId,
+        step: 'guessing',
+        gap: null,
+        steal: null,
+        reveal: null,
+      });
       const second = await secretCard();
       expect(second.trackId).not.toBe(first.trackId);
       // The fixture deck may hand out its unplayable track first: that one is swapped for free, so look at the last two

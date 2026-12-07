@@ -1,9 +1,11 @@
 import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from '@home/core';
 import express, { type Express } from 'express';
 import path from 'path';
+import { STEAL_MS } from '../shared/game';
 import { createDecks } from './decks/deckRoutes';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument } from './game/gameStore';
+import { createStealTimer } from './game/stealTimer';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostAccess } from './host/hostAccess';
 import { createHostRoutes } from './host/hostRoutes';
@@ -46,6 +48,8 @@ type AppOptions = {
   decksDir: string;
   /** MusicBrainz search for the original years. Default: a fake that finds nothing (tests, e2e). */
   musicBrainz?: MusicBrainzClient;
+  /** Length of the steal window in ms; 0 = no window (most tests), the e2e server uses a short one. */
+  stealMs?: number;
   /** Clock; tests may fix it. */
   now?: () => Date;
   /** Random function for the deck shuffle and the turn order; tests fix it. */
@@ -70,6 +74,7 @@ export const createApp = ({
   music = createFakeMusic(),
   decksDir,
   musicBrainz = createFakeMusicBrainz(),
+  stealMs = STEAL_MS,
   now = () => new Date(),
   random = Math.random,
   covers = async () => null,
@@ -82,7 +87,7 @@ export const createApp = ({
     csp: { 'img-src': COVER_SOURCES },
   });
   const game = createGameDocument(store);
-  const hub = createHub();
+  const hub = createHub(() => now().getTime());
   const changeGame = createChangeGame(game, hub);
   const { requireHost, hostLink } = createHostAccess(hostKey);
 
@@ -98,6 +103,9 @@ export const createApp = ({
     volume: musicRoutes.volume,
     cover: covers,
   });
+  const stealTimer = createStealTimer({ game, changeGame, effects, now: () => now().getTime() });
+  // A restart during the steal window: arm the timer again from the saved deadline
+  void stealTimer.sync();
   const gameRoutes = createGameRoutes({
     game,
     changeGame,
@@ -105,9 +113,12 @@ export const createApp = ({
     speakerPicked: musicRoutes.speakerPicked,
     buildGameDeck: decks.buildGameDeck,
     effects,
+    stealTimer,
+    now: () => now().getTime(),
+    stealMs,
     random,
   });
-  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, now });
+  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, stealTimer, now });
   api.use(
     '/host',
     requireHost,

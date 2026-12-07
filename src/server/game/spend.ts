@@ -58,12 +58,14 @@ export const skip = (state: GameState, playerId: string): GameState => {
  * @param state - Current game.
  * @param playerId - Who trades.
  * @returns the state with the card on the timeline and the trade noted for the TV.
- * @throws HttpError 400 `not-playing`, `paused`, `no-player`, `no-tokens` or `deck-empty`.
+ * @throws HttpError 400 `not-playing`, `paused`, `no-player`, `locked-in`, `no-tokens` or `deck-empty`.
  */
 export const trade = (state: GameState, playerId: string): GameState => {
   const table = tableOf(state);
   if (table.paused) return refuse('paused');
   const me = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
+  // The active player has locked in: nothing on their timeline may change before the reveal
+  if (table.turn.step === 'stealing' && table.turn.playerId === playerId) return refuse('locked-in');
   if (me.tokens < TRADE_COST) return refuse('no-tokens');
   // The song of the turn is not in the deck, so a trade never draws it
   const drawn = drawCard(table.deck) ?? refuse('deck-empty');

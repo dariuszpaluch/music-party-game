@@ -37,8 +37,13 @@ export const ANSWER_MAX_LENGTH = 80;
 export const JOIN_ERRORS = ['name-empty', 'name-too-long', 'name-taken', 'lobby-full', 'no-cards'] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
-/** Steps of a turn. `guessing` ends with the lock-in (`gap` set); the steal ticket adds a step between it and `revealed`. */
-export const TURN_STEPS = ['guessing', 'revealed'] as const;
+/** How long the other players may steal after the lock-in. */
+export const STEAL_MS = 10_000;
+/** What a steal costs, in tokens. */
+export const STEAL_COST = 1;
+
+/** Steps of a turn. `guessing` ends with the lock-in (`gap` set); `stealing` is the countdown until the reveal. */
+export const TURN_STEPS = ['guessing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
 /** Result of a turn: `right` keeps the card on the timeline, `wrong` and `ended` (the host ended the turn) discard it. */
@@ -56,7 +61,21 @@ export type PublicPlayer = {
   phone: boolean;
   tokens: number;
   timeline: PublicCard[];
+  /** `steals`: cards this player took from another's turn. */
+  stats: { steals: number };
 };
+
+/** A steal: who picked which gap of the active player's timeline. */
+export type StealPick = { playerId: string; gap: number };
+
+/** A pick after the reveal: `right` says whether the gap was right for the card. */
+export type StealResult = StealPick & { right: boolean };
+
+/**
+ * The steal window. `remainingMs` is what is left when the view was made (the screen counts down from its own clock,
+ * so a wrong clock on the TV does not matter); it stays the same while `frozen` (the game is paused).
+ */
+export type StealWindow = { remainingMs: number; frozen: boolean; durationMs: number; picks: StealPick[] };
 
 /** The current song after the reveal. Before the reveal no view has any of it. */
 export type RevealView = {
@@ -66,13 +85,24 @@ export type RevealView = {
   cover: string | null;
   outcome: Outcome;
   answer: AnswerView | null;
+  /** Every steal of the turn, first pick first. Each cost its player one token. */
+  steals: StealResult[];
+  /** The challenger who got the card, or null. */
+  stolenBy: string | null;
 };
 
 /** The typed answer after the reveal: `correct` is the verdict (the host may change it), `tokenGranted` whether a token was given for it. */
 export type AnswerView = { title: string; artist: string; correct: boolean; tokenGranted: boolean };
 
 /** The current turn. `gap` is the locked gap (index into the active player's timeline, 0 = before the first card). */
-export type TurnView = { playerId: string; step: TurnStep; gap: number | null; reveal: RevealView | null };
+export type TurnView = {
+  playerId: string;
+  step: TurnStep;
+  gap: number | null;
+  /** Set while the step is `stealing`. */
+  steal: StealWindow | null;
+  reveal: RevealView | null;
+};
 
 /** The last trade, for a short notice on the TV. `id` counts the trades, so a screen can tell a new one from one it has shown. */
 export type TradeView = { id: number; playerId: string; card: PublicCard };
@@ -118,6 +148,11 @@ export const GAME_ERRORS = [
   'no-player',
   'stale-turn',
   'no-tokens',
+  'not-stealing',
+  'own-turn',
+  'gap-taken',
+  'already-stole',
+  'locked-in',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

@@ -1,5 +1,5 @@
 // The turn rules: pure functions (state in, new state out). Music and timers live in `turnEffects.ts`.
-import { DEFAULT_TARGET, MAX_TOKENS, START_TOKENS } from '../../shared/game';
+import { DEFAULT_TARGET, MAX_TOKENS, START_TOKENS, STEAL_MS } from '../../shared/game';
 import { shuffle } from '../decks/buildDeck';
 import { refuse } from './gameStore';
 import type { MusicProblem } from '../../shared/music';
@@ -56,6 +56,11 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   cover: null,
   problem: null,
   answer: null,
+  steals: [],
+  stealEndsAt: null,
+  stealRemaining: null,
+  stealMs: STEAL_MS,
+  stolenBy: null,
 });
 
 /**
@@ -202,28 +207,49 @@ export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
 };
 
 /**
- * Reveals the song: a right gap puts the card on the active player's timeline, a wrong one discards it.
+ * Reveals the song after the lock-in or the steal window. A right gap puts the card on the active player's timeline.
+ * A wrong one gives it to the first challenger (in the order of the picks) whose gap is right, or discards it.
  * @param state - Game with a locked gap.
  * @returns the state with the outcome.
  */
 export const reveal = (state: GameState): GameState => {
   const table = tableOf(state);
   const { turn } = table;
-  if (turn.step !== 'guessing' || turn.gap === null) return refuse('not-your-turn');
+  if ((turn.step !== 'guessing' && turn.step !== 'stealing') || turn.gap === null) return refuse('not-your-turn');
   const active = state.players.find(({ id }) => id === turn.playerId);
   const right = placementIsRight(active?.timeline ?? [], turn.gap, turn.card.year);
+  const stealer = right
+    ? undefined
+    : turn.steals.find(
+        (pick) =>
+          state.players.some(({ id }) => id === pick.playerId) &&
+          placementIsRight(active?.timeline ?? [], pick.gap, turn.card.year),
+      );
   const placed: GameState = {
     ...state,
-    players: state.players.map((player) =>
+    players: state.players.map((player) => {
       // A right gap keeps the order, so the card goes exactly where the player put it (matters for same years)
-      right && player.id === turn.playerId
-        ? { ...player, timeline: insertAt(player.timeline, turn.gap ?? 0, turn.card) }
-        : player,
-    ),
+      if (right && player.id === turn.playerId) {
+        return { ...player, timeline: insertAt(player.timeline, turn.gap ?? 0, turn.card) };
+      }
+      if (player.id !== stealer?.playerId) return player;
+      return {
+        ...player,
+        timeline: insertSorted(player.timeline, turn.card),
+        stats: { steals: player.stats.steals + 1 },
+      };
+    }),
     table: {
       ...table,
-      discard: right ? table.discard : [...table.discard, turn.card],
-      turn: { ...turn, step: 'revealed', outcome: right ? 'right' : 'wrong' },
+      discard: right || stealer ? table.discard : [...table.discard, turn.card],
+      turn: {
+        ...turn,
+        step: 'revealed',
+        outcome: right ? 'right' : 'wrong',
+        stolenBy: stealer?.playerId ?? null,
+        stealEndsAt: null,
+        stealRemaining: null,
+      },
     },
   };
   // The token comes with the answer, also when the gap is wrong

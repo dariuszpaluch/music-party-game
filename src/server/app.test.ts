@@ -168,6 +168,7 @@ describe('app', () => {
         phone: true,
         tokens: 2,
         timeline: [],
+        stats: { steals: 0 },
       });
       expect(view.players).toHaveLength(1);
       expect(JSON.stringify(view)).not.toContain(seat.token);

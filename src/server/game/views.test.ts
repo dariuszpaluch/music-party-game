@@ -16,15 +16,26 @@ const STATE: GameState = {
       phone: true,
       tokens: 2,
       timeline: [],
+      stats: { steals: 0 },
     },
-    { id: 'p2', name: 'Ola', color: '#FF9F43', token: 'secret-2', joinedAt: AT, phone: true, tokens: 2, timeline: [] },
+    {
+      id: 'p2',
+      name: 'Ola',
+      color: '#FF9F43',
+      token: 'secret-2',
+      joinedAt: AT,
+      phone: true,
+      tokens: 2,
+      timeline: [],
+      stats: { steals: 0 },
+    },
   ],
   removed: [],
   table: null,
 };
 const PUBLIC_PLAYERS = [
-  { id: 'p1', name: 'Kasia', color: '#5CC8FF', phone: true, tokens: 2, timeline: [] },
-  { id: 'p2', name: 'Ola', color: '#FF9F43', phone: true, tokens: 2, timeline: [] },
+  { id: 'p1', name: 'Kasia', color: '#5CC8FF', phone: true, tokens: 2, timeline: [], stats: { steals: 0 } },
+  { id: 'p2', name: 'Ola', color: '#FF9F43', phone: true, tokens: 2, timeline: [], stats: { steals: 0 } },
 ];
 
 /** The song of the first turn: every field is a value no other card has. */
@@ -78,7 +89,7 @@ describe('views', () => {
       trade: null,
       order: ['p2', 'p1'],
       editions: ['aaae0001'],
-      turn: { playerId: 'p2', step: 'guessing', gap: null, reveal: null },
+      turn: { playerId: 'p2', step: 'guessing', gap: null, steal: null, reveal: null },
     });
     expect(view.players.map(({ timeline }) => timeline)).toEqual([
       [{ title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 }],
@@ -94,7 +105,13 @@ describe('views', () => {
   it('shows the locked gap but still no song data before the reveal', () => {
     const locked = lockIn(playing, 'p2', 0);
 
-    expect(hostView(locked).table?.turn).toEqual({ playerId: 'p2', step: 'guessing', gap: 0, reveal: null });
+    expect(hostView(locked).table?.turn).toEqual({
+      playerId: 'p2',
+      step: 'guessing',
+      gap: 0,
+      steal: null,
+      reveal: null,
+    });
     expectNoSecret(hostView(locked));
     expectNoSecret(playerView(locked, 'p1'));
   });
@@ -107,6 +124,8 @@ describe('views', () => {
       cover: COVER,
       outcome: 'right',
       answer: null,
+      steals: [],
+      stolenBy: null,
     };
 
     expect(hostView(revealed).table?.turn.reveal).toEqual(shown);

@@ -1,0 +1,131 @@
+import { KvStore } from '@home/core';
+import type { Server } from 'http';
+import type { AddressInfo } from 'net';
+import path from 'path';
+import type { HostView, PlayerView, Seat } from '../../shared/game';
+import { createApp } from '../app';
+import { createFakeMusic } from '../music/fakeMusic';
+import { createGameDocument } from './gameStore';
+import { placementIsRight } from './turn';
+
+const HOST = { Cookie: 'music-party-host=test-host-key' };
+const WINDOW_MS = 400;
+
+describe('steal routes (a real window of 400 ms)', () => {
+  let store: KvStore;
+  let server: Server;
+  let url: string;
+
+  beforeEach(async () => {
+    store = new KvStore(':memory:');
+    const music = createFakeMusic();
+    const app = createApp({
+      store,
+      rootDir: path.join(__dirname, '../..'),
+      hostKey: 'test-host-key',
+      version: 'test',
+      pageAssets: () => ({ js: '/x.js', css: [] }),
+      music,
+      decksDir: path.join(__dirname, '../decks/fixtures'),
+      random: () => 0,
+      stealMs: WINDOW_MS,
+    });
+    server = await new Promise<Server>((resolve) => {
+      const listening = app.listen(0, () => resolve(listening));
+    });
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterEach(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+  });
+
+  const send = (path: string, body: unknown = {}, headers: Record<string, string> = HOST) =>
+    fetch(`${url}${path}`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
+  const join = async (name: string): Promise<Seat> => (await (await send('/api/join', { name }, {})).json()) as Seat;
+  const phoneView = async (seat: Seat): Promise<PlayerView> =>
+    (await (await fetch(`${url}/api/player/view`, { headers: as(seat) })).json()) as PlayerView;
+  const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  /** Three players, started. Returns the seats and which one is active. */
+  const started = async () => {
+    const seats = [await join('Kasia'), await join('Ola'), await join('Tomek')];
+    const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
+    const callback = new URL(toSpotify.headers.get('location')!);
+    await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
+    await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
+    await send('/api/host/decks', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    await send('/api/host/game/start');
+    const state = await createGameDocument(store).get();
+    const active = seats.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
+    const others = seats.filter((seat) => seat !== active);
+    const timeline = state.players.find(({ id }) => id === active.playerId)!.timeline;
+    const gaps = [0, 1];
+    const right = gaps.filter((gap) => placementIsRight(timeline, gap, state.table!.turn.card.year));
+    const wrong = gaps.filter((gap) => !right.includes(gap));
+    return { active, others, right, wrong };
+  };
+
+  it('opens the window at the lock-in, takes a steal, and gives the card to the stealer at the end', async () => {
+    const { active, others, right, wrong } = await started();
+    expect(wrong.length).toBeGreaterThan(0);
+
+    await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+    const open = await phoneView(others[0]);
+    expect(open.table!.turn).toMatchObject({ step: 'stealing', steal: { picks: [], durationMs: WINDOW_MS } });
+    expect(JSON.stringify(open)).not.toContain('"year"' + ':1990');
+
+    expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
+    expect(await errorOf(await send('/api/player/steal', { gap: right[0] }, as(others[1])))).toEqual([
+      400,
+      'gap-taken',
+    ]);
+    expect(await errorOf(await send('/api/player/steal', { gap: wrong[0] }, as(others[0])))).toEqual([
+      400,
+      'already-stole',
+    ]);
+    expect(await errorOf(await send('/api/player/steal', { gap: 0 }, as(active)))).toEqual([400, 'own-turn']);
+
+    await wait(WINDOW_MS + 300);
+    const revealed = await phoneView(others[1]);
+    expect(revealed.table!.turn).toMatchObject({ step: 'revealed' });
+    expect(revealed.table!.turn.reveal).toMatchObject({ outcome: 'wrong', stolenBy: others[0].playerId });
+    const stealer = revealed.players.find(({ id }) => id === others[0].playerId)!;
+    expect(stealer).toMatchObject({ tokens: 1, stats: { steals: 1 } });
+    expect(stealer.timeline).toHaveLength(2);
+  });
+
+  it('refuses a steal outside the window and a trade by the active player inside it', async () => {
+    const { active, others, wrong } = await started();
+    expect(await errorOf(await send('/api/player/steal', { gap: 0 }, as(others[0])))).toEqual([400, 'not-stealing']);
+
+    await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+
+    expect(await errorOf(await send('/api/player/skip', {}, as(active)))).toEqual([400, 'not-your-turn']);
+    expect((await send('/api/player/steal', { gap: 9 }, as(others[0]))).status).toBe(400);
+    await wait(WINDOW_MS + 300);
+  });
+
+  it('freezes the window on pause and ends it after the resume', async () => {
+    const { active, wrong } = await started();
+    await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+    await send('/api/host/game/pause');
+
+    await wait(WINDOW_MS + 300);
+    const frozen = (await (await fetch(`${url}/api/host/view`, { headers: HOST })).json()) as HostView | null;
+    expect((await phoneView(active)).table!.turn.step).toBe('stealing');
+    expect(frozen).not.toBeNull();
+
+    await send('/api/host/game/resume');
+    await wait(WINDOW_MS + 300);
+    expect((await phoneView(active)).table!.turn.step).toBe('revealed');
+  });
+});

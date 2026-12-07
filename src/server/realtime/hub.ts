@@ -21,16 +21,18 @@ const RETRY_MS = 2_000;
  * The view one viewer may see.
  * @param state - Current game.
  * @param viewer - Host or one player.
+ * @param nowMs - The time now.
  * @returns the view, or undefined when the player has left the game.
  */
-const viewOf = (state: GameState, viewer: Viewer) =>
-  viewer.kind === 'host' ? hostView(state) : playerView(state, viewer.playerId);
+const viewOf = (state: GameState, viewer: Viewer, nowMs: number) =>
+  viewer.kind === 'host' ? hostView(state, nowMs) : playerView(state, viewer.playerId, nowMs);
 
 /**
  * Creates the hub of open streams.
+ * @param now - Clock in ms (the steal countdown in the views uses it); tests may fix it.
  * @returns the hub.
  */
-export const createHub = (): Hub => {
+export const createHub = (now: () => number = Date.now): Hub => {
   const clients = new Map<Response, Viewer>();
 
   /**
@@ -40,7 +42,7 @@ export const createHub = (): Hub => {
    * @param state - Current game.
    */
   const send = (res: Response, viewer: Viewer, state: GameState): void => {
-    const view = viewOf(state, viewer);
+    const view = viewOf(state, viewer, now());
     if (!view) {
       clients.delete(res);
       return void res.end();

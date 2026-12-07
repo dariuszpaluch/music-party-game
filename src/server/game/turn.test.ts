@@ -134,6 +134,11 @@ describe('start', () => {
       cover: null,
       problem: null,
       answer: null,
+      steals: [],
+      stealEndsAt: null,
+      stealRemaining: null,
+      stealMs: 10_000,
+      stolenBy: null,
     });
     expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(table.discard).toEqual([]);

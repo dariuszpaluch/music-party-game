@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { MUSIC_PROBLEMS } from '../../shared/music';
-import { DEFAULT_TARGET, OUTCOMES, PHASES, START_TOKENS, TURN_STEPS } from '../../shared/game';
+import { DEFAULT_TARGET, OUTCOMES, PHASES, START_TOKENS, STEAL_MS, TURN_STEPS } from '../../shared/game';
 
 const EDITION_CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]];
 
@@ -27,6 +27,7 @@ export const playerSchema = z.object({
   tokens: z.number().int().default(START_TOKENS),
   /** Face-up cards, sorted by year. Empty in the lobby. */
   timeline: z.array(cardSchema).default([]),
+  stats: z.object({ steals: z.number().int().default(0) }).default({ steals: 0 }),
 });
 export type Player = z.infer<typeof playerSchema>;
 
@@ -55,6 +56,16 @@ export const turnSchema = z.object({
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
   /** Typed title and artist; null when the player typed nothing. */
   answer: answerSchema.nullable().default(null),
+  /** Steals of the turn in the order they came (the first right one wins). */
+  steals: z.array(z.object({ playerId: z.string(), gap: z.number().int() })).default([]),
+  /** While `stealing`: when the window ends (ms since 1970), or null while the game is paused. */
+  stealEndsAt: z.number().nullable().default(null),
+  /** Length of the window of this turn, for the countdown ring. */
+  stealMs: z.number().default(STEAL_MS),
+  /** While `stealing` and paused: the ms the window still has. */
+  stealRemaining: z.number().nullable().default(null),
+  /** The challenger who got the card at the reveal. */
+  stolenBy: z.string().nullable().default(null),
 });
 export type Turn = z.infer<typeof turnSchema>;
 
