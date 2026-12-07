@@ -134,6 +134,30 @@
   color: var(--text-2);
 }
 
+.tradeNotice {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(1100px, calc(100vw - 72px));
+  padding: 14px 24px;
+  border: 2px solid var(--yellow);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 50%);
+  font-size: 22px;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.tradeNotice > svg {
+  flex: none;
+  color: var(--yellow);
+}
+
 .pausedTitle {
   font-family: var(--font-display);
   font-size: 28px;

@@ -37,7 +37,7 @@ const publicPlayer = ({ id, name, color, phone, tokens, timeline }: Player): Pub
  * @param table - Stored table.
  * @returns the table view.
  */
-const tableView = ({ paused, pending, round, target, order, editions, turn }: Table): TableView => ({
+const tableView = ({ paused, pending, round, target, order, editions, turn, lastTrade }: Table): TableView => ({
   paused,
   pending,
   round,
@@ -59,6 +59,8 @@ const tableView = ({ paused, pending, round, target, order, editions, turn }: Ta
           }
         : null,
   },
+  // A traded card is face up (it never was the song of a turn), so it may be shown
+  trade: lastTrade && { id: lastTrade.id, playerId: lastTrade.playerId, card: publicCard(lastTrade.card) },
 });
 
 /**

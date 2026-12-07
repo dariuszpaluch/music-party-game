@@ -7,6 +7,7 @@ import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import { lockIn, next, reveal, start } from './turn';
 import { setPaused } from './hostActions';
+import { skip } from './spend';
 import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -201,5 +202,19 @@ describe('turn effects (fake speaker)', () => {
     await effects.playTurn();
 
     expect(music.calls).toEqual([{ action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song' }]);
+  });
+
+  it('plays the new song from the start at half volume after a skip', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990), card('new', 2000)]);
+    await effects.playTurn();
+    music.calls.length = 0;
+    await game.update((state: GameState) => skip(state, 'p1'));
+
+    await effects.playTurn();
+
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:new' },
+    ]);
   });
 });

@@ -73,6 +73,8 @@ export const tableSchema = z.object({
   /** Cards that end the game. */
   target: z.number().int().default(DEFAULT_TARGET),
   turn: turnSchema,
+  /** The last trade (a face-up card), shown on the TV for a few seconds. `id` counts the trades. */
+  lastTrade: z.object({ id: z.number().int(), playerId: z.string(), card: cardSchema }).nullable().default(null),
 });
 export type Table = z.infer<typeof tableSchema>;
 

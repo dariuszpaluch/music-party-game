@@ -450,4 +450,90 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await phoneView(again)).me.name).toBe('Kasia');
     });
   });
+  describe('skip and trade', () => {
+    const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
+    const tokensOf = (view: HostView, id: string) => view.players.find((p) => p.id === id)!.tokens;
+    /** A bigger deck (13 cards), so skips and trades do not use it up. */
+    const bigDeck = () => send('/api/host/decks', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    /** The active phone locks in with the right title and artist: a token at the reveal (3 tokens). */
+    const earnToken = async (seat: Seat) => {
+      const { title, artist } = await secretCard();
+      await send('/api/player/lock-in', { gap: 0, title, artist }, as(seat));
+    };
+
+    it('skips my song for 1 token: a new song plays from the start at half volume, and nothing leaks', async () => {
+      const { kasia, ola } = await ready();
+      await bigDeck();
+      await send('/api/host/game/start');
+      const first = await secretCard();
+      music.calls.length = 0;
+
+      expect((await send('/api/player/skip', {}, as(ola))).status).toBe(204);
+
+      const view = await hostView();
+      expect(tokensOf(view, ola.playerId)).toBe(1);
+      expect(view.table!.turn).toEqual({ playerId: ola.playerId, step: 'guessing', gap: null, reveal: null });
+      const second = await secretCard();
+      expect(second.trackId).not.toBe(first.trackId);
+      // The fixture deck may hand out its unplayable track first: that one is swapped for free, so look at the last two
+      expect(music.calls.slice(-2)).toEqual([
+        { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
+        { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${second.trackId}` },
+      ]);
+      const seen = [view, await phoneView(kasia), await phoneView(ola)].map((each) => JSON.stringify(each));
+      seen.forEach((json) =>
+        [second.trackId, second.title, second.artist].forEach((part) => expect(json).not.toContain(part)),
+      );
+    });
+
+    it('refuses a skip from a phone that is not on turn, with no tokens, after the reveal, or while paused', async () => {
+      const { kasia, ola } = await ready();
+      await bigDeck();
+      await send('/api/host/game/start');
+      expect(await errorOf(await send('/api/player/skip', {}, as(kasia)))).toEqual([400, 'not-your-turn']);
+      await send('/api/host/game/pause');
+      expect(await errorOf(await send('/api/player/skip', {}, as(ola)))).toEqual([400, 'paused']);
+      await send('/api/host/game/resume');
+      await send('/api/player/skip', {}, as(ola));
+      await send('/api/player/skip', {}, as(ola));
+      expect(await errorOf(await send('/api/player/skip', {}, as(ola)))).toEqual([400, 'no-tokens']);
+      expect((await send('/api/player/skip', {}, { 'X-Player-Token': 'nope' })).status).toBe(404);
+      expect(tokensOf(await hostView(), ola.playerId)).toBe(0);
+    });
+
+    it('trades 3 tokens for a card on another phone turn and shows it on the TV', async () => {
+      const { kasia, ola } = await ready();
+      await bigDeck();
+      await send('/api/host/game/start');
+      await earnToken(ola);
+      await send('/api/host/game/next');
+      const calls = music.calls.length;
+      expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
+
+      expect((await send('/api/player/trade', {}, as(ola))).status).toBe(204);
+
+      const view = await hostView();
+      expect(tokensOf(view, ola.playerId)).toBe(0);
+      expect(view.players.find((p) => p.id === ola.playerId)!.timeline).toHaveLength(3);
+      expect(view.table!.trade).toMatchObject({ id: 1, playerId: ola.playerId });
+      expect(view.table!.turn.playerId).toBe(kasia.playerId);
+      // The turn and its song are not touched
+      expect(music.calls).toHaveLength(calls);
+      expect(JSON.stringify(view)).not.toContain((await secretCard()).trackId);
+      expect((await phoneView(kasia)).table!.trade).toEqual(view.table!.trade);
+    });
+
+    it('refuses a trade with 2 tokens, while paused, or with an empty deck', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+      expect(await errorOf(await send('/api/player/trade', {}, as(kasia)))).toEqual([400, 'no-tokens']);
+      await earnToken(ola);
+      // The 4-card deck is used up by the next turn
+      await send('/api/host/game/next');
+      expect(await errorOf(await send('/api/player/trade', {}, as(ola)))).toEqual([400, 'deck-empty']);
+      await send('/api/host/game/pause');
+      expect(await errorOf(await send('/api/player/trade', {}, as(ola)))).toEqual([400, 'paused']);
+      expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
+    });
+  });
 });

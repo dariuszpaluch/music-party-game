@@ -90,6 +90,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
       round: 1,
       target: DEFAULT_TARGET,
       turn: newTurn(order[0], firstTurnCard),
+      lastTrade: null,
     },
   };
 };

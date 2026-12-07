@@ -8,6 +8,7 @@ import { requireSeat, tokenOf } from '../player/playerRoutes';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import type { Card } from './state';
 import { endTurn, playFor, setPaused } from './hostActions';
+import { skip, trade } from './spend';
 import { judgeAnswer, lockIn, next, reveal, start, tableOf } from './turn';
 import { turnIdOf } from './views';
 import type { createTurnEffects } from './turnEffects';
@@ -35,7 +36,7 @@ type GameRouteOptions = {
 const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
 
 /**
- * The game moves: start, "Next", pause, end turn, play for a player and the answer verdict for the host, the lock-in for the active phone. Each answers 204 after the state
+ * The game moves: start, "Next", pause, end turn, play for a player and the answer verdict for the host, the lock-in, skip and trade for a phone. Each answers 204 after the state
  * is saved and the music is done; a music failure shows in the host view, never as an error answer.
  * @param options - Game, music, deck builder, effects and the random function.
  * @returns `host` (mount under `/api/host`) and `player` (mount under `/api`).
@@ -117,6 +118,19 @@ export const createGameRoutes = ({
     const { id } = requireSeat(await game.get(), tokenOf(req));
     await changeGame((state) => reveal(lockIn(state, id, gap, { title, artist })));
     await effects.revealTurn();
+    res.status(204).end();
+  });
+  // Skip my song for 1 token: a new card plays from the start
+  player.post('/player/skip', async (req, res) => {
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    await changeGame((state) => skip(state, id));
+    await effects.playTurn();
+    res.status(204).end();
+  });
+  // Trade 3 tokens for a card, on any turn: no music changes
+  player.post('/player/trade', async (req, res) => {
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    await changeGame((state) => trade(state, id));
     res.status(204).end();
   });
   return { host, player };

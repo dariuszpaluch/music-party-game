@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EDITIONS } from '../../../shared/decks';
-import type { HostView, PublicPlayer, TableView } from '../../../shared/game';
+import type { HostView, PublicPlayer, TableView, TradeView } from '../../../shared/game';
 import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
@@ -17,6 +17,37 @@ const t = DICTIONARY.pl;
 
 /** A host view of a running game. */
 export type GameView = HostView & { table: TableView };
+
+/** How long the notice of a trade stays on the TV. */
+const TRADE_NOTICE_MS = 7_000;
+
+/**
+ * A short notice when a player trades tokens for a card. A trade that was already there when the screen opened is not
+ * announced again.
+ * @param props - The last trade of the game and everyone at the table.
+ * @returns the notice, or nothing.
+ */
+const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: PublicPlayer[] }): ReactNode => {
+  const [shown, setShown] = useState<TradeView | null>(null);
+  const seen = useRef(trade?.id ?? 0);
+  const id = trade?.id;
+  useEffect(() => {
+    if (!trade || trade.id === seen.current) return undefined;
+    seen.current = trade.id;
+    setShown(trade);
+    const timer = setTimeout(() => setShown(null), TRADE_NOTICE_MS);
+    return () => clearTimeout(timer);
+    // A new view brings a new `trade` object for the same trade: only the id says it is a new one
+  }, [id]);
+  const trader = players.find((player) => player.id === shown?.playerId);
+  if (!shown || !trader) return null;
+  return (
+    <div className={styles.tradeNotice} role="status" data-testid="trade-notice">
+      <Icon name="refresh-cw" size={26} strokeWidth={2.5} />
+      <span>{t.tradeNotice(trader.name, shown.card)}</span>
+    </div>
+  );
+};
 
 /**
  * The player after the active one in the turn order.
@@ -107,6 +138,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <span>{t.pausedTv}</span>
         </div>
       )}
+
+      <TradeNotice trade={table.trade} players={players} />
 
       {view.problem && (
         <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">

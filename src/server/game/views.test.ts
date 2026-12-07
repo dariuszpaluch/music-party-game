@@ -75,6 +75,7 @@ describe('views', () => {
       pending: [],
       round: 1,
       target: 10,
+      trade: null,
       order: ['p2', 'p1'],
       editions: ['aaae0001'],
       turn: { playerId: 'p2', step: 'guessing', gap: null, reveal: null },

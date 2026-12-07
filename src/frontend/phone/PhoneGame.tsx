@@ -16,6 +16,7 @@ import { decadeColor, gapBounds } from '../shared/timeline';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
+import { SpendActions } from './SpendActions';
 
 /** The confirm state of "Zatwierdź" goes back after this long, so a stray second tap later does not lock in. */
 const CONFIRM_MS = 4_000;
@@ -75,6 +76,25 @@ const GapPicker = ({
   const inFlight = useRef(false);
 
   useEffect(() => saveDraft(turnKey, { gap, title, artist }), [turnKey, gap, title, artist]);
+
+  // A trade adds a card to my timeline, so a picked gap would point at the wrong place
+  const cardCount = useRef(timeline.length);
+  useEffect(() => {
+    if (cardCount.current === timeline.length) return;
+    cardCount.current = timeline.length;
+    setGap(null);
+    setConfirming(false);
+  }, [timeline.length]);
+
+  /** A skip brings a new song: the gap and the typed answer belonged to the old one. */
+  const skipped = (): void => {
+    clearDraft();
+    setGap(null);
+    setTitle('');
+    setArtist('');
+    setConfirming(false);
+    setProblem(null);
+  };
 
   useEffect(() => {
     if (!confirming) return undefined;
@@ -197,6 +217,7 @@ const GapPicker = ({
             {t.gameErrors[problem]}
           </p>
         )}
+        <SpendActions t={t} token={token} tokens={tokens} paused={paused} canSkip onSkipped={skipped} />
         <button
           type="button"
           className={confirming ? `${styles.lockIn} ${styles.confirming}` : styles.lockIn}
@@ -284,7 +305,7 @@ const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): Rea
 
 /**
  * The phone during the game: my turn (pick a gap, lock in), someone else's turn (who plays, my timeline) and the
- * result after the reveal. Layout of docs/mockups/Phone-Turn.dc.html; skip and trade come later.
+ * result after the reveal. Layout of docs/mockups/Phone-Turn.dc.html; skip and trade sit under the timeline.
  * @param props - Texts, the player view of a running game and my seat token.
  * @returns the screen.
  */
@@ -363,7 +384,12 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           paused={table.paused}
         />
       ) : (
-        <Timeline title={t.myTimeline} cards={me.timeline} fresh={freshCard} />
+        <>
+          <Timeline title={t.myTimeline} cards={me.timeline} fresh={freshCard} />
+          <div className={styles.actions}>
+            <SpendActions t={t} token={token} tokens={me.tokens} paused={table.paused} canSkip={false} />
+          </div>
+        </>
       )}
     </section>
   );

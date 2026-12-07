@@ -25,6 +25,9 @@ export const NAME_MAX_LENGTH = 16;
 /** Tokens: each player starts with 2 and never holds more than 5. */
 export const START_TOKENS = 2;
 export const MAX_TOKENS = 5;
+/** What a skip and a trade cost, in tokens. */
+export const SKIP_COST = 1;
+export const TRADE_COST = 3;
 /** Cards a player needs to finish the game (the setting UI comes with the game end). */
 export const DEFAULT_TARGET = 10;
 /** Longest typed title or artist. */
@@ -71,6 +74,9 @@ export type AnswerView = { title: string; artist: string; correct: boolean; toke
 /** The current turn. `gap` is the locked gap (index into the active player's timeline, 0 = before the first card). */
 export type TurnView = { playerId: string; step: TurnStep; gap: number | null; reveal: RevealView | null };
 
+/** The last trade, for a short notice on the TV. `id` counts the trades, so a screen can tell a new one from one it has shown. */
+export type TradeView = { id: number; playerId: string; card: PublicCard };
+
 /**
  * The running game: round, turn order (player ids), the picked editions and the turn. `paused`: the host paused the
  * game. `pending`: late players (ids) who join the order when the next round starts.
@@ -83,6 +89,7 @@ export type TableView = {
   order: string[];
   editions: EditionCode[];
   turn: TurnView;
+  trade: TradeView | null;
 };
 
 /** What the host screen gets on its stream. `problem`: why the song of the turn does not play (host only). */
@@ -110,6 +117,7 @@ export const GAME_ERRORS = [
   'not-guessing',
   'no-player',
   'stale-turn',
+  'no-tokens',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 
