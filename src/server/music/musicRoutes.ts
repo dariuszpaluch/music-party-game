@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import express, { type ErrorRequestHandler, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 import {
+  LOGIN_PARAM,
   VOLUME_DEFAULT,
   VOLUME_MAX,
   type MusicStatus,
@@ -28,14 +29,14 @@ type MusicSettings = z.infer<typeof settingsSchema>;
 const volumeSchema = z.object({ percent: z.number().int().min(0).max(VOLUME_MAX) });
 const speakerSchema = z.object({ deviceId: z.string().min(1).max(200) });
 
-type MusicRouteOptions = { music: MusicBackend; store: Kv; publicUrl?: string };
+type MusicRouteOptions = { music: MusicBackend; store: Kv; publicUrl?: string; now?: () => number };
 
 /**
  * The host's music API: status, speaker, volume, test and the Spotify login.
- * @param options - Backend, kv store and PUBLIC_URL (for the redirect address of the login).
+ * @param options - Backend, kv store, PUBLIC_URL (for the redirect address of the login) and the clock.
  * @returns `host` (mount under `/api/host`) and `callback` (the Spotify redirect; mount behind `requireHost`).
  */
-export const createMusicRoutes = ({ music, store, publicUrl }: MusicRouteOptions) => {
+export const createMusicRoutes = ({ music, store, publicUrl, now = Date.now }: MusicRouteOptions) => {
   const settings = new KvDocument<MusicSettings>(store, 'music', settingsSchema, () => ({
     speaker: null,
     volume: VOLUME_DEFAULT,
@@ -102,10 +103,12 @@ export const createMusicRoutes = ({ music, store, publicUrl }: MusicRouteOptions
   });
 
   host.get('/spotify/login', (req, res) => {
-    const now = Date.now();
-    pendingStates.forEach((expiresAt, state) => expiresAt < now && pendingStates.delete(state));
+    // Behind a proxy `req.protocol` is http, so the guessed redirect address would not match the one in the Spotify app
+    if (music.requiresPublicUrl && !publicUrl) return void res.redirect(`/host?${LOGIN_PARAM}=no-public-url`);
+    const time = now();
+    pendingStates.forEach((expiresAt, state) => expiresAt < time && pendingStates.delete(state));
     const state = randomBytes(LOGIN_STATE_BYTES).toString('base64url');
-    pendingStates.set(state, now + LOGIN_STATE_TTL_MS);
+    pendingStates.set(state, time + LOGIN_STATE_TTL_MS);
     res.redirect(music.loginUrl(state, redirectUriOf(req)));
   });
 
@@ -117,15 +120,17 @@ export const createMusicRoutes = ({ music, store, publicUrl }: MusicRouteOptions
   const callback: RequestHandler = async (req, res) => {
     const { state, code } = req.query;
     const expiresAt = typeof state === 'string' ? pendingStates.get(state) : undefined;
-    if (typeof state !== 'string' || expiresAt === undefined || expiresAt < Date.now()) {
+    if (typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
       throw new HttpError(400, 'bad-state');
     }
     pendingStates.delete(state);
     // `error=access_denied` (the host said no) comes without a code: back to the screen, still not connected
-    if (typeof code === 'string') {
-      await music.completeLogin(code, redirectUriOf(req)).catch((error: unknown) => {
-        console.error('[music-party] Spotify login failed:', error instanceof Error ? error.message : error);
-      });
+    if (typeof code !== 'string') return void res.redirect('/host');
+    try {
+      await music.completeLogin(code, redirectUriOf(req));
+    } catch (error) {
+      console.error('[music-party] Spotify login failed:', error instanceof Error ? error.message : error);
+      return void res.redirect(`/host?${LOGIN_PARAM}=failed`);
     }
     res.redirect('/host');
   };

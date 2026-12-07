@@ -67,7 +67,7 @@ export const createApp = ({
 
   const api = express.Router();
   const decks = createDecks({ store, dir: decksDir });
-  const musicRoutes = createMusicRoutes({ music, store, publicUrl });
+  const musicRoutes = createMusicRoutes({ music, store, publicUrl, now: () => now().getTime() });
   api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }), musicRoutes.host, decks.host);
   // Spotify sends the host's browser here after the login, so it carries the host cookie too
   api.get('/spotify/callback', requireHost, musicRoutes.callback);

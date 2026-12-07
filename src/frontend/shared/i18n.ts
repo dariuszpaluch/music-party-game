@@ -1,7 +1,7 @@
 // Every text of the screens, in Polish and English. The host screen uses Polish; the phone has a switch.
 import { useCallback, useEffect, useState } from 'react';
 import { NAME_MAX_LENGTH, type JoinError } from '../../shared/game';
-import type { MusicProblem } from '../../shared/music';
+import type { LoginProblem, MusicProblem } from '../../shared/music';
 
 export const LANGS = ['pl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -55,23 +55,32 @@ const pl = {
   speakerLabel: 'Głośnik (Spotify Connect)',
   speakerPick: 'Wybierz głośnik',
   speakerLocked: 'bez sterowania',
+  speakerNoVolume: 'bez głośności',
   volumeLabel: 'Głośność',
   testSpeaker: 'Test',
+  loginProblems: {
+    failed: 'Nie udało się zalogować do Spotify. Spróbuj ponownie.',
+    'no-public-url':
+      'Logowanie do Spotify wymaga ustawionego adresu PUBLIC_URL na serwerze. Ustaw go i spróbuj ponownie.',
+  } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify nie jest połączone. Połącz konto, żeby wybrać głośnik.',
     'token-invalid': 'Logowanie do Spotify wygasło. Zaloguj się ponownie.',
     'speaker-offline': 'Nie widzę tego głośnika. Włącz go, otwórz na nim Spotify i spróbuj ponownie.',
     'speaker-restricted': 'Spotify nie pozwala sterować tym głośnikiem z aplikacji. Wybierz inny.',
+    'premium-required': 'Sterowanie odtwarzaniem wymaga konta Spotify Premium. Zaloguj się na takie konto.',
     'no-volume': 'Ten głośnik nie pozwala zmienić głośności z aplikacji. Ustaw ją na samym głośniku.',
     'no-speaker': 'Najpierw wybierz głośnik.',
     'rate-limited': 'Spotify prosi o chwilę przerwy. Spróbuj za kilka sekund.',
     failed: 'Spotify nie odpowiada. Spróbuj ponownie.',
   } satisfies Record<MusicProblem, string>,
+  decksTitle: 'Talie',
   decksLegend: (n: number) => `Talie · ${n} ${plPlural(n, ['wybrana', 'wybrane', 'wybranych'])}`,
   decksSummary: (cards: number, skipped: number) =>
     `${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])} w talii · ${skipped} ${plPlural(skipped, ['pominięta', 'pominięte', 'pominiętych'])}`,
   decksFolderMissing: 'Nie widzę folderu z taliami. Sprawdź, czy dysk NAS jest podłączony do serwera.',
   decksFileMissing: 'brak pliku',
+  decksFileBroken: 'plik uszkodzony',
   decksFailed: 'Nie udało się zapisać talii. Spróbuj ponownie.',
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
 };
@@ -109,23 +118,31 @@ const en: Dictionary = {
   speakerLabel: 'Speaker (Spotify Connect)',
   speakerPick: 'Pick a speaker',
   speakerLocked: 'no control',
+  speakerNoVolume: 'no volume',
   volumeLabel: 'Volume',
   testSpeaker: 'Test',
+  loginProblems: {
+    failed: 'Could not log in to Spotify. Try again.',
+    'no-public-url': 'Spotify login needs PUBLIC_URL set on the server. Set it and try again.',
+  } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify is not connected. Connect the account to pick a speaker.',
     'token-invalid': 'The Spotify login has expired. Log in again.',
     'speaker-offline': 'Cannot see this speaker. Turn it on, open Spotify on it and try again.',
     'speaker-restricted': 'Spotify does not let the app control this speaker. Pick another one.',
+    'premium-required': 'Playback control needs a Spotify Premium account. Log in with one.',
     'no-volume': 'This speaker does not let the app change the volume. Set it on the speaker.',
     'no-speaker': 'Pick a speaker first.',
     'rate-limited': 'Spotify asks for a short break. Try again in a few seconds.',
     failed: 'Spotify does not answer. Try again.',
   },
+  decksTitle: 'Decks',
   decksLegend: (n: number) => `Decks · ${n} picked`,
   decksSummary: (cards: number, skipped: number) =>
     `${cards} ${cards === 1 ? 'card' : 'cards'} in the deck · ${skipped} skipped`,
   decksFolderMissing: 'Cannot see the decks folder. Check that the NAS drive is connected to the server.',
   decksFileMissing: 'file missing',
+  decksFileBroken: 'file damaged',
   decksFailed: 'Could not save the decks. Try again.',
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
 };

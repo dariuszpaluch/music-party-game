@@ -12,7 +12,7 @@ const t = DICTIONARY.pl;
  * @returns the fieldset.
  */
 export const DeckPicker = (): ReactNode => {
-  const { status, failed, pick } = useDecks();
+  const { status, failed, saving, pick } = useDecks();
   if (!status)
     return failed ? (
       <p className={styles.problem} role="alert">
@@ -24,7 +24,8 @@ export const DeckPicker = (): ReactNode => {
   return (
     <fieldset className={styles.decks} data-testid="decks">
       <legend className={styles.legend} data-testid="decks-legend">
-        {t.decksLegend(status.picked.length)}
+        {/* No count when nothing can be picked: "0 picked" would look like a choice the host made */}
+        {status.editions.some((edition) => edition.available) ? t.decksLegend(status.picked.length) : t.decksTitle}
       </legend>
       <div className={styles.deckGrid}>
         {EDITIONS.map(({ code, name }) => {
@@ -36,13 +37,16 @@ export const DeckPicker = (): ReactNode => {
                 type="checkbox"
                 checked={checked}
                 // The last picked one stays: a game needs a deck
-                disabled={!edition?.available || (checked && status.picked.length === 1)}
+                // A second tap while a save runs would compute from the old pick
+                disabled={saving || !edition?.available || (checked && status.picked.length === 1)}
                 onChange={(event) => toggle(code, event.target.checked)}
               />
               <span>
                 {name.pl}
                 <span className={styles.count}>
-                  {edition?.available ? edition.cards : status.folderFound && t.decksFileMissing}
+                  {edition?.available
+                    ? edition.cards
+                    : status.folderFound && (edition?.broken ? t.decksFileBroken : t.decksFileMissing)}
                 </span>
               </span>
             </label>

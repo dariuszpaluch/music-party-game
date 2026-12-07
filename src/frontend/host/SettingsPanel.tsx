@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { VOLUME_MAX, type MusicStatus } from '../../shared/music';
+import { LOGIN_PARAM, LOGIN_PROBLEMS, VOLUME_MAX, type LoginProblem, type MusicStatus } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { DeckPicker } from './DeckPicker';
@@ -15,10 +15,26 @@ const VOLUME_DEBOUNCE_MS = 300;
  * @param props - The saved volume and the save function.
  * @returns the control.
  */
-const VolumeControl = ({ saved, onChange }: { saved: number; onChange: (percent: number) => void }): ReactNode => {
+const VolumeControl = ({
+  saved,
+  disabled,
+  onChange,
+}: {
+  saved: number;
+  disabled: boolean;
+  onChange: (percent: number) => void;
+}): ReactNode => {
   const [value, setValue] = useState(saved);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pending = useRef<number>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  /** Sends the last moved value now. Called on release, so a reload right after the move loses nothing. */
+  const flush = (): void => {
+    clearTimeout(timer.current);
+    if (pending.current === undefined) return;
+    onChange(pending.current);
+    pending.current = undefined;
+  };
   return (
     <div className={styles.field}>
       <div className={styles.fieldHead}>
@@ -36,11 +52,15 @@ const VolumeControl = ({ saved, onChange }: { saved: number; onChange: (percent:
         max={VOLUME_MAX}
         value={value}
         data-testid="volume"
+        disabled={disabled}
+        onPointerUp={flush}
+        onKeyUp={flush}
         onChange={(event) => {
           const next = Number(event.target.value);
           setValue(next);
+          pending.current = next;
           clearTimeout(timer.current);
-          timer.current = setTimeout(() => onChange(next), VOLUME_DEBOUNCE_MS);
+          timer.current = setTimeout(flush, VOLUME_DEBOUNCE_MS);
         }}
       />
     </div>
@@ -62,6 +82,7 @@ const SpeakerControls = ({
   // A picked speaker that Spotify no longer lists stays visible, so the host sees what is wrong
   const choice = status.speaker;
   const listed = status.devices.some((device) => device.id === choice?.id);
+  const noVolume = status.devices.some((device) => device.id === choice?.id && !device.supportsVolume);
   return (
     <>
       <div className={styles.field}>
@@ -82,12 +103,12 @@ const SpeakerControls = ({
           {status.devices.map((device) => (
             <option key={device.id} value={device.id}>
               {device.name}
-              {device.restricted ? ` (${t.speakerLocked})` : ''}
+              {device.restricted ? ` (${t.speakerLocked})` : !device.supportsVolume ? ` (${t.speakerNoVolume})` : ''}
             </option>
           ))}
         </select>
       </div>
-      <VolumeControl saved={status.volume} onChange={(percent) => void setVolume(percent)} />
+      <VolumeControl saved={status.volume} disabled={noVolume} onChange={(percent) => void setVolume(percent)} />
       <button
         type="button"
         className={styles.test}
@@ -106,11 +127,26 @@ const SpeakerControls = ({
 };
 
 /**
+ * Reads the one-shot `?spotify=<reason>` the login callback adds to `/host`, and removes it from the address,
+ * so a reload does not show the same message again.
+ * @returns the reason, if the address had a known one.
+ */
+const takeLoginProblem = (): LoginProblem | undefined => {
+  const url = new URL(window.location.href);
+  const reason = LOGIN_PROBLEMS.find((code) => code === url.searchParams.get(LOGIN_PARAM));
+  if (!url.searchParams.has(LOGIN_PARAM)) return undefined;
+  url.searchParams.delete(LOGIN_PARAM);
+  window.history.replaceState(null, '', url);
+  return reason;
+};
+
+/**
  * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Built so far: decks and the Spotify part.
  * @returns the panel.
  */
 export const SettingsPanel = (): ReactNode => {
   const { status, problem, pickSpeaker, setVolume, test } = useMusic();
+  const [loginProblem] = useState(takeLoginProblem);
   const connected = status?.connected ?? false;
   return (
     <aside className={styles.panel} aria-labelledby="settings-title" data-testid="settings">
@@ -135,8 +171,18 @@ export const SettingsPanel = (): ReactNode => {
       {status && connected && (
         <SpeakerControls status={status} pickSpeaker={pickSpeaker} setVolume={setVolume} test={test} />
       )}
+      {loginProblem && (
+        <p className={styles.problem} role="alert" data-testid="login-problem">
+          {t.loginProblems[loginProblem]}
+        </p>
+      )}
       {problem && (
-        <p className={styles.problem} role="alert" data-testid="music-problem">
+        // "Not connected" is the normal first state, not an error
+        <p
+          className={problem === 'not-connected' ? styles.notice : styles.problem}
+          role={problem === 'not-connected' ? 'status' : 'alert'}
+          data-testid="music-problem"
+        >
           {t.musicProblems[problem]}
         </p>
       )}

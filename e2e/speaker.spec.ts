@@ -24,7 +24,7 @@ test('the host connects Spotify, picks a speaker and the choice survives a reloa
     'Sonos Kuchnia',
     'Sonos Łazienka',
     'Sonos Garaż (bez sterowania)',
-    'Echo Taras',
+    'Echo Taras (bez głośności)',
   ]);
   const saved = (what: string) => host.waitForResponse((res) => res.url().endsWith(`/api/host/music/${what}`));
   const picked = saved('speaker');
@@ -68,9 +68,31 @@ test('the host sees a clear message when the speaker cannot be used', async ({ p
   await host.getByTestId('speaker-test').click();
   await expect(problem).toContainText('nie pozwala sterować');
 
-  await host.getByTestId('speaker').selectOption({ label: 'Echo Taras' });
-  await host.getByTestId('volume').fill('30');
-  await expect(problem).toContainText('nie pozwala zmienić głośności');
+  // A speaker without volume control: the slider is off, so the host cannot ask for the impossible
+  await host.getByTestId('speaker').selectOption({ label: 'Echo Taras (bez głośności)' });
+  await expect(host.getByTestId('volume')).toBeDisabled();
+});
+
+test('a slider move is saved on release, before the pause timer', async ({ party }) => {
+  const host = await party.openHost();
+  await connectSpotify(host);
+  await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
+  await host.getByTestId('volume').focus();
+
+  const sent = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'), { timeout: 200 });
+  await host.keyboard.press('ArrowRight');
+
+  expect((await sent).postDataJSON()).toEqual({ percent: 51 });
+});
+
+test('the host sees why a Spotify login did not finish, once', async ({ party }) => {
+  const host = await party.openHost();
+  await host.goto('/host?spotify=failed');
+  await expect(host.getByTestId('login-problem')).toContainText('Nie udało się zalogować');
+  expect(host.url()).not.toContain('spotify=');
+
+  await host.reload();
+  await expect(host.getByTestId('login-problem')).toHaveCount(0);
 });
 
 test('a phone never gets the Spotify host API', async ({ page, party }) => {

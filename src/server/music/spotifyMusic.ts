@@ -26,12 +26,20 @@ const devicesAnswerSchema = z.object({
   ),
 });
 
-/** Spotify status code to the problem the host sees. */
+/** Spotify status code to the problem the host sees. A 403 is refined by its reason, see `problemOf403`. */
 const PROBLEM_OF_STATUS: Record<number, MusicError['code']> = {
   401: 'token-invalid',
   403: 'speaker-restricted',
   404: 'speaker-offline',
   429: 'rate-limited',
+};
+
+const forbiddenSchema = z.object({ error: z.object({ reason: z.string() }) });
+
+/** A 403 for a missing Premium plan is not the speaker's fault; any other 403 is the device refusing commands. */
+const problemOf403 = async (res: Response): Promise<MusicError['code']> => {
+  const body = forbiddenSchema.safeParse(await res.json().catch(() => undefined));
+  return body.success && body.data.error.reason === 'PREMIUM_REQUIRED' ? 'premium-required' : 'speaker-restricted';
 };
 
 type Options = {
@@ -58,9 +66,22 @@ export const createSpotifyMusic = ({
   const auth = new KvDocument<Auth>(store, 'spotify-auth', authSchema, () => null);
   let refreshing: Promise<string> | undefined;
 
+  /** `fetch` that turns "Spotify is unreachable" into a problem the host can read. */
+  const safeFetch = async (...args: Parameters<typeof fetch>): Promise<Response> =>
+    fetchFn(...args).catch(() => {
+      throw new MusicError('failed');
+    });
+
+  /** Reads a JSON answer; an answer of the wrong shape is a failed call, not a crash. */
+  const parseAnswer = async <T>(res: Response, schema: z.ZodType<T>): Promise<T> => {
+    const parsed = schema.safeParse(await res.json().catch(() => undefined));
+    if (!parsed.success) throw new MusicError('failed');
+    return parsed.data;
+  };
+
   /** Asks the token endpoint. A refused refresh token means the host must log in again. */
   const requestToken = async (params: Record<string, string>): Promise<z.infer<typeof tokenAnswerSchema>> => {
-    const res = await fetchFn(TOKEN_URL, {
+    const res = await safeFetch(TOKEN_URL, {
       method: 'POST',
       headers: {
         Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
@@ -70,7 +91,7 @@ export const createSpotifyMusic = ({
     });
     if (res.status === 400 || res.status === 401) throw new MusicError('token-invalid');
     if (!res.ok) throw new MusicError('failed');
-    return tokenAnswerSchema.parse(await res.json());
+    return parseAnswer(res, tokenAnswerSchema);
   };
 
   const saveToken = async (answer: z.infer<typeof tokenAnswerSchema>, oldRefreshToken?: string): Promise<string> => {
@@ -96,7 +117,7 @@ export const createSpotifyMusic = ({
   /** One Web API call. A 401 refreshes the token and tries once more. */
   const call = async (method: string, path: string, query: Record<string, string> = {}, body?: unknown) => {
     const send = async (token: string): Promise<Response> =>
-      fetchFn(`${API}${path}${Object.keys(query).length ? `?${new URLSearchParams(query)}` : ''}`, {
+      safeFetch(`${API}${path}${Object.keys(query).length ? `?${new URLSearchParams(query)}` : ''}`, {
         method,
         headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
@@ -104,10 +125,11 @@ export const createSpotifyMusic = ({
     let res = await send(await accessToken());
     if (res.status === 401) res = await send(await accessToken(true));
     if (res.ok) return res;
-    throw new MusicError(PROBLEM_OF_STATUS[res.status] ?? 'failed');
+    throw new MusicError(res.status === 403 ? await problemOf403(res) : (PROBLEM_OF_STATUS[res.status] ?? 'failed'));
   };
 
   return {
+    requiresPublicUrl: true,
     connected: async () => (await auth.get()) !== null,
     loginUrl: (state, redirectUri) =>
       `${AUTHORIZE_URL}?${new URLSearchParams({
@@ -122,7 +144,7 @@ export const createSpotifyMusic = ({
     },
     player: {
       devices: async (): Promise<SpeakerDevice[]> => {
-        const { devices } = devicesAnswerSchema.parse(await (await call('GET', '/devices')).json());
+        const { devices } = await parseAnswer(await call('GET', '/devices'), devicesAnswerSchema);
         return devices.map((d) => ({
           id: d.id,
           name: d.name,

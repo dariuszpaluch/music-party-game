@@ -3,11 +3,12 @@ import type { DecksStatus, EditionCode } from '../../shared/decks';
 
 /**
  * Deck settings of the host: the editions with their card counts and the picked ones.
- * @returns the status (undefined while it loads), whether the last save failed, and `pick`.
+ * @returns the status (undefined while it loads), whether the last save failed, whether a save runs, and `pick`.
  */
 export const useDecks = () => {
   const [status, setStatus] = useState<DecksStatus>();
   const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     fetch('/api/host/decks')
@@ -18,6 +19,7 @@ export const useDecks = () => {
 
   /** Saves the new pick; the server answers with the new status. */
   const pick = useCallback(async (picked: EditionCode[]): Promise<void> => {
+    setSaving(true);
     try {
       const res = await fetch('/api/host/decks', {
         method: 'POST',
@@ -29,8 +31,10 @@ export const useDecks = () => {
       setFailed(false);
     } catch {
       setFailed(true);
+    } finally {
+      setSaving(false);
     }
   }, []);
 
-  return { status, failed, pick };
+  return { status, failed, saving, pick };
 };

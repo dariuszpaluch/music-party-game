@@ -1,4 +1,5 @@
-import { readFileSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
 import path from 'path';
 import { buildDeck, shuffle } from './buildDeck';
 import { loadEditions } from './loadEditions';
@@ -27,7 +28,49 @@ describe('parseEditionCsv', () => {
   });
 });
 
+describe('parseEditionCsv edge cases', () => {
+  const HEAD = 'card,artist,title,year,year_source,spotify\n';
+  const link = (id: string) => `https://open.spotify.com/track/${id}`;
+
+  it('skips and counts a row with an empty title or artist', () => {
+    const csv = `${HEAD}1,,Title,2000,x,${link('T1')}\n2,Artist,,2000,x,${link('T2')}\n3,A,B,2000,x,${link('T3')}\n`;
+    const { rows, skipped } = parseEditionCsv(csv);
+    expect(rows.map((row) => row.trackId)).toEqual(['T3']);
+    expect(skipped).toBe(2);
+  });
+
+  it('counts a track repeated in one file once', () => {
+    const csv = `${HEAD}1,A,B,2000,x,${link('T1')}\n2,A,B,2000,x,${link('T1')}\n`;
+    expect(parseEditionCsv(csv)).toEqual({
+      rows: [{ trackId: 'T1', title: 'B', artist: 'A', year: 2000 }],
+      skipped: 0,
+    });
+  });
+});
+
 describe('loadEditions', () => {
+  it('marks only the edition with a malformed file as broken', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      writeFileSync(
+        path.join(dir, 'aaae0001-bad.csv'),
+        'card,artist,title,year,year_source,spotify\n1,"A,B,2000,x,y\n',
+      );
+      writeFileSync(
+        path.join(dir, 'aaae0002-ok.csv'),
+        readFileSync(path.join(FIXTURES, 'aaae0002-fixture-second.csv')),
+      );
+      const { editions } = await loadEditions(dir);
+      expect(editions.find((e) => e.code === 'aaae0001')).toMatchObject({ available: false, broken: true, rows: [] });
+      expect(editions.find((e) => e.code === 'aaae0002')).toMatchObject({ available: true, broken: false });
+      expect(error).toHaveBeenCalledTimes(1);
+    } finally {
+      error.mockRestore();
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   it('finds the files by the aaaeNNNN prefix and marks the other editions as missing', async () => {
     const { folderFound, editions } = await loadEditions(FIXTURES);
     expect(folderFound).toBe(true);

@@ -22,6 +22,8 @@ export type MusicPlayer = {
 /** The player plus the Spotify login. The real one talks to Spotify; the fake one answers from memory. */
 export type MusicBackend = {
   player: MusicPlayer;
+  /** The real login needs an address Spotify can send the browser back to; the host link must not guess it. */
+  requiresPublicUrl?: boolean;
   connected: () => Promise<boolean>;
   /** Where the host's browser goes to log in. */
   loginUrl: (state: string, redirectUri: string) => string;

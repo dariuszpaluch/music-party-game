@@ -23,8 +23,8 @@ export const DEFAULT_PICKED: EditionCode[] = ['aaae0001'];
 /** One song of the deck. `year` comes from the CSV; MPG 05 fixes it from MusicBrainz. */
 export type DeckCard = { trackId: string; title: string; artist: string; year: number; editions: EditionCode[] };
 
-/** One edition as the settings show it. `cards`: valid rows; `skipped`: rows without a Spotify link or a year. */
-export type EditionStatus = { code: EditionCode; available: boolean; cards: number; skipped: number };
+/** One edition as the settings show it. `cards`: unique valid rows; `skipped`: unusable rows; `broken`: the file cannot be parsed. */
+export type EditionStatus = { code: EditionCode; available: boolean; broken: boolean; cards: number; skipped: number };
 
 /** Answer of `GET /api/host/decks` and `POST /api/host/decks`. `deckSize` and `skipped` count the picked editions. */
 export type DecksStatus = {

@@ -4,6 +4,7 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 import type { MusicStatus } from '../../shared/music';
 import { createApp } from '../app';
+import { MusicError } from './musicPlayer';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
 
 const HOST_KEY = 'test-host-key';
@@ -15,6 +16,7 @@ describe('music routes (host settings, fake speaker)', () => {
   let server: Server;
   let url: string;
   let music: FakeMusic;
+  let clock: number;
 
   const start = async (): Promise<void> => {
     const app = createApp({
@@ -24,6 +26,7 @@ describe('music routes (host settings, fake speaker)', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
+      now: () => new Date(clock),
       decksDir: path.join(__dirname, '../decks/fixtures'),
     });
     server = await new Promise<Server>((resolve) => {
@@ -55,6 +58,7 @@ describe('music routes (host settings, fake speaker)', () => {
 
   beforeEach(async () => {
     store = new KvStore(':memory:');
+    clock = Date.now();
     music = createFakeMusic();
     await start();
   });
@@ -102,6 +106,37 @@ describe('music routes (host settings, fake speaker)', () => {
     expect((await host('/api/spotify/callback?code=x&state=nope')).status).toBe(400);
     expect((await host(`/api/spotify/callback?code=x&state=${state}`)).status).toBe(302);
     expect((await host(`/api/spotify/callback?code=x&state=${state}`)).status).toBe(400);
+  });
+
+  it('refuses a callback whose state is older than 10 minutes', async () => {
+    const state = new URL((await host('/api/host/spotify/login')).headers.get('location')!).searchParams.get('state')!;
+
+    clock += 10 * 60 * 1000 + 1;
+
+    expect((await host(`/api/spotify/callback?code=x&state=${state}`)).status).toBe(400);
+    expect((await status()).connected).toBe(false);
+  });
+
+  it('goes back to the host screen with spotify=failed when the code exchange fails', async () => {
+    music.completeLogin = async () => {
+      throw new MusicError('failed');
+    };
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const toSpotify = await host('/api/host/spotify/login');
+    const callback = new URL(toSpotify.headers.get('location')!);
+
+    const back = await host(`${callback.pathname}${callback.search}`);
+
+    error.mockRestore();
+    expect(back.headers.get('location')).toBe('/host?spotify=failed');
+  });
+
+  it('refuses the login of a real backend without PUBLIC_URL, with a reason for the screen', async () => {
+    music.requiresPublicUrl = true;
+
+    const res = await host('/api/host/spotify/login');
+
+    expect(res.headers.get('location')).toBe('/host?spotify=no-public-url');
   });
 
   it('goes back to the host screen, still not connected, when the host denies the login', async () => {

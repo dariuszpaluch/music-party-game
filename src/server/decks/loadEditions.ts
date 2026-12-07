@@ -3,8 +3,24 @@ import path from 'path';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { parseEditionCsv, type DeckRow } from './parseCsv';
 
-/** One edition read from the folder. A missing file gives `available: false` and no rows. */
-export type LoadedEdition = { code: EditionCode; available: boolean; rows: DeckRow[]; skipped: number };
+/** One edition read from the folder. A missing or unreadable file gives `available: false` and no rows; `broken` marks a file that is there but cannot be parsed. */
+export type LoadedEdition = {
+  code: EditionCode;
+  available: boolean;
+  broken: boolean;
+  rows: DeckRow[];
+  skipped: number;
+};
+
+/** Parses one file; a malformed one makes only its own edition unavailable. */
+const parseOrBroken = (code: EditionCode, text: string): LoadedEdition => {
+  try {
+    return { code, available: true, broken: false, ...parseEditionCsv(text) };
+  } catch (error) {
+    console.error(`[music-party] Deck file of ${code} cannot be read:`, error instanceof Error ? error.message : error);
+    return { code, available: false, broken: true, rows: [], skipped: 0 };
+  }
+};
 
 /**
  * Reads the CSV of every edition from the decks folder, matched by the `aaaeNNNN-` file name prefix.
@@ -19,8 +35,8 @@ export const loadEditions = async (dir: string): Promise<{ folderFound: boolean;
       const file = files?.find((name) => name.startsWith(`${code}-`) && name.endsWith('.csv'));
       const text = file && (await readFile(path.join(dir, file), 'utf8').catch(() => undefined));
       return text === undefined || text === ''
-        ? { code, available: false, rows: [], skipped: 0 }
-        : { code, available: true, ...parseEditionCsv(text) };
+        ? { code, available: false, broken: false, rows: [], skipped: 0 }
+        : parseOrBroken(code, text);
     }),
   );
   return { folderFound: files !== undefined, editions };

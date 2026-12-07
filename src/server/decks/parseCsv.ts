@@ -8,9 +8,11 @@ const YEAR = /^\d{4}$/;
 
 /**
  * Reads one edition file (`card,artist,title,year,year_source,spotify`; quoted fields may hold commas and `""`).
- * A row without a Spotify track link or a four-digit year is left out and counted.
+ * A row without a Spotify track link, a four-digit year, a title or an artist is left out and counted.
+ * A track repeated in the file counts once (the first row wins).
  * @param text - Content of the CSV file.
  * @returns the usable rows and the number of rows left out.
+ * @throws when the CSV is malformed (the caller decides what that means).
  */
 export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: number } => {
   const records = parse(text, {
@@ -21,10 +23,17 @@ export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: numbe
     relax_column_count: true,
   }) as Record<string, string | undefined>[];
   const rows: DeckRow[] = [];
+  const seen = new Set<string>();
+  let repeated = 0;
   records.forEach(({ artist = '', title = '', year = '', spotify = '' }) => {
     const trackId = TRACK_LINK.exec(spotify)?.[1];
-    if (!trackId || !YEAR.test(year)) return;
+    if (!trackId || !YEAR.test(year) || !title || !artist) return;
+    if (seen.has(trackId)) {
+      repeated += 1;
+      return;
+    }
+    seen.add(trackId);
     rows.push({ trackId, title, artist, year: Number(year) });
   });
-  return { rows, skipped: records.length - rows.length };
+  return { rows, skipped: records.length - rows.length - repeated };
 };

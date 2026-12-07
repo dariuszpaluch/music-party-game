@@ -34,9 +34,10 @@ export const createDecks = ({ store, dir }: { store: Kv; dir: string }) => {
     const { cards, skipped } = buildDeck(editions, picked);
     return {
       folderFound,
-      editions: editions.map(({ code, available, rows, skipped: left }) => ({
+      editions: editions.map(({ code, available, broken, rows, skipped: left }) => ({
         code,
         available,
+        broken,
         cards: rows.length,
         skipped: left,
       })),

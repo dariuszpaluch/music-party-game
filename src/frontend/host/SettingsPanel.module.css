@@ -97,6 +97,10 @@
   cursor: pointer;
 }
 
+.panel input[type='range']:disabled {
+  opacity: 0.4;
+}
+
 .test:disabled {
   opacity: 0.6;
   cursor: default;
@@ -114,6 +118,15 @@
   font-size: 15px;
   line-height: 1.4;
   color: var(--error);
+}
+
+.notice {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
 }
 
 .decks {
