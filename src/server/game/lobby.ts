@@ -39,7 +39,7 @@ export const joinLobby = (state: GameState, { name, id, token, joinedAt }: JoinI
   if (error) return { ok: false, error };
   const color = PLAYER_COLORS.find((c) => !state.players.some((player) => player.color === c));
   if (!color) return { ok: false, error: 'lobby-full' };
-  const player: Player = { id, name: trimmed, color, token, joinedAt };
+  const player: Player = { id, name: trimmed, color, token, joinedAt, timeline: [] };
   return { ok: true, state: { ...state, players: [...state.players, player] }, player };
 };
 

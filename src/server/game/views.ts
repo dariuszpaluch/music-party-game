@@ -1,26 +1,61 @@
 // What each screen may see. Every byte a browser gets about the game goes through these functions.
-import type { HostView, PlayerView, PublicPlayer } from '../../shared/game';
-import type { GameState, Player } from './state';
+// Before the reveal no view holds anything of the current song (the turn card is read only once it is revealed).
+import type { HostView, PlayerView, PublicCard, PublicPlayer, TableView } from '../../shared/game';
+import type { Card, GameState, Player, Table } from './state';
+
+/**
+ * A face-up card without its Spotify id.
+ * @param card - Stored card.
+ * @returns the public part.
+ */
+const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, artist, year });
 
 /**
  * A player without the seat token.
  * @param player - Stored player.
  * @returns the public part.
  */
-const publicPlayer = ({ id, name, color }: Player): PublicPlayer => ({ id, name, color });
+const publicPlayer = ({ id, name, color, timeline }: Player): PublicPlayer => ({
+  id,
+  name,
+  color,
+  timeline: timeline.map(publicCard),
+});
 
 /**
- * The host screen (the TV): everyone at the table.
+ * The running game as every screen may see it: no deck, no discard pile, the song only after the reveal.
+ * @param table - Stored table.
+ * @returns the table view.
+ */
+const tableView = ({ round, order, editions, turn }: Table): TableView => ({
+  round,
+  order,
+  editions,
+  turn: {
+    playerId: turn.playerId,
+    step: turn.step,
+    gap: turn.gap,
+    reveal:
+      turn.step === 'revealed' && turn.outcome
+        ? { card: publicCard(turn.card), cover: turn.cover, outcome: turn.outcome }
+        : null,
+  },
+});
+
+/**
+ * The host screen (the TV): everyone at the table, the turn and why the song does not play.
  * @param state - Current game.
  * @returns the host view.
  */
 export const hostView = (state: GameState): HostView => ({
   phase: state.phase,
   players: state.players.map(publicPlayer),
+  table: state.table && tableView(state.table),
+  problem: state.table?.turn.problem ?? null,
 });
 
 /**
- * One phone: the table plus its own seat.
+ * One phone: the table plus its own seat. Music problems are the host's to fix, so phones do not get them.
  * @param state - Current game.
  * @param playerId - The phone's player.
  * @returns the view, or undefined when the player is not in the game.
@@ -28,5 +63,10 @@ export const hostView = (state: GameState): HostView => ({
 export const playerView = (state: GameState, playerId: string): PlayerView | undefined => {
   const me = state.players.find((player) => player.id === playerId);
   if (!me) return undefined;
-  return { ...hostView(state), me: publicPlayer(me) };
+  return {
+    phase: state.phase,
+    me: publicPlayer(me),
+    players: state.players.map(publicPlayer),
+    table: state.table && tableView(state.table),
+  };
 };

@@ -1,0 +1,229 @@
+// The turn rules: pure functions (state in, new state out). Music and timers live in `turnEffects.ts`.
+import { shuffle } from '../decks/buildDeck';
+import { refuse } from './gameStore';
+import type { MusicProblem } from '../../shared/music';
+import type { Card, GameState, Table, Turn } from './state';
+
+/**
+ * Whether a card of `year` fits into `gap` of a sorted timeline. A card with the same year fits just before or just
+ * after that card. Ported from Needledrop (MIT): `slotFits` in public/game.js.
+ * @param timeline - Cards sorted by year.
+ * @param gap - 0 = before the first card, `timeline.length` = after the last.
+ * @param year - Year of the new card.
+ * @returns true when the gap is right.
+ */
+export const placementIsRight = (timeline: readonly { year: number }[], gap: number, year: number): boolean => {
+  const before = timeline[gap - 1];
+  const after = timeline[gap];
+  return (!before || before.year <= year) && (!after || year <= after.year);
+};
+
+/**
+ * Puts a card into a sorted timeline, after the cards of the same year. Ported from Needledrop (MIT):
+ * `insertSorted` in public/game.js.
+ * @param timeline - Cards sorted by year (not changed).
+ * @param card - New card.
+ * @returns the new timeline.
+ */
+export const insertSorted = <T extends { year: number }>(timeline: readonly T[], card: T): T[] => {
+  const index = timeline.findIndex((other) => other.year > card.year);
+  const at = index === -1 ? timeline.length : index;
+  return [...timeline.slice(0, at), card, ...timeline.slice(at)];
+};
+
+type StartInput = {
+  /** The shuffled deck of the picked editions. */
+  cards: readonly Card[];
+  editions: Table['editions'];
+  /** Random function for the turn order; tests inject one. */
+  random: () => number;
+};
+
+/**
+ * A fresh turn for a player.
+ * @param playerId - Active player.
+ * @param card - The song they guess.
+ * @returns the turn, guessing.
+ */
+const newTurn = (playerId: string, card: Card): Turn => ({
+  playerId,
+  card,
+  step: 'guessing',
+  gap: null,
+  outcome: null,
+  cover: null,
+  problem: null,
+});
+
+/**
+ * Starts the game: a random turn order, one face-up card per player (dealt in that order), and the first turn.
+ * @param state - The lobby.
+ * @param input - Deck, picked editions and the random function.
+ * @returns the game in phase `playing`.
+ */
+export const start = (state: GameState, { cards, editions, random }: StartInput): GameState => {
+  if (state.phase !== 'lobby') return refuse('already-started');
+  if (!state.players.length) return refuse('no-players');
+  // Each player needs a starting card, and the first turn one more
+  if (cards.length <= state.players.length) return refuse('deck-empty');
+  const order = shuffle(
+    state.players.map(({ id }) => id),
+    random,
+  );
+  const startingCard = (playerId: string): Card => cards[order.indexOf(playerId)];
+  const firstTurnCard = cards[order.length];
+  return {
+    phase: 'playing',
+    players: state.players.map((player) => ({ ...player, timeline: [startingCard(player.id)] })),
+    table: {
+      editions,
+      deck: cards.slice(order.length + 1),
+      discard: [],
+      order,
+      turnIndex: 0,
+      round: 1,
+      turn: newTurn(order[0], firstTurnCard),
+    },
+  };
+};
+
+/**
+ * The table of a running game.
+ * @param state - Current game.
+ * @returns the table.
+ * @throws HttpError 400 `not-playing` in the lobby.
+ */
+const tableOf = (state: GameState): Table => state.table ?? refuse('not-playing');
+
+/**
+ * Changes the turn.
+ * @param state - Game with a table.
+ * @param change - New turn fields.
+ * @returns the new state.
+ */
+const withTurn = (state: GameState, change: Partial<Turn>): GameState => {
+  const table = tableOf(state);
+  return { ...state, table: { ...table, turn: { ...table.turn, ...change } } };
+};
+
+/**
+ * The active player locks in a gap of their timeline.
+ * @param state - Current game.
+ * @param playerId - Who sends the lock-in.
+ * @param gap - 0 = before the first card, timeline length = after the last.
+ * @returns the state with the gap set; the reveal follows.
+ */
+export const lockIn = (state: GameState, playerId: string, gap: number): GameState => {
+  const { turn } = tableOf(state);
+  if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.gap !== null) return refuse('not-your-turn');
+  const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
+  if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) return refuse('bad-gap');
+  return withTurn(state, { gap });
+};
+
+/**
+ * Reveals the song: a right gap puts the card on the active player's timeline, a wrong one discards it.
+ * @param state - Game with a locked gap.
+ * @returns the state with the outcome.
+ */
+export const reveal = (state: GameState): GameState => {
+  const table = tableOf(state);
+  const { turn } = table;
+  if (turn.step !== 'guessing' || turn.gap === null) return refuse('not-your-turn');
+  const active = state.players.find(({ id }) => id === turn.playerId);
+  const right = placementIsRight(active?.timeline ?? [], turn.gap, turn.card.year);
+  return {
+    ...state,
+    players: state.players.map((player) =>
+      right && player.id === turn.playerId ? { ...player, timeline: insertSorted(player.timeline, turn.card) } : player,
+    ),
+    table: {
+      ...table,
+      discard: right ? table.discard : [...table.discard, turn.card],
+      turn: { ...turn, step: 'revealed', outcome: right ? 'right' : 'wrong' },
+    },
+  };
+};
+
+/**
+ * Takes the top card of the deck.
+ * @param deck - Remaining cards.
+ * @returns the card and the rest, or undefined when the deck is used up.
+ */
+export const drawCard = (deck: readonly Card[]): { card: Card; deck: Card[] } | undefined =>
+  deck.length ? { card: deck[0], deck: deck.slice(1) } : undefined;
+
+/**
+ * "Next" on the host screen: the next player in the order gets a new card. After the last player a new round starts.
+ * @param state - Game after the reveal.
+ * @returns the state with the new turn.
+ */
+export const next = (state: GameState): GameState => {
+  const table = tableOf(state);
+  if (table.turn.step !== 'revealed') return refuse('not-revealed');
+  const drawn = drawCard(table.deck) ?? refuse('deck-empty');
+  const turnIndex = (table.turnIndex + 1) % table.order.length;
+  return {
+    ...state,
+    table: {
+      ...table,
+      deck: drawn.deck,
+      turnIndex,
+      round: turnIndex === 0 ? table.round + 1 : table.round,
+      turn: newTurn(table.order[turnIndex], drawn.card),
+    },
+  };
+};
+
+/**
+ * Whether the turn still guesses this track. Music answers arrive later than the state can change (a "Next" click
+ * in between), so every music result names its track.
+ * @param state - Current game.
+ * @param trackId - Track the music call was about.
+ * @param step - The step the turn must be in.
+ */
+const isCurrent = (state: GameState, trackId: string, step: Turn['step']): boolean =>
+  state.table?.turn.card.trackId === trackId && state.table.turn.step === step;
+
+/**
+ * Spotify cannot play the track: the card goes to the discard pile and the same player gets the next card, free.
+ * With no card left the card stays and the host sees the problem.
+ * @param state - Current game.
+ * @param trackId - The track that failed.
+ * @returns the new state (the same object when the turn moved on).
+ */
+export const skipUnavailable = (state: GameState, trackId: string): GameState => {
+  if (!isCurrent(state, trackId, 'guessing')) return state;
+  const table = tableOf(state);
+  const drawn = drawCard(table.deck);
+  if (!drawn) return withTurn(state, { problem: 'track-unavailable' });
+  return {
+    ...state,
+    table: {
+      ...table,
+      deck: drawn.deck,
+      discard: [...table.discard, table.turn.card],
+      turn: newTurn(table.turn.playerId, drawn.card),
+    },
+  };
+};
+
+/**
+ * Records why the song of the turn does not play, or clears it (null).
+ * @param state - Current game.
+ * @param trackId - The track the music call was about.
+ * @param problem - The problem, or null.
+ * @returns the new state (the same object when the turn moved on).
+ */
+export const setProblem = (state: GameState, trackId: string, problem: MusicProblem | null): GameState =>
+  state.table?.turn.card.trackId === trackId ? withTurn(state, { problem }) : state;
+
+/**
+ * Adds the cover of the revealed song.
+ * @param state - Current game.
+ * @param trackId - The track of the cover.
+ * @param cover - Image URL.
+ * @returns the new state (the same object before the reveal or when the turn moved on).
+ */
+export const setCover = (state: GameState, trackId: string, cover: string): GameState =>
+  isCurrent(state, trackId, 'revealed') ? withTurn(state, { cover }) : state;

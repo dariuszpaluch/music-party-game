@@ -22,10 +22,11 @@ describe('joinLobby', () => {
 
     expect(result).toEqual({
       ok: true,
-      player: { id: 'p1', name: 'Tomek', color: '#5CC8FF', token: 't1', joinedAt: AT },
+      player: { id: 'p1', name: 'Tomek', color: '#5CC8FF', token: 't1', joinedAt: AT, timeline: [] },
       state: {
         phase: 'lobby',
-        players: [{ id: 'p1', name: 'Tomek', color: '#5CC8FF', token: 't1', joinedAt: AT }],
+        players: [{ id: 'p1', name: 'Tomek', color: '#5CC8FF', token: 't1', joinedAt: AT, timeline: [] }],
+        table: null,
       },
     });
   });

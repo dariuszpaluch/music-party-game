@@ -1,35 +1,102 @@
 import type { GameState } from './state';
+import { lockIn, reveal, setCover, setProblem, start } from './turn';
 import { hostView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
   phase: 'lobby',
   players: [
-    { id: 'p1', name: 'Kasia', color: '#5CC8FF', token: 'secret-1', joinedAt: AT },
-    { id: 'p2', name: 'Ola', color: '#FF9F43', token: 'secret-2', joinedAt: AT },
+    { id: 'p1', name: 'Kasia', color: '#5CC8FF', token: 'secret-1', joinedAt: AT, timeline: [] },
+    { id: 'p2', name: 'Ola', color: '#FF9F43', token: 'secret-2', joinedAt: AT, timeline: [] },
   ],
+  table: null,
 };
 const PUBLIC_PLAYERS = [
-  { id: 'p1', name: 'Kasia', color: '#5CC8FF' },
-  { id: 'p2', name: 'Ola', color: '#FF9F43' },
+  { id: 'p1', name: 'Kasia', color: '#5CC8FF', timeline: [] },
+  { id: 'p2', name: 'Ola', color: '#FF9F43', timeline: [] },
 ];
+
+/** The song of the first turn: every field is a value no other card has. */
+const SECRET = { trackId: 'SecretTrackId123', title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 };
+const COVER = 'https://i.scdn.co/image/hidden-cover';
+const STARTERS = [
+  { trackId: 'start-1', title: 'Baśka', artist: 'Wilki', year: 1992 },
+  { trackId: 'start-2', title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 },
+];
+// Order p2, p1 (random 0); p1 gets 1977... dealt in turn order: p2 Baśka, p1 Kolorowe jarmarki
+const playing = start(STATE, { cards: [...STARTERS, SECRET], editions: ['aaae0001'], random: () => 0 });
+
+/**
+ * Fails when any field of the secret song is in the JSON of a view.
+ * @param view - Any view.
+ */
+const expectNoSecret = (view: unknown): void => {
+  const json = JSON.stringify(view);
+  [SECRET.trackId, SECRET.title, SECRET.artist, String(SECRET.year), COVER].forEach((secret) =>
+    expect(json).not.toContain(secret),
+  );
+};
 
 describe('views', () => {
   it('shows the host the players without their tokens', () => {
     const view = hostView(STATE);
 
-    expect(view).toEqual({ phase: 'lobby', players: PUBLIC_PLAYERS });
+    expect(view).toEqual({ phase: 'lobby', players: PUBLIC_PLAYERS, table: null, problem: null });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
 
   it('shows a player their own seat and the table, without any token', () => {
     const view = playerView(STATE, 'p2');
 
-    expect(view).toEqual({ phase: 'lobby', me: PUBLIC_PLAYERS[1], players: PUBLIC_PLAYERS });
+    expect(view).toEqual({ phase: 'lobby', me: PUBLIC_PLAYERS[1], players: PUBLIC_PLAYERS, table: null });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
 
   it('has no view for a player who is not in the game', () => {
     expect(playerView(STATE, 'gone')).toBeUndefined();
+  });
+
+  it('shows the timelines, the order and whose turn it is, but nothing of the song before the reveal', () => {
+    const view = hostView(playing);
+
+    expect(view.table).toEqual({
+      round: 1,
+      order: ['p2', 'p1'],
+      editions: ['aaae0001'],
+      turn: { playerId: 'p2', step: 'guessing', gap: null, reveal: null },
+    });
+    expect(view.players.map(({ timeline }) => timeline)).toEqual([
+      [{ title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 }],
+      [{ title: 'Baśka', artist: 'Wilki', year: 1992 }],
+    ]);
+    expectNoSecret(view);
+    expectNoSecret(playerView(playing, 'p1'));
+    expectNoSecret(playerView(playing, 'p2'));
+    // A cover set too early (it never is) would still not leak
+    expectNoSecret(hostView(setCover(playing, SECRET.trackId, COVER)));
+  });
+
+  it('shows the locked gap but still no song data before the reveal', () => {
+    const locked = lockIn(playing, 'p2', 0);
+
+    expect(hostView(locked).table?.turn).toEqual({ playerId: 'p2', step: 'guessing', gap: 0, reveal: null });
+    expectNoSecret(hostView(locked));
+    expectNoSecret(playerView(locked, 'p1'));
+  });
+
+  it('shows the song, the cover and the outcome to everyone after the reveal', () => {
+    const revealed = setCover(reveal(lockIn(playing, 'p2', 0)), SECRET.trackId, COVER);
+    const shown = { card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 }, cover: COVER, outcome: 'right' };
+
+    expect(hostView(revealed).table?.turn.reveal).toEqual(shown);
+    expect(playerView(revealed, 'p1')?.table?.turn.reveal).toEqual(shown);
+    expect(JSON.stringify(hostView(revealed))).not.toContain(SECRET.trackId);
+  });
+
+  it('shows the music problem to the host only', () => {
+    const failing = setProblem(playing, SECRET.trackId, 'speaker-offline');
+
+    expect(hostView(failing).problem).toBe('speaker-offline');
+    expect(JSON.stringify(playerView(failing, 'p1'))).not.toContain('speaker-offline');
   });
 });

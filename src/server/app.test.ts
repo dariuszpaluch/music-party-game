@@ -161,7 +161,7 @@ describe('app', () => {
       const res = await get('/api/player/view', { 'X-Player-Token': seat.token });
       expect(res.status).toBe(200);
       const view = (await res.json()) as PlayerView;
-      expect(view.me).toEqual({ id: seat.playerId, name: 'Tomek', color: '#5CC8FF' });
+      expect(view.me).toEqual({ id: seat.playerId, name: 'Tomek', color: '#5CC8FF', timeline: [] });
       expect(view.players).toHaveLength(1);
       expect(JSON.stringify(view)).not.toContain(seat.token);
     });
@@ -194,7 +194,7 @@ describe('app', () => {
   describe('live views and reconnect', () => {
     it('pushes a fresh view to the host and the phones when a player joins', async () => {
       const host = await openStream('/api/host/events', { Cookie: HOST_COOKIE });
-      expect(await host.next()).toEqual({ phase: 'lobby', players: [] });
+      expect(await host.next()).toEqual({ phase: 'lobby', players: [], table: null, problem: null });
       const kasia = await seatOf('Kasia');
       expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);
       const phone = await openStream(`/api/player/events?token=${kasia.token}`);

@@ -1,6 +1,6 @@
 // Speaker and Spotify types that both the server and the host screen read. Phones never get any of this.
 
-/** Why a speaker action failed. The host screen shows the text of the code. */
+/** Why a speaker action failed. The host screen shows the text of the code. `track-unavailable`: Spotify cannot play that track. */
 export const MUSIC_PROBLEMS = [
   'not-connected',
   'token-invalid',
@@ -10,6 +10,7 @@ export const MUSIC_PROBLEMS = [
   'no-volume',
   'no-speaker',
   'rate-limited',
+  'track-unavailable',
   'failed',
 ] as const;
 export type MusicProblem = (typeof MUSIC_PROBLEMS)[number];

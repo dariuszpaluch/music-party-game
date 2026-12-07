@@ -1,7 +1,9 @@
 // Game types and rules that both the server and the browser read.
+import type { EditionCode } from './decks';
+import type { MusicProblem } from './music';
 
-/** Phases of a game. Later tickets add `playing` and `ended`. */
-export const PHASES = ['lobby'] as const;
+/** Phases of a game. The game end ticket adds `ended`. */
+export const PHASES = ['lobby', 'playing'] as const;
 export type Phase = (typeof PHASES)[number];
 
 /** One colour per player, in join order. The first six come from the design; the length is the player limit. */
@@ -24,14 +26,48 @@ export const NAME_MAX_LENGTH = 16;
 export const JOIN_ERRORS = ['name-empty', 'name-too-long', 'name-taken', 'lobby-full'] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
-/** A player as every screen may see it: never the seat token. */
-export type PublicPlayer = { id: string; name: string; color: string };
+/** Steps of a turn. `guessing` ends with the lock-in (`gap` set); the steal ticket adds a step between it and `revealed`. */
+export const TURN_STEPS = ['guessing', 'revealed'] as const;
+export type TurnStep = (typeof TURN_STEPS)[number];
 
-/** What the host screen gets on its stream. */
-export type HostView = { phase: Phase; players: PublicPlayer[] };
+/** Result of a placement: `right` keeps the card on the timeline, `wrong` discards it. */
+export const OUTCOMES = ['right', 'wrong'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+/** A face-up card on a timeline. The Spotify id stays on the server. */
+export type PublicCard = { title: string; artist: string; year: number };
+
+/** A player as every screen may see it: never the seat token. `timeline` is sorted by year (empty in the lobby). */
+export type PublicPlayer = { id: string; name: string; color: string; timeline: PublicCard[] };
+
+/** The current song after the reveal. Before the reveal no view has any of it. */
+export type RevealView = { card: PublicCard; cover: string | null; outcome: Outcome };
+
+/** The current turn. `gap` is the locked gap (index into the active player's timeline, 0 = before the first card). */
+export type TurnView = { playerId: string; step: TurnStep; gap: number | null; reveal: RevealView | null };
+
+/** The running game: round, turn order (player ids), the picked editions and the turn. */
+export type TableView = { round: number; order: string[]; editions: EditionCode[]; turn: TurnView };
+
+/** What the host screen gets on its stream. `problem`: why the song of the turn does not play (host only). */
+export type HostView = { phase: Phase; players: PublicPlayer[]; table: TableView | null; problem: MusicProblem | null };
 
 /** What one phone gets on its stream: the game plus its own seat. */
-export type PlayerView = { phase: Phase; me: PublicPlayer; players: PublicPlayer[] };
+export type PlayerView = { phase: Phase; me: PublicPlayer; players: PublicPlayer[]; table: TableView | null };
+
+/** Why the server refused a game action. The host screen and the phone show the text of the code. */
+export const GAME_ERRORS = [
+  'no-players',
+  'not-connected',
+  'no-speaker',
+  'deck-empty',
+  'not-playing',
+  'already-started',
+  'not-your-turn',
+  'bad-gap',
+  'not-revealed',
+] as const;
+export type GameError = (typeof GAME_ERRORS)[number];
 
 /** Answer of `POST /api/join`: the seat the phone keeps in localStorage. */
 export type Seat = { playerId: string; token: string };
