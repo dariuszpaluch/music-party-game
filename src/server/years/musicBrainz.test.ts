@@ -1,0 +1,78 @@
+import { createMusicBrainz, userAgentOf } from './musicBrainz';
+
+const answer = (status: number, body: unknown = {}): Response =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const HIT = {
+  recordings: [
+    {
+      id: 'r1',
+      score: 100,
+      title: 'Bad, Bad Leroy Brown',
+      'first-release-date': '1973-04-01',
+      'artist-credit': [{ name: 'Jim Croce', joinphrase: '' }],
+    },
+    { id: 'r2', score: 80, title: 'No date', 'artist-credit': [{ name: 'A', joinphrase: ' & ' }, { name: 'B' }] },
+  ],
+};
+
+describe('userAgentOf', () => {
+  it('names the app and the contact, or a generic one', () => {
+    expect(userAgentOf('me@example.com')).toBe('MusicParty/1.0 ( me@example.com )');
+    expect(userAgentOf(undefined)).toBe('MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )');
+    expect(userAgentOf('  ')).toBe('MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )');
+  });
+});
+
+describe('createMusicBrainz', () => {
+  const setup = (answers: Response[]) => {
+    const fetchMock = jest.fn<Promise<Response>, [string, RequestInit]>();
+    answers.forEach((res) => fetchMock.mockResolvedValueOnce(res));
+    const sleeps: number[] = [];
+    let time = 0;
+    const client = createMusicBrainz({
+      contact: undefined,
+      fetch: fetchMock,
+      sleep: async (ms) => void (sleeps.push(ms), (time += ms)),
+      now: () => time,
+    });
+    return { client, fetchMock, sleeps };
+  };
+
+  it('searches by title and artist, sends the User-Agent and reads year and artist credit', async () => {
+    const { client, fetchMock } = setup([answer(200, HIT)]);
+    const found = await client.searchRecordings('Bad, Bad Leroy Brown', 'Jim Croce');
+    const [url, init] = fetchMock.mock.calls[0];
+    const parsed = new URL(url);
+    expect(parsed.origin + parsed.pathname).toBe('https://musicbrainz.org/ws/2/recording');
+    expect(parsed.searchParams.get('fmt')).toBe('json');
+    expect(parsed.searchParams.get('query')).toBe('recording:"bad bad leroy brown" AND artist:"jim croce"');
+    expect((init.headers as Record<string, string>)['User-Agent']).toBe('MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )');
+    expect(found).toEqual([
+      { title: 'Bad, Bad Leroy Brown', artist: 'Jim Croce', score: 100, year: 1973 },
+      { title: 'No date', artist: 'A & B', score: 80, year: undefined },
+    ]);
+  });
+
+  it('waits so that two requests are at least one second apart', async () => {
+    const { client, sleeps } = setup([answer(200, HIT), answer(200, HIT)]);
+    await client.searchRecordings('a', 'b');
+    await client.searchRecordings('c', 'd');
+    expect(sleeps.reduce((sum, ms) => sum + ms, 0)).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('backs off and retries on 503, then gives up with an error', async () => {
+    const ok = setup([answer(503), answer(503), answer(200, HIT)]);
+    await expect(ok.client.searchRecordings('a', 'b')).resolves.toHaveLength(2);
+    expect(ok.fetchMock).toHaveBeenCalledTimes(3);
+
+    const bad = setup(Array.from({ length: 6 }, () => answer(503)));
+    await expect(bad.client.searchRecordings('a', 'b')).rejects.toThrow('503');
+  });
+
+  it('fails at once on another error status', async () => {
+    const { client, fetchMock } = setup([answer(400)]);
+    await expect(client.searchRecordings('a', 'b')).rejects.toThrow('400');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

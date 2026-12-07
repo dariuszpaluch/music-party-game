@@ -9,6 +9,9 @@ import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
+import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
+import type { MusicBrainzClient } from './years/musicBrainz';
+import { createYears } from './years/yearRoutes';
 import { createHub } from './realtime/hub';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 
@@ -38,6 +41,8 @@ type AppOptions = {
   music?: MusicBackend;
   /** Folder with the edition CSV files (`DECKS_DIR`). Tests pass the fixture folder. */
   decksDir: string;
+  /** MusicBrainz search for the original years. Default: a fake that finds nothing (tests, e2e). */
+  musicBrainz?: MusicBrainzClient;
   /** Clock; tests may fix it. */
   now?: () => Date;
 };
@@ -57,6 +62,7 @@ export const createApp = ({
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
   music = createFakeMusic(),
   decksDir,
+  musicBrainz = createFakeMusicBrainz(),
   now = () => new Date(),
 }: AppOptions): Express => {
   const app = createAppServer({ name: NAME, rootDir, manifest, release: version });
@@ -66,9 +72,10 @@ export const createApp = ({
   const { requireHost, hostLink } = createHostAccess(hostKey);
 
   const api = express.Router();
-  const decks = createDecks({ store, dir: decksDir });
+  const years = createYears({ store, dir: decksDir, client: musicBrainz });
+  const decks = createDecks({ store, dir: decksDir, years: years.map });
   const musicRoutes = createMusicRoutes({ music, store, publicUrl, now: () => now().getTime() });
-  api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }), musicRoutes.host, decks.host);
+  api.use('/host', requireHost, createHostRoutes({ game, hub, publicUrl }), musicRoutes.host, decks.host, years.host);
   // Spotify sends the host's browser here after the login, so it carries the host cookie too
   api.get('/spotify/callback', requireHost, musicRoutes.callback);
   api.use(createPlayerRoutes({ game, hub, changeGame, now }));

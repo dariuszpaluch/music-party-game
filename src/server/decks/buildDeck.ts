@@ -1,4 +1,5 @@
-import type { DeckCard, EditionCode } from '../../shared/decks';
+import { PRINTED_EDITIONS, type DeckCard, type EditionCode } from '../../shared/decks';
+import type { YearsMap } from '../../shared/years';
 import type { LoadedEdition } from './loadEditions';
 
 /**
@@ -18,28 +19,42 @@ export const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
 
 /**
  * Builds the deck of a game: the picked editions merged, each Spotify track once, shuffled.
- * The first edition in the list wins for title, artist and year; `editions` of a card lists all that hold it.
+ * The first edition in the list wins for title and artist; `editions` of a card lists all that hold it.
+ * The year is, in this order: the host's fix, the year printed in an edition that has it, the MusicBrainz year that
+ * is marked ok, the CSV year (an unsure track keeps it until it is fixed).
  * The game start calls this with a fresh shuffle for each new game.
  * @param editions - All loaded editions, in list order.
  * @param picked - Codes the host picked.
  * @param random - Random function for the shuffle (`Math.random` in the app).
+ * @param years - Year entries of the MusicBrainz check.
  * @returns the cards, and the number of CSV rows left out in the picked editions.
  */
 export const buildDeck = (
   editions: readonly LoadedEdition[],
   picked: readonly EditionCode[],
   random: () => number = Math.random,
+  years: YearsMap = {},
 ): { cards: DeckCard[]; skipped: number } => {
+  const printed = new Map<string, number>();
+  editions
+    .filter(({ code }) => (PRINTED_EDITIONS as readonly string[]).includes(code))
+    .forEach(({ rows }) => rows.forEach(({ trackId, year }) => printed.has(trackId) || printed.set(trackId, year)));
+  /** The year a card shows. */
+  const yearOf = (trackId: string, csvYear: number): number => {
+    const entry = years[trackId];
+    if (entry?.status === 'fixed') return entry.year;
+    return printed.get(trackId) ?? (entry?.status === 'ok' ? entry.year : csvYear);
+  };
   const byTrack = new Map<string, DeckCard>();
   let skipped = 0;
   editions
     .filter(({ code }) => picked.includes(code))
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
-      rows.forEach(({ trackId, ...song }) => {
+      rows.forEach(({ trackId, year, ...song }) => {
         const card = byTrack.get(trackId);
         if (card) card.editions.push(code);
-        else byTrack.set(trackId, { trackId, ...song, editions: [code] });
+        else byTrack.set(trackId, { trackId, ...song, year: yearOf(trackId, year), editions: [code] });
       });
     });
   return { cards: shuffle([...byTrack.values()], random), skipped };

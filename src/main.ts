@@ -13,6 +13,7 @@ import { createApp, NAME } from './server/app';
 import { createFakeMusic } from './server/music/fakeMusic';
 import type { MusicBackend } from './server/music/musicPlayer';
 import { createSpotifyMusic } from './server/music/spotifyMusic';
+import { createMusicBrainz } from './server/years/musicBrainz';
 import type { PageAssets } from './server/web/pageAssets';
 
 const DEFAULT_PORT = 3007;
@@ -70,6 +71,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets) => {
     publicUrl: publicUrlFromEnv(),
     music: musicFromEnv(store),
     decksDir: process.env.DECKS_DIR || DEFAULT_DECKS_DIR,
+    musicBrainz: createMusicBrainz({ contact: process.env.MUSICBRAINZ_CONTACT }),
     version,
     pageAssets,
   });

@@ -2,6 +2,7 @@ import { HttpError, KvDocument, parseWith, type Kv } from '@home/core';
 import express from 'express';
 import { z } from 'zod';
 import { DEFAULT_PICKED, EDITIONS, type DeckCard, type DecksStatus, type EditionCode } from '../../shared/decks';
+import type { YearsMap } from '../../shared/years';
 import { buildDeck } from './buildDeck';
 import { loadEditions } from './loadEditions';
 
@@ -15,10 +16,10 @@ const pickSchema = z.object({ picked: z.array(z.enum(CODES)).min(1) });
 
 /**
  * Deck settings: which editions are picked, and the deck built from them.
- * @param options - kv store and the folder with the edition CSV files (`DECKS_DIR`).
+ * @param options - kv store, the folder with the edition CSV files (`DECKS_DIR`) and the reader of the year entries.
  * @returns `host` (mount under `/api/host`) and `buildGameDeck` (for the game start: a fresh shuffle each call).
  */
-export const createDecks = ({ store, dir }: { store: Kv; dir: string }) => {
+export const createDecks = ({ store, dir, years }: { store: Kv; dir: string; years: () => Promise<YearsMap> }) => {
   const settings = new KvDocument<DeckSettings>(store, 'decks', settingsSchema, () => ({ picked: DEFAULT_PICKED }));
 
   /** Picked editions that have a file now (a file can vanish after the pick was saved). */
@@ -31,7 +32,7 @@ export const createDecks = ({ store, dir }: { store: Kv; dir: string }) => {
 
   const status = async (): Promise<DecksStatus> => {
     const { folderFound, editions, picked } = await current();
-    const { cards, skipped } = buildDeck(editions, picked);
+    const { cards, skipped } = buildDeck(editions, picked, Math.random, await years());
     return {
       folderFound,
       editions: editions.map(({ code, available, broken, rows, skipped: left }) => ({
@@ -54,7 +55,7 @@ export const createDecks = ({ store, dir }: { store: Kv; dir: string }) => {
    */
   const buildGameDeck = async (random: () => number = Math.random): Promise<{ cards: DeckCard[]; skipped: number }> => {
     const { editions, picked } = await current();
-    return buildDeck(editions, picked, random);
+    return buildDeck(editions, picked, random, await years());
   };
 
   const host = express.Router();

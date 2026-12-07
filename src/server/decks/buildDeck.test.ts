@@ -1,6 +1,8 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
+import type { EditionCode } from '../../shared/decks';
+import type { YearsMap } from '../../shared/years';
 import { buildDeck, shuffle } from './buildDeck';
 import { loadEditions } from './loadEditions';
 import { parseEditionCsv } from './parseCsv';
@@ -127,6 +129,37 @@ describe('buildDeck', () => {
       ),
     );
     expect(seen.size).toBeGreaterThan(1);
+  });
+
+  describe('years', () => {
+    const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
+    const yearOf = async (years: YearsMap, picked: EditionCode[] = ['aaae0002']): Promise<number | undefined> => {
+      const { editions } = await loadEditions(FIXTURES);
+      return buildDeck(editions, picked, noShuffle, years).cards.find((c) => c.trackId === KOMBI)?.year;
+    };
+
+    it('uses the CSV year of a track that has no entry or an unsure one', async () => {
+      expect(await yearOf({})).toBe(1984);
+      expect(
+        await yearOf({
+          [KOMBI]: { csvYear: 1984, mbYear: 1990, year: 1984, status: 'unsure', reason: 'later-than-csv' },
+        }),
+      ).toBe(1984);
+    });
+
+    it('uses the MusicBrainz year when it is ok and the hand fix over everything', async () => {
+      expect(await yearOf({ [KOMBI]: { csvYear: 1984, mbYear: 1979, year: 1979, status: 'ok' } })).toBe(1979);
+      expect(await yearOf({ [KOMBI]: { csvYear: 1984, mbYear: 1979, year: 1981, status: 'fixed' } })).toBe(1981);
+    });
+
+    it('keeps the printed year of a track that a Spotify edition lists first', async () => {
+      const { editions } = await loadEditions(FIXTURES);
+      const moon = 'AAAAAAAAAAAAAAAAAAAAA2';
+      const years: YearsMap = { [moon]: { csvYear: 1984, mbYear: 1970, year: 1970, status: 'ok' } };
+      const { cards } = buildDeck(editions, ['aaae0002'], noShuffle, years);
+      // aaae0002 lists it as 1984 (Spotify), aaae0001 prints 1985
+      expect(cards.find((c) => c.trackId === moon)?.year).toBe(1985);
+    });
   });
 
   it('shuffle does not change its input', () => {

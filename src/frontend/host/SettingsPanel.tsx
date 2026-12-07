@@ -5,6 +5,7 @@ import { Icon } from '../shared/Icon';
 import { DeckPicker } from './DeckPicker';
 import styles from './SettingsPanel.module.css';
 import { useMusic } from './useMusic';
+import { YearsPanel } from './YearsPanel';
 
 const t = DICTIONARY.pl;
 /** The slider sends its value this long after the last move, not on every pixel. */
@@ -162,6 +163,7 @@ export const SettingsPanel = (): ReactNode => {
         )}
       </div>
       <DeckPicker />
+      <YearsPanel />
       {/* Slot: target cards (MPG 10) */}
       {status && !connected && (
         <a className={styles.connect} href="/api/host/spotify/login" data-testid="spotify-connect">

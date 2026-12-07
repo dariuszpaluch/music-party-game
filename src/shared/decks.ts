@@ -17,10 +17,13 @@ export const EDITIONS = [
 ] as const;
 export type EditionCode = (typeof EDITIONS)[number]['code'];
 
+/** Editions with the year printed on the card (CSV `year_source` is `card`). All others have a Spotify year, which can be a remaster or compilation year. */
+export const PRINTED_EDITIONS = ['aaae0001', 'aaae0004'] as const satisfies readonly EditionCode[];
+
 /** Picked when the host has not chosen yet. */
 export const DEFAULT_PICKED: EditionCode[] = ['aaae0001'];
 
-/** One song of the deck. `year` comes from the CSV; MPG 05 fixes it from MusicBrainz. */
+/** One song of the deck. `year` is the printed year, the hand-fixed year, the MusicBrainz original year or the CSV year, in that order. */
 export type DeckCard = { trackId: string; title: string; artist: string; year: number; editions: EditionCode[] };
 
 /** One edition as the settings show it. `cards`: unique valid rows; `skipped`: unusable rows; `broken`: the file cannot be parsed. */

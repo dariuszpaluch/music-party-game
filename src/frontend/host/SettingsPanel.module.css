@@ -179,3 +179,75 @@
   font-size: 14px;
   color: var(--muted);
 }
+
+.years {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.unsureList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.unsureRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.unsureSong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.unsureFacts {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.unsureForm {
+  display: flex;
+  gap: 8px;
+}
+
+.yearInput {
+  width: 96px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.saveYear {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--bg);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.saveYear:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

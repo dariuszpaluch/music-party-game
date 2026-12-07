@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NAME_MAX_LENGTH, type JoinError } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
+import type { UnsureReason } from '../../shared/years';
 
 export const LANGS = ['pl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -82,6 +83,24 @@ const pl = {
   decksFileMissing: 'brak pliku',
   decksFileBroken: 'plik uszkodzony',
   decksFailed: 'Nie udało się zapisać talii. Spróbuj ponownie.',
+  yearsCheck: 'Sprawdź lata w MusicBrainz',
+  yearsChecking: 'Sprawdzam…',
+  yearsProgress: (done: number, total: number, unsure: number) =>
+    `${done} z ${total} ${plPlural(done, ['sprawdzona', 'sprawdzone', 'sprawdzonych'])}, ${unsure} ${plPlural(unsure, ['niepewny', 'niepewne', 'niepewnych'])}`,
+  yearsStopped: 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
+  yearsFailed: 'Nie udało się połączyć z serwerem. Spróbuj ponownie.',
+  yearsUnsureTitle: (n: number) => `Niepewne lata (${n})`,
+  yearsUnsureEmpty: 'Brak niepewnych lat.',
+  yearsCsv: 'CSV',
+  yearsMb: 'MusicBrainz',
+  yearsInputLabel: (title: string) => `Rok utworu ${title}`,
+  yearsSave: 'Zapisz',
+  yearsReasons: {
+    'no-match': 'brak dopasowania w MusicBrainz',
+    'later-than-csv': 'MusicBrainz podaje późniejszy rok niż CSV',
+    'candidates-disagree': 'wyniki się różnią, a różnica z CSV jest duża',
+    'no-clear-earliest': 'wyniki się różnią i brak jasnego najstarszego',
+  } satisfies Record<UnsureReason, string>,
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
 };
 export type Dictionary = typeof pl;
@@ -144,6 +163,23 @@ const en: Dictionary = {
   decksFileMissing: 'file missing',
   decksFileBroken: 'file damaged',
   decksFailed: 'Could not save the decks. Try again.',
+  yearsCheck: 'Check years in MusicBrainz',
+  yearsChecking: 'Checking…',
+  yearsProgress: (done: number, total: number, unsure: number) => `${done} of ${total} checked, ${unsure} unsure`,
+  yearsStopped: 'The check stopped. Start it again - it continues where it stopped.',
+  yearsFailed: 'Could not reach the server. Try again.',
+  yearsUnsureTitle: (n: number) => `Unsure years (${n})`,
+  yearsUnsureEmpty: 'No unsure years.',
+  yearsCsv: 'CSV',
+  yearsMb: 'MusicBrainz',
+  yearsInputLabel: (title: string) => `Year of ${title}`,
+  yearsSave: 'Save',
+  yearsReasons: {
+    'no-match': 'no match in MusicBrainz',
+    'later-than-csv': 'MusicBrainz year is later than the CSV year',
+    'candidates-disagree': 'results disagree and the gap to the CSV is big',
+    'no-clear-earliest': 'results disagree and no clear earliest',
+  },
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
 };
 

@@ -7,6 +7,7 @@ import express, { type Express } from 'express';
 import type { ServerResponse } from 'http';
 import path from 'path';
 import { createApp } from '../src/server/app';
+import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
 import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
 
 const HOST = '127.0.0.1';
@@ -14,6 +15,7 @@ const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
 /** Three small editions that share a track and have rows without a link or a year. */
 const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
+const MUSICBRAINZ_DELAY_MS = 400;
 const KEEP_ALIVE_MS = 120_000;
 
 /** `streams`: the open SSE responses, so a test can cut them like a lost Wi-Fi does. */
@@ -26,7 +28,14 @@ type Tenant = { app: Express; store: KvStore; streams: Set<ServerResponse> };
 const createTenant = (): Tenant => {
   const store = new KvStore(':memory:');
   return {
-    app: createApp({ store, rootDir: ROOT_DIR, hostKey: E2E_HOST_KEY, decksDir: DECKS_DIR }),
+    app: createApp({
+      store,
+      rootDir: ROOT_DIR,
+      hostKey: E2E_HOST_KEY,
+      decksDir: DECKS_DIR,
+      // Finds nothing, after a pause, so the check shows as running first and the track ends up unsure
+      musicBrainz: createFakeMusicBrainz({}, MUSICBRAINZ_DELAY_MS),
+    }),
     store,
     streams: new Set(),
   };
