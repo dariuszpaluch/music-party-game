@@ -119,3 +119,31 @@ export const playTurn = async (host: Page, phones: Record<string, Page>): Promis
   await expect(host.getByTestId('reveal')).toBeHidden();
   return name;
 };
+
+/**
+ * Like `playTurn`, but the active phone picks a gap that is right for the song (read from the test server), so the card
+ * stays on the timeline.
+ * @param host - Host page.
+ * @param phones - Phones by name (every player has one).
+ * @param pressNext - Press "Next" at the end (default). Without it the screen stays on the reveal.
+ * @returns the name of the player who played.
+ */
+export const playRightTurn = async (host: Page, phones: Record<string, Page>, pressNext = true): Promise<string> => {
+  const { name, active } = await activePhones(host, phones);
+  const { year } = (await (await host.request.get('/__e2e/turn-card')).json()) as { year: number };
+  await expect(active.getByTestId('gap-picker')).toBeVisible();
+  const years = await active
+    .locator('[data-testid="gap-picker"] [data-testid="phone-card"] > span:first-child')
+    .allTextContents();
+  // The first span of a card row is its year; a card with the same year fits on either side
+  const gap = years.filter((other) => Number(other) <= year).length;
+  await active.getByTestId(`gap-${gap}`).click();
+  await active.getByTestId('lock-in').click();
+  await active.getByTestId('lock-in').click();
+  await expect(host.getByTestId('reveal')).toBeVisible();
+  await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+  if (!pressNext) return name;
+  await host.getByTestId('next-turn').click();
+  await expect(host.getByTestId('reveal')).toBeHidden();
+  return name;
+};
