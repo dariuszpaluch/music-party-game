@@ -1,0 +1,46 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './support';
+
+const WIDTHS = [320, 393];
+
+/**
+ * Layout rules of a phone screen: no sideways scroll, no button text broken or cut, touch targets >= 44 px.
+ * @param page - Phone page.
+ * @returns the problems found.
+ */
+const layoutProblems = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const problems: string[] = [];
+    const root = document.documentElement;
+    if (root.scrollWidth > root.clientWidth) problems.push(`page scrolls sideways: ${root.scrollWidth}px`);
+    for (const button of document.querySelectorAll('button')) {
+      const { height, width } = button.getBoundingClientRect();
+      if (button.scrollWidth > button.clientWidth) problems.push(`button "${button.textContent}" is cut`);
+      if (height < 44 || width < 44) problems.push(`button "${button.textContent}" is ${width}x${height}`);
+      const lineHeight = parseFloat(getComputedStyle(button).lineHeight) || 24;
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      if (range.getClientRects().length > 1 && range.getBoundingClientRect().height > lineHeight * 1.5)
+        problems.push(`button "${button.textContent}" breaks into lines`);
+    }
+    return problems;
+  });
+
+for (const width of WIDTHS) {
+  test(`the join and lobby screens fit a ${width} px phone, in both languages`, async ({ page, party }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await party.joinByApi('Żółćżółćżółćżółć');
+    await page.goto('/');
+    for (const lang of ['pl', 'en']) {
+      await page.getByTestId(`lang-${lang}`).click();
+      await page.getByTestId('join-button').click();
+      await expect(page.getByTestId('join-error')).toBeVisible();
+      expect(await layoutProblems(page), `join ${lang}`).toEqual([]);
+    }
+
+    await page.getByTestId('name-input').fill('Abcdefghijklmnop');
+    await page.getByTestId('join-button').click();
+    await expect(page.getByTestId('phone-lobby')).toBeVisible();
+    expect(await layoutProblems(page), 'lobby').toEqual([]);
+  });
+}

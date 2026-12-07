@@ -1,0 +1,108 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './support';
+
+/**
+ * Types a name on the phone and taps "Dołącz do gry".
+ * @param phone - The guest's page, on `/`.
+ * @param name - Name to type.
+ */
+const joinAs = async (phone: Page, name: string): Promise<void> => {
+  await phone.getByTestId('name-input').fill(name);
+  await phone.getByTestId('join-button').click();
+};
+
+/**
+ * The player chips on a screen.
+ * @param screen - Host or phone page.
+ */
+const chips = (screen: Page) => screen.getByTestId('player-chip');
+
+test('a guest scans the code, types a name and appears in the lobby at once', async ({ page, party, baseURL }) => {
+  const host = await party.openHost();
+  await expect(host).toHaveURL('/host');
+  await expect(host.getByTestId('player-count')).toHaveText('0 graczy · czekamy na resztę');
+  await expect(host.getByTestId('join-url')).toHaveText(`${baseURL}/`);
+  await expect(host.getByTestId('join-qr')).toBeVisible();
+
+  await page.goto('/');
+  await joinAs(page, 'Tomek');
+
+  await expect(page.getByTestId('my-name')).toHaveText('Tomek');
+  await expect(chips(host)).toHaveText(['Tomek']);
+  await expect(host.getByTestId('player-count')).toHaveText('1 gracz · czekamy na resztę');
+  await party.joinByApi('Kasia');
+  await expect(chips(host)).toHaveText(['Tomek', 'Kasia']);
+  await expect(chips(page)).toHaveText(['Tomek', 'Kasia']);
+});
+
+test('an empty or taken name is refused with a clear message', async ({ page, party }) => {
+  await party.joinByApi('Łukasz');
+  await page.goto('/');
+
+  await joinAs(page, '   ');
+  await expect(page.getByTestId('join-error')).toHaveText('Wpisz swoje imię.');
+  await joinAs(page, 'lukasz');
+  await expect(page.getByTestId('join-error')).toHaveText(
+    'To imię jest już zajęte. Dodaj na przykład pierwszą literę nazwiska.',
+  );
+  await page.getByTestId('lang-en').click();
+  await expect(page.getByTestId('join-error')).toHaveText(
+    'This name is taken. Add, for example, the first letter of your surname.',
+  );
+
+  await joinAs(page, 'Łukasz K');
+  await expect(page.getByTestId('my-name')).toHaveText('Łukasz K');
+});
+
+test('a reloaded phone gets its seat back and a reloaded host keeps the lobby', async ({ page, party }) => {
+  const host = await party.openHost();
+  await page.goto('/');
+  await joinAs(page, 'Tomek');
+  const lobby = page.getByTestId('phone-lobby');
+  const seat = await lobby.getAttribute('data-player-id');
+
+  await page.reload();
+  await expect(lobby).toHaveAttribute('data-player-id', seat ?? '');
+  await expect(page.getByTestId('name-input')).toHaveCount(0);
+  await host.reload();
+  await expect(chips(host)).toHaveText(['Tomek']);
+});
+
+test('a phone that loses Wi-Fi gets its seat back and catches up', async ({ page, party }) => {
+  await page.goto('/');
+  await joinAs(page, 'Tomek');
+  await expect(chips(page)).toHaveText(['Tomek']);
+
+  await page.context().setOffline(true);
+  await party.dropStreams();
+  await party.joinByApi('Ola');
+  await expect(chips(page)).toHaveText(['Tomek']);
+  await page.context().setOffline(false);
+
+  await expect(chips(page)).toHaveText(['Tomek', 'Ola'], { timeout: 10_000 });
+  await expect(page.getByTestId('my-name')).toHaveText('Tomek');
+});
+
+test('a guest cannot open the host screen', async ({ page, party }) => {
+  await party.openHost();
+
+  const res = await page.goto('/host');
+  expect(res?.status()).toBe(403);
+  expect((await page.request.get('/api/host/events')).status()).toBe(403);
+  expect((await page.request.get('/host?key=guess')).status()).toBe(403);
+});
+
+// `party` gives the test its own game
+test('the phone switches between Polish and English and remembers it', async ({ page, party: _game }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('join-button')).toHaveText('Dołącz do gry');
+
+  await page.getByTestId('lang-en').click();
+  await expect(page.getByTestId('join-button')).toHaveText('Join the game');
+  await page.reload();
+  await expect(page.getByTestId('join-button')).toHaveText('Join the game');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  await joinAs(page, 'Tomek');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/You're\s+in the game!/);
+});

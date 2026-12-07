@@ -1,0 +1,110 @@
+// Shared helpers of the e2e tests: an own game per test, the host screen in its own context, and a safety net.
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import type { Seat } from '../src/shared/game';
+import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
+
+/** Size of the laptop screen on the TV (the design boards). */
+const HOST_VIEWPORT = { width: 1440, height: 810 };
+// Expected browser messages: a refused join or a gone seat answers 4xx, and a cut live stream (Wi-Fi loss)
+// fails its request; the browser logs both as errors. WebKit also logs the Android viewport key
+// `interactive-widget` as an error.
+const IGNORED_CONSOLE = [
+  /status of 4\d\d/,
+  /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED/,
+  /interactive-widget/,
+];
+
+export type Party = {
+  /** Opens the host screen through the host link in its own 1440x810 browser context. */
+  openHost: () => Promise<Page>;
+  /** Seats a player from "another phone" through the API. */
+  joinByApi: (name: string) => Promise<Seat>;
+  /** Cuts the open live streams of this game on the server side. */
+  dropStreams: () => Promise<void>;
+};
+
+/**
+ * Tests on the page and on the API only: no Google Fonts requests (tests stay offline), the layout checks use
+ * the fallback fonts.
+ * @param context - Browser context.
+ */
+const blockFonts = async (context: BrowserContext): Promise<void> => {
+  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    route.fulfill({ body: '', contentType: 'text/css' }),
+  );
+};
+
+/**
+ * Watches a page for errors.
+ * @param page - Page.
+ * @param problems - List the problems go to.
+ */
+const watch = (page: Page, problems: string[]): void => {
+  page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() !== 'error' || IGNORED_CONSOLE.some((ignored) => ignored.test(message.text()))) return;
+    problems.push(`console error: ${message.text()} (${message.location().url})`);
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 500) problems.push(`${response.status()} ${response.url()}`);
+  });
+};
+
+/**
+ * Posts a join for a name.
+ * @param request - API context with the tenant cookie.
+ * @param name - Player name.
+ * @returns the seat.
+ */
+const postJoin = async (request: APIRequestContext, name: string): Promise<Seat> => {
+  const res = await request.post('/api/join', { data: { name } });
+  expect(res.ok(), `join ${name}`).toBe(true);
+  return (await res.json()) as Seat;
+};
+
+/**
+ * Playwright `test` with `party`: an own game (tenant) for the test, already set on `page` (the guest's phone).
+ * Any page error, unexpected console error or 5xx fails the test.
+ */
+export const test = base.extend<{ party: Party }>({
+  party: async ({ page, browser, baseURL }, use) => {
+    const url = baseURL ?? '';
+    const created = await page.request.post('/__e2e/tenants');
+    const { id } = (await created.json()) as { id: string };
+    const cookie = { name: TENANT_COOKIE, value: id, url };
+    const problems: string[] = [];
+    const contexts: BrowserContext[] = [];
+
+    await page.context().addCookies([cookie]);
+    await blockFonts(page.context());
+    watch(page, problems);
+
+    const hostContext = async (): Promise<BrowserContext> => {
+      if (contexts[0]) return contexts[0];
+      const context = await browser.newContext({ baseURL: url, viewport: HOST_VIEWPORT, locale: 'pl-PL' });
+      await context.addCookies([cookie]);
+      await blockFonts(context);
+      contexts.push(context);
+      return context;
+    };
+
+    await use({
+      openHost: async () => {
+        const host = await (await hostContext()).newPage();
+        watch(host, problems);
+        await host.goto(`/host?key=${E2E_HOST_KEY}`);
+        return host;
+      },
+      joinByApi: async (name) => postJoin((await hostContext()).request, name),
+      dropStreams: async () => {
+        expect((await page.request.post('/__e2e/streams/drop')).ok(), 'streams dropped').toBe(true);
+      },
+    });
+
+    await Promise.all(contexts.map((context) => context.close()));
+    await page.request.delete(`/__e2e/tenants/${id}`);
+    expect(problems, 'no page errors, no unexpected console errors and no 5xx').toEqual([]);
+  },
+});
+
+export { expect };
