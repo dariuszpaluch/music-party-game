@@ -35,8 +35,8 @@ type GameRouteOptions = {
   stealTimer: ReturnType<typeof createStealTimer>;
   /** Clock in ms since 1970. */
   now: () => number;
-  /** Length of the steal window in ms. */
-  stealMs: number;
+  /** Length of the steal window in ms, or a function that gives it at each lock-in. */
+  stealMs: number | (() => number);
   random: () => number;
 };
 
@@ -169,7 +169,16 @@ export const createGameRoutes = ({
     const { gap, title, artist } = parseWith(lockInSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
     const after = await changeGame((state) =>
-      recordUndo(state, 'lock-in', id, startSteal(lockIn(state, id, gap, { title, artist }), now(), stealMs)),
+      recordUndo(
+        state,
+        'lock-in',
+        id,
+        startSteal(
+          lockIn(state, id, gap, { title, artist }),
+          now(),
+          typeof stealMs === 'function' ? stealMs() : stealMs,
+        ),
+      ),
     );
     await (after.table?.turn.step === 'revealed' ? effects.revealTurn() : stealTimer.sync());
     res.status(204).end();

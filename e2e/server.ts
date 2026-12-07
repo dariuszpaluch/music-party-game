@@ -10,6 +10,7 @@ import { createApp } from '../src/server/app';
 import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
 import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
+import { seededRandom } from './seed';
 
 const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
@@ -18,29 +19,46 @@ const HTTP_NOT_FOUND = 404;
 const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
 const MUSICBRAINZ_DELAY_MS = 400;
 const KEEP_ALIVE_MS = 120_000;
+/** A 1x1 pixel PNG. */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
 
-/** `streams`: the open SSE responses, so a test can cut them like a lost Wi-Fi does. */
-type Tenant = { app: Express; store: KvStore; streams: Set<ServerResponse> };
+/**
+ * `streams`: the open SSE responses, so a test can cut them like a lost Wi-Fi does. `window.ms`: the steal window of
+ * the next lock-in, which a test can change in the middle of a game.
+ */
+type Tenant = { app: Express; store: KvStore; streams: Set<ServerResponse>; window: { ms: number } };
+
+/** The cover URL of a track when a test asks for covers: on this server, so the browser needs no other host. */
+const coverUrl = (trackId: string): string => `/__e2e/cover/${trackId}.jpg`;
 
 /**
  * A new app over an empty in-memory store.
  * @param stealMs - Length of the steal window; 0 (the default) means no window, so a lock-in reveals at once.
+ * @param seed - Fixes the deck order and the turn order of the game; 0 (the default) means random.
+ * @param covers - Give every revealed track a cover URL (default: no cover, the reveal shows a placeholder).
  * @returns the tenant.
  */
-const createTenant = (stealMs = 0): Tenant => {
+const createTenant = (stealMs = 0, seed = 0, covers = false): Tenant => {
   const store = new KvStore(':memory:');
+  const window = { ms: stealMs };
   return {
     app: createApp({
       store,
       rootDir: ROOT_DIR,
       hostKey: E2E_HOST_KEY,
       decksDir: DECKS_DIR,
-      stealMs,
+      stealMs: () => window.ms,
+      random: seed ? seededRandom(seed) : undefined,
+      covers: covers ? async (trackId) => coverUrl(trackId) : undefined,
       // Finds nothing, after a pause, so the check shows as running first and the track ends up unsure
       musicBrainz: createFakeMusicBrainz({}, MUSICBRAINZ_DELAY_MS),
     }),
     store,
     streams: new Set(),
+    window,
   };
 };
 
@@ -63,7 +81,10 @@ const main = (): void => {
   const server = express();
   server.post('/__e2e/tenants', (req, res) => {
     const id = randomUUID();
-    tenants.set(id, createTenant(Number(req.query.stealMs) || 0));
+    tenants.set(
+      id,
+      createTenant(Number(req.query.stealMs) || 0, Number(req.query.seed) || 0, req.query.covers === '1'),
+    );
     res.json({ id });
   });
   // The test is over: free its store
@@ -81,13 +102,33 @@ const main = (): void => {
     tenant.streams.clear();
     res.sendStatus(204);
   });
-  // The song of the current turn, so a test can type the right answer before the reveal (no browser may see it)
+  // Changes the steal window for the next lock-in, so a test waits only in the turns where it steals
+  server.post('/__e2e/steal-ms', (req, res) => {
+    const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
+    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    tenant.window.ms = Number(req.query.ms) || 0;
+    res.sendStatus(204);
+  });
+  // The song of the current turn, so a test can type the right answer before the reveal (no browser may see it),
+  // and the cards every phone can see: a leak check must not take their years and artists for a leak
   server.get('/__e2e/turn-card', async (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
     if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
-    const { title, artist, year } = (await createGameDocument(tenant.store).get()).table?.turn.card ?? {};
-    res.json({ title, artist, year });
+    const state = await createGameDocument(tenant.store).get();
+    const { title, artist, year, trackId } = state.table?.turn.card ?? {};
+    const byId = new Map(state.players.map((player) => [player.id, player.name]));
+    res.json({
+      title,
+      artist,
+      year,
+      trackId,
+      cover: trackId && coverUrl(trackId),
+      order: state.table?.order.map((id) => byId.get(id)),
+      timelines: state.players.flatMap((player) => player.timeline),
+    });
   });
+  // The cover of a track: a one-pixel image, the test only follows the URL
+  server.get('/__e2e/cover/:file', (_req, res) => void res.type('png').send(PIXEL));
   server.use((req, res, next) => {
     const id = tenantOf(req.headers.cookie);
     const tenant = id ? tenants.get(id) : req.path.startsWith('/api/') ? undefined : files;

@@ -2,7 +2,7 @@
 
 A party music game for the home, with year cards on a timeline. A laptop on the TV shows the board (the host screen). Guests join from their phones by scanning a QR code and typing a name. The game state lives on the server, so a reload of any screen loses nothing.
 
-Build log: [`docs/tasks.md`](docs/tasks.md). Design reference: [`docs/mockups/`](docs/mockups) (the design canvas files; open them as text, they need the canvas viewer to render).
+How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party.md). Build log: [`docs/tasks.md`](docs/tasks.md). Design reference: [`docs/mockups/`](docs/mockups) (the design canvas files; open them as text, they need the canvas viewer to render).
 
 ## Run locally
 

@@ -28,6 +28,8 @@ export type Party = {
   openPhone: () => Promise<Page>;
   /** Cuts the open live streams of this game on the server side. */
   dropStreams: () => Promise<void>;
+  /** Sets the steal window of the next lock-in (0 = none), so a long game waits only where it steals. */
+  setStealMs: (ms: number) => Promise<void>;
 };
 
 /**
@@ -76,12 +78,16 @@ const postJoin = async (request: APIRequestContext, name: string): Promise<Seat>
  * Playwright `test` with `party`: an own game (tenant) for the test, already set on `page` (the guest's phone).
  * Any page error, unexpected console error or 5xx fails the test.
  */
-export const test = base.extend<{ party: Party; stealMs: number }>({
+export const test = base.extend<{ party: Party; stealMs: number; seed: number; covers: boolean }>({
   // Length of the steal window of the test's game: 0 = none (a lock-in reveals at once); `test.use({ stealMs })` sets it
   stealMs: [0, { option: true }],
-  party: async ({ page, browser, baseURL, stealMs }, use, testInfo) => {
+  // Fixes the deck order and the turn order of the game (a script needs known cards); 0 = random
+  seed: [0, { option: true }],
+  // Gives every revealed track a cover URL on the test server
+  covers: [false, { option: true }],
+  party: async ({ page, browser, baseURL, stealMs, seed, covers }, use, testInfo) => {
     const url = baseURL ?? '';
-    const created = await page.request.post(`/__e2e/tenants?stealMs=${stealMs}`);
+    const created = await page.request.post(`/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}`);
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };
     const problems: string[] = [];
@@ -130,6 +136,9 @@ export const test = base.extend<{ party: Party; stealMs: number }>({
       },
       dropStreams: async () => {
         expect((await page.request.post('/__e2e/streams/drop')).ok(), 'streams dropped').toBe(true);
+      },
+      setStealMs: async (ms) => {
+        expect((await page.request.post(`/__e2e/steal-ms?ms=${ms}`)).ok(), 'steal window set').toBe(true);
       },
     });
 

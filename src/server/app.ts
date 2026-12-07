@@ -48,8 +48,8 @@ type AppOptions = {
   decksDir: string;
   /** MusicBrainz search for the original years. Default: a fake that finds nothing (tests, e2e). */
   musicBrainz?: MusicBrainzClient;
-  /** Length of the steal window in ms; 0 = no window (most tests), the e2e server uses a short one. */
-  stealMs?: number;
+  /** Length of the steal window in ms; 0 = no window (most tests). A function is read at each lock-in (e2e: a game can change it). */
+  stealMs?: number | (() => number);
   /** Clock; tests may fix it. */
   now?: () => Date;
   /** Random function for the deck shuffle and the turn order; tests fix it. */

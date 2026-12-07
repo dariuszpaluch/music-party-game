@@ -1,0 +1,55 @@
+# How to start a party
+
+A short guide for the host. The laptop shows the game on the TV. Guests play on their phones. The music plays from Spotify on a speaker (for example Sonos).
+
+## Before the party (once)
+
+1. Deploy the app. The container needs these variables (full table: [README](../README.md#environment)):
+   - `MUSIC_PARTY_HOST_KEY` - the secret of the host link. Make one with `openssl rand -base64url 24`.
+   - `PUBLIC_URL` - the address phones open, for example `https://music-party.example.com`. It goes into the QR code and into the Spotify login.
+   - `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` - from your Spotify app (developer.spotify.com/dashboard, Web API).
+   - `MUSICBRAINZ_CONTACT` - an e-mail or a project URL. MusicBrainz asks for one when we check the years.
+2. Mount the song lists. The folder with the CSV files of the Polish editions (`aaae0001-*.csv` ...) goes read-only to `/decks` (`DECKS_DIR=/decks`). `docker-compose.yml` does it for `/path/to/decks`. A missing folder does not stop the app, but then no deck can be picked.
+3. In the Spotify app, add the redirect URI `${PUBLIC_URL}/api/spotify/callback`. It must match exactly.
+4. You need a Spotify Premium account. The app cannot control the speaker without it.
+5. Optional: open the settings and press "Sprawdź lata w MusicBrainz". It looks up the original year of each song. It takes a while and keeps its progress, so do it days before the party. Songs marked "niepewne" are in a list: type the right year there.
+
+## On the night
+
+1. Open the host link on the laptop: `<PUBLIC_URL>/host?key=<MUSIC_PARTY_HOST_KEY>`. The browser remembers it, so next time `/host` is enough. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen.
+2. Press "Połącz ze Spotify" and log in. The settings then show "Spotify połączone".
+3. Open the Spotify app on a phone, or on the Sonos, and start any song for a moment. The speaker shows up in Spotify Connect only when an app is active on it.
+4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in "Głośnik (Spotify Connect)", set "Głośność", and press "Test" to hear it.
+5. Pick the decks ("Talie") and the target ("Cel: liczba kart", 5 to 15 cards).
+6. Players scan the QR code on the TV (or open the address under it) and type a name. They appear in "Przy stole". Everyone needs the home Wi-Fi.
+7. Press "Start gry".
+
+You can play from your own phone like any guest. Typed answers are on phones only, never on the TV.
+
+## During the game
+
+Host buttons are at the bottom of the TV screen.
+
+| Button | What it does |
+| --- | --- |
+| "Następny po odsłonie" | After the reveal, goes to the next player. On the last turn of the last round it says "Pokaż wyniki". |
+| "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
+| "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
+| "Zakończ turę" | The player is too slow: the card drops and nobody wins a token. |
+| "Gracze" | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
+| "Uznaj" / "Odrzuć" | On the reveal, accepts or rejects the typed title and artist. A right answer gives 1 token. |
+
+A guest who joins during the game gets 1 card and 2 tokens and plays from the next round. The game ends when a player has the target number of cards at the end of a round, or when the deck is empty. "Zagraj jeszcze raz" on the end screen goes back to the settings with the same players.
+
+## When something goes wrong
+
+- **The speaker is not in the list.** Open the Spotify app on a phone or on the speaker, play a song, then switch back to the host page. The list refreshes when the page gets focus.
+- **"Nie widzę tego głośnika".** The speaker is off or Spotify lost it. Switch it on, open Spotify on it, press "Spróbuj ponownie".
+- **"Spróbuj ponownie" on the TV during a turn.** Spotify did not start the song. The turn waits. Fix the speaker (see above) and press the button. The game is not lost.
+- **"Logowanie do Spotify wygasło".** Press "Zaloguj się ponownie".
+- **"Sterowanie odtwarzaniem wymaga konta Spotify Premium".** Log in with a Premium account.
+- **A phone lost Wi-Fi.** Nothing to do. The phone keeps its seat, cards and tokens and catches up when the network is back. If the page is closed, open the join address again in the same browser: the seat comes back by itself.
+- **A phone lost its seat** (other browser, cleared data). It cannot take the old name ("To imię jest już zajęte"). Remove the old player in "Gracze", then let the guest join again. It becomes a late player.
+- **A year looks wrong.** Many editions carry the year of a remaster. Run the MusicBrainz check before the party and fix the "niepewne" years. During a game, use "Cofnij ruch" if a turn went the wrong way because of a bad year.
+- **A song cannot be played.** The game swaps it for the next card by itself. If the deck has no cards left, the TV shows the problem.
+- **The server restarted.** The game stays as it was. Every screen reconnects by itself.
