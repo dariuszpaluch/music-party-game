@@ -1,0 +1,37 @@
+# Music Party (`@home/music-party`)
+
+A party music game for the home, with year cards on a timeline. A laptop on the TV shows the board (the host screen). Guests join from their phones by scanning a QR code and typing a name. The game state lives on the server, so a reload of any screen loses nothing.
+
+Build log: [`docs/tasks.md`](docs/tasks.md). Design reference: [`docs/mockups/`](docs/mockups) (the design canvas files; open them as text, they need the canvas viewer to render).
+
+## Run locally
+
+```bash
+pnpm dev:music-party                        # http://localhost:3007, data in apps/music-party/.data
+pnpm --filter @home/music-party build       # tsc (server), Vite build of the browser code, copies icons and views
+pnpm test apps/music-party                  # Jest
+pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android (e2e/, own game per test)
+```
+
+- Phone: `http://<laptop-ip>:3007/` - the join page.
+- Host screen: open the host link `http://localhost:3007/host?key=dev-host-key` once. The server sets an HttpOnly cookie, so later `/host` opens without the key. Without the cookie `/host` and the host API answer 403.
+
+## Environment
+
+| Variable | Meaning |
+| --- | --- |
+| `MUSIC_PARTY_HOST_KEY` | Secret of the host link `/host?key=<key>`. Required in production. Locally the default is `dev-host-key` |
+| `PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
+| `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
+| `BACKUP_DIR` | Nightly kv backups (core) |
+| `PORT` | HTTP port, default `3007` (`3000` in Docker) |
+| `SENTRY_DSN` | GlitchTip DSN. Empty: off |
+
+Make a host key with `openssl rand -base64url 24` (or any long random text without `;` and spaces).
+
+## How it works
+
+- `src/server/game/` - the game rules as pure functions (`lobby.ts`), the saved state (`state.ts`, one kv document `game`) and what each screen may see (`views.ts`).
+- `src/server/realtime/hub.ts` - one Server-Sent Events stream per open screen. After each change every stream gets a fresh view of its own (event `view`).
+- `src/server/host/` - host key check and the host API. `src/server/player/` - join and the phone's stream.
+- `src/frontend/` - React. `app/app.ts` picks the screen by the address: `/host` is the host screen, `/` the phone. All texts are in `shared/i18n.ts` (Polish and English).
