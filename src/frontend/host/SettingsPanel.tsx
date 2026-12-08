@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { LOGIN_PARAM, LOGIN_PROBLEMS, VOLUME_MAX, type LoginProblem, type MusicStatus } from '../../shared/music';
 import { MAX_TARGET, MIN_TARGET } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
@@ -27,7 +27,44 @@ type RangeControlProps = {
 };
 
 /**
- * A slider: shows the value at once, tells the server after a short pause.
+ * State of a slider: shows the value at once, tells the server after a short pause or on release. Follows a saved
+ * value changed by another slider of the same setting.
+ * @param saved - The value the server has.
+ * @param onChange - Saves a value.
+ * @returns the shown value and the props of the `<input type="range">`.
+ */
+export const useSlider = (saved: number, onChange: (value: number) => void) => {
+  const [value, setValue] = useState(saved);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pending = useRef<number>(undefined);
+  useEffect(() => setValue(saved), [saved]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  /** Sends the last moved value now. Called on release, so a reload right after the move loses nothing. */
+  const flush = (): void => {
+    clearTimeout(timer.current);
+    if (pending.current === undefined) return;
+    onChange(pending.current);
+    pending.current = undefined;
+  };
+  return {
+    value,
+    inputProps: {
+      value,
+      onPointerUp: flush,
+      onKeyUp: flush,
+      onChange: (event: ChangeEvent<HTMLInputElement>) => {
+        const next = Number(event.target.value);
+        setValue(next);
+        pending.current = next;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(flush, VOLUME_DEBOUNCE_MS);
+      },
+    },
+  };
+};
+
+/**
+ * A slider with its label and value.
  * @param props - The saved value, the limits and the save function.
  * @returns the control.
  */
@@ -41,17 +78,7 @@ const RangeControl = ({
   disabled = false,
   onChange,
 }: RangeControlProps): ReactNode => {
-  const [value, setValue] = useState(saved);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const pending = useRef<number>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  /** Sends the last moved value now. Called on release, so a reload right after the move loses nothing. */
-  const flush = (): void => {
-    clearTimeout(timer.current);
-    if (pending.current === undefined) return;
-    onChange(pending.current);
-    pending.current = undefined;
-  };
+  const { value, inputProps } = useSlider(saved, onChange);
   return (
     <div className={styles.field}>
       <div className={styles.fieldHead}>
@@ -63,39 +90,25 @@ const RangeControl = ({
           {unit}
         </span>
       </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        value={value}
-        data-testid={id}
-        disabled={disabled}
-        onPointerUp={flush}
-        onKeyUp={flush}
-        onChange={(event) => {
-          const next = Number(event.target.value);
-          setValue(next);
-          pending.current = next;
-          clearTimeout(timer.current);
-          timer.current = setTimeout(flush, VOLUME_DEBOUNCE_MS);
-        }}
-      />
+      <input id={id} type="range" min={min} max={max} data-testid={id} disabled={disabled} {...inputProps} />
     </div>
   );
 };
 
 /**
- * The speaker part of the settings: the picker, the volume and Test.
- * @param props - Status and actions of `useMusic`.
+ * The speaker part of the settings: the picker, the volume and Test. Also in the game settings, without Test (it would
+ * stop the song of the turn).
+ * @param props - Status and actions of `useMusic`; no `test`, no Test button.
  * @returns the controls.
  */
-const SpeakerControls = ({
+export const SpeakerControls = ({
   status,
   pickSpeaker,
   setVolume,
+  setGuessVolume,
   test,
-}: { status: MusicStatus } & Pick<ReturnType<typeof useMusic>, 'pickSpeaker' | 'setVolume' | 'test'>): ReactNode => {
+}: { status: MusicStatus } & Pick<ReturnType<typeof useMusic>, 'pickSpeaker' | 'setVolume' | 'setGuessVolume'> &
+  Partial<Pick<ReturnType<typeof useMusic>, 'test'>>): ReactNode => {
   const [testing, setTesting] = useState(false);
   // A picked speaker that Spotify no longer lists stays visible, so the host sees what is wrong
   const choice = status.speaker;
@@ -136,19 +149,31 @@ const SpeakerControls = ({
         disabled={noVolume}
         onChange={(percent) => void setVolume(percent)}
       />
-      <button
-        type="button"
-        className={styles.test}
-        data-testid="speaker-test"
-        disabled={testing}
-        onClick={() => {
-          setTesting(true);
-          test().finally(() => setTesting(false));
-        }}
-      >
-        <Icon name="play" size={18} />
-        {t.testSpeaker}
-      </button>
+      <RangeControl
+        id="guess-volume"
+        label={t.guessVolumeLabel}
+        min={0}
+        max={VOLUME_MAX}
+        unit="%"
+        saved={status.guessVolume}
+        disabled={noVolume}
+        onChange={(percent) => void setGuessVolume(percent)}
+      />
+      {test && (
+        <button
+          type="button"
+          className={styles.test}
+          data-testid="speaker-test"
+          disabled={testing}
+          onClick={() => {
+            setTesting(true);
+            test().finally(() => setTesting(false));
+          }}
+        >
+          <Icon name="play" size={18} />
+          {t.testSpeaker}
+        </button>
+      )}
     </>
   );
 };
@@ -173,7 +198,7 @@ const takeLoginProblem = (): LoginProblem | undefined => {
  * @returns the panel.
  */
 export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
-  const { status, problem, pickSpeaker, setVolume, test } = useMusic();
+  const { status, problem, pickSpeaker, setVolume, setGuessVolume, test } = useMusic();
   const [loginProblem] = useState(takeLoginProblem);
   const connected = status?.connected ?? false;
   return (
@@ -205,7 +230,13 @@ export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
         </a>
       )}
       {status && connected && (
-        <SpeakerControls status={status} pickSpeaker={pickSpeaker} setVolume={setVolume} test={test} />
+        <SpeakerControls
+          status={status}
+          pickSpeaker={pickSpeaker}
+          setVolume={setVolume}
+          setGuessVolume={setGuessVolume}
+          test={test}
+        />
       )}
       {loginProblem && (
         <p className={styles.problem} role="alert" data-testid="login-problem">

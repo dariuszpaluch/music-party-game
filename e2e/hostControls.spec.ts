@@ -91,14 +91,15 @@ test(
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     // A phone that sends the lock-in anyway is refused by the server
     expect(await forceLockIn(active)).toEqual([400, 'paused']);
-    await expect(host.getByTestId('turn-state')).toHaveText('Wybiera lukę na telefonie…');
+    // Still the gap picked before the pause, not locked in
+    await expect(host.getByTestId('turn-state')).toContainText('Wybiera lukę: przed ');
 
     await host.getByTestId('pause-toggle').click();
 
     await expect(host.getByTestId('paused-banner')).toBeHidden();
     await expect(active.getByTestId('phone-paused')).toBeHidden();
     await active.getByTestId('lock-in').click();
-    await active.getByTestId('lock-in').click();
+    await active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
   },
 );
@@ -244,3 +245,61 @@ test(
     await expect(tomek.getByTestId('my-turn')).toBeVisible();
   },
 );
+
+test(
+  'the game settings change the volume, play the song again and end the game back to the lobby',
+  { tag: '@flow' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    await host.getByTestId('start-game').click();
+    await expect(host.getByTestId('host-game')).toBeVisible();
+
+    await host.getByTestId('game-settings-open').click();
+    const dialog = host.getByTestId('game-settings');
+    await expect(dialog).toBeVisible();
+    // Test would stop the song of the turn
+    await expect(dialog.getByTestId('speaker-test')).toHaveCount(0);
+    // Both sliders show the same setting
+    const saved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
+    await dialog.getByTestId('volume').fill('70');
+    await dialog.getByTestId('volume').dispatchEvent('pointerup');
+    expect((await saved).postDataJSON()).toEqual({ percent: 70 });
+    await expect(host.getByTestId('speaker-status')).toContainText('70%');
+    await expect(host.getByTestId('header-volume')).toHaveValue('70');
+    const guess = host.waitForRequest((req) => req.url().endsWith('/api/host/music/guess-volume'));
+    await dialog.getByTestId('guess-volume').fill('30');
+    await dialog.getByTestId('guess-volume').dispatchEvent('pointerup');
+    expect((await guess).postDataJSON()).toEqual({ percent: 30 });
+    await expect(dialog.getByTestId('guess-volume-value')).toHaveText('30%');
+    await expect(host.getByTestId('header-volume')).toHaveAttribute('title', /Gdy ktoś zgaduje: 30%/);
+
+    const replayed = host.waitForResponse((res) => res.url().endsWith('/api/host/game/replay'));
+    await dialog.getByTestId('replay-song').click();
+    expect((await replayed).status()).toBe(204);
+
+    await dialog.getByTestId('end-game').click();
+    await expect(host.getByTestId('confirm-dialog')).toContainText('Zakończyć grę?');
+    await host.getByTestId('confirm-yes').click();
+
+    await expect(host.getByTestId('settings')).toBeVisible();
+    await expect(host.getByTestId('host-game')).toBeHidden();
+    await expect(page.getByTestId('phone-lobby')).toBeVisible();
+  },
+);
+
+test('the header slider goes up to 100% also during the guess', { tag: '@flow' }, async ({ page, party }) => {
+  const { host } = await setUpTable(party, page);
+  await host.getByTestId('start-game').click();
+  const header = host.getByTestId('speaker-status');
+  await expect(header).toBeVisible();
+
+  const saved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
+  await host.getByTestId('header-volume').fill('100');
+  await host.getByTestId('header-volume').dispatchEvent('pointerup');
+
+  expect((await saved).postDataJSON()).toEqual({ percent: 100 });
+  // The answer must not move the slider back
+  await host.waitForResponse((res) => res.url().endsWith('/api/host/music'));
+  await expect(header).toContainText('100%');
+  await expect(host.getByTestId('header-volume')).toHaveValue('100');
+});

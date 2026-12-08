@@ -51,6 +51,8 @@ export const turnSchema = z.object({
   card: cardSchema,
   step: z.enum(TURN_STEPS),
   gap: z.number().int().nullable(),
+  /** The gap the active player points at before the lock-in: the TV shows the card there. Not a move, no undo. */
+  pickedGap: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
   /** Cover image URL of the card, looked up after the reveal. */
   cover: z.string().nullable(),

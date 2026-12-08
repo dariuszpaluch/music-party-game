@@ -3,15 +3,16 @@ import type { PublicPlayer, Standing, UndoView } from '../../../shared/game';
 import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
+import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { postAction } from '../../shared/postAction';
-import { decadeColor } from '../../shared/timeline';
+import { yearColor } from '../../shared/timeline';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { UndoButton } from '../UndoButton';
 import styles from './HostEnd.module.css';
 
 const t = DICTIONARY.pl;
 
-/** Colours of the confetti: the decade colours of the cards. */
+/** Colours of the confetti: colours of the cards. */
 const CONFETTI = ['#FFD23F', '#FF6B9E', '#3DDBB0', '#4FC3F7', '#B992FF', '#FFA43A', '#B8F15A'];
 /** Pieces of confetti; each gets its own place and delay from its index (no random: the same on every render). */
 const CONFETTI_COUNT = 21;
@@ -134,13 +135,13 @@ export const HostEnd = ({
           <div key={player.id} className={styles.row} data-testid="end-row" data-place={place}>
             <span className={styles.place}>{place}</span>
             <span className={styles.name}>
-              <span className={styles.dot} style={{ background: player.color }} />
+              <PlayerAvatar color={player.color} className={styles.avatar} />
               <span className={styles.nameText}>{player.name}</span>
               {pending.includes(player.id) && <span className={styles.late}>{t.endWaiting}</span>}
             </span>
             <div className={styles.years}>
               {player.timeline.map((card, i) => (
-                <span key={i} className={styles.year} style={{ background: decadeColor(card.year) }}>
+                <span key={i} className={styles.year} style={{ background: yearColor(card.year) }}>
                   {card.year}
                 </span>
               ))}

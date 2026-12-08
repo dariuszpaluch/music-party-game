@@ -53,6 +53,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   card,
   step: 'guessing',
   gap: null,
+  pickedGap: null,
   outcome: null,
   cover: null,
   problem: null,
@@ -135,6 +136,36 @@ export const withTurn = (state: GameState, change: Partial<Turn>): GameState => 
 };
 
 /**
+ * Checks that the player may choose a gap now and that the gap is on their timeline.
+ * @param state - Current game.
+ * @param playerId - Who sends it.
+ * @param gap - 0 = before the first card, timeline length = after the last.
+ * @throws HttpError 400 `paused`, `not-your-turn` or `bad-gap`.
+ */
+const checkGapChoice = (state: GameState, playerId: string, gap: number): void => {
+  const { turn, paused } = tableOf(state);
+  // The pause check of every phone action. The steal, skip and trade tickets add theirs here too, and the steal
+  // countdown must stop while `paused` is set.
+  if (paused) refuse('paused');
+  if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.gap !== null) refuse('not-your-turn');
+  const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
+  if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) refuse('bad-gap');
+};
+
+/**
+ * The active player points at a gap before the lock-in (or at none), so the TV can show the card there.
+ * @param state - Current game.
+ * @param playerId - Who points.
+ * @param gap - The gap, or null for none.
+ * @returns the state with the pointed gap.
+ * @throws HttpError 400 `paused`, `not-your-turn` or `bad-gap`.
+ */
+export const pickGap = (state: GameState, playerId: string, gap: number | null): GameState => {
+  checkGapChoice(state, playerId, gap ?? 0);
+  return withTurn(state, { pickedGap: gap });
+};
+
+/**
  * The active player locks in a gap of their timeline.
  * @param state - Current game.
  * @param playerId - Who sends the lock-in.
@@ -148,17 +179,11 @@ export const lockIn = (
   gap: number,
   typed: Answer = { title: '', artist: '' },
 ): GameState => {
-  const { turn, paused } = tableOf(state);
-  // The pause check of every phone action. The steal, skip and trade tickets add theirs here too, and the steal
-  // countdown must stop while `paused` is set.
-  if (paused) return refuse('paused');
-  if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.gap !== null) return refuse('not-your-turn');
-  const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
-  if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) return refuse('bad-gap');
+  checkGapChoice(state, playerId, gap);
   const title = typed.title.trim();
   const artist = typed.artist.trim();
   const answer = title || artist ? { title, artist, correct: false, tokenGranted: false } : null;
-  return withTurn(state, { gap, answer });
+  return withTurn(state, { gap, answer, pickedGap: null });
 };
 
 /**

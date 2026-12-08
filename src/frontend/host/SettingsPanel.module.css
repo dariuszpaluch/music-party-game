@@ -71,7 +71,7 @@
   font-size: 15px;
 }
 
-.panel input[type='range'] {
+.field input[type='range'] {
   width: 100%;
   accent-color: var(--yellow);
 }
@@ -97,7 +97,7 @@
   cursor: pointer;
 }
 
-.panel input[type='range']:disabled {
+.field input[type='range']:disabled {
   opacity: 0.4;
 }
 

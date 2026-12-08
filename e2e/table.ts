@@ -113,7 +113,7 @@ export const playTurn = async (host: Page, phones: Record<string, Page>): Promis
   const { name, active } = await activePhones(host, phones);
   await active.getByTestId('gap-0').click();
   await active.getByTestId('lock-in').click();
-  await active.getByTestId('lock-in').click();
+  await active.getByTestId('lock-in-yes').click();
   await expect(host.getByTestId('reveal')).toBeVisible();
   await host.getByTestId('next-turn').click();
   await expect(host.getByTestId('reveal')).toBeHidden();
@@ -139,7 +139,7 @@ export const playRightTurn = async (host: Page, phones: Record<string, Page>, pr
   const gap = years.filter((other) => Number(other) <= year).length;
   await active.getByTestId(`gap-${gap}`).click();
   await active.getByTestId('lock-in').click();
-  await active.getByTestId('lock-in').click();
+  await active.getByTestId('lock-in-yes').click();
   await expect(host.getByTestId('reveal')).toBeVisible();
   await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
   if (!pressNext) return name;

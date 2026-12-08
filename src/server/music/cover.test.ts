@@ -18,6 +18,16 @@ describe('cover lookup (Spotify oEmbed)', () => {
     expect(await createCoverLookup(fakeFetch)('a')).toBe('https://image-cdn-ak.spotifycdn.com/image/ab67');
   });
 
+  it('takes the 640 px version of a 300 px album cover', async () => {
+    answer = () =>
+      Response.json({
+        thumbnail_url: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02124a8161fdeb39f3cd50c2f2',
+      });
+    expect(await createCoverLookup(fakeFetch)('a')).toBe(
+      'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273124a8161fdeb39f3cd50c2f2',
+    );
+  });
+
   it('asks oEmbed for the track page and caches the cover', async () => {
     const cover = createCoverLookup(fakeFetch);
 

@@ -38,6 +38,10 @@ Host buttons are at the bottom of the TV screen.
 | "Zakończ turę" | The player is too slow: the card drops and nobody wins a token. |
 | "Gracze" | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
 | "Uznaj" / "Odrzuć" | On the reveal, accepts or rejects the typed title and artist. A right answer gives 1 token. |
+| Volume in the header | The slider next to the speaker name sets the maximum volume (the reveal), as in the settings. While guessing the speaker plays "Głośność, gdy ktoś zgaduje" from the settings, so people can talk. |
+| "Ustawienia" | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost). |
+
+While the active player taps a gap on the phone, the TV already shows the "?" card there (dashed). It is final after "Zatwierdź".
 
 A guest who joins during the game gets 1 card and 2 tokens and plays from the next round. The game ends when a player has the target number of cards at the end of a round, or when the deck is empty. "Zagraj jeszcze raz" on the end screen goes back to the settings with the same players.
 

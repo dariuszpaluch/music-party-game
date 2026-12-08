@@ -101,6 +101,8 @@ export type TurnView = {
   playerId: string;
   step: TurnStep;
   gap: number | null;
+  /** The gap the active player points at before the lock-in, or null. */
+  pickedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
   reveal: RevealView | null;
@@ -190,7 +192,6 @@ export const GAME_ERRORS = [
   'gap-taken',
   'already-stole',
   'locked-in',
-  'not-ended',
   'nothing-to-undo',
   'stale-undo',
 ] as const;

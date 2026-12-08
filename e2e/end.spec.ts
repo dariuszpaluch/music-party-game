@@ -67,7 +67,7 @@ test('an empty deck ends the game at "Next"', { tag: '@flow' }, async ({ page, p
   const name = (await host.getByTestId('active-player').textContent()) ?? '';
   await phones[name].getByTestId('gap-0').click();
   await phones[name].getByTestId('lock-in').click();
-  await phones[name].getByTestId('lock-in').click();
+  await phones[name].getByTestId('lock-in-yes').click();
   await expect(host.getByTestId('reveal')).toBeVisible();
   await host.getByTestId('next-turn').click();
 

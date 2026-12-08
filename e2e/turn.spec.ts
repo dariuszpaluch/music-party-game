@@ -58,6 +58,11 @@ test(
     await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobra luka' : 'zła luka');
     await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', outcome ?? '');
     await expect(other.getByTestId('phone-result')).toContainText(name);
+    // The song shows once on each phone: on the active timeline when the gap was right, else as its own row
+    const songRows = (phone: typeof active) => phone.getByTestId('phone-card').filter({ hasText: title });
+    await expect(songRows(active)).toHaveCount(1);
+    await expect(songRows(other)).toHaveCount(1);
+    if (outcome === 'right') await expect(active.getByTestId('my-timeline').getByText(title)).toBeVisible();
     await expect(host.getByTestId('next-turn')).toHaveText(`Następny: ${otherName}`);
 
     await host.getByTestId('next-turn').click();
@@ -90,7 +95,7 @@ test(
     await expect(active.getByTestId('my-turn')).toBeVisible();
     await active.getByTestId('gap-1').click();
     await active.getByTestId('lock-in').click();
-    await active.getByTestId('lock-in').click();
+    await active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
 
     await host.reload();
@@ -129,3 +134,43 @@ test(
     await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
   },
 );
+
+test('"Wróć" in the lock-in question keeps the turn open', async ({ page, party }) => {
+  const { host, phones } = await setUpTable(party, page);
+  await host.getByTestId('start-game').click();
+  const { active } = await activePhones(host, phones);
+  await active.getByTestId('gap-0').click();
+
+  await active.getByTestId('lock-in').click();
+  await expect(active.getByTestId('lock-in-ask')).toContainText('Zatwierdzić?');
+  await expect(active.getByTestId('lock-in-ask-answer')).toHaveText('Bez tytułu i wykonawcy');
+  await active.getByTestId('lock-in-back').click();
+
+  await expect(active.getByTestId('lock-in-ask')).toBeHidden();
+  await expect(active.getByTestId('lock-in')).toBeEnabled();
+  await expect(host.getByTestId('reveal')).toBeHidden();
+});
+
+test('the TV shows the gap the active phone points at, before the lock-in', async ({ page, party }) => {
+  const { host, phones } = await setUpTable(party, page);
+  await host.getByTestId('start-game').click();
+  const { active } = await activePhones(host, phones);
+  const timeline = host.getByTestId('tv-timeline');
+  await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
+
+  await active.getByTestId('gap-1').click();
+  await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+  await expect(host.getByTestId('turn-state')).toContainText('Wybiera lukę: po ');
+  // The "?" card stands after the one card of the timeline
+  await expect(timeline.getByTestId('tv-card').locator('xpath=following::*[@data-testid="mystery-card"]')).toHaveCount(
+    1,
+  );
+
+  await active.getByTestId('gap-0').click();
+  await expect(timeline.getByTestId('tv-card').locator('xpath=preceding::*[@data-testid="mystery-card"]')).toHaveCount(
+    1,
+  );
+
+  await lockIn(active);
+  await expect(host.getByTestId('reveal')).toBeVisible();
+});

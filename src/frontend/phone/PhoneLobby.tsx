@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PlayerView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
+import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { PlayerChip } from '../shared/PlayerChip';
 import styles from './PhoneLobby.module.css';
 
@@ -14,9 +14,7 @@ import styles from './PhoneLobby.module.css';
 export const PhoneLobby = ({ t, view }: { t: Dictionary; view: PlayerView }): ReactNode => (
   <section className={styles.lobby} data-testid="phone-lobby" data-player-id={view.me.id}>
     <div className={styles.intro}>
-      <span className={styles.badge} style={{ background: view.me.color }}>
-        <Icon name="check" size={28} strokeWidth={3} />
-      </span>
+      <PlayerAvatar color={view.me.color} className={styles.badge} />
       <h1 className={styles.title}>{t.joinedTitle}</h1>
       <p className={styles.me} data-testid="my-name">
         {view.me.name}

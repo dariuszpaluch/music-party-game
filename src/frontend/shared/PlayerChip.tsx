@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PublicPlayer } from '../../shared/game';
+import { PlayerAvatar } from './PlayerAvatar';
 import styles from './PlayerChip.module.css';
 
 /**
@@ -9,7 +10,7 @@ import styles from './PlayerChip.module.css';
  */
 export const PlayerChip = ({ player, tv = false }: { player: PublicPlayer; tv?: boolean }): ReactNode => (
   <li className={tv ? `${styles.chip} ${styles.tv}` : styles.chip} data-testid="player-chip" data-player-id={player.id}>
-    <span className={styles.dot} style={{ background: player.color }} />
+    <PlayerAvatar color={player.color} className={styles.avatar} />
     {player.name}
   </li>
 );

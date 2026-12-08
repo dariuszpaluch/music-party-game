@@ -47,11 +47,11 @@
   min-width: 0;
 }
 
-.bigDot {
+.bigAvatar {
   flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 30%;
 }
 
 .name {
@@ -106,27 +106,30 @@
   color: var(--muted);
 }
 
-/* A long timeline scrolls sideways inside its box; the board itself never scrolls */
+/* A long timeline wraps to the next row (the row gap leaves room for the labels above the cards); a very long one
+   scrolls down inside its box, the board itself never scrolls */
 .timeline {
   display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: stretch;
-  padding-top: 34px;
+  row-gap: 36px;
+  min-height: 0;
+  padding-top: 30px;
   padding-bottom: 8px;
-  overflow-x: auto;
+  overflow-y: auto;
+}
+
+/* A gap and the card after it wrap together, so each row starts with a gap */
+.slot {
+  display: flex;
+  align-items: stretch;
 }
 
 .gap {
-  display: flex;
   flex: none;
-  justify-content: center;
   width: 28px;
-}
-
-.gap::before {
-  content: '';
-  width: 2px;
-  border-radius: 1px;
-  background: var(--line);
 }
 
 .card,
@@ -148,11 +151,16 @@
   color: var(--bg);
 }
 
+/* A long list of artists stops after 2 lines, so the year stays on the card */
 .cardArtist {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .cardYear {
@@ -187,9 +195,17 @@
   margin: 0 14px;
 }
 
+/* The phone points at this gap, not locked in yet: dashed frame (useFlip slides it from gap to gap) */
+.pointed {
+  box-shadow: none;
+  outline: 2px dashed var(--text);
+  outline-offset: -2px;
+  opacity: 0.85;
+}
+
 .mysteryLabel {
   position: absolute;
-  top: -34px;
+  top: -30px;
   max-width: 160px;
   padding: 4px 10px;
   overflow: hidden;
@@ -281,11 +297,11 @@
   box-shadow: inset 0 0 0 2px var(--player);
 }
 
-.dot {
+.avatar {
   flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 30%;
 }
 
 .nameAndCoins {
@@ -344,7 +360,7 @@
 
 .stealChip {
   position: absolute;
-  top: -34px;
+  top: -30px;
   max-width: 120px;
   padding: 4px 10px;
   overflow: hidden;
@@ -380,8 +396,32 @@
   background: var(--surface-2);
 }
 
-.stealDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+.stealAvatar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 30%;
+}
+
+/* A laptop screen (1440x810) fits two rows of smaller cards; a 1080p TV keeps the big ones */
+@media (max-height: 900px) {
+  .timelineBox {
+    gap: 12px;
+    padding: 20px 24px;
+  }
+
+  .card,
+  .mystery {
+    width: 120px;
+    height: 128px;
+    padding: 10px 8px;
+  }
+
+  .cardYear {
+    font-size: 34px;
+  }
+
+  .cardTitle {
+    -webkit-line-clamp: 2;
+  }
 }

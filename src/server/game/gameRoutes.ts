@@ -13,13 +13,14 @@ import { skip, trade } from './spend';
 import { steal, startSteal } from './steal';
 import type { createStealTimer } from './stealTimer';
 import { recordUndo, undoLast } from './undo';
-import { judgeAnswer, lockIn, next, start, tableOf } from './turn';
+import { judgeAnswer, lockIn, next, pickGap, start, tableOf } from './turn';
 import { turnIdOf } from './views';
 import type { createTurnEffects } from './turnEffects';
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, artist: typed });
 const gapSchema = z.object({ gap: z.number().int().min(0) });
+const pickSchema = z.object({ gap: z.number().int().min(0).nullable() });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
 const undoSchema = z.object({ move: z.enum(UNDO_MOVES), depth: z.number().int().min(1) });
 const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
@@ -89,9 +90,12 @@ export const createGameRoutes = ({
     await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
     res.status(204).end();
   });
-  // "Zagraj jeszcze raz": back to the lobby with the same players
+  // "Zagraj jeszcze raz" and "Zakończ grę": back to the lobby with the same players, the music stops
   host.post('/game/restart', async (_req, res) => {
+    // Before the change: the pause needs the turn, and the lobby has none
+    if ((await game.get()).phase === 'playing') await effects.pauseTurn();
     await changeGame(restart);
+    await stealTimer.sync();
     res.status(204).end();
   });
   // The host accepts or rejects the typed answer of the revealed turn
@@ -153,6 +157,12 @@ export const createGameRoutes = ({
     await stealTimer.sync();
     res.status(204).end();
   });
+  // "Zagraj od nowa": the song of the turn from the start, at the volume of its step (also on a new speaker)
+  host.post('/game/replay', async (_req, res) => {
+    if ((await game.get()).table?.paused) refuse('paused');
+    await effects.replayTurn();
+    res.status(204).end();
+  });
   // The host fixed the speaker (or Spotify): play the song of the turn again
   host.post('/game/retry', async (_req, res) => {
     // Retry would start the music again
@@ -164,6 +174,13 @@ export const createGameRoutes = ({
   });
 
   const player = express.Router();
+  // The active player points at a gap before the lock-in: only the TV changes, so it is no move to undo
+  player.post('/player/pick', async (req, res) => {
+    const { gap } = parseWith(pickSchema, req.body);
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    await changeGame((state) => pickGap(state, id, gap));
+    res.status(204).end();
+  });
   // The lock-in opens the steal window; with nobody able to steal the reveal follows at once
   player.post('/player/lock-in', async (req, res) => {
     const { gap, title, artist } = parseWith(lockInSchema, req.body);

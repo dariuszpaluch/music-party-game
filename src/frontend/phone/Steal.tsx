@@ -2,8 +2,9 @@ import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { STEAL_COST, type PublicCard, type PublicPlayer, type StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
+import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
-import { decadeColor, gapBounds } from '../shared/timeline';
+import { yearColor, gapBounds } from '../shared/timeline';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import styles from './Steal.module.css';
 
@@ -65,7 +66,7 @@ export const StealOthersBanner = ({ t, steal }: { t: Dictionary; steal: StealWin
  * @param props - The card.
  */
 const CardRow = ({ card }: { card: PublicCard }): ReactNode => (
-  <div className={styles.card} style={{ background: decadeColor(card.year) }}>
+  <div className={styles.card} style={{ background: yearColor(card.year) }}>
     <span className={styles.year}>{card.year}</span>
     <span className={styles.song}>
       {card.title} <span className={styles.artist}>· {card.artist}</span>
@@ -134,7 +135,7 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
     if (index === lockedGap) {
       return (
         <div className={styles.taken} data-testid="steal-gap-locked">
-          <span className={styles.takenDot} style={{ background: active.color }} />
+          <PlayerAvatar color={active.color} className={styles.takenAvatar} />
           {t.stealTakenBy(active.name)}
         </div>
       );
@@ -142,7 +143,7 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
     if (stealer) {
       return (
         <div className={styles.taken} data-testid="steal-gap-taken">
-          <span className={styles.takenDot} style={{ background: stealer.color }} />
+          <PlayerAvatar color={stealer.color} className={styles.takenAvatar} />
           {t.stealTakenBy(stealer.name)}
         </div>
       );

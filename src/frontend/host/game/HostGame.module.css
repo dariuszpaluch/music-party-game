@@ -1,12 +1,10 @@
-/* Host - game frame (docs/mockups/Main.dc.html and Host-Reveal.dc.html), built for the 1440x810 laptop screen. */
+/* Host - game frame (docs/mockups/Main.dc.html), built for the 1440x810 laptop screen; it fills a wider TV too. */
 .board {
   display: flex;
   flex-direction: column;
   gap: 20px;
   height: 100vh;
   min-height: 640px;
-  max-width: 1440px;
-  margin: 0 auto;
   padding: 28px 36px;
 }
 
@@ -54,25 +52,19 @@
   color: var(--muted);
 }
 
-.volumeBar {
-  display: block;
-  width: 96px;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: #2a2d45;
-}
-
-.volumeFill,
-.volumeLoud {
-  display: block;
-  height: 100%;
-  background: var(--muted);
-  transition: width 0.6s ease;
+.volume {
+  width: 120px;
+  accent-color: var(--muted);
+  cursor: pointer;
 }
 
 .volumeLoud {
-  background: var(--yellow);
+  accent-color: var(--yellow);
+}
+
+.volume:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .musicProblem {

@@ -25,12 +25,17 @@ export type SpeakerChoice = { id: string; name: string };
 export type MusicStatus = {
   connected: boolean;
   speaker: SpeakerChoice | null;
+  /** The most the speaker plays: the reveal. */
   volume: number;
+  /** What the speaker plays while the players guess, so people can talk. */
+  guessVolume: number;
   devices: SpeakerDevice[];
   problem: MusicProblem | null;
 };
 
 export const VOLUME_DEFAULT = 50;
+/** Half of the default volume: the guess volume before it was its own setting. */
+export const GUESS_VOLUME_DEFAULT = 25;
 export const VOLUME_MAX = 100;
 
 /** `/host?spotify=<reason>`: why a Spotify login did not finish. The settings panel shows it once. */

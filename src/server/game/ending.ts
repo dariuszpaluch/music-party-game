@@ -59,14 +59,15 @@ export const setTarget = (state: GameState, target: number): GameState => {
 };
 
 /**
- * "Zagraj jeszcze raz": back to the lobby with the same players, editions and target. Timelines, tokens and stats
- * start again, the removed seats are forgotten, and late players are normal players now.
- * @param state - The ended game.
+ * "Zagraj jeszcze raz" (end screen) and "Zakończ grę" (during the game): back to the lobby with the same players,
+ * editions and target. Timelines, tokens and stats start again, the removed seats are forgotten, and late players are
+ * normal players now.
+ * @param state - The running or ended game.
  * @returns the lobby.
- * @throws HttpError 400 `not-ended` in any other phase.
+ * @throws HttpError 400 `not-playing` in the lobby.
  */
 export const restart = (state: GameState): GameState => {
-  if (state.phase !== 'ended') return refuse('not-ended');
+  if (state.phase === 'lobby') return refuse('not-playing');
   return {
     phase: 'lobby',
     players: state.players.map((player) => ({

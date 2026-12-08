@@ -14,11 +14,11 @@
   min-width: 0;
 }
 
-.dot {
+.avatar {
   flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 30%;
 }
 
 .me {
@@ -90,11 +90,11 @@
   color: var(--text-2);
 }
 
-.bigDot {
+.bigAvatar {
   flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 30%;
 }
 
 .right,
@@ -393,8 +393,60 @@
   cursor: default;
 }
 
-.confirming {
-  box-shadow: 0 0 0 3px var(--text);
+/* "Zatwierdzić?" before the lock-in */
+.ask {
+  width: min(400px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.ask::backdrop {
+  background: rgb(8 9 16 / 78%);
+}
+
+.ask[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.askTitle {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.askGap {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.askAnswer {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.askButtons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.askBack {
+  min-height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .paused {
