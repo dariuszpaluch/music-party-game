@@ -19,7 +19,7 @@ describe('app', () => {
 
   /**
    * Starts the app over the test store (again after a "restart").
-   * @param publicUrl - Optional PUBLIC_URL.
+   * @param publicUrl - Optional MUSIC_PARTY_PUBLIC_URL.
    */
   const start = async (publicUrl?: string): Promise<void> => {
     // src/ holds views/ like build/ does; the bundle URLs are fixed, so no Vite build is needed
@@ -144,7 +144,7 @@ describe('app', () => {
       expect(link.qrSvg).toMatch(/^<svg/);
     });
 
-    it('takes the join link from PUBLIC_URL when it is set', async () => {
+    it('takes the join link from MUSIC_PARTY_PUBLIC_URL when it is set', async () => {
       await stop();
       await start('https://music-party.home.example');
 

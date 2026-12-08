@@ -131,7 +131,7 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(back.headers.get('location')).toBe('/host?spotify=failed');
   });
 
-  it('refuses the login of a real backend without PUBLIC_URL, with a reason for the screen', async () => {
+  it('refuses the login of a real backend without MUSIC_PARTY_PUBLIC_URL, with a reason for the screen', async () => {
     music.requiresPublicUrl = true;
 
     const res = await host('/api/host/spotify/login');

@@ -10,9 +10,9 @@ const QR_COLORS = { dark: '#0E0F1A', light: '#F4F1EA' };
 type HostRouteOptions = { game: GameDocument; hub: Hub; publicUrl?: string };
 
 /**
- * The address phones open: PUBLIC_URL, or the origin the host screen itself uses.
+ * The address phones open: MUSIC_PARTY_PUBLIC_URL, or the origin the host screen itself uses.
  * @param req - Request of the host screen.
- * @param publicUrl - PUBLIC_URL, if set.
+ * @param publicUrl - MUSIC_PARTY_PUBLIC_URL, if set.
  * @returns the join URL with a trailing slash.
  */
 export const joinUrlOf = (req: Request, publicUrl: string | undefined): string =>
@@ -20,7 +20,7 @@ export const joinUrlOf = (req: Request, publicUrl: string | undefined): string =
 
 /**
  * Host API (mounted behind `requireHost`): the live view and the join link.
- * @param options - Game, hub and PUBLIC_URL.
+ * @param options - Game, hub and MUSIC_PARTY_PUBLIC_URL.
  * @returns the router.
  */
 export const createHostRoutes = ({ game, hub, publicUrl }: HostRouteOptions) => {

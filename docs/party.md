@@ -5,18 +5,18 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 ## Before the party (once)
 
 1. Deploy the app. The container needs these variables (full table: [README](../README.md#environment)):
-   - `MUSIC_PARTY_HOST_KEY` - the secret of the host link. Make one with `openssl rand -base64url 24`.
-   - `PUBLIC_URL` - the address phones open, for example `https://music-party.example.com`. It goes into the QR code and into the Spotify login.
+   - `MUSIC_PARTY_HOST_KEY` - the secret of the host link. Make one with `openssl rand -hex 24`.
+   - `MUSIC_PARTY_PUBLIC_URL` - the address phones open, for example `https://music-party.example.com`. It goes into the QR code and into the Spotify login.
    - `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` - from your Spotify app (developer.spotify.com/dashboard, Web API).
    - `MUSICBRAINZ_CONTACT` - an e-mail or a project URL. MusicBrainz asks for one when we check the years.
 2. Mount the song lists. The folder with the CSV files of the Polish editions (`aaae0001-*.csv` ...) goes read-only to `/decks` (`DECKS_DIR=/decks`). `docker-compose.yml` does it for `/path/to/decks`. A missing folder does not stop the app, but then no deck can be picked.
-3. In the Spotify app, add the redirect URI `${PUBLIC_URL}/api/spotify/callback`. It must match exactly.
+3. In the Spotify app, add the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback`. It must match exactly.
 4. You need a Spotify Premium account. The app cannot control the speaker without it.
 5. Optional: open the settings and press "Sprawdź lata w MusicBrainz". It looks up the original year of each song. It takes a while and keeps its progress, so do it days before the party. Songs marked "niepewne" are in a list: type the right year there.
 
 ## On the night
 
-1. Open the host link on the laptop: `<PUBLIC_URL>/host?key=<MUSIC_PARTY_HOST_KEY>`. The browser remembers it, so next time `/host` is enough. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen.
+1. Open the host link on the laptop: `<MUSIC_PARTY_PUBLIC_URL>/host?key=<MUSIC_PARTY_HOST_KEY>`. The browser remembers it, so next time `/host` is enough. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen.
 2. Press "Połącz ze Spotify" and log in. The settings then show "Spotify połączone".
 3. Open the Spotify app on a phone, or on the Sonos, and start any song for a moment. The speaker shows up in Spotify Connect only when an app is active on it.
 4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in "Głośnik (Spotify Connect)", set "Głośność", and press "Test" to hear it.

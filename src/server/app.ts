@@ -36,7 +36,7 @@ type AppOptions = {
   rootDir: string;
   /** Secret of the host link (`MUSIC_PARTY_HOST_KEY`). */
   hostKey: string;
-  /** Origin the phones open (`PUBLIC_URL`). Default: the origin of the host screen's request. */
+  /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
   publicUrl?: string;
   /** Version of the client files. Default: computed from `rootDir/public`. */
   version?: string;
@@ -105,7 +105,7 @@ export const createApp = ({
   });
   const stealTimer = createStealTimer({ game, changeGame, effects, now: () => now().getTime() });
   // A restart during the steal window: arm the timer again from the saved deadline
-  void stealTimer.sync();
+  stealTimer.sync().catch((error: unknown) => console.error(`[${NAME}] steal timer sync failed`, error));
   const gameRoutes = createGameRoutes({
     game,
     changeGame,

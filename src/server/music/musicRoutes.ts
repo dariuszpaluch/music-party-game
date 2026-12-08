@@ -33,7 +33,7 @@ type MusicRouteOptions = { music: MusicBackend; store: Kv; publicUrl?: string; n
 
 /**
  * The host's music API: status, speaker, volume, test and the Spotify login.
- * @param options - Backend, kv store, PUBLIC_URL (for the redirect address of the login) and the clock.
+ * @param options - Backend, kv store, MUSIC_PARTY_PUBLIC_URL (for the redirect address of the login) and the clock.
  * @returns `host` (mount under `/api/host`), `callback` (the Spotify redirect; mount behind `requireHost`) and, for the
  * game, `speaker` (the picked speaker if it can be used now), `speakerPicked` and `volume` (the host's setting).
  */

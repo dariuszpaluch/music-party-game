@@ -26,20 +26,21 @@ export const DEV_HOST_KEY = 'dev-host-key';
 const ROOT_DIR = process.env.APP_ROOT_DIR ? path.resolve(process.env.APP_ROOT_DIR) : __dirname;
 
 /**
- * Reads `PUBLIC_URL`. A value that is not a URL is ignored with a warning, so a typo does not stop the app;
+ * Reads `MUSIC_PARTY_PUBLIC_URL`. A value that is not a URL is ignored with a warning, so a typo does not stop the app;
  * the join link then falls back to the host screen's address.
  * @returns the URL, or undefined.
  */
 const publicUrlFromEnv = (): string | undefined => {
-  const value = process.env.PUBLIC_URL;
+  const value = process.env.MUSIC_PARTY_PUBLIC_URL;
   if (!value) return undefined;
   if (URL.canParse(value)) return value;
-  console.warn(`[${NAME}] PUBLIC_URL "${value}" is not a URL, ignored`);
+  console.warn(`[${NAME}] MUSIC_PARTY_PUBLIC_URL "${value}" is not a URL, ignored`);
   return undefined;
 };
 
 /**
  * The real Spotify backend when the app has keys; otherwise the in-memory fake, so `pnpm dev` works without setup.
+ * Production never gets here without keys: `requireEnv` stops the start first.
  * @param store - The app kv store (the tokens live there).
  * @returns the backend.
  */
@@ -62,7 +63,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets) => {
   const version = buildVersion(path.join(ROOT_DIR, 'public'));
   // First, so errors during startup are reported too
   initErrorTracking({ appName: NAME, release: version });
-  requireEnv(['MUSIC_PARTY_HOST_KEY']);
+  requireEnv(['MUSIC_PARTY_HOST_KEY', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET']);
   const store = getAppStore();
   console.info(`[${NAME}] Storage: ${describeAppStore()}`);
   return createApp({
