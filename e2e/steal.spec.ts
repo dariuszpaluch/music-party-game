@@ -56,58 +56,63 @@ const lockIn = async (active: Page, gap: number): Promise<void> => {
   await active.getByTestId('lock-in').click();
 };
 
-test('the active player is wrong: another phone steals the right gap and the card flies to it', async ({
-  page,
-  party,
-}) => {
-  const table = await startThree(page, party);
-  test.skip(table.same, 'both gaps are right when the years are equal');
+test(
+  'the active player is wrong: another phone steals the right gap and the card flies to it',
+  { tag: '@flow' },
+  async ({ page, party }) => {
+    const table = await startThree(page, party);
+    test.skip(table.same, 'both gaps are right when the years are equal');
 
-  await lockIn(table.active, table.wrong);
+    await lockIn(table.active, table.wrong);
 
-  // The window: countdown and steal button, the active phone only waits
-  await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
-  await expect(table.host.getByTestId('steal-seconds')).toHaveText(/^\d+$/);
-  await expect(table.active.getByTestId('steal-others')).toBeVisible();
-  await expect(table.stealer.getByTestId('steal-button')).toBeEnabled();
-  await expect(table.host.getByTestId('reveal')).toBeHidden();
+    // The window: countdown and steal button, the active phone only waits
+    await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
+    await expect(table.host.getByTestId('steal-seconds')).toHaveText(/^\d+$/);
+    await expect(table.active.getByTestId('steal-others')).toBeVisible();
+    await expect(table.stealer.getByTestId('steal-button')).toBeEnabled();
+    await expect(table.host.getByTestId('reveal')).toBeHidden();
 
-  await table.stealer.getByTestId('steal-button').click();
-  // The gap the active player picked is taken; a free one asks "Tak / Nie"
-  await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
-  await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
-  await expect(table.stealer.getByTestId('steal-ask')).toContainText('Kradnę tę lukę za 1 żeton?');
-  await table.stealer.getByTestId('steal-yes').click();
+    await table.stealer.getByTestId('steal-button').click();
+    // The gap the active player picked is taken; a free one asks "Tak / Nie"
+    await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
+    await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
+    await expect(table.stealer.getByTestId('steal-ask')).toContainText('Kradnę tę lukę za 1 żeton?');
+    await table.stealer.getByTestId('steal-yes').click();
 
-  await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
-  await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
-  await expect(table.host.getByTestId('steal-gap')).toContainText(table.stealerName);
-  await expect(table.host.getByTestId('steal-item')).toContainText(`${table.stealerName} · `);
+    await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
+    await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
+    await expect(table.host.getByTestId('steal-gap')).toContainText(table.stealerName);
+    await expect(table.host.getByTestId('steal-item')).toContainText(`${table.stealerName} · `);
 
-  // The reveal waits for the end of the window, then the card goes to the stealer
-  await expect(table.host.getByTestId('reveal')).toBeVisible(WINDOW_END);
-  await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(`${table.stealerName} kradnie!`);
-  await expect(table.host.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
-  await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
-  await expect(table.stealer.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
-  await expect(table.other.getByTestId('phone-steal-result')).toContainText(table.stealerName);
-});
+    // The reveal waits for the end of the window, then the card goes to the stealer
+    await expect(table.host.getByTestId('reveal')).toBeVisible(WINDOW_END);
+    await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(`${table.stealerName} kradnie!`);
+    await expect(table.host.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
+    await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
+    await expect(table.stealer.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
+    await expect(table.other.getByTestId('phone-steal-result')).toContainText(table.stealerName);
+  },
+);
 
-test('the active player is right: the steal costs the token and the card stays', async ({ page, party }) => {
-  const table = await startThree(page, party);
+test(
+  'the active player is right: the steal costs the token and the card stays',
+  { tag: '@flow' },
+  async ({ page, party }) => {
+    const table = await startThree(page, party);
 
-  await lockIn(table.active, table.right);
-  await table.stealer.getByTestId('steal-button').click();
-  await table.stealer.getByTestId(`steal-gap-${table.wrong}`).click();
-  await table.stealer.getByTestId('steal-yes').click();
+    await lockIn(table.active, table.right);
+    await table.stealer.getByTestId('steal-button').click();
+    await table.stealer.getByTestId(`steal-gap-${table.wrong}`).click();
+    await table.stealer.getByTestId('steal-yes').click();
 
-  await expect(table.host.getByTestId('reveal')).toBeVisible(WINDOW_END);
-  await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-  await expect(table.host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
-  await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');
-  await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
-  await expect(table.active.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
-});
+    await expect(table.host.getByTestId('reveal')).toBeVisible(WINDOW_END);
+    await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+    await expect(table.host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
+    await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');
+    await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
+    await expect(table.active.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
+  },
+);
 
 test('on a short phone the question "Tak / Nie" stays on screen after a gap tap', async ({ page, party }) => {
   const table = await startThree(page, party);

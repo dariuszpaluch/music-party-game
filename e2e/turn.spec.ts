@@ -64,34 +64,35 @@ test('the host starts, the active phone locks in, the TV reveals, and "Next" giv
   );
 });
 
-test('a reload of the host screen and of the phones in the middle of a turn keeps the turn', async ({
-  page,
-  party,
-}) => {
-  const { host, phones } = await setUpTable(party, page);
-  await host.getByTestId('start-game').click();
-  const { name, active, other } = await activePhones(host, phones);
-  await active.getByTestId('gap-1').click();
+test(
+  'a reload of the host screen and of the phones in the middle of a turn keeps the turn',
+  { tag: '@flow' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await host.getByTestId('start-game').click();
+    const { name, active, other } = await activePhones(host, phones);
+    await active.getByTestId('gap-1').click();
 
-  await host.reload();
-  await active.reload();
-  await other.reload();
+    await host.reload();
+    await active.reload();
+    await other.reload();
 
-  await expect(host.getByTestId('active-player')).toHaveText(name);
-  await expect(host.getByTestId('round')).toHaveText('Runda 1');
-  await expect(other.getByTestId('their-turn')).toContainText(name);
-  await expect(active.getByTestId('my-turn')).toBeVisible();
-  await active.getByTestId('gap-1').click();
-  await active.getByTestId('lock-in').click();
-  await active.getByTestId('lock-in').click();
-  await expect(host.getByTestId('reveal')).toBeVisible();
+    await expect(host.getByTestId('active-player')).toHaveText(name);
+    await expect(host.getByTestId('round')).toHaveText('Runda 1');
+    await expect(other.getByTestId('their-turn')).toContainText(name);
+    await expect(active.getByTestId('my-turn')).toBeVisible();
+    await active.getByTestId('gap-1').click();
+    await active.getByTestId('lock-in').click();
+    await active.getByTestId('lock-in').click();
+    await expect(host.getByTestId('reveal')).toBeVisible();
 
-  await host.reload();
-  await expect(host.getByTestId('reveal')).toBeVisible();
-  await expect(host.getByTestId('next-turn')).toBeEnabled();
-});
+    await host.reload();
+    await expect(host.getByTestId('reveal')).toBeVisible();
+    await expect(host.getByTestId('next-turn')).toBeEnabled();
+  },
+);
 
-test('the host sees why the game cannot start', async ({ page, party }) => {
+test('the host sees why the game cannot start', { tag: '@flow' }, async ({ page, party }) => {
   const host = await party.openHost();
   await host.getByTestId('start-game').click();
   await expect(host.getByTestId('start-problem')).toHaveText('Nikt jeszcze nie dołączył. Poczekaj na graczy.');
@@ -105,15 +106,19 @@ test('the host sees why the game cannot start', async ({ page, party }) => {
   await expect(host.getByTestId('start-problem')).toHaveText('Najpierw wybierz głośnik.');
 });
 
-test('a speaker problem keeps the turn waiting with a clear message and a retry', async ({ page, party }) => {
-  const { host } = await setUpTable(party, page);
-  const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
-  await host.getByTestId('speaker').selectOption({ label: 'Sonos Łazienka' });
-  await picked;
+test(
+  'a speaker problem keeps the turn waiting with a clear message and a retry',
+  { tag: '@flow' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
+    await host.getByTestId('speaker').selectOption({ label: 'Sonos Łazienka' });
+    await picked;
 
-  await host.getByTestId('start-game').click();
+    await host.getByTestId('start-game').click();
 
-  await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
-  await host.getByTestId('retry-music').click();
-  await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
-});
+    await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
+    await host.getByTestId('retry-music').click();
+    await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
+  },
+);

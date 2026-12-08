@@ -19,7 +19,7 @@ import {
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 test.beforeEach(() => test.setTimeout(PARTY_TIMEOUT_MS));
 
-test('a game from the lobby to the end screen, and "Zagraj jeszcze raz"', async ({ page, party }) => {
+test('a game from the lobby to the end screen, and "Zagraj jeszcze raz"', { tag: '@flow' }, async ({ page, party }) => {
   const { host, phones, order, checkHidden, waitFor, next, skipTurn } = await openParty(party, page);
   const [first, second, third] = order;
   const winner = phones[first];
