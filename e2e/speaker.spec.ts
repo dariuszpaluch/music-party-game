@@ -73,7 +73,7 @@ test('the host sees a clear message when the speaker cannot be used', async ({ p
   await expect(host.getByTestId('volume')).toBeDisabled();
 });
 
-test('a slider move is saved on release, before the pause timer', async ({ party }) => {
+test('a slider move is saved on release, before the pause timer', { tag: '@flow' }, async ({ party }) => {
   const host = await party.openHost();
   await connectSpotify(host);
   await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support';
+import { lockIn as lockInPhone } from './partyTable';
 import { joinAs, setUpTable } from './table';
 
 // Longer than the real 10 s: a click on a phone takes 1-2 s in WebKit on a slow runner, and the stealer needs
@@ -52,8 +53,7 @@ const startThree = async (page: Page, party: Parameters<Parameters<typeof test>[
  */
 const lockIn = async (active: Page, gap: number): Promise<void> => {
   await active.getByTestId(`gap-${gap}`).click();
-  await active.getByTestId('lock-in').click();
-  await active.getByTestId('lock-in').click();
+  await lockInPhone(active);
 };
 
 test(
@@ -124,6 +124,7 @@ test('on a short phone the question "Tak / Nie" stays on screen after a gap tap'
   await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
 
   for (const id of ['steal-yes', 'steal-no']) {
+    await expect(table.stealer.getByTestId(id)).toBeVisible();
     const box = await table.stealer.getByTestId(id).boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y).toBeGreaterThanOrEqual(0);

@@ -1,4 +1,5 @@
 import { expect, test } from './support';
+import { lockIn } from './partyTable';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, joinAs, receivedBy, setUpTable } from './table';
 
 test('the host starts, the active phone locks in, the TV reveals, and "Next" gives the other phone the turn', async ({
@@ -28,16 +29,15 @@ test('the host starts, the active phone locks in, the TV reveals, and "Next" giv
   await expect(active.getByTestId('lock-in')).toBeDisabled();
   await active.getByTestId('gap-0').click();
   await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'true');
-  await active.getByTestId('lock-in').click();
-  await expect(active.getByTestId('lock-in')).toHaveText('Tak, zatwierdzam');
 
-  // Before the reveal: nothing of the song anywhere
+  // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the question lasts only 10 s and WebKit
+  // on a busy runner needs longer for these reads
   const beforeReveal = {
     host: await receivedBy(host, answers.host),
     Kasia: await receivedBy(phones.Kasia, answers.Kasia),
     Ola: await receivedBy(phones.Ola, answers.Ola),
   };
-  await active.getByTestId('lock-in').click();
+  await lockIn(active);
 
   await expect(host.getByTestId('reveal')).toBeVisible();
   const title = (await host.getByTestId('reveal-title').textContent()) ?? '';
