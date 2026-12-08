@@ -1,6 +1,7 @@
 // Server-Sent Events: one stream per open screen. After each change every stream gets a fresh view of its own.
 import type { Request, Response } from 'express';
 import { VIEW_EVENT } from '../../shared/game';
+import type { Log } from '../game/gameLog';
 import type { GameState } from '../game/state';
 import { hostView, playerView } from '../game/views';
 
@@ -30,9 +31,10 @@ const viewOf = (state: GameState, viewer: Viewer, nowMs: number) =>
 /**
  * Creates the hub of open streams.
  * @param now - Clock in ms (the steal countdown in the views uses it); tests may fix it.
+ * @param log - Where the lines about screens that connect and leave go; default: nowhere (tests).
  * @returns the hub.
  */
-export const createHub = (now: () => number = Date.now): Hub => {
+export const createHub = (now: () => number = Date.now, log: Log = () => undefined): Hub => {
   const clients = new Map<Response, Viewer>();
 
   /**
@@ -62,10 +64,16 @@ export const createHub = (now: () => number = Date.now): Hub => {
       res.write(`retry: ${RETRY_MS}\n\n`);
       clients.set(res, viewer);
       send(res, viewer, state);
+      const screen =
+        viewer.kind === 'host'
+          ? 'host screen'
+          : `phone of ${state.players.find(({ id }) => id === viewer.playerId)?.name ?? 'a removed player'}`;
+      log(`${screen} connected (${clients.size} open)`);
       const heartbeat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
       req.on('close', () => {
         clearInterval(heartbeat);
         clients.delete(res);
+        log(`${screen} left (${clients.size} open)`);
       });
     },
     publish: (state) => clients.forEach((viewer, res) => send(res, viewer, state)),

@@ -15,6 +15,16 @@ const isAllowedCover = (url: string): boolean => {
   return protocol === 'https:' && (hostname === 'i.scdn.co' || hostname.endsWith('.spotifycdn.com'));
 };
 const TIMEOUT_MS = 3_000;
+/** Size codes in Spotify album image ids: oEmbed gives the 300 px one, the same image exists at 640 px. */
+const COVER_300 = 'ab67616d00001e02';
+const COVER_640 = 'ab67616d0000b273';
+
+/**
+ * The 640 px version of a 300 px album cover, for a sharp image on a big TV. Any other URL stays as it is.
+ * shortcut: the size code in the URL is not a documented Spotify API; if it stops working, drop this and keep 300 px.
+ * @param url - `thumbnail_url` of the answer.
+ */
+const largeCover = (url: string): string => url.replace(`/image/${COVER_300}`, `/image/${COVER_640}`);
 const answerSchema = z.object({ thumbnail_url: z.string() });
 
 /**
@@ -35,8 +45,9 @@ export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
       if (!res.ok) return null;
       const parsed = answerSchema.safeParse(await res.json());
       if (!parsed.success || !isAllowedCover(parsed.data.thumbnail_url)) return null;
-      cache.set(trackId, parsed.data.thumbnail_url);
-      return parsed.data.thumbnail_url;
+      const cover = largeCover(parsed.data.thumbnail_url);
+      cache.set(trackId, cover);
+      return cover;
     } catch {
       return null;
     }

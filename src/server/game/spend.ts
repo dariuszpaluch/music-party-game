@@ -71,6 +71,8 @@ export const trade = (state: GameState, playerId: string): GameState => {
       ...table,
       deck: drawn.deck,
       lastTrade: { id: (table.lastTrade?.id ?? 0) + 1, playerId, card: drawn.card },
+      // A new card shifts the gaps of the active player's timeline: the pointed one is no longer right
+      turn: table.turn.playerId === playerId ? { ...table.turn, pickedGap: null } : table.turn,
     },
   };
 };

@@ -8,6 +8,7 @@ import {
   requireEnv,
   type Kv,
 } from '@home/core';
+import os from 'os';
 import path from 'path';
 import { createApp, NAME } from './server/app';
 import { createCoverLookup } from './server/music/cover';
@@ -24,6 +25,22 @@ const DEFAULT_DECKS_DIR = '/path/to/decks';
 export const DEV_HOST_KEY = 'dev-host-key';
 /** Folder with `views/` and `public/`. `pnpm dev` runs `src/dev.ts` with tsx and points it to `build/`. */
 const ROOT_DIR = process.env.APP_ROOT_DIR ? path.resolve(process.env.APP_ROOT_DIR) : __dirname;
+/** Spotify takes an `http` return address only on this IP, so locally the host screen runs here too. */
+export const LOOPBACK_HOST = '127.0.0.1';
+
+const isProduction = (): boolean => process.env.NODE_ENV === 'production';
+
+/**
+ * The first IPv4 address of this machine in the local network: the phones reach the dev app there.
+ * @param port - Port of the app.
+ * @returns the origin, or undefined without a network.
+ */
+const lanUrl = (port: number): string | undefined => {
+  const address = Object.values(os.networkInterfaces())
+    .flat()
+    .find((entry) => entry?.family === 'IPv4' && !entry.internal)?.address;
+  return address && `http://${address}:${port}`;
+};
 
 /**
  * Reads `MUSIC_PARTY_PUBLIC_URL`. A value that is not a URL is ignored with a warning, so a typo does not stop the app;
@@ -37,6 +54,15 @@ const publicUrlFromEnv = (): string | undefined => {
   console.warn(`[${NAME}] MUSIC_PARTY_PUBLIC_URL "${value}" is not a URL, ignored`);
   return undefined;
 };
+
+/**
+ * The address the phones open: `MUSIC_PARTY_PUBLIC_URL`, outside production this machine's LAN address by default.
+ * @returns the origin, or undefined (the join link then uses the host screen's address).
+ */
+export const joinUrl = (): string | undefined => publicUrlFromEnv() ?? (isProduction() ? undefined : lanUrl(appPort()));
+
+/** Secret of the host link. */
+export const hostKeyFromEnv = (): string => process.env.MUSIC_PARTY_HOST_KEY || DEV_HOST_KEY;
 
 /**
  * The real Spotify backend when the app has keys; otherwise the in-memory fake, so `pnpm dev` works without setup.
@@ -69,8 +95,11 @@ export const createMusicParty = (pageAssets?: () => PageAssets) => {
   return createApp({
     store,
     rootDir: ROOT_DIR,
-    hostKey: process.env.MUSIC_PARTY_HOST_KEY || DEV_HOST_KEY,
-    publicUrl: publicUrlFromEnv(),
+    hostKey: hostKeyFromEnv(),
+    publicUrl: joinUrl(),
+    // Spotify takes `http` only on the loopback IP; the phones' LAN address is http
+    loginOrigin: isProduction() ? undefined : `http://${LOOPBACK_HOST}:${appPort()}`,
+    log: (line) => console.info(`[${NAME}] ${line}`),
     music: musicFromEnv(store),
     decksDir: process.env.DECKS_DIR || DEFAULT_DECKS_DIR,
     musicBrainz: createMusicBrainz({ contact: process.env.MUSICBRAINZ_CONTACT }),

@@ -12,14 +12,10 @@
 }
 
 .badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
+  width: 88px;
+  height: 88px;
   margin-bottom: 8px;
-  border-radius: 50%;
-  color: var(--bg);
+  border-radius: 28%;
 }
 
 .title {

@@ -65,7 +65,7 @@ test(
     await first.active.getByTestId('answer-title').fill(title);
     await first.active.getByTestId('answer-artist').fill(artist);
     await first.active.getByTestId('lock-in').click();
-    await first.active.getByTestId('lock-in').click();
+    await first.active.getByTestId('lock-in-yes').click();
     await expect(first.active.getByTestId('tokens-value')).toHaveText('3 / 5');
     await host.getByTestId('next-turn').click();
     await expect(first.other.getByTestId('my-turn')).toBeVisible();

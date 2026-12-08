@@ -1,19 +1,18 @@
-/* Host - reveal (docs/mockups/Host-Reveal.dc.html, without the steal panel). */
-.main {
+/* Host - reveal: the layout of the turn (TurnMain.module.css), with the song and the result above the timeline. */
+.top {
   display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) 560px;
-  gap: 24px;
-  min-height: 0;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
 }
 
 .song {
   display: flex;
   align-items: center;
-  gap: 40px;
+  gap: 24px;
   min-width: 0;
-  padding: 40px;
-  border-radius: 28px;
+  padding: 20px;
+  border-radius: 24px;
   color: var(--bg);
 }
 
@@ -23,14 +22,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  width: 300px;
-  height: 300px;
+  gap: 8px;
+  width: 160px;
+  height: 160px;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--bg);
   color: var(--text-2);
-  font-size: 15px;
+  font-size: 13px;
+  text-align: center;
 }
 
 .cover img {
@@ -42,43 +42,42 @@
 .songText {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   min-width: 0;
 }
 
 .artist {
-  font-size: 24px;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 20px;
   font-weight: 700;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .year {
   font-family: Archivo, sans-serif;
   font-style: italic;
   font-weight: 900;
-  font-size: 128px;
+  font-size: 80px;
   line-height: 0.9;
-  letter-spacing: -4px;
+  letter-spacing: -2px;
 }
 
 .title {
+  display: -webkit-box;
+  overflow: hidden;
   font-style: italic;
   font-weight: 600;
-  font-size: 36px;
+  font-size: 26px;
   line-height: 1.1;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.aside {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-}
-
-.result,
-.stealPanel,
-.timelineBox {
+.result {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -87,9 +86,7 @@
   background: var(--surface);
 }
 
-.timelineBox {
-  flex: 1;
-  min-height: 0;
+.outlined {
   box-shadow: inset 0 0 0 2px var(--player);
 }
 
@@ -104,6 +101,14 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
+  background: var(--pink);
+}
+
+.avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 30%;
 }
 
 .resultName {
@@ -211,52 +216,10 @@
   cursor: default;
 }
 
-.timelineTitle {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.cards {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  align-content: flex-start;
-  gap: 8px;
-  padding-top: 10px;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.small {
+.landed,
+.falling,
+.flying {
   position: relative;
-  display: flex;
-  flex: 1 0 64px;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 120px;
-  min-width: 0;
-  padding: 10px 6px;
-  border-radius: 12px;
-  color: var(--bg);
-}
-
-.smallYear {
-  font-family: Archivo, sans-serif;
-  font-style: italic;
-  font-weight: 900;
-  font-size: 19px;
-  line-height: 1;
-}
-
-.smallTitle {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 11px;
-  font-style: italic;
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
 }
 
 .landed {
@@ -269,8 +232,15 @@
   opacity: 0.45;
 }
 
+/* Above the falling card, where the turn shows the player's name over the "?" card */
 .fallsTag {
-  font-size: 11px;
+  position: absolute;
+  top: -30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--error);
+  color: var(--bg);
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -281,7 +251,9 @@
   }
 
   .falling {
-    animation: fall 1.4s ease-in 0.8s forwards;
+    animation:
+      fall 1.4s ease-in 0.8s forwards,
+      close-gap 0.4s ease-in-out 2.2s forwards;
   }
 }
 
@@ -306,13 +278,24 @@
   }
 }
 
-/* The steal panel (docs/mockups/Host-Reveal.dc.html): outlined in the stealer's colour when the card went to them */
-.stealPanel {
-  flex: none;
+/* After the fall the empty slot closes; the negative margin takes back the gap after the card */
+@keyframes close-gap {
+  to {
+    width: 0;
+    padding-inline: 0;
+    margin-inline-end: -28px;
+  }
 }
 
-.stealWon {
-  box-shadow: inset 0 0 0 2px var(--player);
+/* What the steals did, at the bottom of the timeline box (as the steal list in the turn) */
+.stealPanel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
 .lost {
@@ -357,10 +340,10 @@
   }
 }
 
-/* The stolen card flies in from the song card on the left */
+/* The stolen card flies in from the song card above */
 @keyframes fly {
   from {
     opacity: 0;
-    transform: translate(-460px, -90px) scale(1.6) rotate(-8deg);
+    transform: translateY(-220px) scale(1.4) rotate(-8deg);
   }
 }

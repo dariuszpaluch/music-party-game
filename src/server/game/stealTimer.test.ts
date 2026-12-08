@@ -31,6 +31,7 @@ describe('steal timer', () => {
       player: music.player,
       speaker: async () => ({ id: 's', name: 's', restricted: false, supportsVolume: false }),
       volume: async () => 50,
+      guessVolume: async () => 25,
       cover: async () => null,
     });
     const realReveal = effects.revealTurn;

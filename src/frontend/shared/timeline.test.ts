@@ -1,15 +1,11 @@
-import { decadeColor, gapBounds } from './timeline';
+import { gapBounds, yearColor } from './timeline';
 
 describe('timeline helpers', () => {
-  it('gives each decade the colour of the design, and a sand colour to the others', () => {
-    expect(decadeColor(1969)).toBe('#B992FF');
-    expect(decadeColor(1977)).toBe('#FFA43A');
-    expect(decadeColor(1988)).toBe('#FF6B9E');
-    expect(decadeColor(1990)).toBe('#3DDBB0');
-    expect(decadeColor(2005)).toBe('#FFE15A');
-    expect(decadeColor(2018)).toBe('#4FC3F7');
-    expect(decadeColor(2024)).toBe('#B8F15A');
-    expect(decadeColor(1958)).toBe('#E8C9A0');
+  it('gives neighbouring years different colours and the same year the same colour', () => {
+    const colors = [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029].map(yearColor);
+    expect(new Set(colors).size).toBe(10);
+    expect(yearColor(2009)).not.toBe(yearColor(2010));
+    expect(yearColor(2023)).toBe(yearColor(1993));
   });
 
   it('names the years around a gap', () => {

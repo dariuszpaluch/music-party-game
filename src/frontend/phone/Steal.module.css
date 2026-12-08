@@ -165,10 +165,11 @@
   font-weight: 600;
 }
 
-.takenDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+.takenAvatar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 30%;
 }
 
 /* Sticky: the window lasts 10 s, so "Tak / Nie" must stay on screen even when the timeline is long */

@@ -6,10 +6,13 @@ import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { GameSettingsDialog } from '../GameSettingsDialog';
 import { PlayersDialog } from '../PlayersDialog';
 import { PlayForDialog } from '../PlayForDialog';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
+import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
+import { useSlider } from '../SettingsPanel';
 import styles from './HostGame.module.css';
 import { RevealMain } from './RevealMain';
 import { TurnMain } from './TurnMain';
@@ -65,22 +68,39 @@ const nextPlayerOf = ({ order, turn }: TableView, players: PublicPlayer[]): Publ
   players.find(({ id }) => id === order[(order.indexOf(turn.playerId) + 1) % order.length]);
 
 /**
- * The speaker and the volume in the header: half of the setting while guessing, the setting (louder) after the reveal.
- * @param props - Whether the song is revealed.
+ * The speaker and the volume (the most it plays, at the reveal) in the header, the same slider as in the settings.
+ * While the players guess the speaker plays the guess volume (quieter icon, set in the settings).
+ * @param props - The music status and its volume action, and whether the song is revealed.
  * @returns the speaker line, or nothing while the status loads.
  */
-const SpeakerStatus = ({ revealed }: { revealed: boolean }): ReactNode => {
-  const { status } = useMusic();
+const SpeakerStatus = ({
+  status,
+  setVolume,
+  revealed,
+}: {
+  status: MusicStatus | undefined;
+  setVolume: (percent: number) => Promise<void>;
+  revealed: boolean;
+}): ReactNode => {
+  const { value, inputProps } = useSlider(status?.volume ?? 0, (percent) => void setVolume(percent));
   if (!status?.speaker) return null;
-  const percent = revealed ? status.volume : Math.round(status.volume / 2);
+  const noVolume = status.devices.some((device) => device.id === status.speaker?.id && !device.supportsVolume);
   return (
     <div className={styles.speaker} data-testid="speaker-status">
       <Icon name={revealed ? 'volume-2' : 'volume-1'} size={20} />
       <span>{status.speaker.name}</span>
-      <span className={styles.volumeBar}>
-        <span className={revealed ? styles.volumeLoud : styles.volumeFill} style={{ width: `${percent}%` }} />
-      </span>
-      <span>{revealed ? t.louder : `${percent}%`}</span>
+      <input
+        type="range"
+        min={0}
+        max={VOLUME_MAX}
+        className={revealed ? `${styles.volume} ${styles.volumeLoud}` : styles.volume}
+        aria-label={t.volumeLabel}
+        title={t.guessVolumeHint(status.guessVolume)}
+        data-testid="header-volume"
+        disabled={noVolume}
+        {...inputProps}
+      />
+      <span>{value}%</span>
     </div>
   );
 };
@@ -101,7 +121,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const finalTurn = table.lastRound && table.order.at(-1) === turn.playerId;
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | 'settings' | null>(null);
+  const music = useMusic();
   const { paused } = table;
   const editions = table.editions.map((code) => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code);
 
@@ -143,7 +164,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             {t.lastRound}
           </span>
         )}
-        <SpeakerStatus revealed={revealed} />
+        <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
       </header>
 
       {paused && (
@@ -185,13 +206,21 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <RevealMain
             active={active}
             players={players}
+            pending={table.pending}
             gap={turn.gap ?? 0}
             reveal={turn.reveal}
             onJudge={judge}
             judging={sending}
           />
         ) : (
-          <TurnMain active={active} players={players} pending={table.pending} gap={turn.gap} steal={turn.steal} />
+          <TurnMain
+            active={active}
+            players={players}
+            pending={table.pending}
+            gap={turn.gap}
+            pickedGap={turn.pickedGap}
+            steal={turn.steal}
+          />
         ))}
 
       <footer className={styles.footer}>
@@ -221,6 +250,15 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           >
             <Icon name="users" size={18} />
             {t.playersButton}
+          </button>
+          <button
+            type="button"
+            className={styles.ghost}
+            data-testid="game-settings-open"
+            onClick={() => setDialog('settings')}
+          >
+            <Icon name="settings" size={18} />
+            {t.settings}
           </button>
           {guessing && !paused && (
             <button type="button" className={styles.ghost} data-testid="end-turn" onClick={() => setDialog('end-turn')}>
@@ -253,6 +291,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           onPlayFor={canPlayFor ? () => setDialog('play-for') : undefined}
         />
       )}
+      {dialog === 'settings' && <GameSettingsDialog music={music} paused={paused} onClose={() => setDialog(null)} />}
       {dialog === 'play-for' && active && <PlayForDialog active={active} onClose={() => setDialog(null)} />}
       {dialog === 'end-turn' && active && (
         <ConfirmDialog

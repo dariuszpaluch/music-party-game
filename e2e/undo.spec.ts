@@ -13,7 +13,7 @@ test(
 
     await first.active.getByTestId('gap-0').click();
     await first.active.getByTestId('lock-in').click();
-    await first.active.getByTestId('lock-in').click();
+    await first.active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('undo')).toBeEnabled();
 
@@ -38,7 +38,7 @@ test(
     // Lock in, reveal, "Next", then undo "Next": the same reveal is back
     await first.active.getByTestId('gap-0').click();
     await first.active.getByTestId('lock-in').click();
-    await first.active.getByTestId('lock-in').click();
+    await first.active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     const title = await host.getByTestId('reveal-title').textContent();
     await host.getByTestId('next-turn').click();

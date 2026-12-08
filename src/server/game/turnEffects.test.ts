@@ -36,6 +36,7 @@ describe('turn effects (fake speaker)', () => {
       player: music.player,
       speaker: () => speaker(),
       volume: async () => 70,
+      guessVolume: async () => 35,
       cover: async (trackId) => {
         covers.push(trackId);
         return `https://i.scdn.co/image/${trackId}`;

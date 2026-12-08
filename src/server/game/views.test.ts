@@ -110,7 +110,7 @@ describe('views', () => {
       lastRound: false,
       order: ['p2', 'p1'],
       editions: ['aaae0001'],
-      turn: { playerId: 'p2', step: 'guessing', gap: null, steal: null, reveal: null },
+      turn: { playerId: 'p2', step: 'guessing', gap: null, pickedGap: null, steal: null, reveal: null },
     });
     expect(view.players.map(({ timeline }) => timeline)).toEqual([
       [{ title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 }],
@@ -130,6 +130,7 @@ describe('views', () => {
       playerId: 'p2',
       step: 'guessing',
       gap: 0,
+      pickedGap: null,
       steal: null,
       reveal: null,
     });

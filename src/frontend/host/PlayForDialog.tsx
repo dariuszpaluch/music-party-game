@@ -2,7 +2,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { ANSWER_MAX_LENGTH, type PublicPlayer } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { decadeColor, gapBounds } from '../shared/timeline';
+import { yearColor, gapBounds } from '../shared/timeline';
 import { Modal } from './Modal';
 import styles from './PlayForDialog.module.css';
 
@@ -53,7 +53,7 @@ export const PlayForDialog = ({ active, onClose }: { active: PublicPlayer; onClo
           // The timeline only grows by one card per turn; the index is a stable enough key
           <Fragment key={i}>
             {gapButton(i)}
-            <div className={styles.card} style={{ background: decadeColor(card.year) }}>
+            <div className={styles.card} style={{ background: yearColor(card.year) }}>
               <span className={styles.year}>{card.year}</span>
               <span className={styles.song}>{card.title}</span>
             </div>

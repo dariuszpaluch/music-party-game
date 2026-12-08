@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { GAME_ERRORS, NAME_MAX_LENGTH, type PublicPlayer, type TableView } from '../../shared/game';
 import { DICTIONARY, type GameProblem, type JoinProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
+import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { addPlayer } from './addPlayer';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
@@ -69,7 +70,7 @@ export const PlayersDialog = ({
       <ul className={styles.list}>
         {players.map((player) => (
           <li key={player.id} className={styles.row} data-testid="dialog-player" data-player-id={player.id}>
-            <span className={styles.dot} style={{ background: player.color }} />
+            <PlayerAvatar color={player.color} className={styles.avatar} />
             <span className={styles.name}>{player.name}</span>
             <span className={styles.tags}>
               {table?.turn.playerId === player.id && <span className={styles.tag}>{t.playerNow}</span>}

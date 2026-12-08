@@ -224,8 +224,14 @@ describe('play again', () => {
     expect(again.players.every((p) => p.timeline.length === 1)).toBe(true);
   });
 
-  it('is refused outside the end screen', () => {
-    expect(refusal(() => restart(lobby(['Kasia'])))).toBe('not-ended');
+  it('is refused in the lobby', () => {
+    expect(refusal(() => restart(lobby(['Kasia'])))).toBe('not-playing');
+  });
+
+  it('ends a running game too', () => {
+    const playing = start(lobby(['Kasia', 'Ola']), { cards: DECK, editions: [], random: FIRST });
+
+    expect(restart(playing)).toMatchObject({ phase: 'lobby', table: null, result: null, undo: [] });
   });
 
   it('makes a late player a normal player', () => {

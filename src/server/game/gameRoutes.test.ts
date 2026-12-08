@@ -120,6 +120,7 @@ describe('game routes (start, lock-in, next)', () => {
       playerId: ola.playerId,
       step: 'guessing',
       gap: null,
+      pickedGap: null,
       steal: null,
       reveal: null,
     });
@@ -164,6 +165,7 @@ describe('game routes (start, lock-in, next)', () => {
       playerId: kasia.playerId,
       step: 'guessing',
       gap: null,
+      pickedGap: null,
       steal: null,
       reveal: null,
     });
@@ -457,6 +459,74 @@ describe('game routes (start, lock-in, next)', () => {
       expect(music.calls).toHaveLength(calls);
     });
 
+    it('plays the song again from the start on "Zagraj od nowa", also with no problem shown', async () => {
+      await ready();
+      await send('/api/host/game/start');
+      const calls = music.calls.length;
+
+      expect((await send('/api/host/game/replay')).status).toBe(204);
+
+      const trackUri = `spotify:track:${(await secretCard()).trackId}`;
+      expect(music.calls.slice(calls)).toEqual([
+        { action: 'setVolume', ...SALON, percent: 25 },
+        { action: 'play', ...SALON, trackUri },
+      ]);
+    });
+
+    it('shows the gap the active phone points at on the TV, and refuses it from another phone', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+      const active = (await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola;
+      const other = active === kasia ? ola : kasia;
+      const pick = (seat: Seat, gap: number | null) =>
+        send('/api/player/pick', { gap }, { 'X-Player-Token': seat.token });
+
+      expect((await pick(active, 1)).status).toBe(204);
+      expect((await hostView()).table!.turn.pickedGap).toBe(1);
+      expect(await errorOf(await pick(other, 0))).toEqual([400, 'not-your-turn']);
+      expect(await errorOf(await pick(active, 5))).toEqual([400, 'bad-gap']);
+
+      await lockInAs(active, { gap: 0 });
+      expect((await hostView()).table!.turn.pickedGap).toBeNull();
+    });
+
+    it('refuses "Zagraj od nowa" during a pause', async () => {
+      await ready();
+      await send('/api/host/game/start');
+      await send('/api/host/game/pause');
+
+      expect(await errorOf(await send('/api/host/game/replay'))).toEqual([400, 'paused']);
+    });
+
+    it('sets only the guess volume on the speaker while the players guess, and the volume after the reveal', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+      const calls = music.calls.length;
+
+      await send('/api/host/music/volume', { percent: 80 });
+      expect(music.calls).toHaveLength(calls);
+      await send('/api/host/music/guess-volume', { percent: 30 });
+      expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 30 });
+
+      await lockInAs((await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola);
+      expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 80 });
+      const revealed = music.calls.length;
+      await send('/api/host/music/guess-volume', { percent: 10 });
+      expect(music.calls).toHaveLength(revealed);
+    });
+
+    it('ends a running game: the music stops and the lobby comes back with the same players', async () => {
+      await ready();
+      await send('/api/host/game/start');
+
+      expect((await send('/api/host/game/restart')).status).toBe(204);
+
+      expect(music.calls.at(-1)).toEqual({ action: 'pause', ...SALON });
+      const lobby = await hostView();
+      expect(lobby).toMatchObject({ phase: 'lobby', table: null });
+      expect(lobby.players.map(({ name }) => name)).toEqual(['Kasia', 'Ola']);
+    });
+
     it('lets a removed phone join again as a new seat', async () => {
       const { kasia } = await ready();
       await send('/api/host/game/start');
@@ -494,6 +564,7 @@ describe('game routes (start, lock-in, next)', () => {
         playerId: ola.playerId,
         step: 'guessing',
         gap: null,
+        pickedGap: null,
         steal: null,
         reveal: null,
       });
@@ -614,7 +685,7 @@ describe('game routes (start, lock-in, next)', () => {
       expect(lobby).toMatchObject({ phase: 'lobby', table: null, standings: null });
       expect(lobby.players.map(({ timeline }) => timeline.length)).toEqual([0, 0]);
       expect((await phoneView(seats[0])).me.id).toBe(seats[0].playerId);
-      expect(await errorOf(await send('/api/host/game/restart'))).toEqual([400, 'not-ended']);
+      expect(await errorOf(await send('/api/host/game/restart'))).toEqual([400, 'not-playing']);
       expect((await send('/api/host/game/start')).status).toBe(204);
       expect((await hostView()).phase).toBe('playing');
     });

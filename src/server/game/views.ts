@@ -82,6 +82,7 @@ const tableView = (
     playerId: turn.playerId,
     step: turn.step,
     gap: turn.gap,
+    pickedGap: turn.step === 'guessing' && turn.gap === null ? turn.pickedGap : null,
     steal: stealWindow(turn, paused, nowMs),
     reveal:
       turn.step === 'revealed' && turn.outcome

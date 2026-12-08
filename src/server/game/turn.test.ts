@@ -6,6 +6,7 @@ import {
   judgeAnswer,
   lockIn,
   next,
+  pickGap,
   placementIsRight,
   reveal,
   setCover,
@@ -130,6 +131,7 @@ describe('start', () => {
       card: card(4, 2018),
       step: 'guessing',
       gap: null,
+      pickedGap: null,
       outcome: null,
       cover: null,
       problem: null,
@@ -221,6 +223,20 @@ describe('a full turn: lock-in, reveal, next', () => {
     const revealed = reveal(lockIn(started, 'p2', 1));
     expect(refusal(() => lockIn(revealed, 'p2', 0))).toBe('not-your-turn');
     expect(refusal(() => reveal(revealed))).toBe('not-your-turn');
+  });
+
+  it('keeps the gap the active player points at, and drops it at the lock-in', () => {
+    const pointed = pickGap(started, 'p2', 1);
+    expect(pointed.table!.turn).toMatchObject({ pickedGap: 1, gap: null, step: 'guessing' });
+    expect(pickGap(pointed, 'p2', null).table!.turn.pickedGap).toBeNull();
+
+    expect(lockIn(pointed, 'p2', 0).table!.turn).toMatchObject({ pickedGap: null, gap: 0 });
+  });
+
+  it('refuses a pointed gap out of turn, off the timeline or after the lock-in', () => {
+    expect(refusal(() => pickGap(started, 'p1', 0))).toBe('not-your-turn');
+    expect(refusal(() => pickGap(started, 'p2', 2))).toBe('bad-gap');
+    expect(refusal(() => pickGap(lockIn(started, 'p2', 1), 'p2', 0))).toBe('not-your-turn');
   });
 });
 

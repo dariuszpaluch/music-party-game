@@ -20,7 +20,7 @@ const lockInWith = async (phone: Page, title: string, artist: string): Promise<v
   await phone.getByTestId('answer-title').fill(title);
   await phone.getByTestId('answer-artist').fill(artist);
   await phone.getByTestId('lock-in').click();
-  await phone.getByTestId('lock-in').click();
+  await phone.getByTestId('lock-in-yes').click();
 };
 
 test(
@@ -50,7 +50,9 @@ test(
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
     await active.getByTestId('lock-in').click();
-    await expect(active.getByTestId('lock-in')).toHaveText('Tak, zatwierdzam');
+    await expect(active.getByTestId('lock-in-ask-answer')).toHaveText(
+      `Tytuł: ${typedTitle} · Wykonawca: ${typedArtist}`,
+    );
     // Nothing of the song or the typed answer has reached any screen yet
     for (const received of [
       await receivedBy(host, answers.host),
@@ -59,7 +61,7 @@ test(
     ]) {
       [card.title, card.artist, typedTitle, typedArtist].forEach((secret) => expect(received).not.toContain(secret));
     }
-    await active.getByTestId('lock-in').click();
+    await active.getByTestId('lock-in-yes').click();
 
     await expect(host.getByTestId('reveal-answer-text')).toHaveText(`„${typedTitle}” · „${typedArtist}”`);
     await expect(host.getByTestId('reveal-token-won')).toBeVisible();

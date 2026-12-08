@@ -18,8 +18,9 @@ describe('music routes (host settings, fake speaker)', () => {
   let music: FakeMusic;
   let clock: number;
 
-  const start = async (): Promise<void> => {
+  const start = async (options: { publicUrl?: string; loginOrigin?: string } = {}): Promise<void> => {
     const app = createApp({
+      ...options,
       store,
       rootDir: path.join(__dirname, '../..'),
       hostKey: HOST_KEY,
@@ -79,6 +80,7 @@ describe('music routes (host settings, fake speaker)', () => {
       connected: false,
       speaker: null,
       volume: 50,
+      guessVolume: 25,
       devices: [],
       problem: 'not-connected',
     });
@@ -129,6 +131,17 @@ describe('music routes (host settings, fake speaker)', () => {
 
     error.mockRestore();
     expect(back.headers.get('location')).toBe('/host?spotify=failed');
+  });
+
+  it("sends the host back to the login origin, not to the phones' address", async () => {
+    await stop();
+    await start({ publicUrl: 'http://192.168.0.10:3007', loginOrigin: 'http://127.0.0.1:3007' });
+    music.requiresPublicUrl = true;
+
+    const res = await host('/api/host/spotify/login');
+
+    const back = new URL(res.headers.get('location')!);
+    expect(`${back.origin}${back.pathname}`).toBe('http://127.0.0.1:3007/api/spotify/callback');
   });
 
   it('refuses the login of a real backend without MUSIC_PARTY_PUBLIC_URL, with a reason for the screen', async () => {

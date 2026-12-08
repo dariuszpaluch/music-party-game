@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import { MAX_TOKENS, type PublicPlayer } from '../../shared/game';
 import { Coins } from '../shared/Coins';
 import type { Dictionary } from '../shared/i18n';
-import { decadeColor } from '../shared/timeline';
+import { yearColor } from '../shared/timeline';
 import styles from './PhoneTiles.module.css';
 
 /**
  * The two big tiles at the top of every game screen: my tokens (x / 5, coins) and my cards (x / target, one bar per
- * card in its decade colour). Layout of docs/mockups/Phone-Turn.dc.html.
+ * card in its year colour). Layout of docs/mockups/Phone-Turn.dc.html.
  * @param props - Texts, my seat and the target of cards.
  * @returns the tiles.
  */
@@ -40,7 +40,7 @@ export const PhoneTiles = ({ t, me, target }: { t: Dictionary; me: PublicPlayer;
             <span
               key={i}
               className={styles.bar}
-              style={{ background: me.timeline[i] ? decadeColor(me.timeline[i].year) : undefined }}
+              style={{ background: me.timeline[i] ? yearColor(me.timeline[i].year) : undefined }}
             />
           ))}
         </div>

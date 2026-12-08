@@ -7,6 +7,7 @@ How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party
 ## Run locally
 
 ```bash
+cp apps/music-party/.env.example apps/music-party/.env   # once; dev reads .env from the app folder
 pnpm dev:music-party                        # http://localhost:3007, data in apps/music-party/.data
 pnpm --filter @home/music-party build       # tsc (server), Vite build of the browser code, copies icons and views
 pnpm test apps/music-party                  # Jest
@@ -34,7 +35,7 @@ Make a host key with `openssl rand -hex 24` (or any long random text without `;`
 
 ## How it works
 
-- `src/server/game/` - the game rules as pure functions (`lobby.ts`, `turn.ts`), the saved state (`state.ts`, one kv document `game`) and what each screen may see (`views.ts`). The current song is in no view before the reveal. `turnEffects.ts` does the music around a turn: half the host's volume and play from the start while guessing, full volume and the cover at the reveal, and a track Spotify cannot play is swapped for the next card. A music failure shows on the host screen with a retry button; it never stops the game. `gameRoutes.ts`: `POST /api/host/game/start`, `/next`, `/retry` and `POST /api/player/lock-in`.
+- `src/server/game/` - the game rules as pure functions (`lobby.ts`, `turn.ts`), the saved state (`state.ts`, one kv document `game`) and what each screen may see (`views.ts`). The current song is in no view before the reveal. `turnEffects.ts` does the music around a turn: the host's guess volume and play from the start while guessing, the maximum volume and the cover at the reveal, and a track Spotify cannot play is swapped for the next card. A music failure shows on the host screen with a retry button; it never stops the game. `gameRoutes.ts`: `POST /api/host/game/start`, `/next`, `/retry`, `/replay`, `/restart`, `POST /api/player/pick` (the gap the phone points at, for the TV) and `POST /api/player/lock-in`.
 - Covers: Spotify oEmbed (`src/server/music/cover.ts`), asked by the server only after the reveal, no token needed. Without an answer the reveal shows a placeholder.
 - `src/server/realtime/hub.ts` - one Server-Sent Events stream per open screen. After each change every stream gets a fresh view of its own (event `view`).
 - `src/server/host/` - host key check and the host API. `src/server/player/` - join and the phone's stream.

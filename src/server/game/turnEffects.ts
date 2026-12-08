@@ -1,4 +1,4 @@
-// Music around the turn rules: the song at half the volume while guessing, full volume and the cover at the reveal.
+// Music around the turn rules: the song at the guess volume while guessing, full volume and the cover at the reveal.
 // Every failure ends up in the state (the host sees it), never as an error answer: the game must go on.
 import type { MusicProblem, SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicPlayer } from '../music/musicPlayer';
@@ -16,17 +16,13 @@ type TurnEffectsOptions = {
   player: MusicPlayer;
   /** The picked speaker as Spotify lists it now. Throws `MusicError` when it cannot be used. */
   speaker: () => Promise<SpeakerDevice>;
-  /** The host's volume setting: the reveal volume. Guessing uses half of it. */
+  /** The host's volume setting: the reveal volume. */
   volume: () => Promise<number>;
+  /** The host's volume while the players guess. */
+  guessVolume: () => Promise<number>;
   /** Cover image URL of a track, or null. */
   cover: (trackId: string) => Promise<string | null>;
 };
-
-/**
- * Volume while the players guess: half of the host's setting, so people can talk.
- * @param volume - The host's volume setting.
- */
-export const guessingVolume = (volume: number): number => Math.round(volume / 2);
 
 /**
  * The problem code of a failed music call. Anything that is not a `MusicError` is a bug or a network failure.
@@ -41,9 +37,17 @@ const problemOf = (error: unknown): MusicProblem => {
 /**
  * Creates the music effects of the turn.
  * @param options - Game, change function, player, speaker, volume and cover lookup.
- * @returns `playTurn` (after start, "Next" and the host's retry), `replayTurn` (after an undo: any step), `levelTurn` (an undo that keeps the song: half volume), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
+ * @returns `playTurn` (after start, "Next" and the host's retry), `replayTurn` (after an undo: any step), `levelTurn` (an undo that keeps the song: the guess volume), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
  */
-export const createTurnEffects = ({ game, changeGame, player, speaker, volume, cover }: TurnEffectsOptions) => {
+export const createTurnEffects = ({
+  game,
+  changeGame,
+  player,
+  speaker,
+  volume,
+  guessVolume,
+  cover,
+}: TurnEffectsOptions) => {
   // Every music effect runs after the one before it: a fast "Next" must not play the new song before the old reveal
   // has set its volume.
   let tail: Promise<unknown> = Promise.resolve();
@@ -57,7 +61,7 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
   const playable = (table: GameState['table']) => (table?.paused ? undefined : table?.turn);
 
   /**
-   * Plays the song of the turn from the start at half the volume. An unplayable track is swapped for the next card.
+   * Plays the song of the turn from the start at the guess volume. An unplayable track is swapped for the next card.
    * With `anyStep` it also plays a turn that is past the guess (after an undo), at the volume of its step.
    */
   const playNow = async (anyStep = false): Promise<void> => {
@@ -71,8 +75,7 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
         if (!playable((await game.get()).table)) return;
         // Volume first: Spotify does not keep the order of calls sent together
         if (device.supportsVolume) {
-          const level = await volume();
-          await player.setVolume(turn.step === 'revealed' ? level : guessingVolume(level), device.id);
+          await player.setVolume(await (turn.step === 'revealed' ? volume() : guessVolume()), device.id);
         }
         await player.play(`spotify:track:${trackId}`, device.id);
         if (turn.problem) await changeGame((state) => setProblem(state, trackId, null));
@@ -109,14 +112,14 @@ export const createTurnEffects = ({ game, changeGame, player, speaker, volume, c
     if (url) await changeGame((state) => setCover(state, trackId, url));
   };
 
-  /** The song plays on, but its step needs another volume (after an undo of the reveal): half while guessing. */
+  /** The song plays on, but its step needs another volume (after an undo of the reveal): the guess volume. */
   const levelNow = async (): Promise<void> => {
     const turn = playable((await game.get()).table);
     if (!turn || turn.step === 'revealed') return;
     const { trackId } = turn.card;
     try {
       const device = await speaker();
-      if (device.supportsVolume) await player.setVolume(guessingVolume(await volume()), device.id);
+      if (device.supportsVolume) await player.setVolume(await guessVolume(), device.id);
     } catch (error) {
       const problem = problemOf(error);
       await changeGame((state) => setProblem(state, trackId, problem));

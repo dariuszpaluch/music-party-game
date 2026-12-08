@@ -17,14 +17,14 @@
   font-size: 20px;
 }
 
-.dot {
+.avatar {
   flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 30%;
 }
 
-.tv .dot {
-  width: 14px;
-  height: 14px;
+.tv .avatar {
+  width: 36px;
+  height: 36px;
 }

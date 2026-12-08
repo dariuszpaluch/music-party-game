@@ -213,11 +213,11 @@
   white-space: nowrap;
 }
 
-.dot {
+.avatar {
   flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 30%;
 }
 
 .late {

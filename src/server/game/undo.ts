@@ -80,10 +80,14 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     ...snapshot.table,
     deck: [...entry.drawn, ...(state.table?.deck ?? [])],
     paused: false,
-    turn:
-      snapshot.table.turn.step === 'stealing'
-        ? { ...snapshot.table.turn, stealEndsAt: nowMs + snapshot.table.turn.stealMs, stealRemaining: null }
-        : snapshot.table.turn,
+    // The phone forgets its picked gap after an undo, so the TV must not keep showing it
+    turn: {
+      ...snapshot.table.turn,
+      pickedGap: null,
+      ...(snapshot.table.turn.step === 'stealing'
+        ? { stealEndsAt: nowMs + snapshot.table.turn.stealMs, stealRemaining: null }
+        : {}),
+    },
   };
   return {
     ...state,

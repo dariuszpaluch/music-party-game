@@ -4,6 +4,7 @@ import path from 'path';
 import { STEAL_MS } from '../shared/game';
 import { createDecks } from './decks/deckRoutes';
 import { createGameRoutes } from './game/gameRoutes';
+import type { Log } from './game/gameLog';
 import { createChangeGame, createGameDocument } from './game/gameStore';
 import { createStealTimer } from './game/stealTimer';
 import { createTurnEffects } from './game/turnEffects';
@@ -38,6 +39,10 @@ type AppOptions = {
   hostKey: string;
   /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
   publicUrl?: string;
+  /** Origin Spotify sends the host back to after the login. Default: `publicUrl`. */
+  loginOrigin?: string;
+  /** Where the lines about requests and the game go. Default: nowhere (tests); `main.ts` passes the terminal. */
+  log?: Log;
   /** Version of the client files. Default: computed from `rootDir/public`. */
   version?: string;
   /** Bundle URLs for the page. Default: the Vite manifest in `rootDir/public`. */
@@ -69,6 +74,8 @@ export const createApp = ({
   rootDir,
   hostKey,
   publicUrl,
+  loginOrigin,
+  log = () => undefined,
   version = buildVersion(path.join(rootDir, 'public')),
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
   music = createFakeMusic(),
@@ -87,20 +94,39 @@ export const createApp = ({
     csp: { 'img-src': COVER_SOURCES },
   });
   const game = createGameDocument(store);
-  const hub = createHub(() => now().getTime());
-  const changeGame = createChangeGame(game, hub);
+  const hub = createHub(() => now().getTime(), log);
+  const changeGame = createChangeGame(game, hub, log);
   const { requireHost, hostLink } = createHostAccess(hostKey);
 
   const api = express.Router();
+  api.use((req, res, next) => {
+    // The path only: queries carry seat tokens and the Spotify login code. The hub logs the streams.
+    const request = `${req.method} ${req.baseUrl}${req.path}`;
+    const started = Date.now();
+    if (!req.path.endsWith('/events'))
+      res.on('close', () => log(`${request} ${res.statusCode} ${Date.now() - started}ms`));
+    next();
+  });
   const years = createYears({ store, dir: decksDir, client: musicBrainz });
   const decks = createDecks({ store, dir: decksDir, years: years.map });
-  const musicRoutes = createMusicRoutes({ music, store, publicUrl, now: () => now().getTime() });
+  const musicRoutes = createMusicRoutes({
+    music,
+    store,
+    publicUrl,
+    loginOrigin,
+    guessing: async () => {
+      const { phase, table } = await game.get();
+      return phase === 'playing' && table?.turn.step !== 'revealed';
+    },
+    now: () => now().getTime(),
+  });
   const effects = createTurnEffects({
     game,
     changeGame,
     player: music.player,
     speaker: musicRoutes.speaker,
     volume: musicRoutes.volume,
+    guessVolume: musicRoutes.guessVolume,
     cover: covers,
   });
   const stealTimer = createStealTimer({ game, changeGame, effects, now: () => now().getTime() });

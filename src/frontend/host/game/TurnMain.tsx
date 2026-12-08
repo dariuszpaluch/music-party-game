@@ -1,11 +1,13 @@
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { PublicCard, PublicPlayer, StealWindow } from '../../../shared/game';
 import { Coins } from '../../shared/Coins';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
-import { decadeColor, gapBounds } from '../../shared/timeline';
+import { PlayerAvatar } from '../../shared/PlayerAvatar';
+import { yearColor, gapBounds } from '../../shared/timeline';
 import { StealCountdown } from './StealCountdown';
 import styles from './TurnMain.module.css';
+import { useFlip } from './useFlip';
 
 const t = DICTIONARY.pl;
 /** Bars of the "?" card: colour and height in px, as in the design. */
@@ -21,25 +23,50 @@ const MYSTERY_BARS = [
 ] as const;
 
 /**
- * A face-up year card in its decade colour.
- * @param props - The card.
+ * A face-up year card in its year colour.
+ * @param props - The card, plus the reveal's animation class and test id for the new card, and the key that lets it
+ * slide when it moves (`useFlip`).
  * @returns the card.
  */
-const YearCard = ({ card }: { card: PublicCard }): ReactNode => (
-  <div className={styles.card} style={{ background: decadeColor(card.year) }} data-testid="tv-card">
+export const YearCard = ({
+  card,
+  className,
+  testId = 'tv-card',
+  flip,
+  children,
+}: {
+  card: PublicCard;
+  className?: string;
+  testId?: string;
+  flip?: string;
+  children?: ReactNode;
+}): ReactNode => (
+  <div
+    className={className ? `${styles.card} ${className}` : styles.card}
+    style={{ background: yearColor(card.year) }}
+    data-testid={testId}
+    data-flip={flip}
+  >
     <span className={styles.cardArtist}>{card.artist}</span>
     <span className={styles.cardYear}>{card.year}</span>
     <span className={styles.cardTitle}>{card.title}</span>
+    {children}
   </div>
 );
 
 /**
  * The dark "?" card of the song that plays now.
- * @param props - The active player, shown above the card when it stands in the timeline.
+ * @param props - The active player, shown above the card when it stands in the timeline; `pointed` while the player
+ * only points at the gap on the phone (dashed), not locked in yet.
  * @returns the card.
  */
-export const MysteryCard = ({ player }: { player?: PublicPlayer }): ReactNode => (
-  <div className={styles.mystery} data-testid="mystery-card">
+export const MysteryCard = ({ player, pointed = false }: { player?: PublicPlayer; pointed?: boolean }): ReactNode => (
+  <div
+    className={pointed ? `${styles.mystery} ${styles.pointed}` : styles.mystery}
+    data-testid="mystery-card"
+    data-pointed={pointed}
+    data-flip="mystery"
+  >
     {player && (
       <span className={styles.mysteryLabel} style={{ background: player.color }}>
         {player.name}
@@ -56,8 +83,10 @@ export const MysteryCard = ({ player }: { player?: PublicPlayer }): ReactNode =>
 );
 
 /**
- * The turn on the TV: who plays, their timeline (the "?" card at the locked gap) and the players.
- * @param props - Active player, everyone at the table, the late players and the locked gap (null while guessing).
+ * The turn on the TV: who plays, their timeline (the "?" card at the gap the phone points at, then at the locked gap)
+ * and the players.
+ * @param props - Active player, everyone at the table, the late players, the locked gap (null while guessing) and the
+ * gap the phone points at.
  * @returns the main part of the screen.
  */
 export const TurnMain = ({
@@ -65,6 +94,7 @@ export const TurnMain = ({
   players,
   pending,
   gap,
+  pickedGap,
   steal,
 }: {
   active: PublicPlayer;
@@ -72,14 +102,22 @@ export const TurnMain = ({
   /** Late players (ids) who play from the next round. */
   pending: string[];
   gap: number | null;
+  /** The gap the active phone points at before the lock-in, or null. */
+  pickedGap: number | null;
   /** The steal window, or null before the lock-in. */
   steal: StealWindow | null;
 }): ReactNode => {
   const { timeline } = active;
+  // Where the "?" card stands on the timeline: the locked gap, else the one the phone points at
+  const shownGap = gap ?? pickedGap;
+  const pointed = gap === null && pickedGap !== null;
   const picks = steal?.picks ?? [];
   const pickAt = (index: number) => picks.find((pick) => pick.gap === index);
   const playerOf = (id: string) => players.find((player) => player.id === id);
-  /** A gap: a thin line, or the dashed frame with the name of the player who steals it. */
+  // The "?" card slides to each new gap the phone points at, and the cards make room for it
+  const left = useRef<HTMLElement>(null);
+  useFlip(left);
+  /** A gap: empty space, or the dashed frame with the name of the player who steals it. */
   const gapAt = (index: number): ReactNode => {
     const pick = pickAt(index);
     const stealer = pick && playerOf(pick.playerId);
@@ -92,12 +130,12 @@ export const TurnMain = ({
   };
   return (
     <main className={styles.main}>
-      <section className={styles.left}>
+      <section className={styles.left} ref={left}>
         <div className={styles.nowPlaying}>
           <div className={styles.who}>
             <span className={styles.kicker}>{t.nowPlaying}</span>
             <div className={styles.nameRow}>
-              <span className={styles.bigDot} style={{ background: active.color }} />
+              <PlayerAvatar color={active.color} className={styles.bigAvatar} />
               <h1 className={styles.name} data-testid="active-player">
                 {active.name}
               </h1>
@@ -105,15 +143,17 @@ export const TurnMain = ({
             <div className={styles.state}>
               <Icon name="audio-lines" size={22} />
               <span data-testid="turn-state">
-                {gap === null
-                  ? active.phone
-                    ? t.pickingGap
-                    : t.pickingGapHost
-                  : t.lockedGap(t.gapShort(gapBounds(timeline, gap)))}
+                {gap !== null
+                  ? t.lockedGap(t.gapShort(gapBounds(timeline, gap)))
+                  : pickedGap !== null
+                    ? t.pointedGap(t.gapShort(gapBounds(timeline, pickedGap)))
+                    : active.phone
+                      ? t.pickingGap
+                      : t.pickingGapHost}
               </span>
             </div>
           </div>
-          {gap === null && <MysteryCard />}
+          {shownGap === null && <MysteryCard />}
           {steal && <StealCountdown steal={steal} />}
         </div>
 
@@ -125,12 +165,12 @@ export const TurnMain = ({
           <div className={styles.timeline} data-testid="tv-timeline">
             {timeline.map((card, i) => (
               // The list only grows by one card per turn; the index is a stable enough key
-              <Fragment key={i}>
-                {i === gap ? <MysteryCard player={active} /> : gapAt(i)}
-                <YearCard card={card} />
-              </Fragment>
+              <div key={i} className={styles.slot}>
+                {i === shownGap ? <MysteryCard player={active} pointed={pointed} /> : gapAt(i)}
+                <YearCard card={card} flip={`card-${i}`} />
+              </div>
             ))}
-            {gap === timeline.length ? <MysteryCard player={active} /> : gapAt(timeline.length)}
+            {shownGap === timeline.length ? <MysteryCard player={active} pointed={pointed} /> : gapAt(timeline.length)}
           </div>
           {picks.length > 0 && (
             <div className={styles.steals} data-testid="steal-list">
@@ -140,7 +180,7 @@ export const TurnMain = ({
                 return (
                   stealer && (
                     <span key={pick.playerId} className={styles.stealItem} data-testid="steal-item">
-                      <span className={styles.stealDot} style={{ background: stealer.color }} />
+                      <PlayerAvatar color={stealer.color} className={styles.stealAvatar} />
                       {t.stealChip(stealer.name, t.gapShort(gapBounds(timeline, pick.gap)))}
                     </span>
                   )
@@ -151,40 +191,57 @@ export const TurnMain = ({
         </div>
       </section>
 
-      <aside className={styles.players} aria-labelledby="players-title">
-        <h2 id="players-title" className={styles.playersTitle}>
-          {t.playersTitle}
-        </h2>
-        <ul className={styles.playerList}>
-          {players.map((player) => (
-            <li
-              key={player.id}
-              className={player.id === active.id ? `${styles.player} ${styles.activePlayer}` : styles.player}
-              style={{ '--player': player.color } as CSSProperties}
-              data-testid="tv-player"
-              data-player-id={player.id}
-              data-pending={pending.includes(player.id)}
-            >
-              <span className={styles.dot} style={{ background: player.color }} />
-              <span className={styles.nameAndCoins}>
-                <span className={styles.playerName}>{player.name}</span>
-                {pending.includes(player.id) && (
-                  <span className={styles.pendingTag} data-testid="tv-pending">
-                    {t.playerFromNextRound}
-                  </span>
-                )}
-                <Coins count={player.tokens} size={14} />
-              </span>
-              <span className={styles.count}>
-                <span className={styles.countValue} data-testid="tv-card-count">
-                  {player.timeline.length}
-                </span>
-                <span className={styles.countUnit}>{t.cardsUnit(player.timeline.length)}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      <PlayerList active={active} players={players} pending={pending} />
     </main>
   );
 };
+
+/**
+ * The players at the table with their tokens and card counts; the active one is outlined in their colour.
+ * @param props - Active player, everyone at the table and the late players (ids).
+ * @returns the side panel.
+ */
+export const PlayerList = ({
+  active,
+  players,
+  pending,
+}: {
+  active: PublicPlayer;
+  players: PublicPlayer[];
+  pending: string[];
+}): ReactNode => (
+  <aside className={styles.players} aria-labelledby="players-title">
+    <h2 id="players-title" className={styles.playersTitle}>
+      {t.playersTitle}
+    </h2>
+    <ul className={styles.playerList}>
+      {players.map((player) => (
+        <li
+          key={player.id}
+          className={player.id === active.id ? `${styles.player} ${styles.activePlayer}` : styles.player}
+          style={{ '--player': player.color } as CSSProperties}
+          data-testid="tv-player"
+          data-player-id={player.id}
+          data-pending={pending.includes(player.id)}
+        >
+          <PlayerAvatar color={player.color} className={styles.avatar} />
+          <span className={styles.nameAndCoins}>
+            <span className={styles.playerName}>{player.name}</span>
+            {pending.includes(player.id) && (
+              <span className={styles.pendingTag} data-testid="tv-pending">
+                {t.playerFromNextRound}
+              </span>
+            )}
+            <Coins count={player.tokens} size={14} />
+          </span>
+          <span className={styles.count}>
+            <span className={styles.countValue} data-testid="tv-card-count">
+              {player.timeline.length}
+            </span>
+            <span className={styles.countUnit}>{t.cardsUnit(player.timeline.length)}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  </aside>
+);
