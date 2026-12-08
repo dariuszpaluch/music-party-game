@@ -66,7 +66,7 @@ const pl = {
   loginProblems: {
     failed: 'Nie udało się zalogować do Spotify. Spróbuj ponownie.',
     'no-public-url':
-      'Logowanie do Spotify wymaga ustawionego adresu PUBLIC_URL na serwerze. Ustaw go i spróbuj ponownie.',
+      'Logowanie do Spotify wymaga ustawionego adresu MUSIC_PARTY_PUBLIC_URL na serwerze. Ustaw go i spróbuj ponownie.',
   } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify nie jest połączone. Połącz konto, żeby wybrać głośnik.',
@@ -95,7 +95,8 @@ const pl = {
   yearsStopped: 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
   yearsFailed: 'Nie udało się połączyć z serwerem. Spróbuj ponownie.',
   yearsUnsureTitle: (n: number) => `Niepewne lata (${n})`,
-  yearsUnsureEmpty: 'Brak niepewnych lat.',
+  yearsUnsureShow: 'Pokaż niepewne lata',
+  yearsUnsureHide: 'Ukryj niepewne lata',
   yearsCsv: 'CSV',
   yearsMb: 'MusicBrainz',
   yearsInputLabel: (title: string) => `Rok utworu ${title}`,
@@ -158,7 +159,6 @@ const pl = {
   playAgainLead: 'Wrócicie do ustawień z tymi samymi graczami. Karty, żetony i statystyki zaczną od nowa.',
   endPhoneTitle: 'Koniec gry',
   endPhonePlace: (place: number) => `${place}. miejsce`,
-  endPhoneCards: (n: number) => `${n} ${plPlural(n, ['karta', 'karty', 'kart'])}`,
   endPhoneWinner: (names: string) => `Wygrywa: ${names}`,
   endPhoneWinners: (names: string) => `Wygrywają: ${names}`,
   endPhoneWait: 'Czekamy na następną grę.',
@@ -373,7 +373,7 @@ const en: Dictionary = {
   testSpeaker: 'Test',
   loginProblems: {
     failed: 'Could not log in to Spotify. Try again.',
-    'no-public-url': 'Spotify login needs PUBLIC_URL set on the server. Set it and try again.',
+    'no-public-url': 'Spotify login needs MUSIC_PARTY_PUBLIC_URL set on the server. Set it and try again.',
   } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify is not connected. Connect the account to pick a speaker.',
@@ -401,7 +401,8 @@ const en: Dictionary = {
   yearsStopped: 'The check stopped. Start it again - it continues where it stopped.',
   yearsFailed: 'Could not reach the server. Try again.',
   yearsUnsureTitle: (n: number) => `Unsure years (${n})`,
-  yearsUnsureEmpty: 'No unsure years.',
+  yearsUnsureShow: 'Show unsure years',
+  yearsUnsureHide: 'Hide unsure years',
   yearsCsv: 'CSV',
   yearsMb: 'MusicBrainz',
   yearsInputLabel: (title: string) => `Year of ${title}`,
@@ -464,7 +465,6 @@ const en: Dictionary = {
   playAgainLead: 'You go back to the settings with the same players. Cards, tokens and stats start from zero.',
   endPhoneTitle: 'Game over',
   endPhonePlace: (place: number) => `${['1st', '2nd', '3rd'][place - 1] ?? `${place}th`} place`,
-  endPhoneCards: (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`,
   endPhoneWinner: (names: string) => `Winner: ${names}`,
   endPhoneWinners: (names: string) => `Winners: ${names}`,
   endPhoneWait: 'Waiting for the next game.',

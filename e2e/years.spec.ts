@@ -12,6 +12,9 @@ test('the host checks the original years, then fixes an unsure one by hand', asy
   await expect(host.getByTestId('years-progress')).toHaveText('1 z 1 sprawdzona, 1 niepewny');
   await expect(host.getByTestId('years-check')).toBeEnabled();
   await expect(host.getByTestId('unsure-title')).toHaveText('Niepewne lata (1)');
+  // The list names real songs, so it is closed until the host opens it
+  await expect(host.getByTestId('unsure-list')).toHaveCount(0);
+  await host.getByRole('button', { name: 'Pokaż niepewne lata' }).click();
   const row = years.getByTestId('unsure-BBBBBBBBBBBBBBBBBBBBB1');
   await expect(row).toContainText('Kombi');
   await expect(row).toContainText('CSV 1984');

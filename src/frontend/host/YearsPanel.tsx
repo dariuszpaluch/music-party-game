@@ -55,6 +55,8 @@ const UnsureRow = ({ item, onSave }: { item: UnsureItem; onSave: (year: number) 
  */
 export const YearsPanel = (): ReactNode => {
   const { status, failed, start, fix } = useYears();
+  // Closed by default: the TV shows the settings while guests watch, and the list names real deck songs
+  const [open, setOpen] = useState(false);
   if (!status) return failed ? <p className={styles.problem}>{t.yearsFailed}</p> : null;
   const { job, unsure } = status;
   return (
@@ -86,11 +88,22 @@ export const YearsPanel = (): ReactNode => {
           <h3 className={styles.legend} data-testid="unsure-title">
             {t.yearsUnsureTitle(unsure.length)}
           </h3>
-          <ul className={styles.unsureList} data-testid="unsure-list">
-            {unsure.map((item) => (
-              <UnsureRow key={item.trackId} item={item} onSave={(year) => void fix(item.trackId, year)} />
-            ))}
-          </ul>
+          <button
+            type="button"
+            className={styles.test}
+            data-testid="unsure-toggle"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? t.yearsUnsureHide : t.yearsUnsureShow}
+          </button>
+          {open && (
+            <ul className={styles.unsureList} data-testid="unsure-list">
+              {unsure.map((item) => (
+                <UnsureRow key={item.trackId} item={item} onSave={(year) => void fix(item.trackId, year)} />
+              ))}
+            </ul>
+          )}
         </>
       )}
     </section>
