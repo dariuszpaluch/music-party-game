@@ -247,12 +247,12 @@ describe('the window and other changes', () => {
     expect(frozen).toMatchObject({ remainingMs: 6_000, frozen: true });
   });
 
-  it('says in the reveal which picks were right', () => {
+  it('lists the picks in the reveal', () => {
     const revealed = end(steal(window(0), 'p3', 1));
 
     expect(hostView(revealed).table!.turn.reveal).toMatchObject({
       stolenBy: 'p3',
-      steals: [{ playerId: 'p3', gap: 1, right: true }],
+      steals: [{ playerId: 'p3', gap: 1 }],
     });
   });
 });

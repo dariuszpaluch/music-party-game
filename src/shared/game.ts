@@ -73,9 +73,6 @@ export type Standing = { playerId: string; place: number };
 /** A steal: who picked which gap of the active player's timeline. */
 export type StealPick = { playerId: string; gap: number };
 
-/** A pick after the reveal: `right` says whether the gap was right for the card. */
-export type StealResult = StealPick & { right: boolean };
-
 /**
  * The steal window. `remainingMs` is what is left when the view was made (the screen counts down from its own clock,
  * so a wrong clock on the TV does not matter); it stays the same while `frozen` (the game is paused).
@@ -91,7 +88,7 @@ export type RevealView = {
   outcome: Outcome;
   answer: AnswerView | null;
   /** Every steal of the turn, first pick first. Each cost its player one token. */
-  steals: StealResult[];
+  steals: StealPick[];
   /** The challenger who got the card, or null. */
   stolenBy: string | null;
 };

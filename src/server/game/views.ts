@@ -11,7 +11,6 @@ import {
   type TableView,
 } from '../../shared/game';
 import { targetReached } from './ending';
-import { placementIsRight } from './turn';
 import { nextUndo } from './undo';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
@@ -64,14 +63,12 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
 /**
  * The running game as every screen may see it: no deck, no discard pile, the song only after the reveal.
  * @param table - Stored table.
- * @param players - Everybody at the table (the reveal says which steals were right).
  * @param nowMs - The time now (ms since 1970).
  * @param lastRound - Whether someone has reached the target and the game is still running.
  * @returns the table view.
  */
 const tableView = (
   { paused, pending, round, target, order, editions, turn, lastTrade }: Table,
-  players: readonly Player[],
   nowMs: number,
   lastRound: boolean,
 ): TableView => ({
@@ -94,14 +91,7 @@ const tableView = (
             cover: turn.cover,
             outcome: turn.outcome,
             answer: turn.answer,
-            steals: turn.steals.map((pick) => ({
-              ...pick,
-              right: placementIsRight(
-                players.find(({ id }) => id === turn.playerId)?.timeline ?? [],
-                pick.gap,
-                turn.card.year,
-              ),
-            })),
+            steals: turn.steals,
             stolenBy: turn.stolenBy,
           }
         : null,
@@ -118,7 +108,7 @@ const tableView = (
  * @returns the table view, or null in the lobby.
  */
 const tableOfView = (state: GameState, nowMs: number): TableView | null =>
-  state.table && tableView(state.table, state.players, nowMs, state.phase === 'playing' && targetReached(state));
+  state.table && tableView(state.table, nowMs, state.phase === 'playing' && targetReached(state));
 
 /**
  * The host screen (the TV): everyone at the table, the turn and why the song does not play.
