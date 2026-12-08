@@ -23,7 +23,16 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     // WebKit on the 2-CPU runner cannot run 4-context game flows in time, so ios runs only the phone-screen checks
     // (join, turn, steal layout, 320 px). The real iPhone check of the full game is an owner check.
-    { name: 'ios', use: { ...devices['iPhone 15'] }, timeout: 60_000, grepInvert: /@flow/ },
+    { name: 'ios', use: { ...devices['iPhone 15'] }, timeout: 60_000, grepInvert: /@flow|@solo/ },
+    // The two checks with 3-4 contexts run one after another, alone in WebKit: next to other tests they time out
+    { name: 'ios-turn', use: { ...devices['iPhone 15'] }, timeout: 60_000, grep: /@solo-turn/, dependencies: ['ios'] },
+    {
+      name: 'ios-steal',
+      use: { ...devices['iPhone 15'] },
+      timeout: 60_000,
+      grep: /@solo-steal/,
+      dependencies: ['ios-turn'],
+    },
     { name: 'android', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
