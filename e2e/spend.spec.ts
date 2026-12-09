@@ -12,7 +12,7 @@ const turnCard = async (page: Page): Promise<{ title: string; artist: string }> 
 
 test(
   'skip asks first, costs 1 token and gives a new song while the TV still shows "?"',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
     await host.getByTestId('start-game').click();
@@ -55,7 +55,7 @@ test(
 
 test(
   'a phone trades 3 tokens for a card on another turn, and the TV shows it',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
     await host.getByTestId('start-game').click();

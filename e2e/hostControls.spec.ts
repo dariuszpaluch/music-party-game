@@ -55,24 +55,28 @@ const removeByHost = async (host: Page, name: string): Promise<void> => {
   await expect(host.getByTestId('players-dialog')).toBeHidden();
 };
 
-test('a reload keeps the picked gap and the typed answer of the turn', { tag: '@flow' }, async ({ page, party }) => {
-  const { host, phones } = await setUpTable(party, page);
-  await host.getByTestId('start-game').click();
-  const { active } = await activePhones(host, phones);
-  await active.getByTestId('gap-1').click();
-  await active.getByTestId('answer-title').fill('Moja piosenka');
-  await active.getByTestId('answer-artist').fill('Ktoś');
+test(
+  'a reload keeps the picked gap and the typed answer of the turn',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await host.getByTestId('start-game').click();
+    const { active } = await activePhones(host, phones);
+    await active.getByTestId('gap-1').click();
+    await active.getByTestId('answer-title').fill('Moja piosenka');
+    await active.getByTestId('answer-artist').fill('Ktoś');
 
-  await active.reload();
+    await active.reload();
 
-  await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-checked', 'true');
-  await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
-  await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
-});
+    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-checked', 'true');
+    await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
+    await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
+  },
+);
 
 test(
   'a paused game stops the phones and shows "Pauza" everywhere, and resumes',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
     await host.getByTestId('start-game').click();
@@ -107,7 +111,7 @@ test(
 
 test(
   'the host ends the turn of a slow player: the card is out, the TV shows the song, nobody wins a token',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
     await host.getByTestId('start-game').click();
@@ -142,7 +146,7 @@ test(
 
 test(
   'the host plays a turn for a player without a phone and the answer check still gives a token',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
     await host.getByTestId('players-open').click();
@@ -185,7 +189,7 @@ test(
 
 test(
   'the host removes a player: they leave the TV and the order, and their phone says so',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
     await host.getByTestId('start-game').click();
@@ -216,7 +220,7 @@ test(
 
 test(
   'a phone joins during the game: card and 2 tokens at once, its first turn comes in the next round',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
     await host.getByTestId('start-game').click();
@@ -249,7 +253,7 @@ test(
 
 test(
   'the game settings change the volume, play the song again and end the game back to the lobby',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);
     await host.getByTestId('start-game').click();
@@ -288,7 +292,7 @@ test(
   },
 );
 
-test('the header slider goes up to 100% also during the guess', { tag: '@flow' }, async ({ page, party }) => {
+test('the header slider goes up to 100% also during the guess', { tag: '@phone-only' }, async ({ page, party }) => {
   const { host } = await setUpTable(party, page);
   await host.getByTestId('start-game').click();
   const header = host.getByTestId('speaker-status');

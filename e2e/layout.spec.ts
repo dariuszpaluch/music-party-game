@@ -28,20 +28,24 @@ const layoutProblems = (page: Page): Promise<string[]> =>
   });
 
 for (const width of WIDTHS) {
-  test(`the join and lobby screens fit a ${width} px phone, in both languages`, async ({ page, party }) => {
-    await page.setViewportSize({ width, height: 700 });
-    await party.joinByApi('Żółćżółćżółćżółć');
-    await page.goto('/');
-    for (const lang of ['pl', 'en']) {
-      await page.getByTestId(`lang-${lang}`).click();
-      await page.getByTestId('join-button').click();
-      await expect(page.getByTestId('join-error')).toBeVisible();
-      expect(await layoutProblems(page), `join ${lang}`).toEqual([]);
-    }
+  test(
+    `the join and lobby screens fit a ${width} px phone, in both languages`,
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await party.joinByApi('Żółćżółćżółćżółć');
+      await page.goto('/');
+      for (const lang of ['pl', 'en']) {
+        await page.getByTestId(`lang-${lang}`).click();
+        await page.getByTestId('join-button').click();
+        await expect(page.getByTestId('join-error')).toBeVisible();
+        expect(await layoutProblems(page), `join ${lang}`).toEqual([]);
+      }
 
-    await page.getByTestId('name-input').fill('Abcdefghijklmnop');
-    await page.getByTestId('join-button').click();
-    await expect(page.getByTestId('phone-lobby')).toBeVisible();
-    expect(await layoutProblems(page), 'lobby').toEqual([]);
-  });
+      await page.getByTestId('name-input').fill('Abcdefghijklmnop');
+      await page.getByTestId('join-button').click();
+      await expect(page.getByTestId('phone-lobby')).toBeVisible();
+      expect(await layoutProblems(page), 'lobby').toEqual([]);
+    },
+  );
 }

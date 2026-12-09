@@ -3,7 +3,7 @@ import { activePhones, setUpTable } from './table';
 
 test(
   '"Cofnij ruch" takes back the lock-in and then "Next", on the TV and on both phones',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
     await host.getByTestId('start-game').click();

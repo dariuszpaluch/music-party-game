@@ -26,7 +26,7 @@ const lockInWith = async (phone: Page, title: string, artist: string): Promise<v
 
 test(
   'a right answer wins a token on the TV and the phone, and the host can reject and accept it',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
     const answers = {
@@ -94,7 +94,7 @@ test(
   },
 );
 
-test('a wrong answer wins nothing until the host accepts it', { tag: '@flow' }, async ({ page, party }) => {
+test('a wrong answer wins nothing until the host accepts it', { tag: '@phone-only' }, async ({ page, party }) => {
   const { host, phones } = await setUpTable(party, page);
   await host.getByTestId('start-game').click();
   const { active } = await activePhones(host, phones);
@@ -113,29 +113,37 @@ test('a wrong answer wins nothing until the host accepts it', { tag: '@flow' }, 
   await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
 });
 
-test('a turn without a typed answer says so and has no judge button', { tag: '@flow' }, async ({ page, party }) => {
-  const { host, phones } = await setUpTable(party, page);
-  await host.getByTestId('start-game').click();
-  const { active } = await activePhones(host, phones);
+test(
+  'a turn without a typed answer says so and has no judge button',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await host.getByTestId('start-game').click();
+    const { active } = await activePhones(host, phones);
 
-  await lockInWith(active, '', '');
+    await lockInWith(active, '', '');
 
-  await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
-  await expect(host.getByTestId('judge-answer')).toHaveCount(0);
-  await expect(active.getByTestId('phone-answer')).toHaveCount(0);
-  await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
-});
+    await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
+    await expect(host.getByTestId('judge-answer')).toHaveCount(0);
+    await expect(active.getByTestId('phone-answer')).toHaveCount(0);
+    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+  },
+);
 
-test('the phone keeps the fields and "Zatwierdź" in reach at 320 px', async ({ page, party }) => {
-  const { host, phones } = await setUpTable(party, page);
-  await host.getByTestId('start-game').click();
-  const { active } = await activePhones(host, phones);
-  await active.setViewportSize({ width: 320, height: 504 });
+test(
+  'the phone keeps the fields and "Zatwierdź" in reach at 320 px',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await host.getByTestId('start-game').click();
+    const { active } = await activePhones(host, phones);
+    await active.setViewportSize({ width: 320, height: 504 });
 
-  await active.getByTestId('answer-title').fill('abc');
+    await active.getByTestId('answer-title').fill('abc');
 
-  expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await expect(active.getByTestId('answer-title')).toBeInViewport();
-  await expect(active.getByTestId('lock-in')).toBeInViewport();
-  await expect(active.getByTestId('tile-tokens')).toBeVisible();
-});
+    expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await expect(active.getByTestId('answer-title')).toBeInViewport();
+    await expect(active.getByTestId('lock-in')).toBeInViewport();
+    await expect(active.getByTestId('tile-tokens')).toBeVisible();
+  },
+);
