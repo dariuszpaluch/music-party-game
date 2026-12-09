@@ -15,7 +15,8 @@ export default defineConfig({
     baseURL: BASE_URL,
     locale: 'pl-PL',
     timezoneId: 'Europe/Warsaw',
-    trace: 'retain-on-failure',
+    // A trace costs 9-15% of the test time. CI retries a failed test once, and the retry records the trace.
+    trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
   },
   // `page` is the guest's phone. The host screen is its own 1440x810 context in every project.
   // - android (Pixel 7): the game tests. The guest plays only on a phone.
