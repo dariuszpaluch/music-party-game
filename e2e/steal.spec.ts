@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+
 import { lockIn as lockInPhone } from './partyTable';
 import { expect, test } from './support';
 import { joinAs, setUpTable } from './table';

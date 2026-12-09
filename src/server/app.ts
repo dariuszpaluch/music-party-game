@@ -1,6 +1,7 @@
 import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from '@home/core';
 import express, { type Express } from 'express';
 import path from 'path';
+
 import { STEAL_MS } from '../shared/game';
 import { createDecks } from './decks/deckRoutes';
 import type { Log } from './game/gameLog';

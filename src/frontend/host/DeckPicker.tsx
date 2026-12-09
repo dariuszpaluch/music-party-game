@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+
 import { EDITIONS, PRINTED_EDITIONS, type EditionCode } from '../../shared/decks';
-import { Icon } from '../shared/Icon';
 import { DICTIONARY } from '../shared/i18n';
+import { Icon } from '../shared/Icon';
 import styles from './SettingsPanel.module.css';
 import type { useDecks } from './useDecks';
 

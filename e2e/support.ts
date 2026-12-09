@@ -1,5 +1,6 @@
 // Shared helpers of the e2e tests: an own game per test, the host screen in its own context, and a safety net.
 import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+
 import type { Seat } from '../src/shared/game';
 import { TENANT_COOKIE } from './constants';
 

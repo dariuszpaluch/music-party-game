@@ -1,5 +1,6 @@
 import express, { type Request } from 'express';
 import QRCode from 'qrcode';
+
 import type { JoinLink } from '../../shared/game';
 import type { GameDocument } from '../game/gameStore';
 import type { Hub } from '../realtime/hub';

@@ -1,4 +1,5 @@
 import { HttpError } from '@home/core';
+
 import { STEAL_MS } from '../../shared/game';
 import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';

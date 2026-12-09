@@ -1,5 +1,6 @@
 // Every text of the screens, in Polish and English. The host screen uses Polish; the phone has a switch.
 import { useCallback, useEffect, useState } from 'react';
+
 import { NAME_MAX_LENGTH, type GameError, type JoinError, type UndoMove } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { UnsureReason } from '../../shared/years';

@@ -1,14 +1,15 @@
 // What each screen may see. Every byte a browser gets about the game goes through these functions.
 // Before the reveal no view holds anything of the current song (the turn card is read only once it is revealed).
 import { createHash } from 'crypto';
-import {
-  type HostView,
-  type PlayerView,
-  type PublicCard,
-  type PublicPlayer,
-  type RemovedView,
-  type StealWindow,
-  type TableView,
+
+import type {
+  HostView,
+  PlayerView,
+  PublicCard,
+  PublicPlayer,
+  RemovedView,
+  StealWindow,
+  TableView,
 } from '../../shared/game';
 import { targetReached } from './ending';
 import type { Card, GameState, Player, Table, Turn } from './state';

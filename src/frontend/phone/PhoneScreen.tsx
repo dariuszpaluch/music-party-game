@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+
 import type { PlayerView, RemovedView, Seat } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY, useLang } from '../shared/i18n';

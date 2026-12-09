@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import type { StealWindow } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type UnsureItem } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
 import styles from './SettingsPanel.module.css';

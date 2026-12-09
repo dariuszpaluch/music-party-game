@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+
 import { MAX_TARGET, MIN_TARGET } from '../../shared/game';
 import { LOGIN_PARAM, LOGIN_PROBLEMS, VOLUME_MAX, type LoginProblem, type MusicStatus } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';

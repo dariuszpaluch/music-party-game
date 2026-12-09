@@ -2,6 +2,7 @@ import { HttpError, parseWith } from '@home/core';
 import { randomBytes, randomUUID } from 'crypto';
 import express, { type Request } from 'express';
 import { z } from 'zod';
+
 import type { Seat } from '../../shared/game';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import { removePlayer } from '../game/hostActions';

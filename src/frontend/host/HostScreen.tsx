@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+
 import type { HostView, JoinLink, PublicPlayer } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY } from '../shared/i18n';

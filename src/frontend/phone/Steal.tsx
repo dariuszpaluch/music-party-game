@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react';
+
 import { STEAL_COST, type PublicCard, type PublicPlayer, type StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';

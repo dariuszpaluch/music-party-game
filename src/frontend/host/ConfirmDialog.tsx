@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { DICTIONARY } from '../shared/i18n';
 import styles from './ConfirmDialog.module.css';
 import { Modal } from './Modal';

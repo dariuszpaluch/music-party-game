@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+
 import { VIEW_EVENT } from '../../shared/game';
 
 /** Wait before a stream the server closed is opened again. */

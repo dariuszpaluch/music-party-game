@@ -9,6 +9,7 @@ import {
 } from '@home/core';
 import os from 'os';
 import path from 'path';
+
 import { config } from './config';
 import { createApp, NAME } from './server/app';
 import { createCoverLookup } from './server/music/cover';
