@@ -7,7 +7,7 @@ import { createDecks } from './decks/deckRoutes';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument } from './game/gameStore';
-import { createStealTimer } from './game/stealTimer';
+import { createStealTimer, type StealTimer } from './game/stealTimer';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -55,6 +55,8 @@ type AppOptions = {
   stealMs?: number | (() => number);
   /** Clock; tests may fix it. */
   now?: () => Date;
+  /** Gets the steal timer: the e2e server moves `now` to the end of a window, then calls `sync` to reveal at once. */
+  onStealTimer?: (timer: StealTimer) => void;
   /** Random function for the deck shuffle and the turn order; tests fix it. */
   random?: () => number;
   /** Cover image of a revealed track. Default: none (tests, e2e); `main.ts` passes the Spotify oEmbed lookup. */
@@ -82,6 +84,7 @@ export const createApp = ({
   now = () => new Date(),
   random = Math.random,
   covers = async () => null,
+  onStealTimer,
 }: AppOptions): Express => {
   const app = createAppServer({
     name: NAME,
@@ -126,6 +129,7 @@ export const createApp = ({
     cover: covers,
   });
   const stealTimer = createStealTimer({ game, changeGame, effects, now: () => now().getTime() });
+  onStealTimer?.(stealTimer);
   // A restart during the steal window: arm the timer again from the saved deadline
   stealTimer.sync().catch((error: unknown) => console.error(`[${NAME}] steal timer sync failed`, error));
   const gameRoutes = createGameRoutes({

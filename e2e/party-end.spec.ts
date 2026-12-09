@@ -10,12 +10,10 @@ import {
   PARTY_SEED,
   PARTY_TIMEOUT_MS,
   prepare,
-  STEAL_WINDOW_MS,
   TARGET,
   turnInfo,
-  WINDOW_END,
 } from './partyTable';
-import { test } from './support';
+import { OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 test.beforeEach(() => test.setTimeout(PARTY_TIMEOUT_MS));
@@ -41,7 +39,7 @@ test('a game from the lobby to the end screen, and "Zagraj jeszcze raz"', { tag:
   // right gap and wins the card. The host ends the turn of the third player.
   await rightTurn();
   await expect(winner.getByTestId('tokens-value')).toHaveText('3 / 5');
-  await party.setStealMs(STEAL_WINDOW_MS);
+  await party.setStealMs(OPEN_STEAL_MS);
   const p2 = await waitFor(second);
   const card2 = await turnInfo(page);
   const gaps2 = await gapsFor(p2, card2.year);
@@ -53,7 +51,8 @@ test('a game from the lobby to the end screen, and "Zagraj jeszcze raz"', { tag:
   await winner.getByTestId('steal-yes').click();
   await expect(winner.getByTestId('steal-done')).toBeVisible();
   await checkHidden();
-  await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`, WINDOW_END);
+  await party.endStealWindow();
+  await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`);
   await expect(winner.getByTestId('cards-value')).toContainText('3 / 5');
   await party.setStealMs(0);
   await next(card2);

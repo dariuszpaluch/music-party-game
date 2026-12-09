@@ -8,8 +8,8 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  // CI runners have 2 CPUs; the default (half of the visible CPUs) is too many on the self-hosted VM
-  workers: process.env.CI ? 2 : undefined,
+  // The test machines are small (2 CPUs in CI): parallel workers cause timeouts that a single one does not have
+  workers: 1,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: BASE_URL,
@@ -22,21 +22,14 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     // WebKit on the 2-CPU runner cannot run 4-context game flows in time, so ios runs only the phone-screen checks
-    // (join, turn, steal layout, 320 px). The real iPhone check of the full game is an owner check.
-    { name: 'ios', use: { ...devices['iPhone 15'] }, timeout: 60_000, grepInvert: /@flow|@solo/ },
-    // The two checks with 3-4 contexts run one after another, alone in WebKit: next to other tests they time out
-    { name: 'ios-turn', use: { ...devices['iPhone 15'] }, timeout: 60_000, grep: /@solo-turn/, dependencies: ['ios'] },
-    {
-      name: 'ios-steal',
-      use: { ...devices['iPhone 15'] },
-      timeout: 60_000,
-      grep: /@solo-steal/,
-      dependencies: ['ios-turn'],
-    },
-    { name: 'android', use: { ...devices['Pixel 7'] } },
+    // (join, one turn, steal layout, 320 px). The real iPhone check of the full game is an owner check.
+    { name: 'ios', use: { ...devices['iPhone 15'] }, timeout: 60_000, grepInvert: /@flow/ },
+    // The game rules (@flow) run on desktop: android is the same Chromium engine, so it checks only the phone screens
+    { name: 'android', use: { ...devices['Pixel 7'] }, grepInvert: /@flow/ },
   ],
   webServer: {
-    command: 'pnpm build && tsx e2e/server.ts',
+    // E2E_NO_BUILD=1: use the build/ of an earlier run (only the e2e specs changed since)
+    command: `${process.env.E2E_NO_BUILD ? '' : 'pnpm build && '}tsx e2e/server.ts`,
     url: `${BASE_URL}/healthz`,
     env: { E2E_PORT: String(PORT) },
     reuseExistingServer: false,

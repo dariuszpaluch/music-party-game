@@ -1,21 +1,10 @@
 // The simulated party, part 2: a steal with the wrong gap, and a reload of the host screen in the middle of a turn.
 // See `party.spec.ts` for the whole picture. The first two turns end by the host so the test comes to the third fast.
 
-import {
-  expect,
-  gapsFor,
-  lockIn,
-  openParty,
-  PARTY_SEED,
-  PARTY_TIMEOUT_MS,
-  prepare,
-  STEAL_WINDOW_MS,
-  turnInfo,
-  WINDOW_END,
-} from './partyTable';
-import { test } from './support';
+import { expect, gapsFor, lockIn, openParty, PARTY_SEED, PARTY_TIMEOUT_MS, prepare, turnInfo } from './partyTable';
+import { OPEN_STEAL_MS, test } from './support';
 
-test.use({ seed: PARTY_SEED, covers: true, stealMs: STEAL_WINDOW_MS });
+test.use({ seed: PARTY_SEED, covers: true, stealMs: OPEN_STEAL_MS });
 test.beforeEach(() => test.setTimeout(PARTY_TIMEOUT_MS));
 
 test(
@@ -49,7 +38,8 @@ test(
     await fool.getByTestId('steal-yes').click();
     await expect(fool.getByTestId('steal-done')).toBeVisible();
     await checkHidden();
-    await expect(host.getByTestId('reveal')).toBeVisible(WINDOW_END);
+    await party.endStealWindow();
+    await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expect(host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
     await expect(fool.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');

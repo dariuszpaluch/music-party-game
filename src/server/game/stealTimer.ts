@@ -48,3 +48,5 @@ export const createStealTimer = ({ game, changeGame, effects, now }: StealTimerO
 
   return { sync };
 };
+
+export type StealTimer = ReturnType<typeof createStealTimer>;
