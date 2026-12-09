@@ -168,7 +168,7 @@ test(
 );
 
 test(
-  'the game settings change the volume, play the song again and end the game back to the lobby',
+  'the game settings and the header slider change the volume, play the song again and end the game back to the lobby',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);

@@ -98,7 +98,7 @@ test(
 );
 
 test(
-  'a reload of the host screen and of the phones in the middle of a turn keeps the turn',
+  'the TV shows the gap a phone points at, and a reload of the host screen and of the phones in the middle of a turn keeps the turn',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
