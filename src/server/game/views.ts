@@ -11,8 +11,8 @@ import {
   type TableView,
 } from '../../shared/game';
 import { targetReached } from './ending';
-import { nextUndo } from './undo';
 import type { Card, GameState, Player, Table, Turn } from './state';
+import { nextUndo } from './undo';
 
 /**
  * A face-up card without its Spotify id.

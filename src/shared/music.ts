@@ -38,7 +38,7 @@ export const VOLUME_DEFAULT = 50;
 export const GUESS_VOLUME_DEFAULT = 25;
 export const VOLUME_MAX = 100;
 
-/** `/host?spotify=<reason>`: why a Spotify login did not finish. The settings panel shows it once. */
+/** `/admin?spotify=<reason>`: why a Spotify login did not finish. The settings panel shows it once. */
 export const LOGIN_PARAM = 'spotify';
 export const LOGIN_PROBLEMS = ['failed', 'no-public-url'] as const;
 export type LoginProblem = (typeof LOGIN_PROBLEMS)[number];

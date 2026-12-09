@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './support';
 import { lockIn as lockInPhone } from './partyTable';
+import { expect, test } from './support';
 import { joinAs, setUpTable } from './table';
 
 // Longer than the real 10 s: a click on a phone takes 1-2 s in WebKit on a slow runner, and the stealer needs

@@ -12,7 +12,6 @@ const CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]
 /** The host's picked editions, saved in the kv key `decks`. */
 const settingsSchema = z.object({ picked: z.array(z.enum(CODES)) });
 type DeckSettings = z.infer<typeof settingsSchema>;
-const pickSchema = z.object({ picked: z.array(z.enum(CODES)).min(1) });
 
 /**
  * Deck settings: which editions are picked, and the deck built from them.
@@ -63,7 +62,7 @@ export const createDecks = ({ store, dir, years }: { store: Kv; dir: string; yea
   const host = express.Router();
   host.get('/decks', async (_req, res) => void res.json(await status()));
   host.post('/decks', express.json(), async (req, res) => {
-    const { picked } = parseWith(pickSchema, req.body);
+    const { picked } = parseWith(settingsSchema, req.body);
     const { editions } = await loadEditions(dir);
     // The picked ones are all valid when each has a file
     if (!picked.every((code) => editions.some((edition) => edition.code === code && edition.available))) {

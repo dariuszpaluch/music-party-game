@@ -1,7 +1,7 @@
 // Shared helpers of the e2e tests: an own game per test, the host screen in its own context, and a safety net.
 import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import type { Seat } from '../src/shared/game';
-import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
+import { TENANT_COOKIE } from './constants';
 
 /** Size of the laptop screen on the TV (the design boards). */
 const HOST_VIEWPORT = { width: 1440, height: 810 };
@@ -114,7 +114,7 @@ export const test = base.extend<{ party: Party; stealMs: number; seed: number; c
       openHost: async () => {
         const hostPage = await (await hostContext()).newPage();
         watch(hostPage, problems);
-        await hostPage.goto(`/host?key=${E2E_HOST_KEY}`);
+        await hostPage.goto('/admin');
         return hostPage;
       },
       joinByApi: async (name) => postJoin((await hostContext()).request, name),

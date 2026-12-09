@@ -7,8 +7,8 @@ import { PlayerChip } from '../shared/PlayerChip';
 import { useViewStream } from '../shared/useViewStream';
 import { HostEnd } from './game/HostEnd';
 import { HostGame } from './game/HostGame';
-import { PlayersDialog } from './PlayersDialog';
 import styles from './HostScreen.module.css';
+import { PlayersDialog } from './PlayersDialog';
 import { SettingsPanel } from './SettingsPanel';
 
 /** The host screen is in Polish: the TV is for everyone at the table. */

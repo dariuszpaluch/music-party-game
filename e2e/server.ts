@@ -9,7 +9,7 @@ import path from 'path';
 import { createApp } from '../src/server/app';
 import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
-import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
+import { TENANT_COOKIE } from './constants';
 import { seededRandom } from './seed';
 
 const HOST = '127.0.0.1';
@@ -48,7 +48,6 @@ const createTenant = (stealMs = 0, seed = 0, covers = false): Tenant => {
     app: createApp({
       store,
       rootDir: ROOT_DIR,
-      hostKey: E2E_HOST_KEY,
       decksDir: DECKS_DIR,
       stealMs: () => window.ms,
       random: seed ? seededRandom(seed) : undefined,

@@ -1,5 +1,5 @@
-import { artistMatches, normalizeTitle } from '../text/normalize';
 import type { UnsureReason, YearEntry } from '../../shared/years';
+import { artistMatches, normalizeTitle } from '../text/normalize';
 import type { MbRecording } from './musicBrainz';
 
 /** A search hit counts only with at least this MusicBrainz score (0-100). */

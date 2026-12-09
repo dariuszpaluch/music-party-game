@@ -5,9 +5,7 @@ import path from 'path';
 import type { HostView, JoinLink, PlayerView, Seat } from '../shared/game';
 import { createApp, NAME } from './app';
 
-const HOST_KEY = 'test-host-key';
 const PAGE_ASSETS = { js: '/public/assets/app-test.js', css: ['/public/assets/app-test.css'] };
-const HOST_COOKIE = `music-party-host=${HOST_KEY}`;
 
 type Stream = { next: () => Promise<unknown>; close: () => void };
 
@@ -26,7 +24,6 @@ describe('app', () => {
     const app = createApp({
       store,
       rootDir: path.join(__dirname, '..'),
-      hostKey: HOST_KEY,
       publicUrl,
       version: 'test',
       pageAssets: () => PAGE_ASSETS,
@@ -103,42 +100,16 @@ describe('app', () => {
     expect(await page.text()).toContain(PAGE_ASSETS.js);
   });
 
-  describe('host access', () => {
-    it('refuses the host page and the host API without the key', async () => {
-      expect((await get('/host')).status).toBe(403);
-      expect((await get('/host?key=wrong')).status).toBe(403);
-      expect((await get('/host', { Cookie: 'music-party-host=wrong' })).status).toBe(403);
-      expect((await get('/api/host/events')).status).toBe(403);
-      expect((await get('/api/host/join')).status).toBe(403);
-    });
+  describe('host screen', () => {
+    it('serves the host page at /admin to anyone, without a key', async () => {
+      const page = await get('/admin');
 
-    it('answers a guest who opens the host page with a small HTML page, and the API with JSON', async () => {
-      const page = await get('/host', { Accept: 'text/html' });
-      expect(page.status).toBe(403);
-      expect(page.headers.get('content-type')).toMatch(/text\/html/);
-      const html = await page.text();
-      expect(html).toContain('Ten ekran jest tylko dla gospodarza');
-      expect(html).toContain('This screen is for the host only');
-      expect(html).toContain('href="/"');
-      expect((await get('/host?key=wrong', { Accept: 'text/html' })).headers.get('content-type')).toMatch(/html/);
-      const api = await get('/api/host/join', { Accept: 'text/html' });
-      expect(api.status).toBe(403);
-      expect(await api.json()).toEqual({ error: 'host-only' });
-    });
-
-    it('remembers the host link in an HttpOnly cookie and drops the key from the address', async () => {
-      const res = await get(`/host?key=${HOST_KEY}`);
-
-      expect(res.status).toBe(303);
-      expect(res.headers.get('location')).toBe('/host');
-      expect(res.headers.get('set-cookie')).toMatch(/^music-party-host=test-host-key;.*HttpOnly/);
-      const page = await get('/host', { Cookie: HOST_COOKIE });
       expect(page.status).toBe(200);
       expect(await page.text()).toContain(PAGE_ASSETS.js);
     });
 
     it('gives the host the join link and its QR code, from the request origin by default', async () => {
-      const link = (await (await get('/api/host/join', { Cookie: HOST_COOKIE })).json()) as JoinLink;
+      const link = (await (await get('/api/host/join')).json()) as JoinLink;
 
       expect(link.url).toBe(`${url}/`);
       expect(link.qrSvg).toMatch(/^<svg/);
@@ -148,7 +119,7 @@ describe('app', () => {
       await stop();
       await start('https://music-party.home.example');
 
-      const link = (await (await get('/api/host/join', { Cookie: HOST_COOKIE })).json()) as JoinLink;
+      const link = (await (await get('/api/host/join')).json()) as JoinLink;
 
       expect(link.url).toBe('https://music-party.home.example/');
     });
@@ -201,7 +172,7 @@ describe('app', () => {
 
   describe('live views and reconnect', () => {
     it('pushes a fresh view to the host and the phones when a player joins', async () => {
-      const host = await openStream('/api/host/events', { Cookie: HOST_COOKIE });
+      const host = await openStream('/api/host/events');
       expect(await host.next()).toEqual({
         phase: 'lobby',
         players: [],
@@ -231,7 +202,7 @@ describe('app', () => {
 
       const view = (await (await get('/api/player/view', { 'X-Player-Token': seat.token })).json()) as PlayerView;
       expect(view.me).toMatchObject({ id: seat.playerId, name: 'Kasia' });
-      const host = await openStream('/api/host/events', { Cookie: HOST_COOKIE });
+      const host = await openStream('/api/host/events');
       expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);
     });
   });

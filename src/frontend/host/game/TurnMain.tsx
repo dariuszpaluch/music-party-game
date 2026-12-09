@@ -4,7 +4,7 @@ import { Coins } from '../../shared/Coins';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
-import { yearColor, gapBounds } from '../../shared/timeline';
+import { gapBounds, yearColor } from '../../shared/timeline';
 import { StealCountdown } from './StealCountdown';
 import styles from './TurnMain.module.css';
 import { useFlip } from './useFlip';

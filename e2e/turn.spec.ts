@@ -1,5 +1,5 @@
-import { expect, test } from './support';
 import { lockIn } from './partyTable';
+import { expect, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, joinAs, receivedBy, setUpTable } from './table';
 
 test(
@@ -173,4 +173,33 @@ test('the TV shows the gap the active phone points at, before the lock-in', asyn
 
   await lockIn(active);
   await expect(host.getByTestId('reveal')).toBeVisible();
+});
+
+test('the "?" card slides only when it moves, not after a layout change', async ({ page, party }) => {
+  const { host, phones } = await setUpTable(party, page, true);
+  await host.getByTestId('start-game').click();
+  const { active } = await activePhones(host, phones);
+  // Counts the slides of the "?" card (useFlip animates with element.animate)
+  await host.evaluate(() => {
+    const flips = { count: 0 };
+    Object.assign(window, { flips });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+      if ((this as HTMLElement).dataset.flip === 'mystery') flips.count += 1;
+      return animate.apply(this, args);
+    };
+  });
+  const slides = () => host.evaluate(() => (window as unknown as { flips: { count: number } }).flips.count);
+
+  // A narrower window moves the card without a render; the next render must not slide it in from the old place
+  await host.setViewportSize({ width: 1300, height: 810 });
+  // The resize observer reports at the next frame
+  await host.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect((await host.request.post('/api/host/players', { data: { name: 'Zosia' } })).status()).toBe(204);
+  await expect(host.getByTestId('tv-player')).toHaveCount(3);
+  expect(await slides()).toBe(0);
+
+  await active.getByTestId('gap-0').click();
+  await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
+  await expect.poll(slides).toBe(1);
 });

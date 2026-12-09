@@ -4,11 +4,9 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 import type { MusicStatus } from '../../shared/music';
 import { createApp } from '../app';
-import { MusicError } from './musicPlayer';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
+import { MusicError } from './musicPlayer';
 
-const HOST_KEY = 'test-host-key';
-const HOST = { Cookie: `music-party-host=${HOST_KEY}` };
 const TEST_TRACK = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
 
 describe('music routes (host settings, fake speaker)', () => {
@@ -23,7 +21,6 @@ describe('music routes (host settings, fake speaker)', () => {
       ...options,
       store,
       rootDir: path.join(__dirname, '../..'),
-      hostKey: HOST_KEY,
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
@@ -43,7 +40,7 @@ describe('music routes (host settings, fake speaker)', () => {
     fetch(`${url}${path}`, {
       method,
       redirect: 'manual',
-      headers: { ...HOST, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const status = async (): Promise<MusicStatus> => (await host('/api/host/music')).json() as Promise<MusicStatus>;
@@ -54,7 +51,7 @@ describe('music routes (host settings, fake speaker)', () => {
     const callback = new URL(toSpotify.headers.get('location')!);
     const back = await host(`${callback.pathname}${callback.search}`);
     expect(back.status).toBe(302);
-    expect(back.headers.get('location')).toBe('/host');
+    expect(back.headers.get('location')).toBe('/admin');
   };
 
   beforeEach(async () => {
@@ -66,13 +63,6 @@ describe('music routes (host settings, fake speaker)', () => {
   afterEach(async () => {
     await stop();
     store.close();
-  });
-
-  it('refuses every music route without the host key', async () => {
-    for (const path of ['/api/host/music', '/api/host/spotify/login', '/api/spotify/callback?code=x&state=y']) {
-      expect((await fetch(`${url}${path}`, { redirect: 'manual' })).status).toBe(403);
-    }
-    expect((await fetch(`${url}/api/host/music/test`, { method: 'POST' })).status).toBe(403);
   });
 
   it('says Spotify is not connected, with no devices', async () => {
@@ -130,7 +120,7 @@ describe('music routes (host settings, fake speaker)', () => {
     const back = await host(`${callback.pathname}${callback.search}`);
 
     error.mockRestore();
-    expect(back.headers.get('location')).toBe('/host?spotify=failed');
+    expect(back.headers.get('location')).toBe('/admin?spotify=failed');
   });
 
   it("sends the host back to the login origin, not to the phones' address", async () => {
@@ -149,7 +139,7 @@ describe('music routes (host settings, fake speaker)', () => {
 
     const res = await host('/api/host/spotify/login');
 
-    expect(res.headers.get('location')).toBe('/host?spotify=no-public-url');
+    expect(res.headers.get('location')).toBe('/admin?spotify=no-public-url');
   });
 
   it('goes back to the host screen, still not connected, when the host denies the login', async () => {
@@ -157,7 +147,7 @@ describe('music routes (host settings, fake speaker)', () => {
 
     const back = await host(`/api/spotify/callback?error=access_denied&state=${state}`);
 
-    expect(back.headers.get('location')).toBe('/host');
+    expect(back.headers.get('location')).toBe('/admin');
     expect((await status()).connected).toBe(false);
   });
 
@@ -254,6 +244,5 @@ describe('music routes (host settings, fake speaker)', () => {
     const view = await (await fetch(`${url}/api/player/view`, { headers: { 'X-Player-Token': seat.token } })).text();
 
     expect(view).not.toMatch(/sonos|spotify|device/i);
-    expect((await fetch(`${url}/api/host/music`)).status).toBe(403);
   });
 });

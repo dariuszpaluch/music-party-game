@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { DICTIONARY } from '../shared/i18n';
-import { Modal } from './Modal';
 import styles from './ConfirmDialog.module.css';
+import { Modal } from './Modal';
 
 const t = DICTIONARY.pl;
 

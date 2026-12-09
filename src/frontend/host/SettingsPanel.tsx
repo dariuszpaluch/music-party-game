@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { LOGIN_PARAM, LOGIN_PROBLEMS, VOLUME_MAX, type LoginProblem, type MusicStatus } from '../../shared/music';
 import { MAX_TARGET, MIN_TARGET } from '../../shared/game';
+import { LOGIN_PARAM, LOGIN_PROBLEMS, VOLUME_MAX, type LoginProblem, type MusicStatus } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
 import { DeckPicker } from './DeckPicker';
 import styles from './SettingsPanel.module.css';
 import { StartButton } from './StartButton';
+import { useDecks } from './useDecks';
 import { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
@@ -179,7 +180,7 @@ export const SpeakerControls = ({
 };
 
 /**
- * Reads the one-shot `?spotify=<reason>` the login callback adds to `/host`, and removes it from the address,
+ * Reads the one-shot `?spotify=<reason>` the login callback adds to `/admin`, and removes it from the address,
  * so a reload does not show the same message again.
  * @returns the reason, if the address had a known one.
  */
@@ -201,6 +202,7 @@ export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
   const { status, problem, pickSpeaker, setVolume, setGuessVolume, test } = useMusic();
   const [loginProblem] = useState(takeLoginProblem);
   const connected = status?.connected ?? false;
+  const decks = useDecks();
   return (
     <aside className={styles.panel} aria-labelledby="settings-title" data-testid="settings">
       <div className={styles.head}>
@@ -214,7 +216,7 @@ export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
           </span>
         )}
       </div>
-      <DeckPicker />
+      <DeckPicker decks={decks} />
       <YearsPanel />
       <RangeControl
         id="target"
@@ -253,7 +255,7 @@ export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
           {t.musicProblems[problem]}
         </p>
       )}
-      <StartButton />
+      <StartButton noDecks={decks.status?.picked.length === 0} />
     </aside>
   );
 };

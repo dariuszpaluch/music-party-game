@@ -1,9 +1,9 @@
 // What the host does on the host screen besides "Next": pause, end a turn, play for a player and remove a player.
 // Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
+import type { Answer } from './answer';
 import { endGame, targetReached } from './ending';
 import { refuse } from './gameStore';
-import type { Answer } from './answer';
 import type { GameState, Turn } from './state';
 import { drawCard, lockIn, moveTo, newTurn, reveal, tableOf } from './turn';
 

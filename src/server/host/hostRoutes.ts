@@ -19,7 +19,7 @@ export const joinUrlOf = (req: Request, publicUrl: string | undefined): string =
   new URL('/', publicUrl ?? `${req.protocol}://${req.get('host')}`).href;
 
 /**
- * Host API (mounted behind `requireHost`): the live view and the join link.
+ * Host API (mounted under `/api/host`): the live view and the join link.
  * @param options - Game, hub and MUSIC_PARTY_PUBLIC_URL.
  * @returns the router.
  */

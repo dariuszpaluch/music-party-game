@@ -31,9 +31,3 @@ test('the host checks the original years, then fixes an unsure one by hand', asy
   await host.reload();
   await expect(host.getByTestId('years-progress')).toHaveText('1 z 1 sprawdzona, 0 niepewnych');
 });
-
-test('a phone never gets the years API', async ({ page, party }) => {
-  await party.openHost();
-  await page.goto('/');
-  expect((await page.request.get('/api/host/years')).status()).toBe(403);
-});

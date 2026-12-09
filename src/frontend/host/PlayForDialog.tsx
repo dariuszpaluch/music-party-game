@@ -2,7 +2,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { ANSWER_MAX_LENGTH, type PublicPlayer } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { yearColor, gapBounds } from '../shared/timeline';
+import { gapBounds, yearColor } from '../shared/timeline';
 import { Modal } from './Modal';
 import styles from './PlayForDialog.module.css';
 

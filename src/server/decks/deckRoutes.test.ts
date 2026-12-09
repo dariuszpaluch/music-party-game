@@ -7,8 +7,6 @@ import path from 'path';
 import type { DecksStatus } from '../../shared/decks';
 import { createApp } from '../app';
 
-const HOST_KEY = 'test-host-key';
-const HOST = { Cookie: `music-party-host=${HOST_KEY}` };
 const FIXTURES = path.join(__dirname, 'fixtures');
 
 describe('deck routes (host settings, fixture editions)', () => {
@@ -19,7 +17,6 @@ describe('deck routes (host settings, fixture editions)', () => {
     const app = createApp({
       store: new KvStore(':memory:'),
       rootDir: path.join(__dirname, '../..'),
-      hostKey: HOST_KEY,
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       decksDir,
@@ -32,7 +29,7 @@ describe('deck routes (host settings, fixture editions)', () => {
   const host = (method: string, body?: unknown) =>
     fetch(`${url}/api/host/decks`, {
       method,
-      headers: { ...HOST, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   afterEach(async () => {
@@ -54,7 +51,7 @@ describe('deck routes (host settings, fixture editions)', () => {
     expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);
   });
 
-  it('saves the pick, counts each track once and refuses an empty pick', async () => {
+  it('saves the pick, counts each track once and saves an empty pick', async () => {
     await start(FIXTURES);
     const saved = await host('POST', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
     expect(await saved.json()).toMatchObject({
@@ -63,8 +60,9 @@ describe('deck routes (host settings, fixture editions)', () => {
       skipped: 4,
     });
     expect(await (await host('GET')).json()).toMatchObject({ deckSize: 13 });
-    expect((await host('POST', { picked: [] })).status).toBe(400);
-    expect(await (await host('GET')).json()).toMatchObject({ picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    // An empty pick is saved; the game start refuses the empty deck
+    expect(await (await host('POST', { picked: [] })).json()).toMatchObject({ picked: [], deckSize: 0 });
+    expect(await (await host('GET')).json()).toMatchObject({ picked: [] });
   });
 
   it('starts without the folder and says so', async () => {
@@ -89,10 +87,5 @@ describe('deck routes (host settings, fixture editions)', () => {
       error.mockRestore();
       rmSync(dir, { recursive: true });
     }
-  });
-
-  it('is host only', async () => {
-    await start(FIXTURES);
-    expect((await fetch(`${url}/api/host/decks`)).status).toBe(403);
   });
 });

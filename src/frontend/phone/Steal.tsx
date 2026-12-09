@@ -4,7 +4,7 @@ import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
-import { yearColor, gapBounds } from '../shared/timeline';
+import { gapBounds, yearColor } from '../shared/timeline';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import styles from './Steal.module.css';
 

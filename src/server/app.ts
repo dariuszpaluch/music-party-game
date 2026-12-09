@@ -3,23 +3,22 @@ import express, { type Express } from 'express';
 import path from 'path';
 import { STEAL_MS } from '../shared/game';
 import { createDecks } from './decks/deckRoutes';
-import { createGameRoutes } from './game/gameRoutes';
 import type { Log } from './game/gameLog';
+import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument } from './game/gameStore';
 import { createStealTimer } from './game/stealTimer';
 import { createTurnEffects } from './game/turnEffects';
-import { createHostAccess } from './host/hostAccess';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
+import { createHub } from './realtime/hub';
+import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import type { MusicBrainzClient } from './years/musicBrainz';
 import { createYears } from './years/yearRoutes';
-import { createHub } from './realtime/hub';
-import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 
 export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
@@ -35,8 +34,6 @@ type AppOptions = {
   store: Kv;
   /** Folder with `views/` and `public/` (the compiled dir in production). */
   rootDir: string;
-  /** Secret of the host link (`MUSIC_PARTY_HOST_KEY`). */
-  hostKey: string;
   /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
   publicUrl?: string;
   /** Origin Spotify sends the host back to after the login. Default: `publicUrl`. */
@@ -64,15 +61,14 @@ type AppOptions = {
 };
 
 /**
- * Builds the Express app: the phone page at `/`, the host page at `/host`, the JSON API and the SSE streams at
+ * Builds the Express app: the phone page at `/`, the host page at `/admin`, the JSON API and the SSE streams at
  * `/api`, and `/healthz` from core.
- * @param options - Store, root dir, host key and page assets.
+ * @param options - Store, root dir and page assets.
  * @returns the app, not listening yet.
  */
 export const createApp = ({
   store,
   rootDir,
-  hostKey,
   publicUrl,
   loginOrigin,
   log = () => undefined,
@@ -96,7 +92,6 @@ export const createApp = ({
   const game = createGameDocument(store);
   const hub = createHub(() => now().getTime(), log);
   const changeGame = createChangeGame(game, hub, log);
-  const { requireHost, hostLink } = createHostAccess(hostKey);
 
   const api = express.Router();
   api.use((req, res, next) => {
@@ -145,9 +140,9 @@ export const createApp = ({
     random,
   });
   const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, stealTimer, now });
+  // No access check: the game runs only at home, so anyone on the network may open the host screen
   api.use(
     '/host',
-    requireHost,
     createHostRoutes({ game, hub, publicUrl }),
     playerRoutes.host,
     musicRoutes.host,
@@ -155,15 +150,14 @@ export const createApp = ({
     years.host,
     gameRoutes.host,
   );
-  // Spotify sends the host's browser here after the login, so it carries the host cookie too
-  api.get('/spotify/callback', requireHost, musicRoutes.callback);
+  api.get('/spotify/callback', musicRoutes.callback);
   api.use(playerRoutes.player, gameRoutes.player);
   api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 
   const renderShell: express.RequestHandler = (_req, res) => res.render('index', { version, assets: pageAssets() });
   app.get('/', renderShell);
-  app.get('/host', hostLink, requireHost, renderShell);
+  app.get('/admin', renderShell);
   app.use(jsonErrorHandler);
   return app;
 };

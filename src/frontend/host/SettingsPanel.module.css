@@ -175,6 +175,33 @@
   color: var(--muted);
 }
 
+.deckSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deckSectionTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.deckRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.deckInfo {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+  cursor: help;
+}
+
 .summary {
   font-size: 14px;
   color: var(--muted);
