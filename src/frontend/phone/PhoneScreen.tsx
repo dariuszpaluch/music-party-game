@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+
 import type { PlayerView, RemovedView, Seat } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY, useLang } from '../shared/i18n';
 import { useViewStream } from '../shared/useViewStream';
 import { seatExists } from './api';
+import { clearDraft } from './draft';
 import { JoinForm } from './JoinForm';
 import { LangSwitch } from './LangSwitch';
-import { clearDraft } from './draft';
 import { PhoneEnd } from './PhoneEnd';
 import { PhoneGame } from './PhoneGame';
 import { PhoneLobby } from './PhoneLobby';

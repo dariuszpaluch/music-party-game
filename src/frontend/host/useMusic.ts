@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+
 import { MUSIC_PROBLEMS, type MusicProblem, type MusicStatus } from '../../shared/music';
 
 /** Window focus: the host may have switched the speaker on in another app, so the list is read again. */

@@ -2,10 +2,11 @@ import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
+
 import type { MusicStatus } from '../../shared/music';
 import { createApp } from '../app';
-import { MusicError } from './musicPlayer';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
+import { MusicError } from './musicPlayer';
 
 const HOST_KEY = 'test-host-key';
 const HOST = { Cookie: `music-party-host=${HOST_KEY}` };

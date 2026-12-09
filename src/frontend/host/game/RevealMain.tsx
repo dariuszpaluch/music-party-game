@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+
 import type { AnswerView, PublicCard, PublicPlayer, RevealView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';

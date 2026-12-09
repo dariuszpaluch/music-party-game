@@ -1,5 +1,6 @@
 // Lucide icon as a React element. Add a name to `lucide.json` and run `pnpm icons:lucide` for a new icon.
 import type { ReactNode } from 'react';
+
 import { ICONS, type IconName } from './lucide';
 
 /**

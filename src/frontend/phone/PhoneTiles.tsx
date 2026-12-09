@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { MAX_TOKENS, type PublicPlayer } from '../../shared/game';
 import { Coins } from '../shared/Coins';
 import type { Dictionary } from '../shared/i18n';

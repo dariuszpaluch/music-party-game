@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+
 import type { YearsStatus } from '../../shared/years';
 
 const POLL_MS = 1500;

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import type { PlayerView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { PlayerAvatar } from '../shared/PlayerAvatar';

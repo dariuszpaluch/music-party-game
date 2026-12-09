@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+
 import type { UndoView } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';

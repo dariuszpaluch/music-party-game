@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { MAX_TOKENS } from '../../shared/game';
 import styles from './Coins.module.css';
 

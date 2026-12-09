@@ -1,5 +1,6 @@
 // Shared steps of the game specs: a table of two phones and a host, and what a page has received.
 import type { Page } from '@playwright/test';
+
 import { expect, type Party } from './support';
 
 /** Track ids of the fixture editions aaae0001 + aaae0002: no view may ever hold one. */

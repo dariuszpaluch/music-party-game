@@ -1,10 +1,11 @@
 import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from '@home/core';
 import express, { type Express } from 'express';
 import path from 'path';
+
 import { STEAL_MS } from '../shared/game';
 import { createDecks } from './decks/deckRoutes';
-import { createGameRoutes } from './game/gameRoutes';
 import type { Log } from './game/gameLog';
+import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument } from './game/gameStore';
 import { createStealTimer } from './game/stealTimer';
 import { createTurnEffects } from './game/turnEffects';
@@ -15,11 +16,11 @@ import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
+import { createHub } from './realtime/hub';
+import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import type { MusicBrainzClient } from './years/musicBrainz';
 import { createYears } from './years/yearRoutes';
-import { createHub } from './realtime/hub';
-import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 
 export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;

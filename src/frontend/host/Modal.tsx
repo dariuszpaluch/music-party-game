@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+
 import styles from './Modal.module.css';
 
 type ModalProps = {

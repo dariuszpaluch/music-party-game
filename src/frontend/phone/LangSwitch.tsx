@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { LANGS, type Lang } from '../shared/i18n';
 import styles from './LangSwitch.module.css';
 

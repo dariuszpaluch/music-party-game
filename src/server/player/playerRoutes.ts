@@ -2,11 +2,12 @@ import { HttpError, parseWith } from '@home/core';
 import { randomBytes, randomUUID } from 'crypto';
 import express, { type Request } from 'express';
 import { z } from 'zod';
+
 import type { Seat } from '../../shared/game';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
+import { removePlayer } from '../game/hostActions';
 import { findPlayerByToken, joinLobby } from '../game/lobby';
 import type { GameState, Player } from '../game/state';
-import { removePlayer } from '../game/hostActions';
 import type { createStealTimer } from '../game/stealTimer';
 import type { createTurnEffects } from '../game/turnEffects';
 import { playerView } from '../game/views';

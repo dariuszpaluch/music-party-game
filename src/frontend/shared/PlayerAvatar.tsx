@@ -2,6 +2,7 @@
 import { Avatar, Style, type StyleOptions } from '@dicebear/core/lite';
 import bears from '@dicebear/styles/bears.json';
 import type { ReactNode } from 'react';
+
 import type { PLAYER_COLORS } from '../../shared/game';
 
 type BearLook = StyleOptions<typeof bears>;

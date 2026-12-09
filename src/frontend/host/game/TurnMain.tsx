@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
+
 import type { PublicCard, PublicPlayer, StealWindow } from '../../../shared/game';
 import { Coins } from '../../shared/Coins';
 import { DICTIONARY } from '../../shared/i18n';
