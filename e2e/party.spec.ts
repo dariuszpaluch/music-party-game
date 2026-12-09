@@ -1,30 +1,27 @@
 // The simulated party, part 1: three phones and a host play the start of a game - the join link, the lobby, a right
 // answer, an undo, a skip, a steal and a phone that loses Wi-Fi. Parts 2 and 3 are `party-steal.spec.ts` and
-// `party-end.spec.ts`; together they are one whole party (one test would run too long in WebKit). The deck and the
+// `party-end.spec.ts`; together they are one whole party (one test would run too long). The deck and the
 // turn order are fixed by a seed, so the script knows who plays when. The real-device party (Sonos, Spotify, real
 // phones) is the owner's check; these tests prove the flow and that no screen gets the song before the reveal.
 
 import {
-  expect,
   expectHidden,
   gapsFor,
   lockIn,
   loseWifi,
   openParty,
   PARTY_SEED,
-  PARTY_TIMEOUT_MS,
   prepare,
   RECONNECT,
   turnInfo,
 } from './partyTable';
-import { OPEN_STEAL_MS, test } from './support';
+import { expect, OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
-test.beforeEach(() => test.setTimeout(PARTY_TIMEOUT_MS));
 
 test(
   'the start of a party: the join link, Wi-Fi loss, an undo, a skip and a steal',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones, received, order, shown, checkHidden, waitFor, next } = await openParty(party, page);
     const [first, second, third] = order;

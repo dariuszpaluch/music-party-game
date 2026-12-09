@@ -52,7 +52,7 @@ const lockIn = async (active: Page, gap: number): Promise<void> => {
 
 test(
   'the active player is wrong: another phone steals the right gap and the card flies to it',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const table = await startThree(page, party);
     test.skip(table.same, 'both gaps are right when the years are equal');
@@ -92,7 +92,7 @@ test(
 
 test(
   'the active player is right: the steal costs the token and the card stays',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
     const table = await startThree(page, party);
 
@@ -112,20 +112,24 @@ test(
   },
 );
 
-test('on a short phone the question "Tak / Nie" stays on screen after a gap tap', async ({ page, party }) => {
-  const table = await startThree(page, party);
-  const small = { width: 320, height: 520 };
-  await table.stealer.setViewportSize(small);
+test(
+  'on a short phone the question "Tak / Nie" stays on screen after a gap tap',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const table = await startThree(page, party);
+    const small = { width: 320, height: 520 };
+    await table.stealer.setViewportSize(small);
 
-  await lockIn(table.active, table.wrong);
-  await table.stealer.getByTestId('steal-button').click();
-  await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
+    await lockIn(table.active, table.wrong);
+    await table.stealer.getByTestId('steal-button').click();
+    await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
 
-  for (const id of ['steal-yes', 'steal-no']) {
-    await expect(table.stealer.getByTestId(id)).toBeVisible();
-    const box = await table.stealer.getByTestId(id).boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
-  }
-});
+    for (const id of ['steal-yes', 'steal-no']) {
+      await expect(table.stealer.getByTestId(id)).toBeVisible();
+      const box = await table.stealer.getByTestId(id).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
+    }
+  },
+);

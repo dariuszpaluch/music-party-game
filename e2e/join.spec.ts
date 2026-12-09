@@ -18,25 +18,29 @@ const joinAs = async (phone: Page, name: string): Promise<void> => {
  */
 const chips = (screen: Page) => screen.getByTestId('player-chip');
 
-test('a guest scans the code, types a name and appears in the lobby at once', async ({ page, party, baseURL }) => {
-  const host = await party.openHost();
-  await expect(host).toHaveURL('/admin');
-  await expect(host.getByTestId('player-count')).toHaveText('0 graczy · czekamy na resztę');
-  await expect(host.getByTestId('join-url')).toHaveText(`${baseURL}/`);
-  await expect(host.getByTestId('join-qr')).toBeVisible();
+test(
+  'a guest scans the code, types a name and appears in the lobby at once',
+  { tag: ['@phone-only', '@ios'] },
+  async ({ page, party, baseURL }) => {
+    const host = await party.openHost();
+    await expect(host).toHaveURL('/admin');
+    await expect(host.getByTestId('player-count')).toHaveText('0 graczy · czekamy na resztę');
+    await expect(host.getByTestId('join-url')).toHaveText(`${baseURL}/`);
+    await expect(host.getByTestId('join-qr')).toBeVisible();
 
-  await page.goto('/');
-  await joinAs(page, 'Tomek');
+    await page.goto('/');
+    await joinAs(page, 'Tomek');
 
-  await expect(page.getByTestId('my-name')).toHaveText('Tomek');
-  await expect(chips(host)).toHaveText(['Tomek']);
-  await expect(host.getByTestId('player-count')).toHaveText('1 gracz · czekamy na resztę');
-  await party.joinByApi('Kasia');
-  await expect(chips(host)).toHaveText(['Tomek', 'Kasia']);
-  await expect(chips(page)).toHaveText(['Tomek', 'Kasia']);
-});
+    await expect(page.getByTestId('my-name')).toHaveText('Tomek');
+    await expect(chips(host)).toHaveText(['Tomek']);
+    await expect(host.getByTestId('player-count')).toHaveText('1 gracz · czekamy na resztę');
+    await party.joinByApi('Kasia');
+    await expect(chips(host)).toHaveText(['Tomek', 'Kasia']);
+    await expect(chips(page)).toHaveText(['Tomek', 'Kasia']);
+  },
+);
 
-test('an empty or taken name is refused with a clear message', async ({ page, party }) => {
+test('an empty or taken name is refused with a clear message', { tag: '@phone-only' }, async ({ page, party }) => {
   await party.joinByApi('Łukasz');
   await page.goto('/');
 
@@ -55,21 +59,25 @@ test('an empty or taken name is refused with a clear message', async ({ page, pa
   await expect(page.getByTestId('my-name')).toHaveText('Łukasz K');
 });
 
-test('a reloaded phone gets its seat back and a reloaded host keeps the lobby', async ({ page, party }) => {
-  const host = await party.openHost();
-  await page.goto('/');
-  await joinAs(page, 'Tomek');
-  const lobby = page.getByTestId('phone-lobby');
-  const seat = await lobby.getAttribute('data-player-id');
+test(
+  'a reloaded phone gets its seat back and a reloaded host keeps the lobby',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const host = await party.openHost();
+    await page.goto('/');
+    await joinAs(page, 'Tomek');
+    const lobby = page.getByTestId('phone-lobby');
+    const seat = await lobby.getAttribute('data-player-id');
 
-  await page.reload();
-  await expect(lobby).toHaveAttribute('data-player-id', seat ?? '');
-  await expect(page.getByTestId('name-input')).toHaveCount(0);
-  await host.reload();
-  await expect(chips(host)).toHaveText(['Tomek']);
-});
+    await page.reload();
+    await expect(lobby).toHaveAttribute('data-player-id', seat ?? '');
+    await expect(page.getByTestId('name-input')).toHaveCount(0);
+    await host.reload();
+    await expect(chips(host)).toHaveText(['Tomek']);
+  },
+);
 
-test('a phone that loses Wi-Fi gets its seat back and catches up', async ({ page, party }) => {
+test('a phone that loses Wi-Fi gets its seat back and catches up', { tag: '@phone-only' }, async ({ page, party }) => {
   await page.goto('/');
   await joinAs(page, 'Tomek');
   await expect(chips(page)).toHaveText(['Tomek']);
@@ -84,46 +92,55 @@ test('a phone that loses Wi-Fi gets its seat back and catches up', async ({ page
   await expect(page.getByTestId('my-name')).toHaveText('Tomek');
 });
 
-test('a phone with a seat the server does not know gets the join form and forgets the seat', async ({
-  page,
-  party: _game,
-}) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('music-party-seat'))
-      localStorage.setItem('music-party-seat', JSON.stringify({ playerId: 'gone', token: 'gone-token' }));
-  });
-  await page.goto('/');
+test(
+  'a phone with a seat the server does not know gets the join form and forgets the seat',
+  { tag: '@phone-only' },
+  async ({ page, party: _game }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('music-party-seat'))
+        localStorage.setItem('music-party-seat', JSON.stringify({ playerId: 'gone', token: 'gone-token' }));
+    });
+    await page.goto('/');
 
-  await expect(page.getByTestId('name-input')).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('music-party-seat'))).toBeNull();
-  await page.reload();
-  await expect(page.getByTestId('name-input')).toBeVisible();
-});
+    await expect(page.getByTestId('name-input')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('music-party-seat'))).toBeNull();
+    await page.reload();
+    await expect(page.getByTestId('name-input')).toBeVisible();
+  },
+);
 
-test('the host screen shows the QR code even when the first request for the link fails', async ({ party }) => {
-  const host = await party.openHost();
-  let failed = false;
-  await host.route('**/api/host/join', (route) => {
-    if (failed) return route.continue();
-    failed = true;
-    return route.fulfill({ status: 404, body: '' });
-  });
-  await host.reload();
-  await expect(host.getByTestId('join-qr')).toBeVisible({ timeout: 10_000 });
-  expect(failed).toBe(true);
-});
+test(
+  'the host screen shows the QR code even when the first request for the link fails',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const host = await party.openHost();
+    let failed = false;
+    await host.route('**/api/host/join', (route) => {
+      if (failed) return route.continue();
+      failed = true;
+      return route.fulfill({ status: 404, body: '' });
+    });
+    await host.reload();
+    await expect(host.getByTestId('join-qr')).toBeVisible({ timeout: 10_000 });
+    expect(failed).toBe(true);
+  },
+);
 
 // `party` gives the test its own game
-test('the phone switches between Polish and English and remembers it', async ({ page, party: _game }) => {
-  await page.goto('/');
-  await expect(page.getByTestId('join-button')).toHaveText('Dołącz do gry');
+test(
+  'the phone switches between Polish and English and remembers it',
+  { tag: '@phone-only' },
+  async ({ page, party: _game }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('join-button')).toHaveText('Dołącz do gry');
 
-  await page.getByTestId('lang-en').click();
-  await expect(page.getByTestId('join-button')).toHaveText('Join the game');
-  await page.reload();
-  await expect(page.getByTestId('join-button')).toHaveText('Join the game');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.getByTestId('lang-en').click();
+    await expect(page.getByTestId('join-button')).toHaveText('Join the game');
+    await page.reload();
+    await expect(page.getByTestId('join-button')).toHaveText('Join the game');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-  await joinAs(page, 'Tomek');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/You're\s+in the game!/);
-});
+    await joinAs(page, 'Tomek');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/You're\s+in the game!/);
+  },
+);

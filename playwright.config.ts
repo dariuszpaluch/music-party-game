@@ -17,15 +17,14 @@ export default defineConfig({
     timezoneId: 'Europe/Warsaw',
     trace: 'retain-on-failure',
   },
-  // `page` is the guest's phone: a computer, an iPhone (Safari engine) and an Android phone. The host screen is
-  // its own 1440x810 context in every project.
+  // `page` is the guest's phone. The host screen is its own 1440x810 context in every project.
+  // - android (Pixel 7): the game tests. The guest plays only on a phone.
+  // - desktop: only the host-only tests (@desktop-only), the same Chromium engine as android.
+  // - ios (iPhone 15, WebKit): only the smoke tests tagged @ios. The full game on a real iPhone is an owner check.
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    // WebKit on the 2-CPU runner cannot run 4-context game flows in time, so ios runs only the phone-screen checks
-    // (join, one turn, steal layout, 320 px). The real iPhone check of the full game is an owner check.
-    { name: 'ios', use: { ...devices['iPhone 15'] }, timeout: 60_000, grepInvert: /@flow/ },
-    // The game rules (@flow) run on desktop: android is the same Chromium engine, so it checks only the phone screens
-    { name: 'android', use: { ...devices['Pixel 7'] }, grepInvert: /@flow/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone-only/ },
+    { name: 'ios', use: { ...devices['iPhone 15'] }, timeout: 60_000, grep: /@ios/ },
+    { name: 'android', use: { ...devices['Pixel 7'] }, grepInvert: /@desktop-only/ },
   ],
   webServer: {
     // E2E_NO_BUILD=1: use the build/ of an earlier run (only the e2e specs changed since)

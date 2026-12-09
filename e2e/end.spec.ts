@@ -3,10 +3,8 @@ import { playRightTurn, playTurn, setUpTable } from './table';
 
 test(
   'the round in which a player reaches the target is the last one, then the end screen with a shared first place',
-  { tag: '@flow' },
+  { tag: '@phone-only' },
   async ({ page, party }) => {
-    // Nine turns: more than the 60 s of the iOS project on a slow runner
-    test.slow();
     const { host, phones } = await setUpTable(party, page, true);
     const saved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));
     await host.getByTestId('target').fill('5');
@@ -58,7 +56,7 @@ test(
   },
 );
 
-test('an empty deck ends the game at "Next"', { tag: '@flow' }, async ({ page, party }) => {
+test('an empty deck ends the game at "Next"', { tag: '@phone-only' }, async ({ page, party }) => {
   const { host, phones } = await setUpTable(party, page);
   await host.getByTestId('start-game').click();
 

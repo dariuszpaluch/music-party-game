@@ -2,17 +2,8 @@
 // screen receives, and the check that no screen has the song of a running turn.
 import type { Page } from '@playwright/test';
 
-import { expect as baseExpect, type Party } from './support';
+import { expect, type Party } from './support';
 import { joinAs } from './table';
-
-/** A busy machine (WebKit next to other jobs) needs longer than the 5 s of a normal check; the party specs use this `expect`. */
-export const expect = baseExpect.configure({ timeout: 15_000 });
-
-/**
- * Time of a whole party spec. `test.slow()` gives 90 s on desktop and 180 s on iOS; a spec with four WebKit contexts
- * on a busy runner (a click can take 5 s) needs more.
- */
-export const PARTY_TIMEOUT_MS = 300_000;
 
 /** The seed of every party spec: with it the deck, the turn order and the start cards are the same in each run. */
 export const PARTY_SEED = 1;
@@ -121,19 +112,13 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
 };
 
 /**
- * The lock-in: "Zatwierdź", then "Tak, zatwierdzam" in the question. A click in WebKit on a busy machine can be slow,
- * so the step is tried again until the turn moves on.
+ * The lock-in: "Zatwierdź", then "Tak, zatwierdzam" in the question.
  * @param phone - The active phone.
  */
 export const lockIn = async (phone: Page): Promise<void> => {
-  const button = phone.getByTestId('lock-in');
-  const yes = phone.getByTestId('lock-in-yes');
-  await expect(async () => {
-    // The question may be open from the try before: a tap on "Zatwierdź" behind it would not reach the button
-    if (!(await yes.isVisible())) await button.click({ timeout: 20_000 });
-    await yes.dispatchEvent('click');
-    await expect(button).toBeHidden({ timeout: 5_000 });
-  }).toPass();
+  await phone.getByTestId('lock-in').click();
+  await phone.getByTestId('lock-in-yes').click();
+  await expect(phone.getByTestId('lock-in')).toBeHidden();
 };
 
 /**
