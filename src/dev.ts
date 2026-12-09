@@ -6,15 +6,16 @@ import http from 'http';
 import path from 'path';
 import { createServer } from 'vite';
 
-import { appPort, createMusicParty, hostKeyFromEnv, joinUrl, LOOPBACK_HOST } from './main';
+import { config } from './config';
+import { createMusicParty, joinUrl, LOOPBACK_HOST } from './main';
 import { DEV_ASSETS } from './server/web/pageAssets';
 
 /** Starts the app with Vite serving the browser code from `src/frontend`. */
 const startDev = async (): Promise<void> => {
   const app = createMusicParty(() => DEV_ASSETS);
-  const port = appPort();
+  const { port } = config;
   const root = express();
-  // The host cookie belongs to one host name, and Spotify sends the host back to 127.0.0.1: keep the browser there
+  // Spotify sends the host back to 127.0.0.1: keep the browser there, so the page keeps one origin
   root.use((req, res, next) => {
     if (req.hostname !== 'localhost') return next();
     res.redirect(307, `http://${LOOPBACK_HOST}:${port}${req.originalUrl}`);
@@ -32,7 +33,7 @@ const startDev = async (): Promise<void> => {
   server.listen(port, () => {
     const local = `http://${LOOPBACK_HOST}:${port}`;
     console.info(`[Server] music-party UI (Vite dev)`);
-    console.info(`  Host:    ${local}/host?key=${encodeURIComponent(hostKeyFromEnv())}`);
+    console.info(`  Host:    ${local}/admin`);
     console.info(`  Players: ${new URL('/', joinUrl() ?? local).href}`);
   });
 };

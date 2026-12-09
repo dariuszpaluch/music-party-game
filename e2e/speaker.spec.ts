@@ -88,17 +88,10 @@ test('a slider move is saved on release, before the pause timer', { tag: '@flow'
 
 test('the host sees why a Spotify login did not finish, once', async ({ party }) => {
   const host = await party.openHost();
-  await host.goto('/host?spotify=failed');
+  await host.goto('/admin?spotify=failed');
   await expect(host.getByTestId('login-problem')).toContainText('Nie udało się zalogować');
   expect(host.url()).not.toContain('spotify=');
 
   await host.reload();
   await expect(host.getByTestId('login-problem')).toHaveCount(0);
-});
-
-test('a phone never gets the Spotify host API', async ({ page, party }) => {
-  await party.openHost();
-  await page.goto('/');
-  expect((await page.request.get('/api/host/music')).status()).toBe(403);
-  expect((await page.request.post('/api/host/music/test')).status()).toBe(403);
 });

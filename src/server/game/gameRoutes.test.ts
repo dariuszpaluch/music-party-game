@@ -8,7 +8,7 @@ import { createApp } from '../app';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 
-const HOST = { Cookie: 'music-party-host=test-host-key' };
+const HOST: Record<string, string> = {};
 const COVER = 'https://i.scdn.co/image/test-cover';
 
 describe('game routes (start, lock-in, next)', () => {
@@ -23,7 +23,6 @@ describe('game routes (start, lock-in, next)', () => {
     const app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
-      hostKey: 'test-host-key',
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
@@ -98,11 +97,6 @@ describe('game routes (start, lock-in, next)', () => {
     // Edition aaae0001 alone has 3 cards: 3 starting cards and nothing to guess
     expect(await errorOf(await send('/api/host/game/start'))).toEqual([400, 'deck-empty']);
     expect((await hostView()).phase).toBe('lobby');
-  });
-
-  it('refuses the game routes to a phone', async () => {
-    expect((await send('/api/host/game/start', {}, {})).status).toBe(403);
-    expect((await send('/api/host/game/next', {}, {})).status).toBe(403);
   });
 
   it('plays one full turn: start, song at half volume, lock-in, reveal at full volume with the cover, next', async () => {
@@ -274,7 +268,7 @@ describe('game routes (start, lock-in, next)', () => {
       }
     });
 
-    it('refuses a verdict before the reveal, without an answer and from a phone', async () => {
+    it('refuses a verdict before the reveal and without an answer', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
       expect(await errorOf(await send('/api/host/game/answer', { accepted: true, turnId: await turnId() }))).toEqual([
@@ -288,7 +282,6 @@ describe('game routes (start, lock-in, next)', () => {
         'no-answer',
       ]);
       expect((await send('/api/host/game/answer', { accepted: 'yes', turnId: await turnId() })).status).toBe(400);
-      expect((await send('/api/host/game/answer', { accepted: true, turnId: 'x' }, {})).status).toBe(403);
     });
 
     it('refuses a typed answer that is too long', async () => {
@@ -357,7 +350,6 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.players.find(({ id }) => id === ola.playerId)).toMatchObject({ tokens: 2 });
       expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 50 });
       expect(await errorOf(await send('/api/host/game/end-turn'))).toEqual([400, 'not-guessing']);
-      expect((await send('/api/host/game/end-turn', {}, {})).status).toBe(403);
     });
 
     it('plays the turn for the active player with the same answer check', async () => {
@@ -372,7 +364,6 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.table!.turn).toMatchObject({ step: 'revealed', gap: 1 });
       expect(view.table!.turn.reveal!.answer).toMatchObject({ correct: true, tokenGranted: true });
       expect(view.players.find(({ id }) => id === ola.playerId)!.tokens).toBe(3);
-      expect((await send('/api/host/game/play-for', { gap: 0 }, {})).status).toBe(403);
     });
 
     it('adds a player without a phone in the lobby and during the game, under the phone name rules', async () => {
@@ -385,7 +376,6 @@ describe('game routes (start, lock-in, next)', () => {
         ['Kasia', true],
         ['Babcia', false],
       ]);
-      expect((await send('/api/host/players', { name: 'Hacker' }, {})).status).toBe(403);
     });
 
     it('lets a phone join during the game: card and 2 tokens now, a place in the order next round', async () => {
@@ -422,7 +412,6 @@ describe('game routes (start, lock-in, next)', () => {
       expect(await phoneView(kasia)).toEqual({ removed: true });
       expect(await errorOf(await lockInAs(kasia))).toEqual([404, 'no-seat']);
       expect((await removePlayer('nope')).status).toBe(400);
-      expect((await fetch(`${url}/api/host/players/${ola.playerId}`, { method: 'DELETE' })).status).toBe(403);
     });
 
     it('starts a new song at once when the active player is removed', async () => {
@@ -650,7 +639,6 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await hostView()).target).toBe(7);
       expect((await send('/api/host/game/target', { target: 4 })).status).toBe(400);
       expect((await send('/api/host/game/target', { target: 16 })).status).toBe(400);
-      expect((await send('/api/host/game/target', { target: 7 }, {})).status).toBe(403);
       await ready();
       await send('/api/host/game/start');
       expect((await hostView()).table?.target).toBe(7);

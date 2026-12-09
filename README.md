@@ -2,26 +2,28 @@
 
 A party music game for the home, with year cards on a timeline. A laptop on the TV shows the board (the host screen). Guests join from their phones by scanning a QR code and typing a name. The game state lives on the server, so a reload of any screen loses nothing.
 
-How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party.md). Build log: [`docs/tasks.md`](docs/tasks.md). Design reference: [`docs/mockups/`](docs/mockups) (the design canvas files; open them as text, they need the canvas viewer to render).
+How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party.md). Build log: [`docs/tasks.md`](docs/tasks.md). Design: the [design canvas](https://example.com/private-design) (Claude artifact, all host and phone screens) and its files in [`docs/mockups/`](docs/mockups) (open them as text, they need the canvas viewer to render).
 
 ## Run locally
 
 ```bash
 cp apps/music-party/.env.example apps/music-party/.env   # once; dev reads .env from the app folder
-pnpm dev:music-party                        # http://localhost:3007, data in apps/music-party/.data
+pnpm dev:music-party                        # http://127.0.0.1:3007, data in apps/music-party/.data
 pnpm --filter @home/music-party build       # tsc (server), Vite build of the browser code, copies icons and views
 pnpm test apps/music-party                  # Jest
 pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android (e2e/, own game per test)
 ```
 
 - Phone: `http://<laptop-ip>:3007/` - the join page.
-- Host screen: open the host link `http://localhost:3007/host?key=dev-host-key` once. The server sets an HttpOnly cookie, so later `/host` opens without the key. Without the cookie `/host` and the host API answer 403.
+- Host screen: `http://127.0.0.1:3007/admin`. It has no password: the game runs only at home, so anyone on the network can open it.
+- Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` return address after the login only as a loopback IP (`http://127.0.0.1:<port>`), not as `localhost`. Every other address must be `https`. So in dev the return address is always `http://127.0.0.1:3007/api/spotify/callback` (register it in the Spotify app), and `localhost` redirects to `127.0.0.1`. The host screen then stays on one address, also after the login.
 
 ## Environment
 
+The app reads its variables in one place, `src/config.ts`, with the defaults below. The rest of the code reads `config` from there.
+
 | Variable | Meaning |
 | --- | --- |
-| `MUSIC_PARTY_HOST_KEY` | Secret of the host link `/host?key=<key>`. Required in production. Locally the default is `dev-host-key` |
 | `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | The Spotify app (developer.spotify.com/dashboard, Web API). Register the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback` there (https or `http://127.0.0.1:<port>`, exact match). Required in production. Empty elsewhere: a fake speaker with made-up devices, so dev and tests need no Spotify |
 | `DECKS_DIR` | Folder with the CSV song lists of the 12 Polish editions (`aaae0001-*.csv` ...). Default `/path/to/decks`. Docker: `docker-compose.yml` mounts the NAS folder read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder or file does not stop the app: the settings say so and the edition cannot be picked |
@@ -31,14 +33,12 @@ pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android 
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
 | `SENTRY_DSN` | GlitchTip DSN. Empty: off |
 
-Make a host key with `openssl rand -hex 24` (or any long random text without `;` and spaces).
-
 ## How it works
 
 - `src/server/game/` - the game rules as pure functions (`lobby.ts`, `turn.ts`), the saved state (`state.ts`, one kv document `game`) and what each screen may see (`views.ts`). The current song is in no view before the reveal. `turnEffects.ts` does the music around a turn: the host's guess volume and play from the start while guessing, the maximum volume and the cover at the reveal, and a track Spotify cannot play is swapped for the next card. A music failure shows on the host screen with a retry button; it never stops the game. `gameRoutes.ts`: `POST /api/host/game/start`, `/next`, `/retry`, `/replay`, `/restart`, `POST /api/player/pick` (the gap the phone points at, for the TV) and `POST /api/player/lock-in`.
 - Covers: Spotify oEmbed (`src/server/music/cover.ts`), asked by the server only after the reveal, no token needed. Without an answer the reveal shows a placeholder.
 - `src/server/realtime/hub.ts` - one Server-Sent Events stream per open screen. After each change every stream gets a fresh view of its own (event `view`).
-- `src/server/host/` - host key check and the host API. `src/server/player/` - join and the phone's stream.
-- `src/frontend/` - React. `app/app.ts` picks the screen by the address: `/host` is the host screen, `/` the phone. All texts are in `shared/i18n.ts` (Polish and English).
+- `src/server/host/` - the host API (no access check). `src/server/player/` - join and the phone's stream.
+- `src/frontend/` - React. `app/app.ts` picks the screen by the address: `/admin` is the host screen, `/` the phone. All texts are in `shared/i18n.ts` (Polish and English).
 - `src/server/years/` - original years. Many editions have the Spotify year of a remaster or compilation. The host starts a check in the settings; it searches MusicBrainz for each track without a printed year (all editions but `aaae0001` and `aaae0004`), one request at a time, at most 1 per second, and saves after each track in the kv key `years`. A year is `ok`, `unsure` (the host sees it in a list and types the right one) or `fixed` (by hand; never asked again). The deck uses: fixed year, printed year, ok MusicBrainz year, CSV year. The rule is in `assess.ts`; title and artist cleaning is in `src/server/text/normalize.ts`.
 - `src/server/music/` - the speaker. `MusicBackend` = `MusicPlayer` (devices, play from the start, volume, pause, resume) + the Spotify login. `spotifyMusic.ts` is the real one (Web API over fetch; tokens in the kv key `spotify-auth`, refreshed before they expire and on a 401). `fakeMusic.ts` is used without `SPOTIFY_CLIENT_ID` and in all tests. The host's picked speaker and volume are in the kv key `music`. Phones get nothing about Spotify.

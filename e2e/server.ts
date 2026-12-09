@@ -9,13 +9,15 @@ import path from 'path';
 
 import { createApp } from '../src/server/app';
 import { createGameDocument } from '../src/server/game/gameStore';
+import type { StealTimer } from '../src/server/game/stealTimer';
 import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
-import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
+import { TENANT_COOKIE } from './constants';
 import { seededRandom } from './seed';
 
 const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
 /** Three small editions that share a track and have rows without a link or a year. */
 const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
 const MUSICBRAINZ_DELAY_MS = 400;
@@ -28,9 +30,17 @@ const PIXEL = Buffer.from(
 
 /**
  * `streams`: the open SSE responses, so a test can cut them like a lost Wi-Fi does. `window.ms`: the steal window of
- * the next lock-in, which a test can change in the middle of a game.
+ * the next lock-in, which a test can change in the middle of a game. `clock.offset`: how far the game's clock is ahead
+ * of the real one, so a test can end a steal window without waiting for it.
  */
-type Tenant = { app: Express; store: KvStore; streams: Set<ServerResponse>; window: { ms: number } };
+type Tenant = {
+  app: Express;
+  store: KvStore;
+  streams: Set<ServerResponse>;
+  window: { ms: number };
+  clock: { offset: number };
+  stealTimer: StealTimer;
+};
 
 /** The cover URL of a track when a test asks for covers: on this server, so the browser needs no other host. */
 const coverUrl = (trackId: string): string => `/__e2e/cover/${trackId}.jpg`;
@@ -45,22 +55,24 @@ const coverUrl = (trackId: string): string => `/__e2e/cover/${trackId}.jpg`;
 const createTenant = (stealMs = 0, seed = 0, covers = false): Tenant => {
   const store = new KvStore(':memory:');
   const window = { ms: stealMs };
-  return {
-    app: createApp({
-      store,
-      rootDir: ROOT_DIR,
-      hostKey: E2E_HOST_KEY,
-      decksDir: DECKS_DIR,
-      stealMs: () => window.ms,
-      random: seed ? seededRandom(seed) : undefined,
-      covers: covers ? async (trackId) => coverUrl(trackId) : undefined,
-      // Finds nothing, after a pause, so the check shows as running first and the track ends up unsure
-      musicBrainz: createFakeMusicBrainz({}, MUSICBRAINZ_DELAY_MS),
-    }),
+  const clock = { offset: 0 };
+  const got: { stealTimer?: StealTimer } = {};
+  const app = createApp({
     store,
-    streams: new Set(),
-    window,
-  };
+    rootDir: ROOT_DIR,
+    decksDir: DECKS_DIR,
+    stealMs: () => window.ms,
+    now: () => new Date(Date.now() + clock.offset),
+    onStealTimer: (timer) => {
+      got.stealTimer = timer;
+    },
+    random: seed ? seededRandom(seed) : undefined,
+    covers: covers ? async (trackId) => coverUrl(trackId) : undefined,
+    // Finds nothing, after a pause, so the check shows as running first and the track ends up unsure
+    musicBrainz: createFakeMusicBrainz({}, MUSICBRAINZ_DELAY_MS),
+  });
+  if (!got.stealTimer) throw new Error('createApp did not give the steal timer');
+  return { app, store, streams: new Set(), window, clock, stealTimer: got.stealTimer };
 };
 
 /**
@@ -108,6 +120,17 @@ const main = (): void => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
     if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
     tenant.window.ms = Number(req.query.ms) || 0;
+    res.sendStatus(204);
+  });
+  // Ends the open steal window now: the game's clock jumps to its end, and the timer reveals at once. A test sets a
+  // window that never ends by itself, so the clicks of a slow phone never race the reveal.
+  server.post('/__e2e/steal/end', async (req, res) => {
+    const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
+    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    const turn = (await createGameDocument(tenant.store).get()).table?.turn;
+    if (turn?.step !== 'stealing' || turn.stealEndsAt == null) return void res.status(HTTP_CONFLICT).end();
+    tenant.clock.offset += Math.max(0, turn.stealEndsAt - (Date.now() + tenant.clock.offset));
+    await tenant.stealTimer.sync();
     res.sendStatus(204);
   });
   // The song of the current turn, so a test can type the right answer before the reveal (no browser may see it),

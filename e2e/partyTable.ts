@@ -18,10 +18,6 @@ export const PARTY_TIMEOUT_MS = 300_000;
 export const PARTY_SEED = 1;
 /** The target of the party games (the smallest the host can set). */
 export const TARGET = 5;
-/** A steal window long enough for the clicks of a phone in WebKit on a busy machine (a click takes 1-5 s). */
-export const STEAL_WINDOW_MS = 40_000;
-/** Wait for a reveal that comes at the end of the steal window. */
-export const WINDOW_END = { timeout: STEAL_WINDOW_MS + 10_000 };
 /** A phone that lost Wi-Fi opens its stream again after the browser's own retry. */
 export const RECONNECT = { timeout: 15_000 };
 

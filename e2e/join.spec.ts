@@ -20,7 +20,7 @@ const chips = (screen: Page) => screen.getByTestId('player-chip');
 
 test('a guest scans the code, types a name and appears in the lobby at once', async ({ page, party, baseURL }) => {
   const host = await party.openHost();
-  await expect(host).toHaveURL('/host');
+  await expect(host).toHaveURL('/admin');
   await expect(host.getByTestId('player-count')).toHaveText('0 graczy · czekamy na resztę');
   await expect(host.getByTestId('join-url')).toHaveText(`${baseURL}/`);
   await expect(host.getByTestId('join-qr')).toBeVisible();
@@ -82,25 +82,6 @@ test('a phone that loses Wi-Fi gets its seat back and catches up', async ({ page
 
   await expect(chips(page)).toHaveText(['Tomek', 'Ola'], { timeout: 10_000 });
   await expect(page.getByTestId('my-name')).toHaveText('Tomek');
-});
-
-test('a guest cannot open the host screen', async ({ page, party }) => {
-  await party.openHost();
-
-  const res = await page.goto('/host');
-  expect(res?.status()).toBe(403);
-  expect((await page.request.get('/api/host/events')).status()).toBe(403);
-  expect((await page.request.get('/host?key=guess')).status()).toBe(403);
-});
-
-test('a guest on the host page sees a short note with a way to join, not raw JSON', async ({ page, party: _game }) => {
-  await page.goto('/host');
-  const note = page.getByTestId('host-forbidden');
-  await expect(note).toContainText('Ten ekran jest tylko dla gospodarza');
-  await expect(note).toContainText('This screen is for the host only');
-  await page.getByRole('link', { name: /Dołącz do gry/ }).click();
-  await expect(page).toHaveURL('/');
-  await expect(page.getByTestId('name-input')).toBeVisible();
 });
 
 test('a phone with a seat the server does not know gets the join form and forgets the seat', async ({

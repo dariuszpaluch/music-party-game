@@ -9,7 +9,7 @@ import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
 
-const HOST = { Cookie: 'music-party-host=test-host-key' };
+const HOST: Record<string, string> = {};
 const WINDOW_MS = 400;
 
 describe('undo routes (a real window of 400 ms)', () => {
@@ -24,7 +24,6 @@ describe('undo routes (a real window of 400 ms)', () => {
     const app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
-      hostKey: 'test-host-key',
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
@@ -92,11 +91,10 @@ describe('undo routes (a real window of 400 ms)', () => {
     return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as HostView;
   };
 
-  it('refuses with nothing-to-undo, and to a phone', async () => {
+  it('refuses with nothing-to-undo', async () => {
     await started();
 
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
-    expect((await send('/api/host/game/undo', { move: 'next', depth: 1 }, {})).status).toBe(403);
   });
 
   it('lock-in, steal and the reveal by the timer: three undos go back to the start', async () => {

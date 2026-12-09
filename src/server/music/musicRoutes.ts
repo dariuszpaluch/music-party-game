@@ -46,7 +46,7 @@ type MusicRouteOptions = {
 /**
  * The host's music API: status, speaker, volume, test and the Spotify login.
  * @param options - Backend, kv store, MUSIC_PARTY_PUBLIC_URL, the origin of the login's redirect address and the clock.
- * @returns `host` (mount under `/api/host`), `callback` (the Spotify redirect; mount behind `requireHost`) and, for the
+ * @returns `host` (mount under `/api/host`), `callback` (the Spotify redirect) and, for the
  * game, `speaker` (the picked speaker if it can be used now), `speakerPicked`, `volume` and `guessVolume` (the host's
  * settings).
  */
@@ -133,7 +133,7 @@ export const createMusicRoutes = ({
 
   host.get('/spotify/login', (req, res) => {
     // Behind a proxy `req.protocol` is http, so the guessed redirect address would not match the one in the Spotify app
-    if (music.requiresPublicUrl && !loginOrigin) return void res.redirect(`/host?${LOGIN_PARAM}=no-public-url`);
+    if (music.requiresPublicUrl && !loginOrigin) return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
     const time = now();
     pendingStates.forEach((expiresAt, state) => expiresAt < time && pendingStates.delete(state));
     const state = randomBytes(LOGIN_STATE_BYTES).toString('base64url');
@@ -154,14 +154,14 @@ export const createMusicRoutes = ({
     }
     pendingStates.delete(state);
     // `error=access_denied` (the host said no) comes without a code: back to the screen, still not connected
-    if (typeof code !== 'string') return void res.redirect('/host');
+    if (typeof code !== 'string') return void res.redirect('/admin');
     try {
       await music.completeLogin(code, redirectUriOf(req));
     } catch (error) {
       console.error('[music-party] Spotify login failed:', error instanceof Error ? error.message : error);
-      return void res.redirect(`/host?${LOGIN_PARAM}=failed`);
+      return void res.redirect(`/admin?${LOGIN_PARAM}=failed`);
     }
-    res.redirect('/host');
+    res.redirect('/admin');
   };
 
   return {

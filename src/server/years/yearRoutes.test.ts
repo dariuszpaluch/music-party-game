@@ -10,8 +10,7 @@ import { createApp } from '../app';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
 import type { MbRecording } from './musicBrainz';
 
-const HOST_KEY = 'test-host-key';
-const HOST = { Cookie: `music-party-host=${HOST_KEY}`, 'Content-Type': 'application/json' };
+const HOST = { 'Content-Type': 'application/json' };
 const HEAD = 'card,artist,title,year,year_source,spotify\n';
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
 /** 0001 prints Printed (never looked up); 0002 has a clear one, an unknown one and a later-than-CSV one. */
@@ -43,7 +42,6 @@ describe('year routes (fake MusicBrainz)', () => {
     const app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
-      hostKey: HOST_KEY,
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       decksDir: dir,
@@ -135,11 +133,5 @@ describe('year routes (fake MusicBrainz)', () => {
     expect((await call('POST', 'years/UNKNOWN', { year: 12 })).status).toBe(400);
     expect((await call('POST', 'years/UNKNOWN', { year: 'x' })).status).toBe(400);
     expect((await call('POST', 'years/NOPE', { year: 2000 })).status).toBe(404);
-  });
-
-  it('is host only', async () => {
-    expect((await call('GET', 'years', undefined, {})).status).toBe(403);
-    expect((await call('POST', 'years/check', undefined, {})).status).toBe(403);
-    expect((await call('POST', 'years/LATE', { year: 1990 }, { 'Content-Type': 'application/json' })).status).toBe(403);
   });
 });

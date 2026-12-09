@@ -1,17 +1,10 @@
 import type { Page } from '@playwright/test';
 
 import { lockIn as lockInPhone } from './partyTable';
-import { expect, test } from './support';
+import { expect, OPEN_STEAL_MS, test } from './support';
 import { joinAs, setUpTable } from './table';
 
-// Longer than the real 10 s: a click on a phone takes 1-2 s in WebKit on a slow runner, and the stealer needs
-// about eight steps before the window closes
-const STEAL_MS = 25_000;
-// The reveal comes when the window ends, so a wait for it can be as long as the window
-const WINDOW_END = { timeout: STEAL_MS };
-test.use({ stealMs: STEAL_MS });
-// The tests wait for the end of the window, which is longer than the 30 s of the desktop and android projects
-test.beforeEach(() => test.slow());
+test.use({ stealMs: OPEN_STEAL_MS });
 
 /**
  * Three phones at the table, the game started, and the roles read from the server: who plays, who can steal, and
@@ -86,7 +79,9 @@ test(
     await expect(table.host.getByTestId('steal-item')).toContainText(`${table.stealerName} · `);
 
     // The reveal waits for the end of the window, then the card goes to the stealer
-    await expect(table.host.getByTestId('reveal')).toBeVisible(WINDOW_END);
+    await expect(table.host.getByTestId('reveal')).toBeHidden();
+    await party.endStealWindow();
+    await expect(table.host.getByTestId('reveal')).toBeVisible();
     await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(`${table.stealerName} kradnie!`);
     await expect(table.host.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
     await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
@@ -105,8 +100,10 @@ test(
     await table.stealer.getByTestId('steal-button').click();
     await table.stealer.getByTestId(`steal-gap-${table.wrong}`).click();
     await table.stealer.getByTestId('steal-yes').click();
+    await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
 
-    await expect(table.host.getByTestId('reveal')).toBeVisible(WINDOW_END);
+    await party.endStealWindow();
+    await expect(table.host.getByTestId('reveal')).toBeVisible();
     await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expect(table.host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
     await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');
@@ -115,24 +112,20 @@ test(
   },
 );
 
-test(
-  'on a short phone the question "Tak / Nie" stays on screen after a gap tap',
-  { tag: '@solo-steal' },
-  async ({ page, party }) => {
-    const table = await startThree(page, party);
-    const small = { width: 320, height: 520 };
-    await table.stealer.setViewportSize(small);
+test('on a short phone the question "Tak / Nie" stays on screen after a gap tap', async ({ page, party }) => {
+  const table = await startThree(page, party);
+  const small = { width: 320, height: 520 };
+  await table.stealer.setViewportSize(small);
 
-    await lockIn(table.active, table.wrong);
-    await table.stealer.getByTestId('steal-button').click();
-    await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
+  await lockIn(table.active, table.wrong);
+  await table.stealer.getByTestId('steal-button').click();
+  await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
 
-    for (const id of ['steal-yes', 'steal-no']) {
-      await expect(table.stealer.getByTestId(id)).toBeVisible();
-      const box = await table.stealer.getByTestId(id).boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.y).toBeGreaterThanOrEqual(0);
-      expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
-    }
-  },
-);
+  for (const id of ['steal-yes', 'steal-no']) {
+    await expect(table.stealer.getByTestId(id)).toBeVisible();
+    const box = await table.stealer.getByTestId(id).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
+  }
+});

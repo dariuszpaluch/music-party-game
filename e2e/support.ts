@@ -2,7 +2,7 @@
 import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 
 import type { Seat } from '../src/shared/game';
-import { E2E_HOST_KEY, TENANT_COOKIE } from './constants';
+import { TENANT_COOKIE } from './constants';
 
 /** Size of the laptop screen on the TV (the design boards). */
 const HOST_VIEWPORT = { width: 1440, height: 810 };
@@ -34,7 +34,15 @@ export type Party = {
   dropStreams: () => Promise<void>;
   /** Sets the steal window of the next lock-in (0 = none), so a long game waits only where it steals. */
   setStealMs: (ms: number) => Promise<void>;
+  /** Ends the open steal window now: the game reveals as when its time is up. */
+  endStealWindow: () => Promise<void>;
 };
+
+/**
+ * A steal window that does not end by itself in a test: the test ends it with `party.endStealWindow()` after its
+ * clicks, so a slow phone never races the reveal.
+ */
+export const OPEN_STEAL_MS = 600_000;
 
 /**
  * Tests on the page and on the API only: no Google Fonts requests (tests stay offline), the layout checks use
@@ -115,7 +123,7 @@ export const test = base.extend<{ party: Party; stealMs: number; seed: number; c
       openHost: async () => {
         const hostPage = await (await hostContext()).newPage();
         watch(hostPage, problems);
-        await hostPage.goto(`/host?key=${E2E_HOST_KEY}`);
+        await hostPage.goto('/admin');
         return hostPage;
       },
       joinByApi: async (name) => postJoin((await hostContext()).request, name),
@@ -143,6 +151,9 @@ export const test = base.extend<{ party: Party; stealMs: number; seed: number; c
       },
       setStealMs: async (ms) => {
         expect((await page.request.post(`/__e2e/steal-ms?ms=${ms}`)).ok(), 'steal window set').toBe(true);
+      },
+      endStealWindow: async () => {
+        expect((await page.request.post('/__e2e/steal/end')).ok(), 'steal window ended').toBe(true);
       },
     });
 

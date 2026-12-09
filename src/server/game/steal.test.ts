@@ -5,7 +5,7 @@ import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { steal as stealAt, startSteal, finishSteal } from './steal';
+import { finishSteal, startSteal, steal as stealAt } from './steal';
 import { lockIn, start } from './turn';
 import { hostView, playerView } from './views';
 

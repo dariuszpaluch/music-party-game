@@ -7,9 +7,8 @@ import { createDecks } from './decks/deckRoutes';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument } from './game/gameStore';
-import { createStealTimer } from './game/stealTimer';
+import { createStealTimer, type StealTimer } from './game/stealTimer';
 import { createTurnEffects } from './game/turnEffects';
-import { createHostAccess } from './host/hostAccess';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
@@ -36,8 +35,6 @@ type AppOptions = {
   store: Kv;
   /** Folder with `views/` and `public/` (the compiled dir in production). */
   rootDir: string;
-  /** Secret of the host link (`MUSIC_PARTY_HOST_KEY`). */
-  hostKey: string;
   /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
   publicUrl?: string;
   /** Origin Spotify sends the host back to after the login. Default: `publicUrl`. */
@@ -58,6 +55,8 @@ type AppOptions = {
   stealMs?: number | (() => number);
   /** Clock; tests may fix it. */
   now?: () => Date;
+  /** Gets the steal timer: the e2e server moves `now` to the end of a window, then calls `sync` to reveal at once. */
+  onStealTimer?: (timer: StealTimer) => void;
   /** Random function for the deck shuffle and the turn order; tests fix it. */
   random?: () => number;
   /** Cover image of a revealed track. Default: none (tests, e2e); `main.ts` passes the Spotify oEmbed lookup. */
@@ -65,15 +64,14 @@ type AppOptions = {
 };
 
 /**
- * Builds the Express app: the phone page at `/`, the host page at `/host`, the JSON API and the SSE streams at
+ * Builds the Express app: the phone page at `/`, the host page at `/admin`, the JSON API and the SSE streams at
  * `/api`, and `/healthz` from core.
- * @param options - Store, root dir, host key and page assets.
+ * @param options - Store, root dir and page assets.
  * @returns the app, not listening yet.
  */
 export const createApp = ({
   store,
   rootDir,
-  hostKey,
   publicUrl,
   loginOrigin,
   log = () => undefined,
@@ -86,6 +84,7 @@ export const createApp = ({
   now = () => new Date(),
   random = Math.random,
   covers = async () => null,
+  onStealTimer,
 }: AppOptions): Express => {
   const app = createAppServer({
     name: NAME,
@@ -97,7 +96,6 @@ export const createApp = ({
   const game = createGameDocument(store);
   const hub = createHub(() => now().getTime(), log);
   const changeGame = createChangeGame(game, hub, log);
-  const { requireHost, hostLink } = createHostAccess(hostKey);
 
   const api = express.Router();
   api.use((req, res, next) => {
@@ -131,6 +129,7 @@ export const createApp = ({
     cover: covers,
   });
   const stealTimer = createStealTimer({ game, changeGame, effects, now: () => now().getTime() });
+  onStealTimer?.(stealTimer);
   // A restart during the steal window: arm the timer again from the saved deadline
   stealTimer.sync().catch((error: unknown) => console.error(`[${NAME}] steal timer sync failed`, error));
   const gameRoutes = createGameRoutes({
@@ -146,9 +145,9 @@ export const createApp = ({
     random,
   });
   const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, stealTimer, now });
+  // No access check: the game runs only at home, so anyone on the network may open the host screen
   api.use(
     '/host',
-    requireHost,
     createHostRoutes({ game, hub, publicUrl }),
     playerRoutes.host,
     musicRoutes.host,
@@ -156,15 +155,14 @@ export const createApp = ({
     years.host,
     gameRoutes.host,
   );
-  // Spotify sends the host's browser here after the login, so it carries the host cookie too
-  api.get('/spotify/callback', requireHost, musicRoutes.callback);
+  api.get('/spotify/callback', musicRoutes.callback);
   api.use(playerRoutes.player, gameRoutes.player);
   api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 
   const renderShell: express.RequestHandler = (_req, res) => res.render('index', { version, assets: pageAssets() });
   app.get('/', renderShell);
-  app.get('/host', hostLink, requireHost, renderShell);
+  app.get('/admin', renderShell);
   app.use(jsonErrorHandler);
   return app;
 };

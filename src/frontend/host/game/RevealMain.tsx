@@ -4,7 +4,7 @@ import type { AnswerView, PublicCard, PublicPlayer, RevealView } from '../../../
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
-import { yearColor, gapBounds } from '../../shared/timeline';
+import { gapBounds, yearColor } from '../../shared/timeline';
 import styles from './RevealMain.module.css';
 import { PlayerList, YearCard } from './TurnMain';
 import turnStyles from './TurnMain.module.css';

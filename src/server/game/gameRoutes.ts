@@ -11,7 +11,7 @@ import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import { endTurn, playFor, setPaused } from './hostActions';
 import { skip, trade } from './spend';
 import type { Card } from './state';
-import { steal, startSteal } from './steal';
+import { startSteal, steal } from './steal';
 import type { createStealTimer } from './stealTimer';
 import { judgeAnswer, lockIn, next, pickGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';

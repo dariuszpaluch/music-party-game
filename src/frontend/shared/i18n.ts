@@ -88,8 +88,13 @@ const pl = {
   decksSummary: (cards: number, skipped: number) =>
     `${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])} w talii · ${skipped} ${plPlural(skipped, ['pominięta', 'pominięte', 'pominiętych'])}`,
   decksFolderMissing: 'Nie widzę folderu z taliami. Sprawdź, czy dysk NAS jest podłączony do serwera.',
-  decksFileMissing: 'brak pliku',
   decksFileBroken: 'plik uszkodzony',
+  decksPrintedTitle: 'Oryginalne · rok z karty',
+  decksOtherTitle: 'Pozostałe · rok ze Spotify',
+  decksPrintedSource:
+    'Lista kart: baza aplikacji z kartami. Tytuł i wykonawca: Spotify. Rok: wydrukowany na karcie (lista songseeker playlists).',
+  decksOtherSource:
+    'Lista kart: baza aplikacji z kartami. Tytuł, wykonawca i rok: Spotify. Rok bywa rokiem remastera albo składanki - popraw go sprawdzeniem w MusicBrainz.',
   decksFailed: 'Nie udało się zapisać talii. Spróbuj ponownie.',
   yearsCheck: 'Sprawdź lata w MusicBrainz',
   yearsChecking: 'Sprawdzam…',
@@ -114,6 +119,7 @@ const pl = {
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
   startGame: 'Start gry',
   starting: 'Zaczynam…',
+  startNoDecks: 'Wybierz co najmniej jedną talię, żeby zacząć.',
   gameErrors: {
     'no-players': 'Nikt jeszcze nie dołączył. Poczekaj na graczy.',
     'not-connected': 'Najpierw połącz Spotify.',
@@ -405,8 +411,13 @@ const en: Dictionary = {
   decksSummary: (cards: number, skipped: number) =>
     `${cards} ${cards === 1 ? 'card' : 'cards'} in the deck · ${skipped} skipped`,
   decksFolderMissing: 'Cannot see the decks folder. Check that the NAS drive is connected to the server.',
-  decksFileMissing: 'file missing',
   decksFileBroken: 'file damaged',
+  decksPrintedTitle: 'Original · year from the card',
+  decksOtherTitle: 'Other · year from Spotify',
+  decksPrintedSource:
+    'Card list: the card game app database. Title and artist: Spotify. Year: printed on the card (songseeker playlists list).',
+  decksOtherSource:
+    'Card list: the card game app database. Title, artist and year: Spotify. The year can be a remaster or compilation year - fix it with the MusicBrainz check.',
   decksFailed: 'Could not save the decks. Try again.',
   yearsCheck: 'Check years in MusicBrainz',
   yearsChecking: 'Checking…',
@@ -430,6 +441,7 @@ const en: Dictionary = {
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
   startGame: 'Start the game',
   starting: 'Starting…',
+  startNoDecks: 'Pick at least one deck to start.',
   gameErrors: {
     'no-players': 'Nobody has joined yet. Wait for the players.',
     'not-connected': 'Connect Spotify first.',

@@ -10,9 +10,10 @@ const t = DICTIONARY.pl;
 /**
  * "Start gry" at the bottom of the settings. The server checks players, Spotify, speaker and deck; a refusal shows
  * its reason. On success the live view switches the screen to the game.
+ * @param props - `noDecks`: no edition is picked, so the button is off with a hint.
  * @returns the button and its message.
  */
-export const StartButton = (): ReactNode => {
+export const StartButton = ({ noDecks }: { noDecks: boolean }): ReactNode => {
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const inFlight = useRef(false);
@@ -30,12 +31,23 @@ export const StartButton = (): ReactNode => {
   };
   return (
     <div className={styles.startBox}>
+      {noDecks && (
+        <p className={styles.notice} role="status" data-testid="start-no-decks">
+          {t.startNoDecks}
+        </p>
+      )}
       {problem && (
         <p className={styles.problem} role="alert" data-testid="start-problem">
           {t.gameErrors[problem]}
         </p>
       )}
-      <button type="button" className={styles.start} data-testid="start-game" disabled={starting} onClick={startGame}>
+      <button
+        type="button"
+        className={styles.start}
+        data-testid="start-game"
+        disabled={starting || noDecks}
+        onClick={startGame}
+      >
         <Icon name="play" size={20} />
         {starting ? t.starting : t.startGame}
       </button>

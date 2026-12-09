@@ -9,7 +9,7 @@ import { createFakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
 
-const HOST = { Cookie: 'music-party-host=test-host-key' };
+const HOST: Record<string, string> = {};
 const WINDOW_MS = 400;
 
 describe('steal routes (a real window of 400 ms)', () => {
@@ -23,7 +23,6 @@ describe('steal routes (a real window of 400 ms)', () => {
     const app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
-      hostKey: 'test-host-key',
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,

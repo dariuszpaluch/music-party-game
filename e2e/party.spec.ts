@@ -8,18 +8,16 @@ import {
   expect,
   expectHidden,
   gapsFor,
-  loseWifi,
   lockIn,
+  loseWifi,
   openParty,
   PARTY_SEED,
   PARTY_TIMEOUT_MS,
   prepare,
   RECONNECT,
-  STEAL_WINDOW_MS,
   turnInfo,
-  WINDOW_END,
 } from './partyTable';
-import { test } from './support';
+import { OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 test.beforeEach(() => test.setTimeout(PARTY_TIMEOUT_MS));
@@ -79,7 +77,7 @@ test(
 
     // Turn 2 - the second player: skip, a phone that loses Wi-Fi on its own turn and reloads, a wrong gap with a wrong
     // answer; the first player steals the right gap; the host accepts the answer
-    await party.setStealMs(STEAL_WINDOW_MS);
+    await party.setStealMs(OPEN_STEAL_MS);
     const p2 = await waitFor(second);
     const { cover: skippedCover, ...skipped } = await turnInfo(page);
     await p2.getByTestId('skip').click();
@@ -112,7 +110,8 @@ test(
     await expect(thief.getByTestId('steal-done')).toBeVisible();
     await expect(thief.getByTestId('tokens-value')).toHaveText('2 / 5');
     await checkHidden();
-    await expect(host.getByTestId('reveal')).toBeVisible(WINDOW_END);
+    await party.endStealWindow();
+    await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`);
     await expect(thief.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
     await expect(thief.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(3);
