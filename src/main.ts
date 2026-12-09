@@ -10,13 +10,14 @@ import {
 } from '@home/core';
 import os from 'os';
 import path from 'path';
+
 import { createApp, NAME } from './server/app';
 import { createCoverLookup } from './server/music/cover';
 import { createFakeMusic } from './server/music/fakeMusic';
 import type { MusicBackend } from './server/music/musicPlayer';
 import { createSpotifyMusic } from './server/music/spotifyMusic';
-import { createMusicBrainz } from './server/years/musicBrainz';
 import type { PageAssets } from './server/web/pageAssets';
+import { createMusicBrainz } from './server/years/musicBrainz';
 
 const DEFAULT_PORT = 3007;
 /** Folder of the edition CSV files when `DECKS_DIR` is not set (the NAS share, as on the dev machine). */

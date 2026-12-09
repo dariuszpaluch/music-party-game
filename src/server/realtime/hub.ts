@@ -1,5 +1,6 @@
 // Server-Sent Events: one stream per open screen. After each change every stream gets a fresh view of its own.
 import type { Request, Response } from 'express';
+
 import { VIEW_EVENT } from '../../shared/game';
 import type { Log } from '../game/gameLog';
 import type { GameState } from '../game/state';

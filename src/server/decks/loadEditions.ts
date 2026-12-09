@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'fs/promises';
 import path from 'path';
+
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { parseEditionCsv, type DeckRow } from './parseCsv';
 

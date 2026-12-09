@@ -1,10 +1,10 @@
 // The turn rules: pure functions (state in, new state out). Music and timers live in `turnEffects.ts`.
 import { MAX_TOKENS, START_TOKENS, STEAL_MS } from '../../shared/game';
-import { shuffle } from '../decks/buildDeck';
-import { refuse } from './gameStore';
 import type { MusicProblem } from '../../shared/music';
-import { endGame, targetReached } from './ending';
+import { shuffle } from '../decks/buildDeck';
 import { checkAnswer, type Answer } from './answer';
+import { endGame, targetReached } from './ending';
+import { refuse } from './gameStore';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
 /**

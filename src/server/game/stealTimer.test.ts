@@ -1,13 +1,14 @@
 import { KvStore } from '@home/core';
+
 import { STEAL_MS } from '../../shared/game';
 import { createFakeMusic } from '../music/fakeMusic';
 import { createHub } from '../realtime/hub';
-import { setPaused } from './hostActions';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
+import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { newGame, type Card } from './state';
 import { startSteal } from './steal';
 import { createStealTimer } from './stealTimer';
-import { newGame, type Card } from './state';
 import { lockIn, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 

@@ -1,5 +1,5 @@
-import { expect, test } from './support';
 import { lockIn } from './partyTable';
+import { expect, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, joinAs, receivedBy, setUpTable } from './table';
 
 test(

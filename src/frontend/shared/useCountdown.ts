@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import type { StealWindow } from '../../shared/game';
 
 /** How often the countdown redraws. */

@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
+
 import { NAME_MAX_LENGTH, type Seat } from '../../shared/game';
 import type { Dictionary, JoinProblem } from '../shared/i18n';
 import { joinGame, JoinFailure } from './api';

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+
 import type { HostView, JoinLink, PublicPlayer } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY } from '../shared/i18n';
@@ -7,8 +8,8 @@ import { PlayerChip } from '../shared/PlayerChip';
 import { useViewStream } from '../shared/useViewStream';
 import { HostEnd } from './game/HostEnd';
 import { HostGame } from './game/HostGame';
-import { PlayersDialog } from './PlayersDialog';
 import styles from './HostScreen.module.css';
+import { PlayersDialog } from './PlayersDialog';
 import { SettingsPanel } from './SettingsPanel';
 
 /** The host screen is in Polish: the TV is for everyone at the table. */

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import type { PublicPlayer } from '../../shared/game';
 import { PlayerAvatar } from './PlayerAvatar';
 import styles from './PlayerChip.module.css';

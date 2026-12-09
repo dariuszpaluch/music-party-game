@@ -1,7 +1,7 @@
 import type { PlayerView } from '../../shared/game';
 import { endGame } from './ending';
-import type { GameState } from './state';
 import { skip } from './spend';
+import type { GameState } from './state';
 import { lockIn, reveal, setCover, setProblem, start } from './turn';
 import { recordUndo } from './undo';
 import { hostView, playerView, turnIdOf } from './views';

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+
 import { expect, test } from './support';
 import { activePhones, setUpTable } from './table';
 
@@ -91,7 +92,7 @@ test(
       .getByTestId('my-timeline')
       .locator('[data-testid="phone-card"] span:first-child')
       .allTextContents();
-    expect(years.map(Number)).toEqual([...years.map(Number)].sort((a, b) => a - b));
+    expect(years.map(Number)).toEqual(years.map(Number).sort((a, b) => a - b));
     // The turn of the other player went on untouched
     await expect(first.other.getByTestId('my-turn')).toBeVisible();
     await expect(host.getByTestId('mystery-card')).toBeVisible();

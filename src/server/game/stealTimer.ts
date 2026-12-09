@@ -2,8 +2,8 @@
 // pure rule `finishSteal` decides whether it is time to reveal.
 import type { ChangeGame, GameDocument } from './gameStore';
 import { finishSteal } from './steal';
-import { recordUndo } from './undo';
 import type { createTurnEffects } from './turnEffects';
+import { recordUndo } from './undo';
 
 type StealTimerOptions = {
   game: GameDocument;

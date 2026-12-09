@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { DICTIONARY } from '../shared/i18n';
 import styles from './SettingsPanel.module.css';

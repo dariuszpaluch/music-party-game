@@ -2,6 +2,7 @@
 // with no links between them do not need one.
 import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+
 import { HostScreen } from '../host/HostScreen';
 import { PhoneScreen } from '../phone/PhoneScreen';
 

@@ -1,10 +1,11 @@
 import { HttpError } from '@home/core';
+
 import { STEAL_MS } from '../../shared/game';
 import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
-import { steal as stealAt, startSteal, finishSteal } from './steal';
 import { trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
+import { steal as stealAt, startSteal, finishSteal } from './steal';
 import { lockIn, start } from './turn';
 import { hostView, playerView } from './views';
 
