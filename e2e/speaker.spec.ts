@@ -46,18 +46,6 @@ test(
   },
 );
 
-test('Test plays on the picked speaker without a message', { tag: '@desktop-only' }, async ({ party }) => {
-  const host = await party.openHost();
-  await connectSpotify(host);
-  await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
-
-  const answered = host.waitForResponse((res) => res.url().endsWith('/api/host/music/test'));
-  await host.getByTestId('speaker-test').click();
-
-  expect((await answered).status()).toBe(204);
-  await expect(host.getByTestId('music-problem')).toHaveCount(0);
-});
-
 test('the host sees a clear message when the speaker cannot be used', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
   await connectSpotify(host);

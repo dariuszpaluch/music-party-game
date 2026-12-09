@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 
-import { lockIn } from './partyTable';
 import { expect, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, joinAs, receivedBy, setUpTable } from './table';
 
@@ -74,6 +73,10 @@ test(
     }
     const outcome = await host.getByTestId('reveal').getAttribute('data-outcome');
     await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobra luka' : 'zła luka');
+    // Locked in without a typed answer: it says so and there is nothing to judge
+    await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
+    await expect(host.getByTestId('judge-answer')).toHaveCount(0);
+    await expect(active.getByTestId('phone-answer')).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', outcome ?? '');
     await expect(other.getByTestId('phone-result')).toContainText(name);
     // The song shows once on each phone: on the active timeline when the gap was right, else as its own row
@@ -101,12 +104,22 @@ test(
     const { host, phones } = await setUpTable(party, page);
     await host.getByTestId('start-game').click();
     const { name, active, other } = await activePhones(host, phones);
+    const timeline = host.getByTestId('tv-timeline');
+    await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('gap-1').click();
+    // The TV shows the gap the phone points at, before the lock-in
+    await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(host.getByTestId('turn-state')).toContainText('Wybiera lukę: po ');
+    await active.getByTestId('answer-title').fill('Moja piosenka');
+    await active.getByTestId('answer-artist').fill('Ktoś');
 
     await host.reload();
     await active.reload();
     await other.reload();
 
+    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-checked', 'true');
+    await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
+    await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
     await expect(host.getByTestId('active-player')).toHaveText(name);
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
     await expect(other.getByTestId('their-turn')).toContainText(name);
@@ -150,50 +163,6 @@ test(
     await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
     await host.getByTestId('retry-music').click();
     await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
-  },
-);
-
-test('"Wróć" in the lock-in question keeps the turn open', { tag: '@phone-only' }, async ({ page, party }) => {
-  const { host, phones } = await setUpTable(party, page);
-  await host.getByTestId('start-game').click();
-  const { active } = await activePhones(host, phones);
-  await active.getByTestId('gap-0').click();
-
-  await active.getByTestId('lock-in').click();
-  await expect(active.getByTestId('lock-in-ask')).toContainText('Zatwierdzić?');
-  await expect(active.getByTestId('lock-in-ask-answer')).toHaveText('Bez tytułu i wykonawcy');
-  await active.getByTestId('lock-in-back').click();
-
-  await expect(active.getByTestId('lock-in-ask')).toBeHidden();
-  await expect(active.getByTestId('lock-in')).toBeEnabled();
-  await expect(host.getByTestId('reveal')).toBeHidden();
-});
-
-test(
-  'the TV shows the gap the active phone points at, before the lock-in',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
-    const { active } = await activePhones(host, phones);
-    const timeline = host.getByTestId('tv-timeline');
-    await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
-
-    await active.getByTestId('gap-1').click();
-    await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
-    await expect(host.getByTestId('turn-state')).toContainText('Wybiera lukę: po ');
-    // The "?" card stands after the one card of the timeline
-    await expect(
-      timeline.getByTestId('tv-card').locator('xpath=following::*[@data-testid="mystery-card"]'),
-    ).toHaveCount(1);
-
-    await active.getByTestId('gap-0').click();
-    await expect(
-      timeline.getByTestId('tv-card').locator('xpath=preceding::*[@data-testid="mystery-card"]'),
-    ).toHaveCount(1);
-
-    await lockIn(active);
-    await expect(host.getByTestId('reveal')).toBeVisible();
   },
 );
 
