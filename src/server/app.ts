@@ -17,6 +17,7 @@ import { createMusicRoutes } from './music/musicRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
 import { createDisabledSongs } from './songs/disabledSongs';
+import { createSongRoutes } from './songs/songRoutes';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import type { MusicBrainzClient } from './years/musicBrainz';
@@ -158,6 +159,18 @@ export const createApp = ({
     stealMs,
     random,
   });
+  const songRoutes = createSongRoutes({
+    catalog: decks.catalog,
+    years: years.map,
+    disabledSongs,
+    game,
+    changeGame,
+    preview: async (trackId) => {
+      const device = await musicRoutes.speaker();
+      if (device.supportsVolume) await music.player.setVolume(await musicRoutes.volume(), device.id);
+      await music.player.play(`spotify:track:${trackId}`, device.id);
+    },
+  });
   const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, now });
   // No access check: the game runs only at home, so anyone on the network may open the host screen
   api.use(
@@ -166,6 +179,7 @@ export const createApp = ({
     playerRoutes.host,
     musicRoutes.host,
     decks.host,
+    songRoutes.host,
     years.host,
     gameRoutes.host,
   );

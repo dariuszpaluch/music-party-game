@@ -19,6 +19,7 @@ import { Modal } from './Modal';
 import styles from './SettingsDialog.module.css';
 import { RangeControl, SpeakerControls } from './SettingsPanel';
 import panelStyles from './SettingsPanel.module.css';
+import { SongsScreen } from './SongsScreen';
 import type { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
@@ -120,6 +121,36 @@ const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode =
   </fieldset>
 );
 
+/**
+ * "Lista piosenek · N wyłączone": opens the song list. The count is read again when the list closes.
+ * @param props - `canPreview`: whether the list may play previews (not in a running game).
+ * @returns the button and, when open, the list.
+ */
+const SongsLink = ({ canPreview }: { canPreview: boolean }): ReactNode => {
+  const [open, setOpen] = useState(false);
+  const [off, setOff] = useState<number>();
+  useEffect(() => {
+    if (open) return;
+    fetch('/api/host/songs/disabled-count')
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ count: number }>) : Promise.reject(new Error(String(res.status))),
+      )
+      .then(({ count }) => setOff(count))
+      .catch(() => setOff(undefined));
+  }, [open]);
+  return (
+    <>
+      <button type="button" className={styles.songsLink} data-testid="songs-open" onClick={() => setOpen(true)}>
+        <Icon name="music" size={18} />
+        {t.songsLink}
+        {off !== undefined && <span className={styles.songsCount}>{t.songsLinkOff(off)}</span>}
+        <Icon name="chevron-right" size={18} />
+      </button>
+      {open && <SongsScreen canPreview={canPreview} onClose={() => setOpen(false)} />}
+    </>
+  );
+};
+
 type SettingsDialogProps = { settings: GameSettings; onClose: () => void } & (
   | { variant: 'lobby'; target: number }
   | { variant: 'game'; music: ReturnType<typeof useMusic>; paused: boolean }
@@ -168,6 +199,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
             />
           )}
           <AnswerModeSwitch settings={settings} />
+          <SongsLink canPreview={lobby} />
         </div>
         <fieldset className={styles.group} data-testid="times">
           <legend className={styles.legend}>{t.timesTitle}</legend>

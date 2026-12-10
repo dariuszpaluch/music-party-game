@@ -13,7 +13,7 @@ const SEVERAL_ARTISTS = /\s*(?:,|&|\+|\sx\s|\sand\s|\swith\s|\/\/)\s*/i;
  * @param text - Any text.
  * @returns the plain text.
  */
-const plain = (text: string): string =>
+export const plain = (text: string): string =>
   text.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/\p{M}/gu, '').replace(/['’`]/g, '');
 
 /**

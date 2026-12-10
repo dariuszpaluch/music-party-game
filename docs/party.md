@@ -45,7 +45,9 @@ Host buttons are at the bottom of the TV screen.
 | "Gracze" (people icon) | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
 | "Uznaj" / "Odrzuć" | On the reveal, accepts or rejects the typed title and artist. A right answer gives 1 token. |
 | Volume in the header | The slider next to the speaker name sets the maximum volume (the reveal), as in the settings. While guessing the speaker plays "Głośność, gdy ktoś zgaduje" from the settings, so people can talk. |
-| "Ustawienia" (gear icon) | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, the default answer mode, the times ("Czasy"), "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost). |
+| "Ustawienia" (gear icon) | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, the default answer mode, the times ("Czasy"), "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost) and "Lista piosenek". |
+
+"Lista piosenek" (in "Ustawienia", in the lobby and in the game) shows all songs of the picked decks. You can search by title, artist or year, pick one deck or all decks, and show all, only the on or only the off songs. Each row has the year, where it comes from ("Rok z": karta, Spotify, MusicBrainz or ręcznie), a preview button and an on/off switch. A switch applies at once and is kept for good, in every later game. In a running game the song leaves the cards still to come, but the song that plays now stays until the turn ends (use "Pomiń piosenkę" for it). A song you switch on in a game comes back from the next game. The preview plays the song on the speaker, so it works only in the lobby.
 
 While the active player taps a gap on the phone, the TV already shows the "?" card there (dashed). It is final after "Zatwierdź".
 

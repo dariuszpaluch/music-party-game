@@ -17,7 +17,7 @@ type DeckSettings = z.infer<typeof settingsSchema>;
 /**
  * Deck settings: which editions are picked, and the deck built from them.
  * @param options - kv store, the folder with the edition CSV files (`DECKS_DIR`) and the readers of the year entries and the disabled songs.
- * @returns `host` (mount under `/api/host`) and `buildGameDeck` (for the game start: a fresh shuffle each call).
+ * @returns `host` (mount under `/api/host`), `buildGameDeck` (for the game start: a fresh shuffle each call) and `catalog` (the loaded editions and the picked ones, for the song list).
  */
 export const createDecks = ({
   store,
@@ -83,5 +83,5 @@ export const createDecks = ({
     await settings.set({ picked: [...new Set(picked)] });
     res.json(await status());
   });
-  return { host, buildGameDeck };
+  return { host, buildGameDeck, catalog: current };
 };
