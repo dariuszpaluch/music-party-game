@@ -115,11 +115,6 @@
   border-top: 1px solid var(--surface-2);
 }
 
-.footerText {
-  font-size: 14px;
-  color: var(--muted);
-}
-
 .footerProblem {
   margin-left: auto;
   font-size: 15px;

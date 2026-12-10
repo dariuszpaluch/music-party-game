@@ -141,7 +141,21 @@ export const createTurnEffects = ({
     }
   };
 
+  /** "+15 s": the song of the turn jumps forward. A failure shows as the problem of the turn. */
+  const seekNow = async (deltaMs: number): Promise<void> => {
+    const turn = playable((await game.get()).table);
+    if (!turn) return;
+    const { trackId } = turn.card;
+    try {
+      await player.seekBy(deltaMs, (await speaker()).id);
+    } catch (error) {
+      const problem = problemOf(error);
+      await changeGame((state) => setProblem(state, trackId, problem));
+    }
+  };
+
   return {
+    seekTurn: (deltaMs: number) => serial(() => seekNow(deltaMs)),
     playTurn: () => serial(() => playNow()),
     replayTurn: () => serial(() => playNow(true)),
     levelTurn: () => serial(levelNow),

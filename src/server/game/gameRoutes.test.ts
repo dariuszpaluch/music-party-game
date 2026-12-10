@@ -586,6 +586,62 @@ describe('game routes (start, lock-in, next)', () => {
       expect(tokensOf(await hostView(), ola.playerId)).toBe(0);
     });
 
+    describe('repeating the turn and seeking', () => {
+      it('"Powtórz turę" gives the player a new song, free, and leaves the old one enabled', async () => {
+        const { ola } = await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        const first = await secretCard();
+        music.calls.length = 0;
+
+        expect((await send('/api/host/game/repeat-turn')).status).toBe(204);
+
+        const second = await secretCard();
+        expect(second.trackId).not.toBe(first.trackId);
+        expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
+        expect(music.calls.at(-1)).toEqual({
+          action: 'play',
+          deviceId: 'sonos-salon',
+          trackUri: `spotify:track:${second.trackId}`,
+        });
+        expect((await store.get<string[]>('disabledSongs'))?.value ?? []).toEqual([]);
+      });
+
+      it('undo of "Powtórz turę" brings the old song back and plays it', async () => {
+        await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        const first = await secretCard();
+        await send('/api/host/game/repeat-turn');
+
+        expect((await send('/api/host/game/undo', { move: 'repeat', depth: 1 })).status).toBe(204);
+
+        expect((await secretCard()).trackId).toBe(first.trackId);
+        expect(music.calls.at(-1)).toMatchObject({ action: 'play', trackUri: `spotify:track:${first.trackId}` });
+      });
+
+      it('"+15 s" seeks the song of the turn on the speaker', async () => {
+        await ready();
+        await send('/api/host/game/start');
+
+        expect((await send('/api/host/game/seek')).status).toBe(204);
+
+        expect(music.calls.at(-1)).toEqual({ action: 'seek', deviceId: 'sonos-salon', deltaMs: 15_000 });
+      });
+
+      it('both are refused while paused', async () => {
+        await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        await send('/api/host/game/pause');
+        const calls = music.calls.length;
+
+        expect(await errorOf(await send('/api/host/game/repeat-turn'))).toEqual([400, 'paused']);
+        expect(await errorOf(await send('/api/host/game/seek'))).toEqual([400, 'paused']);
+        expect(music.calls).toHaveLength(calls);
+      });
+    });
+
     describe('disabling a song', () => {
       const disabledList = async () => (await store.get<string[]>('disabledSongs'))?.value ?? [];
 

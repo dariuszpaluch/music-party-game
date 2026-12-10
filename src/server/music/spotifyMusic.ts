@@ -36,6 +36,13 @@ const PROBLEM_OF_STATUS: Record<number, MusicError['code']> = {
   429: 'rate-limited',
 };
 
+const playbackSchema = z.object({
+  progress_ms: z.number(),
+  item: z.object({ duration_ms: z.number() }).nullish(),
+});
+/** A seek never goes to the very end: Spotify would skip to the next track of its own queue. */
+const SEEK_END_MARGIN_MS = 1000;
+
 const trackAnswerSchema = z.object({ is_playable: z.boolean().optional() });
 /** Spotify answers a play of a track it cannot play with one of these; the device can cause them too. */
 const MAYBE_TRACK_PROBLEMS: readonly MusicError['code'][] = ['speaker-offline', 'speaker-restricted'];
@@ -190,6 +197,14 @@ export const createSpotifyMusic = ({
       },
       setVolume: async (percent, deviceId) => {
         await call('PUT', '/volume', { volume_percent: String(percent), device_id: deviceId });
+      },
+      seekBy: async (deltaMs, deviceId) => {
+        // Spotify only seeks to an absolute position, so the current one is read first. 204 = nothing plays.
+        const res = await call('GET', '');
+        if (res.status === 204) throw new MusicError('speaker-offline');
+        const { progress_ms, item } = await parseAnswer(res, playbackSchema);
+        const end = item ? item.duration_ms - SEEK_END_MARGIN_MS : Infinity;
+        await call('PUT', '/seek', { position_ms: String(Math.min(progress_ms + deltaMs, end)), device_id: deviceId });
       },
       pause: async (deviceId) => {
         await call('PUT', '/pause', { device_id: deviceId });

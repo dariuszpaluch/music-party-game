@@ -48,19 +48,26 @@ export const endTurn = (state: GameState): GameState => {
 };
 
 /**
- * The host disables the song of the turn for good (wrong year, does not play): the active player gets the next card,
- * free, like the swap of an unplayable song. The disabled list itself lives outside the game (see `songs/`).
+ * "Powtórz turę": the active player gets the next card, free, like the swap of an unplayable song. The old song stays
+ * enabled (it goes to the discard pile). Only while the player guesses and the game runs: after the lock-in the player
+ * has answered, and a paused speaker would start the new song only at "Wznów".
  * @param state - Game while the active player guesses.
  * @returns the state with a new turn of the same player.
  * @throws HttpError 400 `paused`, `not-guessing` or `deck-empty`.
  */
-export const disableSong = (state: GameState): GameState => {
+export const repeatTurn = (state: GameState): GameState => {
   const table = tableOf(state);
   if (table.paused) return refuse('paused');
   if (table.turn.step !== 'guessing') return refuse('not-guessing');
   if (!table.deck.length) return refuse('deck-empty');
   return skipUnavailable(state, table.turn.card.trackId);
 };
+
+/**
+ * The host disables the song of the turn for good (wrong year, does not play): the same swap as `repeatTurn`.
+ * The disabled list itself lives outside the game (see `songs/`).
+ */
+export const disableSong = repeatTurn;
 
 /**
  * The host plays the turn for the active player (no phone, or a phone that does not answer): the same lock-in and

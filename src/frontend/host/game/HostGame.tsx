@@ -7,6 +7,7 @@ import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
+import { useFullscreen } from '../../shared/useFullscreen';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Intro } from '../Intro';
 import { PlayersDialog } from '../PlayersDialog';
@@ -18,6 +19,7 @@ import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import styles from './HostGame.module.css';
 import { RevealMain } from './RevealMain';
+import { SongControls } from './SongControls';
 import { TurnMain } from './TurnMain';
 
 const t = DICTIONARY.pl;
@@ -131,6 +133,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | 'settings' | null>(null);
   const music = useMusic();
+  const fullscreen = useFullscreen();
   const { paused } = table;
   const editions = table.editions.map((code) => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code);
 
@@ -143,7 +146,9 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       .finally(() => setSending(false));
   };
 
-  const send = (action: 'next' | 'retry' | 'pause' | 'resume' | 'end-turn' | 'disable-song'): Promise<void> => {
+  const send = (
+    action: 'next' | 'retry' | 'pause' | 'resume' | 'end-turn' | 'disable-song' | 'repeat-turn' | 'seek',
+  ): Promise<void> => {
     setSending(true);
     return postAction(`/api/host/game/${action}`)
       .then(setProblem)
@@ -179,6 +184,19 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           )
         )}
         <div className={styles.headerEnd}>
+          {fullscreen.supported && (
+            <button
+              type="button"
+              className={styles.infoButton}
+              aria-label={fullscreen.active ? t.fullscreenExit : t.fullscreen}
+              title={fullscreen.active ? t.fullscreenExit : t.fullscreen}
+              aria-pressed={fullscreen.active}
+              data-testid="fullscreen-toggle"
+              onClick={fullscreen.toggle}
+            >
+              <Icon name={fullscreen.active ? 'minimize' : 'maximize'} size={22} />
+            </button>
+          )}
           <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
           <button
             type="button"
@@ -250,7 +268,15 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         ))}
 
       <footer className={styles.footer}>
-        <span className={styles.footerText}>{revealed ? t.hostControlsReveal : t.hostControls}</span>
+        <SongControls
+          status={music.status}
+          setVolume={music.setVolume}
+          canSeek={!paused}
+          canRepeat={guessing && !paused}
+          disabled={sending}
+          onSeek={() => void send('seek')}
+          onRepeat={() => void send('repeat-turn')}
+        />
         {problem && (
           <span className={styles.footerProblem} role="alert" data-testid="next-problem">
             {t.gameErrors[problem]}
@@ -271,20 +297,22 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <button
             type="button"
             className={styles.ghost}
+            aria-label={t.playersButton}
+            title={t.playersButton}
             data-testid="players-open"
             onClick={() => setDialog('players')}
           >
             <Icon name="users" size={18} />
-            {t.playersButton}
           </button>
           <button
             type="button"
             className={styles.ghost}
+            aria-label={t.settings}
+            title={t.settings}
             data-testid="game-settings-open"
             onClick={() => setDialog('settings')}
           >
             <Icon name="settings" size={18} />
-            {t.settings}
           </button>
           {guessing && !paused && (
             <button type="button" className={styles.ghost} data-testid="end-turn" onClick={() => setDialog('end-turn')}>

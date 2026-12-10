@@ -1,0 +1,47 @@
+/* The song group of the host footer (docs/mockups/Main.dc.html). */
+.group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.button,
+.wide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wide {
+  padding: 0 12px;
+}
+
+.button:disabled,
+.wide:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.value {
+  min-width: 48px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--text);
+}

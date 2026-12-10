@@ -4,9 +4,11 @@ import { DEFAULT_SETTINGS, DEFAULT_TARGET, type PlayerView, type RemovedView, ty
 import { Brand } from '../shared/Brand';
 import { DICTIONARY, useLang } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
+import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { seatExists } from './api';
 import { clearDraft } from './draft';
+import { FullscreenCard } from './FullscreenCard';
 import { JoinForm } from './JoinForm';
 import { LangSwitch } from './LangSwitch';
 import { PhoneEnd } from './PhoneEnd';
@@ -25,6 +27,7 @@ export const PhoneScreen = (): ReactNode => {
   const [lang, setLang] = useLang();
   const t = DICTIONARY[lang];
   const [rules, setRules] = useState(false);
+  const fullscreen = useFullscreen();
   const [seat, setSeat] = useState<Seat | undefined>(readSeat);
   const forgetSeat = useCallback(() => {
     saveSeat(undefined);
@@ -64,6 +67,18 @@ export const PhoneScreen = (): ReactNode => {
               <Icon name="info" size={20} />
             </button>
           )}
+          {fullscreen.supported && (
+            <button
+              type="button"
+              className={fullscreen.active ? `${styles.info} ${styles.infoOn}` : styles.info}
+              aria-label={t.fullscreen}
+              aria-pressed={fullscreen.active}
+              data-testid="fullscreen-toggle"
+              onClick={fullscreen.toggle}
+            >
+              <Icon name={fullscreen.active ? 'minimize' : 'maximize'} size={18} />
+            </button>
+          )}
           <LangSwitch lang={lang} onChange={setLang} label={t.langGroup} />
         </div>
       </header>
@@ -78,7 +93,10 @@ export const PhoneScreen = (): ReactNode => {
           onBack={() => setRules(false)}
         />
       ) : !seat ? (
-        <JoinForm t={t} onJoined={joined} />
+        <>
+          {fullscreen.supported && !fullscreen.active && <FullscreenCard texts={t} onEnable={fullscreen.toggle} />}
+          <JoinForm t={t} onJoined={joined} />
+        </>
       ) : view && 'removed' in view ? (
         // The seat is gone on the server: "Dołącz ponownie" forgets it and shows the join form
         <PhoneRemoved t={t} onRejoin={forgetSeat} />

@@ -1,0 +1,110 @@
+import type { Page } from '@playwright/test';
+
+import { expect, startGame, test } from './support';
+import { setUpTable } from './table';
+
+const SIZES = [
+  { width: 1440, height: 810 },
+  { width: 1920, height: 1080 },
+];
+
+/**
+ * The footer problems: sideways scroll, or buttons that are not on one row.
+ * @param host - Host page in a running game.
+ */
+const footerProblems = (host: Page): Promise<string[]> =>
+  host.evaluate(() => {
+    const problems: string[] = [];
+    const footer = document.querySelector('footer');
+    if (!footer) return ['no footer'];
+    if (footer.scrollWidth > footer.clientWidth) problems.push(`footer scrolls: ${footer.scrollWidth}`);
+    const tops = [...footer.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top));
+    if (new Set(tops).size > 1) problems.push(`buttons are not on one row: ${tops.join(',')}`);
+    return problems;
+  });
+
+for (const size of SIZES) {
+  test(
+    `the host footer with the song buttons fits ${size.width}x${size.height}`,
+    { tag: '@desktop-only' },
+    async ({ page, party }) => {
+      const { host } = await setUpTable(party, page);
+      await startGame(host);
+      await host.setViewportSize(size);
+      await expect(host.getByTestId('repeat-turn')).toBeVisible();
+
+      expect(await footerProblems(host)).toEqual([]);
+    },
+  );
+}
+
+test(
+  'the host steps the volume by 10, seeks the song and repeats the turn, and undo takes the repeat back',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    await startGame(host);
+    const value = host.getByTestId('volume-value');
+    await expect(value).toHaveText('50%');
+
+    await host.getByTestId('volume-up').click();
+    await expect(value).toHaveText('60%');
+    await host.getByTestId('volume-down').click();
+    await expect(value).toHaveText('50%');
+    await host.getByTestId('seek-forward').click();
+    await host.getByTestId('repeat-turn').click();
+
+    await expect(host.getByTestId('game-music-problem')).toBeHidden();
+    await host.getByTestId('undo').click();
+    await expect(host.getByTestId('confirm-dialog')).toContainText('powtórzenie tury');
+    await host.getByTestId('confirm-yes').click();
+    await expect(host.getByTestId('confirm-dialog')).toBeHidden();
+    await expect(host.getByTestId('undo')).toBeDisabled();
+  },
+);
+
+test(
+  'the host screen has a full screen button, and none where the browser has no Fullscreen API',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    await startGame(host);
+    await expect(host.getByTestId('fullscreen-toggle')).toBeVisible();
+
+    const blind = await party.openHost();
+    await blind.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
+    await blind.reload();
+    await expect(blind.getByTestId('host-game')).toBeVisible();
+    await expect(blind.getByTestId('fullscreen-toggle')).toHaveCount(0);
+  },
+);
+
+test(
+  'a guest is offered full screen on the join screen; closing the card is remembered, the header toggle stays',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('fullscreen-card')).toContainText('Graj na pełnym ekranie');
+    await expect(page.getByTestId('fullscreen-toggle')).toBeVisible();
+
+    await page.getByTestId('fullscreen-card-close').click();
+    await page.reload();
+
+    await expect(page.getByTestId('join-button')).toBeVisible();
+    await expect(page.getByTestId('fullscreen-card')).toHaveCount(0);
+    await expect(page.getByTestId('fullscreen-toggle')).toBeVisible();
+  },
+);
+
+test(
+  'a phone without the Fullscreen API (iPhone Safari) shows neither the card nor the toggle',
+  { tag: '@phone-only' },
+  async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
+    await page.goto('/');
+
+    await expect(page.getByTestId('join-button')).toBeVisible();
+    await expect(page.getByTestId('fullscreen-card')).toHaveCount(0);
+    await expect(page.getByTestId('fullscreen-toggle')).toHaveCount(0);
+  },
+);

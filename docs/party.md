@@ -23,6 +23,8 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 6. Players scan the QR code on the TV (or open the address under it) and type a name. They appear in "Przy stole". Everyone needs the home Wi-Fi.
 7. Press "Start gry". The TV first plays a short animated intro (6 scenes in a loop: the song, the timeline, title and artist, steal, trade, win). "Zaczynamy" or "Pomiń" ends it and the game starts. Nothing plays and no clock runs until then. With "reduce motion" set on the TV, the scenes stand still and you switch them by the steps at the top.
 
+Guests can also play full screen: the join screen offers "Graj na pełnym ekranie" (it can be closed), and the header has a full screen button. Where the browser cannot do it (iPhone Safari) there is no button.
+
 You can play from your own phone like any guest. Typed answers are on phones only, never on the TV.
 
 ## During the game
@@ -32,15 +34,19 @@ Host buttons are at the bottom of the TV screen.
 | Button | What it does |
 | --- | --- |
 | "Następny po odsłonie" | After the reveal, goes to the next player. On the last turn of the last round it says "Pokaż wyniki". |
-| "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, "Pomiń piosenkę", trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
+| "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, "Pomiń piosenkę", "Powtórz turę", trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
+| "Powtórz turę" | While the player guesses: the player gets a new song, free. The old song is not disabled and can come back in a later deck. "Cofnij ruch" brings the old song back. |
+| "+15 s" | Jumps 15 seconds forward in the song that plays (not while paused). |
+| "Ciszej" / "Głośniej" | Lowers or raises the maximum volume by 10 points (0-100), the same value as the header slider. The value shows between the buttons. |
+| "Pełny ekran" | Button in the TV header: the page goes full screen. It shows only where the browser can do it. |
 | "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
 | "Zakończ turę" | The player is too slow: the card drops and nobody wins a token. |
 | "Pomiń piosenkę" | While the player guesses: the song is wrong (a wrong year, it does not play). It is disabled for good and the player gets a new card, free. It stays out of every deck, also in later games. "Cofnij ruch" brings it back. The player's own "Pomiń · 1 żeton" does not disable the song. |
 | Info icon in the header | Opens "Zasady gry" on the TV: the rules, with the times of your settings. "Pokaż animację" plays the intro again, "Wróć do gry" closes the rules. The game keeps running under the rules, so use "Pauza" first when you want to explain. Guests have the same info icon on their phones (back arrow to return). |
-| "Gracze" | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
+| "Gracze" (people icon) | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
 | "Uznaj" / "Odrzuć" | On the reveal, accepts or rejects the typed title and artist. A right answer gives 1 token. |
 | Volume in the header | The slider next to the speaker name sets the maximum volume (the reveal), as in the settings. While guessing the speaker plays "Głośność, gdy ktoś zgaduje" from the settings, so people can talk. |
-| "Ustawienia" | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, the default answer mode, the times ("Czasy"), "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost). |
+| "Ustawienia" (gear icon) | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, the default answer mode, the times ("Czasy"), "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost). |
 
 While the active player taps a gap on the phone, the TV already shows the "?" card there (dashed). It is final after "Zatwierdź".
 

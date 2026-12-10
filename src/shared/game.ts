@@ -168,7 +168,17 @@ export type TableView = {
 };
 
 /** The moves the host can undo. */
-export const UNDO_MOVES = ['lock-in', 'reveal', 'answer', 'skip', 'trade', 'steal', 'next', 'disable'] as const;
+export const UNDO_MOVES = [
+  'lock-in',
+  'reveal',
+  'answer',
+  'skip',
+  'trade',
+  'steal',
+  'next',
+  'disable',
+  'repeat',
+] as const;
 export type UndoMove = (typeof UNDO_MOVES)[number];
 
 /** The next undo step as the host screen shows it: the move and the name of the player who made it (if any). */

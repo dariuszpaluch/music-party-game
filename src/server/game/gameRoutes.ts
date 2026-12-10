@@ -9,7 +9,7 @@ import { requireSeat, tokenOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
-import { disableSong, endTurn, playFor, setPaused } from './hostActions';
+import { disableSong, endTurn, repeatTurn, playFor, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { timerSchema, type Card } from './state';
@@ -19,6 +19,9 @@ import { judgeAnswer, lockIn, next, pickGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
 import { turnIdOf } from './views';
+
+/** How far "+15 s" jumps. */
+const SEEK_STEP_MS = 15_000;
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, artist: typed });
@@ -160,6 +163,18 @@ export const createGameRoutes = ({
     });
     await disabledSongs.add(trackId);
     await effects.playTurn();
+    res.status(204).end();
+  });
+  // "Powtórz turę": a new song for the active player, free; the old one stays enabled
+  host.post('/game/repeat-turn', async (_req, res) => {
+    await changeGame((state) => recordUndo(state, 'repeat', null, repeatTurn(state)));
+    await effects.playTurn();
+    res.status(204).end();
+  });
+  // "+15 s": the song of the turn jumps forward
+  host.post('/game/seek', async (_req, res) => {
+    if ((await game.get()).table?.paused) refuse('paused');
+    await effects.seekTurn(SEEK_STEP_MS);
     res.status(204).end();
   });
   // The host plays the active player's turn (no phone): same lock-in and answer check as the phone's

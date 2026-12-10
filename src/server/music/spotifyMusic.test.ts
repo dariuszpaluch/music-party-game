@@ -115,6 +115,25 @@ describe('Spotify music adapter', () => {
       ]);
     });
 
+    it('seeks forward from the position Spotify reports, never past the end of the track', async () => {
+      answers = [{ status: 200, json: { progress_ms: 20_000, item: { duration_ms: 200_000 } } }, { status: 204 }];
+      await music.player.seekBy(15_000, 'd1');
+      answers = [{ status: 200, json: { progress_ms: 190_000, item: { duration_ms: 200_000 } } }, { status: 204 }];
+      await music.player.seekBy(15_000, 'd1');
+
+      expect(calls.map(({ method, url }) => [method, url])).toEqual([
+        ['GET', 'https://api.spotify.com/v1/me/player'],
+        ['PUT', 'https://api.spotify.com/v1/me/player/seek?position_ms=35000&device_id=d1'],
+        ['GET', 'https://api.spotify.com/v1/me/player'],
+        ['PUT', 'https://api.spotify.com/v1/me/player/seek?position_ms=199000&device_id=d1'],
+      ]);
+    });
+
+    it('says the speaker is offline when nothing plays (no playback state to seek in)', async () => {
+      answers = [{ status: 204 }];
+      await expect(music.player.seekBy(15_000, 'd1')).rejects.toEqual(new MusicError('speaker-offline'));
+    });
+
     it('says the track is unavailable when the play fails and Spotify cannot play that track', async () => {
       answers = [{ status: 404 }, { status: 404 }];
       await expect(music.player.play('spotify:track:gone', 'd1')).rejects.toEqual(new MusicError('track-unavailable'));

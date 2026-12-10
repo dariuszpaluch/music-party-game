@@ -15,6 +15,8 @@ export type MusicPlayer = {
   play: (trackUri: string, deviceId: string) => Promise<void>;
   setVolume: (percent: number, deviceId: string) => Promise<void>;
   pause: (deviceId: string) => Promise<void>;
+  /** Jumps forward in the playing track (the end of the track at most). */
+  seekBy: (deltaMs: number, deviceId: string) => Promise<void>;
   /** Continues the paused track. */
   resume: (deviceId: string) => Promise<void>;
 };

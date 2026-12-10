@@ -42,3 +42,8 @@
   color: var(--text-2);
   cursor: pointer;
 }
+
+.infoOn {
+  background: var(--text);
+  color: var(--bg);
+}
