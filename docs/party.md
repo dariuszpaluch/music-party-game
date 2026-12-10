@@ -11,7 +11,7 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 2. Mount the song lists. The folder with the CSV files of the Polish editions (`aaae0001-*.csv` ...) goes read-only to `/decks` (`DECKS_DIR=/decks`). `docker-compose.yml` does it for `/path/to/decks`. A missing folder does not stop the app, but then no deck can be picked.
 3. In the Spotify app, add the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback`. It must match exactly.
 4. You need a Spotify Premium account. The app cannot control the speaker without it.
-5. Optional: open the settings and press "Sprawdź lata w MusicBrainz". It looks up the original year of each song. It takes a while and keeps its progress, so do it days before the party. Songs marked "niepewne" are in a list: type the right year there.
+5. Optional: open "Ustawienia" in the lobby and press "Sprawdź lata w MusicBrainz". It looks up the original year of each song. It takes a while and keeps its progress, so do it days before the party. Songs marked "niepewne" are in a list: type the right year there.
 
 ## On the night
 
@@ -19,7 +19,7 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 2. Press "Połącz ze Spotify" and log in. The settings then show "Spotify połączone".
 3. Open the Spotify app on a phone, or on the Sonos, and start any song for a moment. The speaker shows up in Spotify Connect only when an app is active on it.
 4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in "Głośnik (Spotify Connect)", set "Głośność", and press "Test" to hear it.
-5. Pick the decks ("Talie") and the target ("Cel: liczba kart", 5 to 15 cards).
+5. Pick the decks ("Talie"). In "Ustawienia" (next to "Start gry") set the target ("Cel: liczba kart", 5 to 15 cards; "Gramy do N kart" under Start shows it), the times ("Czasy") and the default answer mode ("Tytuł na telefonie"). "Gotowe" closes the window.
 6. Players scan the QR code on the TV (or open the address under it) and type a name. They appear in "Przy stole". Everyone needs the home Wi-Fi.
 7. Press "Start gry".
 
@@ -38,9 +38,11 @@ Host buttons are at the bottom of the TV screen.
 | "Gracze" | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
 | "Uznaj" / "Odrzuć" | On the reveal, accepts or rejects the typed title and artist. A right answer gives 1 token. |
 | Volume in the header | The slider next to the speaker name sets the maximum volume (the reveal), as in the settings. While guessing the speaker plays "Głośność, gdy ktoś zgaduje" from the settings, so people can talk. |
-| "Ustawienia" | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost). |
+| "Ustawienia" | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, the default answer mode, the times ("Czasy"), "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost). |
 
 While the active player taps a gap on the phone, the TV already shows the "?" card there (dashed). It is final after "Zatwierdź".
+
+The settings keep their values between games. "Czasy" has 5 clocks in seconds (5 to 180): "Wybór luki" (60), "Tytuł" (20), "Okno kradzieży" (10), "Złodziej na wybór luki" (10) and "Następny gracz po odsłonie" (20). A time changed during a game applies from the next turn; a clock that already runs keeps its time. Today only "Okno kradzieży" runs a clock: it is how long the other players can steal after the lock-in.
 
 A guest who joins during the game gets 1 card and 2 tokens and plays from the next round. The game ends when a player has the target number of cards at the end of a round, or when the deck is empty. "Zagraj jeszcze raz" on the end screen goes back to the settings with the same players.
 
