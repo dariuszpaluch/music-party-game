@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import {
-  type AnswerMode,
-  type AnswerView,
-  type ClockView,
-  type PlayerView,
-  type PublicCard,
-  type PublicPlayer,
-  type RevealView,
-  type TableView,
+import type {
+  AnswerMode,
+  AnswerView,
+  ClockView,
+  PlayerView,
+  PublicCard,
+  PublicPlayer,
+  RevealView,
+  TableView,
 } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
