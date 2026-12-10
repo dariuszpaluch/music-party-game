@@ -17,7 +17,7 @@ export const VOLUME_STEP = 10;
  */
 export const SongControls = ({
   status,
-  guessing,
+  guessVolume,
   setVolume,
   setGuessVolume,
   canSeek,
@@ -27,7 +27,8 @@ export const SongControls = ({
   onRepeat,
 }: {
   status: MusicStatus | undefined;
-  guessing: boolean;
+  /** The volume that plays now: the guess volume until the reveal, the maximum volume at the reveal. */
+  guessVolume: boolean;
   setVolume: (percent: number) => Promise<void>;
   setGuessVolume: (percent: number) => Promise<void>;
   canSeek: boolean;
@@ -36,8 +37,8 @@ export const SongControls = ({
   onSeek: () => void;
   onRepeat: () => void;
 }): ReactNode => {
-  const volume = (guessing ? status?.guessVolume : status?.volume) ?? 0;
-  const setPlaying = guessing ? setGuessVolume : setVolume;
+  const volume = (guessVolume ? status?.guessVolume : status?.volume) ?? 0;
+  const setPlaying = guessVolume ? setGuessVolume : setVolume;
   const noVolume = !status?.speaker || status.devices.some((d) => d.id === status.speaker?.id && !d.supportsVolume);
   const step = (change: number) => () => void setPlaying(Math.min(VOLUME_MAX, Math.max(0, volume + change)));
   return (

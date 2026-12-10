@@ -163,6 +163,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   };
   // "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it
   const guessing = turn.step === 'guessing';
+  // Same rule as the speaker (turnEffects): every step before the reveal plays the guess volume
+  const guessVolume = turn.step !== 'revealed';
   // The host's moves for players without a phone (turn steps, steal and trade): each goes to `/host-play/<action>`
   const hostPlay: HostPlay = {
     busy: sending,
@@ -300,7 +302,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             pickedGap={turn.pickedGap}
             steal={turn.steal}
             clock={turn.clock}
-            hostPlay={active.phone ? undefined : hostPlay}
+            hostPlay={hostPlay}
+            hostTurn={!active.phone}
             rowActions={rowActions}
           />
         ))}
@@ -308,7 +311,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       <footer className={styles.footer}>
         <SongControls
           status={music.status}
-          guessing={guessing}
+          guessVolume={guessVolume}
           setVolume={music.setVolume}
           setGuessVolume={music.setGuessVolume}
           canSeek={!paused}

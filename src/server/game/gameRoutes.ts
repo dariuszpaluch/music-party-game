@@ -157,11 +157,10 @@ export const createGameRoutes = ({
   // "Zatrzymaj" on the countdown of "Następny": the game waits for the host's "Następny". Not a move to undo
   host.post('/game/stop-auto-next', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    await changeGame((state) => {
-      // A click from an old reveal must not stop the next one
-      if (turnIdOf(tableOf(state).turn.card.trackId) !== turnId) refuse('stale-turn');
-      return stopAutoNext(state);
-    });
+    await changeGame((state) =>
+      // A click from an old reveal must not stop the next one; the auto-advance may have won the race: no error
+      state.phase !== 'playing' || turnIdOf(tableOf(state).turn.card.trackId) !== turnId ? state : stopAutoNext(state),
+    );
     res.status(204).end();
   });
   // "Zagraj jeszcze raz" and "Zakończ grę": back to the lobby with the same players, the music stops

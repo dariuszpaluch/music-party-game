@@ -38,7 +38,7 @@ Host buttons are at the bottom of the TV screen.
 | "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, "Pomiń piosenkę", "Powtórz turę", trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
 | "Powtórz turę" | While the player guesses: the player gets a new song, free. The old song is not disabled and can come back in a later deck. "Cofnij ruch" brings the old song back. |
 | "+15 s" | Jumps 15 seconds forward in the song that plays (not while paused). |
-| "Ciszej" / "Głośniej" | Lowers or raises the maximum volume by 10 points (0-100), the same value as the header slider. The value shows between the buttons. |
+| "Ciszej" / "Głośniej" | Lowers or raises the volume that plays now by 10 points (0-100): the guess volume until the reveal (also in the steal window), the maximum volume at the reveal. The value shows between the buttons. |
 | "Pełny ekran" | Button in the TV header: the page goes full screen. It shows only where the browser can do it. |
 | "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
 | "Pomiń piosenkę" | While the player guesses: the song is wrong (a wrong year, it does not play). It is disabled for good and the player gets a new card, free. It stays out of every deck, also in later games. "Cofnij ruch" brings it back. The player's own "Pomiń · 1 żeton" does not disable the song. |

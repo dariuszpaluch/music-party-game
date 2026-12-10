@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 
+import { lockIn, prepare } from './partyTable';
 import { expect, OPEN_STEAL_MS, startGame, test, type Party } from './support';
+import { activePhones, setUpTable } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
 
@@ -143,3 +145,28 @@ test('the host steals and trades for a player from the player list', { tag: '@de
   await expect(row(host, active).getByTestId('tv-card-count')).toHaveText('3');
   await expect(row(host, active).getByTestId('row-trade')).toHaveCount(0);
 });
+
+test(
+  'on the turn of a player with a phone the host steals for a guest without one and picks the gap on the TV',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await host.getByTestId('quick-add-name').fill('Babcia');
+    await host.getByTestId('quick-add').click();
+    await expect(host.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
+    await startGame(host);
+    const { name, active } = await activePhones(host, phones);
+    // The turn order is random: the test needs a phone player on turn
+    test.skip(!active, `${name} has no phone`);
+
+    await prepare(active, 0);
+    await lockIn(active);
+    await row(host, 'Babcia').getByTestId('row-steal').click();
+    // The TV shows the gaps of the thief although the active player has a phone
+    await expect(host.getByTestId('host-gap-1')).toBeVisible();
+    await host.getByTestId('host-gap-1').click();
+    await expect(host.getByTestId('steal-gap')).toContainText('Babcia');
+    await party.endStealWindow();
+    await expect(host.getByTestId('reveal')).toBeVisible();
+  },
+);

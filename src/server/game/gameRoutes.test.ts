@@ -283,10 +283,9 @@ describe('game routes (start, lock-in, next)', () => {
         durationMs: 20_000,
       });
 
-      expect(await errorOf(await send('/api/host/game/stop-auto-next', { turnId: 'old-turn' }))).toEqual([
-        400,
-        'stale-turn',
-      ]);
+      // A stale id is a no-op success: the countdown stays
+      expect((await send('/api/host/game/stop-auto-next', { turnId: 'old-turn' })).status).toBe(204);
+      expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'autoNext' });
       expect((await send('/api/host/game/stop-auto-next', { turnId: await turnId() })).status).toBe(204);
       expect((await hostView()).table!.turn.clock).toBeNull();
       expect((await send('/api/host/game/next')).status).toBe(204);

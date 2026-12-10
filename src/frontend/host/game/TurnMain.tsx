@@ -105,6 +105,7 @@ export const TurnMain = ({
   steal,
   clock,
   hostPlay,
+  hostTurn = false,
   rowActions,
 }: {
   active: PublicPlayer;
@@ -118,8 +119,10 @@ export const TurnMain = ({
   steal: StealWindow | null;
   /** The clock of the step (the gap pick), or null. */
   clock: ClockView | null;
-  /** Set when the active player has no phone: the host plays the turn in 4 steps on this screen. */
+  /** The host's actions: the steps of a turn without a phone, and the gap pick of a thief without a phone. */
   hostPlay?: HostPlay;
+  /** True when the active player has no phone: the host plays the turn in 4 steps on this screen. */
+  hostTurn?: boolean;
   /** Buttons on the row of a player (the host's steal and trade). */
   rowActions?: (player: PublicPlayer) => ReactNode;
 }): ReactNode => {
@@ -127,20 +130,21 @@ export const TurnMain = ({
   // The gap the host clicked in step 1 is not sent before "Zatwierdź miejsce"
   const [selected, setSelected] = useState<number | null>(null);
   const step = hostPlay && hostStepOf(pickedGap, steal);
+  const turnStep = hostTurn ? step : undefined;
   const thief = steal?.thief;
   const thiefHostPicks =
     step === 'steal' && thief?.picking && players.find(({ id }) => id === thief.playerId)?.phone === false;
   // Where the "?" card stands on the timeline: the locked gap, else the one the phone (or the host) points at
-  const shownGap = gap ?? pickedGap ?? (step === 'place' ? selected : null);
+  const shownGap = gap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
   const pointed = gap === null && shownGap !== null;
   /** A click on a gap of the timeline, in the steps where the host picks one. */
   const clickGap = (index: number): void => {
     if (!hostPlay) return;
-    if (step === 'place') setSelected(index);
-    else if (step === 'title') hostPlay.act('pick', { gap: index });
+    if (turnStep === 'place') setSelected(index);
+    else if (turnStep === 'title') hostPlay.act('pick', { gap: index });
     else if (thiefHostPicks && thief) hostPlay.act('steal', { playerId: thief.playerId, gap: index });
   };
-  const gapClickable = step === 'place' || step === 'title' || thiefHostPicks;
+  const gapClickable = turnStep === 'place' || turnStep === 'title' || thiefHostPicks;
   const picks = steal?.picks ?? [];
   // Many cards (the "?" card and each stolen gap take a place too): smaller cards keep the timeline in two rows
   const places = timeline.length + 1 + picks.length;
@@ -259,12 +263,12 @@ export const TurnMain = ({
             {shownGap === timeline.length ? <MysteryCard player={active} pointed={pointed} /> : gapAt(timeline.length)}
           </div>
         </div>
-        {hostPlay && step && (
+        {hostPlay && turnStep && (
           <HostPlayPanel
             active={active}
             players={players}
             pending={table.pending}
-            step={step}
+            step={turnStep}
             gap={shownGap}
             steal={steal}
             hostPlay={hostPlay}

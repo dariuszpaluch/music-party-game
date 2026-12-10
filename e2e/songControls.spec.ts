@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 
-import { expect, startGame, test } from './support';
-import { setUpTable } from './table';
+import { lockIn, prepare } from './partyTable';
+import { expect, OPEN_STEAL_MS, startGame, test } from './support';
+import { activePhones, setUpTable } from './table';
 
 const SIZES = [
   { width: 1440, height: 810 },
@@ -61,6 +62,25 @@ test(
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('confirm-dialog')).toBeHidden();
     await expect(host.getByTestId('undo')).toBeDisabled();
+  },
+);
+
+test(
+  'during the steal window the volume buttons still change the guess volume, the one that plays',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    await party.setStealMs(OPEN_STEAL_MS);
+    const { host, phones } = await setUpTable(party, page);
+    await startGame(host);
+    const { active } = await activePhones(host, phones);
+    await prepare(active, 0);
+    await lockIn(active);
+    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'stealing');
+
+    const value = host.getByTestId('volume-value');
+    await expect(value).toHaveText('25%');
+    await host.getByTestId('volume-up').click();
+    await expect(value).toHaveText('35%');
   },
 );
 
