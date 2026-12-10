@@ -80,15 +80,15 @@ export const setUpTable = async (party: Party, page: Page, bigDeck = false) => {
   await joinAs(page, 'Kasia');
   await joinAs(ola, 'Ola');
   await host.getByTestId('spotify-connect').click();
-  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify połączone');
+  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
   const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
   await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await host.getByTestId('deck-aaae0002').locator('input').click();
-  await expect(host.getByTestId('decks-summary')).toHaveText('4 karty w talii · 4 pominięte');
+  await host.getByTestId('deck-aaae0002').click();
+  await expect(host.getByTestId('decks-summary')).toHaveText('2 talie · 4 piosenki');
   if (bigDeck) {
-    await host.getByTestId('deck-aaae0004').locator('input').click();
-    await expect(host.getByTestId('decks-summary')).toHaveText('13 kart w talii · 4 pominięte');
+    await host.getByTestId('deck-aaae0004').click();
+    await expect(host.getByTestId('decks-summary')).toHaveText('3 talie · 13 piosenek');
   }
   return { host, phones: { Kasia: page, Ola: ola } as Record<string, Page> };
 };

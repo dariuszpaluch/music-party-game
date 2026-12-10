@@ -1,30 +1,62 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { EDITIONS, PRINTED_EDITIONS, type EditionCode } from '../../shared/decks';
 import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
-import styles from './SettingsPanel.module.css';
+import type { IconName } from '../shared/lucide';
+import styles from './DeckPicker.module.css';
 import type { useDecks } from './useDecks';
 
 const t = DICTIONARY.pl;
 
+/** Own cover art of each deck (no product artwork): a colour tile with a genre icon. */
+const COVERS: Record<EditionCode, { icon: IconName; color: string }> = {
+  aaae0001: { icon: 'disc', color: '#ffd23f' },
+  aaae0004: { icon: 'sun', color: '#ffa43a' },
+  aaae0002: { icon: 'disc', color: '#e8c9a0' },
+  aaae0008: { icon: 'disc-3', color: '#f7a8e0' },
+  aaae0010: { icon: 'zap', color: '#ff6b9e' },
+  aaae0017: { icon: 'mic', color: '#b992ff' },
+  aaae0009: { icon: 'film', color: '#4fc3f7' },
+  aaae0012: { icon: 'tree-pine', color: '#3ddbb0' },
+  aaae0005: { icon: 'grid-3x3', color: '#b8f15a' },
+  aaae0016: { icon: 'sun', color: '#ffa43a' },
+  aaae0014: { icon: 'film', color: '#4fc3f7' },
+  aaae0015: { icon: 'grid-3x3', color: '#b8f15a' },
+};
+
 const isPrinted = (code: EditionCode): boolean => (PRINTED_EDITIONS as readonly string[]).includes(code);
-const SECTIONS = [
+const GROUPS = [
   {
+    id: 'printed',
     title: t.decksPrintedTitle,
+    label: t.decksPrintedGroup,
     source: t.decksPrintedSource,
     editions: EDITIONS.filter(({ code }) => isPrinted(code)),
   },
-  { title: t.decksOtherTitle, source: t.decksOtherSource, editions: EDITIONS.filter(({ code }) => !isPrinted(code)) },
+  {
+    id: 'other',
+    title: t.decksOtherTitle,
+    label: t.decksOtherGroup,
+    source: t.decksOtherSource,
+    editions: EDITIONS.filter(({ code }) => !isPrinted(code)),
+  },
 ];
 
 /**
- * The deck part of the settings: a checkbox for each edition that has a file, with its card count, and the size of
- * the deck they make. With none picked the game cannot start. Editions with the printed card year come first, in their own section;
- * the info icon of each edition tells where its data comes from.
- * @returns the fieldset.
+ * The deck tiles of the lobby (docs/mockups/Host-Lobby.dc.html): one tile per edition that has a file, in two groups
+ * by where the year comes from, each with its song count (the songs that are on). A tap picks or drops the deck; with
+ * none picked the game cannot start. Under the tiles: how many decks and songs the game has, and where the song list is.
+ * @param props - The deck data from `useDecks` and what opens the song list.
+ * @returns the groups and the summary.
  */
-export const DeckPicker = ({ decks }: { decks: ReturnType<typeof useDecks> }): ReactNode => {
+export const DeckPicker = ({
+  decks,
+  onSongs,
+}: {
+  decks: ReturnType<typeof useDecks>;
+  onSongs: () => void;
+}): ReactNode => {
   const { status, failed, saving, pick } = decks;
   if (!status)
     return failed ? (
@@ -35,12 +67,8 @@ export const DeckPicker = ({ decks }: { decks: ReturnType<typeof useDecks> }): R
   const toggle = (code: EditionCode, on: boolean): void =>
     void pick(on ? [...status.picked, code] : status.picked.filter((picked) => picked !== code));
   return (
-    <fieldset className={styles.decks} data-testid="decks">
-      <legend className={styles.legend} data-testid="decks-legend">
-        {/* No count when nothing can be picked: "0 picked" would look like a choice the host made */}
-        {status.editions.some((edition) => edition.available) ? t.decksLegend(status.picked.length) : t.decksTitle}
-      </legend>
-      {SECTIONS.map(({ title, source, editions }) => {
+    <div className={styles.decks} data-testid="decks">
+      {GROUPS.map(({ id, title, label, source, editions }) => {
         // An edition without a file is not shown; a damaged file is, so the host knows to fix it
         const shown = editions.flatMap(({ code, name }) => {
           const edition = status.editions.find((e) => e.code === code);
@@ -48,37 +76,47 @@ export const DeckPicker = ({ decks }: { decks: ReturnType<typeof useDecks> }): R
         });
         if (shown.length === 0) return null;
         return (
-          <section key={title} className={styles.deckSection}>
-            <h3 className={styles.deckSectionTitle}>{title}</h3>
-            <div className={styles.deckGrid}>
+          <section key={id} className={styles.group}>
+            <h3 className={styles.groupTitle}>
+              {title}
+              <span
+                className={styles.info}
+                title={source}
+                role="img"
+                aria-label={source}
+                data-testid={`deck-info-${id}`}
+              >
+                <Icon name="info" size={16} />
+              </span>
+            </h3>
+            <div className={styles.grid} role="group" aria-label={label}>
               {shown.map(({ code, name, edition }) => {
-                const checked = status.picked.includes(code);
+                const on = status.picked.includes(code);
+                const { icon, color } = COVERS[code];
                 return (
-                  <div key={code} className={styles.deckRow}>
-                    <label className={styles.deck} data-testid={`deck-${code}`}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        // A second tap while a save runs would compute from the old pick
-                        disabled={saving || !edition.available}
-                        onChange={(event) => toggle(code, event.target.checked)}
-                      />
-                      <span>
-                        {name.pl}
-                        <span className={styles.count}>{edition.available ? edition.cards : t.decksFileBroken}</span>
-                      </span>
-                    </label>
-                    {/* Outside the label: its text would join the checkbox name */}
-                    <span
-                      className={styles.deckInfo}
-                      title={source}
-                      role="img"
-                      aria-label={source}
-                      data-testid={`deck-info-${code}`}
-                    >
-                      <Icon name="info" size={16} />
+                  <button
+                    key={code}
+                    type="button"
+                    className={styles.deck}
+                    aria-pressed={on}
+                    data-testid={`deck-${code}`}
+                    // A second tap while a save runs would compute from the old pick
+                    disabled={saving || !edition.available}
+                    onClick={() => toggle(code, !on)}
+                  >
+                    <span className={styles.cover} style={{ '--cover': color } as CSSProperties}>
+                      <Icon name={icon} size={28} />
                     </span>
-                  </div>
+                    <span className={styles.text}>
+                      <span className={styles.name}>{name.pl}</span>
+                      <span className={styles.sub}>
+                        {edition.available ? t.deckSongs(edition.cards) : t.decksFileBroken}
+                      </span>
+                    </span>
+                    <span className={styles.check} aria-hidden="true">
+                      {on && <Icon name="check" size={14} strokeWidth={3.5} />}
+                    </span>
+                  </button>
                 );
               })}
             </div>
@@ -86,9 +124,15 @@ export const DeckPicker = ({ decks }: { decks: ReturnType<typeof useDecks> }): R
         );
       })}
       {status.folderFound ? (
-        <p className={styles.summary} data-testid="decks-summary">
-          {t.decksSummary(status.deckSize, status.skipped)}
-        </p>
+        <div className={styles.summaryRow}>
+          <span className={styles.summary} data-testid="decks-summary">
+            {t.decksPicked(status.picked.length, status.deckSize)}
+          </span>
+          <button type="button" className={styles.songsLink} data-testid="songs-open-lobby" onClick={onSongs}>
+            {t.songsLink}
+            <Icon name="chevron-right" size={16} />
+          </button>
+        </div>
       ) : (
         <p className={styles.problem} role="alert" data-testid="decks-problem">
           {t.decksFolderMissing}
@@ -99,6 +143,6 @@ export const DeckPicker = ({ decks }: { decks: ReturnType<typeof useDecks> }): R
           {t.decksFailed}
         </p>
       )}
-    </fieldset>
+    </div>
   );
 };

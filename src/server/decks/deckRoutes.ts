@@ -43,14 +43,16 @@ export const createDecks = ({
 
   const status = async (): Promise<DecksStatus> => {
     const { folderFound, editions, picked } = await current();
-    const { cards, skipped } = buildDeck(editions, picked, Math.random, await years(), await disabled());
+    const off = await disabled();
+    const { cards, skipped } = buildDeck(editions, picked, Math.random, await years(), off);
     return {
       folderFound,
       editions: editions.map(({ code, available, broken, rows, skipped: left }) => ({
         code,
         available,
         broken,
-        cards: rows.length,
+        // Songs switched off in the song list do not count: the tile says how many can be played
+        cards: rows.filter(({ trackId }) => !off.includes(trackId)).length,
         skipped: left,
       })),
       picked,

@@ -1,22 +1,63 @@
-/* Host - lobby (docs/mockups/Host-Lobby.dc.html): built for a 1440x810 laptop screen on the TV. */
+/* Host - lobby (docs/mockups/Host-Lobby.dc.html): a 1440x1080 board. On a lower screen only the lists scroll. */
 .board {
-  display: grid;
-  /* The settings aside is 420 px wide in the design */
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 28px;
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  height: 100vh;
   max-width: 1440px;
   margin: 0 auto;
   padding: 28px 36px;
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.headerEnd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.headerButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 520px;
+  gap: 28px;
+  min-height: 0;
+}
+
 @media (max-width: 1000px) {
   .board {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .main {
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -24,6 +65,7 @@
 }
 
 .joinCard {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 40px;
@@ -83,58 +125,24 @@
   overflow-wrap: anywhere;
 }
 
-.table {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
+/* A TV lower than the 1080 px of the design: a smaller QR code, so the players keep their room */
+@media (max-height: 900px) {
+  .joinCard {
+    gap: 28px;
+    padding: 20px 28px;
+  }
 
-.tableHead {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
+  .qr {
+    width: 200px;
+    height: 200px;
+    padding: 12px;
+  }
 
-.tableTitle {
-  font-size: 20px;
-  font-weight: 600;
-}
+  .title {
+    font-size: 52px;
+  }
 
-.count {
-  font-size: 16px;
-  color: var(--muted);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.waiting {
-  display: flex;
-  align-items: center;
-  padding: 12px 20px;
-  border: 2px dashed var(--line);
-  border-radius: 999px;
-  font-size: 20px;
-  color: var(--muted);
-}
-
-.playersButton {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-left: auto;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 15px;
-  cursor: pointer;
+  .lead {
+    font-size: 18px;
+  }
 }

@@ -4,13 +4,18 @@ import type { GameSettings, HostView, JoinLink, PublicPlayer } from '../../share
 import { Brand } from '../shared/Brand';
 import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
-import { PlayerChip } from '../shared/PlayerChip';
+import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { HostEnd } from './game/HostEnd';
 import { HostGame } from './game/HostGame';
 import styles from './HostScreen.module.css';
+import { Intro } from './Intro';
+import { LobbyPanel } from './LobbyPanel';
+import { LobbyPlayers } from './LobbyPlayers';
 import { PlayersDialog } from './PlayersDialog';
-import { SettingsPanel } from './SettingsPanel';
+import { RulesScreen } from './RulesScreen';
+import { useDecks } from './useDecks';
+import { useMusic } from './useMusic';
 
 /** The host screen is in Polish: the TV is for everyone at the table. */
 const t = DICTIONARY.pl;
@@ -67,7 +72,9 @@ export const HostScreen = (): ReactNode => {
 };
 
 /**
- * The lobby: the QR code to join and the players at the table, updated live, and the settings.
+ * The lobby (docs/mockups/Host-Lobby.dc.html): the QR code to join and the players at the table on the left, "Wybierz
+ * piosenki" with the Start buttons on the right. The header has "Zasady" and "Pełny ekran" (not on a browser without
+ * the Fullscreen API). Updated live.
  * @param props - Players at the table, the saved target cards and settings (undefined until the first view).
  * @returns the lobby.
  */
@@ -81,60 +88,83 @@ const HostLobby = ({
   settings: GameSettings | undefined;
 }): ReactNode => {
   const link = useJoinLink();
+  const music = useMusic();
+  const decks = useDecks();
+  const fullscreen = useFullscreen();
   const [managing, setManaging] = useState(false);
+  // The rules open over the lobby; from there the animation, like in the game
+  const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
 
   return (
     <div className={styles.board}>
-      <div className={styles.main}>
+      <header className={styles.header}>
         <Brand tv />
-        <section className={styles.joinCard}>
-          <div className={styles.qr}>
-            {link && (
-              <img
-                src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(link.qrSvg)}`}
-                alt={t.qrAlt}
-                data-testid="join-qr"
-              />
-            )}
-          </div>
-          <div className={styles.joinText}>
-            <h1 className={styles.title}>{t.hostJoinTitle}</h1>
-            <p className={styles.lead}>{t.hostJoinLead}</p>
-            {link && (
-              <span className={styles.url} data-testid="join-url">
-                {link.url}
-              </span>
-            )}
-          </div>
-        </section>
-        <section className={styles.table} aria-labelledby="table-title">
-          <div className={styles.tableHead}>
-            <h2 id="table-title" className={styles.tableTitle}>
-              {t.atTable}
-            </h2>
-            <span className={styles.count} data-testid="player-count">
-              {t.playersWaiting(players.length)}
-            </span>
+        <div className={styles.headerEnd}>
+          {settings && target !== undefined && (
             <button
               type="button"
-              className={styles.playersButton}
-              data-testid="players-open"
-              onClick={() => setManaging(true)}
+              className={styles.headerButton}
+              data-testid="rules-open"
+              onClick={() => setGuide('rules')}
             >
-              <Icon name="users" size={18} />
-              {t.playersButton}
+              <Icon name="info" size={18} />
+              {t.lobbyRules}
             </button>
-          </div>
-          <ul className={styles.chips}>
-            {players.map((player) => (
-              <PlayerChip key={player.id} player={player} tv />
-            ))}
-            <li className={styles.waiting}>{t.waiting}</li>
-          </ul>
-        </section>
+          )}
+          {fullscreen.supported && (
+            <button
+              type="button"
+              className={styles.headerButton}
+              aria-pressed={fullscreen.active}
+              data-testid="fullscreen-toggle"
+              onClick={fullscreen.toggle}
+            >
+              <Icon name={fullscreen.active ? 'minimize' : 'maximize'} size={18} strokeWidth={2.2} />
+              {fullscreen.active ? t.fullscreenExit : t.fullscreen}
+            </button>
+          )}
+        </div>
+      </header>
+      <div className={styles.body}>
+        <div className={styles.main}>
+          <section className={styles.joinCard}>
+            <div className={styles.qr}>
+              {link && (
+                <img
+                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(link.qrSvg)}`}
+                  alt={t.qrAlt}
+                  data-testid="join-qr"
+                />
+              )}
+            </div>
+            <div className={styles.joinText}>
+              <h1 className={styles.title}>{t.hostJoinTitle}</h1>
+              <p className={styles.lead}>{t.hostJoinLead}</p>
+              {link && (
+                <span className={styles.url} data-testid="join-url">
+                  {link.url}
+                </span>
+              )}
+            </div>
+          </section>
+          <LobbyPlayers players={players} onManage={() => setManaging(true)} />
+        </div>
+        {/* The slider keeps the value it starts with, so it waits for the first view */}
+        {target !== undefined && settings && (
+          <LobbyPanel target={target} settings={settings} music={music} decks={decks} players={players.length} />
+        )}
       </div>
-      {/* The slider keeps the value it starts with, so it waits for the first view */}
-      {target !== undefined && settings && <SettingsPanel target={target} settings={settings} />}
+      {guide === 'rules' && settings && target !== undefined && (
+        <RulesScreen
+          settings={settings}
+          target={target}
+          onAnimation={() => setGuide('intro')}
+          onClose={() => setGuide(null)}
+        />
+      )}
+      {guide === 'intro' && settings && target !== undefined && (
+        <Intro settings={settings} target={target} onClose={() => setGuide('rules')} />
+      )}
       {managing && <PlayersDialog players={players} table={null} onClose={() => setManaging(false)} />}
     </div>
   );

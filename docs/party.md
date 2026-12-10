@@ -15,13 +15,13 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 
 ## On the night
 
-1. Open the host screen on the laptop: `http://127.0.0.1:3007/admin` (or `<MUSIC_PARTY_PUBLIC_URL>/admin`). It has no password, so anyone on the home network can open it. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen.
-2. Press "Połącz ze Spotify" and log in. The settings then show "Spotify połączone".
+1. Open the host screen on the laptop: `http://127.0.0.1:3007/admin` (or `<MUSIC_PARTY_PUBLIC_URL>/admin`). It has no password, so anyone on the home network can open it. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen ("Pełny ekran" in the header; "Zasady" shows the rules).
+2. In "Wybierz piosenki" press "Połącz" in the red alert and log in. The panel then shows "Spotify".
 3. Open the Spotify app on a phone, or on the Sonos, and start any song for a moment. The speaker shows up in Spotify Connect only when an app is active on it.
-4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in "Głośnik (Spotify Connect)", set "Głośność", and press "Test" to hear it.
-5. Pick the decks ("Talie"). In "Ustawienia" (next to "Start gry") set the target ("Cel: liczba kart", 5 to 15 cards; "Gramy do N kart" under Start shows it), the times ("Czasy") and the default answer mode ("Tytuł na telefonie"). "Gotowe" closes the window.
-6. Players scan the QR code on the TV (or open the address under it) and type a name. They appear in "Przy stole". Everyone needs the home Wi-Fi.
-7. Press "Start gry". The TV first plays a short animated intro (6 scenes in a loop: the song, the timeline, title and artist, steal, trade, win). "Zaczynamy" or "Pomiń" ends it and the game starts. Nothing plays and no clock runs until then. With "reduce motion" set on the TV, the scenes stand still and you switch them by the steps at the top.
+4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in the list under "Wybierz piosenki" and press the speaker icon to hear a test sound.
+5. Pick the decks: tap a tile ("Oryginalne · rok z karty" and "Pozostałe · rok ze Spotify"; each tile shows how many songs are on). In "Ustawienia" (next to "Start gry") set the target ("Cel: liczba kart", 5 to 15 cards; "Gramy do N kart" under Start shows it), the volumes ("Głośność maksymalna", "Głośność, gdy ktoś zgaduje"), the times ("Czasy") and the default answer mode ("Tytuł na telefonie"). "Gotowe" closes the window.
+6. Players scan the QR code on the TV (or open the address under it) and type a name. They appear in "Przy stole" with a phone icon. A guest without a phone: type the name in "Dodaj gracza bez telefonu" and press Enter. The card shows "host", because you play for them.
+7. "Start gry" stays grey until everything is ready. Under it the TV says "Brakuje: ..." (Spotify, a speaker, a deck, players). Press "Start gry". The TV first plays a short animated intro (6 scenes in a loop: the song, the timeline, title and artist, steal, trade, win). "Zaczynamy" or "Pomiń" ends it and the game starts. Nothing plays and no clock runs until then. With "reduce motion" set on the TV, the scenes stand still and you switch them by the steps at the top.
 
 Guests can also play full screen: the join screen offers "Graj na pełnym ekranie" (it can be closed), and the header has a full screen button. Where the browser cannot do it (iPhone Safari) there is no button.
 

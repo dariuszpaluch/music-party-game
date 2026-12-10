@@ -151,16 +151,17 @@ const SongsLink = ({ canPreview }: { canPreview: boolean }): ReactNode => {
   );
 };
 
-type SettingsDialogProps = { settings: GameSettings; onClose: () => void } & (
+type SettingsDialogProps = { settings: GameSettings; music: ReturnType<typeof useMusic>; onClose: () => void } & (
   | { variant: 'lobby'; target: number }
-  | { variant: 'game'; music: ReturnType<typeof useMusic>; paused: boolean }
+  | { variant: 'game'; paused: boolean }
 );
 
 /**
  * The host's settings window (docs/mockups/Host-Settings.dc.html). Both variants have the times and the answer mode.
  * In the lobby (Host-Settings-Lobby) it also has the target and the year check; in the game it has the speaker, the
- * song from the start and ending the game. The speaker of the lobby stays in the side panel, next to Spotify.
- * @param props - The saved settings, what closes the window, and the lobby target or the game's music and pause.
+ * song from the start and ending the game. The speaker picker of the lobby is in its side panel, next to Spotify, so
+ * the lobby window has only the volumes; the game window has the picker too.
+ * @param props - The saved settings, the music state, what closes the window, and the lobby target or the game's pause.
  * @returns the dialog.
  */
 export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
@@ -190,8 +191,9 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
       {lobby && <span className={styles.badge}>{t.lobbySettingsBadge}</span>}
       <div className={styles.columns}>
         <div className={styles.column}>
-          {props.variant === 'game' && props.music.status?.connected && (
+          {props.music.status?.connected && (
             <SpeakerControls
+              parts={lobby ? 'volumes' : 'all'}
               status={props.music.status}
               pickSpeaker={props.music.pickSpeaker}
               setVolume={props.music.setVolume}

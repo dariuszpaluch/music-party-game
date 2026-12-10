@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, startGame, test } from './support';
-import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, joinAs, receivedBy, setUpTable } from './table';
+import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
 /**
  * The lock-in for the `@ios` turn test. A click in WebKit on a busy machine can be slow, so the step is tried again
@@ -134,20 +134,6 @@ test(
     await expect(host.getByTestId('next-turn')).toBeEnabled();
   },
 );
-
-test('the host sees why the game cannot start', { tag: '@phone-only' }, async ({ page, party }) => {
-  const host = await party.openHost();
-  await startGame(host);
-  await expect(host.getByTestId('start-problem')).toHaveText('Nikt jeszcze nie dołączył. Poczekaj na graczy.');
-
-  await page.goto('/');
-  await joinAs(page, 'Kasia');
-  await startGame(host);
-  await expect(host.getByTestId('start-problem')).toHaveText('Najpierw połącz Spotify.');
-  await host.getByTestId('spotify-connect').click();
-  await startGame(host);
-  await expect(host.getByTestId('start-problem')).toHaveText('Najpierw wybierz głośnik.');
-});
 
 test(
   'a speaker problem keeps the turn waiting with a clear message and a retry',

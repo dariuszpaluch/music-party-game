@@ -3,6 +3,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
+import type { DecksStatus } from '../../shared/decks';
 import type { SongsPage } from '../../shared/songs';
 import { createApp } from '../app';
 import { createGameDocument } from '../game/gameStore';
@@ -124,6 +125,9 @@ describe('song list routes (host)', () => {
         deckSize: number;
       },
     ).toMatchObject({ deckSize: 2 });
+    // The deck tile of the lobby counts the songs that are on
+    const status = (await (await fetch(`${url}/api/host/decks`)).json()) as DecksStatus;
+    expect(status.editions.find(({ code }) => code === 'aaae0001')?.cards).toBe(2);
     expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { enabled: true })).status).toBe(204);
     expect((await list('?tab=off')).total).toBe(0);
     expect((await post('/songs/not%20an%20id', { enabled: true })).status).toBe(400);

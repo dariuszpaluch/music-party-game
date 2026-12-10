@@ -157,13 +157,13 @@ export const openParty = async (party: Party, page: Page) => {
   }
   await expect(host.getByTestId('player-count')).toContainText('3 gracze');
   await host.getByTestId('spotify-connect').click();
-  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify połączone');
+  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
   const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
   await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await host.getByTestId('deck-aaae0002').locator('input').click();
-  await host.getByTestId('deck-aaae0004').locator('input').click();
-  await expect(host.getByTestId('decks-summary')).toHaveText('13 kart w talii · 4 pominięte');
+  await host.getByTestId('deck-aaae0002').click();
+  await host.getByTestId('deck-aaae0004').click();
+  await expect(host.getByTestId('decks-summary')).toHaveText('3 talie · 13 piosenek');
   await host.getByTestId('settings-open').click();
   const saved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));
   await host.getByTestId('lobby-settings').getByTestId('target').fill(String(TARGET));
