@@ -8,9 +8,9 @@ import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { GameSettingsDialog } from '../GameSettingsDialog';
 import { PlayersDialog } from '../PlayersDialog';
 import { PlayForDialog } from '../PlayForDialog';
+import { SettingsDialog } from '../SettingsDialog';
 import { useSlider } from '../SettingsPanel';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
@@ -292,7 +292,15 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           onPlayFor={canPlayFor ? () => setDialog('play-for') : undefined}
         />
       )}
-      {dialog === 'settings' && <GameSettingsDialog music={music} paused={paused} onClose={() => setDialog(null)} />}
+      {dialog === 'settings' && (
+        <SettingsDialog
+          variant="game"
+          settings={view.settings}
+          music={music}
+          paused={paused}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === 'play-for' && active && <PlayForDialog active={active} onClose={() => setDialog(null)} />}
       {dialog === 'end-turn' && active && (
         <ConfirmDialog

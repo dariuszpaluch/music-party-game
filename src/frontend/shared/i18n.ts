@@ -1,7 +1,14 @@
 // Every text of the screens, in Polish and English. The host screen uses Polish; the phone has a switch.
 import { useCallback, useEffect, useState } from 'react';
 
-import { NAME_MAX_LENGTH, type GameError, type JoinError, type UndoMove } from '../../shared/game';
+import {
+  NAME_MAX_LENGTH,
+  type AnswerMode,
+  type GameError,
+  type JoinError,
+  type Timer,
+  type UndoMove,
+} from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { UnsureReason } from '../../shared/years';
 import type { GapBounds } from './timeline';
@@ -285,6 +292,24 @@ const pl = {
   playersDialogTitle: 'Gracze',
   playersClose: 'Zamknij',
   gameSettingsClose: 'Zamknij',
+  lobbySettingsBadge: 'przed startem gry',
+  lobbySettingsClose: 'Gotowe',
+  timesTitle: 'Czasy',
+  timesNote: 'Zmiana działa od następnej tury.',
+  timesUnit: 's',
+  times: {
+    gapPick: { label: 'Wybór luki', hint: 'Po tym czasie karta odpada, bez żetonu' },
+    title: { label: 'Tytuł', hint: 'Tytuł i wykonawca po wyborze luki' },
+    steal: { label: 'Okno kradzieży', hint: 'Tyle inni mogą kliknąć „Kradnę!”' },
+    thiefPick: { label: 'Złodziej na wybór luki', hint: 'Nie zdąży? Traci żeton' },
+    autoNext: { label: 'Następny gracz po odsłonie', hint: 'Czeka na decyzję hosta o żetonie' },
+  } satisfies Record<Timer, { label: string; hint: string }>,
+  answerModeTitle: 'Tytuł na telefonie · domyślnie',
+  answerModes: { type: 'Wpisywany', voice: 'Na głos' } satisfies Record<AnswerMode, string>,
+  answerModeHint: (seconds: number) =>
+    `Gracz może zmienić na telefonie w swojej turze. Na tytuł i wykonawcę ma ${seconds} s.`,
+  playingTo: 'Gramy do',
+  yearsTitle: 'Lata ze Spotify',
   replaySong: 'Zagraj od nowa',
   endGame: 'Zakończ grę',
   confirmEndGame: 'Zakończyć grę?',
@@ -607,6 +632,24 @@ const en: Dictionary = {
   playersDialogTitle: 'Players',
   playersClose: 'Close',
   gameSettingsClose: 'Close',
+  lobbySettingsBadge: 'before the game starts',
+  lobbySettingsClose: 'Done',
+  timesTitle: 'Times',
+  timesNote: 'A change applies from the next turn.',
+  timesUnit: 's',
+  times: {
+    gapPick: { label: 'Gap pick', hint: 'After this time the card is out, no token' },
+    title: { label: 'Title', hint: 'Title and artist after the gap pick' },
+    steal: { label: 'Steal window', hint: 'How long the others can press "Steal!"' },
+    thiefPick: { label: 'Thief picks a gap', hint: 'Too slow? The thief loses the token' },
+    autoNext: { label: 'Next player after the reveal', hint: "Waits for the host's token verdict" },
+  } satisfies Record<Timer, { label: string; hint: string }>,
+  answerModeTitle: 'Title on the phone · default',
+  answerModes: { type: 'Typed', voice: 'Out loud' } satisfies Record<AnswerMode, string>,
+  answerModeHint: (seconds: number) =>
+    `The player can change it on the phone in their turn. They have ${seconds} s for the title and the artist.`,
+  playingTo: 'Playing to',
+  yearsTitle: 'Years from Spotify',
   replaySong: 'Play from the start',
   endGame: 'End game',
   confirmEndGame: 'End the game?',

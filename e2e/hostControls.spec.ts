@@ -203,6 +203,14 @@ test(
     await expect(dialog.getByTestId('guess-volume-value')).toHaveText('30%');
     await expect(host.getByTestId('header-volume')).toHaveAttribute('title', /Gdy ktoś zgaduje: 30%/);
 
+    // A time changed during the game is saved; the window shows the saved value after it opens again
+    const timeSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/game/settings'));
+    await dialog.getByTestId('time-steal').fill('15');
+    expect((await timeSaved).postDataJSON()).toEqual({ times: { steal: 15 } });
+    await dialog.getByTestId('settings-close').click();
+    await host.getByTestId('game-settings-open').click();
+    await expect(dialog.getByTestId('time-steal')).toHaveValue('15');
+
     const replayed = host.waitForResponse((res) => res.url().endsWith('/api/host/game/replay'));
     await dialog.getByTestId('replay-song').click();
     expect((await replayed).status()).toBe(204);

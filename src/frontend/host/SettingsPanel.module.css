@@ -287,7 +287,49 @@
   margin-top: auto;
 }
 
+.startRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settingsButton {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.targetSummary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.targetSummary svg {
+  color: var(--yellow);
+}
+
+.targetSummary b {
+  color: var(--text);
+}
+
 .start {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -300,6 +342,7 @@
   font-size: 20px;
   font-weight: 700;
   overflow-wrap: normal;
+  white-space: nowrap;
   cursor: pointer;
 }
 

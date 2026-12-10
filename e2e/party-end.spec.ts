@@ -82,7 +82,7 @@ test(
     await host.getByTestId('play-again').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('player-count')).toContainText('3 gracze');
-    await expect(host.getByTestId('target-value')).toHaveText(String(TARGET));
+    await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-lobby')).toBeVisible();
     await host.getByTestId('start-game').click();
     await expect(host.getByTestId('host-game')).toBeVisible();

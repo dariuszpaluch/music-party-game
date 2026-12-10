@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import type { HostView, JoinLink, PublicPlayer } from '../../shared/game';
+import type { GameSettings, HostView, JoinLink, PublicPlayer } from '../../shared/game';
 import { Brand } from '../shared/Brand';
 import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
@@ -62,15 +62,23 @@ export const HostScreen = (): ReactNode => {
     );
   }
   if (view?.table) return <HostGame view={{ ...view, table: view.table }} />;
-  return <HostLobby players={view?.players ?? []} target={view?.target} />;
+  return <HostLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;
 };
 
 /**
  * The lobby: the QR code to join and the players at the table, updated live, and the settings.
- * @param props - Players at the table and the saved target cards (undefined until the first view).
+ * @param props - Players at the table, the saved target cards and settings (undefined until the first view).
  * @returns the lobby.
  */
-const HostLobby = ({ players, target }: { players: PublicPlayer[]; target: number | undefined }): ReactNode => {
+const HostLobby = ({
+  players,
+  target,
+  settings,
+}: {
+  players: PublicPlayer[];
+  target: number | undefined;
+  settings: GameSettings | undefined;
+}): ReactNode => {
   const link = useJoinLink();
   const [managing, setManaging] = useState(false);
 
@@ -125,7 +133,7 @@ const HostLobby = ({ players, target }: { players: PublicPlayer[]; target: numbe
         </section>
       </div>
       {/* The slider keeps the value it starts with, so it waits for the first view */}
-      {target !== undefined && <SettingsPanel target={target} />}
+      {target !== undefined && settings && <SettingsPanel target={target} settings={settings} />}
       {managing && <PlayersDialog players={players} table={null} onClose={() => setManaging(false)} />}
     </div>
   );

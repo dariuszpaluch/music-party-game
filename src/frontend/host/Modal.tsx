@@ -9,6 +9,8 @@ type ModalProps = {
   testId: string;
   /** Small box for a question; the default is wide enough for a list. */
   small?: boolean;
+  /** Extra class of the dialog box, e.g. a wider box. */
+  className?: string;
   children: ReactNode;
 };
 
@@ -18,7 +20,7 @@ type ModalProps = {
  * @param props - Title, close callback, test id and content.
  * @returns the dialog.
  */
-export const Modal = ({ title, onClose, testId, small = false, children }: ModalProps): ReactNode => {
+export const Modal = ({ title, onClose, testId, small = false, className, children }: ModalProps): ReactNode => {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -28,7 +30,7 @@ export const Modal = ({ title, onClose, testId, small = false, children }: Modal
   return (
     <dialog
       ref={ref}
-      className={small ? `${styles.dialog} ${styles.small}` : styles.dialog}
+      className={[styles.dialog, small && styles.small, className].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
       data-testid={testId}
       onClose={onClose}

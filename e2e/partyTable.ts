@@ -164,9 +164,12 @@ export const openParty = async (party: Party, page: Page) => {
   await host.getByTestId('deck-aaae0002').locator('input').click();
   await host.getByTestId('deck-aaae0004').locator('input').click();
   await expect(host.getByTestId('decks-summary')).toHaveText('13 kart w talii · 4 pominięte');
+  await host.getByTestId('settings-open').click();
   const saved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));
-  await host.getByTestId('target').fill(String(TARGET));
+  await host.getByTestId('lobby-settings').getByTestId('target').fill(String(TARGET));
   await saved;
+  await host.getByTestId('settings-close').click();
+  await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
   await host.getByTestId('start-game').click();
   await expect(host.getByTestId('host-game')).toBeVisible();
 

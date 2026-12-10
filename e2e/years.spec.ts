@@ -5,6 +5,7 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
+    await host.getByTestId('settings-open').click();
     const years = host.getByTestId('years');
     // The fixture editions have one track without a printed year
     await expect(host.getByTestId('years-progress')).toHaveText('0 z 1 sprawdzonych, 0 niepewnych');
@@ -32,6 +33,7 @@ test(
 
     // The fix is saved: a reload shows it
     await host.reload();
+    await host.getByTestId('settings-open').click();
     await expect(host.getByTestId('years-progress')).toHaveText('1 z 1 sprawdzona, 0 niepewnych');
   },
 );

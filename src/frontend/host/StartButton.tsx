@@ -8,12 +8,22 @@ import styles from './SettingsPanel.module.css';
 const t = DICTIONARY.pl;
 
 /**
- * "Start gry" at the bottom of the settings. The server checks players, Spotify, speaker and deck; a refusal shows
- * its reason. On success the live view switches the screen to the game.
- * @param props - `noDecks`: no edition is picked, so the button is off with a hint.
- * @returns the button and its message.
+ * "Ustawienia" and "Start gry" at the bottom of the lobby panel, with "Gramy do N kart" under them. The server checks
+ * players, Spotify, speaker and deck; a refusal shows its reason. On success the live view switches the screen to the
+ * game.
+ * @param props - `noDecks`: no edition is picked, so Start is off with a hint. `target`: the saved target cards.
+ * `onSettings`: opens the settings window.
+ * @returns the buttons and their message.
  */
-export const StartButton = ({ noDecks }: { noDecks: boolean }): ReactNode => {
+export const StartButton = ({
+  noDecks,
+  target,
+  onSettings,
+}: {
+  noDecks: boolean;
+  target: number;
+  onSettings: () => void;
+}): ReactNode => {
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const inFlight = useRef(false);
@@ -41,16 +51,31 @@ export const StartButton = ({ noDecks }: { noDecks: boolean }): ReactNode => {
           {t.gameErrors[problem]}
         </p>
       )}
-      <button
-        type="button"
-        className={styles.start}
-        data-testid="start-game"
-        disabled={starting || noDecks}
-        onClick={startGame}
-      >
-        <Icon name="play" size={20} />
-        {starting ? t.starting : t.startGame}
-      </button>
+      <div className={styles.startRow}>
+        <button type="button" className={styles.settingsButton} data-testid="settings-open" onClick={onSettings}>
+          <Icon name="settings" size={20} />
+          {t.settings}
+        </button>
+        <button
+          type="button"
+          className={styles.start}
+          data-testid="start-game"
+          disabled={starting || noDecks}
+          onClick={startGame}
+        >
+          <Icon name="play" size={20} />
+          {starting ? t.starting : t.startGame}
+        </button>
+      </div>
+      <span className={styles.targetSummary} data-testid="target-summary">
+        <Icon name="trophy" size={18} />
+        <span>
+          {t.playingTo}{' '}
+          <b>
+            {target} {t.cardsUnit(target)}
+          </b>
+        </span>
+      </span>
     </div>
   );
 };

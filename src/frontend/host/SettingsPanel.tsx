@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
-import { MAX_TARGET, MIN_TARGET } from '../../shared/game';
+import type { GameSettings } from '../../shared/game';
 import { LOGIN_PARAM, LOGIN_PROBLEMS, VOLUME_MAX, type LoginProblem, type MusicStatus } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
-import { postAction } from '../shared/postAction';
 import { DeckPicker } from './DeckPicker';
+import { SettingsDialog } from './SettingsDialog';
 import styles from './SettingsPanel.module.css';
 import { StartButton } from './StartButton';
 import { useDecks } from './useDecks';
 import { useMusic } from './useMusic';
-import { YearsPanel } from './YearsPanel';
 
 const t = DICTIONARY.pl;
 /** The slider sends its value this long after the last move, not on every pixel. */
@@ -70,7 +69,7 @@ export const useSlider = (saved: number, onChange: (value: number) => void) => {
  * @param props - The saved value, the limits and the save function.
  * @returns the control.
  */
-const RangeControl = ({
+export const RangeControl = ({
   id,
   label,
   min,
@@ -195,13 +194,15 @@ const takeLoginProblem = (): LoginProblem | undefined => {
 };
 
 /**
- * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Decks, target cards, the Spotify part and Start.
- * @param props - The target cards the server has saved.
+ * The settings aside of the host lobby (docs/mockups/Host-Lobby.dc.html). Decks, the Spotify part, "Ustawienia" and
+ * Start. The target and the year check are in the settings window.
+ * @param props - The target cards and the settings the server has saved.
  * @returns the panel.
  */
-export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
+export const SettingsPanel = ({ target, settings }: { target: number; settings: GameSettings }): ReactNode => {
   const { status, problem, pickSpeaker, setVolume, setGuessVolume, test } = useMusic();
   const [loginProblem] = useState(takeLoginProblem);
+  const [open, setOpen] = useState(false);
   const connected = status?.connected ?? false;
   const decks = useDecks();
   return (
@@ -218,15 +219,6 @@ export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
         )}
       </div>
       <DeckPicker decks={decks} />
-      <YearsPanel />
-      <RangeControl
-        id="target"
-        label={t.targetLabel}
-        min={MIN_TARGET}
-        max={MAX_TARGET}
-        saved={target}
-        onChange={(value) => void postAction('/api/host/game/target', { target: value })}
-      />
       {status && !connected && (
         <a className={styles.connect} href="/api/host/spotify/login" data-testid="spotify-connect">
           {problem === 'token-invalid' ? t.reconnectSpotify : t.connectSpotify}
@@ -256,7 +248,8 @@ export const SettingsPanel = ({ target }: { target: number }): ReactNode => {
           {t.musicProblems[problem]}
         </p>
       )}
-      <StartButton noDecks={decks.status?.picked.length === 0} />
+      <StartButton noDecks={decks.status?.picked.length === 0} target={target} onSettings={() => setOpen(true)} />
+      {open && <SettingsDialog variant="lobby" settings={settings} target={target} onClose={() => setOpen(false)} />}
     </aside>
   );
 };
