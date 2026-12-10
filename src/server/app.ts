@@ -3,10 +3,11 @@ import express, { type Express } from 'express';
 import path from 'path';
 
 import { createDecks } from './decks/deckRoutes';
+import { settleClock } from './game/clock';
+import { createClockTimer, type ClockTimer } from './game/clockTimer';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
-import { createChangeGame, createGameDocument } from './game/gameStore';
-import { createStealTimer, type StealTimer } from './game/stealTimer';
+import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -56,10 +57,12 @@ type AppOptions = {
    * can change it). Default: the "steal window" setting.
    */
   stealMs?: number | (() => number);
+  /** Fixed length of every turn clock (the gap pick) in ms. Default: the settings. e2e: a clock that never runs out by itself. */
+  clockMs?: number;
   /** Clock; tests may fix it. */
   now?: () => Date;
-  /** Gets the steal timer: the e2e server moves `now` to the end of a window, then calls `sync` to reveal at once. */
-  onStealTimer?: (timer: StealTimer) => void;
+  /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */
+  onClockTimer?: (timer: ClockTimer) => void;
   /** Random function for the deck shuffle and the turn order; tests fix it. */
   random?: () => number;
   /** Cover image of a revealed track. Default: none (tests, e2e); `main.ts` passes the Spotify oEmbed lookup. */
@@ -84,10 +87,11 @@ export const createApp = ({
   decksDir,
   musicBrainz = createFakeMusicBrainz(),
   stealMs,
+  clockMs,
   now = () => new Date(),
   random = Math.random,
   covers = async () => null,
-  onStealTimer,
+  onClockTimer,
 }: AppOptions): Express => {
   const app = createAppServer({
     name: NAME,
@@ -98,7 +102,13 @@ export const createApp = ({
   });
   const game = createGameDocument(store);
   const hub = createHub(() => now().getTime(), log);
-  const changeGame = createChangeGame(game, hub, log);
+  const saveChange = createChangeGame(game, hub, log);
+  // Every change may start, freeze or end a clock: the step gets its clock, and the timer arms for the new deadline
+  const changeGame: ChangeGame = async (change) => {
+    const next = await saveChange((state) => settleClock(change(state), now().getTime(), clockMs));
+    await clockTimer.sync();
+    return next;
+  };
 
   const api = express.Router();
   api.use((req, res, next) => {
@@ -132,10 +142,10 @@ export const createApp = ({
     guessVolume: musicRoutes.guessVolume,
     cover: covers,
   });
-  const stealTimer = createStealTimer({ game, changeGame, effects, now: () => now().getTime() });
-  onStealTimer?.(stealTimer);
-  // A restart during the steal window: arm the timer again from the saved deadline
-  stealTimer.sync().catch((error: unknown) => console.error(`[${NAME}] steal timer sync failed`, error));
+  const clockTimer = createClockTimer({ game, changeGame, effects, now: () => now().getTime() });
+  onClockTimer?.(clockTimer);
+  // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here)
+  changeGame((state) => state).catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
   const gameRoutes = createGameRoutes({
     game,
     changeGame,
@@ -144,12 +154,11 @@ export const createApp = ({
     buildGameDeck: decks.buildGameDeck,
     disabledSongs,
     effects,
-    stealTimer,
     now: () => now().getTime(),
     stealMs,
     random,
   });
-  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, stealTimer, now });
+  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, now });
   // No access check: the game runs only at home, so anyone on the network may open the host screen
   api.use(
     '/host',

@@ -1,0 +1,52 @@
+// The one timer of the game clocks: the steal window and the clock of the turn (see `clock.ts`). The deadlines are
+// saved in the game, so a restart arms the timer again, and the pure rule `finishClocks` decides what is due.
+import { finishClocks, nextDeadline } from './clock';
+import type { ChangeGame, GameDocument } from './gameStore';
+import type { createTurnEffects } from './turnEffects';
+import { recordUndo } from './undo';
+
+type ClockTimerOptions = {
+  game: GameDocument;
+  changeGame: ChangeGame;
+  effects: ReturnType<typeof createTurnEffects>;
+  /** Clock in ms since 1970. */
+  now: () => number;
+};
+
+/**
+ * Creates the clock timer.
+ * @param options - Game, change function, music effects and clock.
+ * @returns `sync`: arms one timer for the next saved deadline (none while paused). The app calls it after every change
+ * and once at startup.
+ */
+export const createClockTimer = ({ game, changeGame, effects, now }: ClockTimerOptions) => {
+  let timer: NodeJS.Timeout | undefined;
+
+  /** A deadline passed: apply the rule of the clock that ran out, unless paused or changed meanwhile. */
+  const fire = async (): Promise<void> => {
+    try {
+      const before = (await game.get()).table?.turn.step;
+      const after = await changeGame((state) => {
+        const due = finishClocks(state, now());
+        return due ? recordUndo(state, due.move, state.table?.turn.playerId ?? null, due.state) : state;
+      });
+      if (before !== 'revealed' && after.table?.turn.step === 'revealed') await effects.revealTurn();
+      // A timer can fire a millisecond early: arm again for what is left
+      await sync();
+    } catch (error) {
+      console.error('[music-party] game clock failed:', error instanceof Error ? error.message : error);
+    }
+  };
+
+  const sync = async (): Promise<void> => {
+    clearTimeout(timer);
+    const at = nextDeadline(await game.get());
+    if (at === null) return;
+    // unref: a pending clock must not keep a test or a shutting-down server alive
+    timer = setTimeout(() => void fire(), Math.max(0, at - now())).unref();
+  };
+
+  return { sync };
+};
+
+export type ClockTimer = ReturnType<typeof createClockTimer>;

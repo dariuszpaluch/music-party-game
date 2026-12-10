@@ -116,8 +116,7 @@ test(
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);
     await startGame(host);
-    await host.getByTestId('end-turn').click();
-    await host.getByTestId('confirm-yes').click();
+    await party.endClock();
     await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'revealed');
     const value = host.getByTestId('volume-value');
     await expect(value).toHaveText('50%');

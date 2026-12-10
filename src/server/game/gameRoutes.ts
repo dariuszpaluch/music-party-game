@@ -9,12 +9,11 @@ import { requireSeat, tokenOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
-import { disableSong, endTurn, repeatTurn, playFor, setPaused } from './hostActions';
+import { disableSong, repeatTurn, playFor, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { timerSchema, type Card } from './state';
 import { startSteal, steal } from './steal';
-import type { createStealTimer } from './stealTimer';
 import { judgeAnswer, lockIn, next, pickGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
@@ -55,7 +54,6 @@ type GameRouteOptions = {
   /** The songs switched off for good: the host's "Pomiń piosenkę" adds one, its undo removes it again. */
   disabledSongs: DisabledSongs;
   effects: ReturnType<typeof createTurnEffects>;
-  stealTimer: ReturnType<typeof createStealTimer>;
   /** Clock in ms since 1970. */
   now: () => number;
   /** Fixed length of the steal window in ms, or a function that gives it at each lock-in (tests, e2e). Default: the setting. */
@@ -71,7 +69,7 @@ type GameRouteOptions = {
 const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
 
 /**
- * The game moves: target, settings, start, "Next", restart, pause, end turn, play for a player and the answer verdict for the host, the lock-in, skip and trade for a phone. Each answers 204 after the state
+ * The game moves: target, settings, start, "Next", restart, pause, a new song, play for a player and the answer verdict for the host, the lock-in, skip and trade for a phone. Each answers 204 after the state
  * is saved and the music is done; a music failure shows in the host view, never as an error answer.
  * @param options - Game, music, deck builder, effects and the random function.
  * @returns `host` (mount under `/api/host`) and `player` (mount under `/api`).
@@ -84,7 +82,6 @@ export const createGameRoutes = ({
   buildGameDeck,
   disabledSongs,
   effects,
-  stealTimer,
   now,
   stealMs,
   random,
@@ -124,7 +121,6 @@ export const createGameRoutes = ({
     // Before the change: the pause needs the turn, and the lobby has none
     if ((await game.get()).phase === 'playing') await effects.pauseTurn();
     await changeGame(restart);
-    await stealTimer.sync();
     res.status(204).end();
   });
   // The host accepts or rejects the typed answer of the revealed turn
@@ -145,14 +141,7 @@ export const createGameRoutes = ({
   });
   host.post('/game/resume', async (_req, res) => {
     await changeGame((state) => setPaused(state, false, now()));
-    await stealTimer.sync();
     await effects.resumeTurn();
-    res.status(204).end();
-  });
-  // The host ends a slow player's turn: the card is out, the TV shows the song
-  host.post('/game/end-turn', async (_req, res) => {
-    await changeGame(endTurn);
-    await effects.revealTurn();
     res.status(204).end();
   });
   // "Pomiń piosenkę": the song is disabled for good (every later deck leaves it out) and the player gets a new one, free
@@ -218,7 +207,6 @@ export const createGameRoutes = ({
     else if (turn.step === 'revealed') await effects.revealTurn();
     else if (before.step === 'revealed') await effects.levelTurn();
     if (!sameSong && turn?.step === 'revealed') await effects.revealTurn();
-    await stealTimer.sync();
     res.status(204).end();
   });
   // "Zagraj od nowa": the song of the turn from the start, at the volume of its step (also on a new speaker)
@@ -261,7 +249,7 @@ export const createGameRoutes = ({
         ),
       ),
     );
-    await (after.table?.turn.step === 'revealed' ? effects.revealTurn() : stealTimer.sync());
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
   // A challenger pays 1 token and picks another gap of the active player's timeline

@@ -60,7 +60,7 @@ export const keepDrawn = (before: GameState, after: GameState): GameState => {
 
 /**
  * Takes back the last move. The seats, the removed players and the host's pause stay as they are now. A steal
- * window that comes back gets its full length again, so it cannot be over already. The trade notice goes back too: the TV
+ * window or a clock that comes back gets its full length again, so it cannot be over already. The trade notice goes back too: the TV
  * hides the one of an undone trade.
  * @param state - Current game.
  * @param nowMs - The time now (ms since 1970).
@@ -80,10 +80,12 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     ...snapshot.table,
     deck: [...entry.drawn, ...(state.table?.deck ?? [])],
     paused: false,
-    // The phone forgets its picked gap after an undo, so the TV must not keep showing it
+    // The phone forgets its picked gap after an undo, so the TV must not keep showing it. The clock of the step starts
+    // again with its full time (`settleClock`), like the steal window: the old deadline may be over already.
     turn: {
       ...snapshot.table.turn,
       pickedGap: null,
+      clock: null,
       ...(snapshot.table.turn.step === 'stealing'
         ? { stealEndsAt: nowMs + snapshot.table.turn.stealMs, stealRemaining: null }
         : {}),

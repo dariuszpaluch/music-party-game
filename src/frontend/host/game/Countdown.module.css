@@ -1,5 +1,6 @@
-/* The steal call and the countdown ring (docs/mockups/Main.dc.html) */
-.steal {
+/* A clock of the turn and its countdown ring (docs/mockups/Main.dc.html): pink for the steal, blue for the gap pick */
+.countdown {
+  --accent: var(--pink);
   display: flex;
   align-items: center;
   gap: 20px;
@@ -17,7 +18,7 @@
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 34px;
-  color: var(--pink);
+  color: var(--accent);
 }
 
 .lead {
@@ -40,7 +41,7 @@
 
 .arc {
   fill: none;
-  stroke: var(--pink);
+  stroke: var(--accent);
   stroke-linecap: round;
 }
 
@@ -66,6 +67,10 @@
 }
 
 /* The countdown is frozen while the game is paused: dim it so nobody waits for it */
-.steal[data-frozen='true'] {
+.countdown[data-kind='pick'] {
+  --accent: var(--blue);
+}
+
+.countdown[data-frozen='true'] {
   opacity: 0.55;
 }

@@ -1,16 +1,17 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 
-import type { PublicCard, PublicPlayer, StealWindow } from '../../../shared/game';
+import type { ClockView, PublicCard, PublicPlayer, StealWindow } from '../../../shared/game';
 import { Coins } from '../../shared/Coins';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
-import { StealCountdown } from './StealCountdown';
+import { Countdown } from './Countdown';
 import styles from './TurnMain.module.css';
 import { useFlip } from './useFlip';
 
 const t = DICTIONARY.pl;
+const MS_PER_S = 1_000;
 /** Bars of the "?" card: colour and height in px, as in the design. */
 const MYSTERY_BARS = [
   ['#B992FF', 16],
@@ -97,6 +98,7 @@ export const TurnMain = ({
   gap,
   pickedGap,
   steal,
+  clock,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
@@ -107,6 +109,8 @@ export const TurnMain = ({
   pickedGap: number | null;
   /** The steal window, or null before the lock-in. */
   steal: StealWindow | null;
+  /** The clock of the step (the gap pick), or null. */
+  clock: ClockView | null;
 }): ReactNode => {
   const { timeline } = active;
   // Where the "?" card stands on the timeline: the locked gap, else the one the phone points at
@@ -155,7 +159,15 @@ export const TurnMain = ({
             </div>
           </div>
           {shownGap === null && <MysteryCard />}
-          {steal && <StealCountdown steal={steal} />}
+          {steal && <Countdown countdown={steal} kind="steal" call={t.stealTv} lead={t.stealTvLead} />}
+          {clock?.name === 'gapPick' && (
+            <Countdown
+              countdown={clock}
+              kind="pick"
+              call={t.gapPickTv}
+              lead={t.gapPickTvLead(active.name, Math.round(clock.durationMs / MS_PER_S))}
+            />
+          )}
         </div>
 
         <div className={styles.timelineBox}>

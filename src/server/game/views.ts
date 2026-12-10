@@ -11,6 +11,7 @@ import type {
   StealWindow,
   TableView,
 } from '../../shared/game';
+import { clockView } from './clock';
 import { targetReached } from './ending';
 import type { Card, GameState, Player, Table, Turn } from './state';
 import { nextUndo } from './undo';
@@ -86,6 +87,7 @@ const tableView = (
     gap: turn.gap,
     pickedGap: turn.step === 'guessing' && turn.gap === null ? turn.pickedGap : null,
     steal: stealWindow(turn, paused, nowMs),
+    clock: clockView(turn, nowMs),
     reveal:
       turn.step === 'revealed' && turn.outcome
         ? {

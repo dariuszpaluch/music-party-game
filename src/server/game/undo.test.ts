@@ -2,7 +2,7 @@ import { HttpError } from '@home/core';
 
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { restart } from './ending';
-import { disableSong, endTurn, playFor, removePlayer, setPaused } from './hostActions';
+import { disableSong, playFor, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
@@ -202,8 +202,7 @@ describe('undo: the stack', () => {
     const paused = setPaused(s, true, NOW);
 
     expect(refusal(() => undoLast(paused, NOW))).toBe('paused');
-    const ended = endTurn(s);
-    expect(ended.undo).toHaveLength(1);
+    expect(paused.undo).toHaveLength(1);
   });
 
   it('takes the trade notice back with the trade, so the TV can hide it', () => {

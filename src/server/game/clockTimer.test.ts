@@ -3,12 +3,13 @@ import { KvStore } from '@home/core';
 import { STEAL_MS } from '../../shared/game';
 import { createFakeMusic } from '../music/fakeMusic';
 import { createHub } from '../realtime/hub';
+import { settleClock } from './clock';
+import { createClockTimer } from './clockTimer';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card } from './state';
 import { startSteal } from './steal';
-import { createStealTimer } from './stealTimer';
 import { lockIn, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 
@@ -16,7 +17,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const START = 5_000_000;
 const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title: `Song ${n}`, artist: 'x', year });
 
-describe('steal timer', () => {
+describe('clock timer: the steal window', () => {
   let store: KvStore;
   let game: GameDocument;
   let clock: number;
@@ -40,7 +41,7 @@ describe('steal timer', () => {
       revealCalls += 1;
       return realReveal();
     };
-    return createStealTimer({ game, changeGame, effects, now: () => clock });
+    return createClockTimer({ game, changeGame, effects, now: () => clock });
   };
   const step = async () => (await game.get()).table!.turn.step;
   /** Moves the clock and the timers together. */
@@ -120,5 +121,50 @@ describe('steal timer', () => {
     await advance(STEAL_MS * 2);
 
     expect(revealCalls).toBe(0);
+  });
+
+  describe('the gap pick', () => {
+    const GAP_PICK_MS = 60_000;
+    // Back to Ola's guess, with the gap-pick clock started now
+    beforeEach(async () => {
+      await game.update((state) => {
+        const table = state.table!;
+        const turn = { ...table.turn, step: 'guessing' as const, gap: null, stealEndsAt: null, clock: null };
+        return settleClock({ ...state, table: { ...table, turn } }, clock);
+      });
+    });
+    const turn = async () => (await game.get()).table!.turn;
+
+    it('drops the card when the time is up, with the reveal music and an undo step', async () => {
+      await timerOf().sync();
+
+      await advance(GAP_PICK_MS - 1);
+      expect(await step()).toBe('guessing');
+      await advance(1);
+
+      expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
+      expect(revealCalls).toBe(1);
+      expect((await game.get()).undo.at(-1)?.move).toBe('reveal');
+    });
+
+    it('keeps the time left over a pause and a restart', async () => {
+      await timerOf().sync();
+      await advance(20_000);
+      await game.update((state) => setPaused(state, true, clock));
+      await advance(600_000);
+
+      // A restart while paused: the new timer waits for the resume
+      const restarted = timerOf();
+      await restarted.sync();
+      await advance(600_000);
+      expect(await step()).toBe('guessing');
+
+      await game.update((state) => setPaused(state, false, clock));
+      await restarted.sync();
+      await advance(39_999);
+      expect(await step()).toBe('guessing');
+      await advance(1);
+      expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
+    });
   });
 });

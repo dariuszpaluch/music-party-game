@@ -71,10 +71,14 @@ describe('undo routes (a real window of 400 ms)', () => {
     const wrong = [0, 1].find((gap) => !placementIsRight(timeline, gap, state.table!.turn.card.year))!;
     return { seats, active, others: seats.filter((seat) => seat !== active), wrong };
   };
-  /** The stored game without the undo stack and the deck: what the host and the phones depend on. */
+  /**
+   * The stored game without the undo stack and the deck: what the host and the phones depend on. Only the name of the
+   * turn clock: an undo starts it again with its full time.
+   */
   const snapshotOf = async () => {
     const { undo, table, ...rest } = await createGameDocument(store).get();
-    return { rest, table: { ...table!, deck: undefined }, undo: undo.length };
+    const turn = { ...table!.turn, clock: table!.turn.clock?.name };
+    return { rest, table: { ...table!, deck: undefined, turn }, undo: undo.length };
   };
   const host = async (path: string) =>
     path === 'undo'

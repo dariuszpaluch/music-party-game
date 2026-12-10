@@ -8,7 +8,6 @@ import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
 import { useFullscreen } from '../../shared/useFullscreen';
-import { ConfirmDialog } from '../ConfirmDialog';
 import { Intro } from '../Intro';
 import { PlayersDialog } from '../PlayersDialog';
 import { PlayForDialog } from '../PlayForDialog';
@@ -131,7 +130,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // The rules (and from there the intro again) cover the screen; the game runs on under them
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
-  const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | 'settings' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'play-for' | 'settings' | null>(null);
   const music = useMusic();
   const fullscreen = useFullscreen();
   const { paused } = table;
@@ -147,7 +146,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   };
 
   const send = (
-    action: 'next' | 'retry' | 'pause' | 'resume' | 'end-turn' | 'disable-song' | 'repeat-turn' | 'seek',
+    action: 'next' | 'retry' | 'pause' | 'resume' | 'disable-song' | 'repeat-turn' | 'seek',
   ): Promise<void> => {
     setSending(true);
     // The turn id keeps a double click from acting on the next song
@@ -266,6 +265,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             gap={turn.gap}
             pickedGap={turn.pickedGap}
             steal={turn.steal}
+            clock={turn.clock}
           />
         ))}
 
@@ -318,12 +318,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           >
             <Icon name="settings" size={18} />
           </button>
-          {guessing && !paused && (
-            <button type="button" className={styles.ghost} data-testid="end-turn" onClick={() => setDialog('end-turn')}>
-              <Icon name="x" size={18} />
-              {t.endTurn}
-            </button>
-          )}
           {guessing && !paused && (
             <button
               type="button"
@@ -383,15 +377,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         />
       )}
       {dialog === 'play-for' && active && <PlayForDialog active={active} onClose={() => setDialog(null)} />}
-      {dialog === 'end-turn' && active && (
-        <ConfirmDialog
-          title={t.confirmEnd(active.name)}
-          lead={t.confirmEndLead}
-          busy={sending}
-          onConfirm={() => void send('end-turn').then(() => setDialog(null))}
-          onCancel={() => setDialog(null)}
-        />
-      )}
     </div>
   );
 };

@@ -1,5 +1,5 @@
 // Stealing: after the lock-in the other players get a countdown to pay 1 token and pick another gap of the active
-// player's timeline. Pure rules like the rest of `game/`; the timer that ends the window is `stealTimer.ts`.
+// player's timeline. Pure rules like the rest of `game/`; the timer that ends the window is `clockTimer.ts`.
 import { STEAL_COST } from '../../shared/game';
 import { refuse } from './gameStore';
 import { timerMs } from './settings';

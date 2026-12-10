@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 
-import type { StealWindow } from '../../shared/game';
-
 /** How often the countdown redraws. */
 const TICK_MS = 100;
 
+/** A clock of a view: the steal window or the clock of the turn. */
+export type Running = { remainingMs: number; frozen: boolean };
+
 /**
- * Milliseconds left in a steal window. The server sends the time left when it made the view; this counts down from
- * the moment the view arrived on this screen's own clock, so a wrong clock on the TV or the phone does not matter.
- * It holds still while the window is frozen (the game is paused).
- * @param steal - The window of the latest view, or null.
- * @returns the ms left (0 without a window).
+ * Milliseconds left on a clock (the steal window, the gap pick). The server sends the time left when it made the view;
+ * this counts down from the moment the view arrived on this screen's own clock, so a wrong clock on the TV or the
+ * phone does not matter. It holds still while the clock is frozen (the game is paused).
+ * @param steal - The clock of the latest view, or null.
+ * @returns the ms left (0 without a clock).
  */
-export const useCountdown = (steal: StealWindow | null): number => {
+export const useCountdown = (steal: Running | null): number => {
   const [left, setLeft] = useState(steal?.remainingMs ?? 0);
   useEffect(() => {
     setLeft(steal?.remainingMs ?? 0);

@@ -4,6 +4,7 @@ import {
   ANSWER_MAX_LENGTH,
   MAX_TOKENS,
   type AnswerView,
+  type ClockView,
   type PlayerView,
   type PublicCard,
   type PublicPlayer,
@@ -15,6 +16,7 @@ import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
 import { gapBounds, yearColor } from '../shared/timeline';
+import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
@@ -22,6 +24,7 @@ import { SpendActions } from './SpendActions';
 import { StealChallenger, StealOthersBanner } from './Steal';
 
 const TOKEN_HEADER = 'X-Player-Token';
+const MS_PER_S = 1_000;
 
 /** A player view of a running game. */
 export type PhoneGameView = PlayerView & { table: TableView };
@@ -44,6 +47,32 @@ const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean })
     </span>
   </div>
 );
+
+/**
+ * The time left to pick a gap: a bar that empties and the seconds (docs/mockups/Phone-Turn.dc.html).
+ * @param props - Texts and the gap-pick clock.
+ * @returns the timer row.
+ */
+const GapClock = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
+  const left = useCountdown(clock);
+  return (
+    <div
+      className={styles.clock}
+      role="timer"
+      aria-label={t.gapPickTimeLabel(Math.round(clock.durationMs / MS_PER_S))}
+      data-testid="gap-clock"
+      data-frozen={clock.frozen}
+    >
+      <span className={styles.clockLabel}>{t.gapPickTime}</span>
+      <span className={styles.clockBar}>
+        <span style={{ transform: `scaleX(${Math.min(1, left / clock.durationMs)})` }} />
+      </span>
+      <span className={styles.clockSeconds} data-testid="gap-clock-seconds">
+        {secondsLeft(left)} s
+      </span>
+    </div>
+  );
+};
 
 /**
  * My turn: the timeline with tappable gaps and "Zatwierdź". The first tap asks for a second one on the same button.
@@ -468,12 +497,20 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       ) : steal && active && mine ? (
         <StealOthersBanner t={t} steal={steal} />
       ) : steal && active ? null : myTurnNow ? (
-        <div className={styles.banner} data-testid="my-turn">
-          <Icon name="audio-lines" size={26} />
-          <div className={styles.bannerRow}>
-            <h1 className={styles.bannerTitle}>{t.yourTurn}</h1>
-            <span className={styles.lead}>{t.whereFits}</span>
+        <div className={styles.myTurn} data-testid="my-turn">
+          <div className={styles.myTurnHead}>
+            <Icon name="audio-lines" size={26} />
+            <div className={styles.bannerRow}>
+              <h1 className={styles.bannerTitle}>{t.yourTurn}</h1>
+              <span className={styles.lead}>{t.whereFits}</span>
+            </div>
           </div>
+          {turn.clock?.name === 'gapPick' && (
+            <>
+              <GapClock t={t} clock={turn.clock} />
+              <span className={styles.clockHint}>{t.gapPickHint}</span>
+            </>
+          )}
         </div>
       ) : late ? (
         <div className={styles.banner} data-testid="late-banner">

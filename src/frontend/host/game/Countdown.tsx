@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 
-import type { StealWindow } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
-import { secondsLeft, useCountdown } from '../../shared/useCountdown';
-import styles from './StealCountdown.module.css';
+import { secondsLeft, useCountdown, type Running } from '../../shared/useCountdown';
+import styles from './Countdown.module.css';
 
 const t = DICTIONARY.pl;
 const RING_SIZE = 128;
@@ -12,18 +11,28 @@ const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 /**
- * The steal call and the countdown ring on the TV (docs/mockups/Main.dc.html).
- * @param props - The steal window of the turn.
+ * A clock of the turn on the TV: its call, a line under it and the countdown ring (docs/mockups/Main.dc.html).
+ * @param props - The clock (the steal window or the gap pick), `kind` for the colour and the test ids, and the texts.
  * @returns the text and the ring.
  */
-export const StealCountdown = ({ steal }: { steal: StealWindow }): ReactNode => {
-  const left = useCountdown(steal);
+export const Countdown = ({
+  countdown,
+  kind,
+  call,
+  lead,
+}: {
+  countdown: Running & { durationMs: number };
+  kind: 'steal' | 'pick';
+  call: string;
+  lead: string;
+}): ReactNode => {
+  const left = useCountdown(countdown);
   const seconds = secondsLeft(left);
   return (
-    <div className={styles.steal} data-testid="steal-countdown" data-frozen={steal.frozen}>
+    <div className={styles.countdown} data-testid={`${kind}-countdown`} data-kind={kind} data-frozen={countdown.frozen}>
       <div className={styles.text}>
-        <span className={styles.call}>{t.stealTv}</span>
-        <span className={styles.lead}>{t.stealTvLead}</span>
+        <span className={styles.call}>{call}</span>
+        <span className={styles.lead}>{lead}</span>
       </div>
       <div className={styles.ring}>
         <svg width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} aria-hidden="true">
@@ -35,12 +44,12 @@ export const StealCountdown = ({ steal }: { steal: StealWindow }): ReactNode => 
             className={styles.arc}
             strokeWidth={RING_STROKE}
             strokeDasharray={RING_LENGTH}
-            strokeDashoffset={RING_LENGTH * (1 - Math.min(1, left / steal.durationMs))}
+            strokeDashoffset={RING_LENGTH * (1 - Math.min(1, left / countdown.durationMs))}
             transform="rotate(-90 64 64)"
           />
         </svg>
         <div className={styles.number}>
-          <span className={styles.seconds} data-testid="steal-seconds">
+          <span className={styles.seconds} data-testid={`${kind}-seconds`}>
             {seconds}
           </span>
           <span className={styles.unit}>{t.secondsUnit(seconds)}</span>

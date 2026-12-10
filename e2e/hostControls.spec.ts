@@ -105,10 +105,9 @@ test(
     await host.getByTestId('players-close').click();
     await startGame(host);
 
-    // End the turns of the phones until Babcia has hers
+    // Let the gap pick of the phones run out until Babcia has her turn
     for (let turn = 0; turn < 2 && (await host.getByTestId('active-player').textContent()) !== 'Babcia'; turn += 1) {
-      await host.getByTestId('end-turn').click();
-      await host.getByTestId('confirm-yes').click();
+      await party.endClock();
       await host.getByTestId('next-turn').click();
     }
     await expect(host.getByTestId('active-player')).toHaveText('Babcia');

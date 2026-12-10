@@ -40,7 +40,6 @@ Host buttons are at the bottom of the TV screen.
 | "Ciszej" / "Głośniej" | Lowers or raises the maximum volume by 10 points (0-100), the same value as the header slider. The value shows between the buttons. |
 | "Pełny ekran" | Button in the TV header: the page goes full screen. It shows only where the browser can do it. |
 | "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
-| "Zakończ turę" | The player is too slow: the card drops and nobody wins a token. |
 | "Pomiń piosenkę" | While the player guesses: the song is wrong (a wrong year, it does not play). It is disabled for good and the player gets a new card, free. It stays out of every deck, also in later games. "Cofnij ruch" brings it back. The player's own "Pomiń · 1 żeton" does not disable the song. |
 | Info icon in the header | Opens "Zasady gry" on the TV: the rules, with the times of your settings. "Pokaż animację" plays the intro again, "Wróć do gry" closes the rules. The game keeps running under the rules, so use "Pauza" first when you want to explain. Guests have the same info icon on their phones (back arrow to return). |
 | "Gracze" (people icon) | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
@@ -50,7 +49,9 @@ Host buttons are at the bottom of the TV screen.
 
 While the active player taps a gap on the phone, the TV already shows the "?" card there (dashed). It is final after "Zatwierdź".
 
-The settings keep their values between games. "Czasy" has 5 clocks in seconds (5 to 180): "Wybór luki" (60), "Tytuł" (20), "Okno kradzieży" (10), "Złodziej na wybór luki" (10) and "Następny gracz po odsłonie" (20). A time changed during a game applies from the next turn; a clock that already runs keeps its time. Today only "Okno kradzieży" runs a clock: it is how long the other players can steal after the lock-in.
+The settings keep their values between games. "Czasy" has 5 clocks in seconds (5 to 180): "Wybór luki" (60), "Tytuł" (20), "Okno kradzieży" (10), "Złodziej na wybór luki" (10) and "Następny gracz po odsłonie" (20). A time changed during a game applies from the next turn; a clock that already runs keeps its time. Today "Wybór luki" and "Okno kradzieży" run a clock.
+
+"Wybór luki": the active player has this time to pick a gap. The TV shows a blue ring with the seconds, the phone a bar. When the time runs out, the card drops and nobody gets a token; press "Następny" as after a wrong gap. A new song ("Pomiń", "Powtórz turę", "Pomiń piosenkę") starts the clock again. "Pauza" stops the clock, and "Cofnij ruch" gives the player the full time again. "Okno kradzieży" is how long the other players can steal after the lock-in.
 
 A guest who joins during the game gets 1 card and 2 tokens and plays from the next round. The game ends when a player has the target number of cards at the end of a round, or when the deck is empty.
 

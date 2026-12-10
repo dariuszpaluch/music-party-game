@@ -8,7 +8,6 @@ import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import { removePlayer } from '../game/hostActions';
 import { findPlayerByToken, joinLobby } from '../game/lobby';
 import type { GameState, Player } from '../game/state';
-import type { createStealTimer } from '../game/stealTimer';
 import type { createTurnEffects } from '../game/turnEffects';
 import { playerView } from '../game/views';
 import type { Hub } from '../realtime/hub';
@@ -25,7 +24,6 @@ type PlayerRouteOptions = {
   hub: Hub;
   changeGame: ChangeGame;
   effects: ReturnType<typeof createTurnEffects>;
-  stealTimer: ReturnType<typeof createStealTimer>;
   now: () => Date;
 };
 
@@ -66,7 +64,7 @@ export const tokenOf = (req: Request): string | undefined => req.get(TOKEN_HEADE
  * @param options - Game, hub, change function, music effects and clock.
  * @returns `player` (mount under `/api`) and `host` (mount under `/api/host`).
  */
-export const createPlayerRoutes = ({ game, hub, changeGame, effects, stealTimer, now }: PlayerRouteOptions) => {
+export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: PlayerRouteOptions) => {
   const router = express.Router();
 
   /** Seats a new player (lobby or late join) and returns the seat. */
@@ -122,7 +120,6 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, stealTimer,
     else if (after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length)) {
       await effects.pauseTurn();
     }
-    await stealTimer.sync();
     res.status(204).end();
   });
   return { player: router, host };

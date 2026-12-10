@@ -118,6 +118,7 @@ describe('game routes (start, lock-in, next)', () => {
       gap: null,
       pickedGap: null,
       steal: null,
+      clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
       reveal: null,
     });
     expect(started.players.map(({ timeline }) => timeline.length)).toEqual([1, 1]);
@@ -163,6 +164,7 @@ describe('game routes (start, lock-in, next)', () => {
       gap: null,
       pickedGap: null,
       steal: null,
+      clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
       reveal: null,
     });
     expect(music.calls.at(-1)).toMatchObject({ action: 'play' });
@@ -331,26 +333,25 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.problem).toBe('speaker-offline');
     });
 
-    it('ends the turn of a slow player: the song is shown, nobody gets a card or a token', async () => {
+    it('runs the gap-pick clock: frozen while paused, full again after an undo; "Zakończ turę" is gone', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
-      const secret = await secretCard();
+      const clock = async () => (await hostView()).table!.turn.clock!;
 
-      expect((await send('/api/host/game/end-turn')).status).toBe(204);
+      expect((await clock()).remainingMs).toBeGreaterThan(55_000);
+      await send('/api/host/game/pause');
+      const frozen = await clock();
+      expect(frozen.frozen).toBe(true);
+      expect((await clock()).remainingMs).toBe(frozen.remainingMs);
+      await send('/api/host/game/resume');
 
-      const view = await hostView();
-      expect(view.table!.turn.reveal).toEqual({
-        turnId: expect.any(String),
-        card: { title: secret.title, artist: secret.artist, year: secret.year },
-        cover: COVER,
-        outcome: 'ended',
-        steals: [],
-        stolenBy: null,
-        answer: null,
-      });
-      expect(view.players.find(({ id }) => id === ola.playerId)).toMatchObject({ tokens: 2 });
-      expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 50 });
-      expect(await errorOf(await send('/api/host/game/end-turn'))).toEqual([400, 'not-guessing']);
+      await lockInAs(ola);
+      expect((await hostView()).table!.turn.clock).toBeNull();
+      expect((await send('/api/host/game/undo', { move: 'lock-in', depth: 1 })).status).toBe(204);
+      expect(await clock()).toMatchObject({ frozen: false, durationMs: 60_000 });
+      expect((await clock()).remainingMs).toBeGreaterThan(55_000);
+
+      expect((await send('/api/host/game/end-turn')).status).toBe(404);
     });
 
     it('plays the turn for the active player with the same answer check', async () => {
@@ -557,6 +558,7 @@ describe('game routes (start, lock-in, next)', () => {
         gap: null,
         pickedGap: null,
         steal: null,
+        clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
         reveal: null,
       });
       const second = await secretCard();

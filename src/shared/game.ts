@@ -78,13 +78,22 @@ const MS_PER_S = 1_000;
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 /** What a steal costs, in tokens. */
 export const STEAL_COST = 1;
+/**
+ * The clocks of a turn besides the steal window: at most one runs at a time, and the step of the turn decides which
+ * (`gapPick` while the active player guesses).
+ */
+export const CLOCKS = ['gapPick'] as const satisfies readonly Timer[];
+export type ClockName = (typeof CLOCKS)[number];
 
 /** Steps of a turn. `guessing` ends with the lock-in (`gap` set); `stealing` is the countdown until the reveal. */
 export const TURN_STEPS = ['guessing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
-/** Result of a turn: `right` keeps the card on the timeline, `wrong` and `ended` (the host ended the turn) discard it. */
-export const OUTCOMES = ['right', 'wrong', 'ended'] as const;
+/**
+ * Result of a turn: `right` keeps the card on the timeline; `wrong`, `timeout` (the gap pick ran out) and `ended` (the
+ * active player left) discard it.
+ */
+export const OUTCOMES = ['right', 'wrong', 'timeout', 'ended'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 /** A face-up card on a timeline. The Spotify id stays on the server. */
@@ -116,6 +125,9 @@ export type StealPick = { playerId: string; gap: number };
  */
 export type StealWindow = { remainingMs: number; frozen: boolean; durationMs: number; picks: StealPick[] };
 
+/** The running clock of the turn, read like the steal window: `remainingMs` when the view was made, still while `frozen`. */
+export type ClockView = { name: ClockName; remainingMs: number; frozen: boolean; durationMs: number };
+
 /** The current song after the reveal. Before the reveal no view has any of it. */
 export type RevealView = {
   /** Names this turn for the host's verdict (a hash of the Spotify id, never the id itself). */
@@ -142,6 +154,8 @@ export type TurnView = {
   pickedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
+  /** The clock of the step (the gap pick while guessing), or null. */
+  clock: ClockView | null;
   reveal: RevealView | null;
 };
 

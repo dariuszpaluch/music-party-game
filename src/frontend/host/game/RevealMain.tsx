@@ -180,6 +180,7 @@ const shownTimeline = (
         owner: active,
         cards: active.timeline.map((other, i) => ({ card: other, role: i === gap ? ('landed' as const) : undefined })),
       };
+    case 'timeout':
     case 'ended':
       return { owner: active, cards: plain(active.timeline) };
     case 'wrong':

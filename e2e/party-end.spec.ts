@@ -67,8 +67,7 @@ test(
 
     // The last turn of the last round: "Następny" shows the results
     await waitFor(third);
-    await host.getByTestId('end-turn').click();
-    await host.getByTestId('confirm-yes').click();
+    await party.endClock();
     await expect(host.getByTestId('next-turn')).toContainText('Pokaż wyniki');
     await host.getByTestId('next-turn').click();
 

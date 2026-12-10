@@ -4,6 +4,7 @@ import { AVATARS, isAvatarId } from '../../shared/avatars';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import {
   ANSWER_MODES,
+  CLOCKS,
   DEFAULT_SETTINGS,
   DEFAULT_TARGET,
   OUTCOMES,
@@ -62,6 +63,18 @@ export const answerSchema = z.object({
 });
 export type StoredAnswer = z.infer<typeof answerSchema>;
 
+/**
+ * A clock of the turn (see `clock.ts`). Running: `endsAt` is the deadline (ms since 1970). Paused: `endsAt` is null and
+ * `leftMs` holds the time left. `ms`: its full length, read from the settings when it started.
+ */
+export const clockSchema = z.object({
+  name: z.enum(CLOCKS),
+  endsAt: z.number().nullable(),
+  leftMs: z.number().nullable(),
+  ms: z.number(),
+});
+export type Clock = z.infer<typeof clockSchema>;
+
 /** The current turn. `gap` is set by the lock-in; `outcome` and `cover` by the reveal. */
 export const turnSchema = z.object({
   playerId: z.string(),
@@ -87,6 +100,8 @@ export const turnSchema = z.object({
   stealRemaining: z.number().nullable().default(null),
   /** The challenger who got the card at the reveal. */
   stolenBy: z.string().nullable().default(null),
+  /** The clock of the step; null in a step without one (and in a game saved before the clocks: the next change starts it). */
+  clock: clockSchema.nullable().default(null),
 });
 export type Turn = z.infer<typeof turnSchema>;
 

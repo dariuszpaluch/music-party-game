@@ -1,6 +1,6 @@
 import { HttpError } from '@home/core';
 
-import { disableSong, endTurn, playFor, removePlayer, setPaused } from './hostActions';
+import { disableSong, playFor, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import { lockIn, next, reveal, start } from './turn';
@@ -103,34 +103,6 @@ describe('pause', () => {
 
   it('is refused in the lobby', () => {
     expect(refusal(() => setPaused(lobby('Kasia'), true))).toBe('not-playing');
-  });
-});
-
-describe('endTurn', () => {
-  it('discards the card, reveals the turn as ended and gives nobody a token', () => {
-    const state = playing('Kasia', 'Ola');
-    const ended = endTurn(state);
-
-    expect(ended.table?.turn).toMatchObject({ step: 'revealed', outcome: 'ended', gap: null, answer: null });
-    expect(ended.table?.discard).toEqual([DECK[2]]);
-    expect(ended.players.map(({ tokens, timeline }) => [tokens, timeline.length])).toEqual([
-      [2, 1],
-      [2, 1],
-    ]);
-  });
-
-  it('lets "Next" go on to the other player', () => {
-    const after = next(endTurn(playing('Kasia', 'Ola')));
-
-    expect(after.table?.turn).toMatchObject({ playerId: 'p1', step: 'guessing' });
-  });
-
-  it('is refused after the reveal, while paused and in the lobby', () => {
-    const revealed = reveal(lockIn(playing('Kasia', 'Ola'), 'p2', 0));
-
-    expect(refusal(() => endTurn(revealed))).toBe('not-guessing');
-    expect(refusal(() => endTurn(setPaused(playing('Kasia', 'Ola'), true)))).toBe('paused');
-    expect(refusal(() => endTurn(lobby('Kasia')))).toBe('not-playing');
   });
 });
 

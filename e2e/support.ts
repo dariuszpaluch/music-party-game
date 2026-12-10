@@ -36,6 +36,8 @@ export type Party = {
   setStealMs: (ms: number) => Promise<void>;
   /** Ends the open steal window now: the game reveals as when its time is up. */
   endStealWindow: () => Promise<void>;
+  /** Ends the running clock of the turn now (the gap pick: the card drops). Turn clocks never run out by themselves in a test. */
+  endClock: () => Promise<void>;
 };
 
 /**
@@ -154,6 +156,9 @@ export const test = base.extend<{ party: Party; stealMs: number; seed: number; c
       },
       endStealWindow: async () => {
         expect((await page.request.post('/__e2e/steal/end')).ok(), 'steal window ended').toBe(true);
+      },
+      endClock: async () => {
+        expect((await page.request.post('/__e2e/clock/end')).ok(), 'turn clock ended').toBe(true);
       },
     });
 

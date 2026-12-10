@@ -1,15 +1,16 @@
-// What the host does on the host screen besides "Next": pause, end a turn, play for a player and remove a player.
+// What the host does on the host screen besides "Next": pause, a new song, play for a player and remove a player.
 // Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
 import type { Answer } from './answer';
+import { pauseClock } from './clock';
 import { endGame } from './ending';
 import { refuse } from './gameStore';
 import type { GameState, Turn } from './state';
 import { drawCard, lockIn, moveTo, newTurn, nextTable, tieShare, reveal, skipUnavailable, tableOf } from './turn';
 
 /**
- * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window freezes:
- * the time left is kept, and resume sets a new deadline.
+ * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window and the
+ * clock of the turn freeze: the time left is kept, and resume sets a new deadline.
  * @param state - Game with a table.
  * @param paused - The new value; setting the same value again changes nothing.
  * @param nowMs - The time of the change (ms since 1970).
@@ -19,32 +20,14 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   const table = tableOf(state);
   if (table.paused === paused) return state;
   const { turn } = table;
-  if (turn.step !== 'stealing') return { ...state, table: { ...table, paused } };
-  const timing = paused
-    ? { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null }
-    : { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
-  return { ...state, table: { ...table, paused, turn: { ...turn, ...timing } } };
-};
-
-/**
- * The host ends the turn of a slow player before the lock-in: the card is discarded, the turn goes to the reveal with
- * outcome `ended` (the TV shows the song), nobody gets a token.
- * @param state - Game while the active player guesses.
- * @returns the new state.
- */
-export const endTurn = (state: GameState): GameState => {
-  const table = tableOf(state);
-  const { turn } = table;
-  if (table.paused) return refuse('paused');
-  if (turn.step !== 'guessing') return refuse('not-guessing');
-  return {
-    ...state,
-    table: {
-      ...table,
-      discard: [...table.discard, turn.card],
-      turn: { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' },
-    },
-  };
+  const clock = turn.clock && pauseClock(turn.clock, paused, nowMs);
+  const timing =
+    turn.step !== 'stealing'
+      ? {}
+      : paused
+        ? { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null }
+        : { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
+  return { ...state, table: { ...table, paused, turn: { ...turn, ...timing, clock } } };
 };
 
 /**

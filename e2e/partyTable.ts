@@ -201,18 +201,17 @@ export const openParty = async (party: Party, page: Page) => {
       await host.getByTestId('next-turn').click();
       await expect(host.getByTestId('reveal')).toBeHidden();
     },
-    /** The host ends the turn of the player who is on ("Zakończ turę") and presses "Następny". */
+    /**
+     * The player who is on lets the gap-pick clock run out (the test moves the game clock): the card drops, nobody
+     * gets a token, and the host presses "Następny".
+     */
     skipTurn: async (card: Card): Promise<void> => {
       const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
-      // "Nie" keeps the turn going
-      await host.getByTestId('end-turn').click();
-      await host.getByTestId('confirm-no').click();
-      await expect(host.getByTestId('confirm-dialog')).toBeHidden();
-      await expect(host.getByTestId('turn-state')).toBeVisible();
-      await host.getByTestId('end-turn').click();
-      await host.getByTestId('confirm-yes').click();
-      await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'ended');
-      await expect(phones[name].getByTestId('phone-result')).toContainText('Tura zakończona');
+      await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
+      await expect(phones[name].getByTestId('gap-clock')).toContainText('Czas na lukę');
+      await party.endClock();
+      await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'timeout');
+      await expect(phones[name].getByTestId('phone-result')).toContainText('Czas minął');
       shown.push(card);
       await host.getByTestId('next-turn').click();
       await expect(host.getByTestId('reveal')).toBeHidden();

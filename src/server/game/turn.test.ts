@@ -142,6 +142,7 @@ describe('start', () => {
       stealRemaining: null,
       stealMs: 10_000,
       stolenBy: null,
+      clock: null,
     });
     expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(table.discard).toEqual([]);
