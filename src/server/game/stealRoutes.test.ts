@@ -13,6 +13,8 @@ const HOST: Record<string, string> = {};
 const WINDOW_MS = 400;
 
 describe('steal routes (a real window of 400 ms)', () => {
+  /** The fixed window of the app; undefined: the app reads the "steal window" setting. */
+  let windowMs: number | undefined = WINDOW_MS;
   let store: KvStore;
   let server: Server;
   let url: string;
@@ -28,7 +30,7 @@ describe('steal routes (a real window of 400 ms)', () => {
       music,
       decksDir: path.join(__dirname, '../decks/fixtures'),
       random: () => 0,
-      stealMs: WINDOW_MS,
+      stealMs: windowMs,
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
@@ -127,5 +129,29 @@ describe('steal routes (a real window of 400 ms)', () => {
     await send('/api/host/game/resume');
     await wait(WINDOW_MS + 300);
     expect((await phoneView(active)).table!.turn.step).toBe('revealed');
+  });
+
+  describe('with the window from the settings', () => {
+    beforeAll(() => {
+      windowMs = undefined;
+    });
+    afterAll(() => {
+      windowMs = WINDOW_MS;
+    });
+
+    it('opens the window with the time set before the lock-in and keeps it when the host changes it', async () => {
+      const { active, others, wrong } = await started();
+      await send('/api/host/game/settings', { times: { steal: 15 } });
+      await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+      const before = (await createGameDocument(store).get()).table!.turn;
+      expect(before).toMatchObject({ step: 'stealing', stealMs: 15_000 });
+
+      expect((await send('/api/host/game/settings', { times: { steal: 60 } })).status).toBe(204);
+      expect((await createGameDocument(store).get()).table!.turn).toMatchObject({
+        stealMs: 15_000,
+        stealEndsAt: before.stealEndsAt,
+      });
+      expect((await phoneView(others[0])).table!.turn.steal).toMatchObject({ durationMs: 15_000 });
+    });
   });
 });

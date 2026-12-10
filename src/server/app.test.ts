@@ -3,7 +3,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { HostView, JoinLink, PlayerView, Seat } from '../shared/game';
+import { DEFAULT_SETTINGS, type HostView, type JoinLink, type PlayerView, type Seat } from '../shared/game';
 import { createApp, NAME } from './app';
 
 const PAGE_ASSETS = { js: '/public/assets/app-test.js', css: ['/public/assets/app-test.css'] };
@@ -180,6 +180,7 @@ describe('app', () => {
         table: null,
         problem: null,
         target: 10,
+        settings: DEFAULT_SETTINGS,
         standings: null,
         undo: null,
       });

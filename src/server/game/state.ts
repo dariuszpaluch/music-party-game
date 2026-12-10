@@ -1,7 +1,20 @@
 import { z } from 'zod';
 
 import { EDITIONS, type EditionCode } from '../../shared/decks';
-import { DEFAULT_TARGET, OUTCOMES, PHASES, START_TOKENS, STEAL_MS, TURN_STEPS, UNDO_MOVES } from '../../shared/game';
+import {
+  ANSWER_MODES,
+  DEFAULT_SETTINGS,
+  DEFAULT_TARGET,
+  OUTCOMES,
+  PHASES,
+  START_TOKENS,
+  STEAL_MS,
+  TIMER_MAX_S,
+  TIMER_MIN_S,
+  TURN_STEPS,
+  UNDO_MOVES,
+  type GameSettings,
+} from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
 
 const EDITION_CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]];
@@ -115,6 +128,24 @@ export const undoEntrySchema = z.object({
 });
 export type UndoEntry = z.infer<typeof undoEntrySchema>;
 
+/** One clock of the settings, in seconds. */
+export const timerSchema = z.number().int().min(TIMER_MIN_S).max(TIMER_MAX_S);
+const { times, answerMode } = DEFAULT_SETTINGS;
+
+/** The host's settings; a field missing in an older saved game reads as its default. */
+export const settingsSchema = z.object({
+  times: z
+    .object({
+      gapPick: timerSchema.default(times.gapPick),
+      title: timerSchema.default(times.title),
+      steal: timerSchema.default(times.steal),
+      thiefPick: timerSchema.default(times.thiefPick),
+      autoNext: timerSchema.default(times.autoNext),
+    })
+    .default(times),
+  answerMode: z.enum(ANSWER_MODES).default(answerMode),
+}) satisfies z.ZodType<GameSettings>;
+
 /** The whole game, saved as one kv document. `table` is set while the phase is `playing` (and stays for the end screen). */
 export const gameSchema = z.object({
   phase: z.enum(PHASES),
@@ -124,6 +155,8 @@ export const gameSchema = z.object({
   table: tableSchema.nullable().default(null),
   /** Target cards of the next game (the lobby setting). */
   target: z.number().int().default(DEFAULT_TARGET),
+  /** The host's settings: the clocks and the default answer mode. They stay between games. */
+  settings: settingsSchema.default(DEFAULT_SETTINGS),
   /** Set when the phase is `ended`. */
   result: z.array(standingSchema).nullable().default(null),
   /** Steps of "Cofnij ruch", the last one at the end. Cleared when the game starts or restarts and when the seats change. */
@@ -141,6 +174,7 @@ export const newGame = (): GameState => ({
   removed: [],
   table: null,
   target: DEFAULT_TARGET,
+  settings: DEFAULT_SETTINGS,
   result: null,
   undo: [],
 });

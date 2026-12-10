@@ -2,7 +2,6 @@ import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv }
 import express, { type Express } from 'express';
 import path from 'path';
 
-import { STEAL_MS } from '../shared/game';
 import { createDecks } from './decks/deckRoutes';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
@@ -51,7 +50,10 @@ type AppOptions = {
   decksDir: string;
   /** MusicBrainz search for the original years. Default: a fake that finds nothing (tests, e2e). */
   musicBrainz?: MusicBrainzClient;
-  /** Length of the steal window in ms; 0 = no window (most tests). A function is read at each lock-in (e2e: a game can change it). */
+  /**
+   * Fixed length of the steal window in ms; 0 = no window (most tests). A function is read at each lock-in (e2e: a game
+   * can change it). Default: the "steal window" setting.
+   */
   stealMs?: number | (() => number);
   /** Clock; tests may fix it. */
   now?: () => Date;
@@ -80,7 +82,7 @@ export const createApp = ({
   music = createFakeMusic(),
   decksDir,
   musicBrainz = createFakeMusicBrainz(),
-  stealMs = STEAL_MS,
+  stealMs,
   now = () => new Date(),
   random = Math.random,
   covers = async () => null,

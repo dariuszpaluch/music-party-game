@@ -1,4 +1,4 @@
-import { PLAYER_COLORS } from '../../shared/game';
+import { DEFAULT_SETTINGS, PLAYER_COLORS } from '../../shared/game';
 import { findPlayerByToken, joinLobby } from './lobby';
 import { newGame, type GameState } from './state';
 
@@ -51,6 +51,7 @@ describe('joinLobby', () => {
         removed: [],
         table: null,
         target: 10,
+        settings: DEFAULT_SETTINGS,
         result: null,
         undo: [],
       },

@@ -39,8 +39,32 @@ export const ANSWER_MAX_LENGTH = 80;
 export const JOIN_ERRORS = ['name-empty', 'name-too-long', 'name-taken', 'lobby-full', 'no-cards'] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
-/** How long the other players may steal after the lock-in. */
-export const STEAL_MS = 10_000;
+/**
+ * The game clocks the host sets in the settings, in seconds: the gap pick, the title step, the steal window, the
+ * thief's gap pick and the auto-advance after the reveal.
+ */
+export const TIMERS = ['gapPick', 'title', 'steal', 'thiefPick', 'autoNext'] as const;
+export type Timer = (typeof TIMERS)[number];
+/** Limits of a clock in the settings, in seconds. */
+export const TIMER_MIN_S = 5;
+export const TIMER_MAX_S = 180;
+export const TIMER_STEP_S = 5;
+/** How the active player gives the title: typed on the phone or said out loud. */
+export const ANSWER_MODES = ['type', 'voice'] as const;
+export type AnswerMode = (typeof ANSWER_MODES)[number];
+
+/**
+ * The host's game settings. They stay between games. A clock reads its time when it starts, so a change applies from
+ * the next clock. `answerMode`: the default of "Tytuł na telefonie".
+ */
+export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode };
+export const DEFAULT_SETTINGS: GameSettings = {
+  times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+  answerMode: 'type',
+};
+const MS_PER_S = 1_000;
+/** How long the other players may steal after the lock-in, when the settings do not say otherwise. */
+export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 /** What a steal costs, in tokens. */
 export const STEAL_COST = 1;
 
@@ -155,6 +179,7 @@ export type HostView = {
   table: TableView | null;
   problem: MusicProblem | null;
   target: number;
+  settings: GameSettings;
   standings: Standing[] | null;
 };
 

@@ -1,7 +1,8 @@
 // Stealing: after the lock-in the other players get a countdown to pay 1 token and pick another gap of the active
 // player's timeline. Pure rules like the rest of `game/`; the timer that ends the window is `stealTimer.ts`.
-import { STEAL_COST, STEAL_MS } from '../../shared/game';
+import { STEAL_COST } from '../../shared/game';
 import { refuse } from './gameStore';
+import { timerMs } from './settings';
 import type { GameState, Player } from './state';
 import { reveal, tableOf, withTurn } from './turn';
 
@@ -17,10 +18,10 @@ const canSteal = (player: Player, activeId: string): boolean =>
  * After the lock-in: opens the steal window, or reveals at once when nobody can steal.
  * @param state - Game with a locked gap (step `guessing`).
  * @param nowMs - The time of the lock-in (ms since 1970).
- * @param durationMs - Length of the window; 0 or less means no window (tests, e2e).
+ * @param durationMs - Length of the window; default: the "steal window" setting. 0 or less means no window (tests, e2e).
  * @returns the state, `stealing` with a deadline or already `revealed`.
  */
-export const startSteal = (state: GameState, nowMs: number, durationMs: number = STEAL_MS): GameState => {
+export const startSteal = (state: GameState, nowMs: number, durationMs = timerMs(state, 'steal')): GameState => {
   const { turn } = tableOf(state);
   if (durationMs <= 0 || !state.players.some((player) => canSteal(player, turn.playerId))) return reveal(state);
   return withTurn(state, {

@@ -1,4 +1,4 @@
-import type { PlayerView } from '../../shared/game';
+import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
 import { endGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
@@ -10,6 +10,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
   phase: 'lobby',
   target: 10,
+  settings: DEFAULT_SETTINGS,
   result: null,
   undo: [],
   players: [
@@ -75,6 +76,7 @@ describe('views', () => {
       table: null,
       problem: null,
       target: 10,
+      settings: DEFAULT_SETTINGS,
       standings: null,
       undo: null,
     });

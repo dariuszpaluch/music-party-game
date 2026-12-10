@@ -3,14 +3,15 @@ import express from 'express';
 import { z } from 'zod';
 
 import type { DeckCard, EditionCode } from '../../shared/decks';
-import { ANSWER_MAX_LENGTH, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
+import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import { endTurn, playFor, setPaused } from './hostActions';
+import { setSettings } from './settings';
 import { skip, trade } from './spend';
-import type { Card } from './state';
+import { timerSchema, type Card } from './state';
 import { startSteal, steal } from './steal';
 import type { createStealTimer } from './stealTimer';
 import { judgeAnswer, lockIn, next, pickGap, start, tableOf } from './turn';
@@ -23,6 +24,19 @@ const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, arti
 const gapSchema = z.object({ gap: z.number().int().min(0) });
 const pickSchema = z.object({ gap: z.number().int().min(0).nullable() });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
+const settingsSchema = z.object({
+  times: z
+    .object({
+      gapPick: timerSchema,
+      title: timerSchema,
+      steal: timerSchema,
+      thiefPick: timerSchema,
+      autoNext: timerSchema,
+    })
+    .partial()
+    .optional(),
+  answerMode: z.enum(ANSWER_MODES).optional(),
+});
 const undoSchema = z.object({ move: z.enum(UNDO_MOVES), depth: z.number().int().min(1) });
 const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
@@ -37,8 +51,8 @@ type GameRouteOptions = {
   stealTimer: ReturnType<typeof createStealTimer>;
   /** Clock in ms since 1970. */
   now: () => number;
-  /** Length of the steal window in ms, or a function that gives it at each lock-in. */
-  stealMs: number | (() => number);
+  /** Fixed length of the steal window in ms, or a function that gives it at each lock-in (tests, e2e). Default: the setting. */
+  stealMs?: number | (() => number);
   random: () => number;
 };
 
@@ -50,7 +64,7 @@ type GameRouteOptions = {
 const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
 
 /**
- * The game moves: target, start, "Next", restart, pause, end turn, play for a player and the answer verdict for the host, the lock-in, skip and trade for a phone. Each answers 204 after the state
+ * The game moves: target, settings, start, "Next", restart, pause, end turn, play for a player and the answer verdict for the host, the lock-in, skip and trade for a phone. Each answers 204 after the state
  * is saved and the music is done; a music failure shows in the host view, never as an error answer.
  * @param options - Game, music, deck builder, effects and the random function.
  * @returns `host` (mount under `/api/host`) and `player` (mount under `/api`).
@@ -83,6 +97,12 @@ export const createGameRoutes = ({
   host.post('/game/target', async (req, res) => {
     const { target } = parseWith(targetSchema, req.body);
     await changeGame((state) => setTarget(state, target));
+    res.status(204).end();
+  });
+  // The clocks and the default answer mode, at any time: a running clock keeps its time
+  host.post('/game/settings', async (req, res) => {
+    const change = parseWith(settingsSchema, req.body);
+    await changeGame((state) => setSettings(state, change));
     res.status(204).end();
   });
   // "Next" may end the game: then the music stops

@@ -645,6 +645,25 @@ describe('game routes (start, lock-in, next)', () => {
       expect(await errorOf(await send('/api/host/game/target', { target: 9 }))).toEqual([400, 'already-started']);
     });
 
+    it('saves the settings in the store, in the lobby and during a game, and refuses a time out of 5-180 s', async () => {
+      expect((await hostView()).settings).toEqual({
+        times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+        answerMode: 'type',
+      });
+      expect((await send('/api/host/game/settings', { times: { gapPick: 90 }, answerMode: 'voice' })).status).toBe(204);
+      await ready();
+      await send('/api/host/game/start');
+      expect((await send('/api/host/game/settings', { times: { autoNext: 30 } })).status).toBe(204);
+
+      const saved = { times: { gapPick: 90, title: 20, steal: 10, thiefPick: 10, autoNext: 30 }, answerMode: 'voice' };
+      expect((await hostView()).settings).toEqual(saved);
+      expect((await createGameDocument(store).get()).settings).toEqual(saved);
+      expect((await send('/api/host/game/settings', { times: { title: 4 } })).status).toBe(400);
+      expect((await send('/api/host/game/settings', { times: { title: 181 } })).status).toBe(400);
+      expect((await send('/api/host/game/settings', { answerMode: 'sing' })).status).toBe(400);
+      expect((await hostView()).settings).toEqual(saved);
+    });
+
     it('ends the game when the deck runs out, stops the music and sends everybody the ranking', async () => {
       const seats = Object.values(await ready());
       await send('/api/host/game/start');

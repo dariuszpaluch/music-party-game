@@ -125,6 +125,7 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   table: tableOfView(state, nowMs),
   problem: state.table?.turn.problem ?? null,
   target: state.target,
+  settings: state.settings,
   standings: state.result,
 });
 
