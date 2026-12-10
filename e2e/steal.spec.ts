@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { lockIn as lockInPhone } from './partyTable';
-import { expect, OPEN_STEAL_MS, test } from './support';
+import { expect, OPEN_STEAL_MS, startGame, test } from './support';
 import { joinAs, setUpTable } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
@@ -17,7 +17,7 @@ const startThree = async (page: Page, party: Parameters<Parameters<typeof test>[
   const tomek = await party.openPhone();
   await joinAs(tomek, 'Tomek');
   const all: Record<string, Page> = { ...phones, Tomek: tomek };
-  await host.getByTestId('start-game').click();
+  await startGame(host);
   const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
   const others = Object.keys(all).filter((other) => other !== name);
   const { year } = (await (await page.request.get('/__e2e/turn-card')).json()) as { year: number };

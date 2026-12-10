@@ -3,7 +3,7 @@
 // `party.spec.ts` for the whole picture.
 
 import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, TARGET, turnInfo } from './partyTable';
-import { expect, OPEN_STEAL_MS, test } from './support';
+import { expect, OPEN_STEAL_MS, startGame, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
@@ -84,7 +84,7 @@ test(
     await expect(host.getByTestId('player-count')).toContainText('3 gracze');
     await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-lobby')).toBeVisible();
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
     await expect(winner.getByTestId('cards-value')).toContainText(`1 / ${TARGET}`);
   },

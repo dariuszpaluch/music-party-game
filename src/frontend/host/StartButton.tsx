@@ -1,33 +1,40 @@
 import { useRef, useState, type ReactNode } from 'react';
 
+import type { GameSettings } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
+import { Intro } from './Intro';
 import styles from './SettingsPanel.module.css';
 
 const t = DICTIONARY.pl;
 
 /**
- * "Ustawienia" and "Start gry" at the bottom of the lobby panel, with "Gramy do N kart" under them. The server checks
- * players, Spotify, speaker and deck; a refusal shows its reason. On success the live view switches the screen to the
- * game.
- * @param props - `noDecks`: no edition is picked, so Start is off with a hint. `target`: the saved target cards.
- * `onSettings`: opens the settings window.
+ * "Ustawienia" and "Start gry" at the bottom of the lobby panel, with "Gramy do N kart" under them. "Start gry" first
+ * plays the intro on the TV and sends the start when it ends ("Pomiń" or "Zaczynamy"): the first song and the clock of
+ * the first turn start only after the guests have seen the rules. The server checks players, Spotify, speaker and deck;
+ * a refusal shows its reason. On success the live view switches the screen to the game.
+ * @param props - `noDecks`: no edition is picked, so Start is off with a hint. `target` and `settings`: the saved
+ * target cards and game settings (the intro texts use them). `onSettings`: opens the settings window.
  * @returns the buttons and their message.
  */
 export const StartButton = ({
   noDecks,
   target,
+  settings,
   onSettings,
 }: {
   noDecks: boolean;
   target: number;
+  settings: GameSettings;
   onSettings: () => void;
 }): ReactNode => {
   const [starting, setStarting] = useState(false);
+  const [intro, setIntro] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const inFlight = useRef(false);
   const startGame = (): void => {
+    setIntro(false);
     // `starting` lags a render behind: two taps in one tick would both pass it
     if (inFlight.current) return;
     inFlight.current = true;
@@ -61,7 +68,7 @@ export const StartButton = ({
           className={styles.start}
           data-testid="start-game"
           disabled={starting || noDecks}
-          onClick={startGame}
+          onClick={() => setIntro(true)}
         >
           <Icon name="play" size={20} />
           {starting ? t.starting : t.startGame}
@@ -76,6 +83,7 @@ export const StartButton = ({
           </b>
         </span>
       </span>
+      {intro && <Intro settings={settings} target={target} onClose={startGame} />}
     </div>
   );
 };

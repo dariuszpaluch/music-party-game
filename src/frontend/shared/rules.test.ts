@@ -1,0 +1,57 @@
+import { DEFAULT_SETTINGS } from '../../shared/game';
+import { buildIntroScenes, buildRules } from './rules';
+
+const { times } = DEFAULT_SETTINGS;
+
+describe('buildRules', () => {
+  it('has the 8 rules of the canvas, in Polish', () => {
+    const rules = buildRules('pl', times, 10);
+    expect(rules.map(({ title }) => title)).toEqual([
+      'Cel gry',
+      'Na start',
+      'Twoja tura',
+      'Tytuł · +1 żeton',
+      'Kradzież · 1 żeton',
+      'Odsłona',
+      'Wymiana',
+      'Pomiń piosenkę · 1 żeton',
+    ]);
+    expect(rules[0].text).toContain('Zbierz 10 kart');
+    expect(rules[2].text).toContain('60 s');
+    expect(rules[3].text).toContain('20 s');
+    expect(rules[5].text).toContain('po 20 s');
+  });
+
+  it('reads the times and the target from the settings', () => {
+    const rules = buildRules('pl', { gapPick: 45, title: 15, steal: 8, thiefPick: 12, autoNext: 30 }, 7);
+    expect(rules[0].text).toContain('Zbierz 7 kart');
+    expect(rules[2].text).toContain('45 s');
+    expect(rules[3].text).toContain('15 s');
+    expect(rules[4].text).toContain('8 s');
+    expect(rules[4].text).toContain('12 s');
+    expect(rules[5].text).toContain('po 30 s');
+  });
+
+  it('is available in English with the same rules', () => {
+    const en = buildRules('en', times, 10);
+    expect(en).toHaveLength(8);
+    expect(en[2].text).toContain('60 s');
+    expect(en.map(({ icon }) => icon)).toEqual(buildRules('pl', times, 10).map(({ icon }) => icon));
+  });
+
+  it('uses the right Polish plural for the cards', () => {
+    expect(buildRules('pl', times, 5)[0].text).toContain('Zbierz 5 kart');
+    expect(buildRules('pl', times, 12)[0].text).toContain('Zbierz 12 kart');
+  });
+});
+
+describe('buildIntroScenes', () => {
+  it('has 6 scenes: listen, timeline, title and artist, steal, trade, win', () => {
+    const scenes = buildIntroScenes('pl', times, 10);
+    expect(scenes.map(({ id }) => id)).toEqual(['listen', 'timeline', 'title', 'steal', 'trade', 'win']);
+    expect(scenes[0].text).toContain('60 s');
+    expect(scenes[2].text).toContain('20 s');
+    expect(scenes[3].text).toContain('10 s');
+    expect(scenes[5].text).toContain('10 kart');
+  });
+});

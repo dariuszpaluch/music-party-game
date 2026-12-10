@@ -163,4 +163,13 @@ export const test = base.extend<{ party: Party; stealMs: number; seed: number; c
   },
 });
 
+/**
+ * Presses "Start gry" and skips the intro that plays first; the start request goes out when the intro closes.
+ * @param host - Host page.
+ */
+export const startGame = async (host: Page): Promise<void> => {
+  await host.getByTestId('start-game').click();
+  await host.getByTestId('intro-skip').click();
+};
+
 export { expect };

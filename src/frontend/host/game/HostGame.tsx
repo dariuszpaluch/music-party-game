@@ -8,8 +8,10 @@ import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { Intro } from '../Intro';
 import { PlayersDialog } from '../PlayersDialog';
 import { PlayForDialog } from '../PlayForDialog';
+import { RulesScreen } from '../RulesScreen';
 import { SettingsDialog } from '../SettingsDialog';
 import { useSlider } from '../SettingsPanel';
 import { UndoButton } from '../UndoButton';
@@ -125,6 +127,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const finalTurn = table.lastRound && !table.tieBreak && table.order.at(-1) === turn.playerId;
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
+  // The rules (and from there the intro again) cover the screen; the game runs on under them
+  const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | 'settings' | null>(null);
   const music = useMusic();
   const { paused } = table;
@@ -174,7 +178,19 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             </span>
           )
         )}
-        <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
+        <div className={styles.headerEnd}>
+          <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
+          <button
+            type="button"
+            className={styles.infoButton}
+            aria-label={t.rulesOpen}
+            title={t.rulesOpen}
+            data-testid="rules-open"
+            onClick={() => setGuide('rules')}
+          >
+            <Icon name="info" size={22} />
+          </button>
+        </div>
       </header>
 
       {paused && (
@@ -308,6 +324,15 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         </div>
       </footer>
 
+      {guide === 'rules' && (
+        <RulesScreen
+          settings={view.settings}
+          target={table.target}
+          onAnimation={() => setGuide('intro')}
+          onClose={() => setGuide(null)}
+        />
+      )}
+      {guide === 'intro' && <Intro settings={view.settings} target={table.target} onClose={() => setGuide('rules')} />}
       {dialog === 'players' && (
         <PlayersDialog
           players={players}

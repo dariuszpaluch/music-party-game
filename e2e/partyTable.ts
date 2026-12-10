@@ -2,7 +2,7 @@
 // screen receives, and the check that no screen has the song of a running turn.
 import type { Page } from '@playwright/test';
 
-import { expect, type Party } from './support';
+import { expect, type Party, startGame } from './support';
 import { joinAs } from './table';
 
 /** The seed of every party spec: with it the deck, the turn order and the start cards are the same in each run. */
@@ -170,7 +170,7 @@ export const openParty = async (party: Party, page: Page) => {
   await saved;
   await host.getByTestId('settings-close').click();
   await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
-  await host.getByTestId('start-game').click();
+  await startGame(host);
   await expect(host.getByTestId('host-game')).toBeVisible();
 
   const start = await turnInfo(page);

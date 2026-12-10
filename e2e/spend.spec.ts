@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
+import { expect, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -15,7 +15,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { active, other } = await activePhones(host, phones);
     const before = await turnCard(page);
     await active.getByTestId('gap-0').click();
@@ -58,7 +58,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const first = await activePhones(host, phones);
     // A right title and artist win the third token
     const { title, artist } = await turnCard(page);

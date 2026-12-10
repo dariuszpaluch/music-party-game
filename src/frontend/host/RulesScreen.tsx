@@ -1,0 +1,56 @@
+import type { CSSProperties, ReactNode } from 'react';
+
+import type { GameSettings } from '../../shared/game';
+import { DICTIONARY } from '../shared/i18n';
+import { Icon } from '../shared/Icon';
+import { buildRules } from '../shared/rules';
+import styles from './RulesScreen.module.css';
+
+const t = DICTIONARY.pl;
+
+/**
+ * The rules on the TV (docs/mockups/Host-Rules.dc.html): 8 cards, with "Pokaż animację" and "Wróć do gry". The times
+ * in the texts are the ones of the game settings.
+ * @param props - The game settings, the target cards and what the two buttons do.
+ * @returns the full-screen rules.
+ */
+export const RulesScreen = ({
+  settings,
+  target,
+  onAnimation,
+  onClose,
+}: {
+  settings: GameSettings;
+  target: number;
+  onAnimation: () => void;
+  onClose: () => void;
+}): ReactNode => (
+  <div className={styles.rules} role="dialog" aria-label={t.rulesTitle} data-testid="rules-screen">
+    <header className={styles.header}>
+      <h1 className={styles.title}>
+        <Icon name="disc" size={32} />
+        {t.rulesTitle}
+      </h1>
+      <div className={styles.buttons}>
+        <button type="button" className={styles.animation} data-testid="rules-animation" onClick={onAnimation}>
+          <Icon name="play" size={18} />
+          {t.rulesAnimation}
+        </button>
+        <button type="button" className={styles.back} data-testid="rules-close" onClick={onClose}>
+          {t.rulesBackToGame}
+        </button>
+      </div>
+    </header>
+    <ol className={styles.list}>
+      {buildRules('pl', settings.times, target).map((rule) => (
+        <li key={rule.title} className={styles.rule} style={{ '--accent': rule.color } as CSSProperties}>
+          <span className={styles.tile}>
+            <Icon name={rule.icon} size={26} />
+          </span>
+          <h2 className={styles.ruleTitle}>{rule.title}</h2>
+          <p className={styles.ruleText}>{rule.text}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+);

@@ -1,4 +1,4 @@
-import { expect, test } from './support';
+import { expect, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 test(
@@ -6,7 +6,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const first = await activePhones(host, phones);
     // Nothing to undo before the first move
     await expect(host.getByTestId('undo')).toBeDisabled();

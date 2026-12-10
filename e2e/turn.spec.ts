@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
+import { expect, startGame, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, joinAs, receivedBy, setUpTable } from './table';
 
 /**
@@ -30,7 +30,7 @@ test(
       Ola: collectAnswers(phones.Ola),
     };
 
-    await host.getByTestId('start-game').click();
+    await startGame(host);
 
     await expect(host.getByTestId('host-game')).toBeVisible();
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
@@ -102,7 +102,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
     const timeline = host.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
@@ -137,15 +137,15 @@ test(
 
 test('the host sees why the game cannot start', { tag: '@phone-only' }, async ({ page, party }) => {
   const host = await party.openHost();
-  await host.getByTestId('start-game').click();
+  await startGame(host);
   await expect(host.getByTestId('start-problem')).toHaveText('Nikt jeszcze nie dołączył. Poczekaj na graczy.');
 
   await page.goto('/');
   await joinAs(page, 'Kasia');
-  await host.getByTestId('start-game').click();
+  await startGame(host);
   await expect(host.getByTestId('start-problem')).toHaveText('Najpierw połącz Spotify.');
   await host.getByTestId('spotify-connect').click();
-  await host.getByTestId('start-game').click();
+  await startGame(host);
   await expect(host.getByTestId('start-problem')).toHaveText('Najpierw wybierz głośnik.');
 });
 
@@ -158,7 +158,7 @@ test(
     await host.getByTestId('speaker').selectOption({ label: 'Sonos Łazienka' });
     await picked;
 
-    await host.getByTestId('start-game').click();
+    await startGame(host);
 
     await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
     await host.getByTestId('retry-music').click();
@@ -171,7 +171,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { active } = await activePhones(host, phones);
     // Counts the slides of the "?" card (useFlip animates with element.animate)
     await host.evaluate(() => {

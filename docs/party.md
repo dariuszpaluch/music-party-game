@@ -21,7 +21,7 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in "Głośnik (Spotify Connect)", set "Głośność", and press "Test" to hear it.
 5. Pick the decks ("Talie"). In "Ustawienia" (next to "Start gry") set the target ("Cel: liczba kart", 5 to 15 cards; "Gramy do N kart" under Start shows it), the times ("Czasy") and the default answer mode ("Tytuł na telefonie"). "Gotowe" closes the window.
 6. Players scan the QR code on the TV (or open the address under it) and type a name. They appear in "Przy stole". Everyone needs the home Wi-Fi.
-7. Press "Start gry".
+7. Press "Start gry". The TV first plays a short animated intro (6 scenes in a loop: the song, the timeline, title and artist, steal, trade, win). "Zaczynamy" or "Pomiń" ends it and the game starts. Nothing plays and no clock runs until then. With "reduce motion" set on the TV, the scenes stand still and you switch them by the steps at the top.
 
 You can play from your own phone like any guest. Typed answers are on phones only, never on the TV.
 
@@ -36,6 +36,7 @@ Host buttons are at the bottom of the TV screen.
 | "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
 | "Zakończ turę" | The player is too slow: the card drops and nobody wins a token. |
 | "Pomiń piosenkę" | While the player guesses: the song is wrong (a wrong year, it does not play). It is disabled for good and the player gets a new card, free. It stays out of every deck, also in later games. "Cofnij ruch" brings it back. The player's own "Pomiń · 1 żeton" does not disable the song. |
+| Info icon in the header | Opens "Zasady gry" on the TV: the rules, with the times of your settings. "Pokaż animację" plays the intro again, "Wróć do gry" closes the rules. The game keeps running under the rules, so use "Pauza" first when you want to explain. Guests have the same info icon on their phones (back arrow to return). |
 | "Gracze" | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
 | "Uznaj" / "Odrzuć" | On the reveal, accepts or rejects the typed title and artist. A right answer gives 1 token. |
 | Volume in the header | The slider next to the speaker name sets the maximum volume (the reveal), as in the settings. While guessing the speaker plays "Głośność, gdy ktoś zgaduje" from the settings, so people can talk. |

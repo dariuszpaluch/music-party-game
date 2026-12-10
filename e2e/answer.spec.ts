@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
+import { expect, startGame, test } from './support';
 import { activePhones, collectAnswers, receivedBy, setUpTable } from './table';
 
 /**
@@ -20,7 +20,7 @@ test(
       Kasia: collectAnswers(phones.Kasia),
       Ola: collectAnswers(phones.Ola),
     };
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
 
     // Two tiles at the top of my turn, and the coins of every player on the TV
@@ -94,7 +94,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { active } = await activePhones(host, phones);
     await active.setViewportSize({ width: 320, height: 504 });
 

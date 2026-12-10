@@ -226,3 +226,23 @@
   font-weight: 600;
   cursor: default;
 }
+
+.headerEnd {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.infoButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}

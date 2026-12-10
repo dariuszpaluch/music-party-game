@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
+import { expect, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -60,7 +60,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { active, other } = await activePhones(host, phones);
     await active.getByTestId('gap-0').click();
 
@@ -103,7 +103,7 @@ test(
     await host.getByTestId('add-player').click();
     await expect(host.getByTestId('add-player-problem')).toBeVisible();
     await host.getByTestId('players-close').click();
-    await host.getByTestId('start-game').click();
+    await startGame(host);
 
     // End the turns of the phones until Babcia has hers
     for (let turn = 0; turn < 2 && (await host.getByTestId('active-player').textContent()) !== 'Babcia'; turn += 1) {
@@ -138,7 +138,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { name, active, otherName, other } = await activePhones(host, phones);
 
     await removeByHost(host, name);
@@ -172,7 +172,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
 
     // The header slider goes up to 100% also during the guess, and the answer does not move it back

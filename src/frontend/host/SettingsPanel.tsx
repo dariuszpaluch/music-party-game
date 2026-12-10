@@ -248,7 +248,12 @@ export const SettingsPanel = ({ target, settings }: { target: number; settings: 
           {t.musicProblems[problem]}
         </p>
       )}
-      <StartButton noDecks={decks.status?.picked.length === 0} target={target} onSettings={() => setOpen(true)} />
+      <StartButton
+        noDecks={decks.status?.picked.length === 0}
+        target={target}
+        settings={settings}
+        onSettings={() => setOpen(true)}
+      />
       {open && <SettingsDialog variant="lobby" settings={settings} target={target} onClose={() => setOpen(false)} />}
     </aside>
   );
