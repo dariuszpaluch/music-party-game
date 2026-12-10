@@ -36,19 +36,13 @@ test(
     await active.getByTestId('gap-0').click();
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
-    await active.getByTestId('lock-in').click();
-    await expect(active.getByTestId('lock-in-ask-answer')).toHaveText(
-      `Tytuł: ${typedTitle} · Wykonawca: ${typedArtist}`,
-    );
-    // "Wróć" keeps the turn open
-    await active.getByTestId('lock-in-back').click();
-    await expect(active.getByTestId('lock-in-ask')).toBeHidden();
-    await expect(active.getByTestId('lock-in')).toBeEnabled();
+    // "Zmień miejsce" closes the sheet and keeps the turn open: the title clock runs on and the typed words stay
+    await active.getByTestId('sheet-back').click();
+    await expect(active.getByTestId('title-sheet')).toBeHidden();
+    await expect(active.getByTestId('my-turn').getByTestId('title-clock')).toBeVisible();
     await expect(host.getByTestId('reveal')).toBeHidden();
-    await active.getByTestId('lock-in').click();
-    await expect(active.getByTestId('lock-in-ask-answer')).toHaveText(
-      `Tytuł: ${typedTitle} · Wykonawca: ${typedArtist}`,
-    );
+    await active.getByTestId('gap-0').click();
+    await expect(active.getByTestId('answer-title')).toHaveValue(typedTitle);
     // Nothing of the song or the typed answer has reached any screen yet
     for (const received of [
       await receivedBy(host, answers.host),
@@ -57,7 +51,7 @@ test(
     ]) {
       [card.title, card.artist, typedTitle, typedArtist].forEach((secret) => expect(received).not.toContain(secret));
     }
-    await active.getByTestId('lock-in-yes').click();
+    await active.getByTestId('lock-in').click();
 
     await expect(host.getByTestId('reveal-answer-text')).toHaveText(`„${typedTitle}” · „${typedArtist}”`);
     await expect(host.getByTestId('reveal-token-won')).toBeVisible();
@@ -98,6 +92,7 @@ test(
     const { active } = await activePhones(host, phones);
     await active.setViewportSize({ width: 320, height: 504 });
 
+    await active.getByTestId('gap-0').click();
     await active.getByTestId('answer-title').fill('abc');
 
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

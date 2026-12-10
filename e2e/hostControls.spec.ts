@@ -77,15 +77,14 @@ test(
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     // A phone that sends the lock-in anyway is refused by the server
     expect(await forceLockIn(active)).toEqual([400, 'paused']);
-    // Still the gap picked before the pause, not locked in
-    await expect(host.getByTestId('turn-state')).toContainText('Wybiera lukę: przed ');
+    // Still the gap picked before the pause (the title step), not locked in
+    await expect(host.getByTestId('turn-state')).toContainText('Luka: przed ');
 
     await host.getByTestId('pause-toggle').click();
 
     await expect(host.getByTestId('paused-banner')).toBeHidden();
     await expect(active.getByTestId('phone-paused')).toBeHidden();
     await active.getByTestId('lock-in').click();
-    await active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
   },
 );

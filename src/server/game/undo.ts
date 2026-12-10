@@ -80,11 +80,10 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     ...snapshot.table,
     deck: [...entry.drawn, ...(state.table?.deck ?? [])],
     paused: false,
-    // The phone forgets its picked gap after an undo, so the TV must not keep showing it. The clock of the step starts
-    // again with its full time (`settleClock`), like the steal window: the old deadline may be over already.
+    // The clock of the step starts again with its full time (`settleClock`), like the steal window: the old deadline may
+    // be over already.
     turn: {
       ...snapshot.table.turn,
-      pickedGap: null,
       clock: null,
       ...(snapshot.table.turn.step === 'stealing'
         ? { stealEndsAt: nowMs + snapshot.table.turn.stealMs, stealRemaining: null }

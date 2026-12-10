@@ -10,11 +10,8 @@ import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable
  */
 const lockInOnSafari = async (phone: Page): Promise<void> => {
   const button = phone.getByTestId('lock-in');
-  const yes = phone.getByTestId('lock-in-yes');
   await expect(async () => {
-    // The question may be open from the try before: a tap on "Zatwierdź" behind it would not reach the button
-    if (!(await yes.isVisible())) await button.click({ timeout: 20_000 });
-    await yes.dispatchEvent('click');
+    await button.dispatchEvent('click');
     await expect(button).toBeHidden({ timeout: 5_000 });
   }).toPass();
 };
@@ -47,12 +44,14 @@ test(
     await active.setViewportSize({ width: 320, height: 700 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-    await expect(active.getByTestId('lock-in')).toBeDisabled();
+    // "Zatwierdź" lives in the sheet that a tap on a gap opens
+    await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await active.getByTestId('gap-0').click();
+    await expect(active.getByTestId('title-sheet')).toBeVisible();
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'true');
 
-    // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the question lasts only 10 s and WebKit
-    // on a busy runner needs longer for these reads
+    // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the title clock runs and WebKit on a busy
+    // runner needs longer for these reads
     const beforeReveal = {
       host: await receivedBy(host, answers.host),
       Kasia: await receivedBy(phones.Kasia, answers.Kasia),
@@ -109,7 +108,7 @@ test(
     await active.getByTestId('gap-1').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
-    await expect(host.getByTestId('turn-state')).toContainText('Wybiera lukę: po ');
+    await expect(host.getByTestId('turn-state')).toContainText('Luka: po ');
     await active.getByTestId('answer-title').fill('Moja piosenka');
     await active.getByTestId('answer-artist').fill('Ktoś');
 
@@ -124,9 +123,9 @@ test(
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
     await expect(other.getByTestId('their-turn')).toContainText(name);
     await expect(active.getByTestId('my-turn')).toBeVisible();
-    await active.getByTestId('gap-1').click();
+    // The server keeps the picked gap: the sheet is open again after the reload
+    await expect(active.getByTestId('title-sheet')).toBeVisible();
     await active.getByTestId('lock-in').click();
-    await active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
 
     await host.reload();
@@ -182,5 +181,37 @@ test(
     await active.getByTestId('gap-0').click();
     await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
     await expect.poll(slides).toBe(1);
+  },
+);
+
+test(
+  'a tap on a gap opens the sheet and the title clock; when it runs out the gap is locked with no answer',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await startGame(host);
+    const { name, active, other } = await activePhones(host, phones);
+    await expect(host.getByTestId('pick-countdown')).toBeVisible();
+
+    await active.getByTestId('gap-0').click();
+
+    // The sheet: my pick between its neighbours, the "?" card, the fields and the title clock
+    await expect(active.getByTestId('title-sheet')).toBeVisible();
+    await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toContainText('Czas na odpowiedź');
+    await expect(active.getByTestId('sheet-gap')).toContainText('przed ');
+    await active.getByTestId('answer-title').fill('abc');
+    // The TV and the other phone say who is typing; the steal window waits for the lock-in
+    await expect(host.getByTestId('title-countdown')).toContainText(`${name} wpisuje…`);
+    await expect(host.getByTestId('pick-countdown')).toHaveCount(0);
+    await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
+    await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł i wykonawcę');
+
+    await party.endClock();
+
+    // Time is up: locked in with no answer, whatever was typed
+    await expect(host.getByTestId('reveal')).toBeVisible();
+    await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
+    await expect(active.getByTestId('title-sheet')).toHaveCount(0);
+    await expect(active.getByTestId('phone-result')).toBeVisible();
   },
 );

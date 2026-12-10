@@ -133,7 +133,6 @@ describe('start', () => {
       card: card(4, 2018),
       step: 'guessing',
       gap: null,
-      pickedGap: null,
       outcome: null,
       cover: null,
       problem: null,
@@ -228,18 +227,21 @@ describe('a full turn: lock-in, reveal, next', () => {
     expect(refusal(() => reveal(revealed))).toBe('not-your-turn');
   });
 
-  it('keeps the gap the active player points at, and drops it at the lock-in', () => {
-    const pointed = pickGap(started, 'p2', 1);
-    expect(pointed.table!.turn).toMatchObject({ pickedGap: 1, gap: null, step: 'guessing' });
-    expect(pickGap(pointed, 'p2', null).table!.turn.pickedGap).toBeNull();
+  it('records the picked gap (the title step), lets the player change it, and keeps it at the lock-in', () => {
+    const picked = pickGap(started, 'p2', 1);
+    expect(picked.table!.turn).toMatchObject({ gap: 1, step: 'guessing' });
+    expect(pickGap(picked, 'p2', 0).table!.turn.gap).toBe(0);
 
-    expect(lockIn(pointed, 'p2', 0).table!.turn).toMatchObject({ pickedGap: null, gap: 0 });
+    expect(lockIn(picked, 'p2', 1, { title: 'Abc', artist: '' }).table!.turn).toMatchObject({
+      gap: 1,
+      answer: { title: 'Abc' },
+    });
   });
 
-  it('refuses a pointed gap out of turn, off the timeline or after the lock-in', () => {
+  it('refuses a pick out of turn, off the timeline or after the turn left the guess', () => {
     expect(refusal(() => pickGap(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => pickGap(started, 'p2', 2))).toBe('bad-gap');
-    expect(refusal(() => pickGap(lockIn(started, 'p2', 1), 'p2', 0))).toBe('not-your-turn');
+    expect(refusal(() => pickGap(reveal(lockIn(started, 'p2', 1)), 'p2', 0))).toBe('not-your-turn');
   });
 });
 
@@ -251,7 +253,7 @@ describe('the deadline of the gap pick', () => {
 
   it('accepts a lock-in and a pick before the deadline', () => {
     expect(lockIn(clocked(1_000), 'p2', 0, undefined, 999).table!.turn.gap).toBe(0);
-    expect(pickGap(clocked(1_000), 'p2', 1, 999).table!.turn.pickedGap).toBe(1);
+    expect(pickGap(clocked(1_000), 'p2', 1, 999).table!.turn.gap).toBe(1);
   });
 
   it('refuses a lock-in and a pick at or after the deadline', () => {

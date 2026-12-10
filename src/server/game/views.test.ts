@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
 import { endGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
-import { lockIn, reveal, setCover, setProblem, start } from './turn';
+import { lockIn, pickGap, reveal, setCover, setProblem, start, withTurn } from './turn';
 import { recordUndo } from './undo';
 import { hostView, playerView, turnIdOf } from './views';
 
@@ -147,18 +147,13 @@ describe('views', () => {
     expectNoSecret(hostView(setCover(playing, SECRET.trackId, COVER)));
   });
 
-  it('shows the locked gap but still no song data before the reveal', () => {
-    const locked = lockIn(playing, 'p2', 0);
+  it('shows a picked gap as the pointed one, the locked gap after the lock-in, and no song data', () => {
+    const picked = pickGap(playing, 'p2', 0);
+    expect(hostView(picked).table?.turn).toMatchObject({ step: 'guessing', gap: null, pickedGap: 0 });
+    expectNoSecret(hostView(picked));
 
-    expect(hostView(locked).table?.turn).toEqual({
-      playerId: 'p2',
-      step: 'guessing',
-      gap: 0,
-      pickedGap: null,
-      steal: null,
-      clock: null,
-      reveal: null,
-    });
+    const locked = withTurn(lockIn(playing, 'p2', 0), { step: 'stealing' });
+    expect(hostView(locked).table?.turn).toMatchObject({ step: 'stealing', gap: 0, pickedGap: null });
     expectNoSecret(hostView(locked));
     expectNoSecret(playerView(locked, 'p1'));
   });

@@ -88,7 +88,7 @@ export const MysteryCard = ({ player, pointed = false }: { player?: PublicPlayer
  * The turn on the TV: who plays, their timeline (the "?" card at the gap the phone points at, then at the locked gap)
  * and the players.
  * @param props - Active player, everyone at the table, the late players, the locked gap (null while guessing) and the
- * gap the phone points at.
+ * gap the phone points at (the picked gap of the title step too).
  * @returns the main part of the screen.
  */
 export const TurnMain = ({
@@ -151,7 +151,9 @@ export const TurnMain = ({
                 {gap !== null
                   ? t.lockedGap(t.gapShort(gapBounds(timeline, gap)))
                   : pickedGap !== null
-                    ? t.pointedGap(t.gapShort(gapBounds(timeline, pickedGap)))
+                    ? clock?.name === 'title'
+                      ? t.typingGapState(t.gapShort(gapBounds(timeline, pickedGap)))
+                      : t.pointedGap(t.gapShort(gapBounds(timeline, pickedGap)))
                     : active.phone
                       ? t.pickingGap
                       : t.pickingGapHost}
@@ -160,6 +162,14 @@ export const TurnMain = ({
           </div>
           {shownGap === null && <MysteryCard />}
           {steal && <Countdown countdown={steal} kind="steal" call={t.stealTv} lead={t.stealTvLead} />}
+          {clock?.name === 'title' && (
+            <Countdown
+              countdown={clock}
+              kind="title"
+              call={t.typingTv(active.name)}
+              lead={t.typingTvLead(Math.round(clock.durationMs / MS_PER_S))}
+            />
+          )}
           {clock?.name === 'gapPick' && (
             <Countdown
               countdown={clock}

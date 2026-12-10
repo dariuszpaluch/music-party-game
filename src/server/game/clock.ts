@@ -6,15 +6,18 @@
 import type { ClockName, ClockView, UndoMove } from '../../shared/game';
 import { timerMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
-import { finishSteal } from './steal';
-import { tableOf, withTurn } from './turn';
+import { finishSteal, startSteal } from './steal';
+import { lockIn, tableOf, withTurn } from './turn';
 
 /**
  * The clock the step of a turn needs.
  * @param turn - The current turn.
  * @returns the clock name, or null when the step has no clock.
  */
-const clockFor = (turn: Turn): ClockName | null => (turn.step === 'guessing' ? 'gapPick' : null);
+const clockFor = (turn: Turn): ClockName | null => {
+  if (turn.step !== 'guessing') return null;
+  return turn.gap === null ? 'gapPick' : 'title';
+};
 
 /**
  * The gap pick ran out: the card drops and nobody gets a token, as after a wrong guess but with no gap and no steal
@@ -30,14 +33,30 @@ const dropCard = (state: GameState): GameState => {
     table: {
       ...table,
       discard: [...table.discard, turn.card],
-      turn: { ...turn, step: 'revealed', gap: null, pickedGap: null, answer: null, outcome: 'timeout', clock: null },
+      turn: { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'timeout', clock: null },
     },
   };
 };
 
+/**
+ * The title step ran out: the gap is locked in with no answer, and the steal window opens as after a normal lock-in.
+ * @param state - Game in the title step.
+ * @param nowMs - The time of the lock-in (ms since 1970).
+ * @param stealMs - Length of the steal window instead of the setting (tests, e2e).
+ * @returns the state in the steal window, or revealed when nobody can steal.
+ */
+const lockInWithoutAnswer = (state: GameState, nowMs: number, stealMs?: number): GameState => {
+  const { turn } = tableOf(state);
+  return startSteal(lockIn(state, turn.playerId, turn.gap ?? 0), nowMs, stealMs);
+};
+
 /** What happens when a clock runs out, and which undo step that makes. */
-const CLOCK_ENDS: Record<ClockName, { move: UndoMove; end: (state: GameState) => GameState }> = {
+const CLOCK_ENDS: Record<
+  ClockName,
+  { move: UndoMove; end: (state: GameState, nowMs: number, stealMs?: number) => GameState }
+> = {
   gapPick: { move: 'reveal', end: dropCard },
+  title: { move: 'lock-in', end: lockInWithoutAnswer },
 };
 
 /**
@@ -90,19 +109,25 @@ export const nextDeadline = (state: GameState): number | null => {
 };
 
 /**
- * Applies the rule of a clock that has run out: the steal window reveals, the gap pick drops the card.
+ * Applies the rule of a clock that has run out: the steal window reveals, the gap pick drops the card, the title step
+ * locks the gap in with no answer.
  * @param state - Current game.
  * @param nowMs - The time now (ms since 1970).
+ * @param stealMs - Length of the steal window a title timeout opens, instead of the setting (tests, e2e).
  * @returns the new state and the undo step it makes, or null when no clock has run out (or the game is paused).
  */
-export const finishClocks = (state: GameState, nowMs: number): { state: GameState; move: UndoMove } | null => {
+export const finishClocks = (
+  state: GameState,
+  nowMs: number,
+  stealMs?: number,
+): { state: GameState; move: UndoMove } | null => {
   const revealed = finishSteal(state, nowMs);
   if (revealed !== state) return { state: revealed, move: 'reveal' };
   const table = state.phase === 'playing' ? state.table : null;
   const clock = table?.turn.clock;
   if (!table || table.paused || clock?.endsAt == null || clock.endsAt > nowMs) return null;
   const { move, end } = CLOCK_ENDS[clock.name];
-  return { state: end(state), move };
+  return { state: end(state, nowMs, stealMs), move };
 };
 
 /**

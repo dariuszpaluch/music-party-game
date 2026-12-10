@@ -1,8 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
-  ANSWER_MAX_LENGTH,
-  MAX_TOKENS,
   type AnswerView,
   type ClockView,
   type PlayerView,
@@ -16,15 +14,15 @@ import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
 import { gapBounds, yearColor } from '../shared/timeline';
-import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
 import { SpendActions } from './SpendActions';
 import { StealChallenger, StealOthersBanner } from './Steal';
+import { TitleSheet } from './TitleSheet';
+import { TurnClock } from './TurnClock';
 
 const TOKEN_HEADER = 'X-Player-Token';
-const MS_PER_S = 1_000;
 
 /** A player view of a running game. */
 export type PhoneGameView = PlayerView & { table: TableView };
@@ -49,55 +47,34 @@ const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean })
 );
 
 /**
- * The time left to pick a gap: a bar that empties and the seconds (docs/mockups/Phone-Turn.dc.html).
- * @param props - Texts and the gap-pick clock.
- * @returns the timer row.
- */
-const GapClock = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
-  const left = useCountdown(clock);
-  return (
-    <div
-      className={styles.clock}
-      role="timer"
-      aria-label={t.gapPickTimeLabel(Math.round(clock.durationMs / MS_PER_S))}
-      data-testid="gap-clock"
-      data-frozen={clock.frozen}
-    >
-      <span className={styles.clockLabel}>{t.gapPickTime}</span>
-      <span className={styles.clockBar}>
-        <span style={{ transform: `scaleX(${Math.min(1, left / clock.durationMs)})` }} />
-      </span>
-      <span className={styles.clockSeconds} data-testid="gap-clock-seconds">
-        {secondsLeft(left)} s
-      </span>
-    </div>
-  );
-};
-
-/**
- * My turn: the timeline with tappable gaps and "Zatwierdź". The first tap asks for a second one on the same button.
- * @param props - Texts, my timeline, my seat token and whether the host paused the game (no lock-in then).
- * @returns the picker.
+ * My turn: the timeline with tappable gaps. A tap tells the server (the title step starts) and opens the sheet with the
+ * title and artist fields and "Zatwierdź" (`TitleSheet`). The picked gap and the title clock live on the server, so a
+ * reload or an undo brings the sheet back.
+ * @param props - Texts, my seat and timeline, the gap the server has for me, the clock and whether the host paused.
+ * @returns the picker and the sheet.
  */
 const GapPicker = ({
   t,
-  timeline,
+  me,
   token,
   paused,
   turnKey,
-  tokens,
+  pickedGap,
+  clock,
 }: {
   t: Dictionary;
-  timeline: PublicCard[];
+  me: PublicPlayer;
   token: string;
   paused: boolean;
   /** Names the turn for the draft that survives a reload. */
   turnKey: string;
-  tokens: number;
+  /** The gap I tapped (the title step), or null. */
+  pickedGap: number | null;
+  clock: ClockView | null;
 }): ReactNode => {
+  const { timeline, tokens } = me;
   const [draft] = useState(() => loadDraft(turnKey));
-  const [gap, setGap] = useState<number | null>(draft.gap);
-  const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState(pickedGap !== null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [title, setTitle] = useState(draft.title);
@@ -105,66 +82,49 @@ const GapPicker = ({
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
 
-  useEffect(() => saveDraft(turnKey, { gap, title, artist }), [turnKey, gap, title, artist]);
+  useEffect(() => saveDraft(turnKey, { title, artist }), [turnKey, title, artist]);
 
-  // A trade adds a card to my timeline, so a picked gap would point at the wrong place
-  const cardCount = useRef(timeline.length);
-  useEffect(() => {
-    if (cardCount.current === timeline.length) return;
-    cardCount.current = timeline.length;
-    setGap(null);
-    setConfirming(false);
-  }, [timeline.length]);
-
-  /** A skip brings a new song: the gap and the typed answer belonged to the old one. */
+  /** A skip brings a new song: the typed answer belonged to the old one. */
   const skipped = (): void => {
     clearDraft();
-    setGap(null);
+    setOpen(false);
     setTitle('');
     setArtist('');
-    setConfirming(false);
     setProblem(null);
   };
 
-  /** Tells the TV where the card would go. Only a preview: a refusal changes nothing on the phone. */
-  const point = (at: number | null): void => {
-    void postAction('/api/player/pick', { gap: at }, { [TOKEN_HEADER]: token });
-  };
-  // A gap restored from the draft after a reload shows on the TV again
-  useEffect(() => {
-    if (draft.gap !== null) point(draft.gap);
-    // Once, for the gap the draft had
-  }, []);
-
+  /** The tap: the sheet opens at once, the server starts the title step (or changes the gap). */
   const pick = (next: number): void => {
-    point(next);
-    setGap(next);
-    setConfirming(false);
+    setOpen(true);
     setProblem(null);
+    void postAction('/api/player/pick', { gap: next }, { [TOKEN_HEADER]: token }).then((refused) => {
+      if (!refused) return;
+      setOpen(false);
+      setProblem(refused);
+    });
   };
-  const submit = (): void => {
-    if (gap === null) return;
-    if (!confirming) return setConfirming(true);
-    if (inFlight.current) return;
+  const lockIn = (): void => {
+    if (pickedGap === null || inFlight.current) return;
     inFlight.current = true;
     setSending(true);
     clearDraft();
     // On success the live view moves the phone to the result, so only a refusal needs handling here
-    void postAction('/api/player/lock-in', { gap, title, artist }, { [TOKEN_HEADER]: token }).then((refused) => {
-      // "Not your turn" for a picker that still shows my turn means the live view is a moment behind: it moves on by itself
-      setProblem(refused === 'not-your-turn' ? null : refused);
-      // A refused lock-in leaves the turn open: the draft is still needed
-      if (refused) saveDraft(turnKey, { gap, title, artist });
-      inFlight.current = false;
-      setSending(false);
-      setConfirming(false);
-    });
+    void postAction('/api/player/lock-in', { gap: pickedGap, title, artist }, { [TOKEN_HEADER]: token }).then(
+      (refused) => {
+        // "Not your turn" for a picker that still shows my turn means the live view is a moment behind: it moves on by itself
+        setProblem(refused === 'not-your-turn' ? null : refused);
+        // A refused lock-in leaves the turn open: the draft is still needed
+        if (refused) saveDraft(turnKey, { title, artist });
+        inFlight.current = false;
+        setSending(false);
+      },
+    );
   };
 
   /** One gap button: a thin line with a plus, or the white "? Tutaj, po 1992" pill when picked. */
   const gapButton = (index: number): ReactNode => {
     const bounds = gapBounds(timeline, index);
-    const picked = gap === index;
+    const picked = pickedGap === index;
     return (
       <button
         type="button"
@@ -204,126 +164,35 @@ const GapPicker = ({
         ))}
         {gapButton(timeline.length)}
       </div>
-      <div className={styles.answer}>
-        <div className={styles.field}>
-          <label htmlFor="answer-title" className={styles.fieldLabel}>
-            {t.titleLabel} {tokens < MAX_TOKENS && <span className={styles.bonus}>{t.titleBonus}</span>}
-          </label>
-          <input
-            id="answer-title"
-            data-testid="answer-title"
-            className={styles.input}
-            type="text"
-            value={title}
-            maxLength={ANSWER_MAX_LENGTH}
-            placeholder={t.optional}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            disabled={paused}
-            enterKeyHint="next"
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="answer-artist" className={styles.fieldLabel}>
-            {t.artistLabel}
-          </label>
-          <input
-            id="answer-artist"
-            data-testid="answer-artist"
-            className={styles.input}
-            type="text"
-            value={artist}
-            maxLength={ANSWER_MAX_LENGTH}
-            placeholder={t.optional}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            disabled={paused}
-            enterKeyHint="done"
-            onChange={(event) => setArtist(event.target.value)}
-          />
-        </div>
-      </div>
       <div className={styles.actions}>
-        {problem && (
+        {problem && !open && (
           <p className={styles.problem} role="alert" data-testid="lock-in-problem">
             {t.gameErrors[problem]}
           </p>
         )}
         <SpendActions t={t} token={token} tokens={tokens} paused={paused} canSkip onSkipped={skipped} />
-        <button
-          type="button"
-          className={styles.lockIn}
-          data-testid="lock-in"
-          disabled={gap === null || sending || paused}
-          onClick={submit}
-        >
-          {sending ? t.lockInSending : t.lockIn}
-        </button>
       </div>
-      {confirming && gap !== null && (
-        <LockInAsk
+      {open && pickedGap !== null && (
+        <TitleSheet
           t={t}
-          gap={t.gapPicked(gapBounds(timeline, gap))}
-          title={title.trim()}
-          artist={artist.trim()}
-          busy={sending || paused}
-          onYes={submit}
-          onBack={() => setConfirming(false)}
+          timeline={timeline}
+          gap={pickedGap}
+          clock={clock}
+          avatar={me.avatar}
+          name={me.name}
+          tokens={tokens}
+          title={title}
+          artist={artist}
+          onTitle={setTitle}
+          onArtist={setArtist}
+          locked={sending || paused}
+          sending={sending}
+          problem={problem && t.gameErrors[problem]}
+          onBack={() => setOpen(false)}
+          onLockIn={lockIn}
         />
       )}
     </>
-  );
-};
-
-/**
- * "Zatwierdzić?": the picked gap and the typed answer, before the lock-in that reveals the song. A native `<dialog>`, so
- * focus stays inside and the back gesture or Esc closes it.
- * @param props - Texts, the gap and the answer as typed, whether the answer is on its way, and the two choices.
- * @returns the dialog.
- */
-const LockInAsk = ({
-  t,
-  gap,
-  title,
-  artist,
-  busy,
-  onYes,
-  onBack,
-}: {
-  t: Dictionary;
-  gap: string;
-  title: string;
-  artist: string;
-  busy: boolean;
-  onYes: () => void;
-  onBack: () => void;
-}): ReactNode => {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    // Strict mode runs effects twice: opening an open dialog throws
-    if (ref.current && !ref.current.open) ref.current.showModal();
-  }, []);
-  return (
-    <dialog ref={ref} className={styles.ask} aria-labelledby="lock-in-ask" data-testid="lock-in-ask" onClose={onBack}>
-      <h2 id="lock-in-ask" className={styles.askTitle}>
-        {t.lockInAsk}
-      </h2>
-      <p className={styles.askGap}>{gap}</p>
-      <p className={styles.askAnswer} data-testid="lock-in-ask-answer">
-        {title || artist ? t.lockInAskAnswer(title, artist) : t.lockInAskNoAnswer}
-      </p>
-      <div className={styles.askButtons}>
-        <button type="button" className={styles.askBack} data-testid="lock-in-back" onClick={onBack}>
-          {t.lockInBack}
-        </button>
-        <button type="button" className={styles.lockIn} data-testid="lock-in-yes" disabled={busy} onClick={onYes}>
-          {busy ? t.lockInSending : t.lockInConfirm}
-        </button>
-      </div>
-    </dialog>
   );
 };
 
@@ -505,10 +374,10 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
               <span className={styles.lead}>{t.whereFits}</span>
             </div>
           </div>
-          {turn.clock?.name === 'gapPick' && (
+          {turn.clock && (
             <>
-              <GapClock t={t} clock={turn.clock} />
-              <span className={styles.clockHint}>{t.gapPickHint}</span>
+              <TurnClock t={t} clock={turn.clock} />
+              <span className={styles.clockHint}>{turn.clock.name === 'title' ? t.titleTimeHint : t.gapPickHint}</span>
             </>
           )}
         </div>
@@ -526,7 +395,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
             <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
             <div className={styles.bannerText}>
               <h1 className={styles.bannerTitle}>{t.theirTurn(active.name)}</h1>
-              <span className={styles.lead}>{t.theirTurnLead}</span>
+              <span className={styles.lead}>{turn.clock?.name === 'title' ? t.theirTurnTyping : t.theirTurnLead}</span>
             </div>
           </div>
         )
@@ -548,11 +417,12 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         <GapPicker
           key={`${table.round}-${turn.playerId}`}
           turnKey={`${table.round}-${turn.playerId}`}
-          tokens={me.tokens}
           t={t}
-          timeline={me.timeline}
+          me={me}
           token={token}
           paused={table.paused}
+          pickedGap={turn.pickedGap}
+          clock={turn.clock}
         />
       ) : (
         <>

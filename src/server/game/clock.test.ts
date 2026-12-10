@@ -2,9 +2,10 @@ import { finishClocks, nextDeadline, settleClock } from './clock';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { setSettings } from './settings';
+import { trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
 import { startSteal } from './steal';
-import { lockIn, next, start } from './turn';
+import { lockIn, next, pickGap, start } from './turn';
 import { undoLast, recordUndo } from './undo';
 import { hostView } from './views';
 
@@ -94,5 +95,88 @@ describe('the gap-pick clock', () => {
 
     expect(turnOf(settleClock(fresh, NOW)).clock).toMatchObject({ endsAt: null, leftMs: GAP_PICK_MS });
     expect(settleClock(newGame(), NOW)).toEqual(newGame());
+  });
+});
+
+describe('the title clock', () => {
+  const TAP = NOW + 10_000;
+  const TITLE_MS = 20_000;
+  /** Ola taps gap 1 at `TAP`: the title step. */
+  const typing = (): GameState => settleClock(pickGap(guessing(), 'p2', 1), TAP);
+
+  it('starts at the tap of a gap, with the "title" setting (20 s by default), and replaces the gap-pick clock', () => {
+    expect(turnOf(typing())).toMatchObject({
+      step: 'guessing',
+      gap: 1,
+      clock: { name: 'title', endsAt: TAP + TITLE_MS, leftMs: null, ms: TITLE_MS },
+    });
+    expect(hostView(typing(), TAP).table!.turn.clock).toEqual({
+      name: 'title',
+      remainingMs: TITLE_MS,
+      frozen: false,
+      durationMs: TITLE_MS,
+    });
+    const slower = setSettings(guessing(), { times: { title: 30 } });
+    expect(turnOf(settleClock(pickGap(slower, 'p2', 1), TAP)).clock?.ms).toBe(30_000);
+  });
+
+  it('keeps its deadline when the player taps another gap', () => {
+    const changed = settleClock(pickGap(typing(), 'p2', 0), TAP + 5_000);
+
+    expect(turnOf(changed)).toMatchObject({ gap: 0, clock: { name: 'title', endsAt: TAP + TITLE_MS } });
+  });
+
+  it('locks the gap in with no answer when it runs out, and opens the steal window as after a lock-in', () => {
+    const state = typing();
+
+    expect(tick(state, TAP + TITLE_MS - 1)).toBe(state);
+    const done = finishClocks(state, TAP + TITLE_MS, 10_000)!;
+    expect(done.move).toBe('lock-in');
+    expect(turnOf(done.state)).toMatchObject({
+      step: 'stealing',
+      gap: 1,
+      answer: null,
+      stealEndsAt: TAP + TITLE_MS + 10_000,
+    });
+    expect(turnOf(settleClock(done.state, TAP + TITLE_MS)).clock).toBeNull();
+  });
+
+  it('reveals at once when nobody can steal (no steal window)', () => {
+    const done = finishClocks(typing(), TAP + TITLE_MS, 0)!;
+
+    expect(turnOf(done.state)).toMatchObject({ step: 'revealed', gap: 1, answer: null });
+  });
+
+  it('freezes while paused and runs the rest after the resume', () => {
+    const paused = setPaused(typing(), true, TAP + 8_000);
+
+    expect(turnOf(paused).clock).toMatchObject({ name: 'title', endsAt: null, leftMs: 12_000 });
+    expect(tick(paused, TAP + 999_999)).toBe(paused);
+    const resumed = setPaused(paused, false, TAP + 50_000);
+    expect(nextDeadline(resumed)).toBe(TAP + 62_000);
+  });
+
+  it('refuses a lock-in with an answer after the deadline, and accepts one before it', () => {
+    const answer = { title: 'Song 3', artist: 'x' };
+
+    expect(lockIn(typing(), 'p2', 1, answer, TAP + TITLE_MS - 1).table!.turn.answer).toMatchObject(answer);
+    expect(() => lockIn(typing(), 'p2', 1, answer, TAP + TITLE_MS)).toThrow('time-over');
+  });
+
+  it('undo of the lock-in (or of the timeout) brings back the title step with its full time', () => {
+    const state = typing();
+    const timedOut = finishClocks(state, TAP + TITLE_MS, 10_000)!;
+    const recorded = recordUndo(state, timedOut.move, 'p2', timedOut.state);
+
+    const back = settleClock(undoLast(recorded, TAP + 60_000), TAP + 60_000);
+
+    expect(turnOf(back)).toMatchObject({ step: 'guessing', gap: 1, clock: { name: 'title', endsAt: TAP + 80_000 } });
+  });
+
+  it('goes back to the gap-pick clock (with its full time) when the player trades: the gap is no longer right', () => {
+    const rich = { ...typing(), players: typing().players.map((p) => ({ ...p, tokens: 3 })) };
+    const traded = settleClock(trade(rich, 'p2'), TAP + 5_000);
+
+    expect(turnOf(traded)).toMatchObject({ gap: null, clock: { name: 'gapPick', endsAt: TAP + 5_000 + GAP_PICK_MS } });
   });
 });

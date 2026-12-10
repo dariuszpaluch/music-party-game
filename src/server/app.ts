@@ -58,7 +58,7 @@ type AppOptions = {
    * can change it). Default: the "steal window" setting.
    */
   stealMs?: number | (() => number);
-  /** Fixed length of every turn clock (the gap pick) in ms. Default: the settings. e2e: a clock that never runs out by itself. */
+  /** Fixed length of every turn clock (the gap pick, the title step) in ms. Default: the settings. e2e: a clock that never runs out by itself. */
   clockMs?: number;
   /** Clock; tests may fix it. */
   now?: () => Date;
@@ -149,7 +149,13 @@ export const createApp = ({
     guessVolume: musicRoutes.guessVolume,
     cover: covers,
   });
-  const clockTimer = createClockTimer({ game, changeGame, effects, now: () => now().getTime() });
+  const clockTimer = createClockTimer({
+    game,
+    changeGame,
+    effects,
+    now: () => now().getTime(),
+    stealMs: () => (typeof stealMs === 'function' ? stealMs() : stealMs),
+  });
   onClockTimer?.(clockTimer);
   app.locals.stopClock = clockTimer.stop;
   // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here)

@@ -12,7 +12,7 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 /**
  * A clock of the turn on the TV: its call, a line under it and the countdown ring (docs/mockups/Main.dc.html).
- * @param props - The clock (the steal window or the gap pick), `kind` for the colour and the test ids, and the texts.
+ * @param props - The clock (the steal window, the gap pick or the title step), `kind` for the colour and the test ids, and the texts.
  * @returns the text and the ring.
  */
 export const Countdown = ({
@@ -22,7 +22,7 @@ export const Countdown = ({
   lead,
 }: {
   countdown: Running & { durationMs: number };
-  kind: 'steal' | 'pick';
+  kind: 'steal' | 'pick' | 'title';
   call: string;
   lead: string;
 }): ReactNode => {

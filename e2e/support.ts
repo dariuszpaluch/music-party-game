@@ -36,7 +36,7 @@ export type Party = {
   setStealMs: (ms: number) => Promise<void>;
   /** Ends the open steal window now: the game reveals as when its time is up. */
   endStealWindow: () => Promise<void>;
-  /** Ends the running clock of the turn now (the gap pick: the card drops). Turn clocks never run out by themselves in a test. */
+  /** Ends the running clock of the turn now (the gap pick: the card drops; the title step: the gap is locked with no answer). Turn clocks never run out by themselves in a test. */
   endClock: () => Promise<void>;
 };
 

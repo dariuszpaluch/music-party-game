@@ -492,11 +492,13 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
       const active = (await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola;
       const other = active === kasia ? ola : kasia;
-      const pick = (seat: Seat, gap: number | null) =>
-        send('/api/player/pick', { gap }, { 'X-Player-Token': seat.token });
+      const pick = (seat: Seat, gap: number) => send('/api/player/pick', { gap }, { 'X-Player-Token': seat.token });
 
       expect((await pick(active, 1)).status).toBe(204);
-      expect((await hostView()).table!.turn.pickedGap).toBe(1);
+      // The tap starts the title step: the TV shows the card at the gap and the title clock runs
+      expect((await hostView()).table!.turn).toMatchObject({ gap: null, pickedGap: 1, clock: { name: 'title' } });
+      expect((await pick(active, 0)).status).toBe(204);
+      expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 0, clock: { name: 'title' } });
       expect(await errorOf(await pick(other, 0))).toEqual([400, 'not-your-turn']);
       expect(await errorOf(await pick(active, 5))).toEqual([400, 'bad-gap']);
 

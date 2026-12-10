@@ -25,7 +25,6 @@ const SEEK_STEP_MS = 15_000;
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, artist: typed });
 const gapSchema = z.object({ gap: z.number().int().min(0) });
-const pickSchema = z.object({ gap: z.number().int().min(0).nullable() });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
 const settingsSchema = z.object({
   times: z
@@ -226,9 +225,9 @@ export const createGameRoutes = ({
   });
 
   const player = express.Router();
-  // The active player points at a gap before the lock-in: only the TV changes, so it is no move to undo
+  // The active player taps a gap: the title step starts (the TV shows the card there). Not a move to undo: the lock-in is
   player.post('/player/pick', async (req, res) => {
-    const { gap } = parseWith(pickSchema, req.body);
+    const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
     await changeGame((state) => pickGap(state, id, gap, now()));
     res.status(204).end();

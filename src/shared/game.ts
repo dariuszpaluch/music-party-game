@@ -88,12 +88,14 @@ export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /**
  * The clocks of a turn besides the steal window: at most one runs at a time, and the step of the turn decides which
- * (`gapPick` while the active player guesses).
+ * (`gapPick` while the active player picks a gap, `title` once a gap is picked and before the lock-in).
  */
-export const CLOCKS = ['gapPick'] as const satisfies readonly Timer[];
+export const CLOCKS = ['gapPick', 'title'] as const satisfies readonly Timer[];
 export type ClockName = (typeof CLOCKS)[number];
 
-/** Steps of a turn. `guessing` ends with the lock-in (`gap` set); `stealing` is the countdown until the reveal. */
+/**
+ * Steps of a turn. `guessing` ends with the lock-in. In it the gap pick runs while `gap` is null and the title step (the
+ * sheet on the phone) once a gap is picked. `stealing` is the countdown until the reveal. */
 export const TURN_STEPS = ['guessing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
@@ -158,11 +160,11 @@ export type TurnView = {
   playerId: string;
   step: TurnStep;
   gap: number | null;
-  /** The gap the active player points at before the lock-in, or null. */
+  /** The gap the active player has picked but not locked in yet (the title step), or null. */
   pickedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
-  /** The clock of the step (the gap pick while guessing), or null. */
+  /** The clock of the step (the gap pick, then the title step while guessing), or null. */
   clock: ClockView | null;
   reveal: RevealView | null;
 };

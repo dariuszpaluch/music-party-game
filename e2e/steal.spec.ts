@@ -56,7 +56,7 @@ test(
   async ({ page, party }) => {
     const table = await startThree(page, party);
     test.skip(table.same, 'both gaps are right when the years are equal');
-    // A short phone: the question "Tak / Nie" must stay on screen after the gap tap
+    // A short phone: "Zatwierdź" of the sheet must stay on screen after the gap tap
     const small = { width: 320, height: 520 };
     await table.stealer.setViewportSize(small);
 

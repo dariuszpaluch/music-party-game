@@ -53,7 +53,6 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   card,
   step: 'guessing',
   gap: null,
-  pickedGap: null,
   outcome: null,
   cover: null,
   problem: null,
@@ -138,11 +137,12 @@ export const withTurn = (state: GameState, change: Partial<Turn>): GameState => 
 };
 
 /**
- * Checks that the player may choose a gap now and that the gap is on their timeline.
+ * Checks that the player may choose a gap now (while guessing: a gap already picked may be changed or locked in) and
+ * that the gap is on their timeline.
  * @param state - Current game.
  * @param playerId - Who sends it.
  * @param gap - 0 = before the first card, timeline length = after the last.
- * @param nowMs - The time now (ms since 1970). With it, a choice after the deadline of the gap-pick clock is refused:
+ * @param nowMs - The time now (ms since 1970). With it, a choice after the deadline of the running clock (gap pick or title) is refused:
  * the timer fires a little after the deadline, and a late pick must not win. Without it (the host plays for the
  * player) there is no deadline check.
  * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
@@ -152,7 +152,7 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
   // The pause check of every phone action. The steal, skip and trade tickets add theirs here too, and the steal
   // countdown must stop while `paused` is set.
   if (paused) refuse('paused');
-  if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.gap !== null) refuse('not-your-turn');
+  if (turn.playerId !== playerId || turn.step !== 'guessing') refuse('not-your-turn');
   // A paused clock has `endsAt` null: it has no running deadline
   if (nowMs !== undefined && turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) refuse('time-over');
   const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
@@ -160,21 +160,22 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
 };
 
 /**
- * The active player points at a gap before the lock-in (or at none), so the TV can show the card there.
+ * The active player taps a gap: the gap is recorded and the turn moves into the title step (the phone opens its sheet,
+ * the title clock starts, the TV shows the card there). Tapping another gap changes it and keeps the title clock.
  * @param state - Current game.
- * @param playerId - Who points.
- * @param gap - The gap, or null for none.
+ * @param playerId - Who picks.
+ * @param gap - The gap.
  * @param nowMs - The time now (ms since 1970), to refuse a pick after the deadline.
- * @returns the state with the pointed gap.
+ * @returns the state with the picked gap.
  * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
  */
-export const pickGap = (state: GameState, playerId: string, gap: number | null, nowMs?: number): GameState => {
-  checkGapChoice(state, playerId, gap ?? 0, nowMs);
-  return withTurn(state, { pickedGap: gap });
+export const pickGap = (state: GameState, playerId: string, gap: number, nowMs?: number): GameState => {
+  checkGapChoice(state, playerId, gap, nowMs);
+  return withTurn(state, { gap });
 };
 
 /**
- * The active player locks in a gap of their timeline.
+ * The active player locks in a gap of their timeline, in the title step or straight from the gap pick.
  * @param state - Current game.
  * @param playerId - Who sends the lock-in.
  * @param gap - 0 = before the first card, timeline length = after the last.
@@ -194,7 +195,7 @@ export const lockIn = (
   const title = typed.title.trim();
   const artist = typed.artist.trim();
   const answer = title || artist ? { title, artist, correct: false, tokenGranted: false } : null;
-  return withTurn(state, { gap, answer, pickedGap: null });
+  return withTurn(state, { gap, answer });
 };
 
 /**

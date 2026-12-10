@@ -75,14 +75,15 @@ export const clockSchema = z.object({
 });
 export type Clock = z.infer<typeof clockSchema>;
 
-/** The current turn. `gap` is set by the lock-in; `outcome` and `cover` by the reveal. */
+/**
+ * The current turn. `gap` is set when the active player picks a gap (the title step, still `guessing`) and kept by the
+ * lock-in; `outcome` and `cover` are set by the reveal.
+ */
 export const turnSchema = z.object({
   playerId: z.string(),
   card: cardSchema,
   step: z.enum(TURN_STEPS),
   gap: z.number().int().nullable(),
-  /** The gap the active player points at before the lock-in: the TV shows the card there. Not a move, no undo. */
-  pickedGap: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
   /** Cover image URL of the card, looked up after the reveal. */
   cover: z.string().nullable(),

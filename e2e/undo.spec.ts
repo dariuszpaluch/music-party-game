@@ -13,7 +13,6 @@ test(
 
     await first.active.getByTestId('gap-0').click();
     await first.active.getByTestId('lock-in').click();
-    await first.active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('undo')).toBeEnabled();
 
@@ -27,18 +26,17 @@ test(
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
 
-    // The turn is open again: the song is hidden on the TV, the player picks a gap on the phone
+    // The turn is open again, in the title step: the song is hidden on the TV, the sheet is open on the phone
     await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('turn-state')).toHaveText('Wybiera lukę na telefonie…');
+    await expect(host.getByTestId('turn-state')).toContainText('wpisuje tytuł');
+    await expect(first.active.getByTestId('title-sheet')).toBeVisible();
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
     await expect(first.active.getByTestId('my-turn')).toBeVisible();
     await expect(first.other.getByTestId('their-turn')).toContainText(`Teraz gra: ${first.name}`);
     await expect(host.getByTestId('undo')).toBeDisabled();
 
     // Lock in, reveal, "Next", then undo "Next": the same reveal is back
-    await first.active.getByTestId('gap-0').click();
     await first.active.getByTestId('lock-in').click();
-    await first.active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     const title = await host.getByTestId('reveal-title').textContent();
     await host.getByTestId('next-turn').click();
