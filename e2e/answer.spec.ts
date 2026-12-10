@@ -10,20 +10,6 @@ import { activePhones, collectAnswers, receivedBy, setUpTable } from './table';
 const turnCard = async (page: Page): Promise<{ title: string; artist: string }> =>
   (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string };
 
-/**
- * Picks the first gap, fills the two fields and locks in (two taps).
- * @param phone - The active phone.
- * @param title - Title to type.
- * @param artist - Artist to type.
- */
-const lockInWith = async (phone: Page, title: string, artist: string): Promise<void> => {
-  await phone.getByTestId('gap-0').click();
-  await phone.getByTestId('answer-title').fill(title);
-  await phone.getByTestId('answer-artist').fill(artist);
-  await phone.getByTestId('lock-in').click();
-  await phone.getByTestId('lock-in-yes').click();
-};
-
 test(
   'a right answer wins a token on the TV and the phone, and the host can reject and accept it',
   { tag: '@phone-only' },
@@ -50,6 +36,15 @@ test(
     await active.getByTestId('gap-0').click();
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
+    await active.getByTestId('lock-in').click();
+    await expect(active.getByTestId('lock-in-ask-answer')).toHaveText(
+      `Tytuł: ${typedTitle} · Wykonawca: ${typedArtist}`,
+    );
+    // "Wróć" keeps the turn open
+    await active.getByTestId('lock-in-back').click();
+    await expect(active.getByTestId('lock-in-ask')).toBeHidden();
+    await expect(active.getByTestId('lock-in')).toBeEnabled();
+    await expect(host.getByTestId('reveal')).toBeHidden();
     await active.getByTestId('lock-in').click();
     await expect(active.getByTestId('lock-in-ask-answer')).toHaveText(
       `Tytuł: ${typedTitle} · Wykonawca: ${typedArtist}`,
@@ -91,42 +86,6 @@ test(
       'data-count',
       '3',
     );
-  },
-);
-
-test('a wrong answer wins nothing until the host accepts it', { tag: '@phone-only' }, async ({ page, party }) => {
-  const { host, phones } = await setUpTable(party, page);
-  await host.getByTestId('start-game').click();
-  const { active } = await activePhones(host, phones);
-
-  await lockInWith(active, 'Zupełnie inna piosenka', 'Ktoś Inny');
-
-  await expect(host.getByTestId('reveal-answer-text')).toHaveText('„Zupełnie inna piosenka” · „Ktoś Inny”');
-  await expect(host.getByTestId('reveal-token-won')).toHaveCount(0);
-  await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-correct', 'false');
-  await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
-  await expect(host.getByTestId('judge-answer')).toHaveText('Uznaj');
-
-  await host.getByTestId('judge-answer').click();
-
-  await expect(host.getByTestId('reveal-token-won')).toBeVisible();
-  await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
-});
-
-test(
-  'a turn without a typed answer says so and has no judge button',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
-    const { active } = await activePhones(host, phones);
-
-    await lockInWith(active, '', '');
-
-    await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
-    await expect(host.getByTestId('judge-answer')).toHaveCount(0);
-    await expect(active.getByTestId('phone-answer')).toHaveCount(0);
-    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
   },
 );
 

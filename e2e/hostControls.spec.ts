@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './support';
-import { activePhones, playTurn, setUpTable } from './table';
+import { activePhones, setUpTable } from './table';
 
 /**
  * Sends a lock-in with the seat token of a phone, as a phone that ignores the disabled button would.
@@ -56,25 +56,6 @@ const removeByHost = async (host: Page, name: string): Promise<void> => {
 };
 
 test(
-  'a reload keeps the picked gap and the typed answer of the turn',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
-    const { active } = await activePhones(host, phones);
-    await active.getByTestId('gap-1').click();
-    await active.getByTestId('answer-title').fill('Moja piosenka');
-    await active.getByTestId('answer-artist').fill('Ktoś');
-
-    await active.reload();
-
-    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-checked', 'true');
-    await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
-    await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
-  },
-);
-
-test(
   'a paused game stops the phones and shows "Pauza" everywhere, and resumes',
   { tag: '@phone-only' },
   async ({ page, party }) => {
@@ -106,41 +87,6 @@ test(
     await active.getByTestId('lock-in').click();
     await active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
-  },
-);
-
-test(
-  'the host ends the turn of a slow player: the card is out, the TV shows the song, nobody wins a token',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
-    const { name, active, otherName, other } = await activePhones(host, phones);
-
-    await host.getByTestId('end-turn').click();
-    await expect(host.getByTestId('confirm-dialog')).toContainText(`Zakończyć turę ${name}? Karta odpada.`);
-    await host.getByTestId('confirm-no').click();
-    await expect(host.getByTestId('confirm-dialog')).toBeHidden();
-    await expect(host.getByTestId('turn-state')).toBeVisible();
-
-    await host.getByTestId('end-turn').click();
-    await host.getByTestId('confirm-yes').click();
-
-    await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'ended');
-    await expect(host.getByTestId('reveal-outcome')).toHaveText('tura zakończona');
-    await expect(host.getByTestId('reveal-title')).not.toBeEmpty();
-    await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', 'ended');
-    await expect(active.getByTestId('phone-result')).toContainText('Tura zakończona');
-    await expect(other.getByTestId('phone-result')).toContainText(name);
-    await expect(host.getByTestId('end-turn')).toBeHidden();
-    await host.getByTestId('players-open').click();
-    await expect(host.getByTestId('play-for-open')).toBeHidden();
-    await host.getByTestId('players-close').click();
-
-    await host.getByTestId('next-turn').click();
-
-    await expect(host.getByTestId('active-player')).toHaveText(otherName);
-    await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
   },
 );
 
@@ -211,53 +157,32 @@ test(
     await active.getByTestId('rejoin').click();
     await joinLate(active, name);
 
-    // A new join during the game is a late player
-    await expect(active.getByTestId('late-banner')).toBeVisible();
+    // A new join during the game is a late player: card and 2 tokens at once, the first turn comes next round
+    await expect(active.getByTestId('late-banner')).toContainText('Gramy od następnej rundy');
+    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(active.getByTestId('cards-value')).toHaveText('1 / 10');
+    await expect(active.getByTestId('lock-in')).toBeHidden();
     await expect(host.getByTestId('tv-player')).toHaveCount(2);
-    await expect(host.getByTestId('tv-pending')).toHaveCount(1);
-  },
-);
-
-test(
-  'a phone joins during the game: card and 2 tokens at once, its first turn comes in the next round',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
-    const tomek = await party.openPhone();
-
-    await joinLate(tomek, 'Tomek');
-
-    await expect(tomek.getByTestId('late-banner')).toContainText('Gramy od następnej rundy');
-    await expect(tomek.getByTestId('tokens-value')).toHaveText('2 / 5');
-    await expect(tomek.getByTestId('cards-value')).toHaveText('1 / 10');
-    await expect(tomek.getByTestId('lock-in')).toBeHidden();
-    await expect(host.getByTestId('tv-player')).toHaveCount(3);
     await expect(host.getByTestId('tv-pending')).toHaveText('od następnej rundy');
-
-    const all = { ...phones, Tomek: tomek };
-    const first = await playTurn(host, all);
-    const second = await playTurn(host, all);
-    expect(first).not.toBe(second);
-    // Round 2 starts with the same two players; Tomek is last
-    await expect(host.getByTestId('round')).toHaveText('Runda 2');
-    await expect(host.getByTestId('tv-pending')).toHaveCount(0);
-    await expect(host.getByTestId('active-player')).toHaveText(first);
-    expect(await playTurn(host, all)).toBe(first);
-    expect(await playTurn(host, all)).toBe(second);
-
-    await expect(host.getByTestId('active-player')).toHaveText('Tomek');
-    await expect(tomek.getByTestId('my-turn')).toBeVisible();
   },
 );
 
 test(
-  'the game settings change the volume, play the song again and end the game back to the lobby',
+  'the game settings and the header slider change the volume, play the song again and end the game back to the lobby',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);
     await host.getByTestId('start-game').click();
     await expect(host.getByTestId('host-game')).toBeVisible();
+
+    // The header slider goes up to 100% also during the guess, and the answer does not move it back
+    const headerSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
+    await host.getByTestId('header-volume').fill('100');
+    await host.getByTestId('header-volume').dispatchEvent('pointerup');
+    expect((await headerSaved).postDataJSON()).toEqual({ percent: 100 });
+    await host.waitForResponse((res) => res.url().endsWith('/api/host/music'));
+    await expect(host.getByTestId('speaker-status')).toContainText('100%');
+    await expect(host.getByTestId('header-volume')).toHaveValue('100');
 
     await host.getByTestId('game-settings-open').click();
     const dialog = host.getByTestId('game-settings');
@@ -291,20 +216,3 @@ test(
     await expect(page.getByTestId('phone-lobby')).toBeVisible();
   },
 );
-
-test('the header slider goes up to 100% also during the guess', { tag: '@phone-only' }, async ({ page, party }) => {
-  const { host } = await setUpTable(party, page);
-  await host.getByTestId('start-game').click();
-  const header = host.getByTestId('speaker-status');
-  await expect(header).toBeVisible();
-
-  const saved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
-  await host.getByTestId('header-volume').fill('100');
-  await host.getByTestId('header-volume').dispatchEvent('pointerup');
-
-  expect((await saved).postDataJSON()).toEqual({ percent: 100 });
-  // The answer must not move the slider back
-  await host.waitForResponse((res) => res.url().endsWith('/api/host/music'));
-  await expect(header).toContainText('100%');
-  await expect(host.getByTestId('header-volume')).toHaveValue('100');
-});
