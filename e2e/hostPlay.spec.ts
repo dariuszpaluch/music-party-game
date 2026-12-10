@@ -84,7 +84,7 @@ test('a full turn without phones: gap, answer, steal, check', { tag: '@desktop-o
   await expect(host.getByTestId('host-play')).toContainText(`${other} kradnie`);
   await expectPanelOnScreen(host);
   await host.getByTestId(`host-gap-${1 - right}`).click();
-  await expect(host.getByTestId('steal-item')).toContainText(other);
+  await expect(host.getByTestId('steal-gap')).toContainText(other);
   // "Cofnij ruch" goes back one step: the pick, then the claim (the token is back)
   await host.getByTestId('undo').click();
   await host.getByTestId('confirm-yes').click();
@@ -132,7 +132,7 @@ test('the host steals and trades for a player from the player list', { tag: '@de
   await row(host, other).getByTestId('row-steal').click();
   await expect(row(host, other).getByTestId('row-steal')).toHaveCount(0);
   await host.getByTestId(`host-gap-${1 - right}`).click();
-  await expect(host.getByTestId('steal-item')).toContainText(other);
+  await expect(host.getByTestId('steal-gap')).toContainText(other);
   await host.getByTestId('host-end-steal').click();
   await expect(host.getByTestId('reveal-token-won')).toBeVisible();
 

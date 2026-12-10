@@ -9,6 +9,7 @@ import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
 import { revealKind } from '../../shared/reveal';
 import { gapBounds } from '../../shared/timeline';
+import { nextPlayerOf } from '../../shared/turnList';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Intro } from '../Intro';
@@ -65,17 +66,6 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
       <span>{t.tradeNotice(trader.name, shown.card)}</span>
     </div>
   );
-};
-
-/**
- * The player after the active one in the turn order.
- * @param table - The table.
- * @param players - Everyone at the table.
- */
-const nextPlayerOf = ({ order, turn, tieBreak }: TableView, players: PublicPlayer[]): PublicPlayer | undefined => {
-  // In a tie-break only the tied leaders take turns
-  const playing = tieBreak?.length ? order.filter((id) => tieBreak.includes(id)) : order;
-  return players.find(({ id }) => id === playing[(playing.indexOf(turn.playerId) + 1) % playing.length]);
 };
 
 /**
@@ -294,7 +284,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <RevealMain
             active={active}
             players={players}
-            pending={table.pending}
+            table={table}
             gap={turn.gap ?? 0}
             reveal={turn.reveal}
             onJudge={judge}
@@ -305,7 +295,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <TurnMain
             active={active}
             players={players}
-            pending={table.pending}
+            table={table}
             gap={turn.gap}
             pickedGap={turn.pickedGap}
             steal={turn.steal}

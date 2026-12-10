@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { AnswerView, PublicCard, PublicPlayer, RevealView } from '../../../shared/game';
+import type { AnswerView, PublicCard, PublicPlayer, RevealView, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
@@ -233,14 +233,14 @@ const shownTimeline = (
 /**
  * The reveal on the TV, in the layout of the turn: the song and the result on top, the timeline where the card jumps in,
  * falls off or flies to the stealer, and the players on the right.
- * @param props - Active player (their timeline already holds a right card), everyone at the table, the late players,
+ * @param props - Active player (their timeline already holds a right card), everyone at the table, the table,
  * the locked gap and the revealed song.
  * @returns the main part of the screen.
  */
 export const RevealMain = ({
   active,
   players,
-  pending,
+  table,
   gap,
   reveal,
   onJudge,
@@ -249,8 +249,8 @@ export const RevealMain = ({
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
-  /** Late players (ids) who play from the next round. */
-  pending: string[];
+  /** The table: the turn order, the target, the late players. */
+  table: TableView;
   gap: number;
   reveal: RevealView;
   /** The host accepts (true) or rejects (false) the typed answer. */
@@ -317,7 +317,7 @@ export const RevealMain = ({
       <PlayerList
         active={active}
         players={players}
-        pending={pending}
+        table={table}
         rowActions={rowActions}
         gainedId={reveal.stolenBy ?? (right ? active.id : undefined)}
       />

@@ -13,6 +13,8 @@
   --error-line: #ff5c7a;
   /* The steal accent of the design: the steal button, the countdown ring and the steal panel */
   --pink: #ff5c7a;
+  /* The accent of a confirmed steal: its card on the timeline and the tag on the thief's row */
+  --lime: #b8f15a;
   /* The gap-pick accent: its countdown ring on the TV */
   --blue: #5cc8ff;
   --font-display: 'Bricolage Grotesque', sans-serif;

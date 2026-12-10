@@ -62,7 +62,8 @@ test(
     await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
     await expect(table.other.getByTestId('steal-button')).toBeDisabled();
     await expect(table.host.getByTestId('steal-gap')).toContainText(table.stealerName);
-    await expect(table.host.getByTestId('steal-item')).toContainText(`${table.stealerName} · `);
+    await expect(table.host.getByTestId('steal-gap')).toContainText('−1 żeton');
+    await expect(table.host.getByTestId('tv-steal-tag')).toContainText('kradnie');
 
     // The reveal waits for the end of the window, then the card goes to the stealer
     await expect(table.host.getByTestId('reveal')).toBeHidden();

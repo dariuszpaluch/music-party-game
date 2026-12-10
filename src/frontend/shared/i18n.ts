@@ -259,6 +259,20 @@ const pl = {
   olderNewer: 'starsze ← → nowsze',
   playingNowCard: 'gra teraz',
   playersTitle: 'Gracze',
+  untilWin: (n: number) => `kolejność tur · do wygranej ${n}`,
+  placeLabel: 'Miejsce w rankingu',
+  nextBadge: 'następny',
+  gapRange: ({ before, after }: GapBounds) =>
+    before !== null && after !== null
+      ? `${before}–${after}`
+      : before !== null
+        ? `po ${before}`
+        : after !== null
+          ? `przed ${after}`
+          : 'na pustej osi',
+  stealTag: (range: string) => `kradnie ${range}`,
+  stealTagPicking: 'kradnie · wybiera lukę…',
+  stealCardLabel: 'Kradzież',
   cardsUnit: (n: number) => plPlural(n, ['karta', 'karty', 'kart']),
   hostControls: 'Sterowanie hosta',
   hostControlsReveal: 'Sterowanie hosta · piosenka gra dalej',
@@ -529,8 +543,6 @@ const pl = {
   voiceSay: 'Powiedz tytuł i wykonawcę głośno,',
   voiceHear: 'żeby wszyscy słyszeli. Host przyzna żeton na TV.',
   secondsUnit: (n: number) => plPlural(n, ['sekunda', 'sekundy', 'sekund']),
-  stealsLabel: 'Kradzieże:',
-  stealChip: (name: string, gap: string) => `${name} · ${gap} · 1 żeton`,
   stealsPanelTitle: (name: string) => `${name} kradnie!`,
   oneTokenLost: '−1 żeton',
   revealStamp: 'Pudło',
@@ -775,6 +787,20 @@ const en: Dictionary = {
   olderNewer: 'older ← → newer',
   playingNowCard: 'playing now',
   playersTitle: 'Players',
+  untilWin: (n: number) => `turn order · ${n} to win`,
+  placeLabel: 'Place in the ranking',
+  nextBadge: 'next',
+  gapRange: ({ before, after }: GapBounds) =>
+    before !== null && after !== null
+      ? `${before}–${after}`
+      : before !== null
+        ? `after ${before}`
+        : after !== null
+          ? `before ${after}`
+          : 'on an empty timeline',
+  stealTag: (range: string) => `steals ${range}`,
+  stealTagPicking: 'steals · picking a gap…',
+  stealCardLabel: 'Steal',
   cardsUnit: (n: number) => (n === 1 ? 'card' : 'cards'),
   hostControls: 'Host controls',
   hostControlsReveal: 'Host controls · the song plays on',
@@ -1040,8 +1066,6 @@ const en: Dictionary = {
   voiceSay: 'Say the title and artist out loud,',
   voiceHear: 'so everyone can hear. The host gives the token on the TV.',
   secondsUnit: (n: number) => (n === 1 ? 'second' : 'seconds'),
-  stealsLabel: 'Steals:',
-  stealChip: (name: string, gap: string) => `${name} · ${gap} · 1 token`,
   stealsPanelTitle: (name: string) => `${name} steals!`,
   oneTokenLost: '−1 token',
   revealStamp: 'Miss',

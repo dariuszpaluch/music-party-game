@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { DICTIONARY } from '../../shared/i18n';
 import { secondsLeft, useCountdown, type Running } from '../../shared/useCountdown';
 import styles from './Countdown.module.css';
+import { SlideDigits } from './SlideDigits';
 
 const t = DICTIONARY.pl;
 const RING_SIZE = 128;
@@ -50,7 +51,7 @@ export const Countdown = ({
         </svg>
         <div className={styles.number}>
           <span className={styles.seconds} data-testid={`${kind}-seconds`}>
-            {seconds}
+            <SlideDigits value={seconds} />
           </span>
           <span className={styles.unit}>{t.secondsUnit(seconds)}</span>
         </div>
