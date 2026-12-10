@@ -286,6 +286,7 @@ const pl = {
       trade: `wymianę żetonów (${who})`,
       steal: `kradzież (${who})`,
       next: 'przejście do następnego',
+      disable: 'wyłączenie piosenki',
     };
     return `Cofnąć: ${moves[move]}?`;
   },
@@ -294,6 +295,8 @@ const pl = {
   resume: 'Wznów',
   playersButton: 'Gracze',
   endTurn: 'Zakończ turę',
+  disableSong: 'Pomiń piosenkę',
+  disableSongHint: 'wyłączy ją na stałe',
   pausedTitle: 'Pauza',
   pausedTv: 'Gra wstrzymana. Muzyka stoi, a telefony czekają na hosta.',
   pausedPhone: 'Gra wstrzymana. Poczekaj, aż host ją wznowi.',
@@ -640,6 +643,7 @@ const en: Dictionary = {
       trade: `the trade of ${who}`,
       steal: `the steal of ${who}`,
       next: '"Next"',
+      disable: 'the disabling of the song',
     };
     return `Undo ${moves[move]}?`;
   },
@@ -648,6 +652,8 @@ const en: Dictionary = {
   resume: 'Resume',
   playersButton: 'Players',
   endTurn: 'End turn',
+  disableSong: 'Skip song',
+  disableSongHint: 'disables it for good',
   pausedTitle: 'Paused',
   pausedTv: 'The game is paused. The music is stopped and the phones wait for the host.',
   pausedPhone: 'The game is paused. Wait for the host to resume it.',

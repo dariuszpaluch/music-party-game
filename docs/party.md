@@ -32,9 +32,10 @@ Host buttons are at the bottom of the TV screen.
 | Button | What it does |
 | --- | --- |
 | "Następny po odsłonie" | After the reveal, goes to the next player. On the last turn of the last round it says "Pokaż wyniki". |
-| "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
+| "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, "Pomiń piosenkę", trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
 | "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
 | "Zakończ turę" | The player is too slow: the card drops and nobody wins a token. |
+| "Pomiń piosenkę" | While the player guesses: the song is wrong (a wrong year, it does not play). It is disabled for good and the player gets a new card, free. It stays out of every deck, also in later games. "Cofnij ruch" brings it back. The player's own "Pomiń · 1 żeton" does not disable the song. |
 | "Gracze" | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
 | "Uznaj" / "Odrzuć" | On the reveal, accepts or rejects the typed title and artist. A right answer gives 1 token. |
 | Volume in the header | The slider next to the speaker name sets the maximum volume (the reveal), as in the settings. While guessing the speaker plays "Głośność, gdy ktoś zgaduje" from the settings, so people can talk. |

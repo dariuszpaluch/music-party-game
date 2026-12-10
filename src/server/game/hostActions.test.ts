@@ -1,6 +1,6 @@
 import { HttpError } from '@home/core';
 
-import { endTurn, playFor, removePlayer, setPaused } from './hostActions';
+import { disableSong, endTurn, playFor, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import { lockIn, next, reveal, start } from './turn';
@@ -131,6 +131,26 @@ describe('endTurn', () => {
     expect(refusal(() => endTurn(revealed))).toBe('not-guessing');
     expect(refusal(() => endTurn(setPaused(playing('Kasia', 'Ola'), true)))).toBe('paused');
     expect(refusal(() => endTurn(lobby('Kasia')))).toBe('not-playing');
+  });
+});
+
+describe('disableSong', () => {
+  it('gives the same player the next card, free, and keeps the song out of their timeline', () => {
+    const state = playing('Kasia', 'Ola');
+    const after = disableSong(state);
+
+    expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'guessing', gap: null, card: DECK[3] });
+    expect(after.table?.discard).toEqual([DECK[2]]);
+    expect(after.players.map(({ tokens }) => tokens)).toEqual([2, 2]);
+  });
+
+  it('is refused after the lock-in, while paused, with an empty deck and in the lobby', () => {
+    const started = playing('Kasia', 'Ola');
+
+    expect(refusal(() => disableSong(reveal(lockIn(started, 'p2', 0))))).toBe('not-guessing');
+    expect(refusal(() => disableSong(setPaused(started, true)))).toBe('paused');
+    expect(refusal(() => disableSong({ ...started, table: { ...started.table!, deck: [] } }))).toBe('deck-empty');
+    expect(refusal(() => disableSong(lobby('Kasia')))).toBe('not-playing');
   });
 });
 

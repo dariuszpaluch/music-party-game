@@ -5,7 +5,7 @@ import type { Answer } from './answer';
 import { endGame } from './ending';
 import { refuse } from './gameStore';
 import type { GameState, Turn } from './state';
-import { drawCard, lockIn, moveTo, newTurn, nextTable, tieShare, reveal, tableOf } from './turn';
+import { drawCard, lockIn, moveTo, newTurn, nextTable, tieShare, reveal, skipUnavailable, tableOf } from './turn';
 
 /**
  * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window freezes:
@@ -45,6 +45,21 @@ export const endTurn = (state: GameState): GameState => {
       turn: { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' },
     },
   };
+};
+
+/**
+ * The host disables the song of the turn for good (wrong year, does not play): the active player gets the next card,
+ * free, like the swap of an unplayable song. The disabled list itself lives outside the game (see `songs/`).
+ * @param state - Game while the active player guesses.
+ * @returns the state with a new turn of the same player.
+ * @throws HttpError 400 `paused`, `not-guessing` or `deck-empty`.
+ */
+export const disableSong = (state: GameState): GameState => {
+  const table = tableOf(state);
+  if (table.paused) return refuse('paused');
+  if (table.turn.step !== 'guessing') return refuse('not-guessing');
+  if (!table.deck.length) return refuse('deck-empty');
+  return skipUnavailable(state, table.turn.card.trackId);
 };
 
 /**

@@ -9,6 +9,7 @@
 export const ICONS = {
   'audio-lines':
     '<path d="M2 10v3" /><path d="M6 6v11" /><path d="M10 3v18" /><path d="M14 8v7" /><path d="M18 5v13" /><path d="M22 10v3" />',
+  ban: '<circle cx="12" cy="12" r="10" /><path d="M4.929 4.929 19.07 19.071" />',
   check: '<path d="M20 6 9 17l-5-5" />',
   'chevron-right': '<path d="m9 18 6-6-6-6" />',
   'dice-5':
@@ -44,8 +45,4 @@ export const ICONS = {
 } as const;
 
 export type IconName = keyof typeof ICONS;
-export type IconOptions = {
-  size?: number;
-  strokeWidth?: number;
-  className?: string;
-};
+export type IconOptions = { size?: number; strokeWidth?: number; className?: string };

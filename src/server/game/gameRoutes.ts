@@ -6,9 +6,10 @@ import type { DeckCard, EditionCode } from '../../shared/decks';
 import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
+import type { DisabledSongs } from '../songs/disabledSongs';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
-import { endTurn, playFor, setPaused } from './hostActions';
+import { disableSong, endTurn, playFor, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { timerSchema, type Card } from './state';
@@ -47,6 +48,8 @@ type GameRouteOptions = {
   /** Whether the host has picked a speaker. */
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; picked: EditionCode[] }>;
+  /** The songs switched off for good: the host's "Pomiń piosenkę" adds one, its undo removes it again. */
+  disabledSongs: DisabledSongs;
   effects: ReturnType<typeof createTurnEffects>;
   stealTimer: ReturnType<typeof createStealTimer>;
   /** Clock in ms since 1970. */
@@ -75,6 +78,7 @@ export const createGameRoutes = ({
   music,
   speakerPicked,
   buildGameDeck,
+  disabledSongs,
   effects,
   stealTimer,
   now,
@@ -147,6 +151,17 @@ export const createGameRoutes = ({
     await effects.revealTurn();
     res.status(204).end();
   });
+  // "Pomiń piosenkę": the song is disabled for good (every later deck leaves it out) and the player gets a new one, free
+  host.post('/game/disable-song', async (_req, res) => {
+    let trackId = '';
+    await changeGame((state) => {
+      trackId = tableOf(state).turn.card.trackId;
+      return recordUndo(state, 'disable', null, disableSong(state));
+    });
+    await disabledSongs.add(trackId);
+    await effects.playTurn();
+    res.status(204).end();
+  });
   // The host plays the active player's turn (no phone): same lock-in and answer check as the phone's
   host.post('/game/play-for', async (req, res) => {
     const { gap, title, artist } = parseWith(lockInSchema, req.body);
@@ -160,7 +175,11 @@ export const createGameRoutes = ({
   host.post('/game/undo', async (req, res) => {
     const expected = parseWith(undoSchema, req.body);
     let before: { trackId?: string; step?: string; ended: boolean } = { ended: false };
+    let enable: string | undefined;
     const after = await changeGame((state) => {
+      // Undoing a disable puts the song back into the list of playable songs too (the snapshot holds only the game)
+      const last = state.undo.at(-1);
+      enable = last?.move === 'disable' ? last.snapshot.table?.turn.card.trackId : undefined;
       before = {
         trackId: state.table?.turn.card.trackId,
         step: state.table?.turn.step,
@@ -168,6 +187,7 @@ export const createGameRoutes = ({
       };
       return undoLast(state, now(), expected);
     });
+    if (enable) await disabledSongs.remove(enable);
     const turn = after.table?.turn;
     // The same song is still playing when the move did not touch it (a judge, a trade, a steal or a late reveal undone)
     const sameSong = !!turn && turn.card.trackId === before.trackId && !before.ended;

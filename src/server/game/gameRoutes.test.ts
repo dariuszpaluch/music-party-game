@@ -586,6 +586,68 @@ describe('game routes (start, lock-in, next)', () => {
       expect(tokensOf(await hostView(), ola.playerId)).toBe(0);
     });
 
+    describe('disabling a song', () => {
+      const disabledList = async () => (await store.get<string[]>('disabledSongs'))?.value ?? [];
+
+      it('the host skip disables the song for good, costs nothing and plays the next card', async () => {
+        const { ola } = await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        const first = await secretCard();
+        music.calls.length = 0;
+
+        expect((await send('/api/host/game/disable-song')).status).toBe(204);
+
+        expect(await disabledList()).toEqual([first.trackId]);
+        expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
+        const second = await secretCard();
+        expect(second.trackId).not.toBe(first.trackId);
+        expect(music.calls.at(-1)).toEqual({
+          action: 'play',
+          deviceId: 'sonos-salon',
+          trackUri: `spotify:track:${second.trackId}`,
+        });
+        // Every deck built later leaves it out, also in a new game
+        await send('/api/host/game/restart');
+        await send('/api/host/game/start');
+        const game = await createGameDocument(store).get();
+        const cards = [game.table!.turn.card, ...game.table!.deck, ...game.players.flatMap((p) => p.timeline)];
+        expect(cards.map(({ trackId }) => trackId)).not.toContain(first.trackId);
+      });
+
+      it('undo brings the song back into the turn and out of the disabled list', async () => {
+        await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        const first = await secretCard();
+        await send('/api/host/game/disable-song');
+
+        expect((await send('/api/host/game/undo', { move: 'disable', depth: 1 })).status).toBe(204);
+
+        expect(await disabledList()).toEqual([]);
+        expect((await secretCard()).trackId).toBe(first.trackId);
+      });
+
+      it('the player skip for a token leaves the song enabled', async () => {
+        const { ola } = await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        await send('/api/player/skip', {}, as(ola));
+
+        expect(await disabledList()).toEqual([]);
+      });
+
+      it('is refused while paused', async () => {
+        await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        await send('/api/host/game/pause');
+
+        expect(await errorOf(await send('/api/host/game/disable-song'))).toEqual([400, 'paused']);
+        expect(await disabledList()).toEqual([]);
+      });
+    });
+
     it('trades 3 tokens for a card on another phone turn and shows it on the TV', async () => {
       const { kasia, ola } = await ready();
       await bigDeck();

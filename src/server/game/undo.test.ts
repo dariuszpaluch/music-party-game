@@ -2,7 +2,7 @@ import { HttpError } from '@home/core';
 
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { restart } from './ending';
-import { endTurn, playFor, removePlayer, setPaused } from './hostActions';
+import { disableSong, endTurn, playFor, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
@@ -94,6 +94,15 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
 
     expect(after.table!.turn.card).toEqual(DECK[4]);
+    expect(bare(undoLast(after, NOW))).toEqual(bare(before));
+  });
+
+  it('disable (the card and the player come back, the new card goes back to the deck)', () => {
+    const before = playing();
+    const after = recordUndo(before, 'disable', null, disableSong(before));
+
+    expect(after.table!.turn.card).toEqual(DECK[4]);
+    expect(after.players).toEqual(before.players);
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 

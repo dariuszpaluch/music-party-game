@@ -16,10 +16,21 @@ type DeckSettings = z.infer<typeof settingsSchema>;
 
 /**
  * Deck settings: which editions are picked, and the deck built from them.
- * @param options - kv store, the folder with the edition CSV files (`DECKS_DIR`) and the reader of the year entries.
+ * @param options - kv store, the folder with the edition CSV files (`DECKS_DIR`) and the readers of the year entries and the disabled songs.
  * @returns `host` (mount under `/api/host`) and `buildGameDeck` (for the game start: a fresh shuffle each call).
  */
-export const createDecks = ({ store, dir, years }: { store: Kv; dir: string; years: () => Promise<YearsMap> }) => {
+export const createDecks = ({
+  store,
+  dir,
+  years,
+  disabled,
+}: {
+  store: Kv;
+  dir: string;
+  years: () => Promise<YearsMap>;
+  /** The track ids switched off for good. */
+  disabled: () => Promise<string[]>;
+}) => {
   const settings = new KvDocument<DeckSettings>(store, 'decks', settingsSchema, () => ({ picked: DEFAULT_PICKED }));
 
   /** Picked editions that have a file now (a file can vanish after the pick was saved). */
@@ -32,7 +43,7 @@ export const createDecks = ({ store, dir, years }: { store: Kv; dir: string; yea
 
   const status = async (): Promise<DecksStatus> => {
     const { folderFound, editions, picked } = await current();
-    const { cards, skipped } = buildDeck(editions, picked, Math.random, await years());
+    const { cards, skipped } = buildDeck(editions, picked, Math.random, await years(), await disabled());
     return {
       folderFound,
       editions: editions.map(({ code, available, broken, rows, skipped: left }) => ({
@@ -57,7 +68,7 @@ export const createDecks = ({ store, dir, years }: { store: Kv; dir: string; yea
     random: () => number = Math.random,
   ): Promise<{ cards: DeckCard[]; skipped: number; picked: EditionCode[] }> => {
     const { editions, picked } = await current();
-    return { ...buildDeck(editions, picked, random, await years()), picked };
+    return { ...buildDeck(editions, picked, random, await years(), await disabled()), picked };
   };
 
   const host = express.Router();

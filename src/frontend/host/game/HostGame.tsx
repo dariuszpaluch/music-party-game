@@ -139,7 +139,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       .finally(() => setSending(false));
   };
 
-  const send = (action: 'next' | 'retry' | 'pause' | 'resume' | 'end-turn'): Promise<void> => {
+  const send = (action: 'next' | 'retry' | 'pause' | 'resume' | 'end-turn' | 'disable-song'): Promise<void> => {
     setSending(true);
     return postAction(`/api/host/game/${action}`)
       .then(setProblem)
@@ -274,6 +274,21 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             <button type="button" className={styles.ghost} data-testid="end-turn" onClick={() => setDialog('end-turn')}>
               <Icon name="x" size={18} />
               {t.endTurn}
+            </button>
+          )}
+          {guessing && !paused && (
+            <button
+              type="button"
+              className={styles.ghost}
+              data-testid="disable-song"
+              disabled={sending}
+              onClick={() => void send('disable-song')}
+            >
+              <Icon name="ban" size={18} />
+              <span className={styles.twoLines}>
+                {t.disableSong}
+                <span className={styles.hint}>{t.disableSongHint}</span>
+              </span>
             </button>
           )}
           <button

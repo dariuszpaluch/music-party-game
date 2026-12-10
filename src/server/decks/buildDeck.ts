@@ -27,6 +27,7 @@ export const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
  * @param picked - Codes the host picked.
  * @param random - Random function for the shuffle (`Math.random` in the app).
  * @param years - Year entries of the MusicBrainz check.
+ * @param disabled - Track ids the host switched off for good; they are left out of every deck.
  * @returns the cards, and the number of CSV rows left out in the picked editions.
  */
 export const buildDeck = (
@@ -34,6 +35,7 @@ export const buildDeck = (
   picked: readonly EditionCode[],
   random: () => number = Math.random,
   years: YearsMap = {},
+  disabled: readonly string[] = [],
 ): { cards: DeckCard[]; skipped: number } => {
   const printed = new Map<string, number>();
   editions
@@ -52,6 +54,7 @@ export const buildDeck = (
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
       rows.forEach(({ trackId, year, ...song }) => {
+        if (disabled.includes(trackId)) return;
         const card = byTrack.get(trackId);
         if (card) card.editions.push(code);
         else byTrack.set(trackId, { trackId, ...song, year: yearOf(trackId, year), editions: [code] });

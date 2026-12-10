@@ -15,6 +15,7 @@ import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
+import { createDisabledSongs } from './songs/disabledSongs';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import type { MusicBrainzClient } from './years/musicBrainz';
@@ -109,7 +110,8 @@ export const createApp = ({
     next();
   });
   const years = createYears({ store, dir: decksDir, client: musicBrainz });
-  const decks = createDecks({ store, dir: decksDir, years: years.map });
+  const disabledSongs = createDisabledSongs({ store });
+  const decks = createDecks({ store, dir: decksDir, years: years.map, disabled: disabledSongs.list });
   const musicRoutes = createMusicRoutes({
     music,
     store,
@@ -140,6 +142,7 @@ export const createApp = ({
     music,
     speakerPicked: musicRoutes.speakerPicked,
     buildGameDeck: decks.buildGameDeck,
+    disabledSongs,
     effects,
     stealTimer,
     now: () => now().getTime(),
