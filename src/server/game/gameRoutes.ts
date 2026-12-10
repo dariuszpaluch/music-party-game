@@ -42,6 +42,7 @@ const settingsSchema = z.object({
   answerMode: z.enum(ANSWER_MODES).optional(),
 });
 const undoSchema = z.object({ move: z.enum(UNDO_MOVES), depth: z.number().int().min(1) });
+const turnSchema = z.object({ turnId: z.string() });
 const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
@@ -155,10 +156,13 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   // "Pomiń piosenkę": the song is disabled for good (every later deck leaves it out) and the player gets a new one, free
-  host.post('/game/disable-song', async (_req, res) => {
+  host.post('/game/disable-song', async (req, res) => {
+    const { turnId } = parseWith(turnSchema, req.body);
     let trackId = '';
     await changeGame((state) => {
       trackId = tableOf(state).turn.card.trackId;
+      // A double click must not disable the song of the next turn
+      if (turnIdOf(trackId) !== turnId) refuse('stale-turn');
       return recordUndo(state, 'disable', null, disableSong(state));
     });
     await disabledSongs.add(trackId);
@@ -166,8 +170,12 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   // "Powtórz turę": a new song for the active player, free; the old one stays enabled
-  host.post('/game/repeat-turn', async (_req, res) => {
-    await changeGame((state) => recordUndo(state, 'repeat', null, repeatTurn(state)));
+  host.post('/game/repeat-turn', async (req, res) => {
+    const { turnId } = parseWith(turnSchema, req.body);
+    await changeGame((state) => {
+      if (turnIdOf(tableOf(state).turn.card.trackId) !== turnId) refuse('stale-turn');
+      return recordUndo(state, 'repeat', null, repeatTurn(state));
+    });
     await effects.playTurn();
     res.status(204).end();
   });

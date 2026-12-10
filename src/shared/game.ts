@@ -202,6 +202,8 @@ export type HostView = {
   undo: UndoView | null;
   players: PublicPlayer[];
   table: TableView | null;
+  /** Names the song of the turn (a hash, host only) so a late "Pomiń piosenkę" or "Powtórz turę" click cannot hit the next song. Null in the lobby. */
+  turnId: string | null;
   problem: MusicProblem | null;
   target: number;
   settings: GameSettings;

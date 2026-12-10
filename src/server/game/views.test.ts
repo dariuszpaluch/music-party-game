@@ -94,6 +94,7 @@ describe('views', () => {
       phase: 'lobby',
       players: PUBLIC_PLAYERS,
       table: null,
+      turnId: null,
       problem: null,
       target: 10,
       settings: DEFAULT_SETTINGS,
@@ -159,6 +160,11 @@ describe('views', () => {
     });
     expectNoSecret(hostView(locked));
     expectNoSecret(playerView(locked, 'p1'));
+  });
+
+  it('gives only the host a name for the song of the turn, also before the reveal', () => {
+    expect(hostView(playing).turnId).toBe(turnIdOf(SECRET.trackId));
+    expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
   });
 
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {

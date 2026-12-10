@@ -150,7 +150,9 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
     action: 'next' | 'retry' | 'pause' | 'resume' | 'end-turn' | 'disable-song' | 'repeat-turn' | 'seek',
   ): Promise<void> => {
     setSending(true);
-    return postAction(`/api/host/game/${action}`)
+    // The turn id keeps a double click from acting on the next song
+    const body = action === 'disable-song' || action === 'repeat-turn' ? { turnId: view.turnId } : {};
+    return postAction(`/api/host/game/${action}`, body)
       .then(setProblem)
       .finally(() => setSending(false));
   };
@@ -270,7 +272,9 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       <footer className={styles.footer}>
         <SongControls
           status={music.status}
+          guessing={guessing}
           setVolume={music.setVolume}
+          setGuessVolume={music.setGuessVolume}
           canSeek={!paused}
           canRepeat={guessing && !paused}
           disabled={sending}

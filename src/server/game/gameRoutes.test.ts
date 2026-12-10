@@ -52,6 +52,7 @@ describe('game routes (start, lock-in, next)', () => {
       body: JSON.stringify(body),
     });
   /** The turn id the host screen sends: the revealed card's, or a made-up one before the reveal. */
+  const songId = async (): Promise<string> => (await hostView()).turnId ?? 'none';
   const turnId = async (): Promise<string> => (await hostView()).table!.turn.reveal?.turnId ?? 'none';
   const join = async (name: string): Promise<Seat> => (await (await send('/api/join', { name }, {})).json()) as Seat;
   const hostView = async (): Promise<HostView> => {
@@ -594,7 +595,7 @@ describe('game routes (start, lock-in, next)', () => {
         const first = await secretCard();
         music.calls.length = 0;
 
-        expect((await send('/api/host/game/repeat-turn')).status).toBe(204);
+        expect((await send('/api/host/game/repeat-turn', { turnId: await songId() })).status).toBe(204);
 
         const second = await secretCard();
         expect(second.trackId).not.toBe(first.trackId);
@@ -612,12 +613,24 @@ describe('game routes (start, lock-in, next)', () => {
         await bigDeck();
         await send('/api/host/game/start');
         const first = await secretCard();
-        await send('/api/host/game/repeat-turn');
+        await send('/api/host/game/repeat-turn', { turnId: await songId() });
 
         expect((await send('/api/host/game/undo', { move: 'repeat', depth: 1 })).status).toBe(204);
 
         expect((await secretCard()).trackId).toBe(first.trackId);
         expect(music.calls.at(-1)).toMatchObject({ action: 'play', trackUri: `spotify:track:${first.trackId}` });
+      });
+
+      it('refuses a second "Powtórz turę" click with the old song id (stale-turn)', async () => {
+        await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        const old = await songId();
+        await send('/api/host/game/repeat-turn', { turnId: old });
+        const second = await secretCard();
+
+        expect(await errorOf(await send('/api/host/game/repeat-turn', { turnId: old }))).toEqual([400, 'stale-turn']);
+        expect((await secretCard()).trackId).toBe(second.trackId);
       });
 
       it('"+15 s" seeks the song of the turn on the speaker', async () => {
@@ -636,7 +649,10 @@ describe('game routes (start, lock-in, next)', () => {
         await send('/api/host/game/pause');
         const calls = music.calls.length;
 
-        expect(await errorOf(await send('/api/host/game/repeat-turn'))).toEqual([400, 'paused']);
+        expect(await errorOf(await send('/api/host/game/repeat-turn', { turnId: await songId() }))).toEqual([
+          400,
+          'paused',
+        ]);
         expect(await errorOf(await send('/api/host/game/seek'))).toEqual([400, 'paused']);
         expect(music.calls).toHaveLength(calls);
       });
@@ -652,7 +668,7 @@ describe('game routes (start, lock-in, next)', () => {
         const first = await secretCard();
         music.calls.length = 0;
 
-        expect((await send('/api/host/game/disable-song')).status).toBe(204);
+        expect((await send('/api/host/game/disable-song', { turnId: await songId() })).status).toBe(204);
 
         expect(await disabledList()).toEqual([first.trackId]);
         expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
@@ -676,7 +692,7 @@ describe('game routes (start, lock-in, next)', () => {
         await bigDeck();
         await send('/api/host/game/start');
         const first = await secretCard();
-        await send('/api/host/game/disable-song');
+        await send('/api/host/game/disable-song', { turnId: await songId() });
 
         expect((await send('/api/host/game/undo', { move: 'disable', depth: 1 })).status).toBe(204);
 
@@ -693,13 +709,29 @@ describe('game routes (start, lock-in, next)', () => {
         expect(await disabledList()).toEqual([]);
       });
 
+      it('refuses a second click with the old song id: it disables one song only (stale-turn)', async () => {
+        await ready();
+        await bigDeck();
+        await send('/api/host/game/start');
+        const first = await secretCard();
+        const old = await songId();
+        await send('/api/host/game/disable-song', { turnId: old });
+
+        expect(await errorOf(await send('/api/host/game/disable-song', { turnId: old }))).toEqual([400, 'stale-turn']);
+        expect(await disabledList()).toEqual([first.trackId]);
+        expect((await send('/api/host/game/disable-song', {})).status).toBe(400);
+      });
+
       it('is refused while paused', async () => {
         await ready();
         await bigDeck();
         await send('/api/host/game/start');
         await send('/api/host/game/pause');
 
-        expect(await errorOf(await send('/api/host/game/disable-song'))).toEqual([400, 'paused']);
+        expect(await errorOf(await send('/api/host/game/disable-song', { turnId: await songId() }))).toEqual([
+          400,
+          'paused',
+        ]);
         expect(await disabledList()).toEqual([]);
       });
     });

@@ -45,12 +45,13 @@ test(
     const { host } = await setUpTable(party, page);
     await startGame(host);
     const value = host.getByTestId('volume-value');
-    await expect(value).toHaveText('50%');
+    // While players guess the buttons change the guess volume (25% by default), the one that plays now
+    await expect(value).toHaveText('25%');
 
     await host.getByTestId('volume-up').click();
-    await expect(value).toHaveText('60%');
+    await expect(value).toHaveText('35%');
     await host.getByTestId('volume-down').click();
-    await expect(value).toHaveText('50%');
+    await expect(value).toHaveText('25%');
     await host.getByTestId('seek-forward').click();
     await host.getByTestId('repeat-turn').click();
 
@@ -106,5 +107,23 @@ test(
     await expect(page.getByTestId('join-button')).toBeVisible();
     await expect(page.getByTestId('fullscreen-card')).toHaveCount(0);
     await expect(page.getByTestId('fullscreen-toggle')).toHaveCount(0);
+  },
+);
+
+test(
+  'at the reveal the volume buttons show and change the maximum volume',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    await startGame(host);
+    await host.getByTestId('end-turn').click();
+    await host.getByTestId('confirm-yes').click();
+    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'revealed');
+    const value = host.getByTestId('volume-value');
+    await expect(value).toHaveText('50%');
+
+    await host.getByTestId('volume-up').click();
+
+    await expect(value).toHaveText('60%');
   },
 );

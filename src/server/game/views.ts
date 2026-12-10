@@ -125,6 +125,7 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   undo: nextUndo(state),
   players: state.players.map(publicPlayer),
   table: tableOfView(state, nowMs),
+  turnId: state.table ? turnIdOf(state.table.turn.card.trackId) : null,
   problem: state.table?.turn.problem ?? null,
   target: state.target,
   settings: state.settings,

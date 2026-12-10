@@ -203,6 +203,7 @@ describe('app', () => {
         phase: 'lobby',
         players: [],
         table: null,
+        turnId: null,
         problem: null,
         target: 10,
         settings: DEFAULT_SETTINGS,

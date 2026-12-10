@@ -11,13 +11,15 @@ export const VOLUME_STEP = 10;
 
 /**
  * The song buttons of the host footer (docs/mockups/Main.dc.html): volume down and up with the value, "+15 s" and
- * "Powtórz turę". The volume is the maximum one of the settings (the header slider).
+ * "Powtórz turę". The volume is the one that plays now: the guess volume while players guess, the maximum one otherwise.
  * @param props - Music status and its volume action, what the game state allows, and the actions.
  * @returns the group of buttons.
  */
 export const SongControls = ({
   status,
+  guessing,
   setVolume,
+  setGuessVolume,
   canSeek,
   canRepeat,
   disabled,
@@ -25,16 +27,19 @@ export const SongControls = ({
   onRepeat,
 }: {
   status: MusicStatus | undefined;
+  guessing: boolean;
   setVolume: (percent: number) => Promise<void>;
+  setGuessVolume: (percent: number) => Promise<void>;
   canSeek: boolean;
   canRepeat: boolean;
   disabled: boolean;
   onSeek: () => void;
   onRepeat: () => void;
 }): ReactNode => {
-  const volume = status?.volume ?? 0;
+  const volume = (guessing ? status?.guessVolume : status?.volume) ?? 0;
+  const setPlaying = guessing ? setGuessVolume : setVolume;
   const noVolume = !status?.speaker || status.devices.some((d) => d.id === status.speaker?.id && !d.supportsVolume);
-  const step = (change: number) => () => void setVolume(Math.min(VOLUME_MAX, Math.max(0, volume + change)));
+  const step = (change: number) => () => void setPlaying(Math.min(VOLUME_MAX, Math.max(0, volume + change)));
   return (
     <div className={styles.group} role="group" aria-label={t.songControls}>
       <button
