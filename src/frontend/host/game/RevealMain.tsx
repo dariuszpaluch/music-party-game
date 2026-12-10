@@ -314,7 +314,13 @@ export const RevealMain = ({
         </RevealTimeline>
       </section>
 
-      <PlayerList active={active} players={players} pending={pending} rowActions={rowActions} />
+      <PlayerList
+        active={active}
+        players={players}
+        pending={pending}
+        rowActions={rowActions}
+        gainedId={reveal.stolenBy ?? (right ? active.id : undefined)}
+      />
     </main>
   );
 };

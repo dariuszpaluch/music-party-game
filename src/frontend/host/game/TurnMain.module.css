@@ -320,6 +320,7 @@
 }
 
 .count {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -330,6 +331,80 @@
   font-weight: 800;
   font-size: 30px;
   line-height: 1;
+}
+
+/* One line high: the old number sits above the new one and slides out of view when the count ticks up */
+.countWindow {
+  display: block;
+  height: 30px;
+  overflow: hidden;
+}
+
+.countWindow > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.countOld {
+  display: none;
+}
+
+.plusOne {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .countOld {
+    display: block;
+  }
+
+  .countTick {
+    animation: tick 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 0.4s both;
+  }
+
+  .plusOne {
+    position: absolute;
+    right: -4px;
+    top: -20px;
+    display: block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #b8f15a;
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 800;
+    opacity: 0;
+    animation: plus-one 1.4s ease-out 0.3s forwards;
+  }
+}
+
+@keyframes tick {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes plus-one {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.7);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-12px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
 }
 
 .countUnit {

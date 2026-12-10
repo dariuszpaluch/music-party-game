@@ -286,12 +286,15 @@ export const PlayerList = ({
   players,
   pending,
   rowActions,
+  gainedId,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
   pending: string[];
   /** Buttons on the row of a player (the host's steal and trade for a player without a phone). */
   rowActions?: (player: PublicPlayer) => ReactNode;
+  /** The player who got a card in the reveal: their count ticks up with a "+1". */
+  gainedId?: string;
 }): ReactNode => (
   <aside className={styles.players} aria-labelledby="players-title">
     <h2 id="players-title" className={styles.playersTitle}>
@@ -319,8 +322,22 @@ export const PlayerList = ({
             {rowActions?.(player)}
           </span>
           <span className={styles.count}>
-            <span className={styles.countValue} data-testid="tv-card-count">
-              {player.timeline.length}
+            {player.id === gainedId && (
+              <span className={styles.plusOne} data-testid="tv-card-gain">
+                +1
+              </span>
+            )}
+            <span className={styles.countWindow}>
+              <span className={player.id === gainedId ? styles.countTick : undefined}>
+                {player.id === gainedId && (
+                  <span className={`${styles.countValue} ${styles.countOld}`} aria-hidden="true">
+                    {player.timeline.length - 1}
+                  </span>
+                )}
+                <span className={styles.countValue} data-testid="tv-card-count">
+                  {player.timeline.length}
+                </span>
+              </span>
             </span>
             <span className={styles.countUnit}>{t.cardsUnit(player.timeline.length)}</span>
           </span>

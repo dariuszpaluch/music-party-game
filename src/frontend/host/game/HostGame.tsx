@@ -7,6 +7,8 @@ import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
+import { revealKind } from '../../shared/reveal';
+import { gapBounds } from '../../shared/timeline';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Intro } from '../Intro';
@@ -18,6 +20,7 @@ import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import styles from './HostGame.module.css';
 import { RowActions, type HostPlay } from './HostPlayPanel';
+import { prefersReducedMotion, RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
 import { SongControls } from './SongControls';
 import { TurnMain } from './TurnMain';
@@ -131,6 +134,11 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   // The countdown of "Następny" after the reveal; the button fills while it runs
   const autoNext = turn.clock?.name === 'autoNext' ? turn.clock : null;
   const autoNextLeft = useCountdown(autoNext);
+  // The show of a reveal plays once per turn. A screen that opens on a reveal already there (a reload) skips it.
+  const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
+  const kind = turn.reveal ? revealKind(turn.reveal) : null;
+  const showReveal =
+    turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId && !prefersReducedMotion();
   const waitingForVerdict = turn.reveal?.answer?.verdict === 'pending';
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // The rules (and from there the intro again) cover the screen; the game runs on under them
@@ -268,7 +276,21 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         </main>
       )}
       {active &&
-        (turn.reveal ? (
+        (turn.reveal && showReveal && kind ? (
+          <RevealAnimation
+            kind={kind}
+            reveal={turn.reveal}
+            active={active}
+            thief={players.find(({ id }) => id === turn.reveal?.stolenBy)}
+            gapText={t.gapShort(
+              gapBounds(
+                turn.reveal.outcome === 'right' ? active.timeline.filter((_, i) => i !== turn.gap) : active.timeline,
+                turn.gap ?? 0,
+              ),
+            )}
+            onDone={() => setShownTurnId(turn.reveal?.turnId ?? null)}
+          />
+        ) : turn.reveal ? (
           <RevealMain
             active={active}
             players={players}

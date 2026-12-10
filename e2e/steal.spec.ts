@@ -1,44 +1,10 @@
 import type { Page } from '@playwright/test';
 
 import { lockIn as lockInPhone } from './partyTable';
-import { expect, OPEN_STEAL_MS, startGame, test } from './support';
-import { joinAs, setUpTable } from './table';
+import { expect, OPEN_STEAL_MS, test } from './support';
+import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
-
-/**
- * Three phones at the table, the game started, and the roles read from the server: who plays, who can steal, and
- * which gap of the active timeline is right for the song.
- * @param page - The first phone.
- * @param party - Fixture.
- */
-const startThree = async (page: Page, party: Parameters<Parameters<typeof test>[2]>[0]['party']) => {
-  const { host, phones } = await setUpTable(party, page);
-  const tomek = await party.openPhone();
-  await joinAs(tomek, 'Tomek');
-  const all: Record<string, Page> = { ...phones, Tomek: tomek };
-  await startGame(host);
-  const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
-  const others = Object.keys(all).filter((other) => other !== name);
-  const { year } = (await (await page.request.get('/__e2e/turn-card')).json()) as { year: number };
-  const startYear = Number(
-    await host.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
-  );
-  // Gap 0 is before the only card, gap 1 after it. With the same year both are right.
-  const right = year >= startYear ? 1 : 0;
-  const wrong = right === 1 ? 0 : 1;
-  return {
-    host,
-    name,
-    active: all[name],
-    stealer: all[others[0]],
-    stealerName: others[0],
-    other: all[others[1]],
-    right,
-    wrong,
-    same: year === startYear,
-  };
-};
 
 /**
  * The active phone locks in a gap.

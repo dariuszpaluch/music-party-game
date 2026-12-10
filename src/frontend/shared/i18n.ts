@@ -533,6 +533,20 @@ const pl = {
   stealChip: (name: string, gap: string) => `${name} · ${gap} · 1 żeton`,
   stealsPanelTitle: (name: string) => `${name} kradnie!`,
   oneTokenLost: '−1 żeton',
+  revealStamp: 'Pudło',
+  revealHitTitle: (name: string) => `${name}: dobra luka!`,
+  revealMissTitle: (name: string) => `${name}: zła luka`,
+  revealPlusCard: '+1 karta',
+  yearHint: (year: number, { before, after }: GapBounds) =>
+    `Ta piosenka jest z ${year} - miejsce było ${
+      before !== null && after !== null
+        ? `między ${before} a ${after}`
+        : before !== null
+          ? `po ${before}`
+          : after !== null
+            ? `przed ${after}`
+            : 'na pustej osi'
+    }.`,
   stealRevealSentence: (gap: string, name: string) => `Dobra luka ${gap}. Karta leci na oś gracza ${name}.`,
   stealNobodyTitle: 'Nikt nie trafił',
   stealNobodySentence: 'Karta odpada. Żetony przepadły.',
@@ -1030,6 +1044,20 @@ const en: Dictionary = {
   stealChip: (name: string, gap: string) => `${name} · ${gap} · 1 token`,
   stealsPanelTitle: (name: string) => `${name} steals!`,
   oneTokenLost: '−1 token',
+  revealStamp: 'Miss',
+  revealHitTitle: (name: string) => `${name}: right gap!`,
+  revealMissTitle: (name: string) => `${name}: wrong gap`,
+  revealPlusCard: '+1 card',
+  yearHint: (year: number, { before, after }: GapBounds) =>
+    `This song is from ${year} - the right place was ${
+      before !== null && after !== null
+        ? `between ${before} and ${after}`
+        : before !== null
+          ? `after ${before}`
+          : after !== null
+            ? `before ${after}`
+            : 'on an empty timeline'
+    }.`,
   stealRevealSentence: (gap: string, name: string) => `Right gap ${gap}. The card flies to ${name}'s timeline.`,
   stealNobodyTitle: 'Nobody got it',
   stealNobodySentence: 'The card is out. The tokens are gone.',

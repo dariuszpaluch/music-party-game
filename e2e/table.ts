@@ -1,7 +1,7 @@
 // Shared steps of the game specs: a table of two phones and a host, and what a page has received.
 import type { Page } from '@playwright/test';
 
-import { expect, type Party } from './support';
+import { expect, startGame, type Party } from './support';
 
 /** Track ids of the fixture editions aaae0001 + aaae0002: no view may ever hold one. */
 export const FIXTURE_TRACK_IDS = [
@@ -102,4 +102,38 @@ export const activePhones = async (host: Page, phones: Record<string, Page>) => 
   const name = (await host.getByTestId('active-player').textContent()) ?? '';
   const otherName = Object.keys(phones).find((other) => other !== name) ?? '';
   return { name, active: phones[name], otherName, other: phones[otherName] };
+};
+
+/**
+ * Three phones at the table, the game started, and the roles read from the server: who plays, who can steal, and
+ * which gap of the active timeline is right for the song.
+ * @param page - The first phone.
+ * @param party - Fixture.
+ */
+export const startThree = async (page: Page, party: Party) => {
+  const { host, phones } = await setUpTable(party, page);
+  const tomek = await party.openPhone();
+  await joinAs(tomek, 'Tomek');
+  const all: Record<string, Page> = { ...phones, Tomek: tomek };
+  await startGame(host);
+  const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
+  const others = Object.keys(all).filter((other) => other !== name);
+  const { year } = (await (await page.request.get('/__e2e/turn-card')).json()) as { year: number };
+  const startYear = Number(
+    await host.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
+  );
+  // Gap 0 is before the only card, gap 1 after it. With the same year both are right.
+  const right = year >= startYear ? 1 : 0;
+  const wrong = right === 1 ? 0 : 1;
+  return {
+    host,
+    name,
+    active: all[name],
+    stealer: all[others[0]],
+    stealerName: others[0],
+    other: all[others[1]],
+    right,
+    wrong,
+    same: year === startYear,
+  };
 };

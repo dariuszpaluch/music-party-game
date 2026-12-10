@@ -14,6 +14,7 @@ import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
+import { rightGapBounds } from '../shared/reveal';
 import { gapBounds, yearColor } from '../shared/timeline';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
@@ -244,6 +245,11 @@ const ResultBanner = ({
         {mine ? t.myResult[reveal.outcome] : t.theirResult(active.name, t.outcome[reveal.outcome])}
       </h1>
       <span className={styles.lead}>{mine ? t.myResultLead[reveal.outcome] : t.waitNext}</span>
+      {reveal.outcome === 'wrong' && (
+        <span className={styles.lead} data-testid="phone-year-hint">
+          {t.yearHint(reveal.card.year, rightGapBounds(active.timeline, reveal.card.year))}
+        </span>
+      )}
     </div>
   </div>
 );
