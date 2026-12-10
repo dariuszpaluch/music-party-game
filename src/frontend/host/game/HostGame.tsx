@@ -154,7 +154,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
     setSending(true);
     // The turn id keeps a double click from acting on the next song
     const body =
-      action === 'disable-song' || action === 'repeat-turn' || action === 'stop-auto-next'
+      action === 'next' || action === 'disable-song' || action === 'repeat-turn' || action === 'stop-auto-next'
         ? { turnId: view.turnId }
         : {};
     return postAction(`/api/host/game/${action}`, body)

@@ -47,6 +47,7 @@ const settingsSchema = z.object({
 });
 const undoSchema = z.object({ move: z.enum(UNDO_MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
+const optionalTurnSchema = turnSchema.partial();
 const hostGapSchema = turnSchema.extend({ gap: z.number().int().min(0) });
 const hostLockInSchema = turnSchema.extend(lockInSchema.shape);
 const hostThiefSchema = turnSchema.extend({ playerId: z.string() });
@@ -139,10 +140,18 @@ export const createGameRoutes = ({
     await changeGame((state) => setSettings(state, change));
     res.status(204).end();
   });
-  // "Next" may end the game: then the music stops
-  host.post('/game/next', async (_req, res) => {
-    const after = await changeGame((state) => recordUndo(state, 'next', null, next(state)));
-    await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
+  // "Next" may end the game: then the music stops. A `turnId` of a turn that is already over (the auto-advance won the
+  // race) is a no-op success, so the host does not see an error for a game that moved on
+  host.post('/game/next', async (req, res) => {
+    const { turnId } = parseWith(optionalTurnSchema, req.body ?? {});
+    let moved = true;
+    const after = await changeGame((state) => {
+      const stale =
+        turnId !== undefined && (state.phase !== 'playing' || turnIdOf(tableOf(state).turn.card.trackId) !== turnId);
+      moved = !stale;
+      return stale ? state : recordUndo(state, 'next', null, next(state));
+    });
+    if (moved) await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
     res.status(204).end();
   });
   // "Zatrzymaj" on the countdown of "Następny": the game waits for the host's "Następny". Not a move to undo

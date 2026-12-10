@@ -293,6 +293,27 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'gapPick' });
     });
 
+    it('"next" with the id of a turn that is over is a no-op success: a lost race does not skip a player', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      await send('/api/player/lock-in', { gap: 1, title: '', mode: 'voice' }, { 'X-Player-Token': ola.token });
+      const revealedId = await turnId();
+
+      expect((await send('/api/host/game/next', { turnId: revealedId })).status).toBe(204);
+      const after = await hostView();
+      expect(after.table!.turn.step).toBe('guessing');
+      const calls = music.calls.length;
+
+      expect((await send('/api/host/game/next', { turnId: revealedId })).status).toBe(204);
+      const same = (await hostView()).table!;
+      expect([same.turn.playerId, same.turn.step, same.round]).toEqual([
+        after.table!.turn.playerId,
+        'guessing',
+        after.table!.round,
+      ]);
+      expect(music.calls).toHaveLength(calls);
+    });
+
     it('refuses a verdict that names another turn', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');

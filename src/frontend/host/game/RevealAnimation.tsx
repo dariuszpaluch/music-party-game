@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 import type { PublicPlayer, RevealView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
@@ -49,10 +49,13 @@ export const RevealAnimation = ({
   const hit = kind === 'hit';
   const stolen = kind === 'stolen' && thief !== undefined;
   const color = yearColor(card.year);
+  // The parent re-renders every 100 ms with a new `onDone`: the timer must not restart with it
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
-    const timer = setTimeout(onDone, REVEAL_SHOW_MS[kind]);
+    const timer = setTimeout(() => done.current(), REVEAL_SHOW_MS[kind]);
     return () => clearTimeout(timer);
-  }, [kind, onDone]);
+  }, [kind]);
 
   return (
     <div
