@@ -53,18 +53,33 @@ export const playerSchema = z.object({
 export type Player = z.infer<typeof playerSchema>;
 
 /**
+ * Reads an answer saved before the verdicts: the old `correct` flag was the token decision, so `true` is `given` and
+ * `false` is `none`.
+ * @param raw - The saved answer.
+ * @returns the answer with a verdict and without `correct`.
+ */
+function withVerdict(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || !('correct' in raw) || 'verdict' in raw) return raw;
+  const { correct, ...rest } = raw;
+  return { ...rest, verdict: correct ? 'given' : 'none' };
+}
+
+/**
  * What the active player gave with the lock-in: typed text, or `mode: 'voice'` with no text. Set by every lock-in, also
  * an empty one and the title timeout. Never in a view before the reveal. `verdict` is the token decision: the reveal
  * sets `given` for a typed answer the app accepts and leaves `pending` otherwise, then the host picks `given` or `none`.
  * `tokenGranted` says whether a token was really given (not at the cap).
  */
-export const answerSchema = z.object({
-  title: z.string(),
-  artist: z.string(),
-  mode: z.enum(ANSWER_MODES).default('type'),
-  verdict: z.enum(VERDICTS),
-  tokenGranted: z.boolean(),
-});
+export const answerSchema = z.preprocess(
+  withVerdict,
+  z.object({
+    title: z.string(),
+    artist: z.string(),
+    mode: z.enum(ANSWER_MODES).default('type'),
+    verdict: z.enum(VERDICTS),
+    tokenGranted: z.boolean(),
+  }),
+);
 export type StoredAnswer = z.infer<typeof answerSchema>;
 
 /**
