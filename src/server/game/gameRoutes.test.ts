@@ -270,6 +270,29 @@ describe('game routes (start, lock-in, next)', () => {
       expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
     });
 
+    it('auto-advance: no countdown while the verdict is open, one after it; "stop" removes it for this reveal', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      await send('/api/player/lock-in', { gap: 1, title: '', mode: 'voice' }, { 'X-Player-Token': ola.token });
+      expect((await hostView()).table!.turn.clock).toBeNull();
+
+      await send('/api/host/game/answer', { accepted: false, turnId: await turnId() });
+      expect((await hostView()).table!.turn.clock).toMatchObject({
+        name: 'autoNext',
+        frozen: false,
+        durationMs: 20_000,
+      });
+
+      expect(await errorOf(await send('/api/host/game/stop-auto-next', { turnId: 'old-turn' }))).toEqual([
+        400,
+        'stale-turn',
+      ]);
+      expect((await send('/api/host/game/stop-auto-next', { turnId: await turnId() })).status).toBe(204);
+      expect((await hostView()).table!.turn.clock).toBeNull();
+      expect((await send('/api/host/game/next')).status).toBe(204);
+      expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'gapPick' });
+    });
+
     it('refuses a verdict that names another turn', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');

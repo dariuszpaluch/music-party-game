@@ -1,11 +1,11 @@
-import { finishClocks, nextDeadline, settleClock } from './clock';
+import { finishClocks, nextDeadline, settleClock, stopAutoNext } from './clock';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { setSettings } from './settings';
 import { trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
 import { startSteal } from './steal';
-import { lockIn, next, pickGap, start } from './turn';
+import { judgeAnswer, lockIn, next, pickGap, start } from './turn';
 import { undoLast, recordUndo } from './undo';
 import { hostView } from './views';
 
@@ -188,5 +188,82 @@ describe('the title clock', () => {
     const traded = settleClock(trade(rich, 'p2'), TAP + 5_000);
 
     expect(turnOf(traded)).toMatchObject({ gap: null, clock: { name: 'gapPick', endsAt: TAP + 5_000 + GAP_PICK_MS } });
+  });
+});
+
+describe('the auto-advance clock', () => {
+  const AUTO_MS = 20_000;
+  /** The gap pick ran out at `END`: revealed with no verdict to wait for. */
+  const END = NOW + GAP_PICK_MS;
+  const revealed = (): GameState => settleClock(finishClocks(guessing(), END)!.state, END);
+  /** The title ran out: the reveal waits for the host's verdict. */
+  const pending = (): GameState => {
+    const typing = settleClock(pickGap(guessing(), 'p2', 1), NOW);
+    return settleClock(finishClocks(typing, NOW + 20_000, 0)!.state, NOW + 20_000);
+  };
+
+  it('starts with the reveal, with the "auto-advance" setting (20 s by default)', () => {
+    expect(turnOf(revealed()).clock).toEqual({ name: 'autoNext', endsAt: END + AUTO_MS, leftMs: null, ms: AUTO_MS });
+    const slower = setSettings(guessing(), { times: { autoNext: 30 } });
+    expect(turnOf(settleClock(finishClocks(slower, END)!.state, END)).clock?.ms).toBe(30_000);
+  });
+
+  it('starts the next turn when it runs out, as the host\'s "Następny" does', () => {
+    const state = revealed();
+
+    expect(tick(state, END + AUTO_MS - 1)).toBe(state);
+    const done = finishClocks(state, END + AUTO_MS)!;
+    expect(done.move).toBe('next');
+    expect(turnOf(done.state)).toMatchObject({ playerId: 'p1', step: 'guessing', gap: null, clock: null });
+    expect(done.state.table!.turnIndex).toBe(1);
+  });
+
+  it('waits while the host verdict is open and starts after it', () => {
+    const open = pending();
+    expect(turnOf(open)).toMatchObject({ step: 'revealed', answer: { verdict: 'pending' }, clock: null });
+    expect(nextDeadline(open)).toBeNull();
+
+    const judged = settleClock(judgeAnswer(open, false), NOW + 30_000);
+    expect(turnOf(judged).clock).toEqual({
+      name: 'autoNext',
+      endsAt: NOW + 30_000 + AUTO_MS,
+      leftMs: null,
+      ms: AUTO_MS,
+    });
+  });
+
+  it('stops for this reveal only: no clock, and a new turn is not stopped', () => {
+    const stopped = stopAutoNext(revealed());
+
+    expect(turnOf(stopped).clock).toBeNull();
+    expect(turnOf(settleClock(stopped, END + 1)).clock).toBeNull();
+    expect(nextDeadline(stopped)).toBeNull();
+    const after = settleClock(next(stopped), END + 5_000);
+    expect(turnOf(after)).toMatchObject({ autoNextStopped: false, clock: { name: 'gapPick' } });
+  });
+
+  it('refuses to stop outside a reveal', () => {
+    expect(() => stopAutoNext(guessing())).toThrow();
+  });
+
+  it('freezes while paused and keeps the time left over the resume', () => {
+    const paused = setPaused(revealed(), true, END + 8_000);
+
+    expect(turnOf(paused).clock).toMatchObject({ name: 'autoNext', endsAt: null, leftMs: 12_000 });
+    expect(tick(paused, END + 999_999)).toBe(paused);
+    const resumed = setPaused(paused, false, END + 50_000);
+    expect(turnOf(resumed).clock?.endsAt).toBe(END + 62_000);
+  });
+
+  it('undo of the auto-advance brings the reveal back with a full clock', () => {
+    const state = revealed();
+    const done = finishClocks(state, END + AUTO_MS)!;
+    const undone = settleClock(
+      undoLast(recordUndo(state, done.move, null, done.state), END + AUTO_MS + 1_000),
+      END + AUTO_MS + 1_000,
+    );
+
+    expect(turnOf(undone)).toMatchObject({ step: 'revealed', clock: { name: 'autoNext', ms: AUTO_MS } });
+    expect(turnOf(undone).clock?.endsAt).toBe(END + AUTO_MS + 1_000 + AUTO_MS);
   });
 });

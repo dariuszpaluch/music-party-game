@@ -4,10 +4,11 @@
 // out, `finishClocks` applies its rule. The steal window keeps its own fields (`stealEndsAt`), but runs on the same
 // timer; while a thief picks (`thiefPick` clock) the window is frozen (`stealEndsAt` null, `stealRemaining` set).
 import type { ClockName, ClockView, UndoMove } from '../../shared/game';
+import { refuse } from './gameStore';
 import { timerMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
 import { finishSteal, startSteal, thiefTimeout } from './steal';
-import { lockIn, tableOf, withTurn } from './turn';
+import { lockIn, next, tableOf, withTurn } from './turn';
 
 /**
  * The clock the step of a turn needs.
@@ -15,6 +16,8 @@ import { lockIn, tableOf, withTurn } from './turn';
  * @returns the clock name, or null when the step has no clock.
  */
 const clockFor = (turn: Turn): ClockName | null => {
+  // The auto-advance waits for the host's verdict, and does not run after a stop
+  if (turn.step === 'revealed') return turn.answer?.verdict === 'pending' || turn.autoNextStopped ? null : 'autoNext';
   if (turn.step === 'stealing') return turn.thief?.picking ? 'thiefPick' : null;
   if (turn.step !== 'guessing') return null;
   return turn.gap === null ? 'gapPick' : 'title';
@@ -59,6 +62,8 @@ const CLOCK_ENDS: Record<
   gapPick: { move: 'reveal', end: dropCard },
   title: { move: 'lock-in', end: lockInWithoutAnswer },
   thiefPick: { move: 'steal', end: thiefTimeout },
+  // The same as the host's "Następny" (it may also end the game or start a tie-break)
+  autoNext: { move: 'next', end: (state) => next(state) },
 };
 
 /**
@@ -82,6 +87,17 @@ export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): 
     ? { name, endsAt: null, leftMs: ms, ms }
     : { name, endsAt: nowMs + ms, leftMs: null, ms };
   return withTurn(state, { clock });
+};
+
+/**
+ * The host stops the auto-advance of the reveal: "Następny" goes on by hand. A new turn starts it again.
+ * @param state - Game after the reveal.
+ * @returns the state with no `autoNext` clock.
+ * @throws HttpError 400 `not-revealed`.
+ */
+export const stopAutoNext = (state: GameState): GameState => {
+  if (tableOf(state).turn.step !== 'revealed') return refuse('not-revealed');
+  return withTurn(state, { autoNextStopped: true, clock: null });
 };
 
 /**

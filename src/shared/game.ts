@@ -92,9 +92,10 @@ export const STEAL_COST = 1;
 /**
  * The clocks of a turn besides the steal window: at most one runs at a time, and the step of the turn decides which
  * (`gapPick` while the active player picks a gap, `title` once a gap is picked and before the lock-in, `thiefPick` while the
- * thief of the steal window picks a gap; the steal window itself is frozen then).
+ * thief of the steal window picks a gap; the steal window itself is frozen then; `autoNext` after the reveal and the host's
+ * verdict, then the next turn starts).
  */
-export const CLOCKS = ['gapPick', 'title', 'thiefPick'] as const satisfies readonly Timer[];
+export const CLOCKS = ['gapPick', 'title', 'thiefPick', 'autoNext'] as const satisfies readonly Timer[];
 export type ClockName = (typeof CLOCKS)[number];
 
 /**

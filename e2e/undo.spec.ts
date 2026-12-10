@@ -47,7 +47,7 @@ test(
     await host.getByTestId('confirm-yes').click();
 
     await expect(host.getByTestId('reveal-title')).toHaveText(title ?? '');
-    await expect(host.getByTestId('next-turn')).toHaveText(`Następny: ${first.otherName}`);
+    await expect(host.getByTestId('next-turn')).toContainText(`Następny: ${first.otherName}`);
     await expect(first.other.getByTestId('their-turn')).toBeHidden();
     await expect(first.other.getByTestId('phone-result')).toContainText(first.name);
 

@@ -125,6 +125,8 @@ export const turnSchema = z.object({
   thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
   /** The challenger who got the card at the reveal. */
   stolenBy: z.string().nullable().default(null),
+  /** The host stopped the auto-advance of this reveal: no `autoNext` clock runs, "Następny" goes on by hand. */
+  autoNextStopped: z.boolean().default(false),
   /** The clock of the step; null in a step without one (and in a game saved before the clocks: the next change starts it). */
   clock: clockSchema.nullable().default(null),
 });

@@ -7,6 +7,7 @@ import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
+import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Intro } from '../Intro';
 import { PlayersDialog } from '../PlayersDialog';
@@ -127,6 +128,10 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   // The last turn of the last round: "Next" shows the results
   const finalTurn = table.lastRound && !table.tieBreak && table.order.at(-1) === turn.playerId;
   const [sending, setSending] = useState(false);
+  // The countdown of "Następny" after the reveal; the button fills while it runs
+  const autoNext = turn.clock?.name === 'autoNext' ? turn.clock : null;
+  const autoNextLeft = useCountdown(autoNext);
+  const waitingForVerdict = turn.reveal?.answer?.verdict === 'pending';
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // The rules (and from there the intro again) cover the screen; the game runs on under them
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
@@ -146,11 +151,14 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   };
 
   const send = (
-    action: 'next' | 'retry' | 'pause' | 'resume' | 'disable-song' | 'repeat-turn' | 'seek',
+    action: 'next' | 'stop-auto-next' | 'retry' | 'pause' | 'resume' | 'disable-song' | 'repeat-turn' | 'seek',
   ): Promise<void> => {
     setSending(true);
     // The turn id keeps a double click from acting on the next song
-    const body = action === 'disable-song' || action === 'repeat-turn' ? { turnId: view.turnId } : {};
+    const body =
+      action === 'disable-song' || action === 'repeat-turn' || action === 'stop-auto-next'
+        ? { turnId: view.turnId }
+        : {};
     return postAction(`/api/host/game/${action}`, body)
       .then(setProblem)
       .finally(() => setSending(false));
@@ -333,6 +341,19 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
               </span>
             </button>
           )}
+          {autoNext && (
+            <button
+              type="button"
+              className={styles.ghost}
+              aria-label={t.autoNextStop}
+              title={t.autoNextStop}
+              data-testid="auto-next-stop"
+              disabled={sending}
+              onClick={() => void send('stop-auto-next')}
+            >
+              <Icon name="pause" size={18} />
+            </button>
+          )}
           <button
             type="button"
             className={styles.next}
@@ -340,11 +361,27 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             disabled={!revealed || sending || paused}
             onClick={() => void send('next')}
           >
-            {revealed && finalTurn
-              ? t.showResults
-              : revealed && nextPlayer
-                ? t.nextPlayer(nextPlayer.name)
-                : t.nextAfterReveal}
+            {autoNext && (
+              <span
+                className={styles.nextFill}
+                aria-hidden="true"
+                data-testid="next-fill"
+                style={{ transform: `scaleX(${1 - Math.min(1, autoNextLeft / autoNext.durationMs)})` }}
+              />
+            )}
+            <span className={styles.nextText}>
+              {revealed && finalTurn
+                ? t.showResults
+                : revealed && nextPlayer
+                  ? t.nextPlayer(nextPlayer.name)
+                  : t.nextAfterReveal}
+              {autoNext && (
+                <span className={styles.nextCount} data-testid="next-countdown">
+                  za {secondsLeft(autoNextLeft)} s
+                </span>
+              )}
+              {waitingForVerdict && <span className={styles.nextCount}>{t.nextWaiting}</span>}
+            </span>
             <Icon name="chevron-right" size={18} strokeWidth={2.5} />
           </button>
         </div>

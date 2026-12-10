@@ -83,7 +83,7 @@ test(
     await expect(songRows(active)).toHaveCount(1);
     await expect(songRows(other)).toHaveCount(1);
     if (outcome === 'right') await expect(active.getByTestId('my-timeline').getByText(title)).toBeVisible();
-    await expect(host.getByTestId('next-turn')).toHaveText(`Następny: ${otherName}`);
+    await expect(host.getByTestId('next-turn')).toContainText(`Następny: ${otherName}`);
 
     await host.getByTestId('next-turn').click();
 

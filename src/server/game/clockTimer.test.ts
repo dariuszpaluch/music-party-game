@@ -22,6 +22,7 @@ describe('clock timer: the steal window', () => {
   let game: GameDocument;
   let clock: number;
   let revealCalls: number;
+  let playCalls: number;
 
   /** Makes a timer over the game. A second one on the same game stands for a restart. */
   const timerOf = () => {
@@ -39,6 +40,11 @@ describe('clock timer: the steal window', () => {
       cover: async () => null,
     });
     const realReveal = effects.revealTurn;
+    const realPlay = effects.playTurn;
+    effects.playTurn = async () => {
+      playCalls += 1;
+      return realPlay();
+    };
     effects.revealTurn = async () => {
       revealCalls += 1;
       return realReveal();
@@ -59,6 +65,7 @@ describe('clock timer: the steal window', () => {
     game = createGameDocument(store);
     clock = START;
     revealCalls = 0;
+    playCalls = 0;
     const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
       const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
       if (!result.ok) throw new Error(result.error);
@@ -149,6 +156,7 @@ describe('clock timer: the steal window', () => {
   describe('the gap pick and the title step', () => {
     const GAP_PICK_MS = 60_000;
     const TITLE_MS = 20_000;
+    const AUTO_MS = 20_000;
     // Back to Ola's guess, with the gap-pick clock started now
     beforeEach(async () => {
       await game.update((state) => {
@@ -168,6 +176,22 @@ describe('clock timer: the steal window', () => {
       expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
       expect(revealCalls).toBe(1);
       expect((await game.get()).undo.at(-1)?.move).toBe('reveal');
+    });
+
+    it('starts the next turn when the auto-advance runs out, with the music and an undo step of the host', async () => {
+      await game.update((state) => ({ ...state, table: { ...state.table!, deck: [card(7, 2000), card(8, 2001)] } }));
+
+      await timerOf().sync();
+      await advance(GAP_PICK_MS);
+      expect(await turn()).toMatchObject({ step: 'revealed', playerId: 'p2' });
+
+      await advance(AUTO_MS - 1);
+      expect(await turn()).toMatchObject({ step: 'revealed', playerId: 'p2' });
+      await advance(1);
+
+      expect(await turn()).toMatchObject({ step: 'guessing', playerId: 'p1', clock: { name: 'gapPick' } });
+      expect(playCalls).toBe(1);
+      expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'next', player: null });
     });
 
     it('keeps the time left over a pause and a restart', async () => {

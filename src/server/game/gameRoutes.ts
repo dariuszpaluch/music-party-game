@@ -7,6 +7,7 @@ import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, UNDO_MOVES } f
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
+import { stopAutoNext } from './clock';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import { disableSong, repeatTurn, playFor, setPaused } from './hostActions';
@@ -118,6 +119,16 @@ export const createGameRoutes = ({
   host.post('/game/next', async (_req, res) => {
     const after = await changeGame((state) => recordUndo(state, 'next', null, next(state)));
     await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
+    res.status(204).end();
+  });
+  // "Zatrzymaj" on the countdown of "Następny": the game waits for the host's "Następny". Not a move to undo
+  host.post('/game/stop-auto-next', async (req, res) => {
+    const { turnId } = parseWith(turnSchema, req.body);
+    await changeGame((state) => {
+      // A click from an old reveal must not stop the next one
+      if (turnIdOf(tableOf(state).turn.card.trackId) !== turnId) refuse('stale-turn');
+      return stopAutoNext(state);
+    });
     res.status(204).end();
   });
   // "Zagraj jeszcze raz" and "Zakończ grę": back to the lobby with the same players, the music stops
