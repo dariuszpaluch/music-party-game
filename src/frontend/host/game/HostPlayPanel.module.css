@@ -1,0 +1,106 @@
+/* Host - the steps of a turn without a phone (docs/mockups/Main.dc.html, hostplay states). */
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--yellow);
+}
+
+.step {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lead {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: 17px;
+  color: var(--text-2);
+}
+
+.field {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+}
+
+.primary,
+.secondary {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--yellow);
+  color: var(--bg);
+}
+
+.secondary {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The host's steal and trade on a player row */
+.rowActions {
+  display: flex;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rowAction {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.rowAction:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

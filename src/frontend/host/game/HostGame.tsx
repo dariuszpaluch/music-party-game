@@ -11,13 +11,13 @@ import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Intro } from '../Intro';
 import { PlayersDialog } from '../PlayersDialog';
-import { PlayForDialog } from '../PlayForDialog';
 import { RulesScreen } from '../RulesScreen';
 import { SettingsDialog } from '../SettingsDialog';
 import { useSlider } from '../SettingsPanel';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import styles from './HostGame.module.css';
+import { RowActions, type HostPlay } from './HostPlayPanel';
 import { RevealMain } from './RevealMain';
 import { SongControls } from './SongControls';
 import { TurnMain } from './TurnMain';
@@ -135,7 +135,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // The rules (and from there the intro again) cover the screen; the game runs on under them
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
-  const [dialog, setDialog] = useState<'players' | 'play-for' | 'settings' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'settings' | null>(null);
   const music = useMusic();
   const fullscreen = useFullscreen();
   const { paused } = table;
@@ -165,7 +165,20 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   };
   // "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it
   const guessing = turn.step === 'guessing';
-  const canPlayFor = guessing && !paused && active !== undefined;
+  // The host's moves for players without a phone (turn steps, steal and trade): each goes to `/host-play/<action>`
+  const hostPlay: HostPlay = {
+    busy: sending,
+    act: (action, body = {}) => {
+      setSending(true);
+      // The turn id keeps a late click from acting on the next turn
+      void postAction(`/api/host/game/host-play/${action}`, { ...body, turnId: view.turnId })
+        .then(setProblem)
+        .finally(() => setSending(false));
+    },
+  };
+  const rowActions = (player: PublicPlayer): ReactNode => (
+    <RowActions player={player} table={table} hostPlay={hostPlay} />
+  );
 
   return (
     <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused}>
@@ -264,6 +277,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             reveal={turn.reveal}
             onJudge={judge}
             judging={sending}
+            rowActions={rowActions}
           />
         ) : (
           <TurnMain
@@ -274,6 +288,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             pickedGap={turn.pickedGap}
             steal={turn.steal}
             clock={turn.clock}
+            hostPlay={active.phone ? undefined : hostPlay}
+            rowActions={rowActions}
           />
         ))}
 
@@ -396,14 +412,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         />
       )}
       {guide === 'intro' && <Intro settings={view.settings} target={table.target} onClose={() => setGuide('rules')} />}
-      {dialog === 'players' && (
-        <PlayersDialog
-          players={players}
-          table={table}
-          onClose={() => setDialog(null)}
-          onPlayFor={canPlayFor ? () => setDialog('play-for') : undefined}
-        />
-      )}
+      {dialog === 'players' && <PlayersDialog players={players} table={table} onClose={() => setDialog(null)} />}
       {dialog === 'settings' && (
         <SettingsDialog
           variant="game"
@@ -413,7 +422,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog === 'play-for' && active && <PlayForDialog active={active} onClose={() => setDialog(null)} />}
     </div>
   );
 };

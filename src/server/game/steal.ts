@@ -7,12 +7,12 @@ import type { GameState, Player } from './state';
 import { reveal, tableOf, withTurn } from './turn';
 
 /**
- * Whether a player could steal now: a phone seat that is not the active player's, with a token.
+ * Whether a player could steal now: not the active player, with a token. A seat without a phone counts too: the host
+ * steals for it.
  * @param player - The player.
  * @param activeId - The active player.
  */
-const canSteal = (player: Player, activeId: string): boolean =>
-  player.phone && player.id !== activeId && player.tokens >= STEAL_COST;
+const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
 
 /**
  * After the lock-in: opens the steal window, or reveals at once when nobody can steal.
@@ -126,4 +126,18 @@ export const finishSteal = (state: GameState, nowMs: number): GameState => {
   const table = state.table;
   if (!table || table.paused || table.turn.step !== 'stealing') return state;
   return (table.turn.stealEndsAt ?? Infinity) <= nowMs ? reveal(state) : state;
+};
+
+/**
+ * The host ends the steal window now ("Nikt nie kradnie"): reveals as when the time is up. Refused while a thief picks:
+ * the thief has paid and the pick clock decides.
+ * @param state - Game in the steal window.
+ * @returns the revealed state.
+ * @throws HttpError 400 `paused` or `not-stealing`.
+ */
+export const endSteal = (state: GameState): GameState => {
+  const table = tableOf(state);
+  if (table.paused) return refuse('paused');
+  if (table.turn.step !== 'stealing' || table.turn.thief?.picking) return refuse('not-stealing');
+  return reveal(state);
 };

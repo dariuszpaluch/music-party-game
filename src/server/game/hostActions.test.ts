@@ -1,6 +1,6 @@
 import { HttpError } from '@home/core';
 
-import { disableSong, playFor, removePlayer, setPaused } from './hostActions';
+import { disableSong, removePlayer, requireNoPhone, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import { lockIn, next, reveal, start } from './turn';
@@ -126,27 +126,14 @@ describe('disableSong', () => {
   });
 });
 
-describe('playFor', () => {
-  it('locks the gap and reveals for the active player, with the same answer check as a phone', () => {
+describe('requireNoPhone', () => {
+  it('passes a seat without a phone and refuses one with a phone or an unknown id', () => {
     const state = playing('Kasia', 'Ola');
-    // The active card is "Song 3" by "Artist 3", 1992; Ola's timeline holds 1977
-    const played = playFor(state, 1, { title: 'song 3', artist: 'Artist 3' });
+    const noPhone = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
 
-    expect(played.table?.turn).toMatchObject({ step: 'revealed', gap: 1, outcome: 'right' });
-    expect(played.players[1].timeline.map(({ year }) => year)).toEqual([1977, 1992]);
-    expect(played.players[1].tokens).toBe(3);
-  });
-
-  it('discards the card on a wrong gap', () => {
-    const played = playFor(playing('Kasia', 'Ola'), 0);
-
-    expect(played.table?.turn.outcome).toBe('wrong');
-    expect(played.table?.discard).toEqual([DECK[2]]);
-  });
-
-  it('refuses a bad gap and a pause', () => {
-    expect(refusal(() => playFor(playing('Kasia', 'Ola'), 5))).toBe('bad-gap');
-    expect(refusal(() => playFor(setPaused(playing('Kasia', 'Ola'), true), 0))).toBe('paused');
+    expect(() => requireNoPhone(noPhone, 'p2')).not.toThrow();
+    expect(refusal(() => requireNoPhone(noPhone, 'p1'))).toBe('has-phone');
+    expect(refusal(() => requireNoPhone(noPhone, 'nobody'))).toBe('no-player');
   });
 });
 

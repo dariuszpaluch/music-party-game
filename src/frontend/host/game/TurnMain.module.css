@@ -425,3 +425,20 @@
     -webkit-line-clamp: 2;
   }
 }
+
+/* A gap the host can click (the turn of a player without a phone) */
+.gapButton {
+  flex: none;
+  width: 36px;
+  margin: 0 -4px;
+  border: 2px dashed var(--muted);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.gapButton:hover:not(:disabled),
+.gapButton:focus-visible {
+  border-color: var(--yellow);
+  background: var(--surface-2);
+}

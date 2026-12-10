@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { ClockView, PublicCard, PublicPlayer, StealWindow } from '../../../shared/game';
 import { Coins } from '../../shared/Coins';
@@ -7,6 +7,7 @@ import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
 import { Countdown } from './Countdown';
+import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import styles from './TurnMain.module.css';
 import { useFlip } from './useFlip';
 
@@ -99,6 +100,8 @@ export const TurnMain = ({
   pickedGap,
   steal,
   clock,
+  hostPlay,
+  rowActions,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
@@ -111,11 +114,29 @@ export const TurnMain = ({
   steal: StealWindow | null;
   /** The clock of the step (the gap pick), or null. */
   clock: ClockView | null;
+  /** Set when the active player has no phone: the host plays the turn in 4 steps on this screen. */
+  hostPlay?: HostPlay;
+  /** Buttons on the row of a player (the host's steal and trade). */
+  rowActions?: (player: PublicPlayer) => ReactNode;
 }): ReactNode => {
   const { timeline } = active;
-  // Where the "?" card stands on the timeline: the locked gap, else the one the phone points at
-  const shownGap = gap ?? pickedGap;
-  const pointed = gap === null && pickedGap !== null;
+  // The gap the host clicked in step 1 is not sent before "Zatwierdź miejsce"
+  const [selected, setSelected] = useState<number | null>(null);
+  const step = hostPlay && hostStepOf(pickedGap, steal);
+  const thief = steal?.thief;
+  const thiefHostPicks =
+    step === 'steal' && thief?.picking && players.find(({ id }) => id === thief.playerId)?.phone === false;
+  // Where the "?" card stands on the timeline: the locked gap, else the one the phone (or the host) points at
+  const shownGap = gap ?? pickedGap ?? (step === 'place' ? selected : null);
+  const pointed = gap === null && shownGap !== null;
+  /** A click on a gap of the timeline, in the steps where the host picks one. */
+  const clickGap = (index: number): void => {
+    if (!hostPlay) return;
+    if (step === 'place') setSelected(index);
+    else if (step === 'title') hostPlay.act('pick', { gap: index });
+    else if (thiefHostPicks && thief) hostPlay.act('steal', { playerId: thief.playerId, gap: index });
+  };
+  const gapClickable = step === 'place' || step === 'title' || thiefHostPicks;
   const picks = steal?.picks ?? [];
   const pickAt = (index: number) => picks.find((pick) => pick.gap === index);
   const playerOf = (id: string) => players.find((player) => player.id === id);
@@ -126,6 +147,18 @@ export const TurnMain = ({
   const gapAt = (index: number): ReactNode => {
     const pick = pickAt(index);
     const stealer = pick && playerOf(pick.playerId);
+    if (!stealer && gapClickable) {
+      return (
+        <button
+          type="button"
+          className={styles.gapButton}
+          data-testid={`host-gap-${index}`}
+          aria-label={t.gapLabel(gapBounds(timeline, index))}
+          disabled={hostPlay?.busy}
+          onClick={() => clickGap(index)}
+        />
+      );
+    }
     if (!stealer) return <span className={styles.gap} />;
     return (
       <span className={styles.stealGap} data-testid="steal-gap" style={{ '--player': stealer.color } as CSSProperties}>
@@ -225,9 +258,20 @@ export const TurnMain = ({
             </div>
           )}
         </div>
+        {hostPlay && step && (
+          <HostPlayPanel
+            active={active}
+            players={players}
+            pending={pending}
+            step={step}
+            gap={shownGap}
+            steal={steal}
+            hostPlay={hostPlay}
+          />
+        )}
       </section>
 
-      <PlayerList active={active} players={players} pending={pending} />
+      <PlayerList active={active} players={players} pending={pending} rowActions={rowActions} />
     </main>
   );
 };
@@ -241,10 +285,13 @@ export const PlayerList = ({
   active,
   players,
   pending,
+  rowActions,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
   pending: string[];
+  /** Buttons on the row of a player (the host's steal and trade for a player without a phone). */
+  rowActions?: (player: PublicPlayer) => ReactNode;
 }): ReactNode => (
   <aside className={styles.players} aria-labelledby="players-title">
     <h2 id="players-title" className={styles.playersTitle}>
@@ -269,6 +316,7 @@ export const PlayerList = ({
               </span>
             )}
             <Coins count={player.tokens} size={14} />
+            {rowActions?.(player)}
           </span>
           <span className={styles.count}>
             <span className={styles.countValue} data-testid="tv-card-count">

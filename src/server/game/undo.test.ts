@@ -2,12 +2,12 @@ import { HttpError } from '@home/core';
 
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { restart } from './ending';
-import { disableSong, playFor, removePlayer, setPaused } from './hostActions';
+import { disableSong, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
 import { claimSteal, finishSteal, startSteal, steal } from './steal';
-import { judgeAnswer, lockIn, next, skipUnavailable, start } from './turn';
+import { type LockInAnswer, judgeAnswer, lockIn, next, reveal, skipUnavailable, start } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -21,6 +21,10 @@ const card = (n: number, year: number): Card => ({
 });
 // Order p2, p3, p1. p2 (Ola) plays first with card 4 (1990) and holds 1980; deck: 5, 6, 7, 8, 9
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010), card(7, 1985)];
+
+/** Ola (p2) locks in a gap and the card is revealed at once. */
+const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState =>
+  reveal(lockIn(state, 'p2', gap, typed));
 
 /** Kasia (p1), Ola (p2, active), Tomek (p3), all with 3 tokens. */
 const playing = (): GameState => {
@@ -73,7 +77,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(restored.table!.discard).toEqual(open.table!.discard);
   });
 
-  it('the host playing for the player', () => {
+  it('a reveal', () => {
     const before = playing();
     const after = recordUndo(before, 'reveal', 'p2', playFor(before, 1));
 

@@ -10,12 +10,12 @@ import type { DisabledSongs } from '../songs/disabledSongs';
 import { stopAutoNext } from './clock';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
-import { disableSong, repeatTurn, playFor, setPaused } from './hostActions';
+import { disableSong, repeatTurn, requireNoPhone, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
-import { timerSchema, type Card } from './state';
-import { claimSteal, startSteal, steal } from './steal';
-import { judgeAnswer, lockIn, next, pickGap, start, tableOf } from './turn';
+import { timerSchema, type Card, type GameState } from './state';
+import { claimSteal, endSteal, startSteal, steal } from './steal';
+import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
 import { turnIdOf } from './views';
@@ -47,6 +47,11 @@ const settingsSchema = z.object({
 });
 const undoSchema = z.object({ move: z.enum(UNDO_MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
+const hostGapSchema = turnSchema.extend({ gap: z.number().int().min(0) });
+const hostLockInSchema = turnSchema.extend(lockInSchema.shape);
+const hostThiefSchema = turnSchema.extend({ playerId: z.string() });
+const hostStealSchema = hostThiefSchema.extend({ gap: z.number().int().min(0) });
+const tradeSchema = z.object({ playerId: z.string() });
 const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
@@ -74,7 +79,7 @@ type GameRouteOptions = {
 const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
 
 /**
- * The game moves: target, settings, start, "Next", restart, pause, a new song, play for a player and the answer verdict for the host, the lock-in, skip and trade for a phone. Each answers 204 after the state
+ * The game moves: target, settings, start, "Next", restart, pause, a new song, the host's moves for a player without a phone, the answer verdict, the lock-in, skip and trade for a phone. Each answers 204 after the state
  * is saved and the music is done; a music failure shows in the host view, never as an error answer.
  * @param options - Game, music, deck builder, effects and the random function.
  * @returns `host` (mount under `/api/host`) and `player` (mount under `/api`).
@@ -91,6 +96,25 @@ export const createGameRoutes = ({
   stealMs,
   random,
 }: GameRouteOptions) => {
+  /** The lock-in with its undo step; the steal window opens, or the reveal follows at once when nobody can steal. */
+  const lockInAndOpenWindow = (
+    state: GameState,
+    playerId: string,
+    gap: number,
+    answer: LockInAnswer,
+    nowMs?: number,
+  ): GameState =>
+    recordUndo(
+      state,
+      'lock-in',
+      playerId,
+      startSteal(
+        lockIn(state, playerId, gap, answer, nowMs),
+        now(),
+        typeof stealMs === 'function' ? stealMs() : stealMs,
+      ),
+    );
+
   const host = express.Router();
   host.post('/game/start', async (_req, res) => {
     const state = await game.get();
@@ -189,13 +213,71 @@ export const createGameRoutes = ({
     await effects.seekTurn(SEEK_STEP_MS);
     res.status(204).end();
   });
-  // The host plays the active player's turn (no phone): same lock-in and answer check as the phone's
-  host.post('/game/play-for', async (req, res) => {
-    const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
-    await changeGame((state) =>
-      recordUndo(state, 'reveal', tableOf(state).turn.playerId, playFor(state, gap, { title, artist, mode })),
-    );
+  // The host plays the turn of a player without a phone in 4 steps (gap, title, steal, check). Every step is the rule of
+  // a phone's move for that player's id, so the clocks, the undo steps and the answer check are the same. No `now` is
+  // passed to the gap and title rules: a click that arrives before the clock timer fires is never refused as late.
+  const checkTurnId = (state: GameState, turnId: string): void => {
+    // A click from an old turn must not act on the next one
+    if (turnIdOf(tableOf(state).turn.card.trackId) !== turnId) refuse('stale-turn');
+  };
+  /** The turn is the one of `turnId` and its active player has no phone. */
+  const hostTurn = (state: GameState, turnId: string): void => {
+    checkTurnId(state, turnId);
+    requireNoPhone(state, tableOf(state).turn.playerId);
+  };
+  host.post('/game/host-play/pick', async (req, res) => {
+    const { turnId, gap } = parseWith(hostGapSchema, req.body);
+    await changeGame((state) => {
+      hostTurn(state, turnId);
+      return pickGap(state, tableOf(state).turn.playerId, gap);
+    });
+    res.status(204).end();
+  });
+  host.post('/game/host-play/lock-in', async (req, res) => {
+    const { turnId, gap, title, artist, mode } = parseWith(hostLockInSchema, req.body);
+    const after = await changeGame((state) => {
+      hostTurn(state, turnId);
+      return lockInAndOpenWindow(state, tableOf(state).turn.playerId, gap, { title, artist, mode });
+    });
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    res.status(204).end();
+  });
+  // "Kradnij za <name>": the same claim and gap pick as the phone's "Kradnę!", for a player without a phone
+  host.post('/game/host-play/steal/claim', async (req, res) => {
+    const { turnId, playerId } = parseWith(hostThiefSchema, req.body);
+    await changeGame((state) => {
+      checkTurnId(state, turnId);
+      requireNoPhone(state, playerId);
+      return recordUndo(state, 'steal', playerId, claimSteal(state, playerId, now()));
+    });
+    res.status(204).end();
+  });
+  host.post('/game/host-play/steal', async (req, res) => {
+    const { turnId, playerId, gap } = parseWith(hostStealSchema, req.body);
+    await changeGame((state) => {
+      checkTurnId(state, turnId);
+      requireNoPhone(state, playerId);
+      return recordUndo(state, 'steal', playerId, steal(state, playerId, gap, now()));
+    });
+    res.status(204).end();
+  });
+  // "Nikt nie kradnie" / "Odsłoń": the steal window ends now
+  host.post('/game/host-play/end-steal', async (req, res) => {
+    const { turnId } = parseWith(turnSchema, req.body);
+    await changeGame((state) => {
+      checkTurnId(state, turnId);
+      return recordUndo(state, 'reveal', null, endSteal(state));
+    });
     await effects.revealTurn();
+    res.status(204).end();
+  });
+  // "3 → karta" on the row of a player without a phone
+  host.post('/game/host-play/trade', async (req, res) => {
+    const { playerId } = parseWith(tradeSchema, req.body);
+    await changeGame((state) => {
+      requireNoPhone(state, playerId);
+      return recordUndo(state, 'trade', playerId, trade(state, playerId));
+    });
     res.status(204).end();
   });
   // "Cofnij ruch": the game goes back to before the last move, the music to match the restored turn
@@ -252,18 +334,7 @@ export const createGameRoutes = ({
   player.post('/player/lock-in', async (req, res) => {
     const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    const after = await changeGame((state) =>
-      recordUndo(
-        state,
-        'lock-in',
-        id,
-        startSteal(
-          lockIn(state, id, gap, { title, artist, mode }, now()),
-          now(),
-          typeof stealMs === 'function' ? stealMs() : stealMs,
-        ),
-      ),
-    );
+    const after = await changeGame((state) => lockInAndOpenWindow(state, id, gap, { title, artist, mode }, now()));
     if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });

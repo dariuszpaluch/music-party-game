@@ -291,6 +291,7 @@ export const GAME_ERRORS = [
   'nothing-to-undo',
   'stale-undo',
   'time-over',
+  'has-phone',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

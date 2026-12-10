@@ -14,21 +14,18 @@ const t = DICTIONARY.pl;
 
 /**
  * The "Gracze" window of the host: everyone at the table with a remove button, a form that adds a player without a
- * phone and, during a guessing turn, "Zagraj za gracza". Removing asks first.
- * @param props - Players, the table (null in the lobby), what to do when closed and the play-for button (if any).
+ * phone. Removing asks first.
+ * @param props - Players, the table (null in the lobby) and what to do when closed.
  * @returns the dialog.
  */
 export const PlayersDialog = ({
   players,
   table,
   onClose,
-  onPlayFor,
 }: {
   players: PublicPlayer[];
   table: TableView | null;
   onClose: () => void;
-  /** Opens "Zagraj za gracza"; absent when the host cannot play for anyone now. */
-  onPlayFor?: () => void;
 }): ReactNode => {
   const [removing, setRemoving] = useState<PublicPlayer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -131,12 +128,6 @@ export const PlayersDialog = ({
       </form>
 
       <div className={styles.footer}>
-        {onPlayFor && (
-          <button type="button" className={styles.ghost} data-testid="play-for-open" onClick={onPlayFor}>
-            <Icon name="audio-lines" size={18} />
-            {t.playFor}
-          </button>
-        )}
         <button type="button" className={styles.close} data-testid="players-close" onClick={onClose}>
           {t.playersClose}
         </button>

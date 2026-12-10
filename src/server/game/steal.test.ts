@@ -6,7 +6,7 @@ import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { claimSteal, finishSteal, startSteal, steal as pickAt } from './steal';
+import { claimSteal, endSteal, finishSteal, startSteal, steal as pickAt } from './steal';
 import { lockIn, start } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { hostView, playerView } from './views';
@@ -84,10 +84,13 @@ describe('the steal window', () => {
     expect(turnOf(open)).toMatchObject({ step: 'stealing', gap: 1, stealEndsAt: NOW + 10_000, steals: [] });
   });
 
-  it('reveals at once when nobody can steal (no phone, or no token)', () => {
-    const noTokens = withPlayer(withPlayer(playing(), 'p1', { tokens: 0 }), 'p3', { phone: false });
+  it('reveals at once when nobody can steal (no token)', () => {
+    const noTokens = withPlayer(withPlayer(playing(), 'p1', { tokens: 0 }), 'p3', { tokens: 0 });
 
     expect(turnOf(window(1, noTokens)).step).toBe('revealed');
+    // A seat without a phone can steal too: the host steals for it
+    const noPhone = withPlayer(withPlayer(playing(), 'p1', { tokens: 0 }), 'p3', { phone: false });
+    expect(turnOf(window(1, noPhone)).step).toBe('stealing');
     // The active player's own tokens do not count
     const alone = withPlayer(withPlayer(playing(), 'p1', { tokens: 0 }), 'p3', { tokens: 0 });
     expect(turnOf(window(0, alone))).toMatchObject({ step: 'revealed', outcome: 'wrong' });
@@ -361,5 +364,15 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     const timedOut = recordUndo(claimed, 'steal', 'p2', finishClocks(claimed, T + 10_000)!.state);
     const retried = settleClock(undoLast(timedOut, T + 11_000), T + 11_000);
     expect(turnOf(retried)).toMatchObject({ thief: { picking: true }, clock: { name: 'thiefPick' } });
+  });
+});
+
+describe('endSteal', () => {
+  it('reveals the open window now, and refuses outside it or while a thief picks', () => {
+    const open = window(1);
+
+    expect(turnOf(endSteal(open)).step).toBe('revealed');
+    expect(() => endSteal(playing())).toThrow(HttpError);
+    expect(() => endSteal(claimSteal(open, 'p1', NOW))).toThrow(HttpError);
   });
 });

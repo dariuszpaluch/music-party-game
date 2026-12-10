@@ -1,22 +1,11 @@
-// What the host does on the host screen besides "Next": pause, a new song, play for a player and remove a player.
+// What the host does on the host screen besides "Next": pause, a new song and remove a player.
 // Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
 import { pauseClock } from './clock';
 import { endGame } from './ending';
 import { refuse } from './gameStore';
 import type { GameState, Turn } from './state';
-import {
-  drawCard,
-  lockIn,
-  type LockInAnswer,
-  moveTo,
-  newTurn,
-  nextTable,
-  tieShare,
-  reveal,
-  skipUnavailable,
-  tableOf,
-} from './turn';
+import { drawCard, moveTo, newTurn, nextTable, tieShare, skipUnavailable, tableOf } from './turn';
 
 /**
  * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window and the
@@ -63,15 +52,15 @@ export const repeatTurn = (state: GameState): GameState => {
 export const disableSong = repeatTurn;
 
 /**
- * The host plays the turn for the active player (no phone, or a phone that does not answer): the same lock-in and
- * reveal as the phone's, with the same answer check.
- * @param state - Game while the active player guesses.
- * @param gap - The gap the host picked.
- * @param typed - Title and artist the host typed.
- * @returns the revealed state.
+ * Throws when the player has a phone: the host acts only for seats without one (turn steps, steal and trade).
+ * @param state - Current game.
+ * @param playerId - The seat the host acts for.
+ * @throws HttpError 400 `no-player` or `has-phone`.
  */
-export const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState =>
-  reveal(lockIn(state, tableOf(state).turn.playerId, gap, typed));
+export const requireNoPhone = (state: GameState, playerId: string): void => {
+  const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
+  if (player.phone) refuse('has-phone');
+};
 
 /**
  * Takes a player out of the game (lobby or running). Their cards are discarded and their seat is remembered so the

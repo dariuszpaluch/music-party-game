@@ -90,48 +90,6 @@ test(
 );
 
 test(
-  'the host plays a turn for a player without a phone and the answer check still gives a token',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('players-open').click();
-    await host.getByTestId('add-player-name').fill('Babcia');
-    await host.getByTestId('add-player').click();
-    await expect(host.getByTestId('dialog-player').filter({ hasText: 'Babcia' })).toContainText('bez telefonu');
-    await host.getByTestId('add-player-name').fill('babcia');
-    await host.getByTestId('add-player').click();
-    await expect(host.getByTestId('add-player-problem')).toBeVisible();
-    await host.getByTestId('players-close').click();
-    await startGame(host);
-
-    // Let the gap pick of the phones run out until Babcia has her turn
-    for (let turn = 0; turn < 2 && (await host.getByTestId('active-player').textContent()) !== 'Babcia'; turn += 1) {
-      await party.endClock();
-      await host.getByTestId('next-turn').click();
-    }
-    await expect(host.getByTestId('active-player')).toHaveText('Babcia');
-    await expect(host.getByTestId('turn-state')).toHaveText('Host wybiera lukę za gracza…');
-    const card = (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string };
-
-    await host.getByTestId('players-open').click();
-    await host.getByTestId('play-for-open').click();
-    await expect(host.getByTestId('play-for-dialog')).toContainText('Zagraj za gracza: Babcia');
-    await expect(host.getByTestId('play-for-submit')).toBeDisabled();
-    await host.getByTestId('play-for-gap-1').click();
-    await host.getByTestId('play-for-title').fill(card.title);
-    await host.getByTestId('play-for-artist').fill(card.artist);
-    await host.getByTestId('play-for-submit').click();
-
-    await expect(host.getByTestId('reveal')).toBeVisible();
-    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-correct', 'true');
-    await expect(host.getByTestId('reveal-token-won')).toBeVisible();
-    const babcia = host.getByTestId('reveal-outcome');
-    await expect(babcia).toBeVisible();
-    for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-result')).toContainText('Babcia');
-  },
-);
-
-test(
   'the host removes a player: they leave the TV and the order, and their phone says so',
   { tag: '@phone-only' },
   async ({ page, party }) => {

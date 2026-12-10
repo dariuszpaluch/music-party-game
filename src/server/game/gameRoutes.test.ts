@@ -413,20 +413,6 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await send('/api/host/game/end-turn')).status).toBe(404);
     });
 
-    it('plays the turn for the active player with the same answer check', async () => {
-      const { ola } = await ready();
-      await send('/api/host/game/start');
-      const secret = await secretCard();
-
-      const played = await send('/api/host/game/play-for', { gap: 1, title: secret.title, artist: secret.artist });
-
-      expect(played.status).toBe(204);
-      const view = await hostView();
-      expect(view.table!.turn).toMatchObject({ step: 'revealed', gap: 1 });
-      expect(view.table!.turn.reveal!.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
-      expect(view.players.find(({ id }) => id === ola.playerId)!.tokens).toBe(3);
-    });
-
     it('adds a player without a phone in the lobby and during the game, under the phone name rules', async () => {
       await join('Kasia');
       expect((await send('/api/host/players', { name: 'Babcia' })).status).toBe(204);

@@ -5,6 +5,7 @@ import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
+import { StepTag } from './HostPlayPanel';
 import styles from './RevealMain.module.css';
 import { PlayerList, YearCard } from './TurnMain';
 import turnStyles from './TurnMain.module.css';
@@ -59,10 +60,13 @@ const AnswerRow = ({
   answer,
   onJudge,
   judging,
+  hostPlays,
 }: {
   answer: AnswerView | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
+  /** The host plays this turn (no phone): the buttons say "Dobrze" and "Źle". */
+  hostPlays: boolean;
 }): ReactNode => {
   if (!answer) return null;
   const { verdict, mode } = answer;
@@ -103,7 +107,7 @@ const AnswerRow = ({
             onClick={() => onJudge(true)}
           >
             <span className={styles.giveCoin} />
-            {t.answerGive}
+            {hostPlays ? t.hostRight : t.answerGive}
           </button>
           <button
             type="button"
@@ -112,7 +116,7 @@ const AnswerRow = ({
             disabled={judging}
             onClick={() => onJudge(false)}
           >
-            {t.answerNo}
+            {hostPlays ? t.hostWrong : t.answerNo}
           </button>
         </>
       )}
@@ -241,6 +245,7 @@ export const RevealMain = ({
   reveal,
   onJudge,
   judging,
+  rowActions,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
@@ -251,6 +256,8 @@ export const RevealMain = ({
   /** The host accepts (true) or rejects (false) the typed answer. */
   onJudge: (accepted: boolean) => void;
   judging: boolean;
+  /** Buttons on the row of a player (the host's steal and trade). */
+  rowActions?: (player: PublicPlayer) => ReactNode;
 }): ReactNode => {
   const { card, cover, outcome } = reveal;
   const right = outcome === 'right';
@@ -290,6 +297,7 @@ export const RevealMain = ({
           <div className={styles.result}>
             <div className={styles.resultHead}>
               <PlayerAvatar avatar={active.avatar} className={styles.avatar} />
+              {!active.phone && <StepTag n={4} />}
               <span className={styles.resultName}>{active.name}</span>
               <span className={right ? styles.badgeRight : styles.badgeWrong} data-testid="reveal-outcome">
                 <Icon name={right ? 'check' : 'x'} size={16} strokeWidth={2.5} />
@@ -297,7 +305,7 @@ export const RevealMain = ({
               </span>
             </div>
             <p className={styles.sentence}>{t.outcomeSentence[outcome](gapText)}</p>
-            <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} />
+            <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} hostPlays={!active.phone} />
           </div>
         </div>
 
@@ -306,7 +314,7 @@ export const RevealMain = ({
         </RevealTimeline>
       </section>
 
-      <PlayerList active={active} players={players} pending={pending} />
+      <PlayerList active={active} players={players} pending={pending} rowActions={rowActions} />
     </main>
   );
 };
