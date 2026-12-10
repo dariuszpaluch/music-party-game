@@ -72,9 +72,11 @@ test(
     await host.getByTestId('next-turn').click();
 
     await expect(host.getByTestId('host-end')).toBeVisible();
-    await expect(host.getByTestId('end-winner')).toContainText(first);
-    await expect(host.getByTestId('end-row')).toHaveCount(3);
-    await expect(winner.getByTestId('phone-end-place')).toHaveText('1. miejsce');
+    // Three players: all on the podium (no table), the winner on the middle block with the crown
+    await expect(host.getByTestId('end-podium-slot')).toHaveCount(3);
+    await expect(host.locator('[data-testid="end-podium-slot"][data-place="1"]')).toContainText(first);
+    await expect(host.getByTestId('end-last-song')).toContainText('Ostatnia piosenka:');
+    await expect(winner.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-end')).toBeVisible();
 
     // Play again: the lobby with the same players, then a new game starts

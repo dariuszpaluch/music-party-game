@@ -58,6 +58,7 @@ export const HostScreen = (): ReactNode => {
         rounds={view.table.round}
         pending={view.table.pending}
         undo={view.undo}
+        lastSong={view.table.turn.reveal?.card ?? null}
       />
     );
   }

@@ -1,69 +1,387 @@
-/* Phone - end card. Built from the type of docs/mockups/Phone-Turn.dc.html. Works from 320 px wide. */
+/* Phone - end screen (docs/mockups/Phone-End.dc.html). Works from 320 px wide. */
 .end {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
 }
 
-.banner {
+.hero {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--surface);
-  color: var(--yellow);
+  box-shadow: inset 0 0 0 2px var(--medal);
+  --hero-fg: var(--text);
+  --hero-sub: var(--muted);
 }
 
-.banner > svg {
+.hero[data-kind='winner'] {
+  background: #2a2410;
+  --hero-fg: var(--yellow);
+  --hero-sub: #ffe79a;
+}
+
+.hero[data-kind='podium'] {
+  --hero-fg: var(--medal);
+  --hero-sub: var(--text-2);
+}
+
+.hero[data-kind='other'] {
+  box-shadow: none;
+}
+
+.heroAvatar {
   flex: none;
+  width: clamp(48px, 16vw, 64px);
+  height: clamp(48px, 16vw, 64px);
+  border-radius: 30%;
 }
 
-.title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 28px;
-  line-height: 1.1;
-  color: var(--text);
-  overflow-wrap: anywhere;
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.place {
+.heroSub {
+  font-size: 14px;
+  color: var(--hero-sub);
+}
+
+.heroTitle {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 40px;
+  /* Shrinks on a 320 px phone so "Wygrywasz!" stays on one line */
+  font-size: clamp(26px, 9vw, 38px);
   line-height: 1;
-  color: var(--yellow);
+  letter-spacing: -1px;
+  color: var(--hero-fg);
+  overflow-wrap: normal;
 }
 
-.lead,
-.winners {
+.ranking {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+
+.slot {
+  --size: 48px;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 33%;
+  text-align: center;
+}
+
+.tier1 {
+  --size: 60px;
+}
+
+.slotAvatar {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 30%;
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--ring);
+}
+
+.slotName {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.slotCards {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.block {
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-radius: 10px 10px 0 0;
+  background: var(--medal);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.mine {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--text-2);
+}
+
+.itemPlace {
+  width: 20px;
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.itemAvatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 30%;
+}
+
+.itemName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 16px;
-  line-height: 1.4;
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
-
-.winners {
   font-weight: 600;
 }
 
+.itemCards {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.itemUnit {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.wait {
+  margin-top: auto;
+  text-align: center;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.crown {
+  margin-bottom: -2px;
+}
+
+/* Confetti: one layer over the screen, never blocks a tap */
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  top: -24px;
+  opacity: 0;
+}
+
+.rect {
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.star {
+  width: 14px;
+  height: 14px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+/* Reduced motion: no animation is set, so everything is on screen at once and the confetti stays hidden (opacity 0) */
 @media (prefers-reduced-motion: no-preference) {
-  .banner {
-    animation: arrive 0.6s ease-out both;
+  .hero {
+    animation: arrive 0.5s 0.1s ease-out both;
+  }
+
+  .heroTitle {
+    animation: pop 0.6s 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  .podium,
+  .ranking {
+    animation: arrive 0.5s 0.9s ease-out both;
+  }
+
+  .slotAvatar,
+  .slotName,
+  .slotCards {
+    animation: drop 0.45s calc(var(--delay, 1.5s) + 0.45s) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  .block {
+    transform-origin: 50% 100%;
+    animation: grow 0.6s var(--delay) cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+
+  .crown {
+    animation: sway 1.6s 2.4s ease-in-out infinite;
+  }
+
+  .item {
+    animation: arrive 0.5s var(--delay) ease-out both;
+  }
+
+  .falling {
+    animation: fall linear infinite;
+  }
+
+  .swaying {
+    animation: float linear infinite;
   }
 }
 
 @keyframes arrive {
-  0% {
-    transform: translateY(12px);
+  from {
     opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
   }
 
   100% {
-    transform: translateY(0);
     opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+
+  50% {
+    transform: rotate(8deg) translateY(-3px);
+  }
+}
+
+@keyframes fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(105vh) rotate(620deg);
+  }
+}
+
+@keyframes float {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+
+  25% {
+    transform: translate(14px, 26vh) rotate(160deg);
+  }
+
+  50% {
+    transform: translate(-12px, 52vh) rotate(320deg);
+  }
+
+  75% {
+    transform: translate(10px, 78vh) rotate(480deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(0, 105vh) rotate(640deg);
   }
 }
