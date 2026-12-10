@@ -1,7 +1,7 @@
 import { describeChange } from './gameLog';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
-import { lockIn, next, reveal, setProblem, start } from './turn';
+import { lockIn, next, pickGap, reveal, setProblem, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
@@ -49,11 +49,14 @@ describe('describeChange', () => {
     ]);
   });
 
-  it('logs the lock-in, the reveal and the next turn', () => {
-    const locked = lockIn(started, turn.playerId, 1);
-    const revealed = reveal(locked);
-    expect(describeChange(started, locked)).toEqual([`${active} locked in at gap 1`]);
-    expect(describeChange(locked, revealed)).toEqual([`reveal: ${revealed.table!.turn.outcome}`]);
+  it('logs the picked gap, the lock-in, the reveal and the next turn', () => {
+    const picked = pickGap(started, turn.playerId, 1);
+    const revealed = reveal(lockIn(picked, turn.playerId, 1));
+    expect(describeChange(started, picked)).toEqual([`${active} picked gap 1`]);
+    expect(describeChange(picked, revealed)).toEqual([
+      `${active} locked in at gap 1`,
+      `reveal: ${revealed.table!.turn.outcome}`,
+    ]);
     expect(describeChange(revealed, next(revealed))[0]).toMatch(/^round \d+: .+ guesses "Song \d+"/);
   });
 

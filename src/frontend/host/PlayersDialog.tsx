@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { GAME_ERRORS, NAME_MAX_LENGTH, type PublicPlayer, type TableView } from '../../shared/game';
 import { DICTIONARY, type GameProblem, type JoinProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
+import { shapeName } from '../shared/name';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { addPlayer } from './addPlayer';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -13,21 +14,18 @@ const t = DICTIONARY.pl;
 
 /**
  * The "Gracze" window of the host: everyone at the table with a remove button, a form that adds a player without a
- * phone and, during a guessing turn, "Zagraj za gracza". Removing asks first.
- * @param props - Players, the table (null in the lobby), what to do when closed and the play-for button (if any).
+ * phone. Removing asks first.
+ * @param props - Players, the table (null in the lobby) and what to do when closed.
  * @returns the dialog.
  */
 export const PlayersDialog = ({
   players,
   table,
   onClose,
-  onPlayFor,
 }: {
   players: PublicPlayer[];
   table: TableView | null;
   onClose: () => void;
-  /** Opens "Zagraj za gracza"; absent when the host cannot play for anyone now. */
-  onPlayFor?: () => void;
 }): ReactNode => {
   const [removing, setRemoving] = useState<PublicPlayer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +69,7 @@ export const PlayersDialog = ({
       <ul className={styles.list}>
         {players.map((player) => (
           <li key={player.id} className={styles.row} data-testid="dialog-player" data-player-id={player.id}>
-            <PlayerAvatar color={player.color} className={styles.avatar} />
+            <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
             <span className={styles.name}>{player.name}</span>
             <span className={styles.tags}>
               {table?.turn.playerId === player.id && <span className={styles.tag}>{t.playerNow}</span>}
@@ -115,7 +113,7 @@ export const PlayersDialog = ({
             maxLength={NAME_MAX_LENGTH}
             placeholder={t.addNoPhoneName}
             autoComplete="off"
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => setName(shapeName(event.target.value))}
           />
           <button type="submit" className={styles.ghost} data-testid="add-player" disabled={busy}>
             <Icon name="plus" size={18} />
@@ -130,12 +128,6 @@ export const PlayersDialog = ({
       </form>
 
       <div className={styles.footer}>
-        {onPlayFor && (
-          <button type="button" className={styles.ghost} data-testid="play-for-open" onClick={onPlayFor}>
-            <Icon name="audio-lines" size={18} />
-            {t.playFor}
-          </button>
-        )}
         <button type="button" className={styles.close} data-testid="players-close" onClick={onClose}>
           {t.playersClose}
         </button>

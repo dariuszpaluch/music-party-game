@@ -1,3 +1,4 @@
+import type { AvatarId } from '../../shared/avatars';
 import { JOIN_ERRORS, type JoinError, type Seat } from '../../shared/game';
 import type { JoinProblem } from '../shared/i18n';
 
@@ -21,16 +22,17 @@ export class JoinFailure extends Error {
 /**
  * Asks the server for a seat.
  * @param name - Typed name.
+ * @param avatar - The picked avatar; without one the server gives a free one.
  * @returns the seat.
  * @throws JoinFailure with the refusal code, or `failed` for a network or server problem.
  */
-export const joinGame = async (name: string): Promise<Seat> => {
+export const joinGame = async (name: string, avatar?: AvatarId): Promise<Seat> => {
   let res: Response;
   try {
     res = await fetch('/api/join', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, avatar }),
     });
   } catch {
     throw new JoinFailure('failed');
@@ -50,3 +52,13 @@ export const seatExists = (token: string): Promise<boolean> =>
   fetch('/api/player/view', { headers: { [TOKEN_HEADER]: token } })
     .then((res) => res.status !== HTTP_NOT_FOUND)
     .catch(() => true);
+
+/**
+ * The avatars other players hold now.
+ * @returns the taken avatars; none when the server cannot be reached (the join then checks the pick again).
+ */
+export const fetchTakenAvatars = (): Promise<AvatarId[]> =>
+  fetch('/api/avatars')
+    .then((res) => res.json() as Promise<{ taken: AvatarId[] }>)
+    .then(({ taken }) => taken)
+    .catch(() => []);

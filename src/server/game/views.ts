@@ -11,6 +11,7 @@ import type {
   StealWindow,
   TableView,
 } from '../../shared/game';
+import { clockView } from './clock';
 import { targetReached } from './ending';
 import type { Card, GameState, Player, Table, Turn } from './state';
 import { nextUndo } from './undo';
@@ -34,10 +35,11 @@ export const turnIdOf = (trackId: string): string => createHash('sha256').update
  * @param player - Stored player.
  * @returns the public part.
  */
-const publicPlayer = ({ id, name, color, phone, tokens, timeline, stats }: Player): PublicPlayer => ({
+const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats }: Player): PublicPlayer => ({
   id,
   name,
   color,
+  avatar,
   phone,
   tokens,
   timeline: timeline.map(publicCard),
@@ -55,9 +57,10 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
   turn.step === 'stealing'
     ? {
         remainingMs: turn.stealEndsAt === null ? (turn.stealRemaining ?? 0) : Math.max(0, turn.stealEndsAt - nowMs),
-        frozen: paused,
+        frozen: paused || turn.stealEndsAt === null,
         durationMs: turn.stealMs,
         picks: turn.steals,
+        thief: turn.thief,
       }
     : null;
 
@@ -69,7 +72,7 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
  * @returns the table view.
  */
 const tableView = (
-  { paused, pending, round, target, order, editions, turn, lastTrade }: Table,
+  { paused, pending, round, target, order, editions, turn, lastTrade, tieBreak }: Table,
   nowMs: number,
   lastRound: boolean,
 ): TableView => ({
@@ -82,9 +85,11 @@ const tableView = (
   turn: {
     playerId: turn.playerId,
     step: turn.step,
-    gap: turn.gap,
-    pickedGap: turn.step === 'guessing' && turn.gap === null ? turn.pickedGap : null,
+    // A gap of the title step is not locked yet: the TV shows it as the one the phone points at
+    gap: turn.step === 'guessing' ? null : turn.gap,
+    pickedGap: turn.step === 'guessing' ? turn.gap : null,
     steal: stealWindow(turn, paused, nowMs),
+    clock: clockView(turn, nowMs),
     reveal:
       turn.step === 'revealed' && turn.outcome
         ? {
@@ -101,6 +106,7 @@ const tableView = (
   // A traded card is face up (it never was the song of a turn), so it may be shown
   trade: lastTrade && { id: lastTrade.id, playerId: lastTrade.playerId, card: publicCard(lastTrade.card) },
   lastRound,
+  tieBreak,
 });
 
 /**
@@ -123,8 +129,10 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   undo: nextUndo(state),
   players: state.players.map(publicPlayer),
   table: tableOfView(state, nowMs),
+  turnId: state.table ? turnIdOf(state.table.turn.card.trackId) : null,
   problem: state.table?.turn.problem ?? null,
   target: state.target,
+  settings: state.settings,
   standings: state.result,
 });
 
@@ -144,6 +152,7 @@ export const playerView = (
   if (!me) return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;
   return {
     phase: state.phase,
+    answerMode: state.settings.answerMode,
     me: publicPlayer(me),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),

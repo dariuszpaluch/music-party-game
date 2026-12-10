@@ -36,6 +36,8 @@ export type Party = {
   setStealMs: (ms: number) => Promise<void>;
   /** Ends the open steal window now: the game reveals as when its time is up. */
   endStealWindow: () => Promise<void>;
+  /** Ends the running clock of the turn now (the gap pick: the card drops; the title step: the gap is locked with no answer). Turn clocks never run out by themselves in a test. */
+  endClock: () => Promise<void>;
 };
 
 /**
@@ -90,14 +92,17 @@ const postJoin = async (request: APIRequestContext, name: string): Promise<Seat>
  * Playwright `test` with `party`: an own game (tenant) for the test, already set on `page` (the guest's phone).
  * Any page error, unexpected console error or 5xx fails the test.
  */
-export const test = base.extend<{ party: Party; stealMs: number; seed: number; covers: boolean }>({
+export const test = base.extend<{ party: Party; stealMs: number; seed: number; covers: boolean; motion: boolean }>({
   // Length of the steal window of the test's game: 0 = none (a lock-in reveals at once); `test.use({ stealMs })` sets it
   stealMs: [0, { option: true }],
   // Fixes the deck order and the turn order of the game (a script needs known cards); 0 = random
   seed: [0, { option: true }],
   // Gives every revealed track a cover URL on the test server
   covers: [false, { option: true }],
-  party: async ({ page, browser, baseURL, stealMs, seed, covers }, use, testInfo) => {
+  // The host screen plays its animations (the reveal show). Off by default: the show covers the screen for seconds and
+  // the other specs go straight to the turn summary, as a TV with reduced motion does
+  motion: [false, { option: true }],
+  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion }, use, testInfo) => {
     const url = baseURL ?? '';
     const created = await page.request.post(`/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}`);
     const { id } = (await created.json()) as { id: string };
@@ -112,7 +117,12 @@ export const test = base.extend<{ party: Party; stealMs: number; seed: number; c
 
     const hostContext = async (): Promise<BrowserContext> => {
       if (host) return host;
-      host = await browser.newContext({ baseURL: url, viewport: HOST_VIEWPORT, locale: 'pl-PL' });
+      host = await browser.newContext({
+        baseURL: url,
+        viewport: HOST_VIEWPORT,
+        locale: 'pl-PL',
+        reducedMotion: motion ? 'no-preference' : 'reduce',
+      });
       await host.addCookies([cookie]);
       await blockFonts(host);
       contexts.push(host);
@@ -155,6 +165,9 @@ export const test = base.extend<{ party: Party; stealMs: number; seed: number; c
       endStealWindow: async () => {
         expect((await page.request.post('/__e2e/steal/end')).ok(), 'steal window ended').toBe(true);
       },
+      endClock: async () => {
+        expect((await page.request.post('/__e2e/clock/end')).ok(), 'turn clock ended').toBe(true);
+      },
     });
 
     await Promise.all(contexts.map((context) => context.close()));
@@ -162,5 +175,14 @@ export const test = base.extend<{ party: Party; stealMs: number; seed: number; c
     expect(problems, 'no page errors, no unexpected console errors and no 5xx').toEqual([]);
   },
 });
+
+/**
+ * Presses "Start gry" and skips the intro that plays first; the start request goes out when the intro closes.
+ * @param host - Host page.
+ */
+export const startGame = async (host: Page): Promise<void> => {
+  await host.getByTestId('start-game').click();
+  await host.getByTestId('intro-skip').click();
+};
 
 export { expect };

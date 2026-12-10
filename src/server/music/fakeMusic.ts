@@ -5,6 +5,7 @@ import { MusicError, type MusicBackend } from './musicPlayer';
 export type FakeCall =
   | { action: 'play'; deviceId: string; trackUri: string }
   | { action: 'setVolume'; deviceId: string; percent: number }
+  | { action: 'seek'; deviceId: string; deltaMs: number }
   | { action: 'pause' | 'resume'; deviceId: string };
 
 export type FakeMusic = MusicBackend & { calls: FakeCall[] };
@@ -56,6 +57,7 @@ export const createFakeMusic = (): FakeMusic => {
         await command({ action: 'play', deviceId, trackUri });
       },
       setVolume: (percent, deviceId) => command({ action: 'setVolume', deviceId, percent }),
+      seekBy: (deltaMs, deviceId) => command({ action: 'seek', deviceId, deltaMs }),
       pause: (deviceId) => command({ action: 'pause', deviceId }),
       resume: (deviceId) => command({ action: 'resume', deviceId }),
     },

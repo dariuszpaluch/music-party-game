@@ -36,7 +36,7 @@ test(
     await expect(host.getByTestId('player-count')).toHaveText('1 gracz · czekamy na resztę');
     await party.joinByApi('Kasia');
     await expect(chips(host)).toHaveText(['Tomek', 'Kasia']);
-    await expect(chips(page)).toHaveText(['Tomek', 'Kasia']);
+    await expect(chips(page)).toHaveText(['Tomek (Ty)', 'Kasia']);
   },
 );
 
@@ -60,6 +60,52 @@ test('an empty or taken name is refused with a clear message', { tag: '@phone-on
 });
 
 test(
+  'the name gets a capital letter and stops at 10 characters, with a counter',
+  { tag: '@phone-only' },
+  async ({ page, party: _game }) => {
+    await page.goto('/');
+    const input = page.getByTestId('name-input');
+
+    await input.fill('tomek');
+    await expect(input).toHaveValue('Tomek');
+    await expect(page.getByTestId('name-count')).toHaveText('5 / 10');
+    await input.fill('wmmmmmmmmmmmm');
+    await expect(input).toHaveValue('Wmmmmmmmmm');
+    await expect(page.getByTestId('name-count')).toHaveText('10 / 10');
+  },
+);
+
+test(
+  'a guest picks an avatar, the taken ones are greyed out, and the avatar stays after a reload',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    await party.joinByApi('Kasia');
+    await page.goto('/');
+    const option = (id: string) => page.locator(`[data-testid="avatar-option"][data-avatar="${id}"]`);
+
+    await expect(page.getByTestId('avatar-option')).toHaveCount(12);
+    await expect(option('kasia')).toBeDisabled();
+    await expect(option('rudy')).toBeEnabled();
+    await option('rudy').click();
+    await expect(option('rudy')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('avatar-roll').click();
+    await expect(option('rudy')).toHaveAttribute('aria-pressed', 'false');
+    await option('panda').click();
+    await joinAs(page, 'Tomek');
+
+    const mine = page.getByTestId('phone-lobby').locator('img').first();
+    await expect(mine).toHaveAttribute('src', '/public/avatars/panda.svg');
+    await page.reload();
+    await expect(mine).toHaveAttribute('src', '/public/avatars/panda.svg');
+    const host = await party.openHost();
+    await expect(host.getByTestId('player-chip').nth(1).locator('img')).toHaveAttribute(
+      'src',
+      '/public/avatars/panda.svg',
+    );
+  },
+);
+
+test(
   'a reloaded phone gets its seat back and a reloaded host keeps the lobby',
   { tag: '@phone-only' },
   async ({ page, party }) => {
@@ -80,15 +126,15 @@ test(
 test('a phone that loses Wi-Fi gets its seat back and catches up', { tag: '@phone-only' }, async ({ page, party }) => {
   await page.goto('/');
   await joinAs(page, 'Tomek');
-  await expect(chips(page)).toHaveText(['Tomek']);
+  await expect(chips(page)).toHaveText(['Tomek (Ty)']);
 
   await page.context().setOffline(true);
   await party.dropStreams();
   await party.joinByApi('Ola');
-  await expect(chips(page)).toHaveText(['Tomek']);
+  await expect(chips(page)).toHaveText(['Tomek (Ty)']);
   await page.context().setOffline(false);
 
-  await expect(chips(page)).toHaveText(['Tomek', 'Ola'], { timeout: 10_000 });
+  await expect(chips(page)).toHaveText(['Tomek (Ty)', 'Ola'], { timeout: 10_000 });
   await expect(page.getByTestId('my-name')).toHaveText('Tomek');
 });
 

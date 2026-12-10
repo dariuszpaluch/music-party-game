@@ -261,46 +261,83 @@
   flex-direction: column;
   gap: 10px;
   min-height: 0;
-  padding: 20px;
+  padding: 18px 20px;
   border-radius: 24px;
   background: var(--surface);
 }
 
+.playersHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .playersTitle {
-  margin-bottom: 4px;
   font-size: 18px;
   font-weight: 600;
   color: var(--text-2);
 }
 
+.goal {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* The active row sticks to the edges, so it stays in view when a long list scrolls */
 .playerList {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  flex: 1;
+  gap: 6px;
   min-height: 0;
-  margin: 0;
-  padding: 0;
+  margin: 0 -8px;
+  padding: 4px 8px;
   overflow-y: auto;
   list-style: none;
+  scrollbar-color: #3a3e5c transparent;
+  scrollbar-width: thin;
 }
 
 .player {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 16px;
+  background: #1f2134;
 }
 
 .activePlayer {
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 2px var(--player);
+  position: sticky;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--player) 18%, transparent),
+      color-mix(in srgb, var(--player) 18%, transparent)
+    ),
+    var(--surface);
+  box-shadow:
+    inset 0 0 0 3px var(--player),
+    0 0 24px color-mix(in srgb, var(--player) 35%, transparent);
+}
+
+.turnNumber {
+  flex: none;
+  width: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #6f7393;
+  text-align: center;
 }
 
 .avatar {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 30%;
 }
 
@@ -312,14 +349,68 @@
   min-width: 0;
 }
 
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
 .playerName {
   min-width: 0;
-  font-size: 17px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* The medal colours of the end screen: 1st, 2nd and 3rd place */
+.player[data-place='1'] .place {
+  color: #ffd23f;
+}
+
+.player[data-place='2'] .place {
+  color: #d6d1dc;
+}
+
+.player[data-place='3'] .place {
+  color: #e0995a;
+}
+
+.next {
+  font-size: 12px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+/* The thief of the steal window: the gap the steal takes, as years */
+.stealTag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .count {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -330,6 +421,80 @@
   font-weight: 800;
   font-size: 30px;
   line-height: 1;
+}
+
+/* One line high: the old number sits above the new one and slides out of view when the count ticks up */
+.countWindow {
+  display: block;
+  height: 30px;
+  overflow: hidden;
+}
+
+.countWindow > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.countOld {
+  display: none;
+}
+
+.plusOne {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .countOld {
+    display: block;
+  }
+
+  .countTick {
+    animation: tick 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 0.4s both;
+  }
+
+  .plusOne {
+    position: absolute;
+    right: -4px;
+    top: -20px;
+    display: block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #b8f15a;
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 800;
+    opacity: 0;
+    animation: plus-one 1.4s ease-out 0.3s forwards;
+  }
+}
+
+@keyframes tick {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes plus-one {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.7);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-12px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
 }
 
 .countUnit {
@@ -347,60 +512,74 @@
   white-space: nowrap;
 }
 
-/* A gap a challenger picked: a dashed frame, with the name of the player above it (docs/mockups/Main.dc.html) */
-.stealGap {
+/* A confirmed steal: the card of the thief in the stolen gap (docs/mockups/Main.dc.html). Green is the steal accent. */
+.stealCard {
   position: relative;
   display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  width: 64px;
-  border: 2px dashed var(--player);
-  border-radius: 12px;
+  gap: 6px;
+  width: 104px;
+  height: 150px;
+  margin: 0 10px;
+  box-sizing: border-box;
+  border: 2px dashed var(--lime);
+  border-radius: 14px;
+  background: #1c2614;
+  text-align: center;
 }
 
-.stealChip {
+.stealLabel {
   position: absolute;
-  top: -30px;
-  max-width: 120px;
+  top: -32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 4px 10px;
-  overflow: hidden;
   border-radius: 999px;
-  background: var(--player);
+  background: var(--lime);
   color: var(--bg);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.steals {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-  font-size: 15px;
-  color: var(--text-2);
-}
-
-.stealsLabel {
-  color: var(--muted);
-}
-
-.stealItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--surface-2);
 }
 
 .stealAvatar {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 48px;
+  height: 48px;
   border-radius: 30%;
+  box-shadow:
+    0 0 0 3px #1c2614,
+    0 0 0 5px var(--lime);
+}
+
+.stealName {
+  max-width: 100%;
+  padding: 0 6px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stealCost {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.stealCoin {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 3px var(--yellow-dark);
 }
 
 /* A laptop screen (1440x810) fits two rows of smaller cards; a 1080p TV keeps the big ones */
@@ -422,6 +601,99 @@
   }
 
   .cardTitle {
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* A gap the host can click (the turn of a player without a phone) */
+.gapButton {
+  flex: none;
+  width: 36px;
+  margin: 0 -4px;
+  border: 2px dashed var(--muted);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.gapButton:hover:not(:disabled),
+.gapButton:focus-visible {
+  border-color: var(--yellow);
+  background: var(--surface-2);
+}
+
+/* A laptop screen: the cards are smaller, so up to 15 cards and the "?" card fit in two rows */
+@media (max-height: 900px) {
+  .stealCard {
+    height: 128px;
+  }
+
+  .timeline[data-density='dense'] .gap,
+  .timeline[data-density='tight'] .gap {
+    width: 14px;
+  }
+}
+
+/* Many cards: a smaller card, no title (the year and the artist are enough to place a card) */
+.timeline[data-density='dense'] .gapButton,
+.timeline[data-density='tight'] .gapButton {
+  width: 14px;
+  margin: 0;
+}
+
+@media (max-height: 900px) {
+  .timeline[data-density='dense'] .card,
+  .timeline[data-density='dense'] .mystery,
+  .timeline[data-density='dense'] .stealCard,
+  .timeline[data-density='tight'] .card,
+  .timeline[data-density='tight'] .mystery,
+  .timeline[data-density='tight'] .stealCard {
+    width: 84px;
+    height: 112px;
+    margin-right: 4px;
+    margin-left: 4px;
+    padding: 8px 5px;
+  }
+
+  .timeline[data-density='dense'] .cardTitle,
+  .timeline[data-density='tight'] .cardTitle {
+    display: none;
+  }
+
+  .timeline[data-density='dense'] .cardArtist,
+  .timeline[data-density='tight'] .cardArtist {
+    font-size: 11px;
+  }
+
+  .timeline[data-density='dense'] .cardYear,
+  .timeline[data-density='tight'] .cardYear {
+    font-size: 28px;
+  }
+
+  .timeline[data-density='dense'] .mysteryText,
+  .timeline[data-density='tight'] .mysteryText {
+    display: none;
+  }
+
+  .timeline[data-density='dense'] .stealAvatar,
+  .timeline[data-density='tight'] .stealAvatar {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* A 1080p TV with the most cards: 3 rows would not fit, so the cards shrink a little */
+@media (min-height: 901px) {
+  .timeline[data-density='tight'] .card,
+  .timeline[data-density='tight'] .mystery,
+  .timeline[data-density='tight'] .stealCard {
+    width: 108px;
+    height: 130px;
+    margin-right: 0;
+    margin-left: 0;
+  }
+
+  .timeline[data-density='tight'] .cardTitle {
     -webkit-line-clamp: 2;
   }
 }

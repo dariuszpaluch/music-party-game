@@ -9,10 +9,10 @@ import { Icon } from './Icon';
  * @returns the logo.
  */
 export const Brand = ({ tv = false }: { tv?: boolean }): ReactNode => (
-  <div className={tv ? `${styles.brand} ${styles.tv}` : styles.brand}>
+  <div title="Music Party" className={tv ? `${styles.brand} ${styles.tv}` : styles.brand}>
     <span className={styles.disc}>
       <Icon name="disc" size={tv ? 32 : 26} />
     </span>
-    Music Party
+    <span className={styles.name}>Music Party</span>
   </div>
 );

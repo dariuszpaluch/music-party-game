@@ -1,7 +1,23 @@
 import { z } from 'zod';
 
+import { AVATARS, isAvatarId } from '../../shared/avatars';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
-import { DEFAULT_TARGET, OUTCOMES, PHASES, START_TOKENS, STEAL_MS, TURN_STEPS, UNDO_MOVES } from '../../shared/game';
+import {
+  ANSWER_MODES,
+  VERDICTS,
+  CLOCKS,
+  DEFAULT_SETTINGS,
+  DEFAULT_TARGET,
+  OUTCOMES,
+  PHASES,
+  START_TOKENS,
+  STEAL_MS,
+  TIMER_MAX_S,
+  TIMER_MIN_S,
+  TURN_STEPS,
+  UNDO_MOVES,
+  type GameSettings,
+} from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
 
 const EDITION_CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]];
@@ -19,6 +35,8 @@ export const playerSchema = z.object({
   id: z.string(),
   name: z.string(),
   color: z.string(),
+  /** Id of the picked avatar (`AVATARS`). */
+  avatar: z.enum(AVATARS),
   /** Secret of the seat: the phone sends it to get the same player back. */
   token: z.string(),
   joinedAt: z.string(),
@@ -35,31 +53,62 @@ export const playerSchema = z.object({
 export type Player = z.infer<typeof playerSchema>;
 
 /**
- * What the active player typed with the lock-in. Never in a view before the reveal. `correct` is the verdict (set at
- * the reveal, changed by the host); `tokenGranted` says whether a token was really given, so a reject takes back only that.
+ * Reads an answer saved before the verdicts: the old `correct` flag was the token decision, so `true` is `given` and
+ * `false` is `none`.
+ * @param raw - The saved answer.
+ * @returns the answer with a verdict and without `correct`.
  */
-export const answerSchema = z.object({
-  title: z.string(),
-  artist: z.string(),
-  correct: z.boolean(),
-  tokenGranted: z.boolean(),
-});
+function withVerdict(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || !('correct' in raw) || 'verdict' in raw) return raw;
+  const { correct, ...rest } = raw;
+  return { ...rest, verdict: correct ? 'given' : 'none' };
+}
+
+/**
+ * What the active player gave with the lock-in: typed text, or `mode: 'voice'` with no text. Set by every lock-in, also
+ * an empty one and the title timeout. Never in a view before the reveal. `verdict` is the token decision: the reveal
+ * sets `given` for a typed answer the app accepts and leaves `pending` otherwise, then the host picks `given` or `none`.
+ * `tokenGranted` says whether a token was really given (not at the cap).
+ */
+export const answerSchema = z.preprocess(
+  withVerdict,
+  z.object({
+    title: z.string(),
+    artist: z.string(),
+    mode: z.enum(ANSWER_MODES).default('type'),
+    verdict: z.enum(VERDICTS),
+    tokenGranted: z.boolean(),
+  }),
+);
 export type StoredAnswer = z.infer<typeof answerSchema>;
 
-/** The current turn. `gap` is set by the lock-in; `outcome` and `cover` by the reveal. */
+/**
+ * A clock of the turn (see `clock.ts`). Running: `endsAt` is the deadline (ms since 1970). Paused: `endsAt` is null and
+ * `leftMs` holds the time left. `ms`: its full length, read from the settings when it started.
+ */
+export const clockSchema = z.object({
+  name: z.enum(CLOCKS),
+  endsAt: z.number().nullable(),
+  leftMs: z.number().nullable(),
+  ms: z.number(),
+});
+export type Clock = z.infer<typeof clockSchema>;
+
+/**
+ * The current turn. `gap` is set when the active player picks a gap (the title step, still `guessing`) and kept by the
+ * lock-in; `outcome` and `cover` are set by the reveal.
+ */
 export const turnSchema = z.object({
   playerId: z.string(),
   card: cardSchema,
   step: z.enum(TURN_STEPS),
   gap: z.number().int().nullable(),
-  /** The gap the active player points at before the lock-in: the TV shows the card there. Not a move, no undo. */
-  pickedGap: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
   /** Cover image URL of the card, looked up after the reveal. */
   cover: z.string().nullable(),
   /** Why the song does not play; the host sees it with a retry button. */
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
-  /** Typed title and artist; null when the player typed nothing. */
+  /** The answer of the lock-in; null before the lock-in and when there was none (the gap pick ran out, the player left). */
   answer: answerSchema.nullable().default(null),
   /** Steals of the turn in the order they came (the first right one wins). */
   steals: z.array(z.object({ playerId: z.string(), gap: z.number().int() })).default([]),
@@ -69,8 +118,17 @@ export const turnSchema = z.object({
   stealMs: z.number().default(STEAL_MS),
   /** While `stealing` and paused: the ms the window still has. */
   stealRemaining: z.number().nullable().default(null),
+  /**
+   * The one thief of the steal window (null until a challenger presses "Kradnę!"). `picking`: the thief-pick clock
+   * runs and the steal window is frozen; false once the thief has picked or ran out of time.
+   */
+  thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
   /** The challenger who got the card at the reveal. */
   stolenBy: z.string().nullable().default(null),
+  /** The host stopped the auto-advance of this reveal: no `autoNext` clock runs, "Następny" goes on by hand. */
+  autoNextStopped: z.boolean().default(false),
+  /** The clock of the step; null in a step without one (and in a game saved before the clocks: the next change starts it). */
+  clock: clockSchema.nullable().default(null),
 });
 export type Turn = z.infer<typeof turnSchema>;
 
@@ -89,6 +147,8 @@ export const tableSchema = z.object({
   /** Cards that end the game. */
   target: z.number().int().default(DEFAULT_TARGET),
   turn: turnSchema,
+  /** Tie-break: the tied leaders (ids) who take the turns now; the others skip. Null in a normal game. */
+  tieBreak: z.array(z.string()).nullable().default(null),
   /** The last trade (a face-up card), shown on the TV for a few seconds. `id` counts the trades. */
   lastTrade: z.object({ id: z.number().int(), playerId: z.string(), card: cardSchema }).nullable().default(null),
 });
@@ -115,20 +175,60 @@ export const undoEntrySchema = z.object({
 });
 export type UndoEntry = z.infer<typeof undoEntrySchema>;
 
+/** One clock of the settings, in seconds. */
+export const timerSchema = z.number().int().min(TIMER_MIN_S).max(TIMER_MAX_S);
+const { times, answerMode } = DEFAULT_SETTINGS;
+
+/** The host's settings; a field missing in an older saved game reads as its default. */
+export const settingsSchema = z.object({
+  times: z
+    .object({
+      gapPick: timerSchema.default(times.gapPick),
+      title: timerSchema.default(times.title),
+      steal: timerSchema.default(times.steal),
+      thiefPick: timerSchema.default(times.thiefPick),
+      autoNext: timerSchema.default(times.autoNext),
+    })
+    .default(times),
+  answerMode: z.enum(ANSWER_MODES).default(answerMode),
+}) satisfies z.ZodType<GameSettings>;
+
+/**
+ * Reads a game saved before the avatars: every player without one gets a free avatar. The old undo steps hold players
+ * without an avatar too, so they go (the seats changed anyway).
+ * @param raw - The saved game.
+ * @returns the game with avatars.
+ */
+const withAvatars = (raw: unknown): unknown => {
+  if (typeof raw !== 'object' || raw === null || !('players' in raw) || !Array.isArray(raw.players)) return raw;
+  const players = raw.players as { avatar?: unknown }[];
+  if (players.every((player) => isAvatarId(player.avatar))) return raw;
+  const taken = new Set(players.map((player) => player.avatar));
+  // shortcut: a game never has more than 10 players, so the 12 avatars are enough
+  const free = AVATARS.filter((id) => !taken.has(id));
+  const given = players.map((player) => (isAvatarId(player.avatar) ? player : { ...player, avatar: free.shift() }));
+  return { ...raw, players: given, undo: [] };
+};
+
 /** The whole game, saved as one kv document. `table` is set while the phase is `playing` (and stays for the end screen). */
-export const gameSchema = z.object({
-  phase: z.enum(PHASES),
-  players: z.array(playerSchema),
-  /** Seats the host took away: the phone with such a token is told it was removed. */
-  removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
-  table: tableSchema.nullable().default(null),
-  /** Target cards of the next game (the lobby setting). */
-  target: z.number().int().default(DEFAULT_TARGET),
-  /** Set when the phase is `ended`. */
-  result: z.array(standingSchema).nullable().default(null),
-  /** Steps of "Cofnij ruch", the last one at the end. Cleared when the game starts or restarts and when the seats change. */
-  undo: z.array(undoEntrySchema).default([]),
-});
+export const gameSchema = z.preprocess(
+  withAvatars,
+  z.object({
+    phase: z.enum(PHASES),
+    players: z.array(playerSchema),
+    /** Seats the host took away: the phone with such a token is told it was removed. */
+    removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
+    table: tableSchema.nullable().default(null),
+    /** Target cards of the next game (the lobby setting). */
+    target: z.number().int().default(DEFAULT_TARGET),
+    /** The host's settings: the clocks and the default answer mode. They stay between games. */
+    settings: settingsSchema.default(DEFAULT_SETTINGS),
+    /** Set when the phase is `ended`. */
+    result: z.array(standingSchema).nullable().default(null),
+    /** Steps of "Cofnij ruch", the last one at the end. Cleared when the game starts or restarts and when the seats change. */
+    undo: z.array(undoEntrySchema).default([]),
+  }),
+);
 export type GameState = z.infer<typeof gameSchema>;
 
 /**
@@ -141,6 +241,7 @@ export const newGame = (): GameState => ({
   removed: [],
   table: null,
   target: DEFAULT_TARGET,
+  settings: DEFAULT_SETTINGS,
   result: null,
   undo: [],
 });

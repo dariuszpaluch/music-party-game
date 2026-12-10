@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
-import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, joinAs, receivedBy, setUpTable } from './table';
+import { expect, startGame, test } from './support';
+import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
 /**
  * The lock-in for the `@ios` turn test. A click in WebKit on a busy machine can be slow, so the step is tried again
@@ -10,11 +10,8 @@ import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, joinAs, receivedBy, se
  */
 const lockInOnSafari = async (phone: Page): Promise<void> => {
   const button = phone.getByTestId('lock-in');
-  const yes = phone.getByTestId('lock-in-yes');
   await expect(async () => {
-    // The question may be open from the try before: a tap on "Zatwierdź" behind it would not reach the button
-    if (!(await yes.isVisible())) await button.click({ timeout: 20_000 });
-    await yes.dispatchEvent('click');
+    await button.dispatchEvent('click');
     await expect(button).toBeHidden({ timeout: 5_000 });
   }).toPass();
 };
@@ -30,7 +27,7 @@ test(
       Ola: collectAnswers(phones.Ola),
     };
 
-    await host.getByTestId('start-game').click();
+    await startGame(host);
 
     await expect(host.getByTestId('host-game')).toBeVisible();
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
@@ -47,12 +44,14 @@ test(
     await active.setViewportSize({ width: 320, height: 700 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-    await expect(active.getByTestId('lock-in')).toBeDisabled();
+    // "Zatwierdź" lives in the sheet that a tap on a gap opens
+    await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await active.getByTestId('gap-0').click();
+    await expect(active.getByTestId('title-sheet')).toBeVisible();
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'true');
 
-    // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the question lasts only 10 s and WebKit
-    // on a busy runner needs longer for these reads
+    // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the title clock runs and WebKit on a busy
+    // runner needs longer for these reads
     const beforeReveal = {
       host: await receivedBy(host, answers.host),
       Kasia: await receivedBy(phones.Kasia, answers.Kasia),
@@ -73,10 +72,10 @@ test(
     }
     const outcome = await host.getByTestId('reveal').getAttribute('data-outcome');
     await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobra luka' : 'zła luka');
-    // Locked in without a typed answer: it says so and there is nothing to judge
+    // Locked in without a typed answer: it says so and the host decides on the token
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
-    await expect(host.getByTestId('judge-answer')).toHaveCount(0);
-    await expect(active.getByTestId('phone-answer')).toHaveCount(0);
+    await expect(host.getByTestId('verdict-give')).toBeVisible();
+    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-verdict', 'pending');
     await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', outcome ?? '');
     await expect(other.getByTestId('phone-result')).toContainText(name);
     // The song shows once on each phone: on the active timeline when the gap was right, else as its own row
@@ -84,7 +83,7 @@ test(
     await expect(songRows(active)).toHaveCount(1);
     await expect(songRows(other)).toHaveCount(1);
     if (outcome === 'right') await expect(active.getByTestId('my-timeline').getByText(title)).toBeVisible();
-    await expect(host.getByTestId('next-turn')).toHaveText(`Następny: ${otherName}`);
+    await expect(host.getByTestId('next-turn')).toContainText(`Następny: ${otherName}`);
 
     await host.getByTestId('next-turn').click();
 
@@ -102,14 +101,14 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
     const timeline = host.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('gap-1').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
-    await expect(host.getByTestId('turn-state')).toContainText('Wybiera lukę: po ');
+    await expect(host.getByTestId('turn-state')).toContainText('Luka: po ');
     await active.getByTestId('answer-title').fill('Moja piosenka');
     await active.getByTestId('answer-artist').fill('Ktoś');
 
@@ -124,9 +123,9 @@ test(
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
     await expect(other.getByTestId('their-turn')).toContainText(name);
     await expect(active.getByTestId('my-turn')).toBeVisible();
-    await active.getByTestId('gap-1').click();
+    // The server keeps the picked gap: the sheet is open again after the reload
+    await expect(active.getByTestId('title-sheet')).toBeVisible();
     await active.getByTestId('lock-in').click();
-    await active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
 
     await host.reload();
@@ -134,20 +133,6 @@ test(
     await expect(host.getByTestId('next-turn')).toBeEnabled();
   },
 );
-
-test('the host sees why the game cannot start', { tag: '@phone-only' }, async ({ page, party }) => {
-  const host = await party.openHost();
-  await host.getByTestId('start-game').click();
-  await expect(host.getByTestId('start-problem')).toHaveText('Nikt jeszcze nie dołączył. Poczekaj na graczy.');
-
-  await page.goto('/');
-  await joinAs(page, 'Kasia');
-  await host.getByTestId('start-game').click();
-  await expect(host.getByTestId('start-problem')).toHaveText('Najpierw połącz Spotify.');
-  await host.getByTestId('spotify-connect').click();
-  await host.getByTestId('start-game').click();
-  await expect(host.getByTestId('start-problem')).toHaveText('Najpierw wybierz głośnik.');
-});
 
 test(
   'a speaker problem keeps the turn waiting with a clear message and a retry',
@@ -158,7 +143,7 @@ test(
     await host.getByTestId('speaker').selectOption({ label: 'Sonos Łazienka' });
     await picked;
 
-    await host.getByTestId('start-game').click();
+    await startGame(host);
 
     await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
     await host.getByTestId('retry-music').click();
@@ -166,35 +151,72 @@ test(
   },
 );
 
+test.describe('with motion', () => {
+  // The slide is an animation: the host screen must not ask for reduced motion
+  test.use({ motion: true });
+
+  test(
+    'the "?" card slides only when it moves, not after a layout change',
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const { host, phones } = await setUpTable(party, page, true);
+      await startGame(host);
+      const { active } = await activePhones(host, phones);
+      // Counts the slides of the "?" card (useFlip animates with element.animate)
+      await host.evaluate(() => {
+        const flips = { count: 0 };
+        Object.assign(window, { flips });
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+          if ((this as HTMLElement).dataset.flip === 'mystery') flips.count += 1;
+          return animate.apply(this, args);
+        };
+      });
+      const slides = () => host.evaluate(() => (window as unknown as { flips: { count: number } }).flips.count);
+
+      // A narrower window moves the card without a render; the next render must not slide it in from the old place
+      await host.setViewportSize({ width: 1300, height: 810 });
+      // The resize observer reports at the next frame
+      await host.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      expect((await host.request.post('/api/host/players', { data: { name: 'Zosia' } })).status()).toBe(204);
+      await expect(host.getByTestId('tv-player')).toHaveCount(3);
+      expect(await slides()).toBe(0);
+
+      await active.getByTestId('gap-0').click();
+      await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
+      await expect.poll(slides).toBe(1);
+    },
+  );
+});
+
 test(
-  'the "?" card slides only when it moves, not after a layout change',
+  'a tap on a gap opens the sheet and the title clock; when it runs out the gap is locked with no answer',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
-    const { active } = await activePhones(host, phones);
-    // Counts the slides of the "?" card (useFlip animates with element.animate)
-    await host.evaluate(() => {
-      const flips = { count: 0 };
-      Object.assign(window, { flips });
-      const animate = Element.prototype.animate;
-      Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-        if ((this as HTMLElement).dataset.flip === 'mystery') flips.count += 1;
-        return animate.apply(this, args);
-      };
-    });
-    const slides = () => host.evaluate(() => (window as unknown as { flips: { count: number } }).flips.count);
-
-    // A narrower window moves the card without a render; the next render must not slide it in from the old place
-    await host.setViewportSize({ width: 1300, height: 810 });
-    // The resize observer reports at the next frame
-    await host.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    expect((await host.request.post('/api/host/players', { data: { name: 'Zosia' } })).status()).toBe(204);
-    await expect(host.getByTestId('tv-player')).toHaveCount(3);
-    expect(await slides()).toBe(0);
+    const { host, phones } = await setUpTable(party, page);
+    await startGame(host);
+    const { name, active, other } = await activePhones(host, phones);
+    await expect(host.getByTestId('pick-countdown')).toBeVisible();
 
     await active.getByTestId('gap-0').click();
-    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
-    await expect.poll(slides).toBe(1);
+
+    // The sheet: my pick between its neighbours, the "?" card, the fields and the title clock
+    await expect(active.getByTestId('title-sheet')).toBeVisible();
+    await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toContainText('Czas na odpowiedź');
+    await expect(active.getByTestId('sheet-gap')).toContainText('przed ');
+    await active.getByTestId('answer-title').fill('abc');
+    // The TV and the other phone say who is typing; the steal window waits for the lock-in
+    await expect(host.getByTestId('title-countdown')).toContainText(`${name} wpisuje…`);
+    await expect(host.getByTestId('pick-countdown')).toHaveCount(0);
+    await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
+    await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł i wykonawcę');
+
+    await party.endClock();
+
+    // Time is up: locked in with no answer, whatever was typed
+    await expect(host.getByTestId('reveal')).toBeVisible();
+    await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
+    await expect(active.getByTestId('title-sheet')).toHaveCount(0);
+    await expect(active.getByTestId('phone-result')).toBeVisible();
   },
 );

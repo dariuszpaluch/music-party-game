@@ -3,8 +3,8 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { HostView, JoinLink, PlayerView, Seat } from '../shared/game';
-import { createApp, NAME } from './app';
+import { DEFAULT_SETTINGS, type HostView, type JoinLink, type PlayerView, type Seat } from '../shared/game';
+import { createApp, stopApp, NAME } from './app';
 
 const PAGE_ASSETS = { js: '/public/assets/app-test.js', css: ['/public/assets/app-test.css'] };
 
@@ -12,6 +12,7 @@ type Stream = { next: () => Promise<unknown>; close: () => void };
 
 describe('app', () => {
   let store: KvStore;
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
   const streams: Stream[] = [];
@@ -22,7 +23,7 @@ describe('app', () => {
    */
   const start = async (publicUrl?: string): Promise<void> => {
     // src/ holds views/ like build/ does; the bundle URLs are fixed, so no Vite build is needed
-    const app = createApp({
+    app = createApp({
       store,
       rootDir: path.join(__dirname, '..'),
       publicUrl,
@@ -36,6 +37,7 @@ describe('app', () => {
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
   const stop = async (): Promise<void> => {
+    stopApp(app);
     streams.splice(0).forEach((stream) => stream.close());
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
@@ -52,11 +54,11 @@ describe('app', () => {
 
   const get = (path: string, headers: Record<string, string> = {}) =>
     fetch(`${url}${path}`, { headers, redirect: 'manual' });
-  const join = (name: string) =>
+  const join = (name: string, avatar?: string) =>
     fetch(`${url}/api/join`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, avatar }),
     });
   const seatOf = async (name: string): Promise<Seat> => {
     const res = await join(name);
@@ -137,6 +139,7 @@ describe('app', () => {
         id: seat.playerId,
         name: 'Tomek',
         color: '#5CC8FF',
+        avatar: 'kasia',
         phone: true,
         tokens: 2,
         timeline: [],
@@ -148,7 +151,8 @@ describe('app', () => {
 
     it.each([
       ['', 'name-empty'],
-      ['Abcdefghijklmnopq', 'name-too-long'],
+      ['Abcdefghijk', 'name-too-long'],
+      ['tomek', 'name-capital'],
     ])('refuses the name %j with %s', async (name, error) => {
       const res = await join(name);
 
@@ -162,6 +166,29 @@ describe('app', () => {
       const res = await join('LUKASZ');
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: 'name-taken' });
+    });
+
+    it('seats a player with the picked avatar, refuses a taken or unknown one and lists the taken ones', async () => {
+      const seat = (await (await join('Tomek', 'rudy')).json()) as Seat;
+      const view = (await (await get('/api/player/view', { 'X-Player-Token': seat.token })).json()) as PlayerView;
+      expect(view.me.avatar).toBe('rudy');
+
+      const taken = await join('Ola', 'rudy');
+      expect([taken.status, await taken.json()]).toEqual([400, { error: 'avatar-taken' }]);
+      const unknown = await join('Ola', 'nope');
+      expect([unknown.status, await unknown.json()]).toEqual([400, { error: 'avatar-unknown' }]);
+      expect(await (await get('/api/avatars')).json()).toEqual({
+        taken: ['rudy'],
+      });
+    });
+
+    it('keeps the avatar after a server restart', async () => {
+      const seat = (await (await join('Tomek', 'panda')).json()) as Seat;
+      await stop();
+      await start();
+
+      const view = (await (await get('/api/player/view', { 'X-Player-Token': seat.token })).json()) as PlayerView;
+      expect(view.me.avatar).toBe('panda');
     });
 
     it('answers 404 for an unknown token, so the phone shows the join form', async () => {
@@ -178,8 +205,10 @@ describe('app', () => {
         phase: 'lobby',
         players: [],
         table: null,
+        turnId: null,
         problem: null,
         target: 10,
+        settings: DEFAULT_SETTINGS,
         standings: null,
         undo: null,
       });

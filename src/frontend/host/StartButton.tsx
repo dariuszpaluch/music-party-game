@@ -1,23 +1,42 @@
 import { useRef, useState, type ReactNode } from 'react';
 
+import type { GameSettings } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
-import styles from './SettingsPanel.module.css';
+import { Intro } from './Intro';
+import styles from './StartButton.module.css';
+import type { Missing } from './startMissing';
 
 const t = DICTIONARY.pl;
 
 /**
- * "Start gry" at the bottom of the settings. The server checks players, Spotify, speaker and deck; a refusal shows
- * its reason. On success the live view switches the screen to the game.
- * @param props - `noDecks`: no edition is picked, so the button is off with a hint.
- * @returns the button and its message.
+ * "Ustawienia" and "Start gry" at the bottom of the lobby panel, with "Gramy do N kart" under them. "Start gry" first
+ * plays the intro on the TV and sends the start when it ends ("Pomiń" or "Zaczynamy"): the first song and the clock of
+ * the first turn start only after the guests have seen the rules. With something missing Start is off and the list
+ * says what ("Brakuje: ..."). The server checks players, Spotify, speaker and deck again; a refusal shows its reason.
+ * On success the live view switches the screen to the game.
+ * @param props - `missing`: what blocks the start (empty when it can start). `target` and `settings`: the saved
+ * target cards and game settings (the intro texts use them). `onSettings`: opens the settings window.
+ * @returns the buttons and their message.
  */
-export const StartButton = ({ noDecks }: { noDecks: boolean }): ReactNode => {
+export const StartButton = ({
+  missing,
+  target,
+  settings,
+  onSettings,
+}: {
+  missing: Missing[];
+  target: number;
+  settings: GameSettings;
+  onSettings: () => void;
+}): ReactNode => {
   const [starting, setStarting] = useState(false);
+  const [intro, setIntro] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const inFlight = useRef(false);
   const startGame = (): void => {
+    setIntro(false);
     // `starting` lags a render behind: two taps in one tick would both pass it
     if (inFlight.current) return;
     inFlight.current = true;
@@ -31,26 +50,42 @@ export const StartButton = ({ noDecks }: { noDecks: boolean }): ReactNode => {
   };
   return (
     <div className={styles.startBox}>
-      {noDecks && (
-        <p className={styles.notice} role="status" data-testid="start-no-decks">
-          {t.startNoDecks}
-        </p>
-      )}
       {problem && (
         <p className={styles.problem} role="alert" data-testid="start-problem">
           {t.gameErrors[problem]}
         </p>
       )}
-      <button
-        type="button"
-        className={styles.start}
-        data-testid="start-game"
-        disabled={starting || noDecks}
-        onClick={startGame}
-      >
-        <Icon name="play" size={20} />
-        {starting ? t.starting : t.startGame}
-      </button>
+      <div className={styles.startRow}>
+        <button type="button" className={styles.settingsButton} data-testid="settings-open" onClick={onSettings}>
+          <Icon name="settings" size={20} />
+          {t.settings}
+        </button>
+        <button
+          type="button"
+          className={styles.start}
+          data-testid="start-game"
+          disabled={starting || missing.length > 0}
+          onClick={() => setIntro(true)}
+        >
+          <Icon name="play" size={20} />
+          {starting ? t.starting : t.startGame}
+        </button>
+      </div>
+      {missing.length > 0 && (
+        <p className={styles.missing} role="status" data-testid="start-missing">
+          {t.startMissing(missing.map((item) => t.missing[item]).join(', '))}
+        </p>
+      )}
+      <span className={styles.targetSummary} data-testid="target-summary">
+        <Icon name="trophy" size={18} />
+        <span>
+          {t.playingTo}{' '}
+          <b>
+            {target} {t.cardsUnit(target)}
+          </b>
+        </span>
+      </span>
+      {intro && <Intro settings={settings} target={target} onClose={startGame} />}
     </div>
   );
 };

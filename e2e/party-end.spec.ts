@@ -3,7 +3,7 @@
 // `party.spec.ts` for the whole picture.
 
 import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, TARGET, turnInfo } from './partyTable';
-import { expect, OPEN_STEAL_MS, test } from './support';
+import { expect, OPEN_STEAL_MS, startGame, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
@@ -67,24 +67,25 @@ test(
 
     // The last turn of the last round: "Następny" shows the results
     await waitFor(third);
-    await host.getByTestId('end-turn').click();
-    await host.getByTestId('confirm-yes').click();
+    await party.endClock();
     await expect(host.getByTestId('next-turn')).toContainText('Pokaż wyniki');
     await host.getByTestId('next-turn').click();
 
     await expect(host.getByTestId('host-end')).toBeVisible();
-    await expect(host.getByTestId('end-winner')).toContainText(first);
-    await expect(host.getByTestId('end-row')).toHaveCount(3);
-    await expect(winner.getByTestId('phone-end-place')).toHaveText('1. miejsce');
+    // Three players: all on the podium (no table), the winner on the middle block with the crown
+    await expect(host.getByTestId('end-podium-slot')).toHaveCount(3);
+    await expect(host.locator('[data-testid="end-podium-slot"][data-place="1"]')).toContainText(first);
+    await expect(host.getByTestId('end-last-song')).toContainText('Ostatnia piosenka:');
+    await expect(winner.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-end')).toBeVisible();
 
     // Play again: the lobby with the same players, then a new game starts
     await host.getByTestId('play-again').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('player-count')).toContainText('3 gracze');
-    await expect(host.getByTestId('target-value')).toHaveText(String(TARGET));
+    await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-lobby')).toBeVisible();
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
     await expect(winner.getByTestId('cards-value')).toContainText(`1 / ${TARGET}`);
   },

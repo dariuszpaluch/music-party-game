@@ -1,8 +1,8 @@
-import type { PlayerView } from '../../shared/game';
+import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
 import { endGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
-import { lockIn, reveal, setCover, setProblem, start } from './turn';
+import { lockIn, pickGap, reveal, setCover, setProblem, start, withTurn } from './turn';
 import { recordUndo } from './undo';
 import { hostView, playerView, turnIdOf } from './views';
 
@@ -10,6 +10,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
   phase: 'lobby',
   target: 10,
+  settings: DEFAULT_SETTINGS,
   result: null,
   undo: [],
   players: [
@@ -17,6 +18,7 @@ const STATE: GameState = {
       id: 'p1',
       name: 'Kasia',
       color: '#5CC8FF',
+      avatar: 'kasia',
       token: 'secret-1',
       joinedAt: AT,
       phone: true,
@@ -28,6 +30,7 @@ const STATE: GameState = {
       id: 'p2',
       name: 'Ola',
       color: '#FF9F43',
+      avatar: 'ola',
       token: 'secret-2',
       joinedAt: AT,
       phone: true,
@@ -40,8 +43,26 @@ const STATE: GameState = {
   table: null,
 };
 const PUBLIC_PLAYERS = [
-  { id: 'p1', name: 'Kasia', color: '#5CC8FF', phone: true, tokens: 2, timeline: [], stats: { steals: 0, right: 0 } },
-  { id: 'p2', name: 'Ola', color: '#FF9F43', phone: true, tokens: 2, timeline: [], stats: { steals: 0, right: 0 } },
+  {
+    id: 'p1',
+    name: 'Kasia',
+    color: '#5CC8FF',
+    avatar: 'kasia',
+    phone: true,
+    tokens: 2,
+    timeline: [],
+    stats: { steals: 0, right: 0 },
+  },
+  {
+    id: 'p2',
+    name: 'Ola',
+    color: '#FF9F43',
+    avatar: 'ola',
+    phone: true,
+    tokens: 2,
+    timeline: [],
+    stats: { steals: 0, right: 0 },
+  },
 ];
 
 /** The song of the first turn: every field is a value no other card has. */
@@ -73,8 +94,10 @@ describe('views', () => {
       phase: 'lobby',
       players: PUBLIC_PLAYERS,
       table: null,
+      turnId: null,
       problem: null,
       target: 10,
+      settings: DEFAULT_SETTINGS,
       standings: null,
       undo: null,
     });
@@ -86,6 +109,7 @@ describe('views', () => {
 
     expect(view).toEqual({
       phase: 'lobby',
+      answerMode: 'type',
       me: PUBLIC_PLAYERS[1],
       players: PUBLIC_PLAYERS,
       table: null,
@@ -108,9 +132,10 @@ describe('views', () => {
       target: 10,
       trade: null,
       lastRound: false,
+      tieBreak: null,
       order: ['p2', 'p1'],
       editions: ['aaae0001'],
-      turn: { playerId: 'p2', step: 'guessing', gap: null, pickedGap: null, steal: null, reveal: null },
+      turn: { playerId: 'p2', step: 'guessing', gap: null, pickedGap: null, steal: null, clock: null, reveal: null },
     });
     expect(view.players.map(({ timeline }) => timeline)).toEqual([
       [{ title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 }],
@@ -123,19 +148,20 @@ describe('views', () => {
     expectNoSecret(hostView(setCover(playing, SECRET.trackId, COVER)));
   });
 
-  it('shows the locked gap but still no song data before the reveal', () => {
-    const locked = lockIn(playing, 'p2', 0);
+  it('shows a picked gap as the pointed one, the locked gap after the lock-in, and no song data', () => {
+    const picked = pickGap(playing, 'p2', 0);
+    expect(hostView(picked).table?.turn).toMatchObject({ step: 'guessing', gap: null, pickedGap: 0 });
+    expectNoSecret(hostView(picked));
 
-    expect(hostView(locked).table?.turn).toEqual({
-      playerId: 'p2',
-      step: 'guessing',
-      gap: 0,
-      pickedGap: null,
-      steal: null,
-      reveal: null,
-    });
+    const locked = withTurn(lockIn(playing, 'p2', 0), { step: 'stealing' });
+    expect(hostView(locked).table?.turn).toMatchObject({ step: 'stealing', gap: 0, pickedGap: null });
     expectNoSecret(hostView(locked));
     expectNoSecret(playerView(locked, 'p1'));
+  });
+
+  it('gives only the host a name for the song of the turn, also before the reveal', () => {
+    expect(hostView(playing).turnId).toBe(turnIdOf(SECRET.trackId));
+    expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
   });
 
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {
@@ -145,7 +171,7 @@ describe('views', () => {
       card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 },
       cover: COVER,
       outcome: 'right',
-      answer: null,
+      answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       steals: [],
       stolenBy: null,
     };
@@ -168,7 +194,13 @@ describe('views', () => {
   it('shows the typed answer, the verdict and the token to everyone after the reveal', () => {
     const typed = { title: 'hidden title', artist: 'HIDDEN ARTIST' };
     const revealed = reveal(lockIn(playing, 'p2', 0, typed));
-    const answer = { title: 'hidden title', artist: 'HIDDEN ARTIST', correct: true, tokenGranted: true };
+    const answer = {
+      title: 'hidden title',
+      artist: 'HIDDEN ARTIST',
+      mode: 'type',
+      verdict: 'given',
+      tokenGranted: true,
+    };
 
     expect(hostView(revealed).table?.turn.reveal?.answer).toEqual(answer);
     expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal?.answer).toEqual(answer);

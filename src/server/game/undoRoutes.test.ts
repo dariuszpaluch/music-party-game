@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { HostView, PlayerView, Seat } from '../../shared/game';
-import { createApp } from '../app';
+import { createApp, stopApp } from '../app';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
@@ -14,6 +14,7 @@ const WINDOW_MS = 400;
 
 describe('undo routes (a real window of 400 ms)', () => {
   let store: KvStore;
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
   let music: FakeMusic;
@@ -21,7 +22,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   beforeEach(async () => {
     store = new KvStore(':memory:');
     music = createFakeMusic();
-    const app = createApp({
+    app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
@@ -37,6 +38,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterEach(async () => {
+    stopApp(app);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     store.close();
@@ -71,10 +73,14 @@ describe('undo routes (a real window of 400 ms)', () => {
     const wrong = [0, 1].find((gap) => !placementIsRight(timeline, gap, state.table!.turn.card.year))!;
     return { seats, active, others: seats.filter((seat) => seat !== active), wrong };
   };
-  /** The stored game without the undo stack and the deck: what the host and the phones depend on. */
+  /**
+   * The stored game without the undo stack and the deck: what the host and the phones depend on. Only the name of the
+   * turn clock: an undo starts it again with its full time.
+   */
   const snapshotOf = async () => {
     const { undo, table, ...rest } = await createGameDocument(store).get();
-    return { rest, table: { ...table!, deck: undefined }, undo: undo.length };
+    const turn = { ...table!.turn, clock: table!.turn.clock?.name };
+    return { rest, table: { ...table!, deck: undefined, turn }, undo: undo.length };
   };
   const host = async (path: string) =>
     path === 'undo'
@@ -97,12 +103,13 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
   });
 
-  it('lock-in, steal and the reveal by the timer: three undos go back to the start', async () => {
+  it('lock-in, steal and the reveal by the timer: four undos go back to the start', async () => {
     const { active, others, wrong } = await started();
     const start = await snapshotOf();
 
     await send('/api/player/lock-in', { gap: wrong }, as(active));
     const locked = await snapshotOf();
+    await send('/api/player/steal/claim', {}, as(others[0]));
     await send('/api/player/steal', { gap: wrong === 0 ? 1 : 0 }, as(others[0]));
     await wait(WINDOW_MS + 300);
     expect((await phoneView(active)).table!.turn.step).toBe('revealed');
@@ -120,6 +127,8 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect((await phoneView(active)).table!.turn.step).toBe('stealing');
     await host('undo');
     expect((await snapshotOf()).table.turn).toMatchObject({ step: 'stealing', steals: [] });
+    await host('undo');
+    expect((await snapshotOf()).table.turn).toMatchObject({ step: 'stealing', thief: null });
     await host('undo');
     expect(await snapshotOf()).toEqual(start);
     expect(locked.undo).toBe(1);
@@ -209,6 +218,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   it('undo of a steal keeps the same song playing: no new play call, no volume change', async () => {
     const { active, others, wrong } = await started();
     await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await send('/api/player/steal/claim', {}, as(others[0]));
     await send('/api/player/steal', { gap: wrong === 0 ? 1 : 0 }, as(others[0]));
     music.calls.length = 0;
 

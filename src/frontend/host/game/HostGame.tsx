@@ -7,15 +7,23 @@ import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { GameSettingsDialog } from '../GameSettingsDialog';
+import { revealKind } from '../../shared/reveal';
+import { gapBounds } from '../../shared/timeline';
+import { nextPlayerOf } from '../../shared/turnList';
+import { secondsLeft, useCountdown } from '../../shared/useCountdown';
+import { useFullscreen } from '../../shared/useFullscreen';
+import { Intro } from '../Intro';
 import { PlayersDialog } from '../PlayersDialog';
-import { PlayForDialog } from '../PlayForDialog';
+import { RulesScreen } from '../RulesScreen';
+import { SettingsDialog } from '../SettingsDialog';
 import { useSlider } from '../SettingsPanel';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import styles from './HostGame.module.css';
+import { RowActions, type HostPlay } from './HostPlayPanel';
+import { prefersReducedMotion, RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
+import { SongControls } from './SongControls';
 import { TurnMain } from './TurnMain';
 
 const t = DICTIONARY.pl;
@@ -59,14 +67,6 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
     </div>
   );
 };
-
-/**
- * The player after the active one in the turn order.
- * @param table - The table.
- * @param players - Everyone at the table.
- */
-const nextPlayerOf = ({ order, turn }: TableView, players: PublicPlayer[]): PublicPlayer | undefined =>
-  players.find(({ id }) => id === order[(order.indexOf(turn.playerId) + 1) % order.length]);
 
 /**
  * The speaker and the volume (the most it plays, at the reveal) in the header, the same slider as in the settings.
@@ -119,11 +119,23 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const active = players.find(({ id }) => id === turn.playerId);
   const nextPlayer = nextPlayerOf(table, players);
   // The last turn of the last round: "Next" shows the results
-  const finalTurn = table.lastRound && table.order.at(-1) === turn.playerId;
+  const finalTurn = table.lastRound && !table.tieBreak && table.order.at(-1) === turn.playerId;
   const [sending, setSending] = useState(false);
+  // The countdown of "Następny" after the reveal; the button fills while it runs
+  const autoNext = turn.clock?.name === 'autoNext' ? turn.clock : null;
+  const autoNextLeft = useCountdown(autoNext);
+  // The show of a reveal plays once per turn. A screen that opens on a reveal already there (a reload) skips it.
+  const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
+  const kind = turn.reveal ? revealKind(turn.reveal) : null;
+  const showReveal =
+    turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId && !prefersReducedMotion();
+  const waitingForVerdict = turn.reveal?.answer?.verdict === 'pending';
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | 'settings' | null>(null);
+  // The rules (and from there the intro again) cover the screen; the game runs on under them
+  const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
+  const [dialog, setDialog] = useState<'players' | 'settings' | null>(null);
   const music = useMusic();
+  const fullscreen = useFullscreen();
   const { paused } = table;
   const editions = table.editions.map((code) => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code);
 
@@ -136,15 +148,37 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       .finally(() => setSending(false));
   };
 
-  const send = (action: 'next' | 'retry' | 'pause' | 'resume' | 'end-turn'): Promise<void> => {
+  const send = (
+    action: 'next' | 'stop-auto-next' | 'retry' | 'pause' | 'resume' | 'disable-song' | 'repeat-turn' | 'seek',
+  ): Promise<void> => {
     setSending(true);
-    return postAction(`/api/host/game/${action}`)
+    // The turn id keeps a double click from acting on the next song
+    const body =
+      action === 'next' || action === 'disable-song' || action === 'repeat-turn' || action === 'stop-auto-next'
+        ? { turnId: view.turnId }
+        : {};
+    return postAction(`/api/host/game/${action}`, body)
       .then(setProblem)
       .finally(() => setSending(false));
   };
   // "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it
   const guessing = turn.step === 'guessing';
-  const canPlayFor = guessing && !paused && active !== undefined;
+  // Same rule as the speaker (turnEffects): every step before the reveal plays the guess volume
+  const guessVolume = turn.step !== 'revealed';
+  // The host's moves for players without a phone (turn steps, steal and trade): each goes to `/host-play/<action>`
+  const hostPlay: HostPlay = {
+    busy: sending,
+    act: (action, body = {}) => {
+      setSending(true);
+      // The turn id keeps a late click from acting on the next turn
+      void postAction(`/api/host/game/host-play/${action}`, { ...body, turnId: view.turnId })
+        .then(setProblem)
+        .finally(() => setSending(false));
+    },
+  };
+  const rowActions = (player: PublicPlayer): ReactNode => (
+    <RowActions player={player} table={table} hostPlay={hostPlay} />
+  );
 
   return (
     <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused}>
@@ -160,12 +194,43 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             <span className={styles.pill}>{editions.join(' + ')}</span>
           </div>
         )}
-        {table.lastRound && (
-          <span className={styles.lastRound} data-testid="last-round">
-            {t.lastRound}
+        {table.tieBreak ? (
+          <span className={styles.lastRound} data-testid="tie-break">
+            {t.tieBreak(players.filter(({ id }) => table.tieBreak?.includes(id)).map(({ name }) => name))}
           </span>
+        ) : (
+          table.lastRound && (
+            <span className={styles.lastRound} data-testid="last-round">
+              {t.lastRound}
+            </span>
+          )
         )}
-        <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
+        <div className={styles.headerEnd}>
+          {fullscreen.supported && (
+            <button
+              type="button"
+              className={styles.infoButton}
+              aria-label={fullscreen.active ? t.fullscreenExit : t.fullscreen}
+              title={fullscreen.active ? t.fullscreenExit : t.fullscreen}
+              aria-pressed={fullscreen.active}
+              data-testid="fullscreen-toggle"
+              onClick={fullscreen.toggle}
+            >
+              <Icon name={fullscreen.active ? 'minimize' : 'maximize'} size={22} />
+            </button>
+          )}
+          <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
+          <button
+            type="button"
+            className={styles.infoButton}
+            aria-label={t.rulesOpen}
+            title={t.rulesOpen}
+            data-testid="rules-open"
+            onClick={() => setGuide('rules')}
+          >
+            <Icon name="info" size={22} />
+          </button>
+        </div>
       </header>
 
       {paused && (
@@ -203,29 +268,58 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         </main>
       )}
       {active &&
-        (turn.reveal ? (
+        (turn.reveal && showReveal && kind ? (
+          <RevealAnimation
+            kind={kind}
+            reveal={turn.reveal}
+            active={active}
+            thief={players.find(({ id }) => id === turn.reveal?.stolenBy)}
+            gapText={t.gapShort(
+              gapBounds(
+                turn.reveal.outcome === 'right' ? active.timeline.filter((_, i) => i !== turn.gap) : active.timeline,
+                turn.gap ?? 0,
+              ),
+            )}
+            onDone={() => setShownTurnId(turn.reveal?.turnId ?? null)}
+          />
+        ) : turn.reveal ? (
           <RevealMain
             active={active}
             players={players}
-            pending={table.pending}
+            table={table}
             gap={turn.gap ?? 0}
             reveal={turn.reveal}
             onJudge={judge}
             judging={sending}
+            rowActions={rowActions}
           />
         ) : (
           <TurnMain
             active={active}
             players={players}
-            pending={table.pending}
+            table={table}
             gap={turn.gap}
             pickedGap={turn.pickedGap}
             steal={turn.steal}
+            clock={turn.clock}
+            hostPlay={hostPlay}
+            hostTurn={!active.phone}
+            rowActions={rowActions}
           />
         ))}
 
       <footer className={styles.footer}>
-        <span className={styles.footerText}>{revealed ? t.hostControlsReveal : t.hostControls}</span>
+        <SongControls
+          status={music.status}
+          guessVolume={guessVolume}
+          setVolume={music.setVolume}
+          setGuessVolume={music.setGuessVolume}
+          canSeek={!paused}
+          canRepeat={guessing && !paused}
+          disabled={sending}
+          onSeek={() => void send('seek')}
+          onRepeat={() => void send('repeat-turn')}
+        />
         {problem && (
           <span className={styles.footerProblem} role="alert" data-testid="next-problem">
             {t.gameErrors[problem]}
@@ -246,25 +340,49 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <button
             type="button"
             className={styles.ghost}
+            aria-label={t.playersButton}
+            title={t.playersButton}
             data-testid="players-open"
             onClick={() => setDialog('players')}
           >
             <Icon name="users" size={18} />
-            {t.playersButton}
           </button>
           <button
             type="button"
             className={styles.ghost}
+            aria-label={t.settings}
+            title={t.settings}
             data-testid="game-settings-open"
             onClick={() => setDialog('settings')}
           >
             <Icon name="settings" size={18} />
-            {t.settings}
           </button>
           {guessing && !paused && (
-            <button type="button" className={styles.ghost} data-testid="end-turn" onClick={() => setDialog('end-turn')}>
-              <Icon name="x" size={18} />
-              {t.endTurn}
+            <button
+              type="button"
+              className={styles.ghost}
+              data-testid="disable-song"
+              disabled={sending}
+              onClick={() => void send('disable-song')}
+            >
+              <Icon name="ban" size={18} />
+              <span className={styles.twoLines}>
+                {t.disableSong}
+                <span className={styles.hint}>{t.disableSongHint}</span>
+              </span>
+            </button>
+          )}
+          {autoNext && (
+            <button
+              type="button"
+              className={styles.ghost}
+              aria-label={t.autoNextStop}
+              title={t.autoNextStop}
+              data-testid="auto-next-stop"
+              disabled={sending}
+              onClick={() => void send('stop-auto-next')}
+            >
+              <Icon name="pause" size={18} />
             </button>
           )}
           <button
@@ -274,33 +392,49 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             disabled={!revealed || sending || paused}
             onClick={() => void send('next')}
           >
-            {revealed && finalTurn
-              ? t.showResults
-              : revealed && nextPlayer
-                ? t.nextPlayer(nextPlayer.name)
-                : t.nextAfterReveal}
+            {autoNext && (
+              <span
+                className={styles.nextFill}
+                aria-hidden="true"
+                data-testid="next-fill"
+                style={{ transform: `scaleX(${1 - Math.min(1, autoNextLeft / autoNext.durationMs)})` }}
+              />
+            )}
+            <span className={styles.nextText}>
+              {revealed && finalTurn
+                ? t.showResults
+                : revealed && nextPlayer
+                  ? t.nextPlayer(nextPlayer.name)
+                  : t.nextAfterReveal}
+              {autoNext && (
+                <span className={styles.nextCount} data-testid="next-countdown">
+                  za {secondsLeft(autoNextLeft)} s
+                </span>
+              )}
+              {waitingForVerdict && <span className={styles.nextCount}>{t.nextWaiting}</span>}
+            </span>
             <Icon name="chevron-right" size={18} strokeWidth={2.5} />
           </button>
         </div>
       </footer>
 
-      {dialog === 'players' && (
-        <PlayersDialog
-          players={players}
-          table={table}
-          onClose={() => setDialog(null)}
-          onPlayFor={canPlayFor ? () => setDialog('play-for') : undefined}
+      {guide === 'rules' && (
+        <RulesScreen
+          settings={view.settings}
+          target={table.target}
+          onAnimation={() => setGuide('intro')}
+          onClose={() => setGuide(null)}
         />
       )}
-      {dialog === 'settings' && <GameSettingsDialog music={music} paused={paused} onClose={() => setDialog(null)} />}
-      {dialog === 'play-for' && active && <PlayForDialog active={active} onClose={() => setDialog(null)} />}
-      {dialog === 'end-turn' && active && (
-        <ConfirmDialog
-          title={t.confirmEnd(active.name)}
-          lead={t.confirmEndLead}
-          busy={sending}
-          onConfirm={() => void send('end-turn').then(() => setDialog(null))}
-          onCancel={() => setDialog(null)}
+      {guide === 'intro' && <Intro settings={view.settings} target={table.target} onClose={() => setGuide('rules')} />}
+      {dialog === 'players' && <PlayersDialog players={players} table={table} onClose={() => setDialog(null)} />}
+      {dialog === 'settings' && (
+        <SettingsDialog
+          variant="game"
+          settings={view.settings}
+          music={music}
+          paused={paused}
+          onClose={() => setDialog(null)}
         />
       )}
     </div>

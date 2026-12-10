@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { AnswerView, PublicCard, PublicPlayer, RevealView } from '../../../shared/game';
+import type { AnswerView, PublicCard, PublicPlayer, RevealView, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
+import { StepTag } from './HostPlayPanel';
 import styles from './RevealMain.module.css';
 import { PlayerList, YearCard } from './TurnMain';
 import turnStyles from './TurnMain.module.css';
@@ -50,52 +51,86 @@ const RevealTimeline = ({
 );
 
 /**
- * The typed title and artist, the token it won and the host's button to reject (or accept) it.
- * @param props - The answer (null = nothing typed), the judge callback and whether a verdict is on its way.
- * @returns the row.
+ * The answer, the token it won and, while the verdict is open, the host's "+1 żeton" and "Nie". Only an answer the app
+ * did not accept (spoken, empty, wrong, no time) waits for the host.
+ * @param props - The answer (null = the turn had none), the judge callback and whether a verdict is on its way.
+ * @returns the row, or nothing when the turn had no answer.
  */
 const AnswerRow = ({
   answer,
   onJudge,
   judging,
+  hostPlays,
 }: {
   answer: AnswerView | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
-}): ReactNode => (
-  <div className={styles.answer} data-testid="reveal-answer" data-correct={answer?.correct ?? 'none'}>
-    <div className={styles.answerText}>
-      <span className={styles.answerLabel}>{t.answerRowLabel}</span>
-      {answer ? (
-        <span className={styles.answerTyped} data-testid="reveal-answer-text">
-          {[answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ')}
-        </span>
-      ) : (
-        <span className={styles.answerNone} data-testid="reveal-answer-text">
-          {t.answerNone}
+  /** The host plays this turn (no phone): the buttons say "Dobrze" and "Źle". */
+  hostPlays: boolean;
+}): ReactNode => {
+  if (!answer) return null;
+  const { verdict, mode } = answer;
+  const voice = mode === 'voice';
+  const typed = [answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ');
+  const spokenText = verdict === 'pending' ? t.answerSpokenAsk : verdict === 'given' ? t.verdictGiven : t.verdictNone;
+  return (
+    <div
+      className={verdict === 'pending' ? `${styles.answer} ${styles.answerOpen}` : styles.answer}
+      data-testid="reveal-answer"
+      data-verdict={verdict}
+      data-mode={mode}
+      data-correct={verdict === 'given'}
+    >
+      <div className={styles.answerText}>
+        <span className={styles.answerLabel}>{voice ? t.answerSpokenLabel : t.answerRowLabel}</span>
+        {voice ? (
+          <span className={styles.answerTyped} data-testid="reveal-answer-text">
+            {spokenText}
+          </span>
+        ) : answer.title || answer.artist ? (
+          <span className={styles.answerTyped} data-testid="reveal-answer-text">
+            {typed}
+          </span>
+        ) : (
+          <span className={styles.answerNone} data-testid="reveal-answer-text">
+            {t.answerNone}
+          </span>
+        )}
+      </div>
+      {verdict === 'pending' && (
+        <>
+          <button
+            type="button"
+            className={styles.give}
+            data-testid="verdict-give"
+            disabled={judging}
+            onClick={() => onJudge(true)}
+          >
+            <span className={styles.giveCoin} />
+            {hostPlays ? t.hostRight : t.answerGive}
+          </button>
+          <button
+            type="button"
+            className={styles.judge}
+            data-testid="verdict-no"
+            disabled={judging}
+            onClick={() => onJudge(false)}
+          >
+            {hostPlays ? t.hostWrong : t.answerNo}
+          </button>
+        </>
+      )}
+      {verdict === 'given' && answer.tokenGranted && (
+        <span className={styles.plusOne} data-testid="reveal-token-won">
+          <span className={styles.coin} />
+          +1
         </span>
       )}
+      {verdict === 'given' && !answer.tokenGranted && <span className={styles.answerNone}>{t.answerFull}</span>}
+      {verdict === 'none' && !voice && <span className={styles.answerNone}>{t.verdictNone}</span>}
     </div>
-    {answer?.tokenGranted && (
-      <span className={styles.plusOne} data-testid="reveal-token-won">
-        <span className={styles.coin} />
-        +1
-      </span>
-    )}
-    {answer?.correct && !answer.tokenGranted && <span className={styles.answerNone}>{t.answerFull}</span>}
-    {answer && (
-      <button
-        type="button"
-        className={styles.judge}
-        data-testid="judge-answer"
-        disabled={judging}
-        onClick={() => onJudge(!answer.correct)}
-      >
-        {answer.correct ? t.answerReject : t.answerAccept}
-      </button>
-    )}
-  </div>
-);
+  );
+};
 
 /**
  * What the steals of the turn did: who took the card, or who lost a token for nothing.
@@ -129,7 +164,7 @@ const StealResult = ({
   return (
     <div className={styles.stealPanel} data-testid="reveal-steal" data-stolen-by={stolenBy ?? 'none'}>
       <div className={styles.resultHead}>
-        {stealer ? <PlayerAvatar color={stealer.color} className={styles.avatar} /> : <span className={styles.dot} />}
+        {stealer ? <PlayerAvatar avatar={stealer.avatar} className={styles.avatar} /> : <span className={styles.dot} />}
         <span className={styles.resultName} data-testid="reveal-steal-title">
           {title}
         </span>
@@ -137,7 +172,7 @@ const StealResult = ({
       <ul className={styles.lost}>
         {losers.map((loser) => (
           <li key={loser.id} className={styles.lostItem} data-testid="reveal-token-lost">
-            <PlayerAvatar color={loser.color} className={styles.avatar} />
+            <PlayerAvatar avatar={loser.avatar} className={styles.avatar} />
             {loser.name}
             <span className={styles.lostToken}>
               <span className={styles.emptyCoin} />
@@ -180,6 +215,7 @@ const shownTimeline = (
         owner: active,
         cards: active.timeline.map((other, i) => ({ card: other, role: i === gap ? ('landed' as const) : undefined })),
       };
+    case 'timeout':
     case 'ended':
       return { owner: active, cards: plain(active.timeline) };
     case 'wrong':
@@ -197,28 +233,31 @@ const shownTimeline = (
 /**
  * The reveal on the TV, in the layout of the turn: the song and the result on top, the timeline where the card jumps in,
  * falls off or flies to the stealer, and the players on the right.
- * @param props - Active player (their timeline already holds a right card), everyone at the table, the late players,
+ * @param props - Active player (their timeline already holds a right card), everyone at the table, the table,
  * the locked gap and the revealed song.
  * @returns the main part of the screen.
  */
 export const RevealMain = ({
   active,
   players,
-  pending,
+  table,
   gap,
   reveal,
   onJudge,
   judging,
+  rowActions,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
-  /** Late players (ids) who play from the next round. */
-  pending: string[];
+  /** The table: the turn order, the target, the late players. */
+  table: TableView;
   gap: number;
   reveal: RevealView;
   /** The host accepts (true) or rejects (false) the typed answer. */
   onJudge: (accepted: boolean) => void;
   judging: boolean;
+  /** Buttons on the row of a player (the host's steal and trade). */
+  rowActions?: (player: PublicPlayer) => ReactNode;
 }): ReactNode => {
   const { card, cover, outcome } = reveal;
   const right = outcome === 'right';
@@ -257,7 +296,8 @@ export const RevealMain = ({
 
           <div className={styles.result}>
             <div className={styles.resultHead}>
-              <PlayerAvatar color={active.color} className={styles.avatar} />
+              <PlayerAvatar avatar={active.avatar} className={styles.avatar} />
+              {!active.phone && <StepTag n={4} />}
               <span className={styles.resultName}>{active.name}</span>
               <span className={right ? styles.badgeRight : styles.badgeWrong} data-testid="reveal-outcome">
                 <Icon name={right ? 'check' : 'x'} size={16} strokeWidth={2.5} />
@@ -265,7 +305,7 @@ export const RevealMain = ({
               </span>
             </div>
             <p className={styles.sentence}>{t.outcomeSentence[outcome](gapText)}</p>
-            <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} />
+            <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} hostPlays={!active.phone} />
           </div>
         </div>
 
@@ -274,7 +314,13 @@ export const RevealMain = ({
         </RevealTimeline>
       </section>
 
-      <PlayerList active={active} players={players} pending={pending} />
+      <PlayerList
+        active={active}
+        players={players}
+        table={table}
+        rowActions={rowActions}
+        gainedId={reveal.stolenBy ?? (right ? active.id : undefined)}
+      />
     </main>
   );
 };

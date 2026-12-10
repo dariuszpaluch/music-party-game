@@ -112,8 +112,8 @@ test(
     await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`);
     await expect(thief.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
     await expect(thief.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(3);
-    await expect(host.getByTestId('judge-answer')).toHaveText('Uznaj');
-    await host.getByTestId('judge-answer').click();
+    await expect(host.getByTestId('verdict-give')).toHaveText('+1 żeton');
+    await host.getByTestId('verdict-give').click();
     await expect(p2.getByTestId('tokens-value')).toHaveText('2 / 5');
     await next(card);
     // The skipped song was never played for anyone: it is on no screen even now

@@ -60,6 +60,74 @@
   color: var(--yellow);
 }
 
+/* My turn: the banner with the gap-pick clock under it */
+.myTurn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.myTurnHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.myTurnHead > svg {
+  flex: none;
+  color: var(--yellow);
+}
+
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.clock[data-frozen='true'] {
+  opacity: 0.55;
+}
+
+.clockLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.clockBar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #2a2d45;
+  overflow: hidden;
+}
+
+.clockBar > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--yellow);
+  transform-origin: 0 50%;
+}
+
+.clockSeconds {
+  min-width: 36px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.clockHint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .bannerRow {
   display: flex;
   flex: 1;

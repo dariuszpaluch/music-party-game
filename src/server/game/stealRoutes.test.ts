@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { HostView, PlayerView, Seat } from '../../shared/game';
-import { createApp } from '../app';
+import { createApp, stopApp } from '../app';
 import { createFakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
@@ -13,14 +13,17 @@ const HOST: Record<string, string> = {};
 const WINDOW_MS = 400;
 
 describe('steal routes (a real window of 400 ms)', () => {
+  /** The fixed window of the app; undefined: the app reads the "steal window" setting. */
+  let windowMs: number | undefined = WINDOW_MS;
   let store: KvStore;
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
 
   beforeEach(async () => {
     store = new KvStore(':memory:');
     const music = createFakeMusic();
-    const app = createApp({
+    app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
@@ -28,7 +31,7 @@ describe('steal routes (a real window of 400 ms)', () => {
       music,
       decksDir: path.join(__dirname, '../decks/fixtures'),
       random: () => 0,
-      stealMs: WINDOW_MS,
+      stealMs: windowMs,
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
@@ -36,6 +39,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterEach(async () => {
+    stopApp(app);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     store.close();
@@ -83,16 +87,23 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect(open.table!.turn).toMatchObject({ step: 'stealing', steal: { picks: [], durationMs: WINDOW_MS } });
     expect(JSON.stringify(open)).not.toContain('"year"' + ':1990');
 
-    expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
-    expect(await errorOf(await send('/api/player/steal', { gap: right[0] }, as(others[1])))).toEqual([
+    expect(await errorOf(await send('/api/player/steal', { gap: right[0] }, as(others[0])))).toEqual([
       400,
-      'gap-taken',
+      'not-thief',
     ]);
+    expect((await send('/api/player/steal/claim', {}, as(others[0]))).status).toBe(204);
+    // One thief per window: the thief clock stops the steal clock, the others cannot press
+    expect(await errorOf(await send('/api/player/steal/claim', {}, as(others[1])))).toEqual([400, 'steal-taken']);
+    expect((await phoneView(others[1])).table!.turn).toMatchObject({
+      steal: { frozen: true, thief: { playerId: others[0].playerId, picking: true } },
+      clock: { name: 'thiefPick' },
+    });
+    expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
     expect(await errorOf(await send('/api/player/steal', { gap: wrong[0] }, as(others[0])))).toEqual([
       400,
       'already-stole',
     ]);
-    expect(await errorOf(await send('/api/player/steal', { gap: 0 }, as(active)))).toEqual([400, 'own-turn']);
+    expect(await errorOf(await send('/api/player/steal/claim', {}, as(active)))).toEqual([400, 'own-turn']);
 
     await wait(WINDOW_MS + 300);
     const revealed = await phoneView(others[1]);
@@ -110,6 +121,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
 
     expect(await errorOf(await send('/api/player/skip', {}, as(active)))).toEqual([400, 'not-your-turn']);
+    await send('/api/player/steal/claim', {}, as(others[0]));
     expect((await send('/api/player/steal', { gap: 9 }, as(others[0]))).status).toBe(400);
     await wait(WINDOW_MS + 300);
   });
@@ -127,5 +139,29 @@ describe('steal routes (a real window of 400 ms)', () => {
     await send('/api/host/game/resume');
     await wait(WINDOW_MS + 300);
     expect((await phoneView(active)).table!.turn.step).toBe('revealed');
+  });
+
+  describe('with the window from the settings', () => {
+    beforeAll(() => {
+      windowMs = undefined;
+    });
+    afterAll(() => {
+      windowMs = WINDOW_MS;
+    });
+
+    it('opens the window with the time set before the lock-in and keeps it when the host changes it', async () => {
+      const { active, others, wrong } = await started();
+      await send('/api/host/game/settings', { times: { steal: 15 } });
+      await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+      const before = (await createGameDocument(store).get()).table!.turn;
+      expect(before).toMatchObject({ step: 'stealing', stealMs: 15_000 });
+
+      expect((await send('/api/host/game/settings', { times: { steal: 60 } })).status).toBe(204);
+      expect((await createGameDocument(store).get()).table!.turn).toMatchObject({
+        stealMs: 15_000,
+        stealEndsAt: before.stealEndsAt,
+      });
+      expect((await phoneView(others[0])).table!.turn.steal).toMatchObject({ durationMs: 15_000 });
+    });
   });
 });

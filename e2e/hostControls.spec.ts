@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
+import { expect, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -60,7 +60,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { active, other } = await activePhones(host, phones);
     await active.getByTestId('gap-0').click();
 
@@ -77,59 +77,15 @@ test(
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     // A phone that sends the lock-in anyway is refused by the server
     expect(await forceLockIn(active)).toEqual([400, 'paused']);
-    // Still the gap picked before the pause, not locked in
-    await expect(host.getByTestId('turn-state')).toContainText('Wybiera lukę: przed ');
+    // Still the gap picked before the pause (the title step), not locked in
+    await expect(host.getByTestId('turn-state')).toContainText('Luka: przed ');
 
     await host.getByTestId('pause-toggle').click();
 
     await expect(host.getByTestId('paused-banner')).toBeHidden();
     await expect(active.getByTestId('phone-paused')).toBeHidden();
     await active.getByTestId('lock-in').click();
-    await active.getByTestId('lock-in-yes').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
-  },
-);
-
-test(
-  'the host plays a turn for a player without a phone and the answer check still gives a token',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('players-open').click();
-    await host.getByTestId('add-player-name').fill('Babcia');
-    await host.getByTestId('add-player').click();
-    await expect(host.getByTestId('dialog-player').filter({ hasText: 'Babcia' })).toContainText('bez telefonu');
-    await host.getByTestId('add-player-name').fill('babcia');
-    await host.getByTestId('add-player').click();
-    await expect(host.getByTestId('add-player-problem')).toBeVisible();
-    await host.getByTestId('players-close').click();
-    await host.getByTestId('start-game').click();
-
-    // End the turns of the phones until Babcia has hers
-    for (let turn = 0; turn < 2 && (await host.getByTestId('active-player').textContent()) !== 'Babcia'; turn += 1) {
-      await host.getByTestId('end-turn').click();
-      await host.getByTestId('confirm-yes').click();
-      await host.getByTestId('next-turn').click();
-    }
-    await expect(host.getByTestId('active-player')).toHaveText('Babcia');
-    await expect(host.getByTestId('turn-state')).toHaveText('Host wybiera lukę za gracza…');
-    const card = (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string };
-
-    await host.getByTestId('players-open').click();
-    await host.getByTestId('play-for-open').click();
-    await expect(host.getByTestId('play-for-dialog')).toContainText('Zagraj za gracza: Babcia');
-    await expect(host.getByTestId('play-for-submit')).toBeDisabled();
-    await host.getByTestId('play-for-gap-1').click();
-    await host.getByTestId('play-for-title').fill(card.title);
-    await host.getByTestId('play-for-artist').fill(card.artist);
-    await host.getByTestId('play-for-submit').click();
-
-    await expect(host.getByTestId('reveal')).toBeVisible();
-    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-correct', 'true');
-    await expect(host.getByTestId('reveal-token-won')).toBeVisible();
-    const babcia = host.getByTestId('reveal-outcome');
-    await expect(babcia).toBeVisible();
-    for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-result')).toContainText('Babcia');
   },
 );
 
@@ -138,7 +94,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { name, active, otherName, other } = await activePhones(host, phones);
 
     await removeByHost(host, name);
@@ -172,7 +128,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
 
     // The header slider goes up to 100% also during the guess, and the answer does not move it back
@@ -202,6 +158,14 @@ test(
     expect((await guess).postDataJSON()).toEqual({ percent: 30 });
     await expect(dialog.getByTestId('guess-volume-value')).toHaveText('30%');
     await expect(host.getByTestId('header-volume')).toHaveAttribute('title', /Gdy ktoś zgaduje: 30%/);
+
+    // A time changed during the game is saved; the window shows the saved value after it opens again
+    const timeSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/game/settings'));
+    await dialog.getByTestId('time-steal').fill('15');
+    expect((await timeSaved).postDataJSON()).toEqual({ times: { steal: 15 } });
+    await dialog.getByTestId('settings-close').click();
+    await host.getByTestId('game-settings-open').click();
+    await expect(dialog.getByTestId('time-steal')).toHaveValue('15');
 
     const replayed = host.waitForResponse((res) => res.url().endsWith('/api/host/game/replay'));
     await dialog.getByTestId('replay-song').click();

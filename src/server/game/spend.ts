@@ -17,7 +17,7 @@ const changePlayer = (state: GameState, playerId: string, change: (player: Playe
 });
 
 /**
- * Skip: the active player pays 1 token while they guess; the song goes to the discard pile and they get the next card.
+ * Skip: the active player pays 1 token while they guess (also in the title step); the song goes to the discard pile and they get the next card.
  * @param state - Current game.
  * @param playerId - Who skips.
  * @returns the state with a new turn of the same player (no gap, no answer).
@@ -27,7 +27,7 @@ export const skip = (state: GameState, playerId: string): GameState => {
   const table = tableOf(state);
   const { turn } = table;
   if (table.paused) return refuse('paused');
-  if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.gap !== null) return refuse('not-your-turn');
+  if (turn.playerId !== playerId || turn.step !== 'guessing') return refuse('not-your-turn');
   const me = state.players.find(({ id }) => id === playerId);
   if (!me || me.tokens < SKIP_COST) return refuse('no-tokens');
   const drawn = drawCard(table.deck) ?? refuse('deck-empty');
@@ -71,8 +71,10 @@ export const trade = (state: GameState, playerId: string): GameState => {
       ...table,
       deck: drawn.deck,
       lastTrade: { id: (table.lastTrade?.id ?? 0) + 1, playerId, card: drawn.card },
-      // A new card shifts the gaps of the active player's timeline: the pointed one is no longer right
-      turn: table.turn.playerId === playerId ? { ...table.turn, pickedGap: null } : table.turn,
+      // A new card shifts the gaps of the active player's timeline: a gap they picked is no longer right, so they pick
+      // again (with a new gap-pick clock)
+      turn:
+        table.turn.playerId === playerId && table.turn.step === 'guessing' ? { ...table.turn, gap: null } : table.turn,
     },
   };
 };

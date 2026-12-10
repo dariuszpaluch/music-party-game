@@ -95,17 +95,24 @@
   cursor: pointer;
 }
 
+.twoLines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .footer {
   display: flex;
   align-items: center;
   gap: 16px;
   padding-top: 4px;
   border-top: 1px solid var(--surface-2);
-}
-
-.footerText {
-  font-size: 14px;
-  color: var(--muted);
 }
 
 .footerProblem {
@@ -207,10 +214,59 @@
   cursor: default;
 }
 
+.next {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Darker yellow that grows from the left while the auto-advance counts down */
+.nextFill {
+  position: absolute;
+  inset: 0;
+  background: #f2b705;
+  transform-origin: 0 50%;
+  transition: transform 0.1s linear;
+}
+
+.nextText {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nextCount {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(14, 15, 26, 0.14);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .next:disabled {
   background: #2a2d45;
   color: var(--muted);
   font-size: 15px;
   font-weight: 600;
   cursor: default;
+}
+
+.headerEnd {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.infoButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
 }

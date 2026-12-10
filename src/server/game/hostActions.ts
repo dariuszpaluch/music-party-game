@@ -1,15 +1,15 @@
-// What the host does on the host screen besides "Next": pause, end a turn, play for a player and remove a player.
+// What the host does on the host screen besides "Next": pause, a new song and remove a player.
 // Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
-import type { Answer } from './answer';
-import { endGame, targetReached } from './ending';
+import { pauseClock } from './clock';
+import { endGame } from './ending';
 import { refuse } from './gameStore';
 import type { GameState, Turn } from './state';
-import { drawCard, lockIn, moveTo, newTurn, reveal, tableOf } from './turn';
+import { drawCard, moveTo, newTurn, nextTable, tieShare, skipUnavailable, tableOf } from './turn';
 
 /**
- * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window freezes:
- * the time left is kept, and resume sets a new deadline.
+ * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window and the
+ * clock of the turn freeze: the time left is kept, and resume sets a new deadline.
  * @param state - Game with a table.
  * @param paused - The new value; setting the same value again changes nothing.
  * @param nowMs - The time of the change (ms since 1970).
@@ -19,44 +19,48 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   const table = tableOf(state);
   if (table.paused === paused) return state;
   const { turn } = table;
-  if (turn.step !== 'stealing') return { ...state, table: { ...table, paused } };
-  const timing = paused
-    ? { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null }
-    : { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
-  return { ...state, table: { ...table, paused, turn: { ...turn, ...timing } } };
+  const clock = turn.clock && pauseClock(turn.clock, paused, nowMs);
+  const timing =
+    turn.step !== 'stealing' || turn.thief?.picking // a picking thief: the window is frozen already
+      ? {}
+      : paused
+        ? { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null }
+        : { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
+  return { ...state, table: { ...table, paused, turn: { ...turn, ...timing, clock } } };
 };
 
 /**
- * The host ends the turn of a slow player before the lock-in: the card is discarded, the turn goes to the reveal with
- * outcome `ended` (the TV shows the song), nobody gets a token.
+ * "Powtórz turę": the active player gets the next card, free, like the swap of an unplayable song. The old song stays
+ * enabled (it goes to the discard pile). Only while the player guesses and the game runs: after the lock-in the player
+ * has answered, and a paused speaker would start the new song only at "Wznów".
  * @param state - Game while the active player guesses.
- * @returns the new state.
+ * @returns the state with a new turn of the same player.
+ * @throws HttpError 400 `paused`, `not-guessing` or `deck-empty`.
  */
-export const endTurn = (state: GameState): GameState => {
+export const repeatTurn = (state: GameState): GameState => {
   const table = tableOf(state);
-  const { turn } = table;
   if (table.paused) return refuse('paused');
-  if (turn.step !== 'guessing') return refuse('not-guessing');
-  return {
-    ...state,
-    table: {
-      ...table,
-      discard: [...table.discard, turn.card],
-      turn: { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' },
-    },
-  };
+  if (table.turn.step !== 'guessing') return refuse('not-guessing');
+  if (!table.deck.length) return refuse('deck-empty');
+  return skipUnavailable(state, table.turn.card.trackId);
 };
 
 /**
- * The host plays the turn for the active player (no phone, or a phone that does not answer): the same lock-in and
- * reveal as the phone's, with the same answer check.
- * @param state - Game while the active player guesses.
- * @param gap - The gap the host picked.
- * @param typed - Title and artist the host typed.
- * @returns the revealed state.
+ * The host disables the song of the turn for good (wrong year, does not play): the same swap as `repeatTurn`.
+ * The disabled list itself lives outside the game (see `songs/`).
  */
-export const playFor = (state: GameState, gap: number, typed?: Answer): GameState =>
-  reveal(lockIn(state, tableOf(state).turn.playerId, gap, typed));
+export const disableSong = repeatTurn;
+
+/**
+ * Throws when the player has a phone: the host acts only for seats without one (turn steps, steal and trade).
+ * @param state - Current game.
+ * @param playerId - The seat the host acts for.
+ * @throws HttpError 400 `no-player` or `has-phone`.
+ */
+export const requireNoPhone = (state: GameState, playerId: string): void => {
+  const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
+  if (player.phone) refuse('has-phone');
+};
 
 /**
  * Takes a player out of the game (lobby or running). Their cards are discarded and their seat is remembered so the
@@ -84,7 +88,10 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
   const { table: current } = state;
   const refunded =
     current?.turn.playerId === playerId && current.turn.step === 'stealing'
-      ? current.turn.steals.map((pick) => pick.playerId)
+      ? [
+          ...current.turn.steals.map((pick) => pick.playerId),
+          ...(current.turn.thief?.picking ? [current.turn.thief.playerId] : []),
+        ]
       : [];
   const left: GameState = {
     ...state,
@@ -103,6 +110,7 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
     ...table,
     order: table.order.filter((id) => id !== playerId),
     pending: table.pending.filter((id) => id !== playerId),
+    tieBreak: table.tieBreak?.filter((id) => id !== playerId) ?? null,
     discard: [...table.discard, ...player.timeline],
   };
   if (turn.playerId !== playerId) {
@@ -120,11 +128,14 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
     return { ...left, table: { ...discarded, paused: false, turn: ended } };
   }
   const drawn = drawCard(moved.deck);
-  // Same end rule as "Next": a new round does not start when someone has reached the target, and an empty deck ends the game
-  const wraps = index >= discarded.order.length;
-  if (!drawn || (wraps && targetReached(left))) {
+  // Same end rule as "Next" (target, tie-break, empty deck)
+  const after = drawn && nextTable(left, { ...discarded, paused: false }, index);
+  if (!drawn || !after) {
     const over: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' };
-    return endGame({ ...left, table: { ...discarded, paused: false, turn: over } });
+    return endGame(
+      { ...left, table: { ...discarded, paused: false, turn: over } },
+      drawn ? undefined : tieShare(discarded, index),
+    );
   }
-  return { ...left, table: { ...moved, deck: drawn.deck, turn: newTurn(playerAfter, drawn.card) } };
+  return { ...left, table: { ...after, deck: drawn.deck, turn: newTurn(after.order[after.turnIndex], drawn.card) } };
 };

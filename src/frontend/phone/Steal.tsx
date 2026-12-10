@@ -1,12 +1,12 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react';
 
-import { STEAL_COST, type PublicCard, type PublicPlayer, type StealWindow } from '../../shared/game';
+import { STEAL_COST, type ClockView, type PublicCard, type PublicPlayer, type StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
 import { gapBounds, yearColor } from '../shared/timeline';
-import { secondsLeft, useCountdown } from '../shared/useCountdown';
+import { secondsLeft, useCountdown, type Running } from '../shared/useCountdown';
 import styles from './Steal.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';
@@ -17,10 +17,10 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 /**
  * The countdown ring with the seconds in it.
- * @param props - The steal window.
+ * @param props - The clock to show (the steal window, or the clock of the thief).
  * @returns the ring.
  */
-export const Ring = ({ steal }: { steal: StealWindow }): ReactNode => {
+export const Ring = ({ steal }: { steal: Running & { durationMs: number } }): ReactNode => {
   const left = useCountdown(steal);
   return (
     <div className={styles.ring} data-testid="steal-ring">
@@ -86,47 +86,58 @@ type StealProps = {
   /** The gap the active player locked in. */
   lockedGap: number;
   steal: StealWindow;
+  /** The clock of the turn: `thiefPick` while the thief chooses a gap. */
+  clock: ClockView | null;
   paused: boolean;
 };
 
 /**
- * What another player sees during the steal window (docs/mockups/Phone-Steal.dc.html): the pink "Kradnę!" button;
- * a tap opens the active player's timeline, a tap on a free gap asks "Tak / Nie", and "Tak" pays the token.
- * @param props - Texts, my seat, the active player, the locked gap, the window and whether the game is paused.
+ * What another player sees during the steal window (docs/mockups/Phone-Steal.dc.html): the pink "Kradnę!" button.
+ * A tap stops the clock and makes me the thief (the token is paid): I get the active player's timeline with a
+ * countdown, a tap on a free gap asks "Tak / Nie" and "Tak" sends the pick. The others see who steals.
+ * @param props - Texts, my seat, the active player, the locked gap, the window, the clock and whether the game is paused.
  * @returns the steal screen.
  */
-export const StealChallenger = ({ t, token, me, players, active, lockedGap, steal, paused }: StealProps): ReactNode => {
+export const StealChallenger = ({
+  t,
+  token,
+  me,
+  players,
+  active,
+  lockedGap,
+  steal,
+  clock,
+  paused,
+}: StealProps): ReactNode => {
   const left = useCountdown(steal);
-  const [picking, setPicking] = useState(false);
   const [gap, setGap] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
   const mine = steal.picks.find((pick) => pick.playerId === me.id);
-  const canSteal = !mine && me.tokens >= STEAL_COST && !paused;
+  const { thief } = steal;
+  const picking = thief?.playerId === me.id && thief.picking;
+  const timedOut = thief?.playerId === me.id && !thief.picking && !mine;
+  const thiefName = players.find(({ id }) => id === thief?.playerId)?.name ?? '';
+  const canSteal = !thief && me.tokens >= STEAL_COST && !paused;
   const { timeline } = active;
 
-  const open = (): void => {
-    setProblem(null);
-    setPicking(true);
-  };
-  const close = (): void => {
-    setPicking(false);
-    setGap(null);
-  };
-  const confirm = (): void => {
-    if (gap === null || inFlight.current) return;
+  /** Sends a request once at a time; a refusal shows its text. */
+  const send = (path: string, body: object): void => {
+    if (inFlight.current) return;
     inFlight.current = true;
     setSending(true);
-    void postAction('/api/player/steal', { gap }, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction(path, body, { [TOKEN_HEADER]: token }).then((refused) => {
       setProblem(refused);
       inFlight.current = false;
       setSending(false);
       setGap(null);
-      // A refusal leaves the picker open (the gap may be taken: pick another); a success shows my steal
-      if (!refused) setPicking(false);
     });
+  };
+  const claim = (): void => send('/api/player/steal/claim', {});
+  const confirm = (): void => {
+    if (gap !== null) send('/api/player/steal', { gap });
   };
 
   const gapRow = (index: number): ReactNode => {
@@ -136,7 +147,7 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
     if (index === lockedGap) {
       return (
         <div className={styles.taken} data-testid="steal-gap-locked">
-          <PlayerAvatar color={active.color} className={styles.takenAvatar} />
+          <PlayerAvatar avatar={active.avatar} className={styles.takenAvatar} />
           {t.stealTakenBy(active.name)}
         </div>
       );
@@ -144,7 +155,7 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
     if (stealer) {
       return (
         <div className={styles.taken} data-testid="steal-gap-taken">
-          <PlayerAvatar color={stealer.color} className={styles.takenAvatar} />
+          <PlayerAvatar avatar={stealer.avatar} className={styles.takenAvatar} />
           {t.stealTakenBy(stealer.name)}
         </div>
       );
@@ -177,10 +188,16 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
   return (
     <div className={styles.challenger} data-testid="steal-challenger">
       <div className={styles.banner}>
-        <Ring steal={steal} />
+        <Ring steal={picking && clock?.name === 'thiefPick' ? clock : steal} />
         <div className={styles.bannerText}>
-          <h1 className={styles.bannerTitle}>{t.stealLockedTitle}</h1>
-          <span className={styles.lead}>{t.stealLockedLead(active.name)}</span>
+          <h1 className={styles.bannerTitle}>
+            {picking
+              ? t.stealPickTitle
+              : thief && !mine && !timedOut
+                ? t.stealThiefName(thiefName)
+                : t.stealLockedTitle}
+          </h1>
+          <span className={styles.lead}>{picking ? t.stealPickLead(active.name) : t.stealLockedLead(active.name)}</span>
         </div>
       </div>
 
@@ -194,7 +211,13 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
         </div>
       )}
 
-      {picking && !mine && (
+      {timedOut && (
+        <p className={styles.problem} role="status" data-testid="steal-timeout">
+          {t.stealTimeout}
+        </p>
+      )}
+
+      {picking && (
         <>
           <div role="radiogroup" aria-label={t.stealGroup(active.name)} className={styles.timeline}>
             {timeline.map((card, i) => (
@@ -240,15 +263,16 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
       )}
 
       <div className={styles.bottom}>
-        {!picking && !mine && me.tokens < STEAL_COST && <span className={styles.hint}>{t.stealNoTokens}</span>}
-        {picking && !mine && <span className={styles.hint}>{t.stealHint}</span>}
-        {picking && !mine && (
-          <button type="button" className={styles.back} data-testid="steal-back" onClick={close}>
-            {t.stealBack}
-          </button>
-        )}
-        {!picking && !mine && (
-          <button type="button" className={styles.steal} data-testid="steal-button" disabled={!canSteal} onClick={open}>
+        {!thief && me.tokens < STEAL_COST && <span className={styles.hint}>{t.stealNoTokens}</span>}
+        {picking && <span className={styles.hint}>{t.stealHint}</span>}
+        {!picking && !mine && !timedOut && (
+          <button
+            type="button"
+            className={styles.steal}
+            data-testid="steal-button"
+            disabled={!canSteal || sending}
+            onClick={claim}
+          >
             {t.stealButton}
             <span className={styles.stealCost}>
               · {t.stealCost} · {t.stealSeconds(secondsLeft(left))}

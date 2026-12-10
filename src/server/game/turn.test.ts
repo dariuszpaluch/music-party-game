@@ -14,6 +14,7 @@ import {
   setProblem,
   skipUnavailable,
   start,
+  withTurn,
 } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -132,7 +133,6 @@ describe('start', () => {
       card: card(4, 2018),
       step: 'guessing',
       gap: null,
-      pickedGap: null,
       outcome: null,
       cover: null,
       problem: null,
@@ -141,7 +141,10 @@ describe('start', () => {
       stealEndsAt: null,
       stealRemaining: null,
       stealMs: 10_000,
+      thief: null,
       stolenBy: null,
+      autoNextStopped: false,
+      clock: null,
     });
     expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(table.discard).toEqual([]);
@@ -226,18 +229,43 @@ describe('a full turn: lock-in, reveal, next', () => {
     expect(refusal(() => reveal(revealed))).toBe('not-your-turn');
   });
 
-  it('keeps the gap the active player points at, and drops it at the lock-in', () => {
-    const pointed = pickGap(started, 'p2', 1);
-    expect(pointed.table!.turn).toMatchObject({ pickedGap: 1, gap: null, step: 'guessing' });
-    expect(pickGap(pointed, 'p2', null).table!.turn.pickedGap).toBeNull();
+  it('records the picked gap (the title step), lets the player change it, and keeps it at the lock-in', () => {
+    const picked = pickGap(started, 'p2', 1);
+    expect(picked.table!.turn).toMatchObject({ gap: 1, step: 'guessing' });
+    expect(pickGap(picked, 'p2', 0).table!.turn.gap).toBe(0);
 
-    expect(lockIn(pointed, 'p2', 0).table!.turn).toMatchObject({ pickedGap: null, gap: 0 });
+    expect(lockIn(picked, 'p2', 1, { title: 'Abc', artist: '' }).table!.turn).toMatchObject({
+      gap: 1,
+      answer: { title: 'Abc' },
+    });
   });
 
-  it('refuses a pointed gap out of turn, off the timeline or after the lock-in', () => {
+  it('refuses a pick out of turn, off the timeline or after the turn left the guess', () => {
     expect(refusal(() => pickGap(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => pickGap(started, 'p2', 2))).toBe('bad-gap');
-    expect(refusal(() => pickGap(lockIn(started, 'p2', 1), 'p2', 0))).toBe('not-your-turn');
+    expect(refusal(() => pickGap(reveal(lockIn(started, 'p2', 1)), 'p2', 0))).toBe('not-your-turn');
+  });
+});
+
+describe('the deadline of the gap pick', () => {
+  const clocked = (endsAt: number | null): GameState => {
+    const state = start(lobby('Kasia', 'Ola'), { cards: DECK, editions: [], random: FIRST });
+    return withTurn(state, { clock: { name: 'gapPick', endsAt, leftMs: endsAt === null ? 5_000 : null, ms: 60_000 } });
+  };
+
+  it('accepts a lock-in and a pick before the deadline', () => {
+    expect(lockIn(clocked(1_000), 'p2', 0, undefined, 999).table!.turn.gap).toBe(0);
+    expect(pickGap(clocked(1_000), 'p2', 1, 999).table!.turn.gap).toBe(1);
+  });
+
+  it('refuses a lock-in and a pick at or after the deadline', () => {
+    expect(refusal(() => lockIn(clocked(1_000), 'p2', 0, undefined, 1_000))).toBe('time-over');
+    expect(refusal(() => pickGap(clocked(1_000), 'p2', 1, 1_001))).toBe('time-over');
+  });
+
+  it('does not refuse on a paused clock, with no clock or without a time', () => {
+    expect(lockIn(clocked(null), 'p2', 0, undefined, 9_999).table!.turn.gap).toBe(0);
+    expect(lockIn(clocked(1_000), 'p2', 0).table!.turn.gap).toBe(0);
   });
 });
 
@@ -298,87 +326,104 @@ describe('tokens and the title and artist answer', () => {
     expect(lobby('Kasia').players[0].tokens).toBe(2);
   });
 
-  it('keeps the typed answer in the turn without a verdict before the reveal', () => {
+  it('keeps the answer in the turn with an open verdict before the reveal', () => {
     const locked = lockIn(started, 'p2', 1, { title: '  song 4 ', artist: 'ARTIST 4' });
 
     expect(locked.table!.turn.answer).toEqual({
       title: 'song 4',
       artist: 'ARTIST 4',
-      correct: false,
+      mode: 'type',
+      verdict: 'pending',
       tokenGranted: false,
     });
     expect(tokensOf(locked, 'p2')).toBe(2);
   });
 
-  it('has no answer when both fields are empty', () => {
-    expect(lockIn(started, 'p2', 1).table!.turn.answer).toBeNull();
-    expect(lockIn(started, 'p2', 1, { title: ' ', artist: '' }).table!.turn.answer).toBeNull();
+  it('keeps an empty lock-in as an answer that waits for the host', () => {
+    expect(lockIn(started, 'p2', 1).table!.turn.answer).toMatchObject({ title: '', artist: '', verdict: 'pending' });
+    expect(lockIn(started, 'p2', 1, { title: ' ', artist: '' }).table!.turn.answer).toMatchObject({ title: '' });
   });
 
-  it('gives a token for a correct answer, also on a wrong gap', () => {
+  it('gives a token at once for a correct typed answer, also on a wrong gap, with no verdict for the host', () => {
     const wrongGap = reveal(lockIn(started, 'p2', 0, right));
 
     expect(wrongGap.table!.turn.outcome).toBe('wrong');
     expect(wrongGap.table!.turn.answer).toEqual({
       title: 'song 4',
       artist: 'ARTIST 4',
-      correct: true,
+      mode: 'type',
+      verdict: 'given',
       tokenGranted: true,
     });
     expect(tokensOf(wrongGap, 'p2')).toBe(3);
   });
 
-  it('gives nothing for a wrong or a half answer, or none', () => {
-    expect(tokensOf(reveal(lockIn(started, 'p2', 1, { title: 'song 4', artist: 'nobody' })), 'p2')).toBe(2);
-    expect(tokensOf(reveal(lockIn(started, 'p2', 1)), 'p2')).toBe(2);
+  it('leaves a spoken answer to the host, with no text and no token yet', () => {
+    const spoken = reveal(lockIn(started, 'p2', 1, { title: 'song 4', artist: 'ARTIST 4', mode: 'voice' }));
+
+    expect(spoken.table!.turn.answer).toEqual({
+      title: '',
+      artist: '',
+      mode: 'voice',
+      verdict: 'pending',
+      tokenGranted: false,
+    });
+    expect(tokensOf(spoken, 'p2')).toBe(2);
+  });
+
+  it('leaves a wrong, a half and an empty answer to the host, with no token yet', () => {
+    const answers = [{ title: 'song 4', artist: 'nobody' }, { title: 'nope', artist: 'ARTIST 4' }, undefined];
+
+    answers.forEach((typed) => {
+      const revealed = reveal(lockIn(started, 'p2', 1, typed));
+      expect(revealed.table!.turn.answer).toMatchObject({ verdict: 'pending', tokenGranted: false });
+      expect(tokensOf(revealed, 'p2')).toBe(2);
+    });
   });
 
   it('never goes above 5 tokens, and records that no token was given', () => {
     const revealed = reveal(lockIn(withTokens(started, 5), 'p2', 1, right));
 
     expect(tokensOf(revealed, 'p2')).toBe(5);
-    expect(revealed.table!.turn.answer).toMatchObject({ correct: true, tokenGranted: false });
+    expect(revealed.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });
   });
 
-  it('lets the host reject an answer: the token goes back', () => {
-    const rejected = judgeAnswer(reveal(lockIn(started, 'p2', 1, right)), false);
+  it('gives the token when the host says "+1 żeton" to a spoken answer, also on a wrong gap', () => {
+    const spoken = reveal(lockIn(started, 'p2', 0, { title: '', artist: '', mode: 'voice' }));
+    const given = judgeAnswer(spoken, true);
 
-    expect(tokensOf(rejected, 'p2')).toBe(2);
-    expect(rejected.table!.turn.answer).toMatchObject({ correct: false, tokenGranted: false });
+    expect(given.table!.turn.outcome).toBe('wrong');
+    expect(tokensOf(given, 'p2')).toBe(3);
+    expect(given.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
   });
 
-  it('takes back only a token that was given', () => {
-    const rejected = judgeAnswer(reveal(lockIn(withTokens(started, 5), 'p2', 1, right)), false);
+  it('gives nothing when the host says "Nie"', () => {
+    const none = judgeAnswer(reveal(lockIn(started, 'p2', 1, { title: 'x', artist: 'y' })), false);
 
-    expect(tokensOf(rejected, 'p2')).toBe(5);
+    expect(tokensOf(none, 'p2')).toBe(2);
+    expect(none.table!.turn.answer).toMatchObject({ verdict: 'none', tokenGranted: false });
   });
 
-  it('lets the host accept a wrong answer, and accept again after a reject', () => {
-    const revealed = reveal(lockIn(started, 'p2', 1, { title: 'song 4', artist: 'nobody' }));
-    const accepted = judgeAnswer(revealed, true);
-    expect(tokensOf(accepted, 'p2')).toBe(3);
-    expect(accepted.table!.turn.answer).toMatchObject({ correct: true, tokenGranted: true });
+  it('does not exceed 5 when the host gives the token', () => {
+    const given = judgeAnswer(reveal(lockIn(withTokens(started, 5), 'p2', 1, { title: 'x', artist: 'y' })), true);
 
-    expect(tokensOf(judgeAnswer(judgeAnswer(accepted, false), true), 'p2')).toBe(3);
+    expect(tokensOf(given, 'p2')).toBe(5);
+    expect(given.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });
   });
 
-  it('is idempotent: the same verdict twice changes nothing', () => {
-    const accepted = judgeAnswer(reveal(lockIn(started, 'p2', 1, { title: 'x', artist: 'y' })), true);
+  it('decides once: a verdict is refused when the app accepted the answer or the host decided already', () => {
+    const accepted = reveal(lockIn(started, 'p2', 1, right));
+    const decided = judgeAnswer(reveal(lockIn(started, 'p2', 1)), true);
 
-    expect(judgeAnswer(accepted, true)).toEqual(accepted);
-    expect(tokensOf(judgeAnswer(judgeAnswer(accepted, false), false), 'p2')).toBe(2);
-  });
-
-  it('does not exceed 5 when the host accepts', () => {
-    const accepted = judgeAnswer(reveal(lockIn(withTokens(started, 5), 'p2', 1, { title: 'x', artist: 'y' })), true);
-
-    expect(tokensOf(accepted, 'p2')).toBe(5);
-    expect(accepted.table!.turn.answer).toMatchObject({ correct: true, tokenGranted: false });
+    expect(refusal(() => judgeAnswer(accepted, false))).toBe('verdict-decided');
+    expect(refusal(() => judgeAnswer(decided, false))).toBe('verdict-decided');
   });
 
   it('refuses a verdict before the reveal and for a turn without an answer', () => {
     expect(refusal(() => judgeAnswer(lockIn(started, 'p2', 1, right), true))).toBe('not-revealed');
-    expect(refusal(() => judgeAnswer(reveal(lockIn(started, 'p2', 1)), true))).toBe('no-answer');
+    // The gap pick that ran out reveals with no answer at all
+    const dropped = withTurn(reveal(lockIn(started, 'p2', 1)), { answer: null });
+    expect(refusal(() => judgeAnswer(dropped, true))).toBe('no-answer');
     expect(refusal(() => judgeAnswer(newGame(), true))).toBe('not-playing');
   });
 });

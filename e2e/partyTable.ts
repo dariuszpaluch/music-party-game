@@ -2,7 +2,7 @@
 // screen receives, and the check that no screen has the song of a running turn.
 import type { Page } from '@playwright/test';
 
-import { expect, type Party } from './support';
+import { expect, type Party, startGame } from './support';
 import { joinAs } from './table';
 
 /** The seed of every party spec: with it the deck, the turn order and the start cards are the same in each run. */
@@ -99,25 +99,26 @@ export const gapsFor = async (phone: Page, year: number): Promise<{ right: numbe
 };
 
 /**
- * Picks a gap and types an answer on the active phone.
+ * Taps a gap on the active phone (its sheet opens) and types an answer. A sheet that is open already (the server kept
+ * the gap, e.g. after an undo) is used as it is.
  * @param phone - The active phone.
  * @param gap - Gap to pick.
  * @param answer - Title and artist to type; none leaves the fields empty.
  */
 export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'title' | 'artist'>): Promise<void> => {
-  await phone.getByTestId(`gap-${gap}`).click();
+  if (!(await phone.getByTestId('title-sheet').isVisible())) await phone.getByTestId(`gap-${gap}`).click();
+  await expect(phone.getByTestId('title-sheet')).toBeVisible();
   if (!answer) return;
   await phone.getByTestId('answer-title').fill(answer.title);
   await phone.getByTestId('answer-artist').fill(answer.artist);
 };
 
 /**
- * The lock-in: "Zatwierdź", then "Tak, zatwierdzam" in the question.
+ * The lock-in: "Zatwierdź" in the sheet.
  * @param phone - The active phone.
  */
 export const lockIn = async (phone: Page): Promise<void> => {
   await phone.getByTestId('lock-in').click();
-  await phone.getByTestId('lock-in-yes').click();
   await expect(phone.getByTestId('lock-in')).toBeHidden();
 };
 
@@ -157,17 +158,20 @@ export const openParty = async (party: Party, page: Page) => {
   }
   await expect(host.getByTestId('player-count')).toContainText('3 gracze');
   await host.getByTestId('spotify-connect').click();
-  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify połączone');
+  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
   const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
   await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await host.getByTestId('deck-aaae0002').locator('input').click();
-  await host.getByTestId('deck-aaae0004').locator('input').click();
-  await expect(host.getByTestId('decks-summary')).toHaveText('13 kart w talii · 4 pominięte');
+  await host.getByTestId('deck-aaae0002').click();
+  await host.getByTestId('deck-aaae0004').click();
+  await expect(host.getByTestId('decks-summary')).toHaveText('3 talie · 13 piosenek');
+  await host.getByTestId('settings-open').click();
   const saved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));
-  await host.getByTestId('target').fill(String(TARGET));
+  await host.getByTestId('lobby-settings').getByTestId('target').fill(String(TARGET));
   await saved;
-  await host.getByTestId('start-game').click();
+  await host.getByTestId('settings-close').click();
+  await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
+  await startGame(host);
   await expect(host.getByTestId('host-game')).toBeVisible();
 
   const start = await turnInfo(page);
@@ -198,18 +202,17 @@ export const openParty = async (party: Party, page: Page) => {
       await host.getByTestId('next-turn').click();
       await expect(host.getByTestId('reveal')).toBeHidden();
     },
-    /** The host ends the turn of the player who is on ("Zakończ turę") and presses "Następny". */
+    /**
+     * The player who is on lets the gap-pick clock run out (the test moves the game clock): the card drops, nobody
+     * gets a token, and the host presses "Następny".
+     */
     skipTurn: async (card: Card): Promise<void> => {
       const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
-      // "Nie" keeps the turn going
-      await host.getByTestId('end-turn').click();
-      await host.getByTestId('confirm-no').click();
-      await expect(host.getByTestId('confirm-dialog')).toBeHidden();
-      await expect(host.getByTestId('turn-state')).toBeVisible();
-      await host.getByTestId('end-turn').click();
-      await host.getByTestId('confirm-yes').click();
-      await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'ended');
-      await expect(phones[name].getByTestId('phone-result')).toContainText('Tura zakończona');
+      await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
+      await expect(phones[name].getByTestId('gap-clock')).toContainText('Czas na lukę');
+      await party.endClock();
+      await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'timeout');
+      await expect(phones[name].getByTestId('phone-result')).toContainText('Czas minął');
       shown.push(card);
       await host.getByTestId('next-turn').click();
       await expect(host.getByTestId('reveal')).toBeHidden();

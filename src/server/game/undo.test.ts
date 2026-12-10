@@ -2,12 +2,12 @@ import { HttpError } from '@home/core';
 
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { restart } from './ending';
-import { endTurn, playFor, removePlayer, setPaused } from './hostActions';
+import { disableSong, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
-import { finishSteal, startSteal, steal } from './steal';
-import { judgeAnswer, lockIn, next, skipUnavailable, start } from './turn';
+import { claimSteal, finishSteal, startSteal, steal } from './steal';
+import { type LockInAnswer, judgeAnswer, lockIn, next, reveal, skipUnavailable, start } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -21,6 +21,10 @@ const card = (n: number, year: number): Card => ({
 });
 // Order p2, p3, p1. p2 (Ola) plays first with card 4 (1990) and holds 1980; deck: 5, 6, 7, 8, 9
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010), card(7, 1985)];
+
+/** Ola (p2) locks in a gap and the card is revealed at once. */
+const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState =>
+  reveal(lockIn(state, 'p2', gap, typed));
 
 /** Kasia (p1), Ola (p2, active), Tomek (p3), all with 3 tokens. */
 const playing = (): GameState => {
@@ -73,7 +77,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(restored.table!.discard).toEqual(open.table!.discard);
   });
 
-  it('the host playing for the player', () => {
+  it('a reveal', () => {
     const before = playing();
     const after = recordUndo(before, 'reveal', 'p2', playFor(before, 1));
 
@@ -81,12 +85,17 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
-  it('the answer verdict (token comes back)', () => {
-    const before = playFor(playing(), 1, { title: 'Song 4', artist: 'Artist 4' });
-    const after = recordUndo(before, 'answer', 'p2', judgeAnswer(before, false));
+  it('the answer verdict (the token goes away and the verdict is open again)', () => {
+    const before = playFor(playing(), 1, { title: '', artist: '', mode: 'voice' });
+    const after = recordUndo(before, 'answer', 'p2', judgeAnswer(before, true));
+    const tokens = (state: GameState) => state.players[1].tokens;
 
-    expect(after.table!.turn.answer?.correct).toBe(false);
-    expect(bare(undoLast(after, NOW))).toEqual(bare(before));
+    expect(after.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
+    expect(tokens(after)).toBe(tokens(before) + 1);
+    const undone = undoLast(after, NOW);
+    expect(undone.table!.turn.answer?.verdict).toBe('pending');
+    expect(tokens(undone)).toBe(tokens(before));
+    expect(bare(undone)).toEqual(bare(before));
   });
 
   it('skip (token and card come back, the new card goes back to the deck)', () => {
@@ -94,6 +103,15 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
 
     expect(after.table!.turn.card).toEqual(DECK[4]);
+    expect(bare(undoLast(after, NOW))).toEqual(bare(before));
+  });
+
+  it('disable (the card and the player come back, the new card goes back to the deck)', () => {
+    const before = playing();
+    const after = recordUndo(before, 'disable', null, disableSong(before));
+
+    expect(after.table!.turn.card).toEqual(DECK[4]);
+    expect(after.players).toEqual(before.players);
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
@@ -107,7 +125,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
 
   it('steal (the token comes back, the pick is gone)', () => {
     const open = startSteal(lockIn(playing(), 'p2', wrongGap), NOW);
-    const after = recordUndo(open, 'steal', 'p1', steal(open, 'p1', 1, NOW + 1_000));
+    const after = recordUndo(open, 'steal', 'p1', steal(claimSteal(open, 'p1', NOW + 500), 'p1', 1, NOW + 1_000));
 
     expect(after.players[0].tokens).toBe(2);
     const restored = undoLast(after, NOW + 2_000);
@@ -193,8 +211,7 @@ describe('undo: the stack', () => {
     const paused = setPaused(s, true, NOW);
 
     expect(refusal(() => undoLast(paused, NOW))).toBe('paused');
-    const ended = endTurn(s);
-    expect(ended.undo).toHaveLength(1);
+    expect(paused.undo).toHaveLength(1);
   });
 
   it('takes the trade notice back with the trade, so the TV can hide it', () => {

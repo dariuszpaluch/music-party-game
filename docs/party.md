@@ -11,17 +11,19 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 2. Mount the song lists. The folder with the CSV files of the Polish editions (`aaae0001-*.csv` ...) goes read-only to `/decks` (`DECKS_DIR=/decks`). `docker-compose.yml` does it for `/path/to/decks`. A missing folder does not stop the app, but then no deck can be picked.
 3. In the Spotify app, add the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback`. It must match exactly.
 4. You need a Spotify Premium account. The app cannot control the speaker without it.
-5. Optional: open the settings and press "Sprawdź lata w MusicBrainz". It looks up the original year of each song. It takes a while and keeps its progress, so do it days before the party. Songs marked "niepewne" are in a list: type the right year there.
+5. Optional: open "Ustawienia" in the lobby and press "Sprawdź lata w MusicBrainz". It looks up the original year of each song. It takes a while and keeps its progress, so do it days before the party. Songs marked "niepewne" are in a list: type the right year there.
 
 ## On the night
 
-1. Open the host screen on the laptop: `http://127.0.0.1:3007/admin` (or `<MUSIC_PARTY_PUBLIC_URL>/admin`). It has no password, so anyone on the home network can open it. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen.
-2. Press "Połącz ze Spotify" and log in. The settings then show "Spotify połączone".
+1. Open the host screen on the laptop: `http://127.0.0.1:3007/admin` (or `<MUSIC_PARTY_PUBLIC_URL>/admin`). It has no password, so anyone on the home network can open it. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen ("Pełny ekran" in the header; "Zasady" shows the rules).
+2. In "Wybierz piosenki" press "Połącz" in the red alert and log in. The panel then shows "Spotify".
 3. Open the Spotify app on a phone, or on the Sonos, and start any song for a moment. The speaker shows up in Spotify Connect only when an app is active on it.
-4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in "Głośnik (Spotify Connect)", set "Głośność", and press "Test" to hear it.
-5. Pick the decks ("Talie") and the target ("Cel: liczba kart", 5 to 15 cards).
-6. Players scan the QR code on the TV (or open the address under it) and type a name. They appear in "Przy stole". Everyone needs the home Wi-Fi.
-7. Press "Start gry".
+4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in the list under "Wybierz piosenki" and press the speaker icon to hear a test sound.
+5. Pick the decks: tap a tile ("Oryginalne · rok z karty" and "Pozostałe · rok ze Spotify"; each tile shows how many songs are on). In "Ustawienia" (next to "Start gry") set the target ("Cel: liczba kart", 5 to 15 cards; "Gramy do N kart" under Start shows it), the volumes ("Głośność maksymalna", "Głośność, gdy ktoś zgaduje"), the times ("Czasy") and the default answer mode ("Tytuł na telefonie"). "Gotowe" closes the window.
+6. Players scan the QR code on the TV (or open the address under it) and type a name. They appear in "Przy stole" with a phone icon. A guest without a phone: type the name in "Dodaj gracza bez telefonu" and press Enter. On their turn you play for them in 4 steps on the TV (see "A turn without phones" below).
+7. "Start gry" stays grey until everything is ready. Under it the TV says "Brakuje: ..." (Spotify, a speaker, a deck, players). Press "Start gry". The TV first plays a short animated intro (6 scenes in a loop: the song, the timeline, title and artist, steal, trade, win). "Zaczynamy" or "Pomiń" ends it and the game starts. Nothing plays and no clock runs until then. With "reduce motion" set on the TV, the scenes stand still and you switch them by the steps at the top.
+
+Guests can also play full screen: the join screen offers "Graj na pełnym ekranie" (it can be closed), and the header has a full screen button. Where the browser cannot do it (iPhone Safari) there is no button.
 
 You can play from your own phone like any guest. Typed answers are on phones only, never on the TV.
 
@@ -31,18 +33,34 @@ Host buttons are at the bottom of the TV screen.
 
 | Button | What it does |
 | --- | --- |
-| "Następny po odsłonie" | After the reveal, goes to the next player. On the last turn of the last round it says "Pokaż wyniki". |
-| "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
+| Show of the reveal | Before the turn summary the TV plays a full-screen show: the card flips and the room sees a hit (rays), a miss (red flash and "Pudło" stamp) or a steal ("<imię> kradnie!", the card flies to the thief, "+1 karta"). It takes 4 to 7 s. "Dalej" skips it. A turn that ran out of time or that you ended has no show. It plays once per turn: after a reload of the TV the summary shows at once. With reduced motion in the system the TV skips it. The summary then shows "+1" and the count going up in the player list. |
+| "Następny po odsłonie" | After the reveal, goes to the next player. On the last turn of the last round it says "Pokaż wyniki". After the reveal the button fills and shows "za N s" ("Następny gracz po odsłonie", 20 s): then the next turn starts by itself, as if you pressed it (on the last turn the results show). While an answer waits for your verdict ("+1 żeton" / "Nie") the button says "czeka na decyzję" and the countdown starts after the verdict. The pause button next to it ("Wstrzymaj automatyczne przejście") stops the countdown for this reveal; press "Następny" yourself then. "Pauza" freezes the countdown, and "Cofnij ruch" on an automatic "Następny" brings the reveal back with a full countdown. |
+| "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, "Pomiń piosenkę", "Powtórz turę", trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
+| "Powtórz turę" | While the player guesses: the player gets a new song, free. The old song is not disabled and can come back in a later deck. "Cofnij ruch" brings the old song back. |
+| "+15 s" | Jumps 15 seconds forward in the song that plays (not while paused). |
+| "Ciszej" / "Głośniej" | Lowers or raises the volume that plays now by 10 points (0-100): the guess volume until the reveal (also in the steal window), the maximum volume at the reveal. The value shows between the buttons. |
+| "Pełny ekran" | Button in the TV header: the page goes full screen. It shows only where the browser can do it. |
 | "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
-| "Zakończ turę" | The player is too slow: the card drops and nobody wins a token. |
-| "Gracze" | The players window: remove a player ("Usuń"), add a player without a phone, or play for a player ("Zagraj za gracza"). |
-| "Uznaj" / "Odrzuć" | On the reveal, accepts or rejects the typed title and artist. A right answer gives 1 token. |
+| "Pomiń piosenkę" | While the player guesses: the song is wrong (a wrong year, it does not play). It is disabled for good and the player gets a new card, free. It stays out of every deck, also in later games. "Cofnij ruch" brings it back. The player's own "Pomiń · 1 żeton" does not disable the song. |
+| Info icon in the header | Opens "Zasady gry" on the TV: the rules, with the times of your settings. "Pokaż animację" plays the intro again, "Wróć do gry" closes the rules. The game keeps running under the rules, so use "Pauza" first when you want to explain. Guests have the same info icon on their phones (back arrow to return). |
+| "Gracze" (people icon) | The players window: remove a player ("Usuń") or add a player without a phone. |
+| "+1 żeton" / "Nie" | On the reveal, for an answer the app did not accept (said out loud, empty, wrong or no time left): "+1 żeton" gives the token (not above 5), "Nie" gives none. A typed answer with the right title and artist gives the token by itself, with no buttons. You decide once; "Cofnij ruch" opens the verdict again. |
 | Volume in the header | The slider next to the speaker name sets the maximum volume (the reveal), as in the settings. While guessing the speaker plays "Głośność, gdy ktoś zgaduje" from the settings, so people can talk. |
-| "Ustawienia" | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost). |
+| "Ustawienia" (gear icon) | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, the default answer mode, the times ("Czasy"), "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost) and "Lista piosenek". |
+
+"Lista piosenek" (in "Ustawienia", in the lobby and in the game) shows all songs of the picked decks. You can search by title, artist or year, pick one deck or all decks, and show all, only the on or only the off songs. Each row has the year, where it comes from ("Rok z": karta, Spotify, MusicBrainz or ręcznie), a preview button and an on/off switch. A switch applies at once and is kept for good, in every later game. In a running game the song leaves the cards still to come, but the song that plays now stays until the turn ends (use "Pomiń piosenkę" for it). A song you switch on in a game comes back from the next game. The preview plays the song on the speaker, so it works only in the lobby.
 
 While the active player taps a gap on the phone, the TV already shows the "?" card there (dashed). It is final after "Zatwierdź".
 
-A guest who joins during the game gets 1 card and 2 tokens and plays from the next round. The game ends when a player has the target number of cards at the end of a round, or when the deck is empty. "Zagraj jeszcze raz" on the end screen goes back to the settings with the same players.
+The settings keep their values between games. "Czasy" has 5 clocks in seconds (5 to 180): "Wybór luki" (60), "Tytuł" (20), "Okno kradzieży" (10), "Złodziej na wybór luki" (10) and "Następny gracz po odsłonie" (20). A time changed during a game applies from the next turn; a clock that already runs keeps its time. All five run a clock.
+
+"Wybór luki": the active player has this time to pick a gap. The TV shows a blue ring with the seconds, the phone a bar. When the time runs out, the card drops and nobody gets a token; press "Następny" as after a wrong gap. A new song ("Pomiń", "Powtórz turę", "Pomiń piosenkę") starts the clock again. "Pauza" stops the clock, and "Cofnij ruch" gives the player the full time again. "Tytuł": a tap on a gap opens a full-screen sheet on the phone ("Twój typ", the neighbour cards, the "?" card) with the title and artist fields and "Zatwierdź". The TV shows "<imię> wpisuje…" with a blue ring; the steal window opens only after the lock-in. The sheet has a switch "Wpiszę | Powiem na głos"; the first tab is the setting "Tytuł na telefonie". With "Powiem na głos" the phone shows a microphone and the same clock: the player says the title and artist loud, and you decide on the TV. The player locks in with or without an answer. "Zmień miejsce" closes the sheet; the title clock keeps running, and a tap on another gap changes the place without more time. When the time runs out the gap is locked with no answer and the steal window opens. A lock-in with an answer that arrives after the deadline is refused. "Pomiń piosenkę" and "Powtórz turę" also work in this step (the clock goes back to "Wybór luki"). A trade by the active player in this step also sends them back to "Wybór luki". "Cofnij ruch" on a lock-in brings the sheet back with the full time. "Okno kradzieży" is how long the other players can steal after the lock-in. During it a player with a token presses "Kradnę!". That stops the steal clock for everyone: the TV says "Czas stoi…" and who steals, with a ring for "Złodziej na wybór luki". Only the first player who pressed steals in this window; the buttons of the others are off. The thief picks a gap on the phone in time ("Tak" sends it). The token is paid at "Kradnę!" and stays paid. When the thief does not pick in time, the token is lost and the thief has no pick. In both cases the steal clock runs on with the time it had left. "Pauza" stops both clocks; "Cofnij ruch" takes back "Kradnę!", the pick or the timeout (the thief clock then has its full time again).
+
+A guest who joins during the game gets 1 card and 2 tokens and plays from the next round. The game ends when a player has the target number of cards at the end of a round, or when the deck is empty.
+
+Tie-break ("Dogrywka"): when the round ends with the target reached and two or more leaders have the same cards and the same tokens, only those leaders play one more turn each. The TV shows "Dogrywka" with their names. The extra rounds repeat until one of them leads. If the deck runs out first, they share 1st place. Ties below 1st place keep the shared place, with no extra turns.
+
+"Zagraj jeszcze raz" on the end screen goes back to the settings with the same players.
 
 ## When something goes wrong
 
@@ -56,3 +74,14 @@ A guest who joins during the game gets 1 card and 2 tokens and plays from the ne
 - **A year looks wrong.** Many editions carry the year of a remaster. Run the MusicBrainz check before the party and fix the "niepewne" years. During a game, use "Cofnij ruch" if a turn went the wrong way because of a bad year.
 - **A song cannot be played.** The game swaps it for the next card by itself. If the deck has no cards left, the TV shows the problem.
 - **The server restarted.** The game stays as it was. Every screen reconnects by itself.
+
+## A turn without phones
+
+When the active player has no phone ("bez telefonu" in the players window), the TV shows "Krok N z 4" under the timeline and you act for the player:
+
+1. **Miejsce.** Click a gap on the timeline, then "Zatwierdź miejsce". The gap-pick clock runs as for everyone.
+2. **Tytuł.** Type the title and artist the player said and press "Dalej", or press "Na głos" (you judge after the reveal). You can still click another gap. The title clock runs as for everyone.
+3. **Kradzież.** The steal window opens. Press "Kradnij za <imię>" (or "Kradnij" on the player's row) for a player without a phone, then click the gap that player chose. Players with a phone can press "Kradnę!" on their phone. "Nikt nie kradnie" (after a steal: "Odsłoń kartę") ends the window now.
+4. **Sprawdzenie.** The card is revealed. When the app did not accept the answer, press "Dobrze · +1 żeton" or "Źle". A right typed answer gives the token by itself. "Następny" then starts the next player (it also starts by itself, as after any turn).
+
+On the row of a player without a phone, "3 → karta" trades 3 tokens for a card at any time. "Cofnij ruch" takes back the last step (the answer, a steal, the reveal, the verdict, a trade). The gap pick of step 1 and 2 is not an undo step (click another gap).

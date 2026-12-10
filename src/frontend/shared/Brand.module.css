@@ -17,3 +17,10 @@
   display: flex;
   color: var(--yellow);
 }
+
+/* The phone header on a 320 px screen has no room for the name next to three buttons: the disc stays */
+@media (width < 360px) {
+  .brand:not(.tv) .name {
+    display: none;
+  }
+}

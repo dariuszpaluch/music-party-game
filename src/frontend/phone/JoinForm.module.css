@@ -39,10 +39,29 @@
   color: var(--text-2);
 }
 
+.inputBox {
+  position: relative;
+}
+
+.count {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.countFull {
+  color: #ffa43a;
+}
+
 .input {
   width: 100%;
   min-height: 56px;
-  padding: 0 16px;
+  padding: 0 64px 0 16px;
   border-radius: 14px;
   border: 2px solid var(--yellow);
   background: var(--surface);
@@ -59,6 +78,117 @@
   font-size: 15px;
   line-height: 1.4;
   color: var(--error);
+}
+
+.avatars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.avatarsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.avatarsTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.roll {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Four columns on a narrow phone: six would make the avatars smaller than a 44 px touch target */
+@media (max-width: 369px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.avatar {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 30%;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.avatar:active {
+  transform: scale(0.92);
+}
+
+.avatar[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 6px var(--yellow);
+  transform: scale(1.04);
+}
+
+.avatar:disabled {
+  cursor: not-allowed;
+}
+
+.avatarImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 30%;
+}
+
+.avatar:disabled .avatarImage {
+  opacity: 0.28;
+  filter: grayscale(1);
+}
+
+.check {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.avatarsHint {
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .startBox {

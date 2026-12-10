@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
+import { expect, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -15,11 +15,13 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const { active, other } = await activePhones(host, phones);
     const before = await turnCard(page);
     await active.getByTestId('gap-0').click();
     await active.getByTestId('answer-title').fill('Coś');
+    // The sheet covers "Pomiń": "Zmień miejsce" closes it, the clock and the gap stay
+    await active.getByTestId('sheet-back').click();
 
     // Skip is for my turn only; trade is off below 3 tokens
     await expect(other.getByTestId('skip')).toHaveCount(0);
@@ -43,7 +45,9 @@ test(
     await expect(host.getByTestId('turn-state')).toHaveText('Wybiera lukę na telefonie…');
     // The gap and the typed answer belonged to the old song
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'false');
+    await active.getByTestId('gap-0').click();
     await expect(active.getByTestId('answer-title')).toHaveValue('');
+    await active.getByTestId('sheet-back').click();
     await expect(active.getByTestId('skip')).toBeEnabled();
 
     await active.getByTestId('skip').click();
@@ -58,7 +62,7 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
-    await host.getByTestId('start-game').click();
+    await startGame(host);
     const first = await activePhones(host, phones);
     // A right title and artist win the third token
     const { title, artist } = await turnCard(page);
@@ -66,7 +70,6 @@ test(
     await first.active.getByTestId('answer-title').fill(title);
     await first.active.getByTestId('answer-artist').fill(artist);
     await first.active.getByTestId('lock-in').click();
-    await first.active.getByTestId('lock-in-yes').click();
     await expect(first.active.getByTestId('tokens-value')).toHaveText('3 / 5');
     await host.getByTestId('next-turn').click();
     await expect(first.other.getByTestId('my-turn')).toBeVisible();

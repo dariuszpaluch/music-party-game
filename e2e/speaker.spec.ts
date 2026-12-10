@@ -8,7 +8,16 @@ import { expect, test } from './support';
  */
 const connectSpotify = async (host: Page): Promise<void> => {
   await host.getByTestId('spotify-connect').click();
-  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify połączone');
+  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
+};
+
+/**
+ * Opens the settings window of the lobby, where the volumes are, and returns it.
+ * @param host - Host page.
+ */
+const openSettings = async (host: Page) => {
+  await host.getByTestId('settings-open').click();
+  return host.getByTestId('lobby-settings');
 };
 
 test(
@@ -16,12 +25,15 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
-    await expect(host.getByTestId('spotify-state')).toHaveText('Spotify niepołączone');
-    await expect(host.getByTestId('music-problem')).toContainText('Spotify nie jest połączone');
+    // The red alert has the way to connect; Start says what is missing
+    await expect(host.getByTestId('spotify-alert')).toContainText('Spotify nie jest połączone');
+    await expect(host.getByTestId('spotify-state')).toHaveCount(0);
     await expect(host.getByTestId('speaker')).toHaveCount(0);
+    await expect(host.getByTestId('start-game')).toBeDisabled();
+    await expect(host.getByTestId('start-missing')).toContainText('połączenia ze Spotify');
 
     await connectSpotify(host);
-    await expect(host.getByTestId('music-problem')).toHaveCount(0);
+    await expect(host.getByTestId('spotify-alert')).toHaveCount(0);
     await expect(host.getByTestId('speaker').locator('option')).toHaveText([
       'Wybierz głośnik',
       'Sonos Salon',
@@ -34,15 +46,17 @@ test(
     const picked = saved('speaker');
     await host.getByTestId('speaker').selectOption({ label: 'Sonos Kuchnia' });
     await picked;
-    // The slider waits a moment after the last move before it tells the server
+    // The volumes are in the settings window; the slider waits a moment after the last move before it tells the server
+    const dialog = await openSettings(host);
     const changed = saved('volume');
-    await host.getByTestId('volume').fill('70');
-    await expect(host.getByTestId('volume-value')).toHaveText('70%');
+    await dialog.getByTestId('volume').fill('70');
+    await expect(dialog.getByTestId('volume-value')).toHaveText('70%');
     await changed;
 
     await host.reload();
     await expect(host.getByTestId('speaker')).toHaveValue('sonos-kuchnia');
-    await expect(host.getByTestId('volume-value')).toHaveText('70%');
+    await expect(host.getByTestId('start-missing')).not.toContainText('głośnika');
+    await expect(await openSettings(host).then((d) => d.getByTestId('volume-value'))).toHaveText('70%');
   },
 );
 
@@ -63,14 +77,14 @@ test('the host sees a clear message when the speaker cannot be used', { tag: '@d
 
   // A speaker without volume control: the slider is off, so the host cannot ask for the impossible
   await host.getByTestId('speaker').selectOption({ label: 'Echo Taras (bez głośności)' });
-  await expect(host.getByTestId('volume')).toBeDisabled();
+  await expect((await openSettings(host)).getByTestId('volume')).toBeDisabled();
 });
 
 test('a slider move is saved on release, before the pause timer', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
   await connectSpotify(host);
   await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
-  await host.getByTestId('volume').focus();
+  await (await openSettings(host)).getByTestId('volume').focus();
 
   const sent = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'), { timeout: 200 });
   await host.keyboard.press('ArrowRight');

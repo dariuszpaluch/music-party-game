@@ -1,34 +1,63 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import type { PlayerView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
-import { PlayerChip } from '../shared/PlayerChip';
 import styles from './PhoneLobby.module.css';
 
 /**
- * Phone after the join, until the host starts: the own seat and who else is at the table. No design board for it;
- * it reuses the join screen's type and the host's player chips.
+ * Phone after the join, until the host starts (docs/mockups/Phone-Lobby.dc.html): the own avatar, the waiting pill and
+ * the players grid.
  * @param props - Texts and the player view.
  * @returns the lobby.
  */
 export const PhoneLobby = ({ t, view }: { t: Dictionary; view: PlayerView }): ReactNode => (
   <section className={styles.lobby} data-testid="phone-lobby" data-player-id={view.me.id}>
-    <div className={styles.intro}>
-      <PlayerAvatar color={view.me.color} className={styles.badge} />
+    <div className={styles.me} style={{ '--player': view.me.color } as CSSProperties}>
+      <PlayerAvatar avatar={view.me.avatar} className={styles.badge} />
       <h1 className={styles.title}>{t.joinedTitle}</h1>
-      <p className={styles.me} data-testid="my-name">
+      <p className={styles.name} data-testid="my-name">
         {view.me.name}
       </p>
-      <p className={styles.lead}>{t.joinedLead}</p>
+      <p className={styles.wait} role="status">
+        {t.joinedLead}
+        <i />
+        <i />
+        <i />
+      </p>
     </div>
-    <div className={styles.table}>
+    <div className={styles.startBox}>
+      <span className={styles.startLabel}>{t.startShort}</span>
+      <span className={styles.startItem}>
+        <span className={styles.card} />
+        {t.oneCardShort}
+      </span>
+      <span className={styles.startItem}>
+        <span className={styles.token} />
+        <span className={`${styles.token} ${styles.secondToken}`} />
+        {t.twoTokens}
+      </span>
+    </div>
+    <div className={styles.tableHead}>
       <h2 className={styles.tableTitle}>{t.atTable}</h2>
-      <ul className={styles.chips}>
-        {view.players.map((player) => (
-          <PlayerChip key={player.id} player={player} />
-        ))}
-      </ul>
+      <span className={styles.count}>{t.playersCount(view.players.length)}</span>
     </div>
+    <ul className={styles.players}>
+      {view.players.map((player) => (
+        <li
+          key={player.id}
+          className={player.id === view.me.id ? `${styles.player} ${styles.mine}` : styles.player}
+          style={{ '--player': player.color } as CSSProperties}
+          data-testid="player-chip"
+          data-player-id={player.id}
+        >
+          <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
+          <span className={styles.playerName}>
+            {player.name}
+            {player.id === view.me.id && ` ${t.you}`}
+          </span>
+        </li>
+      ))}
+    </ul>
   </section>
 );

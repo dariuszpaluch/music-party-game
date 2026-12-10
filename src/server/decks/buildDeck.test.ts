@@ -132,6 +132,17 @@ describe('buildDeck', () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  it('leaves out the disabled songs', async () => {
+    const { editions } = await loadEditions(FIXTURES);
+    const gone = 'AAAAAAAAAAAAAAAAAAAAA2';
+    const all = buildDeck(editions, ['aaae0001', 'aaae0002'], noShuffle).cards;
+    const { cards } = buildDeck(editions, ['aaae0001', 'aaae0002'], noShuffle, {}, [gone]);
+
+    expect(all.some((card) => card.trackId === gone)).toBe(true);
+    expect(cards.some((card) => card.trackId === gone)).toBe(false);
+    expect(cards).toHaveLength(all.length - 1);
+  });
+
   describe('years', () => {
     const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
     const yearOf = async (years: YearsMap, picked: EditionCode[] = ['aaae0002']): Promise<number | undefined> => {

@@ -51,7 +51,11 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
     lines.push(`round ${table.round}: ${nameOf(turn.playerId)} guesses ${cardText(turn.card)}`);
   } else {
     turn.steals.slice(before.steals.length).forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at gap ${s.gap}`));
-    if (before.gap === null && turn.gap !== null) lines.push(`${nameOf(turn.playerId)} locked in at gap ${turn.gap}`);
+    if (turn.step === 'guessing' && turn.gap !== null && turn.gap !== before.gap) {
+      lines.push(`${nameOf(turn.playerId)} picked gap ${turn.gap}`);
+    } else if (before.step === 'guessing' && turn.step !== 'guessing' && turn.gap !== null) {
+      lines.push(`${nameOf(turn.playerId)} locked in at gap ${turn.gap}`);
+    }
     if (before.step !== turn.step) {
       switch (turn.step) {
         case 'stealing':

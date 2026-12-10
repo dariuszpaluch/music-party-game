@@ -1,6 +1,6 @@
 import { HttpError } from '@home/core';
 
-import { endTurn, playFor, removePlayer, setPaused } from './hostActions';
+import { disableSong, removePlayer, requireNoPhone, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import { lockIn, next, reveal, start } from './turn';
@@ -106,55 +106,34 @@ describe('pause', () => {
   });
 });
 
-describe('endTurn', () => {
-  it('discards the card, reveals the turn as ended and gives nobody a token', () => {
+describe('disableSong', () => {
+  it('gives the same player the next card, free, and keeps the song out of their timeline', () => {
     const state = playing('Kasia', 'Ola');
-    const ended = endTurn(state);
+    const after = disableSong(state);
 
-    expect(ended.table?.turn).toMatchObject({ step: 'revealed', outcome: 'ended', gap: null, answer: null });
-    expect(ended.table?.discard).toEqual([DECK[2]]);
-    expect(ended.players.map(({ tokens, timeline }) => [tokens, timeline.length])).toEqual([
-      [2, 1],
-      [2, 1],
-    ]);
+    expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'guessing', gap: null, card: DECK[3] });
+    expect(after.table?.discard).toEqual([DECK[2]]);
+    expect(after.players.map(({ tokens }) => tokens)).toEqual([2, 2]);
   });
 
-  it('lets "Next" go on to the other player', () => {
-    const after = next(endTurn(playing('Kasia', 'Ola')));
+  it('is refused after the lock-in, while paused, with an empty deck and in the lobby', () => {
+    const started = playing('Kasia', 'Ola');
 
-    expect(after.table?.turn).toMatchObject({ playerId: 'p1', step: 'guessing' });
-  });
-
-  it('is refused after the reveal, while paused and in the lobby', () => {
-    const revealed = reveal(lockIn(playing('Kasia', 'Ola'), 'p2', 0));
-
-    expect(refusal(() => endTurn(revealed))).toBe('not-guessing');
-    expect(refusal(() => endTurn(setPaused(playing('Kasia', 'Ola'), true)))).toBe('paused');
-    expect(refusal(() => endTurn(lobby('Kasia')))).toBe('not-playing');
+    expect(refusal(() => disableSong(reveal(lockIn(started, 'p2', 0))))).toBe('not-guessing');
+    expect(refusal(() => disableSong(setPaused(started, true)))).toBe('paused');
+    expect(refusal(() => disableSong({ ...started, table: { ...started.table!, deck: [] } }))).toBe('deck-empty');
+    expect(refusal(() => disableSong(lobby('Kasia')))).toBe('not-playing');
   });
 });
 
-describe('playFor', () => {
-  it('locks the gap and reveals for the active player, with the same answer check as a phone', () => {
+describe('requireNoPhone', () => {
+  it('passes a seat without a phone and refuses one with a phone or an unknown id', () => {
     const state = playing('Kasia', 'Ola');
-    // The active card is "Song 3" by "Artist 3", 1992; Ola's timeline holds 1977
-    const played = playFor(state, 1, { title: 'song 3', artist: 'Artist 3' });
+    const noPhone = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
 
-    expect(played.table?.turn).toMatchObject({ step: 'revealed', gap: 1, outcome: 'right' });
-    expect(played.players[1].timeline.map(({ year }) => year)).toEqual([1977, 1992]);
-    expect(played.players[1].tokens).toBe(3);
-  });
-
-  it('discards the card on a wrong gap', () => {
-    const played = playFor(playing('Kasia', 'Ola'), 0);
-
-    expect(played.table?.turn.outcome).toBe('wrong');
-    expect(played.table?.discard).toEqual([DECK[2]]);
-  });
-
-  it('refuses a bad gap and a pause', () => {
-    expect(refusal(() => playFor(playing('Kasia', 'Ola'), 5))).toBe('bad-gap');
-    expect(refusal(() => playFor(setPaused(playing('Kasia', 'Ola'), true), 0))).toBe('paused');
+    expect(() => requireNoPhone(noPhone, 'p2')).not.toThrow();
+    expect(refusal(() => requireNoPhone(noPhone, 'p1'))).toBe('has-phone');
+    expect(refusal(() => requireNoPhone(noPhone, 'nobody'))).toBe('no-player');
   });
 });
 
@@ -320,7 +299,7 @@ describe('late player', () => {
       random: FIRST,
     });
 
-    expect(joinLobby(state, { name: 'ola', id: 'x', token: 'x', joinedAt: AT })).toEqual({
+    expect(joinLobby(state, { name: 'OLA', id: 'x', token: 'x', joinedAt: AT })).toEqual({
       ok: false,
       error: 'name-taken',
     });

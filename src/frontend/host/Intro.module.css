@@ -1,0 +1,905 @@
+/* The intro on the TV (docs/mockups/Host-Intro.dc.html): 6 scenes x 5 s = a 30 s loop. Every scene and its parts are
+   delayed by --i * 5 s. Under reduced motion nothing moves and one scene shows at a time. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px 36px;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.headTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--yellow);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.headTitle span {
+  color: var(--text);
+}
+
+.steps {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.dot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dotButton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dotActive {
+  color: var(--text);
+}
+
+.bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: #2a2d45;
+  overflow: hidden;
+}
+
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--yellow);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  animation: bar 30s linear infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+.dotActive .bar::after {
+  transform: none;
+}
+
+@keyframes bar {
+  0% {
+    transform: scaleX(0);
+  }
+
+  16.6% {
+    transform: scaleX(1);
+  }
+
+  16.7%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  opacity: 0;
+  animation: scene 30s linear infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes scene {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  1.5%,
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+
+  16.6% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.picture {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.sceneTitle {
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.sceneText {
+  max-width: 900px;
+  font-size: 26px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 8px;
+  border-top: 1px solid #22253a;
+}
+
+.note {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.skip,
+.go {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.skip {
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--text-2);
+}
+
+.go {
+  padding: 0 24px;
+  border: 0;
+  background: var(--yellow);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+/* Scene 1: listen */
+.listen {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+}
+
+.eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 150px;
+}
+
+.eqBar {
+  width: 22px;
+  height: 150px;
+  border-radius: 11px;
+  transform-origin: 50% 100%;
+  animation: eq 0.9s ease-in-out infinite alternate;
+  animation-delay: calc(var(--k) * -0.17s);
+}
+
+@keyframes eq {
+  from {
+    transform: scaleY(0.25);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.mystery {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 150px;
+  height: 170px;
+  border-radius: 16px;
+  background: #08090f;
+  box-shadow: inset 0 0 0 3px var(--text);
+  font-family: Archivo, sans-serif;
+  font-size: 64px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.phone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 120px;
+  height: 210px;
+  border: 4px solid var(--text-2);
+  border-radius: 24px;
+}
+
+.phoneGap,
+.phoneRow {
+  width: 64px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.phoneGap {
+  border: 2px dashed #b8f15a;
+}
+
+.phoneRow {
+  background: #2e3150;
+}
+
+/* Year cards */
+.card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 150px;
+  height: 170px;
+  padding: 14px 10px;
+  border-radius: 16px;
+  color: var(--bg);
+  text-align: center;
+}
+
+.cardSmall {
+  width: 110px;
+  height: 126px;
+}
+
+.cardArtist {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cardYear {
+  font-family: Archivo, sans-serif;
+  font-size: 46px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.cardSmall .cardYear {
+  font-size: 34px;
+}
+
+.coin {
+  display: block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 5px var(--yellow-dark);
+}
+
+.coinBig {
+  width: 56px;
+  height: 56px;
+  box-shadow: inset 0 0 0 9px var(--yellow-dark);
+}
+
+.coinLarge {
+  width: 64px;
+  height: 64px;
+  box-shadow: inset 0 0 0 10px var(--yellow-dark);
+}
+
+/* Scene 2: timeline */
+.timeline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-top: 40px;
+}
+
+.slotGap {
+  position: relative;
+  width: 0;
+  height: 170px;
+  flex: none;
+  animation: gap 30s ease-out infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes gap {
+  0%,
+  3% {
+    width: 0;
+  }
+
+  6%,
+  100% {
+    width: 150px;
+  }
+}
+
+.slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: slot 30s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes slot {
+  0%,
+  4% {
+    transform: translate(0, -230px) rotate(-10deg);
+  }
+
+  8.5%,
+  100% {
+    transform: none;
+  }
+}
+
+.check {
+  position: absolute;
+  top: -30px;
+  left: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #3ddbb0;
+  color: var(--bg);
+  transform: scale(0);
+  animation: check 30s infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes check {
+  0%,
+  9% {
+    transform: scale(0);
+  }
+
+  10.5% {
+    transform: scale(1.25);
+  }
+
+  11.5%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Scene 3: title and artist */
+.title {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 460px;
+}
+
+.label {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.field {
+  display: block;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px #2e3150;
+  font-size: 28px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.fieldSmall {
+  padding: 10px 18px;
+  font-size: 22px;
+}
+
+.typed {
+  display: inline-block;
+  width: 0;
+  vertical-align: bottom;
+  white-space: nowrap;
+  overflow: hidden;
+  animation: type 30s steps(18) infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes type {
+  0%,
+  2% {
+    width: 0;
+  }
+
+  8%,
+  100% {
+    width: 11.5em;
+  }
+}
+
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  opacity: 0;
+  animation: voice 30s infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes voice {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  7%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.or {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.voicePill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 999px;
+  background: #2a2410;
+  box-shadow: inset 0 0 0 2px var(--yellow);
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffe79a;
+}
+
+.mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--bg);
+  animation: mic 1.2s ease-in-out infinite;
+}
+
+@keyframes mic {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 210 63 / 60%);
+  }
+
+  50% {
+    box-shadow: 0 0 0 10px rgb(255 210 63 / 0%);
+  }
+}
+
+.coinPop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--yellow);
+  opacity: 0;
+  animation: coin-pop 30s infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes coin-pop {
+  0%,
+  9% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  10.5% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+
+  11.5%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Scene 4: steal */
+.steal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 300px;
+}
+
+.person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 30%;
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 6px #5cc8ff;
+}
+
+.thief {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 6px #b8f15a;
+}
+
+.personName {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.badGap {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #2e141c;
+  color: var(--error);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  color: var(--text-2);
+}
+
+.coinOut {
+  display: block;
+  animation: coin-out 30s infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes coin-out {
+  0%,
+  3% {
+    opacity: 1;
+    transform: none;
+  }
+
+  6%,
+  100% {
+    opacity: 0;
+    transform: translateY(-70px) scale(0.5);
+  }
+}
+
+.fly {
+  position: absolute;
+  top: -170px;
+  left: -5px;
+  animation: fly 30s cubic-bezier(0.4, 0.1, 0.3, 1) infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes fly {
+  0%,
+  5% {
+    transform: translateX(0) rotate(-6deg);
+  }
+
+  11%,
+  100% {
+    transform: translateX(400px) rotate(4deg);
+  }
+}
+
+/* Scene 5: trade */
+.trade {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 520px;
+  height: 200px;
+}
+
+.merge {
+  position: absolute;
+  animation: merge 30s ease-in infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes merge {
+  0%,
+  3% {
+    opacity: 1;
+    transform: translateX(var(--x));
+  }
+
+  7.5% {
+    opacity: 1;
+    transform: translateX(0) scale(0.8);
+  }
+
+  8.5%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.born {
+  position: absolute;
+  opacity: 0;
+  animation: born 30s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes born {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+
+  10.5% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  11.5%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Scene 6: win */
+.win {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+
+.crown {
+  opacity: 0;
+  animation: crown 30s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
+  animation-delay: calc(var(--i) * 5s);
+}
+
+@keyframes crown {
+  0%,
+  11% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+  }
+
+  12.5% {
+    opacity: 1;
+    transform: scale(1.15) rotate(6deg);
+  }
+
+  13.5%,
+  100% {
+    opacity: 1;
+    transform: rotate(-6deg);
+  }
+}
+
+.fills {
+  display: flex;
+  gap: 10px;
+}
+
+.fill {
+  width: 64px;
+  height: 84px;
+  border-radius: 10px;
+  opacity: 0.15;
+  animation: fill 30s infinite;
+  animation-delay: calc(var(--i) * 5s + var(--k) * 0.28s);
+}
+
+@keyframes fill {
+  0%,
+  1.5% {
+    opacity: 0.15;
+    transform: translateY(10px);
+  }
+
+  2.5%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.count {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+}
+
+/* No motion: every animated part shows its end state, one scene at a time (the steps above switch them) */
+@media (prefers-reduced-motion: reduce) {
+  .bar::after,
+  .eqBar,
+  .mystery,
+  .slotGap,
+  .slot,
+  .check,
+  .typed,
+  .voice,
+  .mic,
+  .coinPop,
+  .coinOut,
+  .fly,
+  .merge,
+  .born,
+  .crown,
+  .fill {
+    animation: none;
+  }
+
+  .scene {
+    display: none;
+    opacity: 1;
+    animation: none;
+  }
+
+  .shown {
+    display: flex;
+  }
+
+  .bar::after {
+    transform: scaleX(0);
+  }
+
+  .dotActive .bar::after {
+    transform: none;
+  }
+
+  .slotGap {
+    width: 150px;
+  }
+
+  .check {
+    transform: none;
+  }
+
+  .typed {
+    width: auto;
+  }
+
+  .voice,
+  .coinPop,
+  .born,
+  .crown,
+  .fill {
+    opacity: 1;
+    transform: none;
+  }
+
+  .fly {
+    transform: translateX(400px);
+  }
+
+  .merge {
+    display: none;
+  }
+}

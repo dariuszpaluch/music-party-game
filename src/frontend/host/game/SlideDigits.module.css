@@ -1,0 +1,26 @@
+/* A digit slides in from above when it changes (docs/mockups/Main.dc.html: "digits slide by one each second") */
+.digits {
+  display: inline-flex;
+  overflow: hidden;
+}
+
+.digit {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .digit {
+    animation: slide-in 0.35s cubic-bezier(0.3, 1.2, 0.5, 1) both;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

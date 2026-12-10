@@ -26,7 +26,7 @@ export const DEFAULT_PICKED: EditionCode[] = ['aaae0001'];
 /** One song of the deck. `year` is the printed year, the hand-fixed year, the MusicBrainz original year or the CSV year, in that order. */
 export type DeckCard = { trackId: string; title: string; artist: string; year: number; editions: EditionCode[] };
 
-/** One edition as the settings show it. `cards`: unique valid rows; `skipped`: unusable rows; `broken`: the file cannot be parsed. */
+/** One edition as the settings show it. `cards`: unique valid rows that are not switched off; `skipped`: unusable rows; `broken`: the file cannot be parsed. */
 export type EditionStatus = { code: EditionCode; available: boolean; broken: boolean; cards: number; skipped: number };
 
 /** Answer of `GET /api/host/decks` and `POST /api/host/decks`. `deckSize` and `skipped` count the picked editions. */

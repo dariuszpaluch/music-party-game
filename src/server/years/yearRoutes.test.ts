@@ -6,7 +6,7 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { YearsStatus } from '../../shared/years';
-import { createApp } from '../app';
+import { createApp, stopApp } from '../app';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
 import type { MbRecording } from './musicBrainz';
 
@@ -31,6 +31,7 @@ const ANSWERS = {
 };
 
 describe('year routes (fake MusicBrainz)', () => {
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
   let dir: string;
@@ -39,7 +40,7 @@ describe('year routes (fake MusicBrainz)', () => {
 
   const start = async (): Promise<void> => {
     musicBrainz = createFakeMusicBrainz(ANSWERS);
-    const app = createApp({
+    app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
@@ -77,6 +78,7 @@ describe('year routes (fake MusicBrainz)', () => {
     await start();
   });
   afterEach(async () => {
+    stopApp(app);
     await stop();
     rmSync(dir, { recursive: true });
   });

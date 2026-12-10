@@ -1,4 +1,5 @@
 // Game types and rules that both the server and the browser read.
+import type { AvatarId } from './avatars';
 import type { EditionCode } from './decks';
 import type { MusicProblem } from './music';
 
@@ -20,7 +21,8 @@ export const PLAYER_COLORS = [
   '#9AA4B8',
 ] as const;
 
-export const NAME_MAX_LENGTH = 16;
+/** Longest name; it also has to start with a capital letter. */
+export const NAME_MAX_LENGTH = 10;
 
 /** Tokens: each player starts with 2 and never holds more than 5. */
 export const START_TOKENS = 2;
@@ -36,20 +38,77 @@ export const MAX_TARGET = 15;
 export const ANSWER_MAX_LENGTH = 80;
 
 /** Why the server refused a join. The phone shows the text of the code in its language. */
-export const JOIN_ERRORS = ['name-empty', 'name-too-long', 'name-taken', 'lobby-full', 'no-cards'] as const;
+export const JOIN_ERRORS = [
+  'name-empty',
+  'name-too-long',
+  'name-capital',
+  'name-taken',
+  'avatar-taken',
+  'avatar-unknown',
+  'lobby-full',
+  'no-cards',
+] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
-/** How long the other players may steal after the lock-in. */
-export const STEAL_MS = 10_000;
+/**
+ * The game clocks the host sets in the settings, in seconds: the gap pick, the title step, the steal window, the
+ * thief's gap pick and the auto-advance after the reveal.
+ */
+export const TIMERS = ['gapPick', 'title', 'steal', 'thiefPick', 'autoNext'] as const;
+export type Timer = (typeof TIMERS)[number];
+/** Limits of a clock in the settings, in seconds. */
+export const TIMER_MIN_S = 5;
+export const TIMER_MAX_S = 180;
+export const TIMER_STEP_S = 5;
+/** How the active player gives the title: typed on the phone or said out loud. */
+export const ANSWER_MODES = ['type', 'voice'] as const;
+export type AnswerMode = (typeof ANSWER_MODES)[number];
+/** The token decision of an answer: `pending` waits for the host, `given` is +1 token, `none` is no token. */
+export const VERDICTS = ['pending', 'given', 'none'] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
+/**
+ * The host's game settings. They stay between games. A clock reads its time when it starts, so a change applies from
+ * the next clock. `answerMode`: the default of "Tytuł na telefonie".
+ */
+export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode };
+export const DEFAULT_SETTINGS: GameSettings = {
+  times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+  answerMode: 'type',
+};
+const MS_PER_S = 1_000;
+/**
+ * Whether a deck can start a game: each player gets a starting card and the first turn needs one more. The server
+ * refuses `deck-empty` by this rule and the host screen lists the deck as missing by it.
+ * @param cards - Cards in the deck (songs switched off do not count).
+ * @param players - Players at the table.
+ * @returns true when the game can start with this deck.
+ */
+export const deckIsEnough = (cards: number, players: number): boolean => cards > players;
+/** How long the other players may steal after the lock-in, when the settings do not say otherwise. */
+export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 /** What a steal costs, in tokens. */
 export const STEAL_COST = 1;
+/**
+ * The clocks of a turn besides the steal window: at most one runs at a time, and the step of the turn decides which
+ * (`gapPick` while the active player picks a gap, `title` once a gap is picked and before the lock-in, `thiefPick` while the
+ * thief of the steal window picks a gap; the steal window itself is frozen then; `autoNext` after the reveal and the host's
+ * verdict, then the next turn starts).
+ */
+export const CLOCKS = ['gapPick', 'title', 'thiefPick', 'autoNext'] as const satisfies readonly Timer[];
+export type ClockName = (typeof CLOCKS)[number];
 
-/** Steps of a turn. `guessing` ends with the lock-in (`gap` set); `stealing` is the countdown until the reveal. */
+/**
+ * Steps of a turn. `guessing` ends with the lock-in. In it the gap pick runs while `gap` is null and the title step (the
+ * sheet on the phone) once a gap is picked. `stealing` is the countdown until the reveal. */
 export const TURN_STEPS = ['guessing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
-/** Result of a turn: `right` keeps the card on the timeline, `wrong` and `ended` (the host ended the turn) discard it. */
-export const OUTCOMES = ['right', 'wrong', 'ended'] as const;
+/**
+ * Result of a turn: `right` keeps the card on the timeline; `wrong`, `timeout` (the gap pick ran out) and `ended` (the
+ * active player left) discard it.
+ */
+export const OUTCOMES = ['right', 'wrong', 'timeout', 'ended'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 /** A face-up card on a timeline. The Spotify id stays on the server. */
@@ -60,6 +119,8 @@ export type PublicPlayer = {
   id: string;
   name: string;
   color: string;
+  /** Picked by the player, or given by the server; no two players share one. */
+  avatar: AvatarId;
   phone: boolean;
   tokens: number;
   timeline: PublicCard[];
@@ -77,7 +138,17 @@ export type StealPick = { playerId: string; gap: number };
  * The steal window. `remainingMs` is what is left when the view was made (the screen counts down from its own clock,
  * so a wrong clock on the TV does not matter); it stays the same while `frozen` (the game is paused).
  */
-export type StealWindow = { remainingMs: number; frozen: boolean; durationMs: number; picks: StealPick[] };
+export type StealWindow = {
+  remainingMs: number;
+  frozen: boolean;
+  durationMs: number;
+  picks: StealPick[];
+  /** The one thief of the window (null until someone presses "Kradnę!"). `picking`: the thief picks and the window waits. */
+  thief: { playerId: string; picking: boolean } | null;
+};
+
+/** The running clock of the turn, read like the steal window: `remainingMs` when the view was made, still while `frozen`. */
+export type ClockView = { name: ClockName; remainingMs: number; frozen: boolean; durationMs: number };
 
 /** The current song after the reveal. Before the reveal no view has any of it. */
 export type RevealView = {
@@ -93,18 +164,23 @@ export type RevealView = {
   stolenBy: string | null;
 };
 
-/** The typed answer after the reveal: `correct` is the verdict (the host may change it), `tokenGranted` whether a token was given for it. */
-export type AnswerView = { title: string; artist: string; correct: boolean; tokenGranted: boolean };
+/**
+ * The answer after the reveal. `verdict` is `pending` while the host has to decide ("+1 żeton" / "Nie"; MP2 07 waits for
+ * it before the auto-advance); `tokenGranted` says whether a token was really given (not at the cap). `mode` `voice`: no text.
+ */
+export type AnswerView = { title: string; artist: string; mode: AnswerMode; verdict: Verdict; tokenGranted: boolean };
 
 /** The current turn. `gap` is the locked gap (index into the active player's timeline, 0 = before the first card). */
 export type TurnView = {
   playerId: string;
   step: TurnStep;
   gap: number | null;
-  /** The gap the active player points at before the lock-in, or null. */
+  /** The gap the active player has picked but not locked in yet (the title step), or null. */
   pickedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
+  /** The clock of the step (the gap pick, then the title step while guessing), or null. */
+  clock: ClockView | null;
   reveal: RevealView | null;
 };
 
@@ -126,10 +202,22 @@ export type TableView = {
   trade: TradeView | null;
   /** Someone has reached the target: the round that runs is the last one. */
   lastRound: boolean;
+  /** Tie-break: the ids of the tied leaders who play the extra turns; null in a normal game. */
+  tieBreak: string[] | null;
 };
 
 /** The moves the host can undo. */
-export const UNDO_MOVES = ['lock-in', 'reveal', 'answer', 'skip', 'trade', 'steal', 'next'] as const;
+export const UNDO_MOVES = [
+  'lock-in',
+  'reveal',
+  'answer',
+  'skip',
+  'trade',
+  'steal',
+  'next',
+  'disable',
+  'repeat',
+] as const;
 export type UndoMove = (typeof UNDO_MOVES)[number];
 
 /** The next undo step as the host screen shows it: the move and the name of the player who made it (if any). */
@@ -153,14 +241,19 @@ export type HostView = {
   undo: UndoView | null;
   players: PublicPlayer[];
   table: TableView | null;
+  /** Names the song of the turn (a hash, host only) so a late "Pomiń piosenkę" or "Powtórz turę" click cannot hit the next song. Null in the lobby. */
+  turnId: string | null;
   problem: MusicProblem | null;
   target: number;
+  settings: GameSettings;
   standings: Standing[] | null;
 };
 
 /** What one phone gets on its stream: the game plus its own seat. */
 export type PlayerView = {
   phase: Phase;
+  /** The host's default of "Tytuł na telefonie": the tab the title sheet opens on. */
+  answerMode: AnswerMode;
   me: PublicPlayer;
   players: PublicPlayer[];
   table: TableView | null;
@@ -182,6 +275,7 @@ export const GAME_ERRORS = [
   'bad-gap',
   'not-revealed',
   'no-answer',
+  'verdict-decided',
   'paused',
   'not-guessing',
   'no-player',
@@ -191,9 +285,13 @@ export const GAME_ERRORS = [
   'own-turn',
   'gap-taken',
   'already-stole',
+  'steal-taken',
+  'not-thief',
   'locked-in',
   'nothing-to-undo',
   'stale-undo',
+  'time-over',
+  'has-phone',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 
