@@ -14,6 +14,7 @@ import {
   setProblem,
   skipUnavailable,
   start,
+  withTurn,
 } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -239,6 +240,28 @@ describe('a full turn: lock-in, reveal, next', () => {
     expect(refusal(() => pickGap(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => pickGap(started, 'p2', 2))).toBe('bad-gap');
     expect(refusal(() => pickGap(lockIn(started, 'p2', 1), 'p2', 0))).toBe('not-your-turn');
+  });
+});
+
+describe('the deadline of the gap pick', () => {
+  const clocked = (endsAt: number | null): GameState => {
+    const state = start(lobby('Kasia', 'Ola'), { cards: DECK, editions: [], random: FIRST });
+    return withTurn(state, { clock: { name: 'gapPick', endsAt, leftMs: endsAt === null ? 5_000 : null, ms: 60_000 } });
+  };
+
+  it('accepts a lock-in and a pick before the deadline', () => {
+    expect(lockIn(clocked(1_000), 'p2', 0, undefined, 999).table!.turn.gap).toBe(0);
+    expect(pickGap(clocked(1_000), 'p2', 1, 999).table!.turn.pickedGap).toBe(1);
+  });
+
+  it('refuses a lock-in and a pick at or after the deadline', () => {
+    expect(refusal(() => lockIn(clocked(1_000), 'p2', 0, undefined, 1_000))).toBe('time-over');
+    expect(refusal(() => pickGap(clocked(1_000), 'p2', 1, 1_001))).toBe('time-over');
+  });
+
+  it('does not refuse on a paused clock, with no clock or without a time', () => {
+    expect(lockIn(clocked(null), 'p2', 0, undefined, 9_999).table!.turn.gap).toBe(0);
+    expect(lockIn(clocked(1_000), 'p2', 0).table!.turn.gap).toBe(0);
   });
 });
 

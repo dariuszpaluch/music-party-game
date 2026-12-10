@@ -230,7 +230,7 @@ export const createGameRoutes = ({
   player.post('/player/pick', async (req, res) => {
     const { gap } = parseWith(pickSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    await changeGame((state) => pickGap(state, id, gap));
+    await changeGame((state) => pickGap(state, id, gap, now()));
     res.status(204).end();
   });
   // The lock-in opens the steal window; with nobody able to steal the reveal follows at once
@@ -243,7 +243,7 @@ export const createGameRoutes = ({
         'lock-in',
         id,
         startSteal(
-          lockIn(state, id, gap, { title, artist }),
+          lockIn(state, id, gap, { title, artist }, now()),
           now(),
           typeof stealMs === 'function' ? stealMs() : stealMs,
         ),

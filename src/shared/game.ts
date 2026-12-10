@@ -74,6 +74,14 @@ export const DEFAULT_SETTINGS: GameSettings = {
   answerMode: 'type',
 };
 const MS_PER_S = 1_000;
+/**
+ * Whether a deck can start a game: each player gets a starting card and the first turn needs one more. The server
+ * refuses `deck-empty` by this rule and the host screen lists the deck as missing by it.
+ * @param cards - Cards in the deck (songs switched off do not count).
+ * @param players - Players at the table.
+ * @returns true when the game can start with this deck.
+ */
+export const deckIsEnough = (cards: number, players: number): boolean => cards > players;
 /** How long the other players may steal after the lock-in, when the settings do not say otherwise. */
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 /** What a steal costs, in tokens. */
@@ -260,6 +268,7 @@ export const GAME_ERRORS = [
   'locked-in',
   'nothing-to-undo',
   'stale-undo',
+  'time-over',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

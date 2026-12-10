@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 
 import { DEFAULT_SETTINGS, type HostView, type JoinLink, type PlayerView, type Seat } from '../shared/game';
-import { createApp, NAME } from './app';
+import { createApp, stopApp, NAME } from './app';
 
 const PAGE_ASSETS = { js: '/public/assets/app-test.js', css: ['/public/assets/app-test.css'] };
 
@@ -12,6 +12,7 @@ type Stream = { next: () => Promise<unknown>; close: () => void };
 
 describe('app', () => {
   let store: KvStore;
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
   const streams: Stream[] = [];
@@ -22,7 +23,7 @@ describe('app', () => {
    */
   const start = async (publicUrl?: string): Promise<void> => {
     // src/ holds views/ like build/ does; the bundle URLs are fixed, so no Vite build is needed
-    const app = createApp({
+    app = createApp({
       store,
       rootDir: path.join(__dirname, '..'),
       publicUrl,
@@ -36,6 +37,7 @@ describe('app', () => {
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
   const stop = async (): Promise<void> => {
+    stopApp(app);
     streams.splice(0).forEach((stream) => stream.close());
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));

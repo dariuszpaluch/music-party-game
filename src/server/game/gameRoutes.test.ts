@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { HostView, PlayerView, Seat } from '../../shared/game';
-import { createApp } from '../app';
+import { createApp, stopApp } from '../app';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 
@@ -13,14 +13,18 @@ const COVER = 'https://i.scdn.co/image/test-cover';
 
 describe('game routes (start, lock-in, next)', () => {
   let store: KvStore;
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
   let music: FakeMusic;
+  /** Moves the clock of the app ahead (ms), e.g. past a deadline, without a real wait. */
+  let skewMs = 0;
 
   beforeEach(async () => {
     store = new KvStore(':memory:');
+    skewMs = 0;
     music = createFakeMusic();
-    const app = createApp({
+    app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
@@ -32,6 +36,7 @@ describe('game routes (start, lock-in, next)', () => {
       // No steal window here: the lock-in reveals at once (the window has its own tests)
       stealMs: 0,
       covers: async () => COVER,
+      now: () => new Date(Date.now() + skewMs),
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
@@ -39,6 +44,7 @@ describe('game routes (start, lock-in, next)', () => {
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterEach(async () => {
+    stopApp(app);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     store.close();
@@ -331,6 +337,22 @@ describe('game routes (start, lock-in, next)', () => {
       const view = await hostView();
       expect(view.table!.paused).toBe(true);
       expect(view.problem).toBe('speaker-offline');
+    });
+
+    it('refuses a lock-in and a pick after the gap-pick deadline, when the timer is late', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      skewMs = 61_000;
+
+      expect(await errorOf(await send('/api/player/pick', { gap: 0 }, { 'X-Player-Token': ola.token }))).toEqual([
+        400,
+        'time-over',
+      ]);
+      expect(await errorOf(await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Token': ola.token }))).toEqual([
+        400,
+        'time-over',
+      ]);
+      expect((await hostView()).table!.turn).toMatchObject({ step: 'guessing', gap: null });
     });
 
     it('runs the gap-pick clock: frozen while paused, full again after an undo; "Zakończ turę" is gone', async () => {

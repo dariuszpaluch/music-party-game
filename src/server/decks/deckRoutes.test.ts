@@ -6,16 +6,17 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { DecksStatus } from '../../shared/decks';
-import { createApp } from '../app';
+import { createApp, stopApp } from '../app';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 
 describe('deck routes (host settings, fixture editions)', () => {
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
 
   const start = async (decksDir: string): Promise<void> => {
-    const app = createApp({
+    app = createApp({
       store: new KvStore(':memory:'),
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
@@ -34,6 +35,7 @@ describe('deck routes (host settings, fixture editions)', () => {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   afterEach(async () => {
+    stopApp(app);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   });

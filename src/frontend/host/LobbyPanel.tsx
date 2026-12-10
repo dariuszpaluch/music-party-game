@@ -62,6 +62,7 @@ export const LobbyPanel = ({
     spotifyConnected: connected,
     speakerPicked: status?.speaker != null,
     decksPicked: decks.status?.picked.length,
+    deckSize: decks.status?.deckSize,
     players,
   });
   return (

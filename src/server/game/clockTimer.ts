@@ -17,13 +17,15 @@ type ClockTimerOptions = {
  * Creates the clock timer.
  * @param options - Game, change function, music effects and clock.
  * @returns `sync`: arms one timer for the next saved deadline (none while paused). The app calls it after every change
- * and once at startup.
+ * and once at startup. `stop`: clears the timer for good.
  */
 export const createClockTimer = ({ game, changeGame, effects, now }: ClockTimerOptions) => {
   let timer: NodeJS.Timeout | undefined;
+  let stopped = false;
 
   /** A deadline passed: apply the rule of the clock that ran out, unless paused or changed meanwhile. */
   const fire = async (): Promise<void> => {
+    if (stopped) return;
     try {
       const before = (await game.get()).table?.turn.step;
       const after = await changeGame((state) => {
@@ -40,13 +42,20 @@ export const createClockTimer = ({ game, changeGame, effects, now }: ClockTimerO
 
   const sync = async (): Promise<void> => {
     clearTimeout(timer);
+    if (stopped) return;
     const at = nextDeadline(await game.get());
-    if (at === null) return;
+    if (at === null || stopped) return;
     // unref: a pending clock must not keep a test or a shutting-down server alive
     timer = setTimeout(() => void fire(), Math.max(0, at - now())).unref();
   };
 
-  return { sync };
+  /** Clears the timer for good (shutdown, end of a test): later `sync` calls arm nothing. */
+  const stop = (): void => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+
+  return { sync, stop };
 };
 
 export type ClockTimer = ReturnType<typeof createClockTimer>;

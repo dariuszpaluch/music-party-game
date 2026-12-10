@@ -71,6 +71,12 @@ type AppOptions = {
 };
 
 /**
+ * Stops the game clock of an app built by `createApp` (shutdown, end of a test), so no timer fires on a closed store.
+ * @param app - The app.
+ */
+export const stopApp = (app: Express): void => (app.locals.stopClock as ClockTimer['stop'] | undefined)?.();
+
+/**
  * Builds the Express app: the phone page at `/`, the host page at `/admin`, the JSON API and the SSE streams at
  * `/api`, and `/healthz` from core.
  * @param options - Store, root dir and page assets.
@@ -145,6 +151,7 @@ export const createApp = ({
   });
   const clockTimer = createClockTimer({ game, changeGame, effects, now: () => now().getTime() });
   onClockTimer?.(clockTimer);
+  app.locals.stopClock = clockTimer.stop;
   // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here)
   changeGame((state) => state).catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
   const gameRoutes = createGameRoutes({

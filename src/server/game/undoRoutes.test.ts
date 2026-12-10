@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { HostView, PlayerView, Seat } from '../../shared/game';
-import { createApp } from '../app';
+import { createApp, stopApp } from '../app';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
@@ -14,6 +14,7 @@ const WINDOW_MS = 400;
 
 describe('undo routes (a real window of 400 ms)', () => {
   let store: KvStore;
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
   let music: FakeMusic;
@@ -21,7 +22,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   beforeEach(async () => {
     store = new KvStore(':memory:');
     music = createFakeMusic();
-    const app = createApp({
+    app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
@@ -37,6 +38,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterEach(async () => {
+    stopApp(app);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     store.close();

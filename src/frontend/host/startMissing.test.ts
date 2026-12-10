@@ -5,6 +5,7 @@ describe('startMissing', () => {
     spotifyConnected: true,
     speakerPicked: true,
     decksPicked: 2,
+    deckSize: 50,
     players: 3,
   };
 
@@ -18,6 +19,7 @@ describe('startMissing', () => {
         spotifyConnected: false,
         speakerPicked: false,
         decksPicked: 0,
+        deckSize: 0,
         players: 0,
       }),
     ).toEqual(['spotify', 'deck', 'players']);
@@ -28,12 +30,19 @@ describe('startMissing', () => {
     expect(startMissing({ ...ready, spotifyConnected: false, speakerPicked: false })).toEqual(['spotify']);
   });
 
+  it('lists the deck when it has no more cards than players, like the server start', () => {
+    expect(startMissing({ ...ready, deckSize: 3, players: 3 })).toEqual(['deck']);
+    expect(startMissing({ ...ready, deckSize: 0 })).toEqual(['deck']);
+    expect(startMissing({ ...ready, deckSize: 4, players: 3 })).toEqual([]);
+  });
+
   it('does not blame what is still loading', () => {
     expect(
       startMissing({
         spotifyConnected: undefined,
         speakerPicked: false,
         decksPicked: undefined,
+        deckSize: undefined,
         players: 1,
       }),
     ).toEqual([]);

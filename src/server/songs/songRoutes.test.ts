@@ -5,7 +5,7 @@ import path from 'path';
 
 import type { DecksStatus } from '../../shared/decks';
 import type { SongsPage } from '../../shared/songs';
-import { createApp } from '../app';
+import { createApp, stopApp } from '../app';
 import { createGameDocument } from '../game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 
@@ -14,6 +14,7 @@ const FIXTURES = path.join(__dirname, '../decks/fixtures');
 
 describe('song list routes (host)', () => {
   let store: KvStore;
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
   let music: FakeMusic;
@@ -21,7 +22,7 @@ describe('song list routes (host)', () => {
   beforeEach(async () => {
     store = new KvStore(':memory:');
     music = createFakeMusic();
-    const app = createApp({
+    app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
@@ -37,6 +38,7 @@ describe('song list routes (host)', () => {
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterEach(async () => {
+    stopApp(app);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     store.close();

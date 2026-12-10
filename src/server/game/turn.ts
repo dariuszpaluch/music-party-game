@@ -1,5 +1,5 @@
 // The turn rules: pure functions (state in, new state out). Music and timers live in `turnEffects.ts`.
-import { MAX_TOKENS, START_TOKENS, STEAL_MS } from '../../shared/game';
+import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS } from '../../shared/game';
 import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../decks/buildDeck';
 import { checkAnswer, type Answer } from './answer';
@@ -76,7 +76,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
   if (state.phase !== 'lobby') return refuse('already-started');
   if (!state.players.length) return refuse('no-players');
   // Each player needs a starting card, and the first turn one more
-  if (cards.length <= state.players.length) return refuse('deck-empty');
+  if (!deckIsEnough(cards.length, state.players.length)) return refuse('deck-empty');
   const order = shuffle(
     state.players.map(({ id }) => id),
     random,
@@ -142,14 +142,19 @@ export const withTurn = (state: GameState, change: Partial<Turn>): GameState => 
  * @param state - Current game.
  * @param playerId - Who sends it.
  * @param gap - 0 = before the first card, timeline length = after the last.
- * @throws HttpError 400 `paused`, `not-your-turn` or `bad-gap`.
+ * @param nowMs - The time now (ms since 1970). With it, a choice after the deadline of the gap-pick clock is refused:
+ * the timer fires a little after the deadline, and a late pick must not win. Without it (the host plays for the
+ * player) there is no deadline check.
+ * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
  */
-const checkGapChoice = (state: GameState, playerId: string, gap: number): void => {
+const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?: number): void => {
   const { turn, paused } = tableOf(state);
   // The pause check of every phone action. The steal, skip and trade tickets add theirs here too, and the steal
   // countdown must stop while `paused` is set.
   if (paused) refuse('paused');
   if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.gap !== null) refuse('not-your-turn');
+  // A paused clock has `endsAt` null: it has no running deadline
+  if (nowMs !== undefined && turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) refuse('time-over');
   const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
   if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) refuse('bad-gap');
 };
@@ -159,11 +164,12 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number): void =
  * @param state - Current game.
  * @param playerId - Who points.
  * @param gap - The gap, or null for none.
+ * @param nowMs - The time now (ms since 1970), to refuse a pick after the deadline.
  * @returns the state with the pointed gap.
- * @throws HttpError 400 `paused`, `not-your-turn` or `bad-gap`.
+ * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
  */
-export const pickGap = (state: GameState, playerId: string, gap: number | null): GameState => {
-  checkGapChoice(state, playerId, gap ?? 0);
+export const pickGap = (state: GameState, playerId: string, gap: number | null, nowMs?: number): GameState => {
+  checkGapChoice(state, playerId, gap ?? 0, nowMs);
   return withTurn(state, { pickedGap: gap });
 };
 
@@ -173,15 +179,18 @@ export const pickGap = (state: GameState, playerId: string, gap: number | null):
  * @param playerId - Who sends the lock-in.
  * @param gap - 0 = before the first card, timeline length = after the last.
  * @param typed - Title and artist the player typed (both may be empty).
+ * @param nowMs - The time now (ms since 1970), to refuse a lock-in after the deadline.
  * @returns the state with the gap and the answer set; the reveal follows.
+ * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
  */
 export const lockIn = (
   state: GameState,
   playerId: string,
   gap: number,
   typed: Answer = { title: '', artist: '' },
+  nowMs?: number,
 ): GameState => {
-  checkGapChoice(state, playerId, gap);
+  checkGapChoice(state, playerId, gap, nowMs);
   const title = typed.title.trim();
   const artist = typed.artist.trim();
   const answer = title || artist ? { title, artist, correct: false, tokenGranted: false } : null;

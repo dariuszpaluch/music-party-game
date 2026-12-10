@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { MusicStatus } from '../../shared/music';
-import { createApp } from '../app';
+import { createApp, stopApp } from '../app';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
 import { MusicError } from './musicPlayer';
 
@@ -12,13 +12,14 @@ const TEST_TRACK = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
 
 describe('music routes (host settings, fake speaker)', () => {
   let store: KvStore;
+  let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
   let music: FakeMusic;
   let clock: number;
 
   const start = async (options: { publicUrl?: string; loginOrigin?: string } = {}): Promise<void> => {
-    const app = createApp({
+    app = createApp({
       ...options,
       store,
       rootDir: path.join(__dirname, '../..'),
@@ -62,6 +63,7 @@ describe('music routes (host settings, fake speaker)', () => {
     await start();
   });
   afterEach(async () => {
+    stopApp(app);
     await stop();
     store.close();
   });
