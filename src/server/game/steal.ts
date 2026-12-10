@@ -29,40 +29,92 @@ export const startSteal = (state: GameState, nowMs: number, durationMs = timerMs
     stealEndsAt: nowMs + durationMs,
     stealRemaining: null,
     stealMs: durationMs,
+    thief: null,
   });
 };
 
 /**
- * A challenger pays 1 token and picks a gap of the active player's timeline. The first to pick a gap owns it.
- * @param state - Game in the steal window.
- * @param playerId - Who steals.
- * @param gap - 0 = before the first card of the active player, their timeline length = after the last.
- * @param nowMs - The time now (ms since 1970).
- * @returns the state with the pick and the token paid.
- * @throws HttpError 400 `paused`, `not-stealing` (also after the deadline), `own-turn`, `already-stole`, `no-tokens`, `bad-gap` or `gap-taken`.
+ * Throws unless a thief may act now: the window is open (not paused, not over) and the player is not the active one.
+ * @throws HttpError 400 `paused`, `not-stealing` (also after the deadline), `own-turn` or `no-player`.
  */
-export const steal = (state: GameState, playerId: string, gap: number, nowMs: number): GameState => {
+const checkWindow = (state: GameState, playerId: string, nowMs: number): Player => {
   const table = tableOf(state);
   const { turn } = table;
   if (table.paused) return refuse('paused');
   if (turn.step !== 'stealing') return refuse('not-stealing');
-  // The timer fires a little after the deadline: a pick in between is too late
+  // The timer fires a little after the deadline: a press in between is too late
   if (turn.stealEndsAt !== null && nowMs >= turn.stealEndsAt) return refuse('not-stealing');
   if (turn.playerId === playerId) return refuse('own-turn');
-  const me = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
-  if (turn.steals.some((pick) => pick.playerId === playerId)) return refuse('already-stole');
+  return state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
+};
+
+/**
+ * "Kradnę!": the first challenger to press becomes the thief of this window. The steal clock stops (its time left is
+ * kept) and the thief-pick clock starts (`clock.ts`). The token is paid here: a thief who does not pick in time loses
+ * it, and one who picks has paid already. The rule works for any player id, so the host can steal for a seat without a phone.
+ * @param state - Game in the steal window.
+ * @param playerId - Who steals.
+ * @param nowMs - The time now (ms since 1970).
+ * @returns the state with the thief and the frozen window.
+ * @throws HttpError 400 `paused`, `not-stealing`, `own-turn`, `no-player`, `steal-taken` (one thief per window) or `no-tokens`.
+ */
+export const claimSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
+  const me = checkWindow(state, playerId, nowMs);
+  const { turn } = tableOf(state);
+  if (turn.thief) return refuse('steal-taken');
   if (me.tokens < STEAL_COST) return refuse('no-tokens');
-  const length = state.players.find(({ id }) => id === turn.playerId)?.timeline.length ?? 0;
-  if (!Number.isInteger(gap) || gap < 0 || gap > length) return refuse('bad-gap');
-  if (gap === turn.gap || turn.steals.some((pick) => pick.gap === gap)) return refuse('gap-taken');
   const paid: GameState = {
     ...state,
     players: state.players.map((player) =>
       player.id === playerId ? { ...player, tokens: player.tokens - STEAL_COST } : player,
     ),
   };
-  return withTurn(paid, { steals: [...turn.steals, { playerId, gap }] });
+  return withTurn(paid, {
+    thief: { playerId, picking: true },
+    stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs),
+    stealEndsAt: null,
+  });
 };
+
+/** The steal clock runs on with the time it had when the thief pressed. */
+const resumeWindow = (state: GameState, nowMs: number): GameState =>
+  withTurn(state, {
+    thief: { ...(tableOf(state).turn.thief ?? { playerId: '' }), picking: false },
+    stealEndsAt: nowMs + (tableOf(state).turn.stealRemaining ?? 0),
+    stealRemaining: null,
+  });
+
+/**
+ * The thief picks a gap of the active player's timeline (the token was paid at "Kradnę!"). The steal clock runs on.
+ * @param state - Game with a thief who is picking.
+ * @param playerId - Who steals; must be the thief.
+ * @param gap - 0 = before the first card of the active player, their timeline length = after the last.
+ * @param nowMs - The time now (ms since 1970).
+ * @returns the state with the pick.
+ * @throws HttpError 400 `paused`, `not-stealing`, `not-thief`, `time-over` (the thief clock ran out), `bad-gap` or `gap-taken`.
+ */
+export const steal = (state: GameState, playerId: string, gap: number, nowMs: number): GameState => {
+  const table = tableOf(state);
+  const { turn } = table;
+  if (table.paused) return refuse('paused');
+  if (turn.step !== 'stealing') return refuse('not-stealing');
+  if (turn.thief?.playerId !== playerId) return refuse('not-thief');
+  if (!turn.thief.picking)
+    return refuse(turn.steals.some((pick) => pick.playerId === playerId) ? 'already-stole' : 'time-over');
+  if (turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) return refuse('time-over');
+  const length = state.players.find(({ id }) => id === turn.playerId)?.timeline.length ?? 0;
+  if (!Number.isInteger(gap) || gap < 0 || gap > length) return refuse('bad-gap');
+  if (gap === turn.gap) return refuse('gap-taken');
+  return resumeWindow(withTurn(state, { steals: [...turn.steals, { playerId, gap }] }), nowMs);
+};
+
+/**
+ * The thief clock ran out: the thief keeps no pick and the token is gone. The steal clock runs on.
+ * @param state - Game with a thief who is picking.
+ * @param nowMs - The time now (ms since 1970).
+ * @returns the state with the window running again.
+ */
+export const thiefTimeout = (state: GameState, nowMs: number): GameState => resumeWindow(state, nowMs);
 
 /**
  * The window ends: reveals when the deadline has passed. Does nothing before it, while paused or outside the window.

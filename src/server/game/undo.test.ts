@@ -6,7 +6,7 @@ import { disableSong, playFor, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
-import { finishSteal, startSteal, steal } from './steal';
+import { claimSteal, finishSteal, startSteal, steal } from './steal';
 import { judgeAnswer, lockIn, next, skipUnavailable, start } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
@@ -121,7 +121,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
 
   it('steal (the token comes back, the pick is gone)', () => {
     const open = startSteal(lockIn(playing(), 'p2', wrongGap), NOW);
-    const after = recordUndo(open, 'steal', 'p1', steal(open, 'p1', 1, NOW + 1_000));
+    const after = recordUndo(open, 'steal', 'p1', steal(claimSteal(open, 'p1', NOW + 500), 'p1', 1, NOW + 1_000));
 
     expect(after.players[0].tokens).toBe(2);
     const restored = undoLast(after, NOW + 2_000);

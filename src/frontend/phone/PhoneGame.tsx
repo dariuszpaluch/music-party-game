@@ -425,6 +425,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           active={active}
           lockedGap={turn.gap ?? 0}
           steal={steal}
+          clock={turn.clock}
           paused={table.paused}
         />
       ) : myTurnNow ? (

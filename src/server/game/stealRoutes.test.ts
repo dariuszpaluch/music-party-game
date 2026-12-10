@@ -87,16 +87,23 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect(open.table!.turn).toMatchObject({ step: 'stealing', steal: { picks: [], durationMs: WINDOW_MS } });
     expect(JSON.stringify(open)).not.toContain('"year"' + ':1990');
 
-    expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
-    expect(await errorOf(await send('/api/player/steal', { gap: right[0] }, as(others[1])))).toEqual([
+    expect(await errorOf(await send('/api/player/steal', { gap: right[0] }, as(others[0])))).toEqual([
       400,
-      'gap-taken',
+      'not-thief',
     ]);
+    expect((await send('/api/player/steal/claim', {}, as(others[0]))).status).toBe(204);
+    // One thief per window: the thief clock stops the steal clock, the others cannot press
+    expect(await errorOf(await send('/api/player/steal/claim', {}, as(others[1])))).toEqual([400, 'steal-taken']);
+    expect((await phoneView(others[1])).table!.turn).toMatchObject({
+      steal: { frozen: true, thief: { playerId: others[0].playerId, picking: true } },
+      clock: { name: 'thiefPick' },
+    });
+    expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
     expect(await errorOf(await send('/api/player/steal', { gap: wrong[0] }, as(others[0])))).toEqual([
       400,
       'already-stole',
     ]);
-    expect(await errorOf(await send('/api/player/steal', { gap: 0 }, as(active)))).toEqual([400, 'own-turn']);
+    expect(await errorOf(await send('/api/player/steal/claim', {}, as(active)))).toEqual([400, 'own-turn']);
 
     await wait(WINDOW_MS + 300);
     const revealed = await phoneView(others[1]);
@@ -114,6 +121,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
 
     expect(await errorOf(await send('/api/player/skip', {}, as(active)))).toEqual([400, 'not-your-turn']);
+    await send('/api/player/steal/claim', {}, as(others[0]));
     expect((await send('/api/player/steal', { gap: 9 }, as(others[0]))).status).toBe(400);
     await wait(WINDOW_MS + 300);
   });

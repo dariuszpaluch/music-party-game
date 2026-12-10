@@ -13,7 +13,7 @@ import { disableSong, repeatTurn, playFor, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { timerSchema, type Card } from './state';
-import { startSteal, steal } from './steal';
+import { claimSteal, startSteal, steal } from './steal';
 import { judgeAnswer, lockIn, next, pickGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
@@ -256,7 +256,13 @@ export const createGameRoutes = ({
     if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
-  // A challenger pays 1 token and picks another gap of the active player's timeline
+  // "Kradnę!": the first challenger becomes the thief, the steal clock stops and the thief picks a gap in time
+  player.post('/player/steal/claim', async (req, res) => {
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    await changeGame((state) => recordUndo(state, 'steal', id, claimSteal(state, id, now())));
+    res.status(204).end();
+  });
+  // The thief picks another gap of the active player's timeline
   player.post('/player/steal', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));

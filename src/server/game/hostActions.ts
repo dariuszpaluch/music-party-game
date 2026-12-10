@@ -32,7 +32,7 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   const { turn } = table;
   const clock = turn.clock && pauseClock(turn.clock, paused, nowMs);
   const timing =
-    turn.step !== 'stealing'
+    turn.step !== 'stealing' || turn.thief?.picking // a picking thief: the window is frozen already
       ? {}
       : paused
         ? { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null }
@@ -99,7 +99,10 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
   const { table: current } = state;
   const refunded =
     current?.turn.playerId === playerId && current.turn.step === 'stealing'
-      ? current.turn.steals.map((pick) => pick.playerId)
+      ? [
+          ...current.turn.steals.map((pick) => pick.playerId),
+          ...(current.turn.thief?.picking ? [current.turn.thief.playerId] : []),
+        ]
       : [];
   const left: GameState = {
     ...state,

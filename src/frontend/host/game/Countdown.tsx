@@ -22,7 +22,7 @@ export const Countdown = ({
   lead,
 }: {
   countdown: Running & { durationMs: number };
-  kind: 'steal' | 'pick' | 'title';
+  kind: 'steal' | 'pick' | 'title' | 'thief';
   call: string;
   lead: string;
 }): ReactNode => {

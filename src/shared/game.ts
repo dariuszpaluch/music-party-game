@@ -91,9 +91,10 @@ export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /**
  * The clocks of a turn besides the steal window: at most one runs at a time, and the step of the turn decides which
- * (`gapPick` while the active player picks a gap, `title` once a gap is picked and before the lock-in).
+ * (`gapPick` while the active player picks a gap, `title` once a gap is picked and before the lock-in, `thiefPick` while the
+ * thief of the steal window picks a gap; the steal window itself is frozen then).
  */
-export const CLOCKS = ['gapPick', 'title'] as const satisfies readonly Timer[];
+export const CLOCKS = ['gapPick', 'title', 'thiefPick'] as const satisfies readonly Timer[];
 export type ClockName = (typeof CLOCKS)[number];
 
 /**
@@ -136,7 +137,14 @@ export type StealPick = { playerId: string; gap: number };
  * The steal window. `remainingMs` is what is left when the view was made (the screen counts down from its own clock,
  * so a wrong clock on the TV does not matter); it stays the same while `frozen` (the game is paused).
  */
-export type StealWindow = { remainingMs: number; frozen: boolean; durationMs: number; picks: StealPick[] };
+export type StealWindow = {
+  remainingMs: number;
+  frozen: boolean;
+  durationMs: number;
+  picks: StealPick[];
+  /** The one thief of the window (null until someone presses "Kradnę!"). `picking`: the thief picks and the window waits. */
+  thief: { playerId: string; picking: boolean } | null;
+};
 
 /** The running clock of the turn, read like the steal window: `remainingMs` when the view was made, still while `frozen`. */
 export type ClockView = { name: ClockName; remainingMs: number; frozen: boolean; durationMs: number };
@@ -276,6 +284,8 @@ export const GAME_ERRORS = [
   'own-turn',
   'gap-taken',
   'already-stole',
+  'steal-taken',
+  'not-thief',
   'locked-in',
   'nothing-to-undo',
   'stale-undo',

@@ -141,6 +141,7 @@ describe('start', () => {
       stealEndsAt: null,
       stealRemaining: null,
       stealMs: 10_000,
+      thief: null,
       stolenBy: null,
       clock: null,
     });

@@ -103,6 +103,11 @@ export const turnSchema = z.object({
   stealMs: z.number().default(STEAL_MS),
   /** While `stealing` and paused: the ms the window still has. */
   stealRemaining: z.number().nullable().default(null),
+  /**
+   * The one thief of the steal window (null until a challenger presses "Kradnę!"). `picking`: the thief-pick clock
+   * runs and the steal window is frozen; false once the thief has picked or ran out of time.
+   */
+  thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
   /** The challenger who got the card at the reveal. */
   stolenBy: z.string().nullable().default(null),
   /** The clock of the step; null in a step without one (and in a game saved before the clocks: the next change starts it). */

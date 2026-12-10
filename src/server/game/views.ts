@@ -57,9 +57,10 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
   turn.step === 'stealing'
     ? {
         remainingMs: turn.stealEndsAt === null ? (turn.stealRemaining ?? 0) : Math.max(0, turn.stealEndsAt - nowMs),
-        frozen: paused,
+        frozen: paused || turn.stealEndsAt === null,
         durationMs: turn.stealMs,
         picks: turn.steals,
+        thief: turn.thief,
       }
     : null;
 

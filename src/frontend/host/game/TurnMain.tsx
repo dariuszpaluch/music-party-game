@@ -161,7 +161,20 @@ export const TurnMain = ({
             </div>
           </div>
           {shownGap === null && <MysteryCard />}
-          {steal && <Countdown countdown={steal} kind="steal" call={t.stealTv} lead={t.stealTvLead} />}
+          {steal && clock?.name !== 'thiefPick' && (
+            <Countdown countdown={steal} kind="steal" call={t.stealTv} lead={t.stealTvLead} />
+          )}
+          {clock?.name === 'thiefPick' && (
+            <Countdown
+              countdown={clock}
+              kind="thief"
+              call={t.thiefTvCall}
+              lead={t.thiefTvLead(
+                playerOf(steal?.thief?.playerId ?? '')?.name ?? '',
+                Math.round(clock.durationMs / MS_PER_S),
+              )}
+            />
+          )}
           {clock?.name === 'title' && (
             <Countdown
               countdown={clock}

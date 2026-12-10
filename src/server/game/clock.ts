@@ -2,11 +2,11 @@
 // The step of the turn decides which clock runs (`clockFor`). After every change `settleClock` starts that clock (or
 // clears an old one), so no rule that makes a new turn or a new step has to know about clocks. When the clock runs
 // out, `finishClocks` applies its rule. The steal window keeps its own fields (`stealEndsAt`), but runs on the same
-// timer.
+// timer; while a thief picks (`thiefPick` clock) the window is frozen (`stealEndsAt` null, `stealRemaining` set).
 import type { ClockName, ClockView, UndoMove } from '../../shared/game';
 import { timerMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
-import { finishSteal, startSteal } from './steal';
+import { finishSteal, startSteal, thiefTimeout } from './steal';
 import { lockIn, tableOf, withTurn } from './turn';
 
 /**
@@ -15,6 +15,7 @@ import { lockIn, tableOf, withTurn } from './turn';
  * @returns the clock name, or null when the step has no clock.
  */
 const clockFor = (turn: Turn): ClockName | null => {
+  if (turn.step === 'stealing') return turn.thief?.picking ? 'thiefPick' : null;
   if (turn.step !== 'guessing') return null;
   return turn.gap === null ? 'gapPick' : 'title';
 };
@@ -57,6 +58,7 @@ const CLOCK_ENDS: Record<
 > = {
   gapPick: { move: 'reveal', end: dropCard },
   title: { move: 'lock-in', end: lockInWithoutAnswer },
+  thiefPick: { move: 'steal', end: thiefTimeout },
 };
 
 /**
@@ -110,7 +112,7 @@ export const nextDeadline = (state: GameState): number | null => {
 
 /**
  * Applies the rule of a clock that has run out: the steal window reveals, the gap pick drops the card, the title step
- * locks the gap in with no answer.
+ * locks the gap in with no answer, the thief pick takes the thief's chance (the token is gone).
  * @param state - Current game.
  * @param nowMs - The time now (ms since 1970).
  * @param stealMs - Length of the steal window a title timeout opens, instead of the setting (tests, e2e).

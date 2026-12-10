@@ -5,11 +5,11 @@ import { createFakeMusic } from '../music/fakeMusic';
 import { createHub } from '../realtime/hub';
 import { settleClock } from './clock';
 import { createClockTimer } from './clockTimer';
-import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
+import { createChangeGame, createGameDocument, type ChangeGame, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card } from './state';
-import { startSteal } from './steal';
+import { claimSteal, startSteal } from './steal';
 import { lockIn, pickGap, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 
@@ -25,7 +25,9 @@ describe('clock timer: the steal window', () => {
 
   /** Makes a timer over the game. A second one on the same game stands for a restart. */
   const timerOf = () => {
-    const changeGame = createChangeGame(game, createHub());
+    const saved = createChangeGame(game, createHub());
+    // Like the app: every change starts the clock its step needs
+    const changeGame: ChangeGame = (change) => saved((state) => settleClock(change(state), clock));
     const music = createFakeMusic();
     const effects = createTurnEffects({
       game,
@@ -43,6 +45,7 @@ describe('clock timer: the steal window', () => {
     };
     return createClockTimer({ game, changeGame, effects, now: () => clock });
   };
+  const turn = async () => (await game.get()).table!.turn;
   const step = async () => (await game.get()).table!.turn.step;
   /** Moves the clock and the timers together. */
   const advance = async (ms: number) => {
@@ -111,6 +114,26 @@ describe('clock timer: the steal window', () => {
     expect(await step()).toBe('revealed');
   });
 
+  it('a thief who does not pick in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
+    await advance(4_000);
+    await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
+    // A restart: the new timer arms the thief clock, not the frozen steal window
+    const restarted = timerOf();
+    await restarted.sync();
+
+    await advance(9_999);
+    expect((await turn()).thief).toEqual({ playerId: 'p1', picking: true });
+    await advance(1);
+    expect((await turn()).thief).toEqual({ playerId: 'p1', picking: false });
+    expect((await turn()).steals).toEqual([]);
+    expect((await game.get()).undo.at(-1)?.move).toBe('steal');
+    // The steal clock had 6 s left
+    await advance(5_999);
+    expect(await step()).toBe('stealing');
+    await advance(1);
+    expect(await step()).toBe('revealed');
+  });
+
   it('does nothing for a turn that is not in the window', async () => {
     await game.update((state) => ({
       ...state,
@@ -134,7 +157,6 @@ describe('clock timer: the steal window', () => {
         return settleClock({ ...state, table: { ...table, turn } }, clock);
       });
     });
-    const turn = async () => (await game.get()).table!.turn;
 
     it('drops the card when the time is up, with the reveal music and an undo step', async () => {
       await timerOf().sync();

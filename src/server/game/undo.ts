@@ -85,7 +85,8 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     turn: {
       ...snapshot.table.turn,
       clock: null,
-      ...(snapshot.table.turn.step === 'stealing'
+      // A thief who is picking keeps the window frozen: the steal clock runs on after the pick
+      ...(snapshot.table.turn.step === 'stealing' && !snapshot.table.turn.thief?.picking
         ? { stealEndsAt: nowMs + snapshot.table.turn.stealMs, stealRemaining: null }
         : {}),
     },

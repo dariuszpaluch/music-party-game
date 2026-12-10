@@ -103,12 +103,13 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
   });
 
-  it('lock-in, steal and the reveal by the timer: three undos go back to the start', async () => {
+  it('lock-in, steal and the reveal by the timer: four undos go back to the start', async () => {
     const { active, others, wrong } = await started();
     const start = await snapshotOf();
 
     await send('/api/player/lock-in', { gap: wrong }, as(active));
     const locked = await snapshotOf();
+    await send('/api/player/steal/claim', {}, as(others[0]));
     await send('/api/player/steal', { gap: wrong === 0 ? 1 : 0 }, as(others[0]));
     await wait(WINDOW_MS + 300);
     expect((await phoneView(active)).table!.turn.step).toBe('revealed');
@@ -126,6 +127,8 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect((await phoneView(active)).table!.turn.step).toBe('stealing');
     await host('undo');
     expect((await snapshotOf()).table.turn).toMatchObject({ step: 'stealing', steals: [] });
+    await host('undo');
+    expect((await snapshotOf()).table.turn).toMatchObject({ step: 'stealing', thief: null });
     await host('undo');
     expect(await snapshotOf()).toEqual(start);
     expect(locked.undo).toBe(1);
@@ -215,6 +218,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   it('undo of a steal keeps the same song playing: no new play call, no volume change', async () => {
     const { active, others, wrong } = await started();
     await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await send('/api/player/steal/claim', {}, as(others[0]));
     await send('/api/player/steal', { gap: wrong === 0 ? 1 : 0 }, as(others[0]));
     music.calls.length = 0;
 
