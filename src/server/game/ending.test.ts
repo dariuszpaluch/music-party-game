@@ -5,6 +5,8 @@ import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
 import { lockIn, next, reveal, start } from './turn';
+import { recordUndo, undoLast } from './undo';
+import { hostView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
@@ -161,6 +163,109 @@ describe('the end of the round', () => {
     expect(refusal(() => next(ended))).toBe('not-playing');
     expect(refusal(() => trade(score(ended, 'p1', 1, 5), 'p1'))).toBe('not-playing');
     expect(refusal(() => skip(ended, 'p2'))).toBe('not-playing');
+  });
+});
+
+describe('the tie-break', () => {
+  /** Plays the turns of a round until the round counter or the phase changes; every turn is right. */
+  const finishRound = (state: GameState): GameState => {
+    let current = state;
+    const round = current.table!.round;
+    while (current.phase === 'playing' && current.table!.round === round) current = next(play(current));
+    return current;
+  };
+  /** Three players at 4 cards: p1 and p2 with 2 tokens, p3 behind. Each gets one more card in the round. */
+  const tied = (cards = DECK) => {
+    const started = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards, editions: [], random: FIRST });
+    return ['p1', 'p2'].reduce((state, id) => score(state, id, 4, 2), score(started, 'p3', 1, 2));
+  };
+
+  it('does not start when the leaders have the same cards but other tokens', () => {
+    const state = score(tied(), 'p2', 4, 3);
+    const ended = finishRound(state);
+
+    expect(ended.phase).toBe('ended');
+    expect(ended.result?.filter(({ place }) => place === 1)).toEqual([{ playerId: 'p2', place: 1 }]);
+  });
+
+  it('lets only the tied leaders play extra turns, again until one leads', () => {
+    const second = finishRound(tied());
+
+    expect(second.phase).toBe('playing');
+    expect(second.table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
+    expect(second.table?.round).toBe(2);
+
+    // Both play right: still tied, p3 never gets a turn
+    const turns: string[] = [];
+    let current = second;
+    while (current.table?.round === 2) {
+      turns.push(current.table.turn.playerId);
+      current = next(play(current));
+    }
+    expect(turns.slice().sort()).toEqual(['p1', 'p2']);
+    expect(current.table?.round).toBe(3);
+    expect(current.table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
+
+    // The second one guesses wrong in round 3: the first leads alone
+    const first = current.table!.turn.playerId;
+    const afterFirst = next(play(current));
+    const wrong = reveal(lockIn(afterFirst, afterFirst.table!.turn.playerId, 0));
+    const ended = next(wrong);
+
+    expect(ended.phase).toBe('ended');
+    expect(ended.result?.find(({ place }) => place === 1)?.playerId).toBe(first);
+    expect(ended.result?.filter(({ place }) => place === 1)).toHaveLength(1);
+  });
+
+  it('shows on the host view and goes back with undo across the start of the tie-break', () => {
+    let last = tied();
+    for (let guard = 0; guard < 10 && last.table!.round === 1; guard += 1) {
+      const revealed = play(last);
+      const after = next(revealed);
+      last = after.table!.round === 1 ? after : recordUndo(revealed, 'next', null, after);
+    }
+
+    expect(hostView(last).table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
+    const back = undoLast(last, 0);
+    expect(back.table?.round).toBe(1);
+    expect(back.table?.tieBreak).toBeNull();
+    expect(hostView(back).table?.tieBreak).toBeNull();
+  });
+
+  it('keeps a shared place below 1st with no extra turns', () => {
+    const started = start(lobby(['Kasia', 'Ola', 'Tomek', 'Ala']), { cards: DECK, editions: [], random: FIRST });
+    const state = [
+      ['p1', 4, 2],
+      ['p2', 3, 2],
+      ['p3', 1, 2],
+      ['p4', 1, 2],
+    ].reduce(
+      (current, [id, cards, tokens]) => score(current, id as string, cards as number, tokens as number),
+      started,
+    );
+
+    const ended = finishRound(state);
+
+    expect(ended.phase).toBe('ended');
+    expect(ended.result?.map(({ place }) => place)).toEqual([1, 2, 3, 3]);
+  });
+
+  it('shares 1st place when the deck runs out in the middle of a tie-break round', () => {
+    // 3 starting cards + the first turn + 3 more: the tie-break round has its first turn and then no card
+    const second = finishRound(tied(DECK.slice(0, 7)));
+    expect(second.phase).toBe('playing');
+    expect(second.table?.deck).toHaveLength(0);
+
+    const ended = next(play(second));
+
+    expect(ended.phase).toBe('ended');
+    expect(
+      ended.result
+        ?.filter(({ place }) => place === 1)
+        .map(({ playerId }) => playerId)
+        .sort(),
+    ).toEqual(['p1', 'p2']);
+    expect(ended.result?.find(({ playerId }) => playerId === 'p3')?.place).toBe(3);
   });
 });
 

@@ -26,6 +26,16 @@ export const rankPlayers = (players: readonly Player[]): Standing[] => {
 };
 
 /**
+ * The players in first place: the most cards, then the most tokens. More than one means a tie.
+ * @param players - Everyone at the table.
+ * @returns their ids, in the join order.
+ */
+export const leadersOf = (players: readonly Player[]): string[] => {
+  const [best] = [...players].sort((a, b) => b.timeline.length - a.timeline.length || b.tokens - a.tokens);
+  return best ? players.filter((player) => sameScore(player, best)).map(({ id }) => id) : [];
+};
+
+/**
  * Whether a player has reached the target. Cards that came outside their own turn (a steal, a trade) count too.
  * @param state - Current game.
  * @returns true when the round that runs is the last one.
@@ -38,13 +48,20 @@ export const targetReached = (state: GameState): boolean => {
 /**
  * Finishes the game: the phase is `ended` and the ranking is saved. The table stays for the end screen.
  * @param state - Game with a table.
+ * @param shared - Players who share 1st place whatever their cards (the deck ran out in the middle of a tie-break round).
  * @returns the ended game.
  */
-export const endGame = (state: GameState): GameState => ({
-  ...state,
-  phase: 'ended',
-  result: rankPlayers(state.players),
-});
+export const endGame = (state: GameState, shared: readonly string[] = []): GameState => {
+  const rest = rankPlayers(state.players.filter(({ id }) => !shared.includes(id)));
+  return {
+    ...state,
+    phase: 'ended',
+    result: [
+      ...state.players.filter(({ id }) => shared.includes(id)).map(({ id }) => ({ playerId: id, place: 1 })),
+      ...rest.map((standing) => ({ ...standing, place: standing.place + shared.length })),
+    ],
+  };
+};
 
 /**
  * Sets the target cards of the next game.

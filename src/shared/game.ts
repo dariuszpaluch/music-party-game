@@ -163,6 +163,8 @@ export type TableView = {
   trade: TradeView | null;
   /** Someone has reached the target: the round that runs is the last one. */
   lastRound: boolean;
+  /** Tie-break: the ids of the tied leaders who play the extra turns; null in a normal game. */
+  tieBreak: string[] | null;
 };
 
 /** The moves the host can undo. */

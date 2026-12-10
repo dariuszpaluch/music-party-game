@@ -2,10 +2,10 @@
 // Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
 import type { Answer } from './answer';
-import { endGame, targetReached } from './ending';
+import { endGame } from './ending';
 import { refuse } from './gameStore';
 import type { GameState, Turn } from './state';
-import { drawCard, lockIn, moveTo, newTurn, reveal, tableOf } from './turn';
+import { drawCard, lockIn, moveTo, newTurn, nextTable, tieShare, reveal, tableOf } from './turn';
 
 /**
  * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window freezes:
@@ -103,6 +103,7 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
     ...table,
     order: table.order.filter((id) => id !== playerId),
     pending: table.pending.filter((id) => id !== playerId),
+    tieBreak: table.tieBreak?.filter((id) => id !== playerId) ?? null,
     discard: [...table.discard, ...player.timeline],
   };
   if (turn.playerId !== playerId) {
@@ -120,11 +121,14 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
     return { ...left, table: { ...discarded, paused: false, turn: ended } };
   }
   const drawn = drawCard(moved.deck);
-  // Same end rule as "Next": a new round does not start when someone has reached the target, and an empty deck ends the game
-  const wraps = index >= discarded.order.length;
-  if (!drawn || (wraps && targetReached(left))) {
+  // Same end rule as "Next" (target, tie-break, empty deck)
+  const after = drawn && nextTable(left, { ...discarded, paused: false }, index);
+  if (!drawn || !after) {
     const over: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' };
-    return endGame({ ...left, table: { ...discarded, paused: false, turn: over } });
+    return endGame(
+      { ...left, table: { ...discarded, paused: false, turn: over } },
+      drawn ? undefined : tieShare(discarded, index),
+    );
   }
-  return { ...left, table: { ...moved, deck: drawn.deck, turn: newTurn(playerAfter, drawn.card) } };
+  return { ...left, table: { ...after, deck: drawn.deck, turn: newTurn(after.order[after.turnIndex], drawn.card) } };
 };

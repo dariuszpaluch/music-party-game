@@ -70,7 +70,7 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
  * @returns the table view.
  */
 const tableView = (
-  { paused, pending, round, target, order, editions, turn, lastTrade }: Table,
+  { paused, pending, round, target, order, editions, turn, lastTrade, tieBreak }: Table,
   nowMs: number,
   lastRound: boolean,
 ): TableView => ({
@@ -102,6 +102,7 @@ const tableView = (
   // A traded card is face up (it never was the song of a turn), so it may be shown
   trade: lastTrade && { id: lastTrade.id, playerId: lastTrade.playerId, card: publicCard(lastTrade.card) },
   lastRound,
+  tieBreak,
 });
 
 /**

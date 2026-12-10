@@ -65,8 +65,11 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
  * @param table - The table.
  * @param players - Everyone at the table.
  */
-const nextPlayerOf = ({ order, turn }: TableView, players: PublicPlayer[]): PublicPlayer | undefined =>
-  players.find(({ id }) => id === order[(order.indexOf(turn.playerId) + 1) % order.length]);
+const nextPlayerOf = ({ order, turn, tieBreak }: TableView, players: PublicPlayer[]): PublicPlayer | undefined => {
+  // In a tie-break only the tied leaders take turns
+  const playing = tieBreak?.length ? order.filter((id) => tieBreak.includes(id)) : order;
+  return players.find(({ id }) => id === playing[(playing.indexOf(turn.playerId) + 1) % playing.length]);
+};
 
 /**
  * The speaker and the volume (the most it plays, at the reveal) in the header, the same slider as in the settings.
@@ -119,7 +122,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const active = players.find(({ id }) => id === turn.playerId);
   const nextPlayer = nextPlayerOf(table, players);
   // The last turn of the last round: "Next" shows the results
-  const finalTurn = table.lastRound && table.order.at(-1) === turn.playerId;
+  const finalTurn = table.lastRound && !table.tieBreak && table.order.at(-1) === turn.playerId;
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [dialog, setDialog] = useState<'players' | 'play-for' | 'end-turn' | 'settings' | null>(null);
@@ -160,10 +163,16 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             <span className={styles.pill}>{editions.join(' + ')}</span>
           </div>
         )}
-        {table.lastRound && (
-          <span className={styles.lastRound} data-testid="last-round">
-            {t.lastRound}
+        {table.tieBreak ? (
+          <span className={styles.lastRound} data-testid="tie-break">
+            {t.tieBreak(players.filter(({ id }) => table.tieBreak?.includes(id)).map(({ name }) => name))}
           </span>
+        ) : (
+          table.lastRound && (
+            <span className={styles.lastRound} data-testid="last-round">
+              {t.lastRound}
+            </span>
+          )
         )}
         <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
       </header>

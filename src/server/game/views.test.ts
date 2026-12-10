@@ -130,6 +130,7 @@ describe('views', () => {
       target: 10,
       trade: null,
       lastRound: false,
+      tieBreak: null,
       order: ['p2', 'p1'],
       editions: ['aaae0001'],
       turn: { playerId: 'p2', step: 'guessing', gap: null, pickedGap: null, steal: null, reveal: null },

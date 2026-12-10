@@ -433,10 +433,16 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         <PlayerAvatar avatar={me.avatar} className={styles.avatar} />
         <span className={styles.me}>{me.name}</span>
         <span className={styles.round}>{t.round(table.round)}</span>
-        {table.lastRound && (
-          <span className={styles.lastRound} data-testid="phone-last-round">
-            {t.lastRound}
+        {table.tieBreak ? (
+          <span className={styles.lastRound} data-testid="phone-tie-break">
+            {t.tieBreak()}
           </span>
+        ) : (
+          table.lastRound && (
+            <span className={styles.lastRound} data-testid="phone-last-round">
+              {t.lastRound}
+            </span>
+          )
         )}
       </div>
 

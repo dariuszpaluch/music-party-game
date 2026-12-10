@@ -167,6 +167,8 @@ const pl = {
   } satisfies Record<GameProblem, string>,
   targetLabel: 'Cel: liczba kart',
   lastRound: 'Ostatnia runda',
+  /** Tie-break ("Dogrywka") label; the TV adds the names of the tied players. */
+  tieBreak: (names: string[] = []) => (names.length ? `Dogrywka: ${names.join(', ')}` : 'Dogrywka'),
   showResults: 'Pokaż wyniki',
   endHeader: (rounds: number) => `Koniec gry · ${rounds} ${plPlural(rounds, ['runda', 'rundy', 'rund'])}`,
   endWins: (n: number): string => (n === 1 ? 'Wygrywa' : 'Wygrywają'),
@@ -520,6 +522,7 @@ const en: Dictionary = {
   },
   targetLabel: 'Target: number of cards',
   lastRound: 'Last round',
+  tieBreak: (names: string[] = []) => (names.length ? `Tie-break: ${names.join(', ')}` : 'Tie-break'),
   showResults: 'Show the results',
   endHeader: (rounds: number) => `Game over · ${rounds} ${rounds === 1 ? 'round' : 'rounds'}`,
   endWins: (n: number): string => (n === 1 ? 'Winner' : 'Winners'),

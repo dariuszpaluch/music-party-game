@@ -105,6 +105,8 @@ export const tableSchema = z.object({
   /** Cards that end the game. */
   target: z.number().int().default(DEFAULT_TARGET),
   turn: turnSchema,
+  /** Tie-break: the tied leaders (ids) who take the turns now; the others skip. Null in a normal game. */
+  tieBreak: z.array(z.string()).nullable().default(null),
   /** The last trade (a face-up card), shown on the TV for a few seconds. `id` counts the trades. */
   lastTrade: z.object({ id: z.number().int(), playerId: z.string(), card: cardSchema }).nullable().default(null),
 });

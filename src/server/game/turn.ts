@@ -3,7 +3,7 @@ import { MAX_TOKENS, START_TOKENS, STEAL_MS } from '../../shared/game';
 import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../decks/buildDeck';
 import { checkAnswer, type Answer } from './answer';
-import { endGame, targetReached } from './ending';
+import { endGame, leadersOf, targetReached } from './ending';
 import { refuse } from './gameStore';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
@@ -98,6 +98,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
       round: 1,
       target: state.target,
       turn: newTurn(order[0], firstTurnCard),
+      tieBreak: null,
       lastTrade: null,
     },
   };
@@ -298,21 +299,51 @@ export const drawCard = (deck: readonly Card[]): { card: Card; deck: Card[] } | 
   deck.length ? { card: deck[0], deck: deck.slice(1) } : undefined;
 
 /**
- * The table with the turn pointer on `index` of the order. Past the last player a new round starts and the late players
- * join the end of the order.
+ * The table with the turn pointer on `index` of the order. In a tie-break the pointer skips the players who are not
+ * tied. Past the last turn of the round a new round starts and the late players join the end of the order.
  * @param table - Current table (not changed).
  * @param index - Wanted position; `order.length` or more means the round is over.
  * @returns the table with the new `turnIndex`, `order`, `pending` and `round` (the turn itself is not changed).
  */
-export const moveTo = (table: Table, index: number): Table =>
-  index < table.order.length
-    ? { ...table, turnIndex: index }
-    : { ...table, order: [...table.order, ...table.pending], pending: [], turnIndex: 0, round: table.round + 1 };
+export const moveTo = (table: Table, index: number): Table => {
+  const plays = (id: string): boolean => !table.tieBreak?.length || table.tieBreak.includes(id);
+  const found = table.order.findIndex((id, i) => i >= index && plays(id));
+  if (found !== -1) return { ...table, turnIndex: found };
+  const order = [...table.order, ...table.pending];
+  return { ...table, order, pending: [], turnIndex: Math.max(0, order.findIndex(plays)), round: table.round + 1 };
+};
+
+/**
+ * The table for the turn at `index`, or undefined when the game ends there. At the end of a round the game ends when
+ * someone has reached the target and one player leads alone. Leaders with the same cards and tokens play a tie-break
+ * round (only them), again and again until one leads. A round that does not end the game is a normal round.
+ * @param state - Game with the players' scores (the table of the argument may be newer than `state.table`).
+ * @param table - The table to move.
+ * @param index - Wanted position in the order.
+ * @returns the moved table.
+ */
+export const nextTable = (state: GameState, table: Table, index: number): Table | undefined => {
+  const moved = moveTo(table, index);
+  if (moved.round === table.round) return moved;
+  if (!table.tieBreak && !targetReached(state)) return moved;
+  const leaders = leadersOf(state.players);
+  return leaders.length < 2 ? undefined : moveTo({ ...table, tieBreak: leaders }, table.order.length);
+};
+
+/**
+ * Who shares 1st place when the deck runs out before the turn at `index`: the tied leaders when the tie-break round
+ * is not finished, nobody otherwise (the scores decide).
+ * @param table - The table.
+ * @param index - Wanted position in the order.
+ * @returns the ids, or undefined.
+ */
+export const tieShare = (table: Table, index: number): string[] | undefined =>
+  table.tieBreak && moveTo(table, index).round === table.round ? table.tieBreak : undefined;
 
 /**
  * "Next" on the host screen: the next player in the order gets a new card. After the last player a new round starts,
- * unless someone has reached the target: then the game ends, so everyone has had the same number of turns. An empty
- * deck ends the game at once.
+ * unless someone has reached the target: then the game ends, so everyone has had the same number of turns. Leaders who
+ * are equal play a tie-break (see `nextTable`). An empty deck ends the game at once.
  * @param state - Game after the reveal.
  * @returns the state with the new turn, or the ended game.
  */
@@ -321,9 +352,9 @@ export const next = (state: GameState): GameState => {
   if (table.paused) return refuse('paused');
   if (table.turn.step !== 'revealed') return refuse('not-revealed');
   const drawn = drawCard(table.deck);
-  const roundEnds = table.turnIndex + 1 >= table.order.length;
-  if (!drawn || (roundEnds && targetReached(state))) return endGame(state);
-  const moved = moveTo(table, table.turnIndex + 1);
+  const moved = drawn && nextTable(state, table, table.turnIndex + 1);
+  if (!drawn) return endGame(state, tieShare(table, table.turnIndex + 1));
+  if (!moved) return endGame(state);
   const playerId = moved.order[moved.turnIndex] ?? refuse('no-players');
   return { ...state, table: { ...moved, deck: drawn.deck, turn: newTurn(playerId, drawn.card) } };
 };

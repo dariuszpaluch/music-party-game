@@ -44,7 +44,11 @@ While the active player taps a gap on the phone, the TV already shows the "?" ca
 
 The settings keep their values between games. "Czasy" has 5 clocks in seconds (5 to 180): "Wybór luki" (60), "Tytuł" (20), "Okno kradzieży" (10), "Złodziej na wybór luki" (10) and "Następny gracz po odsłonie" (20). A time changed during a game applies from the next turn; a clock that already runs keeps its time. Today only "Okno kradzieży" runs a clock: it is how long the other players can steal after the lock-in.
 
-A guest who joins during the game gets 1 card and 2 tokens and plays from the next round. The game ends when a player has the target number of cards at the end of a round, or when the deck is empty. "Zagraj jeszcze raz" on the end screen goes back to the settings with the same players.
+A guest who joins during the game gets 1 card and 2 tokens and plays from the next round. The game ends when a player has the target number of cards at the end of a round, or when the deck is empty.
+
+Tie-break ("Dogrywka"): when the round ends with the target reached and two or more leaders have the same cards and the same tokens, only those leaders play one more turn each. The TV shows "Dogrywka" with their names. The extra rounds repeat until one of them leads. If the deck runs out first, they share 1st place. Ties below 1st place keep the shared place, with no extra turns.
+
+"Zagraj jeszcze raz" on the end screen goes back to the settings with the same players.
 
 ## When something goes wrong
 
