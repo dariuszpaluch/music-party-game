@@ -72,10 +72,10 @@ test(
     }
     const outcome = await host.getByTestId('reveal').getAttribute('data-outcome');
     await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobra luka' : 'zła luka');
-    // Locked in without a typed answer: it says so and there is nothing to judge
+    // Locked in without a typed answer: it says so and the host decides on the token
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
-    await expect(host.getByTestId('judge-answer')).toHaveCount(0);
-    await expect(active.getByTestId('phone-answer')).toHaveCount(0);
+    await expect(host.getByTestId('verdict-give')).toBeVisible();
+    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-verdict', 'pending');
     await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', outcome ?? '');
     await expect(other.getByTestId('phone-result')).toContainText(name);
     // The song shows once on each phone: on the active timeline when the gap was right, else as its own row

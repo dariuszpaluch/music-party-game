@@ -1,5 +1,5 @@
 // The turn rules: pure functions (state in, new state out). Music and timers live in `turnEffects.ts`.
-import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS } from '../../shared/game';
+import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS, type AnswerMode, type Verdict } from '../../shared/game';
 import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../decks/buildDeck';
 import { checkAnswer, type Answer } from './answer';
@@ -174,28 +174,32 @@ export const pickGap = (state: GameState, playerId: string, gap: number, nowMs?:
   return withTurn(state, { gap });
 };
 
+/** What a lock-in carries: the typed title and artist, or `mode: 'voice'` (the player said it out loud: no text). */
+export type LockInAnswer = Answer & { mode?: AnswerMode };
+
 /**
  * The active player locks in a gap of their timeline, in the title step or straight from the gap pick.
  * @param state - Current game.
  * @param playerId - Who sends the lock-in.
  * @param gap - 0 = before the first card, timeline length = after the last.
- * @param typed - Title and artist the player typed (both may be empty).
+ * @param typed - Title and artist the player typed (both may be empty), and how they answered (default: typed).
  * @param nowMs - The time now (ms since 1970), to refuse a lock-in after the deadline.
- * @returns the state with the gap and the answer set; the reveal follows.
+ * @returns the state with the gap and the answer set (verdict still open); the reveal follows.
  * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
  */
 export const lockIn = (
   state: GameState,
   playerId: string,
   gap: number,
-  typed: Answer = { title: '', artist: '' },
+  typed: LockInAnswer = { title: '', artist: '' },
   nowMs?: number,
 ): GameState => {
   checkGapChoice(state, playerId, gap, nowMs);
-  const title = typed.title.trim();
-  const artist = typed.artist.trim();
-  const answer = title || artist ? { title, artist, correct: false, tokenGranted: false } : null;
-  return withTurn(state, { gap, answer });
+  const mode = typed.mode ?? 'type';
+  // A spoken answer has no text; the host hears it
+  const title = mode === 'voice' ? '' : typed.title.trim();
+  const artist = mode === 'voice' ? '' : typed.artist.trim();
+  return withTurn(state, { gap, answer: { title, artist, mode, verdict: 'pending', tokenGranted: false } });
 };
 
 /**
@@ -209,41 +213,42 @@ const addToken = (player: Player, by: 1 | -1): Player => ({
 });
 
 /**
- * Sets the verdict of the typed answer and moves the active player's token to match. A token is given only below the
- * cap and taken back only when it was given, so accept and reject can be repeated.
+ * Sets the verdict of the answer and moves the active player's token to match. A token is given only below the cap.
  * @param state - Game with a revealed turn that has an answer.
- * @param correct - The verdict.
+ * @param verdict - `given` (+1 token) or `none`.
  * @returns the new state.
  */
-const settleAnswer = (state: GameState, correct: boolean): GameState => {
+const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): GameState => {
   const { turn } = tableOf(state);
   const { answer } = turn;
   if (!answer) return refuse('no-answer');
   const active = state.players.find(({ id }) => id === turn.playerId);
-  const grant = correct && !answer.correct && (active?.tokens ?? MAX_TOKENS) < MAX_TOKENS;
-  const takeBack = !correct && answer.tokenGranted;
-  const tokenGranted = grant || (correct && answer.tokenGranted);
+  const tokenGranted = verdict === 'given' && (active?.tokens ?? MAX_TOKENS) < MAX_TOKENS;
   return withTurn(
     {
       ...state,
       players: state.players.map((player) =>
-        player.id === turn.playerId && (grant || takeBack) ? addToken(player, grant ? 1 : -1) : player,
+        player.id === turn.playerId && tokenGranted ? addToken(player, 1) : player,
       ),
     },
-    { answer: { ...answer, correct, tokenGranted } },
+    { answer: { ...answer, verdict, tokenGranted } },
   );
 };
 
 /**
- * The host accepts or rejects the typed answer by hand (after the reveal, on the current turn only).
+ * The host decides the open verdict of the answer ("+1 żeton" or "Nie"; after the reveal, on the current turn only).
+ * Only an answer the app did not accept waits for it, and it is decided once; "Cofnij ruch" takes it back.
  * @param state - Current game.
- * @param accepted - true = the answer counts, false = it does not.
+ * @param accepted - true = +1 token (below the cap), false = no token.
  * @returns the state with the verdict and the token count to match.
+ * @throws HttpError 400 `not-revealed`, `no-answer` (the turn has no answer) or `verdict-decided`.
  */
 export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
   const { turn } = tableOf(state);
   if (turn.step !== 'revealed') return refuse('not-revealed');
-  return settleAnswer(state, accepted);
+  if (!turn.answer) return refuse('no-answer');
+  if (turn.answer.verdict !== 'pending') return refuse('verdict-decided');
+  return settleAnswer(state, accepted ? 'given' : 'none');
 };
 
 /**
@@ -296,9 +301,10 @@ export const reveal = (state: GameState): GameState => {
       },
     },
   };
-  // The token comes with the answer, also when the gap is wrong
+  // A typed answer the app accepts gives the token at once, also when the gap is wrong. Every other answer (spoken,
+  // empty, wrong, no time) waits for the host's verdict. The token does not depend on the gap.
   const answer = turn.answer;
-  return answer && checkAnswer(answer, turn.card).correct ? settleAnswer(placed, true) : placed;
+  return answer?.mode === 'type' && checkAnswer(answer, turn.card).correct ? settleAnswer(placed, 'given') : placed;
 };
 
 /**

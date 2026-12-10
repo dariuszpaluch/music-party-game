@@ -1,7 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 import type { AvatarId } from '../../shared/avatars';
-import { ANSWER_MAX_LENGTH, MAX_TOKENS, type ClockView, type PublicCard } from '../../shared/game';
+import {
+  ANSWER_MAX_LENGTH,
+  ANSWER_MODES,
+  MAX_TOKENS,
+  type AnswerMode,
+  type ClockView,
+  type PublicCard,
+} from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
@@ -29,6 +36,9 @@ type TitleSheetProps = {
   avatar: AvatarId;
   name: string;
   tokens: number;
+  /** How I give the title: typed in the fields or said out loud (the microphone screen). */
+  mode: AnswerMode;
+  onMode: (mode: AnswerMode) => void;
   title: string;
   artist: string;
   onTitle: (value: string) => void;
@@ -46,7 +56,8 @@ type TitleSheetProps = {
 /**
  * The full-screen sheet after a tap on a gap (docs/mockups/Phone-Turn-B-Sheet.dc.html): my pick between its neighbours,
  * the title and artist fields and the countdown. "Zatwierdź" locks in with or without an answer. A native `<dialog>`, so
- * focus stays inside and the back gesture or Esc is "Zmień miejsce". The mode switch of MP2 05 goes above the fields.
+ * focus stays inside and the back gesture or Esc is "Zmień miejsce". The switch "Wpiszę | Powiem na głos" picks the fields
+ * or the microphone screen (a cue to say it out loud; the host judges what was said).
  * @param props - See `TitleSheetProps`.
  * @returns the sheet.
  */
@@ -58,6 +69,8 @@ export const TitleSheet = ({
   avatar,
   name,
   tokens,
+  mode,
+  onMode,
   title,
   artist,
   onTitle,
@@ -101,50 +114,78 @@ export const TitleSheet = ({
           <Neighbour card={timeline[gap]} edge={t.later} />
         </div>
       </div>
+      <div role="group" aria-label={t.answerModeGroup} className={styles.modes}>
+        {ANSWER_MODES.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={styles.mode}
+            aria-pressed={mode === option}
+            data-testid={`mode-${option}`}
+            disabled={locked}
+            onClick={() => onMode(option)}
+          >
+            <Icon name={option === 'type' ? 'keyboard' : 'mic'} size={18} />
+            {t.sheetModes[option]}
+          </button>
+        ))}
+      </div>
       {tokens < MAX_TOKENS && (
         <div className={styles.bonus}>
           <span className={styles.coin} />
           <span className={styles.bonusText}>
             <b>{t.sheetBonus}</b>
+            {mode === 'voice' && <span>{t.sheetBonusVoice}</span>}
           </span>
         </div>
       )}
-      <div className={styles.fields}>
-        <label className={styles.field}>
-          {t.titleLabel}
-          <input
-            data-testid="answer-title"
-            className={styles.input}
-            type="text"
-            value={title}
-            maxLength={ANSWER_MAX_LENGTH}
-            placeholder={t.optional}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            disabled={locked}
-            enterKeyHint="next"
-            onChange={(event) => onTitle(event.target.value)}
-          />
-        </label>
-        <label className={styles.field}>
-          {t.artistLabel}
-          <input
-            data-testid="answer-artist"
-            className={styles.input}
-            type="text"
-            value={artist}
-            maxLength={ANSWER_MAX_LENGTH}
-            placeholder={t.optional}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            disabled={locked}
-            enterKeyHint="done"
-            onChange={(event) => onArtist(event.target.value)}
-          />
-        </label>
-      </div>
+      {mode === 'voice' ? (
+        <div className={styles.voice} data-testid="voice-screen">
+          <span className={styles.mic}>
+            <Icon name="mic" size={38} strokeWidth={2.2} />
+          </span>
+          <p className={styles.voiceText}>
+            <b>{t.voiceSay}</b> {t.voiceHear}
+          </p>
+        </div>
+      ) : (
+        <div className={styles.fields}>
+          <label className={styles.field}>
+            {t.titleLabel}
+            <input
+              data-testid="answer-title"
+              className={styles.input}
+              type="text"
+              value={title}
+              maxLength={ANSWER_MAX_LENGTH}
+              placeholder={t.optional}
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={locked}
+              enterKeyHint="next"
+              onChange={(event) => onTitle(event.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            {t.artistLabel}
+            <input
+              data-testid="answer-artist"
+              className={styles.input}
+              type="text"
+              value={artist}
+              maxLength={ANSWER_MAX_LENGTH}
+              placeholder={t.optional}
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={locked}
+              enterKeyHint="done"
+              onChange={(event) => onArtist(event.target.value)}
+            />
+          </label>
+        </div>
+      )}
       <div className={styles.actions}>
         {problem && (
           <p className={styles.problem} role="alert" data-testid="lock-in-problem">

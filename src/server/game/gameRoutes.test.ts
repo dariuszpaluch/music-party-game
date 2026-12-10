@@ -155,7 +155,7 @@ describe('game routes (start, lock-in, next)', () => {
       card: { title: secret.title, artist: secret.artist, year: secret.year },
       cover: COVER,
       outcome: 'right',
-      answer: null,
+      answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       steals: [],
       stolenBy: null,
     });
@@ -217,7 +217,7 @@ describe('game routes (start, lock-in, next)', () => {
   describe('the typed answer and the tokens', () => {
     const tokensOf = (view: HostView, id: string) => view.players.find((p) => p.id === id)!.tokens;
 
-    it('gives a token at the reveal for a loose match, and lets the host reject and accept it', async () => {
+    it('gives a token at once for a loose match, with no verdict for the host to give', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
       const secret = await secretCard();
@@ -233,21 +233,41 @@ describe('game routes (start, lock-in, next)', () => {
       expect(revealed.table!.turn.reveal!.answer).toEqual({
         title: secret.title.toUpperCase(),
         artist: secret.artist.toLowerCase(),
-        correct: true,
+        mode: 'type',
+        verdict: 'given',
         tokenGranted: true,
       });
       expect(tokensOf(revealed, ola.playerId)).toBe(3);
+      expect(await errorOf(await send('/api/host/game/answer', { accepted: false, turnId: await turnId() }))).toEqual([
+        400,
+        'verdict-decided',
+      ]);
+      expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
+    });
 
-      expect((await send('/api/host/game/answer', { accepted: false, turnId: await turnId() })).status).toBe(204);
-      const rejected = await hostView();
-      expect(rejected.table!.turn.reveal!.answer).toMatchObject({ correct: false, tokenGranted: false });
-      expect(tokensOf(rejected, ola.playerId)).toBe(2);
-      // The same verdict again changes nothing
-      await send('/api/host/game/answer', { accepted: false, turnId: await turnId() });
+    it('waits for the host after a spoken, a wrong and an empty answer, then "+1 żeton" or "Nie" decides', async () => {
+      const { ola } = await ready();
+      await send('/api/host/game/start');
+      const open = { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false };
+
+      await send('/api/player/lock-in', { gap: 1, title: 'ignored', mode: 'voice' }, { 'X-Player-Token': ola.token });
+      expect((await hostView()).table!.turn.reveal!.answer).toEqual(open);
       expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
 
-      await send('/api/host/game/answer', { accepted: true, turnId: await turnId() });
+      expect((await send('/api/host/game/answer', { accepted: true, turnId: await turnId() })).status).toBe(204);
+      expect((await hostView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
       expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
+
+      // "Cofnij ruch" covers the verdict: the token goes and the verdict is open again
+      const { undo } = await hostView();
+      expect(undo).toMatchObject({ move: 'answer' });
+      expect((await send('/api/host/game/undo', { move: 'answer', depth: undo!.depth })).status).toBe(204);
+      expect((await hostView()).table!.turn.reveal!.answer).toEqual(open);
+      expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
+
+      expect((await send('/api/host/game/answer', { accepted: false, turnId: await turnId() })).status).toBe(204);
+      expect((await hostView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'none', tokenGranted: false });
+      expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
     });
 
     it('refuses a verdict that names another turn', async () => {
@@ -277,18 +297,12 @@ describe('game routes (start, lock-in, next)', () => {
       }
     });
 
-    it('refuses a verdict before the reveal and without an answer', async () => {
-      const { ola } = await ready();
+    it('refuses a verdict before the reveal', async () => {
+      await ready();
       await send('/api/host/game/start');
       expect(await errorOf(await send('/api/host/game/answer', { accepted: true, turnId: await turnId() }))).toEqual([
         400,
         'not-revealed',
-      ]);
-
-      await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Token': ola.token });
-      expect(await errorOf(await send('/api/host/game/answer', { accepted: true, turnId: await turnId() }))).toEqual([
-        400,
-        'no-answer',
       ]);
       expect((await send('/api/host/game/answer', { accepted: 'yes', turnId: await turnId() })).status).toBe(400);
     });
@@ -386,7 +400,7 @@ describe('game routes (start, lock-in, next)', () => {
       expect(played.status).toBe(204);
       const view = await hostView();
       expect(view.table!.turn).toMatchObject({ step: 'revealed', gap: 1 });
-      expect(view.table!.turn.reveal!.answer).toMatchObject({ correct: true, tokenGranted: true });
+      expect(view.table!.turn.reveal!.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
       expect(view.players.find(({ id }) => id === ola.playerId)!.tokens).toBe(3);
     });
 

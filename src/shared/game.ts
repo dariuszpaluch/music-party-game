@@ -63,6 +63,9 @@ export const TIMER_STEP_S = 5;
 /** How the active player gives the title: typed on the phone or said out loud. */
 export const ANSWER_MODES = ['type', 'voice'] as const;
 export type AnswerMode = (typeof ANSWER_MODES)[number];
+/** The token decision of an answer: `pending` waits for the host, `given` is +1 token, `none` is no token. */
+export const VERDICTS = ['pending', 'given', 'none'] as const;
+export type Verdict = (typeof VERDICTS)[number];
 
 /**
  * The host's game settings. They stay between games. A clock reads its time when it starts, so a change applies from
@@ -152,8 +155,11 @@ export type RevealView = {
   stolenBy: string | null;
 };
 
-/** The typed answer after the reveal: `correct` is the verdict (the host may change it), `tokenGranted` whether a token was given for it. */
-export type AnswerView = { title: string; artist: string; correct: boolean; tokenGranted: boolean };
+/**
+ * The answer after the reveal. `verdict` is `pending` while the host has to decide ("+1 żeton" / "Nie"; MP2 07 waits for
+ * it before the auto-advance); `tokenGranted` says whether a token was really given (not at the cap). `mode` `voice`: no text.
+ */
+export type AnswerView = { title: string; artist: string; mode: AnswerMode; verdict: Verdict; tokenGranted: boolean };
 
 /** The current turn. `gap` is the locked gap (index into the active player's timeline, 0 = before the first card). */
 export type TurnView = {
@@ -237,6 +243,8 @@ export type HostView = {
 /** What one phone gets on its stream: the game plus its own seat. */
 export type PlayerView = {
   phase: Phase;
+  /** The host's default of "Tytuł na telefonie": the tab the title sheet opens on. */
+  answerMode: AnswerMode;
   me: PublicPlayer;
   players: PublicPlayer[];
   table: TableView | null;
@@ -258,6 +266,7 @@ export const GAME_ERRORS = [
   'bad-gap',
   'not-revealed',
   'no-answer',
+  'verdict-decided',
   'paused',
   'not-guessing',
   'no-player',

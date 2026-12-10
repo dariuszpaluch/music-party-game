@@ -46,7 +46,13 @@ describe('the gap-pick clock', () => {
     expect(tick(state, NOW + GAP_PICK_MS - 1)).toBe(state);
     const done = finishClocks(state, NOW + GAP_PICK_MS)!;
     expect(done.move).toBe('reveal');
-    expect(turnOf(done.state)).toMatchObject({ step: 'revealed', outcome: 'timeout', gap: null, clock: null });
+    expect(turnOf(done.state)).toMatchObject({
+      step: 'revealed',
+      outcome: 'timeout',
+      gap: null,
+      clock: null,
+      answer: null,
+    });
     expect(done.state.table!.discard).toEqual([card(3, 1990)]);
     expect(done.state.players.map(({ tokens, timeline }) => [tokens, timeline.length])).toEqual(
       state.players.map(({ tokens, timeline }) => [tokens, timeline.length]),
@@ -126,7 +132,7 @@ describe('the title clock', () => {
     expect(turnOf(changed)).toMatchObject({ gap: 0, clock: { name: 'title', endsAt: TAP + TITLE_MS } });
   });
 
-  it('locks the gap in with no answer when it runs out, and opens the steal window as after a lock-in', () => {
+  it('locks the gap in with an empty answer that waits for the host when it runs out, and opens the steal window as after a lock-in', () => {
     const state = typing();
 
     expect(tick(state, TAP + TITLE_MS - 1)).toBe(state);
@@ -135,7 +141,7 @@ describe('the title clock', () => {
     expect(turnOf(done.state)).toMatchObject({
       step: 'stealing',
       gap: 1,
-      answer: null,
+      answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       stealEndsAt: TAP + TITLE_MS + 10_000,
     });
     expect(turnOf(settleClock(done.state, TAP + TITLE_MS)).clock).toBeNull();
@@ -144,7 +150,11 @@ describe('the title clock', () => {
   it('reveals at once when nobody can steal (no steal window)', () => {
     const done = finishClocks(typing(), TAP + TITLE_MS, 0)!;
 
-    expect(turnOf(done.state)).toMatchObject({ step: 'revealed', gap: 1, answer: null });
+    expect(turnOf(done.state)).toMatchObject({
+      step: 'revealed',
+      gap: 1,
+      answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
+    });
   });
 
   it('freezes while paused and runs the rest after the resume', () => {

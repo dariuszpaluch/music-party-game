@@ -151,6 +151,7 @@ export const playerView = (
   if (!me) return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;
   return {
     phase: state.phase,
+    answerMode: state.settings.answerMode,
     me: publicPlayer(me),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),

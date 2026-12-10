@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
+  type AnswerMode,
   type AnswerView,
   type ClockView,
   type PlayerView,
@@ -61,6 +62,7 @@ const GapPicker = ({
   turnKey,
   pickedGap,
   clock,
+  answerMode,
 }: {
   t: Dictionary;
   me: PublicPlayer;
@@ -71,6 +73,8 @@ const GapPicker = ({
   /** The gap I tapped (the title step), or null. */
   pickedGap: number | null;
   clock: ClockView | null;
+  /** The host's default of "Tytuł na telefonie": the tab the sheet opens on. */
+  answerMode: AnswerMode;
 }): ReactNode => {
   const { timeline, tokens } = me;
   const [draft] = useState(() => loadDraft(turnKey));
@@ -79,6 +83,7 @@ const GapPicker = ({
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
+  const [mode, setMode] = useState(answerMode);
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
 
@@ -109,7 +114,7 @@ const GapPicker = ({
     setSending(true);
     clearDraft();
     // On success the live view moves the phone to the result, so only a refusal needs handling here
-    void postAction('/api/player/lock-in', { gap: pickedGap, title, artist }, { [TOKEN_HEADER]: token }).then(
+    void postAction('/api/player/lock-in', { gap: pickedGap, title, artist, mode }, { [TOKEN_HEADER]: token }).then(
       (refused) => {
         // "Not your turn" for a picker that still shows my turn means the live view is a moment behind: it moves on by itself
         setProblem(refused === 'not-your-turn' ? null : refused);
@@ -181,6 +186,8 @@ const GapPicker = ({
           avatar={me.avatar}
           name={me.name}
           tokens={tokens}
+          mode={mode}
+          onMode={setMode}
           title={title}
           artist={artist}
           onTitle={setTitle}
@@ -276,30 +283,38 @@ const StealNote = ({
 };
 
 /**
- * What my typed answer scored: the words I typed, whether they matched and the token won.
+ * What my answer scored: the words I typed (or that I said it out loud), whether it counts and the token won. While
+ * the host has not decided yet it says so.
  * @param props - Texts and my answer.
  * @returns the row.
  */
-const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): ReactNode => (
-  <div className={styles.answerResult} data-testid="phone-answer" data-correct={answer.correct}>
-    <span className={answer.correct ? styles.right : styles.wrong}>
-      <Icon name={answer.correct ? 'check' : 'x'} size={22} strokeWidth={3} />
-    </span>
-    <div className={styles.bannerText}>
-      <span className={styles.answerLabel}>{t.myAnswer}</span>
-      <span className={styles.answerTyped}>{[answer.title, answer.artist].filter(Boolean).join(' · ')}</span>
-      <span className={styles.lead}>{answer.correct ? t.answerCorrect : t.answerWrong}</span>
-    </div>
-    {answer.tokenGranted ? (
-      <span className={styles.won} data-testid="phone-token-won">
-        <span className={styles.coin} />
-        {t.answerTokenWon}
+const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): ReactNode => {
+  const { verdict } = answer;
+  const given = verdict === 'given';
+  const typed = [answer.title, answer.artist].filter(Boolean).join(' · ');
+  return (
+    <div className={styles.answerResult} data-testid="phone-answer" data-correct={given} data-verdict={verdict}>
+      <span className={given ? styles.right : styles.wrong}>
+        <Icon name={given ? 'check' : 'x'} size={22} strokeWidth={3} />
       </span>
-    ) : (
-      answer.correct && <span className={styles.lead}>{t.answerTokenFull}</span>
-    )}
-  </div>
-);
+      <div className={styles.bannerText}>
+        <span className={styles.answerLabel}>{t.myAnswer}</span>
+        <span className={styles.answerTyped}>{answer.mode === 'voice' ? t.answerSpoken : typed || t.answerNone}</span>
+        <span className={styles.lead}>
+          {verdict === 'pending' ? t.answerPending : given ? t.answerCorrect : t.answerWrong}
+        </span>
+      </div>
+      {answer.tokenGranted ? (
+        <span className={styles.won} data-testid="phone-token-won">
+          <span className={styles.coin} />
+          {t.answerTokenWon}
+        </span>
+      ) : (
+        given && <span className={styles.lead}>{t.answerTokenFull}</span>
+      )}
+    </div>
+  );
+};
 
 /**
  * The phone during the game: my turn (pick a gap, lock in), someone else's turn (who plays, my timeline) and the
@@ -423,6 +438,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           paused={table.paused}
           pickedGap={turn.pickedGap}
           clock={turn.clock}
+          answerMode={view.answerMode}
         />
       ) : (
         <>

@@ -1,12 +1,22 @@
 // What the host does on the host screen besides "Next": pause, a new song, play for a player and remove a player.
 // Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
-import type { Answer } from './answer';
 import { pauseClock } from './clock';
 import { endGame } from './ending';
 import { refuse } from './gameStore';
 import type { GameState, Turn } from './state';
-import { drawCard, lockIn, moveTo, newTurn, nextTable, tieShare, reveal, skipUnavailable, tableOf } from './turn';
+import {
+  drawCard,
+  lockIn,
+  type LockInAnswer,
+  moveTo,
+  newTurn,
+  nextTable,
+  tieShare,
+  reveal,
+  skipUnavailable,
+  tableOf,
+} from './turn';
 
 /**
  * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window and the
@@ -60,7 +70,7 @@ export const disableSong = repeatTurn;
  * @param typed - Title and artist the host typed.
  * @returns the revealed state.
  */
-export const playFor = (state: GameState, gap: number, typed?: Answer): GameState =>
+export const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState =>
   reveal(lockIn(state, tableOf(state).turn.playerId, gap, typed));
 
 /**

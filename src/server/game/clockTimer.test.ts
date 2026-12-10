@@ -176,7 +176,11 @@ describe('clock timer: the steal window', () => {
       expect(await turn()).toMatchObject({ step: 'guessing', gap: 1 });
       await advance(1);
 
-      expect(await turn()).toMatchObject({ step: 'stealing', gap: 1, answer: null });
+      expect(await turn()).toMatchObject({
+        step: 'stealing',
+        gap: 1,
+        answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
+      });
       expect((await game.get()).undo.at(-1)?.move).toBe('lock-in');
       await advance(STEAL_MS);
       expect(await turn()).toMatchObject({ step: 'revealed' });

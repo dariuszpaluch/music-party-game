@@ -11,7 +11,7 @@ const turnCard = async (page: Page): Promise<{ title: string; artist: string }> 
   (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string };
 
 test(
-  'a right answer wins a token on the TV and the phone, and the host can reject and accept it',
+  'a right typed answer wins the token by itself, with no verdict for the host',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -55,24 +55,15 @@ test(
 
     await expect(host.getByTestId('reveal-answer-text')).toHaveText(`„${typedTitle}” · „${typedArtist}”`);
     await expect(host.getByTestId('reveal-token-won')).toBeVisible();
-    await expect(host.getByTestId('judge-answer')).toHaveText('Odrzuć');
+    // The app accepted it: nothing is left for the host to decide
+    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
+    await expect(host.getByTestId('verdict-give')).toHaveCount(0);
+    await expect(host.getByTestId('verdict-no')).toHaveCount(0);
     await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-correct', 'true');
     await expect(active.getByTestId('phone-token-won')).toBeVisible();
     await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
     await expect(other.getByTestId('phone-answer')).toHaveCount(0);
     await expect(other.getByTestId('tokens-value')).toHaveText('2 / 5');
-
-    await host.getByTestId('judge-answer').click();
-
-    await expect(host.getByTestId('judge-answer')).toHaveText('Uznaj');
-    await expect(host.getByTestId('reveal-token-won')).toHaveCount(0);
-    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
-    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-correct', 'false');
-
-    await host.getByTestId('judge-answer').click();
-
-    await expect(host.getByTestId('judge-answer')).toHaveText('Odrzuć');
-    await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
 
     // The next turn shows the coins on the TV: the player who won keeps the token
     await host.getByTestId('next-turn').click();
@@ -99,5 +90,48 @@ test(
     await expect(active.getByTestId('answer-title')).toBeInViewport();
     await expect(active.getByTestId('lock-in')).toBeInViewport();
     await expect(active.getByTestId('tile-tokens')).toBeVisible();
+  },
+);
+
+test(
+  'an answer said out loud waits for the host: "+1 żeton" gives the token, "Cofnij ruch" takes it back, "Nie" gives none',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    // "Tytuł na telefonie" decides the tab the sheet opens on
+    expect((await page.request.post('/api/host/game/settings', { data: { answerMode: 'voice' } })).status()).toBe(204);
+    await startGame(host);
+    const { active } = await activePhones(host, phones);
+
+    await active.getByTestId('gap-0').click();
+    await expect(active.getByTestId('mode-voice')).toHaveAttribute('aria-pressed', 'true');
+    await expect(active.getByTestId('voice-screen')).toBeVisible();
+    await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();
+    await expect(active.getByTestId('answer-title')).toHaveCount(0);
+    // Back to typing and to the microphone again
+    await active.getByTestId('mode-type').click();
+    await expect(active.getByTestId('answer-title')).toBeVisible();
+    await active.getByTestId('mode-voice').click();
+    await active.getByTestId('lock-in').click();
+
+    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');
+    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-mode', 'voice');
+    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-verdict', 'pending');
+    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+
+    await host.getByTestId('verdict-give').click();
+    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
+    await expect(host.getByTestId('verdict-give')).toHaveCount(0);
+    await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
+
+    // The verdict is a move of its own: "Cofnij ruch" opens it again
+    await host.getByTestId('undo').click();
+    await host.getByTestId('confirm-yes').click();
+    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');
+    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+
+    await host.getByTestId('verdict-no').click();
+    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
+    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
   },
 );

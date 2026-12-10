@@ -109,6 +109,7 @@ describe('views', () => {
 
     expect(view).toEqual({
       phase: 'lobby',
+      answerMode: 'type',
       me: PUBLIC_PLAYERS[1],
       players: PUBLIC_PLAYERS,
       table: null,
@@ -170,7 +171,7 @@ describe('views', () => {
       card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 },
       cover: COVER,
       outcome: 'right',
-      answer: null,
+      answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       steals: [],
       stolenBy: null,
     };
@@ -193,7 +194,13 @@ describe('views', () => {
   it('shows the typed answer, the verdict and the token to everyone after the reveal', () => {
     const typed = { title: 'hidden title', artist: 'HIDDEN ARTIST' };
     const revealed = reveal(lockIn(playing, 'p2', 0, typed));
-    const answer = { title: 'hidden title', artist: 'HIDDEN ARTIST', correct: true, tokenGranted: true };
+    const answer = {
+      title: 'hidden title',
+      artist: 'HIDDEN ARTIST',
+      mode: 'type',
+      verdict: 'given',
+      tokenGranted: true,
+    };
 
     expect(hostView(revealed).table?.turn.reveal?.answer).toEqual(answer);
     expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal?.answer).toEqual(answer);

@@ -4,6 +4,7 @@ import { AVATARS, isAvatarId } from '../../shared/avatars';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import {
   ANSWER_MODES,
+  VERDICTS,
   CLOCKS,
   DEFAULT_SETTINGS,
   DEFAULT_TARGET,
@@ -52,13 +53,16 @@ export const playerSchema = z.object({
 export type Player = z.infer<typeof playerSchema>;
 
 /**
- * What the active player typed with the lock-in. Never in a view before the reveal. `correct` is the verdict (set at
- * the reveal, changed by the host); `tokenGranted` says whether a token was really given, so a reject takes back only that.
+ * What the active player gave with the lock-in: typed text, or `mode: 'voice'` with no text. Set by every lock-in, also
+ * an empty one and the title timeout. Never in a view before the reveal. `verdict` is the token decision: the reveal
+ * sets `given` for a typed answer the app accepts and leaves `pending` otherwise, then the host picks `given` or `none`.
+ * `tokenGranted` says whether a token was really given (not at the cap).
  */
 export const answerSchema = z.object({
   title: z.string(),
   artist: z.string(),
-  correct: z.boolean(),
+  mode: z.enum(ANSWER_MODES).default('type'),
+  verdict: z.enum(VERDICTS),
   tokenGranted: z.boolean(),
 });
 export type StoredAnswer = z.infer<typeof answerSchema>;
@@ -89,7 +93,7 @@ export const turnSchema = z.object({
   cover: z.string().nullable(),
   /** Why the song does not play; the host sees it with a retry button. */
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
-  /** Typed title and artist; null when the player typed nothing. */
+  /** The answer of the lock-in; null before the lock-in and when there was none (the gap pick ran out, the player left). */
   answer: answerSchema.nullable().default(null),
   /** Steals of the turn in the order they came (the first right one wins). */
   steals: z.array(z.object({ playerId: z.string(), gap: z.number().int() })).default([]),

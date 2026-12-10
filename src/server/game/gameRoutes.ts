@@ -23,7 +23,12 @@ import { turnIdOf } from './views';
 const SEEK_STEP_MS = 15_000;
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
-const lockInSchema = z.object({ gap: z.number().int().min(0), title: typed, artist: typed });
+const lockInSchema = z.object({
+  gap: z.number().int().min(0),
+  title: typed,
+  artist: typed,
+  mode: z.enum(ANSWER_MODES).default('type'),
+});
 const gapSchema = z.object({ gap: z.number().int().min(0) });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
 const settingsSchema = z.object({
@@ -122,7 +127,7 @@ export const createGameRoutes = ({
     await changeGame(restart);
     res.status(204).end();
   });
-  // The host accepts or rejects the typed answer of the revealed turn
+  // "+1 żeton" or "Nie": the host's verdict on an answer the app did not accept (spoken, empty, wrong, no time)
   host.post('/game/answer', async (req, res) => {
     const { accepted, turnId } = parseWith(answerSchema, req.body);
     await changeGame((state) => {
@@ -175,9 +180,9 @@ export const createGameRoutes = ({
   });
   // The host plays the active player's turn (no phone): same lock-in and answer check as the phone's
   host.post('/game/play-for', async (req, res) => {
-    const { gap, title, artist } = parseWith(lockInSchema, req.body);
+    const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
     await changeGame((state) =>
-      recordUndo(state, 'reveal', tableOf(state).turn.playerId, playFor(state, gap, { title, artist })),
+      recordUndo(state, 'reveal', tableOf(state).turn.playerId, playFor(state, gap, { title, artist, mode })),
     );
     await effects.revealTurn();
     res.status(204).end();
@@ -234,7 +239,7 @@ export const createGameRoutes = ({
   });
   // The lock-in opens the steal window; with nobody able to steal the reveal follows at once
   player.post('/player/lock-in', async (req, res) => {
-    const { gap, title, artist } = parseWith(lockInSchema, req.body);
+    const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
     const after = await changeGame((state) =>
       recordUndo(
@@ -242,7 +247,7 @@ export const createGameRoutes = ({
         'lock-in',
         id,
         startSteal(
-          lockIn(state, id, gap, { title, artist }, now()),
+          lockIn(state, id, gap, { title, artist, mode }, now()),
           now(),
           typeof stealMs === 'function' ? stealMs() : stealMs,
         ),

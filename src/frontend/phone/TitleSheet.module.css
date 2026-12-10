@@ -161,6 +161,70 @@
   color: var(--yellow);
 }
 
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.mode[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.mode:disabled {
+  opacity: 0.5;
+}
+
+.voice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+
+.mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--bg);
+  box-shadow:
+    0 0 0 12px rgb(255 210 63 / 18%),
+    0 0 0 24px rgb(255 210 63 / 8%);
+}
+
+.voiceText {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .bonus {
   display: flex;
   align-items: center;

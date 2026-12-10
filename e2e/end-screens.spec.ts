@@ -208,6 +208,7 @@ for (const hero of HEROES) {
         }));
         await streamOnly(page, '**/api/player/events**', {
           phase: 'ended',
+          answerMode: 'type',
           me: players[hero.mine],
           players,
           table,
@@ -245,6 +246,7 @@ test(
     }));
     await streamOnly(page, '**/api/player/events**', {
       phase: 'ended',
+      answerMode: 'type',
       me: players[1],
       players,
       table,

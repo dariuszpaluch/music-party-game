@@ -81,12 +81,17 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
-  it('the answer verdict (token comes back)', () => {
-    const before = playFor(playing(), 1, { title: 'Song 4', artist: 'Artist 4' });
-    const after = recordUndo(before, 'answer', 'p2', judgeAnswer(before, false));
+  it('the answer verdict (the token goes away and the verdict is open again)', () => {
+    const before = playFor(playing(), 1, { title: '', artist: '', mode: 'voice' });
+    const after = recordUndo(before, 'answer', 'p2', judgeAnswer(before, true));
+    const tokens = (state: GameState) => state.players[1].tokens;
 
-    expect(after.table!.turn.answer?.correct).toBe(false);
-    expect(bare(undoLast(after, NOW))).toEqual(bare(before));
+    expect(after.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
+    expect(tokens(after)).toBe(tokens(before) + 1);
+    const undone = undoLast(after, NOW);
+    expect(undone.table!.turn.answer?.verdict).toBe('pending');
+    expect(tokens(undone)).toBe(tokens(before));
+    expect(bare(undone)).toEqual(bare(before));
   });
 
   it('skip (token and card come back, the new card goes back to the deck)', () => {

@@ -50,9 +50,10 @@ const RevealTimeline = ({
 );
 
 /**
- * The typed title and artist, the token it won and the host's button to reject (or accept) it.
- * @param props - The answer (null = nothing typed), the judge callback and whether a verdict is on its way.
- * @returns the row.
+ * The answer, the token it won and, while the verdict is open, the host's "+1 żeton" and "Nie". Only an answer the app
+ * did not accept (spoken, empty, wrong, no time) waits for the host.
+ * @param props - The answer (null = the turn had none), the judge callback and whether a verdict is on its way.
+ * @returns the row, or nothing when the turn had no answer.
  */
 const AnswerRow = ({
   answer,
@@ -62,40 +63,70 @@ const AnswerRow = ({
   answer: AnswerView | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
-}): ReactNode => (
-  <div className={styles.answer} data-testid="reveal-answer" data-correct={answer?.correct ?? 'none'}>
-    <div className={styles.answerText}>
-      <span className={styles.answerLabel}>{t.answerRowLabel}</span>
-      {answer ? (
-        <span className={styles.answerTyped} data-testid="reveal-answer-text">
-          {[answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ')}
-        </span>
-      ) : (
-        <span className={styles.answerNone} data-testid="reveal-answer-text">
-          {t.answerNone}
+}): ReactNode => {
+  if (!answer) return null;
+  const { verdict, mode } = answer;
+  const voice = mode === 'voice';
+  const typed = [answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ');
+  const spokenText = verdict === 'pending' ? t.answerSpokenAsk : verdict === 'given' ? t.verdictGiven : t.verdictNone;
+  return (
+    <div
+      className={verdict === 'pending' ? `${styles.answer} ${styles.answerOpen}` : styles.answer}
+      data-testid="reveal-answer"
+      data-verdict={verdict}
+      data-mode={mode}
+      data-correct={verdict === 'given'}
+    >
+      <div className={styles.answerText}>
+        <span className={styles.answerLabel}>{voice ? t.answerSpokenLabel : t.answerRowLabel}</span>
+        {voice ? (
+          <span className={styles.answerTyped} data-testid="reveal-answer-text">
+            {spokenText}
+          </span>
+        ) : answer.title || answer.artist ? (
+          <span className={styles.answerTyped} data-testid="reveal-answer-text">
+            {typed}
+          </span>
+        ) : (
+          <span className={styles.answerNone} data-testid="reveal-answer-text">
+            {t.answerNone}
+          </span>
+        )}
+      </div>
+      {verdict === 'pending' && (
+        <>
+          <button
+            type="button"
+            className={styles.give}
+            data-testid="verdict-give"
+            disabled={judging}
+            onClick={() => onJudge(true)}
+          >
+            <span className={styles.giveCoin} />
+            {t.answerGive}
+          </button>
+          <button
+            type="button"
+            className={styles.judge}
+            data-testid="verdict-no"
+            disabled={judging}
+            onClick={() => onJudge(false)}
+          >
+            {t.answerNo}
+          </button>
+        </>
+      )}
+      {verdict === 'given' && answer.tokenGranted && (
+        <span className={styles.plusOne} data-testid="reveal-token-won">
+          <span className={styles.coin} />
+          +1
         </span>
       )}
+      {verdict === 'given' && !answer.tokenGranted && <span className={styles.answerNone}>{t.answerFull}</span>}
+      {verdict === 'none' && !voice && <span className={styles.answerNone}>{t.verdictNone}</span>}
     </div>
-    {answer?.tokenGranted && (
-      <span className={styles.plusOne} data-testid="reveal-token-won">
-        <span className={styles.coin} />
-        +1
-      </span>
-    )}
-    {answer?.correct && !answer.tokenGranted && <span className={styles.answerNone}>{t.answerFull}</span>}
-    {answer && (
-      <button
-        type="button"
-        className={styles.judge}
-        data-testid="judge-answer"
-        disabled={judging}
-        onClick={() => onJudge(!answer.correct)}
-      >
-        {answer.correct ? t.answerReject : t.answerAccept}
-      </button>
-    )}
-  </div>
-);
+  );
+};
 
 /**
  * What the steals of the turn did: who took the card, or who lost a token for nothing.
