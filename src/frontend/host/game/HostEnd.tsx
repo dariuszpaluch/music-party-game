@@ -136,7 +136,7 @@ export const HostEnd = ({
           <div key={player.id} className={styles.row} data-testid="end-row" data-place={place}>
             <span className={styles.place}>{place}</span>
             <span className={styles.name}>
-              <PlayerAvatar color={player.color} className={styles.avatar} />
+              <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
               <span className={styles.nameText}>{player.name}</span>
               {pending.includes(player.id) && <span className={styles.late}>{t.endWaiting}</span>}
             </span>

@@ -136,7 +136,7 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
     if (index === lockedGap) {
       return (
         <div className={styles.taken} data-testid="steal-gap-locked">
-          <PlayerAvatar color={active.color} className={styles.takenAvatar} />
+          <PlayerAvatar avatar={active.avatar} className={styles.takenAvatar} />
           {t.stealTakenBy(active.name)}
         </div>
       );
@@ -144,7 +144,7 @@ export const StealChallenger = ({ t, token, me, players, active, lockedGap, stea
     if (stealer) {
       return (
         <div className={styles.taken} data-testid="steal-gap-taken">
-          <PlayerAvatar color={stealer.color} className={styles.takenAvatar} />
+          <PlayerAvatar avatar={stealer.avatar} className={styles.takenAvatar} />
           {t.stealTakenBy(stealer.name)}
         </div>
       );

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AVATARS, isAvatarId } from '../../shared/avatars';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import {
   ANSWER_MODES,
@@ -32,6 +33,8 @@ export const playerSchema = z.object({
   id: z.string(),
   name: z.string(),
   color: z.string(),
+  /** Id of the picked avatar (`AVATARS`). */
+  avatar: z.enum(AVATARS),
   /** Secret of the seat: the phone sends it to get the same player back. */
   token: z.string(),
   joinedAt: z.string(),
@@ -146,22 +149,42 @@ export const settingsSchema = z.object({
   answerMode: z.enum(ANSWER_MODES).default(answerMode),
 }) satisfies z.ZodType<GameSettings>;
 
+/**
+ * Reads a game saved before the avatars: every player without one gets a free avatar. The old undo steps hold players
+ * without an avatar too, so they go (the seats changed anyway).
+ * @param raw - The saved game.
+ * @returns the game with avatars.
+ */
+const withAvatars = (raw: unknown): unknown => {
+  if (typeof raw !== 'object' || raw === null || !('players' in raw) || !Array.isArray(raw.players)) return raw;
+  const players = raw.players as { avatar?: unknown }[];
+  if (players.every((player) => isAvatarId(player.avatar))) return raw;
+  const taken = new Set(players.map((player) => player.avatar));
+  // shortcut: a game never has more than 10 players, so the 12 avatars are enough
+  const free = AVATARS.filter((id) => !taken.has(id));
+  const given = players.map((player) => (isAvatarId(player.avatar) ? player : { ...player, avatar: free.shift() }));
+  return { ...raw, players: given, undo: [] };
+};
+
 /** The whole game, saved as one kv document. `table` is set while the phase is `playing` (and stays for the end screen). */
-export const gameSchema = z.object({
-  phase: z.enum(PHASES),
-  players: z.array(playerSchema),
-  /** Seats the host took away: the phone with such a token is told it was removed. */
-  removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
-  table: tableSchema.nullable().default(null),
-  /** Target cards of the next game (the lobby setting). */
-  target: z.number().int().default(DEFAULT_TARGET),
-  /** The host's settings: the clocks and the default answer mode. They stay between games. */
-  settings: settingsSchema.default(DEFAULT_SETTINGS),
-  /** Set when the phase is `ended`. */
-  result: z.array(standingSchema).nullable().default(null),
-  /** Steps of "Cofnij ruch", the last one at the end. Cleared when the game starts or restarts and when the seats change. */
-  undo: z.array(undoEntrySchema).default([]),
-});
+export const gameSchema = z.preprocess(
+  withAvatars,
+  z.object({
+    phase: z.enum(PHASES),
+    players: z.array(playerSchema),
+    /** Seats the host took away: the phone with such a token is told it was removed. */
+    removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
+    table: tableSchema.nullable().default(null),
+    /** Target cards of the next game (the lobby setting). */
+    target: z.number().int().default(DEFAULT_TARGET),
+    /** The host's settings: the clocks and the default answer mode. They stay between games. */
+    settings: settingsSchema.default(DEFAULT_SETTINGS),
+    /** Set when the phase is `ended`. */
+    result: z.array(standingSchema).nullable().default(null),
+    /** Steps of "Cofnij ruch", the last one at the end. Cleared when the game starts or restarts and when the seats change. */
+    undo: z.array(undoEntrySchema).default([]),
+  }),
+);
 export type GameState = z.infer<typeof gameSchema>;
 
 /**

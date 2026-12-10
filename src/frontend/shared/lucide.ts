@@ -11,6 +11,8 @@ export const ICONS = {
     '<path d="M2 10v3" /><path d="M6 6v11" /><path d="M10 3v18" /><path d="M14 8v7" /><path d="M18 5v13" /><path d="M22 10v3" />',
   check: '<path d="M20 6 9 17l-5-5" />',
   'chevron-right': '<path d="m9 18 6-6-6-6" />',
+  'dice-5':
+    '<rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><path d="M16 8h.01" /><path d="M8 8h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" /><path d="M12 12h.01" />',
   disc: '<circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="2" />',
   info: '<circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" />',
   keyboard:
@@ -42,4 +44,8 @@ export const ICONS = {
 } as const;
 
 export type IconName = keyof typeof ICONS;
-export type IconOptions = { size?: number; strokeWidth?: number; className?: string };
+export type IconOptions = {
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+};

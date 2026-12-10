@@ -320,7 +320,7 @@ describe('late player', () => {
       random: FIRST,
     });
 
-    expect(joinLobby(state, { name: 'ola', id: 'x', token: 'x', joinedAt: AT })).toEqual({
+    expect(joinLobby(state, { name: 'OLA', id: 'x', token: 'x', joinedAt: AT })).toEqual({
       ok: false,
       error: 'name-taken',
     });

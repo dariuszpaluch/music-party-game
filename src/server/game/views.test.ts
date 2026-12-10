@@ -18,6 +18,7 @@ const STATE: GameState = {
       id: 'p1',
       name: 'Kasia',
       color: '#5CC8FF',
+      avatar: 'kasia',
       token: 'secret-1',
       joinedAt: AT,
       phone: true,
@@ -29,6 +30,7 @@ const STATE: GameState = {
       id: 'p2',
       name: 'Ola',
       color: '#FF9F43',
+      avatar: 'ola',
       token: 'secret-2',
       joinedAt: AT,
       phone: true,
@@ -41,8 +43,26 @@ const STATE: GameState = {
   table: null,
 };
 const PUBLIC_PLAYERS = [
-  { id: 'p1', name: 'Kasia', color: '#5CC8FF', phone: true, tokens: 2, timeline: [], stats: { steals: 0, right: 0 } },
-  { id: 'p2', name: 'Ola', color: '#FF9F43', phone: true, tokens: 2, timeline: [], stats: { steals: 0, right: 0 } },
+  {
+    id: 'p1',
+    name: 'Kasia',
+    color: '#5CC8FF',
+    avatar: 'kasia',
+    phone: true,
+    tokens: 2,
+    timeline: [],
+    stats: { steals: 0, right: 0 },
+  },
+  {
+    id: 'p2',
+    name: 'Ola',
+    color: '#FF9F43',
+    avatar: 'ola',
+    phone: true,
+    tokens: 2,
+    timeline: [],
+    stats: { steals: 0, right: 0 },
+  },
 ];
 
 /** The song of the first turn: every field is a value no other card has. */

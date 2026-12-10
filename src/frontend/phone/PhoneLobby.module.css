@@ -1,63 +1,197 @@
 .lobby {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 28px;
-}
-
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 48px;
-}
-
-.badge {
-  width: 88px;
-  height: 88px;
-  margin-bottom: 8px;
-  border-radius: 28%;
-}
-
-.title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 44px;
-  line-height: 1;
-  letter-spacing: -1px;
-  white-space: pre-line;
+  gap: 16px;
+  min-height: 0;
 }
 
 .me {
-  font-size: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 20px 20px;
+  border-radius: 24px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.badge {
+  width: 112px;
+  height: 112px;
+  border-radius: 30%;
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 7px var(--player);
+}
+
+.title {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.name {
+  margin: 0;
+  font-size: 22px;
   font-weight: 700;
+  color: var(--player);
   overflow-wrap: anywhere;
 }
 
-.lead {
-  font-size: 17px;
-  line-height: 1.45;
+.wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 15px;
   color: var(--text-2);
 }
 
-.table {
+.wait i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dot 1.2s infinite;
+}
+
+.wait i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.wait i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wait i {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.startBox {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.startLabel {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.startItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.card {
+  width: 20px;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--text);
+}
+
+.token {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 4px var(--yellow-dark);
+}
+
+.secondToken {
+  margin-left: -6px;
+}
+
+.tableHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 4px;
 }
 
 .tableTitle {
-  font-size: 15px;
+  margin: 0;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.count {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.players {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
   margin: 0;
-  padding: 0;
+  padding: 2px 0 4px;
   list-style: none;
+}
+
+.player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 4px 12px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.mine {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--player);
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 30%;
+}
+
+.playerName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
 }

@@ -136,7 +136,7 @@ export const TurnMain = ({
           <div className={styles.who}>
             <span className={styles.kicker}>{t.nowPlaying}</span>
             <div className={styles.nameRow}>
-              <PlayerAvatar color={active.color} className={styles.bigAvatar} />
+              <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
               <h1 className={styles.name} data-testid="active-player">
                 {active.name}
               </h1>
@@ -181,7 +181,7 @@ export const TurnMain = ({
                 return (
                   stealer && (
                     <span key={pick.playerId} className={styles.stealItem} data-testid="steal-item">
-                      <PlayerAvatar color={stealer.color} className={styles.stealAvatar} />
+                      <PlayerAvatar avatar={stealer.avatar} className={styles.stealAvatar} />
                       {t.stealChip(stealer.name, t.gapShort(gapBounds(timeline, pick.gap)))}
                     </span>
                   )
@@ -225,7 +225,7 @@ export const PlayerList = ({
           data-player-id={player.id}
           data-pending={pending.includes(player.id)}
         >
-          <PlayerAvatar color={player.color} className={styles.avatar} />
+          <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
           <span className={styles.nameAndCoins}>
             <span className={styles.playerName}>{player.name}</span>
             {pending.includes(player.id) && (

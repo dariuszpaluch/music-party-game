@@ -11,7 +11,7 @@ import styles from './PlayerChip.module.css';
  */
 export const PlayerChip = ({ player, tv = false }: { player: PublicPlayer; tv?: boolean }): ReactNode => (
   <li className={tv ? `${styles.chip} ${styles.tv}` : styles.chip} data-testid="player-chip" data-player-id={player.id}>
-    <PlayerAvatar color={player.color} className={styles.avatar} />
+    <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
     {player.name}
   </li>
 );

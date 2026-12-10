@@ -430,7 +430,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   return (
     <section className={styles.game} data-testid="phone-game">
       <div className={styles.top}>
-        <PlayerAvatar color={me.color} className={styles.avatar} />
+        <PlayerAvatar avatar={me.avatar} className={styles.avatar} />
         <span className={styles.me}>{me.name}</span>
         <span className={styles.round}>{t.round(table.round)}</span>
         {table.lastRound && (
@@ -480,7 +480,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       ) : (
         active && (
           <div className={styles.banner} data-testid="their-turn">
-            <PlayerAvatar color={active.color} className={styles.bigAvatar} />
+            <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
             <div className={styles.bannerText}>
               <h1 className={styles.bannerTitle}>{t.theirTurn(active.name)}</h1>
               <span className={styles.lead}>{t.theirTurnLead}</span>

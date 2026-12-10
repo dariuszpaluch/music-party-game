@@ -18,7 +18,7 @@ export const TOKEN_HEADER = 'X-Player-Token';
 const TOKEN_BYTES = 24;
 const HTTP_NOT_FOUND = 404;
 // Long names get the readable `name-too-long` from the rules; this only caps the body
-const joinSchema = z.object({ name: z.string().max(200) });
+const joinSchema = z.object({ name: z.string().max(200), avatar: z.string().max(40).optional() });
 
 type PlayerRouteOptions = {
   game: GameDocument;
@@ -70,10 +70,10 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, stealTimer,
   const router = express.Router();
 
   /** Seats a new player (lobby or late join) and returns the seat. */
-  const seatPlayer = async (name: string, phone: boolean): Promise<Seat> => {
+  const seatPlayer = async (name: string, phone: boolean, avatar?: string): Promise<Seat> => {
     const seat: Seat = { playerId: randomUUID(), token: randomBytes(TOKEN_BYTES).toString('base64url') };
     await changeGame((state) => {
-      const input = { name, id: seat.playerId, token: seat.token, joinedAt: now().toISOString(), phone };
+      const input = { name, id: seat.playerId, token: seat.token, joinedAt: now().toISOString(), phone, avatar };
       const result = joinLobby(state, input);
       return result.ok ? result.state : refuse(result.error);
     });
@@ -81,8 +81,14 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, stealTimer,
   };
 
   router.post('/join', async (req, res) => {
-    const { name } = parseWith(joinSchema, req.body);
-    res.json(await seatPlayer(name, true));
+    const { name, avatar } = parseWith(joinSchema, req.body);
+    res.json(await seatPlayer(name, true, avatar));
+  });
+
+  // The join form greys these out. It may be a little old, so the server checks the pick again at the join
+  router.get('/avatars', async (_req, res) => {
+    const { players } = await game.get();
+    res.json({ taken: players.map((player) => player.avatar) });
   });
 
   router.get('/player/view', async (req, res) => {

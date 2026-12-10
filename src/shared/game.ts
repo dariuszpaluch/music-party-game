@@ -1,4 +1,5 @@
 // Game types and rules that both the server and the browser read.
+import type { AvatarId } from './avatars';
 import type { EditionCode } from './decks';
 import type { MusicProblem } from './music';
 
@@ -20,7 +21,8 @@ export const PLAYER_COLORS = [
   '#9AA4B8',
 ] as const;
 
-export const NAME_MAX_LENGTH = 16;
+/** Longest name; it also has to start with a capital letter. */
+export const NAME_MAX_LENGTH = 10;
 
 /** Tokens: each player starts with 2 and never holds more than 5. */
 export const START_TOKENS = 2;
@@ -36,7 +38,16 @@ export const MAX_TARGET = 15;
 export const ANSWER_MAX_LENGTH = 80;
 
 /** Why the server refused a join. The phone shows the text of the code in its language. */
-export const JOIN_ERRORS = ['name-empty', 'name-too-long', 'name-taken', 'lobby-full', 'no-cards'] as const;
+export const JOIN_ERRORS = [
+  'name-empty',
+  'name-too-long',
+  'name-capital',
+  'name-taken',
+  'avatar-taken',
+  'avatar-unknown',
+  'lobby-full',
+  'no-cards',
+] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
 /**
@@ -84,6 +95,8 @@ export type PublicPlayer = {
   id: string;
   name: string;
   color: string;
+  /** Picked by the player, or given by the server; no two players share one. */
+  avatar: AvatarId;
   phone: boolean;
   tokens: number;
   timeline: PublicCard[];

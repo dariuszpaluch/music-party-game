@@ -34,10 +34,11 @@ export const turnIdOf = (trackId: string): string => createHash('sha256').update
  * @param player - Stored player.
  * @returns the public part.
  */
-const publicPlayer = ({ id, name, color, phone, tokens, timeline, stats }: Player): PublicPlayer => ({
+const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats }: Player): PublicPlayer => ({
   id,
   name,
   color,
+  avatar,
   phone,
   tokens,
   timeline: timeline.map(publicCard),

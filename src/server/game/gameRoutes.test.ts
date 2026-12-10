@@ -369,7 +369,7 @@ describe('game routes (start, lock-in, next)', () => {
     it('adds a player without a phone in the lobby and during the game, under the phone name rules', async () => {
       await join('Kasia');
       expect((await send('/api/host/players', { name: 'Babcia' })).status).toBe(204);
-      expect(await errorOf(await send('/api/host/players', { name: 'babcia' }))).toEqual([400, 'name-taken']);
+      expect(await errorOf(await send('/api/host/players', { name: 'BABCIA' }))).toEqual([400, 'name-taken']);
 
       const view = await hostView();
       expect(view.players.map(({ name, phone }) => [name, phone])).toEqual([

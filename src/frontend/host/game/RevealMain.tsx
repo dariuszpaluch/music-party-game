@@ -129,7 +129,7 @@ const StealResult = ({
   return (
     <div className={styles.stealPanel} data-testid="reveal-steal" data-stolen-by={stolenBy ?? 'none'}>
       <div className={styles.resultHead}>
-        {stealer ? <PlayerAvatar color={stealer.color} className={styles.avatar} /> : <span className={styles.dot} />}
+        {stealer ? <PlayerAvatar avatar={stealer.avatar} className={styles.avatar} /> : <span className={styles.dot} />}
         <span className={styles.resultName} data-testid="reveal-steal-title">
           {title}
         </span>
@@ -137,7 +137,7 @@ const StealResult = ({
       <ul className={styles.lost}>
         {losers.map((loser) => (
           <li key={loser.id} className={styles.lostItem} data-testid="reveal-token-lost">
-            <PlayerAvatar color={loser.color} className={styles.avatar} />
+            <PlayerAvatar avatar={loser.avatar} className={styles.avatar} />
             {loser.name}
             <span className={styles.lostToken}>
               <span className={styles.emptyCoin} />
@@ -257,7 +257,7 @@ export const RevealMain = ({
 
           <div className={styles.result}>
             <div className={styles.resultHead}>
-              <PlayerAvatar color={active.color} className={styles.avatar} />
+              <PlayerAvatar avatar={active.avatar} className={styles.avatar} />
               <span className={styles.resultName}>{active.name}</span>
               <span className={right ? styles.badgeRight : styles.badgeWrong} data-testid="reveal-outcome">
                 <Icon name={right ? 'check' : 'x'} size={16} strokeWidth={2.5} />
