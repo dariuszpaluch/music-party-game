@@ -8,8 +8,10 @@ import {
   CLOCKS,
   DEFAULT_SETTINGS,
   DEFAULT_TARGET,
+  OLD_PLAYER_COLORS,
   OUTCOMES,
   PHASES,
+  PLAYER_COLORS,
   START_TOKENS,
   STEAL_MS,
   TIMER_MAX_S,
@@ -194,6 +196,50 @@ export const settingsSchema = z.object({
 }) satisfies z.ZodType<GameSettings>;
 
 /**
+ * The new colour of a player colour saved before the v3 design (the one of the same index); other colours stay.
+ * @param color - The saved colour.
+ * @returns the colour to use.
+ */
+const newPlayerColor = (color: string): string => {
+  const index = OLD_PLAYER_COLORS.findIndex((old) => old.toLowerCase() === color.toLowerCase());
+  return index === -1 ? color : PLAYER_COLORS[index];
+};
+
+/** Recolours the players of a list of saved players; a value that is not such a list stays as it is. */
+const recolor = (players: unknown): unknown =>
+  Array.isArray(players)
+    ? players.map((p: unknown) =>
+        typeof p === 'object' && p !== null && 'color' in p && typeof p.color === 'string'
+          ? { ...p, color: newPlayerColor(p.color) }
+          : p,
+      )
+    : players;
+
+/**
+ * Reads a game saved with the old player colours: every player (and every player of an undo step) gets the new colour
+ * of the same index.
+ * @param raw - The saved game.
+ * @returns the game with the new colours.
+ */
+const withNewColors = (raw: unknown): unknown => {
+  if (typeof raw !== 'object' || raw === null) return raw;
+  const undo =
+    'undo' in raw && Array.isArray(raw.undo)
+      ? raw.undo.map((step: unknown) =>
+          typeof step === 'object' &&
+          step !== null &&
+          'snapshot' in step &&
+          typeof step.snapshot === 'object' &&
+          step.snapshot !== null &&
+          'players' in step.snapshot
+            ? { ...step, snapshot: { ...step.snapshot, players: recolor(step.snapshot.players) } }
+            : step,
+        )
+      : undefined;
+  return { ...raw, ...('players' in raw ? { players: recolor(raw.players) } : {}), ...(undo ? { undo } : {}) };
+};
+
+/**
  * Reads a game saved before the avatars: every player without one gets a free avatar. The old undo steps hold players
  * without an avatar too, so they go (the seats changed anyway).
  * @param raw - The saved game.
@@ -212,7 +258,7 @@ const withAvatars = (raw: unknown): unknown => {
 
 /** The whole game, saved as one kv document. `table` is set while the phase is `playing` (and stays for the end screen). */
 export const gameSchema = z.preprocess(
-  withAvatars,
+  (raw) => withAvatars(withNewColors(raw)),
   z.object({
     phase: z.enum(PHASES),
     players: z.array(playerSchema),

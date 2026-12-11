@@ -47,18 +47,18 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
 .front {
-  background: #08090f;
+  background: var(--sunken);
   box-shadow: inset 0 0 0 3px var(--text);
 }
 
 .mark {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
   font-size: 160px;
@@ -109,10 +109,10 @@
   width: 300px;
   margin: -48px 0 0 -150px;
   padding: 10px 0;
-  border: 6px solid var(--error-line);
+  border: 6px solid var(--red);
   border-radius: 18px;
-  background: rgba(14, 15, 26, 0.82);
-  color: var(--error-line);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--red);
   text-align: center;
   font-family: var(--font-display);
   font-weight: 800;
@@ -127,7 +127,7 @@
 .flash {
   position: absolute;
   inset: 0;
-  background: var(--error-line);
+  background: var(--red);
   opacity: 0;
   pointer-events: none;
   animation: flash 0.8s ease-out 1.55s;
@@ -156,7 +156,7 @@
 }
 
 .year {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
   font-size: 150px;
@@ -182,13 +182,13 @@
 }
 
 .good .verdict {
-  background: #10291f;
-  box-shadow: inset 0 0 0 2px var(--green, #3ddbb0);
+  background: var(--teal-label);
+  box-shadow: inset 0 0 0 2px var(--green, var(--teal));
 }
 
 .bad .verdict {
-  background: #2e141c;
-  box-shadow: inset 0 0 0 2px var(--error-line);
+  background: var(--red-label);
+  box-shadow: inset 0 0 0 2px var(--red);
 }
 
 .avatar {
@@ -213,16 +213,16 @@
 }
 
 .good .verdictTitle {
-  color: #3ddbb0;
+  color: var(--teal);
 }
 
 .bad .verdictTitle {
-  color: var(--error-line);
+  color: var(--red);
 }
 
 .verdictSentence {
   font-size: 17px;
-  color: #e6e3da;
+  color: var(--text-2);
 }
 
 /* Scene 2 of a steal: the card flies to the thief */
@@ -252,7 +252,7 @@
   font-size: 72px;
   line-height: 1;
   letter-spacing: -1.5px;
-  color: #b8f15a;
+  color: var(--steal);
   animation: pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 3.9s both;
 }
 
@@ -262,9 +262,9 @@
   gap: 4px;
   width: 190px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   color: var(--bg);
-  box-shadow: 0 0 0 3px #b8f15a;
+  box-shadow: 0 0 0 3px var(--steal);
   animation: fly 0.9s cubic-bezier(0.25, 0.9, 0.35, 1.15) 4.2s both;
 }
 
@@ -274,7 +274,7 @@
 }
 
 .flyingYear {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
   font-size: 52px;
@@ -286,8 +286,8 @@
   align-items: center;
   gap: 10px;
   padding: 8px 18px;
-  border-radius: 999px;
-  background: #b8f15a;
+  border-radius: var(--radius-pill);
+  background: var(--steal);
   color: var(--bg);
   font-size: 22px;
   font-weight: 800;
@@ -297,7 +297,7 @@
 .plusCardIcon {
   width: 18px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--bg);
 }
 
@@ -311,7 +311,7 @@
   min-height: 44px;
   padding: 0 24px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--yellow);
   color: var(--bg);
   font-size: 16px;
@@ -361,13 +361,13 @@
   0%,
   100% {
     box-shadow:
-      0 0 0 4px #3ddbb0,
-      0 0 30px rgba(61, 219, 176, 0.35);
+      0 0 0 4px var(--teal),
+      0 0 30px color-mix(in srgb, var(--teal) 35%, transparent);
   }
   50% {
     box-shadow:
-      0 0 0 6px #3ddbb0,
-      0 0 70px rgba(61, 219, 176, 0.7);
+      0 0 0 6px var(--teal),
+      0 0 70px color-mix(in srgb, var(--teal) 70%, transparent);
   }
 }
 

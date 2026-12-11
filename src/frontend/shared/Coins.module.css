@@ -15,5 +15,5 @@
 }
 
 .empty {
-  border: 2px solid #3a3e5c;
+  border: 2px solid var(--line);
 }

@@ -12,7 +12,7 @@
   gap: 24px;
   min-width: 0;
   padding: 20px;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   color: var(--bg);
 }
 
@@ -26,7 +26,7 @@
   width: 160px;
   height: 160px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--bg);
   color: var(--text-2);
   font-size: 13px;
@@ -57,7 +57,7 @@
 }
 
 .year {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
   font-size: 80px;
@@ -82,7 +82,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 22px 24px;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
 }
 
@@ -101,7 +101,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--pink);
+  background: var(--steal);
 }
 
 .avatar {
@@ -126,19 +126,19 @@
   gap: 6px;
   margin-left: auto;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 15px;
   font-weight: 600;
 }
 
 .badgeRight {
-  background: #173a30;
-  color: #3ddbb0;
+  background: var(--teal-label);
+  color: var(--teal);
 }
 
 .badgeWrong {
-  background: #3a1f2a;
-  color: var(--error);
+  background: var(--red-label);
+  color: var(--red);
 }
 
 .sentence {
@@ -153,7 +153,7 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--surface-2);
+  background: var(--raised);
 }
 
 .answerText {
@@ -166,7 +166,7 @@
 
 .answerLabel {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .answerTyped {
@@ -177,7 +177,7 @@
 
 .answerNone {
   font-size: 15px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .plusOne {
@@ -199,7 +199,7 @@
 }
 
 .answerOpen {
-  background: #2a2410;
+  background: var(--yellow-label);
   box-shadow: inset 0 0 0 2px var(--yellow);
 }
 
@@ -211,7 +211,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--yellow);
   color: var(--bg);
   font-size: 14px;
@@ -238,7 +238,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-2);
   font-size: 14px;
@@ -263,7 +263,7 @@
 }
 
 .falling {
-  box-shadow: 0 0 0 3px var(--error-line);
+  box-shadow: 0 0 0 3px var(--red);
   opacity: 0.45;
 }
 
@@ -272,8 +272,8 @@
   position: absolute;
   top: -30px;
   padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--error);
+  border-radius: var(--radius-pill);
+  background: var(--red);
   color: var(--bg);
   font-size: 13px;
   font-weight: 700;
@@ -354,13 +354,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .emptyCoin {
   width: 14px;
   height: 14px;
-  border: 2px solid #3a3e5c;
+  border: 2px solid var(--line);
   border-radius: 50%;
 }
 

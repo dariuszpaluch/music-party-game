@@ -23,7 +23,7 @@
   min-height: 44px;
   padding: 6px 8px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-2);
   font-size: 14px;
@@ -39,7 +39,7 @@
 
 .off {
   border-style: dashed;
-  color: #8a8ea8;
+  color: var(--text-4);
   cursor: not-allowed;
 }
 
@@ -50,7 +50,7 @@
   padding: 12px;
   border: 2px solid var(--yellow);
   border-radius: 14px;
-  background: rgb(255 210 63 / 10%);
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
 }
 
 .askText {
@@ -62,7 +62,7 @@
 .askLead {
   font-size: 13px;
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .askButtons {
@@ -74,7 +74,7 @@
 .yes,
 .no {
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   font-size: 16px;
   font-weight: 700;
   overflow-wrap: normal;
@@ -102,5 +102,5 @@
 .problem {
   font-size: 15px;
   line-height: 1.4;
-  color: var(--error);
+  color: var(--red);
 }

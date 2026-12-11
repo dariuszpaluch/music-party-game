@@ -16,13 +16,13 @@
   background: var(--surface);
   box-shadow: inset 0 0 0 2px var(--medal);
   --hero-fg: var(--text);
-  --hero-sub: var(--muted);
+  --hero-sub: var(--text-3);
 }
 
 .hero[data-kind='winner'] {
-  background: #2a2410;
+  background: var(--yellow-label);
   --hero-fg: var(--yellow);
-  --hero-sub: #ffe79a;
+  --hero-sub: var(--yellow);
 }
 
 .hero[data-kind='podium'] {
@@ -70,7 +70,7 @@
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .podium {
@@ -118,7 +118,7 @@
 
 .slotCards {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .block {
@@ -158,7 +158,7 @@
 }
 
 .mine {
-  background: var(--surface-2);
+  background: var(--raised);
   box-shadow: inset 0 0 0 2px var(--text-2);
 }
 
@@ -168,7 +168,7 @@
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 18px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .itemAvatar {
@@ -199,14 +199,14 @@
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .wait {
   margin-top: auto;
   text-align: center;
   font-size: 15px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .crown {

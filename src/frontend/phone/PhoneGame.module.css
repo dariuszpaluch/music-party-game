@@ -32,14 +32,14 @@
   flex: none;
   margin-left: auto;
   font-size: 14px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .lastRound {
   flex: none;
   padding: 3px 10px;
-  border-radius: 999px;
-  background: rgb(255 210 63 / 14%);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--yellow) 14%, transparent);
   font-size: 13px;
   font-weight: 600;
   color: var(--yellow);
@@ -51,7 +51,7 @@
   align-items: center;
   gap: 14px;
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -66,7 +66,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -94,22 +94,22 @@
 .clockLabel {
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-3);
   white-space: nowrap;
 }
 
 .clockBar {
   flex: 1;
   height: 8px;
-  border-radius: 4px;
-  background: #2a2d45;
+  border-radius: var(--radius-xs);
+  background: var(--line);
   overflow: hidden;
 }
 
 .clockBar > span {
   display: block;
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--yellow);
   transform-origin: 0 50%;
 }
@@ -125,7 +125,7 @@
 
 .clockHint {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .bannerRow {
@@ -177,13 +177,13 @@
 }
 
 .right {
-  background: #173a30;
-  color: #3ddbb0;
+  background: var(--teal-label);
+  color: var(--teal);
 }
 
 .wrong {
-  background: #3a1f2a;
-  color: var(--error);
+  background: var(--red-label);
+  color: var(--red);
 }
 
 .timeline {
@@ -208,7 +208,7 @@
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .card {
@@ -218,7 +218,7 @@
   min-height: 42px;
   min-width: 0;
   padding: 6px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   color: var(--bg);
 }
 
@@ -242,7 +242,7 @@
 .year {
   flex: none;
   width: 62px;
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
   font-size: 24px;
@@ -288,7 +288,7 @@
   min-height: 44px;
   padding: 0 14px;
   background: transparent;
-  color: #8a8ea8;
+  color: var(--text-4);
 }
 
 .gap svg {
@@ -308,7 +308,7 @@
   min-height: 52px;
   margin: 6px 0;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--text);
   color: var(--bg);
   font-size: 16px;
@@ -345,7 +345,7 @@
 
 .bonus {
   font-weight: 400;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .input {
@@ -353,7 +353,7 @@
   min-height: 48px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -361,7 +361,7 @@
 }
 
 .input::placeholder {
-  color: #8a8ea8;
+  color: var(--text-4);
 }
 
 .answerResult {
@@ -369,13 +369,13 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
 .answerLabel {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .answerTyped {
@@ -441,13 +441,13 @@
 .problem {
   font-size: 15px;
   line-height: 1.4;
-  color: var(--error);
+  color: var(--red);
 }
 
 .lockIn {
   min-height: 56px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--yellow);
   color: var(--bg);
   font-size: 19px;
@@ -472,7 +472,7 @@
 }
 
 .ask::backdrop {
-  background: rgb(8 9 16 / 78%);
+  background: color-mix(in srgb, var(--sunken) 78%, transparent);
 }
 
 .ask[open] {
@@ -495,7 +495,7 @@
 .askAnswer {
   font-size: 15px;
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--text-3);
   overflow-wrap: anywhere;
 }
 
@@ -509,7 +509,7 @@
 .askBack {
   min-height: 56px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: transparent;
   color: var(--text);
   font-size: 17px;
@@ -523,8 +523,8 @@
   gap: 14px;
   padding: 12px 16px;
   border: 2px solid var(--yellow);
-  border-radius: 16px;
-  background: rgb(255 210 63 / 10%);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
 }
 
 .paused > svg {

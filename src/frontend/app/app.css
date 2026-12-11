@@ -1,26 +1,5 @@
-/* Global styles: colours and fonts of the design canvas (docs/mockups). Components import their own CSS Modules. */
-:root {
-  --bg: #0e0f1a;
-  --surface: #181a2a;
-  --surface-2: #22253a;
-  --line: #2e3150;
-  --text: #f4f1ea;
-  --text-2: #c9cce0;
-  --muted: #a3a7c2;
-  --yellow: #ffd23f;
-  --yellow-dark: #e0a800;
-  --error: #ff8fa3;
-  --error-line: #ff5c7a;
-  /* The steal accent of the design: the steal button, the countdown ring and the steal panel */
-  --pink: #ff5c7a;
-  /* The accent of a confirmed steal: its card on the timeline and the tag on the thief's row */
-  --lime: #b8f15a;
-  /* The gap-pick accent: its countdown ring on the TV */
-  --blue: #5cc8ff;
-  --font-display: 'Bricolage Grotesque', sans-serif;
-  --font-body: Inter, sans-serif;
-  color-scheme: dark;
-}
+/* Global styles. Colours, radii and fonts: ../ui/tokens.css. Components import their own CSS Modules. */
+@import '../ui/tokens.css';
 
 *,
 *::before,

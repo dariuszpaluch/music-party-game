@@ -1,0 +1,68 @@
+/*
+ * Design tokens of the app: the one place for colours, radii and fonts (canvas boards DS-Palette and DS-Foundations).
+ * CSS modules use these variables and write no colour of their own.
+ */
+:root {
+  /* Neutrals */
+  --sunken: #08090f; /* wells, the hidden card, the inside of a record */
+  --bg: #0e0f1a; /* background of every screen; also the text colour on accents */
+  --surface: #181a2a; /* panels and sections */
+  --raised: #22253a; /* rows, fields, tiles */
+  --line: #2e3150; /* lines and outlines of controls */
+  --line-strong: #626689; /* empty coins, checkboxes, strong outline */
+
+  /* Text, 4 levels */
+  --text: #f4f1ea; /* titles and main text */
+  --text-2: #c9cce0; /* paragraphs, labels */
+  --text-3: #a3a7c2; /* secondary text */
+  --text-4: #8c90ad; /* captions, hints */
+
+  /* Accents: full colour, then the dark label background and the label outline of the same hue */
+  --yellow: #ffd23f; /* brand, the current turn, the main button, coins */
+  --yellow-label: #28210c;
+  --yellow-outline: #5c4b14;
+  --yellow-dark: #e0a800; /* the ring of a coin */
+  --teal: #31e1c7; /* hit, confirmed */
+  --teal-label: #0a2722;
+  --teal-outline: #045a4e;
+  /* Steal only: the steal button, the countdown, the steal panel, a stolen card, the "+1" after a steal */
+  --steal: #b8f15a;
+  --steal-label: #1d2512;
+  --steal-outline: #425525;
+  --red: #fd6468; /* miss and error; never a card or a player */
+  --red-label: #311a1a;
+  --red-outline: #703b3a;
+  --orange: #ffa43a; /* warning: conflict, no connection */
+  --orange-label: #2d1e0e;
+  --orange-outline: #69441b;
+  --blue: #33c0e4; /* information, links, the chosen gap */
+  --blue-label: #0a262d;
+  --blue-outline: #045669;
+  --purple: #b992ff; /* extra: actions for coins, rules */
+  --purple-label: #241e31;
+  --purple-outline: #534370;
+  --pink: #fb81b5; /* only a year, a player and the logo - never a state */
+
+  /* Neon: the bright core of a sign; the glow around it is the accent itself */
+  --neon-yellow: #fff6cf;
+  --neon-teal: #e6fffa;
+  --neon-steal: #f1ffe0;
+  --neon-red: #ffe3ee;
+  --neon-pink: #ffe3ee;
+
+  /* Radii */
+  --radius-xs: 4px; /* bars, small marks */
+  --radius-sm: 8px; /* small buttons, small fields */
+  --radius-md: 12px; /* buttons, fields, song cards */
+  --radius-lg: 16px; /* rows, tiles, the phone */
+  --radius-xl: 24px; /* TV panels */
+  --radius-pill: 999px; /* labels, pills */
+
+  /* Fonts */
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --font-body: Inter, sans-serif;
+  --font-year: Archivo, sans-serif; /* italic 900: the year on a card */
+  --font-neon: Monoton, 'Bricolage Grotesque', sans-serif; /* signs: slogans and states, never a paragraph */
+
+  color-scheme: dark;
+}

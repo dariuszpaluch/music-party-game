@@ -138,7 +138,7 @@ describe('app', () => {
       expect(view.me).toEqual({
         id: seat.playerId,
         name: 'Tomek',
-        color: '#5CC8FF',
+        color: '#33C0E4',
         avatar: 'kasia',
         phone: true,
         tokens: 2,

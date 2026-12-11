@@ -24,12 +24,12 @@
 
 .track {
   fill: none;
-  stroke: #2a2d45;
+  stroke: var(--line);
 }
 
 .arc {
   fill: none;
-  stroke: var(--pink);
+  stroke: var(--steal);
   stroke-linecap: round;
 }
 
@@ -70,10 +70,10 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 2px dashed #b8f15a;
+  border: 2px dashed var(--steal);
   border-radius: 14px;
-  background: #1e2a14;
-  color: #e4fbc2;
+  background: var(--steal-label);
+  color: var(--steal);
 }
 
 .doneTitle {
@@ -92,13 +92,13 @@
   gap: 12px;
   min-height: 42px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   color: var(--bg);
 }
 
 .year {
   width: 62px;
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
   font-size: 24px;
@@ -130,7 +130,7 @@
   padding: 0 14px;
   border: 0;
   background: transparent;
-  color: #8a8ea8;
+  color: var(--text-4);
   font-size: 13px;
   cursor: pointer;
 }
@@ -146,10 +146,10 @@
   justify-content: center;
   min-height: 52px;
   margin: 6px 0;
-  border: 2px dashed #b8f15a;
-  border-radius: 12px;
-  background: #1e2a14;
-  color: #e4fbc2;
+  border: 2px dashed var(--steal);
+  border-radius: var(--radius-md);
+  background: var(--steal-label);
+  color: var(--steal);
   font-size: 16px;
   font-weight: 700;
 }
@@ -160,7 +160,7 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
   font-weight: 600;
 }
@@ -181,9 +181,14 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 2px solid var(--pink);
+  border: 2px solid var(--steal);
   border-radius: 14px;
-  background: linear-gradient(rgb(255 92 122 / 10%), rgb(255 92 122 / 10%)), var(--bg);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--steal) 10%, transparent),
+      color-mix(in srgb, var(--steal) 10%, transparent)
+    ),
+    var(--bg);
 }
 
 .askText {
@@ -201,7 +206,7 @@
 .yes,
 .no {
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
@@ -209,7 +214,7 @@
 
 .yes {
   border: 0;
-  background: var(--pink);
+  background: var(--steal);
   color: var(--bg);
 }
 
@@ -221,9 +226,9 @@
 
 .problem {
   padding: 10px 12px;
-  border: 1px solid var(--error-line);
-  border-radius: 12px;
-  color: var(--error);
+  border: 1px solid var(--red);
+  border-radius: var(--radius-md);
+  color: var(--red);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -236,7 +241,7 @@
 }
 
 .hint {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
   line-height: 1.4;
   text-align: center;
@@ -247,7 +252,7 @@
   padding: 8px 12px;
   border: 0;
   border-radius: 20px;
-  background: var(--pink);
+  background: var(--steal);
   color: var(--bg);
   font-family: var(--font-display);
   font-size: 30px;
@@ -258,8 +263,8 @@
 }
 
 .steal:disabled {
-  background: #3a2430;
-  color: #a87886;
+  background: var(--red-label);
+  color: var(--text-4);
   cursor: not-allowed;
 }
 

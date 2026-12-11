@@ -7,8 +7,22 @@ import type { MusicProblem } from './music';
 export const PHASES = ['lobby', 'playing', 'ended'] as const;
 export type Phase = (typeof PHASES)[number];
 
-/** One colour per player, in join order. The first six come from the design; the length is the player limit. */
+/** One colour per player, in join order: the player colours of the design (no yellow, red or lime; the 10th is a lavender). */
 export const PLAYER_COLORS = [
+  '#33C0E4',
+  '#72F175',
+  '#FFA43A',
+  '#31E1C7',
+  '#DBC8A6',
+  '#B992FF',
+  '#FBBFE6',
+  '#A7C2FE',
+  '#FB81B5',
+  '#D9B8FF',
+] as const;
+
+/** The player colours before the v3 design, in the same order: a saved game gets the new colour of the same index. */
+export const OLD_PLAYER_COLORS = [
   '#5CC8FF',
   '#FF9F43',
   '#B8F15A',

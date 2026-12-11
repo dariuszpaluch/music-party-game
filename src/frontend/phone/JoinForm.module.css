@@ -50,12 +50,12 @@
   transform: translateY(-50%);
   font-size: 14px;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--text-3);
   pointer-events: none;
 }
 
 .countFull {
-  color: #ffa43a;
+  color: var(--orange);
 }
 
 .input {
@@ -71,13 +71,13 @@
 }
 
 .input[aria-invalid='true'] {
-  border-color: var(--error-line);
+  border-color: var(--red);
 }
 
 .error {
   font-size: 15px;
   line-height: 1.4;
-  color: var(--error);
+  color: var(--red);
 }
 
 .avatars {
@@ -99,7 +99,7 @@
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .roll {
@@ -109,8 +109,8 @@
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
   color: var(--text);
   font-size: 14px;
   font-weight: 700;
@@ -188,7 +188,7 @@
 
 .avatarsHint {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .startBox {
@@ -202,7 +202,7 @@
 
 .startLabel {
   font-size: 14px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .startItems {
@@ -242,7 +242,7 @@
   margin-top: auto;
   min-height: 60px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--yellow);
   color: var(--bg);
   font-size: 20px;

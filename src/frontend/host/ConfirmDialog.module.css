@@ -14,7 +14,7 @@
 .yes {
   min-height: 44px;
   padding: 0 22px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   font-size: 16px;
   cursor: pointer;
   white-space: nowrap;
@@ -34,7 +34,7 @@
 }
 
 .yes:disabled {
-  background: #2a2d45;
-  color: var(--muted);
+  background: var(--line);
+  color: var(--text-3);
   cursor: default;
 }

@@ -25,7 +25,7 @@ describe('joinLobby', () => {
       player: {
         id: 'p1',
         name: 'Tomek',
-        color: '#5CC8FF',
+        color: '#33C0E4',
         avatar: 'kasia',
         token: 't1',
         joinedAt: AT,
@@ -40,7 +40,7 @@ describe('joinLobby', () => {
           {
             id: 'p1',
             name: 'Tomek',
-            color: '#5CC8FF',
+            color: '#33C0E4',
             avatar: 'kasia',
             token: 't1',
             joinedAt: AT,
@@ -63,7 +63,7 @@ describe('joinLobby', () => {
   it('gives each player another colour', () => {
     const state = join(join(join(newGame(), 'Kasia'), 'Ola'), 'Tomek');
 
-    expect(state.players.map((p) => p.color)).toEqual(['#5CC8FF', '#FF9F43', '#B8F15A']);
+    expect(state.players.map((p) => p.color)).toEqual(PLAYER_COLORS.slice(0, 3));
   });
 
   it('does not change the state it gets', () => {

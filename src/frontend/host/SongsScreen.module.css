@@ -35,7 +35,7 @@
   position: absolute;
   top: 13px;
   left: 14px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .search input,
@@ -43,7 +43,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
   font-size: 16px;
@@ -64,15 +64,15 @@
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 999px;
-  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
 }
 
 .tabs button {
   min-height: 40px;
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text);
   font-size: 14px;
@@ -107,13 +107,13 @@
   align-items: center;
   min-height: 52px;
   padding: 0 20px;
-  border-top: 1px solid var(--surface-2);
+  border-top: 1px solid var(--raised);
   color: var(--text);
 }
 
 .row[data-off='true'] {
-  background: #141522;
-  color: #8c90ad;
+  background: var(--sunken);
+  color: var(--text-4);
 }
 
 .row[data-off='true'] .year {
@@ -127,7 +127,7 @@
   min-height: 40px;
   border-top: 0;
   background: var(--surface);
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 1px;
@@ -149,7 +149,7 @@
 }
 
 .row[data-off='true'] .switch {
-  color: var(--error);
+  color: var(--red);
 }
 
 .track {
@@ -172,7 +172,7 @@
 }
 
 .row[data-off='true'] .track {
-  background: #3a3e5c;
+  background: var(--line);
 }
 
 .row[data-off='true'] .knob {
@@ -183,9 +183,9 @@
 .year {
   justify-self: start;
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: var(--bg);
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-size: 18px;
   font-style: italic;
   font-weight: 900;
@@ -211,7 +211,7 @@
 
 .row[data-off='true'] .sub,
 .row[data-off='true'] .deck {
-  color: #8c90ad;
+  color: var(--text-4);
 }
 
 .preview {
@@ -222,25 +222,25 @@
   width: 44px;
   height: 44px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
 }
 
 .preview:disabled {
-  color: var(--muted);
+  color: var(--text-3);
   opacity: 0.5;
   cursor: default;
 }
 
 .empty {
   padding: 24px 20px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .problem {
-  color: var(--error);
+  color: var(--red);
   font-size: 14px;
 }
 
@@ -255,7 +255,7 @@
 .note {
   flex: 1 1 300px;
   font-size: 14px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .pager {
@@ -267,7 +267,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font-size: 15px;
@@ -277,7 +277,7 @@
 }
 
 .pager button:disabled {
-  color: var(--muted);
+  color: var(--text-3);
   cursor: default;
 }
 

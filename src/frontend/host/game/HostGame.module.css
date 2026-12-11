@@ -19,20 +19,20 @@
   display: flex;
   gap: 10px;
   font-size: 15px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .pill {
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   white-space: nowrap;
 }
 
 .lastRound {
   padding: 6px 14px;
-  border-radius: 999px;
-  background: rgb(255 210 63 / 14%);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--yellow) 14%, transparent);
   font-size: 15px;
   font-weight: 600;
   color: var(--yellow);
@@ -41,7 +41,7 @@
 
 .headerText {
   font-size: 15px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .speaker {
@@ -49,12 +49,12 @@
   align-items: center;
   gap: 10px;
   font-size: 15px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .volume {
   width: 120px;
-  accent-color: var(--muted);
+  accent-color: var(--text-3);
   cursor: pointer;
 }
 
@@ -73,11 +73,11 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 16px;
-  border: 1px solid var(--error-line);
+  border: 1px solid var(--red);
   border-radius: 14px;
   font-size: 17px;
   line-height: 1.4;
-  color: var(--error);
+  color: var(--red);
 }
 
 .ghost {
@@ -88,7 +88,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-2);
   font-size: 15px;
@@ -104,7 +104,7 @@
 
 .hint {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .footer {
@@ -112,13 +112,13 @@
   align-items: center;
   gap: 16px;
   padding-top: 4px;
-  border-top: 1px solid var(--surface-2);
+  border-top: 1px solid var(--raised);
 }
 
 .footerProblem {
   margin-left: auto;
   font-size: 15px;
-  color: var(--error);
+  color: var(--red);
 }
 
 .controls {
@@ -137,8 +137,8 @@
   gap: 14px;
   padding: 14px 20px;
   border: 2px solid var(--yellow);
-  border-radius: 16px;
-  background: rgb(255 210 63 / 10%);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
   font-size: 18px;
   color: var(--text-2);
 }
@@ -154,7 +154,7 @@
   max-width: min(1100px, calc(100vw - 72px));
   padding: 14px 24px;
   border: 2px solid var(--yellow);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: 0 12px 40px rgb(0 0 0 / 50%);
   font-size: 22px;
@@ -200,7 +200,7 @@
   min-height: 44px;
   padding: 0 24px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--yellow);
   color: var(--bg);
   font-size: 16px;
@@ -223,7 +223,7 @@
 .nextFill {
   position: absolute;
   inset: 0;
-  background: #f2b705;
+  background: var(--yellow-dark);
   transform-origin: 0 50%;
   transition: transform 0.1s linear;
 }
@@ -237,15 +237,15 @@
 
 .nextCount {
   padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(14, 15, 26, 0.14);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 14%, transparent);
   font-size: 14px;
   font-weight: 700;
 }
 
 .next:disabled {
-  background: #2a2d45;
-  color: var(--muted);
+  background: var(--line);
+  color: var(--text-3);
   font-size: 15px;
   font-weight: 600;
   cursor: default;
@@ -265,7 +265,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-2);
   cursor: pointer;

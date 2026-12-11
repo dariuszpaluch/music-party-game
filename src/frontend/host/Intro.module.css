@@ -51,7 +51,7 @@
   min-width: 0;
   font-size: 15px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .dotButton {
@@ -75,7 +75,7 @@
   display: block;
   height: 6px;
   border-radius: 3px;
-  background: #2a2d45;
+  background: var(--line);
   overflow: hidden;
 }
 
@@ -186,12 +186,12 @@
   justify-content: space-between;
   gap: 16px;
   padding-top: 8px;
-  border-top: 1px solid #22253a;
+  border-top: 1px solid var(--raised);
 }
 
 .note {
   font-size: 16px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .buttons {
@@ -206,7 +206,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   font-size: 16px;
   white-space: nowrap;
   cursor: pointer;
@@ -265,10 +265,10 @@
   justify-content: center;
   width: 150px;
   height: 170px;
-  border-radius: 16px;
-  background: #08090f;
+  border-radius: var(--radius-lg);
+  background: var(--sunken);
   box-shadow: inset 0 0 0 3px var(--text);
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-size: 64px;
   font-style: italic;
   font-weight: 900;
@@ -296,22 +296,22 @@
   width: 120px;
   height: 210px;
   border: 4px solid var(--text-2);
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
 }
 
 .phoneGap,
 .phoneRow {
   width: 64px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .phoneGap {
-  border: 2px dashed #b8f15a;
+  border: 2px dashed var(--steal);
 }
 
 .phoneRow {
-  background: #2e3150;
+  background: var(--line);
 }
 
 /* Year cards */
@@ -325,7 +325,7 @@
   width: 150px;
   height: 170px;
   padding: 14px 10px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   color: var(--bg);
   text-align: center;
 }
@@ -342,7 +342,7 @@
 }
 
 .cardYear {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-size: 46px;
   font-style: italic;
   font-weight: 900;
@@ -436,7 +436,7 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #3ddbb0;
+  background: var(--teal);
   color: var(--bg);
   transform: scale(0);
   animation: check 30s infinite;
@@ -475,7 +475,7 @@
 
 .label {
   font-size: 16px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .field {
@@ -483,7 +483,7 @@
   padding: 14px 18px;
   border-radius: 14px;
   background: var(--surface);
-  box-shadow: inset 0 0 0 2px #2e3150;
+  box-shadow: inset 0 0 0 2px var(--line);
   font-size: 28px;
   font-weight: 600;
   white-space: nowrap;
@@ -544,7 +544,7 @@
 .or {
   font-size: 18px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .voicePill {
@@ -552,12 +552,12 @@
   align-items: center;
   gap: 12px;
   padding: 10px 18px 10px 10px;
-  border-radius: 999px;
-  background: #2a2410;
+  border-radius: var(--radius-pill);
+  background: var(--yellow-label);
   box-shadow: inset 0 0 0 2px var(--yellow);
   font-size: 22px;
   font-weight: 700;
-  color: #ffe79a;
+  color: var(--yellow);
 }
 
 .mic {
@@ -575,11 +575,11 @@
 @keyframes mic {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(255 210 63 / 60%);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--yellow) 60%, transparent);
   }
 
   50% {
-    box-shadow: 0 0 0 10px rgb(255 210 63 / 0%);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--yellow) 0%, transparent);
   }
 }
 
@@ -636,13 +636,13 @@
   border-radius: 30%;
   box-shadow:
     0 0 0 3px var(--bg),
-    0 0 0 6px #5cc8ff;
+    0 0 0 6px var(--blue);
 }
 
 .thief {
   box-shadow:
     0 0 0 3px var(--bg),
-    0 0 0 6px #b8f15a;
+    0 0 0 6px var(--steal);
 }
 
 .personName {
@@ -652,9 +652,9 @@
 
 .badGap {
   padding: 4px 12px;
-  border-radius: 999px;
-  background: #2e141c;
-  color: var(--error);
+  border-radius: var(--radius-pill);
+  background: var(--red-label);
+  color: var(--red);
   font-size: 15px;
   font-weight: 700;
 }

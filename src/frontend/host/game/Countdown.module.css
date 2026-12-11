@@ -1,6 +1,6 @@
 /* A clock of the turn and its countdown ring (docs/mockups/Main.dc.html): pink for the steal, blue for the gap pick and the title step */
 .countdown {
-  --accent: var(--pink);
+  --accent: var(--steal);
   display: flex;
   align-items: center;
   gap: 20px;
@@ -36,7 +36,7 @@
 
 .track {
   fill: none;
-  stroke: #2a2d45;
+  stroke: var(--line);
 }
 
 .arc {
@@ -63,7 +63,7 @@
 
 .unit {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 /* The countdown is frozen while the game is paused: dim it so nobody waits for it */

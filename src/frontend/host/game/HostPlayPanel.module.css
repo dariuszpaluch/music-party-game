@@ -13,7 +13,7 @@
 .step {
   flex: none;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--yellow);
   color: var(--bg);
   font-size: 14px;
@@ -35,14 +35,14 @@
   gap: 4px;
   min-width: 0;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .input {
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -54,7 +54,7 @@
   flex: none;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   font-size: 15px;
   font-weight: 700;
   overflow-wrap: normal;
