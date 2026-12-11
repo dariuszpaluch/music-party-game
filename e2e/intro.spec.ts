@@ -53,7 +53,7 @@ test('the rules open on the phone from the info icon, in English, and the back a
 }) => {
   await setUpTable(party, page);
 
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('radio', { name: 'EN', exact: true }).click();
   await page.getByTestId('rules-open').click();
   const rules = page.getByTestId('phone-rules');
   await expect(rules).toContainText('Rules');

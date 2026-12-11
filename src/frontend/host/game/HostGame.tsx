@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EDITIONS } from '../../../shared/decks';
 import type { HostView, PublicPlayer, TableView, TradeView } from '../../../shared/game';
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
-import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { postAction } from '../../shared/postAction';
 import { revealKind } from '../../shared/reveal';
@@ -12,6 +11,7 @@ import { nextPlayerOf } from '../../shared/turnList';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Icon } from '../../ui/Icon';
+import { Logo } from '../../ui/Logo';
 import { Intro } from '../Intro';
 import { PlayersDialog } from '../PlayersDialog';
 import { RulesScreen } from '../RulesScreen';
@@ -183,7 +183,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   return (
     <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused}>
       <header className={styles.header}>
-        <Brand tv />
+        <Logo />
         {revealed ? (
           <span className={styles.headerText}>{t.revealRound(table.round)}</span>
         ) : (

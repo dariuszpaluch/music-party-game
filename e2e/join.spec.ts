@@ -50,7 +50,7 @@ test('an empty or taken name is refused with a clear message', { tag: '@phone-on
   await expect(page.getByTestId('join-error')).toHaveText(
     'To imię jest już zajęte. Dodaj na przykład pierwszą literę nazwiska.',
   );
-  await page.getByTestId('lang-en').click();
+  await page.getByRole('radio', { name: 'EN', exact: true }).click();
   await expect(page.getByTestId('join-error')).toHaveText(
     'This name is taken. Add, for example, the first letter of your surname.',
   );
@@ -180,7 +180,7 @@ test(
     await page.goto('/');
     await expect(page.getByTestId('join-button')).toHaveText('Dołącz do gry');
 
-    await page.getByTestId('lang-en').click();
+    await page.getByRole('radio', { name: 'EN', exact: true }).click();
     await expect(page.getByTestId('join-button')).toHaveText('Join the game');
     await page.reload();
     await expect(page.getByTestId('join-button')).toHaveText('Join the game');

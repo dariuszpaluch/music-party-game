@@ -26,11 +26,19 @@ import { createYears } from './years/yearRoutes';
 export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
 
-const manifest = pwaManifest({
+const baseManifest = pwaManifest({
   name: 'Music Party',
   description: 'Muzyczna gra imprezowa: telewizor pokazuje planszę, gracze grają na telefonach',
   backgroundColor: '#0E0F1A',
 });
+// The maskable icon has its own file (the mark sits inside the safe circle); the core option would reuse the "any" one
+const manifest = {
+  ...baseManifest,
+  icons: [
+    ...(baseManifest.icons as object[]),
+    { src: '/public/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+};
 
 type AppOptions = {
   /** kv store; tests pass `new KvStore(':memory:')`. */

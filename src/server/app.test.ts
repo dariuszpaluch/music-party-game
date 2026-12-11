@@ -236,4 +236,21 @@ describe('app', () => {
       expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);
     });
   });
+  describe('manifest', () => {
+    it('lists the maskable icon and every listed icon is served', async () => {
+      const manifest = (await (await get('/manifest.json')).json()) as {
+        icons: { src: string; sizes: string; purpose: string }[];
+      };
+      expect(manifest.icons).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            src: '/public/icons/icon-maskable-512.png',
+            sizes: '512x512',
+            purpose: 'maskable',
+          }),
+        ]),
+      );
+      for (const icon of manifest.icons) expect((await get(icon.src)).status).toBe(200);
+    });
+  });
 });

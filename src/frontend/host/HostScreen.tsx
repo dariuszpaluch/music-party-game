@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { GameSettings, HostView, JoinLink, PublicPlayer } from '../../shared/game';
-import { Brand } from '../shared/Brand';
 import { DICTIONARY } from '../shared/i18n';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { Icon } from '../ui/Icon';
+import { Logo } from '../ui/Logo';
 import { HostEnd } from './game/HostEnd';
 import { HostGame } from './game/HostGame';
 import styles from './HostScreen.module.css';
@@ -98,7 +98,7 @@ const HostLobby = ({
   return (
     <div className={styles.board}>
       <header className={styles.header}>
-        <Brand tv />
+        <Logo />
         <div className={styles.headerEnd}>
           {settings && target !== undefined && (
             <button
