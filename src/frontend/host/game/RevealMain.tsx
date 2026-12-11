@@ -2,9 +2,9 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { AnswerView, PublicCard, PublicPlayer, RevealView, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
-import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
+import { Icon } from '../../ui/Icon';
 import { StepTag } from './HostPlayPanel';
 import styles from './RevealMain.module.css';
 import { PlayerList, YearCard } from './TurnMain';

@@ -2,10 +2,10 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { DEFAULT_SETTINGS, type GameSettings } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { buildIntroScenes, type SceneId } from '../shared/rules';
 import { yearColor } from '../shared/timeline';
+import { Icon } from '../ui/Icon';
 import styles from './Intro.module.css';
 
 const t = DICTIONARY.pl;

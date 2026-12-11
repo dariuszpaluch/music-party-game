@@ -1,0 +1,56 @@
+import { useId, type ComponentProps, type ReactNode } from 'react';
+
+import styles from './Forms.module.css';
+
+export type SliderProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'min' | 'max'> & {
+  label: ReactNode;
+  value: number;
+  min: number;
+  max: number;
+  /** Written after the value: "%" or " kart". */
+  unit?: string;
+  /** Shows min, middle and max under the bar. */
+  ticks?: boolean;
+};
+
+/**
+ * A setting on a scale (canvas `UI-Slider`): volume, card goal. Label and value with its unit above the bar. Native
+ * range props pass through (`onChange`, `onPointerUp`, `step`, `disabled`…).
+ * @param props - Label, value, limits, unit and the native input props.
+ * @returns the slider with its label.
+ */
+export const Slider = ({
+  label,
+  value,
+  min,
+  max,
+  unit = '',
+  ticks = false,
+  id,
+  className,
+  ...rest
+}: SliderProps): ReactNode => {
+  const fallbackId = useId();
+  const inputId = id ?? fallbackId;
+  return (
+    <div className={[styles.slider, className].filter(Boolean).join(' ')}>
+      <div className={styles.sliderHead}>
+        <label htmlFor={inputId} className={styles.sliderLabel}>
+          {label}
+        </label>
+        <span className={styles.sliderValue}>
+          {value}
+          {unit}
+        </span>
+      </div>
+      <input {...rest} id={inputId} type="range" min={min} max={max} value={value} className={styles.range} />
+      {ticks && (
+        <div className={styles.ticks} aria-hidden="true">
+          <span>{min}</span>
+          <span>{Math.round((min + max) / 2)}</span>
+          <span>{max}</span>
+        </div>
+      )}
+    </div>
+  );
+};

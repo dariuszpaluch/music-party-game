@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { GameSettings } from '../../shared/game';
 import type { Lang } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { buildRules } from '../shared/rules';
+import { Icon } from '../ui/Icon';
 import styles from './PhoneRules.module.css';
 
 /**

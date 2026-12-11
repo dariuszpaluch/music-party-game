@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { EDITIONS, PRINTED_EDITIONS, type EditionCode } from '../../shared/decks';
 import { DICTIONARY } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import type { IconName } from '../shared/lucide';
+import { Icon } from '../ui/Icon';
 import styles from './DeckPicker.module.css';
 import type { useDecks } from './useDecks';
 

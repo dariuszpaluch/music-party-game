@@ -2,8 +2,8 @@ import { useRef, useState, type ReactNode } from 'react';
 
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
+import { Icon } from '../ui/Icon';
 import styles from './SpendActions.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { DICTIONARY } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
+import { Icon } from '../ui/Icon';
 import styles from './FullscreenCard.module.css';
 
 const t = DICTIONARY.pl;

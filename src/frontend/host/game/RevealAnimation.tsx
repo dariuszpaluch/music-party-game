@@ -2,10 +2,10 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 import type { PublicPlayer, RevealView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
-import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { REVEAL_SHOW_MS, type RevealKind } from '../../shared/reveal';
 import { gapBounds, yearColor } from '../../shared/timeline';
+import { Icon } from '../../ui/Icon';
 import styles from './RevealAnimation.module.css';
 
 const t = DICTIONARY.pl;

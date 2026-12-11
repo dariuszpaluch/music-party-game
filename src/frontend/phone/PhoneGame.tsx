@@ -11,11 +11,11 @@ import type {
   TableView,
 } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
 import { rightGapBounds } from '../shared/reveal';
 import { gapBounds, yearColor } from '../shared/timeline';
+import { Icon } from '../ui/Icon';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';

@@ -4,11 +4,11 @@ import type { PublicCard, PublicPlayer, Standing, UndoView } from '../../../shar
 import { Brand } from '../../shared/Brand';
 import { Crown } from '../../shared/Crown';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
-import { Icon } from '../../shared/Icon';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { MEDAL_COLORS, podiumSlots, tierOf } from '../../shared/podium';
 import { postAction } from '../../shared/postAction';
 import { yearColor } from '../../shared/timeline';
+import { Icon } from '../../ui/Icon';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { UndoButton } from '../UndoButton';
 import styles from './HostEnd.module.css';

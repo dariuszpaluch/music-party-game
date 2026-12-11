@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { GameSettings } from '../../shared/game';
 import { LOGIN_PARAM, LOGIN_PROBLEMS, type LoginProblem } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
+import { Icon } from '../ui/Icon';
 import { DeckPicker } from './DeckPicker';
 import styles from './LobbyPanel.module.css';
 import { SettingsDialog } from './SettingsDialog';

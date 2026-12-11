@@ -10,9 +10,9 @@ import {
   type PublicCard,
 } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../shared/timeline';
+import { Icon } from '../ui/Icon';
 import styles from './TitleSheet.module.css';
 import { TurnClock } from './TurnClock';
 

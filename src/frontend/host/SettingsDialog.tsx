@@ -12,8 +12,8 @@ import {
   type Timer,
 } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
+import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
 import styles from './SettingsDialog.module.css';

@@ -3,9 +3,9 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'reac
 import { AVATARS, rollAvatar, type AvatarId } from '../../shared/avatars';
 import { NAME_MAX_LENGTH, type Seat } from '../../shared/game';
 import type { Dictionary, JoinProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { shapeName } from '../shared/name';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
+import { Icon } from '../ui/Icon';
 import { JoinFailure, fetchTakenAvatars, joinGame } from './api';
 import styles from './JoinForm.module.css';
 

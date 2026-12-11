@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { GameSettings } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { buildRules } from '../shared/rules';
+import { Icon } from '../ui/Icon';
 import styles from './RulesScreen.module.css';
 
 const t = DICTIONARY.pl;

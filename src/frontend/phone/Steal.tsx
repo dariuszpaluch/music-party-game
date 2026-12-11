@@ -2,11 +2,11 @@ import { Fragment, useRef, useState, type ReactNode } from 'react';
 
 import { STEAL_COST, type ClockView, type PublicCard, type PublicPlayer, type StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
 import { gapBounds, yearColor } from '../shared/timeline';
 import { secondsLeft, useCountdown, type Running } from '../shared/useCountdown';
+import { Icon } from '../ui/Icon';
 import styles from './Steal.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';

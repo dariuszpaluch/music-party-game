@@ -1,0 +1,194 @@
+/* Select, Checkbox, Switch and Slider (canvas UI-Select, UI-Checkbox, UI-Switch, UI-Slider) */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.label {
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.lg {
+  min-height: 48px;
+}
+
+.highlight,
+.select:focus-visible {
+  border: 2px solid var(--text);
+  outline: none;
+  background: var(--raised);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.checkLabelled {
+  min-height: 44px;
+}
+
+.box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--yellow);
+  cursor: pointer;
+}
+
+.box:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--red);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switch[aria-checked='true'] {
+  color: var(--yellow);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.switch:focus-visible {
+  outline: none;
+}
+
+.track {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  border-radius: var(--radius-md);
+  background: var(--line-strong);
+  transition:
+    background 0.18s,
+    box-shadow 0.18s;
+}
+
+/* Neon: an "on" switch glows like a lit LED; off stays dark */
+[aria-checked='true'] > .track {
+  background: var(--yellow);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--yellow) 55%, transparent);
+}
+
+.switch:focus-visible > .track {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text-2);
+  transition: left 0.18s;
+}
+
+[aria-checked='true'] .knob {
+  left: 23px;
+  background: var(--bg);
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.sliderHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.sliderLabel {
+  font-weight: 600;
+}
+
+.sliderValue {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--yellow);
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 4px;
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .knob {
+    transition: none;
+  }
+}

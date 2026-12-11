@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { DICTIONARY } from '../../shared/i18n';
-import { Icon } from '../../shared/Icon';
+import { Icon } from '../../ui/Icon';
 import styles from './SongControls.module.css';
 
 const t = DICTIONARY.pl;

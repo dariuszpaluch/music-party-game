@@ -5,13 +5,13 @@ import type { HostView, PublicPlayer, TableView, TradeView } from '../../../shar
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { Brand } from '../../shared/Brand';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
-import { Icon } from '../../shared/Icon';
 import { postAction } from '../../shared/postAction';
 import { revealKind } from '../../shared/reveal';
 import { gapBounds } from '../../shared/timeline';
 import { nextPlayerOf } from '../../shared/turnList';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
+import { Icon } from '../../ui/Icon';
 import { Intro } from '../Intro';
 import { PlayersDialog } from '../PlayersDialog';
 import { RulesScreen } from '../RulesScreen';

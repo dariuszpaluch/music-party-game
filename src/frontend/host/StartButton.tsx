@@ -2,8 +2,8 @@ import { useRef, useState, type ReactNode } from 'react';
 
 import type { GameSettings } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
+import { Icon } from '../ui/Icon';
 import { Intro } from './Intro';
 import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';

@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { SONG_TABS, SONGS_PAGE_SIZE, type SongDeckFilter, type SongTab } from '../../shared/songs';
 import { DICTIONARY } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
+import { Icon } from '../ui/Icon';
 import { Modal } from './Modal';
 import styles from './SongsScreen.module.css';
 import { useSongs } from './useSongs';

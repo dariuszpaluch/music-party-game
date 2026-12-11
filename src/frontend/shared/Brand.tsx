@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { Icon } from '../ui/Icon';
 import styles from './Brand.module.css';
-import { Icon } from './Icon';
 
 /**
  * The logo: a yellow disc and the name.

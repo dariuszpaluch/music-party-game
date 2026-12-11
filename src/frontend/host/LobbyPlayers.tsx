@@ -2,9 +2,9 @@ import { useState, type CSSProperties, type FormEvent, type ReactNode } from 're
 
 import { NAME_MAX_LENGTH, type PublicPlayer } from '../../shared/game';
 import { DICTIONARY, type JoinProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { shapeName } from '../shared/name';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
+import { Icon } from '../ui/Icon';
 import { addPlayer } from './addPlayer';
 import styles from './LobbyPlayers.module.css';
 
