@@ -564,6 +564,7 @@ const pl = {
   stealNobodySentence: 'Karta odpada. Żetony przepadły.',
   stealFailedTitle: 'Kradzież nie wyszła',
   stealFailedSentence: 'Karta zostaje u gracza. Żetony przepadły.',
+  neonSigns: { hit: 'TRAFIONE!', miss: 'PUDŁO', stolen: 'KRADZIEŻ!', steal: 'KRADNIESZ!', steals: 'KRADNIE!' },
 };
 export type Dictionary = typeof pl;
 
@@ -1087,6 +1088,7 @@ const en: Dictionary = {
   stealNobodySentence: 'The card is out. The tokens are gone.',
   stealFailedTitle: 'The steal failed',
   stealFailedSentence: 'The card stays with the player. The tokens are gone.',
+  neonSigns: { hit: 'HIT!', miss: 'MISS', stolen: 'STOLEN!', steal: 'STEAL!', steals: 'STEALS!' },
 };
 
 export const DICTIONARY: Record<Lang, Dictionary> = { pl, en };

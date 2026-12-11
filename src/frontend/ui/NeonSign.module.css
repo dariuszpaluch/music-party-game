@@ -1,0 +1,218 @@
+/* Neon word sign. Only colour, shadow and transform change while it runs, so the width never moves. */
+.sign {
+  --c: var(--teal);
+  --fg: var(--neon-teal);
+  --glow: 0 0 0.07em var(--c), 0 0 0.2em var(--c), 0 0 0.48em var(--c), 0 0 1.2em var(--c);
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-neon);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.hit {
+  --c: var(--teal);
+  --fg: var(--neon-teal);
+}
+
+.miss {
+  --c: var(--red);
+  --fg: var(--neon-red);
+}
+
+.steal {
+  --c: var(--steal);
+  --fg: var(--neon-steal);
+}
+
+.letter {
+  color: var(--fg);
+  text-shadow: var(--glow);
+}
+
+/* The tilted tube frame of "kradnie!" */
+.tube {
+  --frame:
+    inset 0 0 0 0.06em var(--c), 0 0 0.38em color-mix(in srgb, var(--c) 60%, transparent),
+    inset 0 0 0.38em color-mix(in srgb, var(--c) 30%, transparent);
+  padding: 0.19em 0.44em 0.13em;
+  border-radius: 0.375em;
+  box-shadow: var(--frame);
+  transform: rotate(-8deg);
+}
+
+/* Reduced motion: lit and still. A broken sign hangs tilted. */
+.still .drop {
+  display: inline-block;
+  transform-origin: 10% 8%;
+  transform: rotate(19deg) translateY(0.07em);
+}
+
+.live {
+  opacity: 0;
+  animation: sign-in 0.25s ease-out var(--in) forwards;
+}
+
+.live .letter {
+  color: var(--line);
+  text-shadow: none;
+  animation: strike 0.9s steps(1, end) var(--ld) forwards;
+}
+
+.live.tube {
+  animation:
+    sign-in 0.25s ease-out var(--in) forwards,
+    tube 1s steps(1, end) var(--d) both;
+}
+
+.live .faulty {
+  animation:
+    strike 0.9s steps(1, end) var(--ld) forwards,
+    faulty 3.4s steps(1, end) var(--faulty) infinite;
+}
+
+/* The last letter of a broken sign: comes loose, swings down on one bracket and keeps hanging askew */
+.live .drop {
+  display: inline-block;
+  transform-origin: 10% 8%;
+  animation:
+    strike 0.9s steps(1, end) var(--ld) forwards,
+    drop 1.6s cubic-bezier(0.3, 1.4, 0.5, 1) var(--drop) forwards,
+    faulty 2.6s steps(1, end) calc(var(--drop) + 1.7s) infinite;
+}
+
+.sparks {
+  position: absolute;
+  right: 6%;
+  top: 4px;
+}
+
+.sparks i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--neon-red);
+  box-shadow:
+    0 0 6px var(--c),
+    0 0 12px var(--c);
+  opacity: 0;
+  animation: spark 0.7s ease-out calc(var(--drop) + 0.05s) forwards;
+}
+
+@keyframes sign-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes strike {
+  0% {
+    color: var(--line);
+    text-shadow: none;
+  }
+  10% {
+    color: var(--fg);
+    text-shadow: var(--glow);
+  }
+  16% {
+    color: var(--line);
+    text-shadow: none;
+  }
+  30% {
+    color: var(--fg);
+    text-shadow: var(--glow);
+  }
+  36% {
+    color: var(--line-strong);
+    text-shadow: none;
+  }
+  44% {
+    color: var(--fg);
+    text-shadow: var(--glow);
+  }
+  48% {
+    color: var(--line-strong);
+    text-shadow: none;
+  }
+  56%,
+  100% {
+    color: var(--fg);
+    text-shadow: var(--glow);
+  }
+}
+
+@keyframes faulty {
+  0%,
+  86% {
+    color: var(--fg);
+    text-shadow: var(--glow);
+  }
+  87% {
+    color: var(--line);
+    text-shadow: none;
+  }
+  89% {
+    color: var(--fg);
+    text-shadow: var(--glow);
+  }
+  91% {
+    color: var(--line-strong);
+    text-shadow: none;
+  }
+  92%,
+  100% {
+    color: var(--fg);
+    text-shadow: var(--glow);
+  }
+}
+
+@keyframes tube {
+  0% {
+    box-shadow: none;
+  }
+  12% {
+    box-shadow: var(--frame);
+  }
+  20% {
+    box-shadow: none;
+  }
+  40%,
+  100% {
+    box-shadow: var(--frame);
+  }
+}
+
+@keyframes drop {
+  0% {
+    transform: none;
+  }
+  8% {
+    transform: rotate(-3deg);
+  }
+  40% {
+    transform: rotate(28deg) translateY(0.08em);
+  }
+  62% {
+    transform: rotate(15deg) translateY(0.05em);
+  }
+  80% {
+    transform: rotate(22deg) translateY(0.07em);
+  }
+  100% {
+    transform: rotate(19deg) translateY(0.07em);
+  }
+}
+
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy));
+  }
+}

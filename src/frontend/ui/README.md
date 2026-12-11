@@ -11,5 +11,6 @@ The design system of the canvas (`docs/mockups/UI-*` and `DS-*`) as React compon
 - `Switch` (`UI-Switch`): `checked`, `onChange(checked)`, `onLabel` / `offLabel` (the screen gives "Tak" / "Nie" from i18n), `aria-label`.
 - `Slider` (`UI-Slider`): `label`, `value`, `min`, `max`, `unit` ("%", " kart"), `ticks`; native range props (`onChange`, `onPointerUp`, `step`) pass through.
 - `Icon` (`UI-Icon`, `DS-Icons`): `name`, `size`, `strokeWidth`. Lucide icons from `lucide.json` (`pnpm icons:lucide`) and 4 own game icons: `disco-ball`, `song-card`, `timeline`, `vinyl`.
+- `NeonSign` (`Host-Reveal-Anim`, `Host-Steal`, `Phone-Result`): a word in Monoton whose letters strike on one by one. `role` `hit | miss | steal` (teal, red, lime), `word` a key of `neonSigns` in the dictionary (`hit` TRAFIONE!/HIT!, `miss` PUDŁO/MISS, `stolen` KRADZIEŻ!/STOLEN!, `steal` KRADNIESZ!/STEAL!, `steals` KRADNIE!/STEALS!), `lang` (default `pl`; the TV is Polish), `mode` `normal | broken | faulty | tube` (broken: the last letter comes loose, sparks and hangs; faulty: one letter keeps flickering; tube: tilted frame), `size` (font px), `delay` (s). Length without delay: `NEON_DURATION_S` (normal 1.9 s, tube 2 s, broken 3.4 s). Only colour, shadow and transform animate, so the width is fixed. The tilt of a normal sign is the screen's job (`className`).
 
-With reduced motion the glow fades, the press bounce and the loader spin are off.
+With reduced motion the glow fades, the press bounce and the loader spin are off; a `NeonSign` shows lit and still (a broken one hangs tilted).
