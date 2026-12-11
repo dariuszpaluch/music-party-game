@@ -39,7 +39,12 @@ test(
     await active.getByTestId('spend-yes').click();
 
     await expect(active.getByTestId('tokens-value')).toHaveText('1 / 5');
-    await expect(host.getByTestId('tv-player').getByTestId('coins').first()).toBeVisible();
+    await expect(
+      host
+        .getByTestId('tv-player')
+        .getByRole('img', { name: /żetonów/ })
+        .first(),
+    ).toBeVisible();
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('turn-state')).toHaveText('Wybiera lukę na telefonie…');

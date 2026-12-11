@@ -23,12 +23,12 @@ test(
     await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
 
-    // Two tiles at the top of my turn, and the coins of every player on the TV
+    // Two tiles at the top of my turn, and the tokens of every player on the TV
     await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
     await expect(active.getByTestId('cards-value')).toHaveText('1 / 10');
     await expect(other.getByTestId('tokens-value')).toHaveText('2 / 5');
-    await expect(host.getByTestId('tv-player').getByTestId('coins')).toHaveCount(2);
-    await expect(host.getByTestId('coins').first()).toHaveAttribute('data-count', '2');
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: /żetonów/ })).toHaveCount(2);
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
 
     const card = await turnCard(page);
     const typedTitle = card.title.toUpperCase();
@@ -65,12 +65,14 @@ test(
     await expect(other.getByTestId('phone-answer')).toHaveCount(0);
     await expect(other.getByTestId('tokens-value')).toHaveText('2 / 5');
 
-    // The next turn shows the coins on the TV: the player who won keeps the token
+    // The next turn shows the tokens on the TV: the player who won keeps the token
     await host.getByTestId('next-turn').click();
-    await expect(host.getByTestId('tv-player').filter({ hasText: name }).getByTestId('coins')).toHaveAttribute(
-      'data-count',
-      '3',
-    );
+    await expect(
+      host
+        .getByTestId('tv-player')
+        .filter({ hasText: name })
+        .getByRole('img', { name: /żetonów/ }),
+    ).toHaveAccessibleName('3 z 5 żetonów');
   },
 );
 

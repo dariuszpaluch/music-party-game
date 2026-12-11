@@ -1,12 +1,12 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { ClockView, PublicCard, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
-import { Coins } from '../../shared/Coins';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
 import { nextPlayerOf, placesOf, turnOrderOf } from '../../shared/turnList';
 import { Icon } from '../../ui/Icon';
+import { Tokens } from '../../ui/Tokens';
 import { Countdown } from './Countdown';
 import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import styles from './TurnMain.module.css';
@@ -360,7 +360,7 @@ export const PlayerList = ({
                     {t.playerFromNextRound}
                   </span>
                 )}
-                <Coins count={player.tokens} size={14} />
+                <Tokens count={player.tokens} />
                 {rowActions?.(player)}
               </span>
               <span className={styles.count}>

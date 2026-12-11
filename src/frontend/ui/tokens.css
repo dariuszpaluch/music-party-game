@@ -41,6 +41,7 @@
   --purple: #b992ff; /* extra: actions for coins, rules */
   --purple-label: #241e31;
   --purple-outline: #534370;
+  --green: #72f175; /* only a year, a player and a record - never a state (steals are lime) */
   --pink: #fb81b5; /* only a year, a player and the logo - never a state */
   --periwinkle: #a7c2fe; /* the light of a tonal button and the text of a blue badge; also a year and player colour */
 

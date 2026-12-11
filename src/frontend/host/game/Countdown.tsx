@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 
 import { DICTIONARY } from '../../shared/i18n';
 import { secondsLeft, useCountdown, type Running } from '../../shared/useCountdown';
+import { SlideDigits } from '../../ui/SlideDigits';
 import styles from './Countdown.module.css';
-import { SlideDigits } from './SlideDigits';
 
 const t = DICTIONARY.pl;
 const RING_SIZE = 128;

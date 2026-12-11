@@ -37,6 +37,8 @@ const plPlural = (n: number, [one, few, many]: [string, string, string]): string
 };
 
 const pl = {
+  /** The language of this dictionary, for the UI components that take `lang`. */
+  lang: 'pl' as Lang,
   langGroup: 'Język',
   joinTitle: 'Jak masz\nna imię?',
   joinLead: 'Pokażemy je na telewizorze. Bez konta i hasła.',
@@ -279,6 +281,7 @@ const pl = {
   nextAfterReveal: 'Następny po odsłonie',
   nextPlayer: (name: string) => `Następny: ${name}`,
   nextWaiting: 'czeka na decyzję',
+  nextIn: (seconds: number) => `za ${seconds} s`,
   autoNextStop: 'Wstrzymaj automatyczne przejście',
   retryMusic: 'Spróbuj ponownie',
   coverPlaceholder: 'okładka ze Spotify',
@@ -472,6 +475,7 @@ const pl = {
   hostRight: 'Dobrze · +1 żeton',
   hostWrong: 'Źle',
   rowSteal: 'Kradnij',
+  rowStealOn: 'kradnie',
   rowTrade: '3 → karta',
   rowTradeTitle: 'Wymień 3 żetony na kartę',
   noPlayersTitle: 'Nikt nie gra',
@@ -569,6 +573,7 @@ const pl = {
 export type Dictionary = typeof pl;
 
 const en: Dictionary = {
+  lang: 'en',
   langGroup: 'Language',
   joinTitle: "What's\nyour name?",
   joinLead: "We'll show it on the TV. No account, no password.",
@@ -808,6 +813,7 @@ const en: Dictionary = {
   nextAfterReveal: 'Next after the reveal',
   nextPlayer: (name: string) => `Next: ${name}`,
   nextWaiting: 'waiting for your decision',
+  nextIn: (seconds: number) => `in ${seconds} s`,
   autoNextStop: 'Stop the automatic advance',
   retryMusic: 'Try again',
   coverPlaceholder: 'cover from Spotify',
@@ -996,6 +1002,7 @@ const en: Dictionary = {
   hostRight: 'Right · +1 token',
   hostWrong: 'Wrong',
   rowSteal: 'Steal',
+  rowStealOn: 'stealing',
   rowTrade: '3 → card',
   rowTradeTitle: 'Trade 3 tokens for a card',
   noPlayersTitle: 'Nobody is playing',

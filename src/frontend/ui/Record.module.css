@@ -1,0 +1,113 @@
+/* The LED record, variant A "Rurka" (canvas UI-Record): dark disc, neon rim and label tube, a turning highlight */
+.record {
+  --tone: var(--yellow);
+  --glow: drop-shadow(0 0 2px var(--tone)) drop-shadow(0 0 6px var(--tone));
+  position: relative;
+  flex: none;
+}
+
+.small {
+  --glow: drop-shadow(0 0 1.5px var(--tone));
+}
+
+.gold {
+  --tone: var(--yellow);
+}
+
+.silver {
+  --tone: var(--text-2);
+}
+
+.bronze {
+  --tone: var(--orange);
+}
+
+.green {
+  --tone: var(--green);
+}
+
+.teal {
+  --tone: var(--teal);
+}
+
+.blue {
+  --tone: var(--blue);
+}
+
+.pink {
+  --tone: var(--pink);
+}
+
+.purple {
+  --tone: var(--purple);
+}
+
+.record > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.disc {
+  fill: var(--sunken);
+}
+
+.tube {
+  fill: none;
+  stroke: var(--tone);
+  filter: var(--glow);
+}
+
+.label {
+  fill: var(--bg);
+}
+
+.grooves {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.6;
+  opacity: 0.22;
+}
+
+.shine {
+  fill: none;
+  stroke: var(--text);
+  stroke-opacity: 0.55;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.spin {
+  animation: spin 3s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.record > .note {
+  left: 35%;
+  top: 35%;
+  width: 30%;
+  height: 30%;
+  fill: var(--tone);
+  filter: var(--glow);
+}
+
+.onLabel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}

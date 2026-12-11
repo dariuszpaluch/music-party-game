@@ -1,0 +1,88 @@
+/* A gap on a timeline (canvas UI-GapSlot): dashed and matte when idle, the player's colour when picked, lime for a steal */
+.gap {
+  --pick: var(--blue);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-3);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.v {
+  flex: none;
+  flex-direction: column;
+  width: 68px;
+  height: 150px;
+  margin: 0 8px;
+}
+
+.h {
+  --pick: var(--text);
+  flex-direction: row;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.picked,
+.steal,
+.stealing {
+  font-weight: 700;
+}
+
+.picked {
+  border-color: var(--pick);
+  background: color-mix(in srgb, var(--pick) 12%, transparent);
+  color: var(--pick);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--pick) 40%, transparent);
+}
+
+.picked.fill {
+  border-style: solid;
+  background: var(--pick);
+  color: var(--bg);
+}
+
+.steal {
+  border-color: var(--steal-outline);
+  color: var(--steal);
+}
+
+.stealing {
+  border-color: var(--steal);
+  background: var(--steal-label);
+  color: var(--steal);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--steal) 50%, transparent);
+}
+
+.stealing.fill {
+  color: var(--neon-steal);
+}
+
+.gap:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.gap:disabled {
+  cursor: default;
+}
+
+.tag {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}

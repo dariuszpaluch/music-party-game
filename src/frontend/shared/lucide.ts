@@ -15,6 +15,7 @@ export const ICONS = {
   ban: '<circle cx="12" cy="12" r="10" /><path d="M4.929 4.929 19.07 19.071" />',
   check: '<path d="M20 6 9 17l-5-5" />',
   'chevron-right': '<path d="m9 18 6-6-6-6" />',
+  clock: '<circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />',
   'dice-5':
     '<rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><path d="M16 8h.01" /><path d="M8 8h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" /><path d="M12 12h.01" />',
   disc: '<circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="2" />',
