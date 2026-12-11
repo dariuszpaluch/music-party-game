@@ -216,3 +216,8 @@
     transform: translate(var(--sx), var(--sy));
   }
 }
+
+/* Waiting for the Monoton font: the fallback font has another width, so the sign must not show yet */
+.pending {
+  visibility: hidden;
+}

@@ -85,7 +85,7 @@
 }
 
 @media (hover: hover) {
-  .option[aria-checked='false']:hover {
+  .option[aria-checked='false']:not(:disabled):hover {
     color: var(--text);
   }
 }
@@ -122,4 +122,9 @@
   .option {
     transition: none;
   }
+}
+
+.option:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

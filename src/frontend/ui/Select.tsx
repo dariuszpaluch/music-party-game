@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 
 import styles from './Forms.module.css';
 
@@ -23,15 +23,25 @@ export const Select = ({
   highlight = false,
   className,
   children,
+  id,
   ...rest
-}: SelectProps): ReactNode => (
-  <label className={[styles.field, className].filter(Boolean).join(' ')}>
-    {label && <span className={styles.label}>{label}</span>}
-    <select
-      {...rest}
-      className={[styles.select, styles[size], highlight && styles.highlight].filter(Boolean).join(' ')}
-    >
-      {children}
-    </select>
-  </label>
-);
+}: SelectProps): ReactNode => {
+  const autoId = useId();
+  const selectId = id ?? autoId;
+  return (
+    <div className={[styles.field, className].filter(Boolean).join(' ')}>
+      {label && (
+        <label htmlFor={selectId} className={styles.label}>
+          {label}
+        </label>
+      )}
+      <select
+        {...rest}
+        id={selectId}
+        className={[styles.select, styles[size], highlight && styles.highlight].filter(Boolean).join(' ')}
+      >
+        {children}
+      </select>
+    </div>
+  );
+};

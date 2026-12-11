@@ -122,4 +122,31 @@ describe('Segmented', () => {
     press('a');
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('skips a disabled option with the keys and does not pick it by click', () => {
+    act(() =>
+      root.render(
+        <Segmented
+          options={[OPTIONS[0], { ...OPTIONS[1], disabled: true }, OPTIONS[2]]}
+          value="pl"
+          aria-label="Język"
+          onChange={onChange}
+        />,
+      ),
+    );
+    expect(radios()[1].disabled).toBe(true);
+    act(() => radios()[1].click());
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => radios()[0].focus());
+    press('ArrowRight');
+    expect(onChange).toHaveBeenLastCalledWith('de');
+    expect(document.activeElement).toBe(radios()[2]);
+  });
+
+  it('a disabled group disables every option and leaves none in the tab order', () => {
+    act(() => root.render(<Segmented options={OPTIONS} value="pl" aria-label="Język" onChange={onChange} disabled />));
+    expect(radios().every((radio) => radio.disabled)).toBe(true);
+    act(() => radios()[1].click());
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

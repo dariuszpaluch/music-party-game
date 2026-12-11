@@ -9,6 +9,7 @@ export type SegmentedOption<V extends string> = {
   icon?: IconName;
   /** An orange count after the label, e.g. the number of unsure songs. */
   badge?: ReactNode;
+  disabled?: boolean;
 };
 
 export type SegmentedProps<V extends string> = {
@@ -25,6 +26,8 @@ export type SegmentedProps<V extends string> = {
   full?: boolean;
   /** dark: on the screen background; raised: inside a panel. */
   track?: 'dark' | 'raised';
+  /** Disables every option. */
+  disabled?: boolean;
   className?: string;
 };
 
@@ -33,7 +36,7 @@ const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: 
 
 /**
  * Pick one of a few options (canvas `UI-Segmented`, `DS-Segmented`): a radio group. Click picks; the arrow keys move
- * the choice and the focus (wrapping around), Home and End jump to the ends. Only the chosen option is in the tab order.
+ * the choice and the focus (wrapping around), Home and End jump to the ends. Only the chosen option is in the tab order. A disabled option (or group) is skipped.
  * @param props - Options, the chosen value, the change handler and the look.
  * @returns the control.
  */
@@ -47,12 +50,16 @@ export const Segmented = <V extends string>({
   size = 'md',
   full = false,
   track = 'dark',
+  disabled = false,
   className,
 }: SegmentedProps<V>): ReactNode => {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const wide = tone === 'accent' || options.some((option) => option.icon);
-  // With no option chosen the first one takes the tab stop, so the group stays reachable by keyboard
-  const tabStop = options.some((option) => option.value === value) ? value : options[0]?.value;
+  const isOff = (index: number): boolean => disabled || Boolean(options[index].disabled);
+  const enabled = options.map((_, index) => index).filter((index) => !isOff(index));
+  // With no (enabled) option chosen the first enabled one takes the tab stop, so the group stays reachable by keyboard
+  const chosen = options.findIndex((option) => option.value === value);
+  const tabStop = chosen >= 0 && !isOff(chosen) ? chosen : enabled[0];
 
   /**
    * Picks an option and reports it when it is new.
@@ -64,19 +71,20 @@ export const Segmented = <V extends string>({
   };
 
   /**
-   * Moves the choice with the keyboard.
+   * Moves the choice with the keyboard, skipping disabled options.
    * @param event - The key press on an option.
    * @param index - Index of that option.
    */
   const onKeyDown = (event: KeyboardEvent, index: number): void => {
-    const last = options.length - 1;
+    if (enabled.length === 0) return;
+    const at = enabled.indexOf(index);
     const target =
       event.key === 'Home'
-        ? 0
+        ? enabled[0]
         : event.key === 'End'
-          ? last
+          ? enabled[enabled.length - 1]
           : event.key in STEPS
-            ? (index + STEPS[event.key] + options.length) % options.length
+            ? enabled[(at + STEPS[event.key] + enabled.length) % enabled.length]
             : undefined;
     if (target === undefined) return;
     event.preventDefault();
@@ -111,7 +119,8 @@ export const Segmented = <V extends string>({
             type="button"
             role="radio"
             aria-checked={checked}
-            tabIndex={option.value === tabStop ? 0 : -1}
+            tabIndex={index === tabStop ? 0 : -1}
+            disabled={isOff(index)}
             className={[styles.option, wide && styles.wide].filter(Boolean).join(' ')}
             onClick={() => pick(index)}
             onKeyDown={(event) => onKeyDown(event, index)}

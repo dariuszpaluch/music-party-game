@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, useState, type ChangeEvent, type ComponentProps, type ReactNode } from 'react';
 
 import { Icon, type IconName } from './Icon';
 import styles from './Input.module.css';
@@ -18,7 +18,7 @@ export type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
   tone?: 'page' | 'panel';
   /** An icon on the left, e.g. `search`. */
   icon?: IconName;
-  /** Shows "3 / 10" inside the field; needs `maxLength` and a controlled `value`. */
+  /** Shows "3 / 10" inside the field; needs `maxLength`. Works with `value` and with `defaultValue`. */
   counter?: boolean;
 };
 
@@ -38,15 +38,30 @@ export const Input = ({
   icon,
   counter = false,
   className,
+  id,
+  onChange,
   ...rest
 }: InputProps): ReactNode => {
-  const hintId = useId();
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const hintId = `${inputId}-note`;
   const note = error || hint;
-  const length = String(rest.value ?? '').length;
+  // An uncontrolled field has no `value` prop, so the counter follows the typing itself
+  const [typed, setTyped] = useState(String(rest.defaultValue ?? '').length);
+  const length = rest.value === undefined ? typed : String(rest.value).length;
   const showCounter = counter && rest.maxLength !== undefined;
+  const describedBy = [rest['aria-describedby'], note ? hintId : undefined].filter(Boolean).join(' ') || undefined;
+  const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    setTyped(event.target.value.length);
+    onChange?.(event);
+  };
   return (
-    <label className={[styles.field, styles[size], className].filter(Boolean).join(' ')}>
-      {label && <span className={styles.label}>{label}</span>}
+    <div className={[styles.field, styles[size], className].filter(Boolean).join(' ')}>
+      {label && (
+        <label htmlFor={inputId} className={styles.label}>
+          {label}
+        </label>
+      )}
       <span className={styles.box}>
         {icon && (
           <span className={styles.icon}>
@@ -56,6 +71,8 @@ export const Input = ({
         <input
           inputMode={rest.type === 'number' ? 'numeric' : undefined}
           {...rest}
+          id={inputId}
+          onChange={handleChange}
           className={[
             styles.input,
             styles[tone],
@@ -66,7 +83,7 @@ export const Input = ({
             .filter(Boolean)
             .join(' ')}
           aria-invalid={error || warn ? true : undefined}
-          aria-describedby={note ? hintId : undefined}
+          aria-describedby={describedBy}
         />
         {showCounter && (
           <span className={styles.counter} data-full={length >= (rest.maxLength ?? 0)} aria-hidden="true">
@@ -79,6 +96,6 @@ export const Input = ({
           {note}
         </span>
       )}
-    </label>
+    </div>
   );
 };

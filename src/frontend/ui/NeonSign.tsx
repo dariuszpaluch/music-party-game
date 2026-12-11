@@ -2,9 +2,10 @@ import { type CSSProperties, useEffect, useState } from 'react';
 
 import { DICTIONARY, type Dictionary, type Lang } from '../shared/i18n';
 import styles from './NeonSign.module.css';
+import { useReducedMotion } from './useReducedMotion';
 
 /** Who the sign speaks for: teal for a hit, red for a miss, lime for a steal. */
-export type NeonRole = 'hit' | 'miss' | 'steal';
+export type NeonTone = 'hit' | 'miss' | 'steal';
 
 /**
  * - `normal`: the letters strike on one by one.
@@ -18,7 +19,7 @@ export type NeonMode = 'normal' | 'broken' | 'faulty' | 'tube';
 export type NeonWord = keyof Dictionary['neonSigns'];
 
 export type NeonSignProps = {
-  role: NeonRole;
+  tone: NeonTone;
   word: NeonWord;
   mode?: NeonMode;
   /** The language of the word. The TV is Polish; a phone follows its own language. */
@@ -55,30 +56,29 @@ const SPARKS = [
 ];
 
 /**
- * Follows `prefers-reduced-motion`. A browser without `matchMedia` (a test) counts as motion allowed.
- * @returns true when the person asked for less motion.
+ * Tells when the Monoton font is ready. The fallback font has another width, so a sign drawn before that would jump.
+ * A browser without the font API (a test) or a failed load counts as ready, so the sign is never lost.
+ * @returns true when the sign can be drawn.
  */
-export const useReducedMotion = (): boolean => {
-  const query = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  const [reduced, setReduced] = useState(query?.matches ?? false);
+const useNeonFont = (): boolean => {
+  const [ready, setReady] = useState(() => typeof document.fonts?.load !== 'function');
   useEffect(() => {
-    if (!query) return;
-    const onChange = () => setReduced(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, [query]);
-  return reduced;
+    if (ready) return;
+    const done = (): void => setReady(true);
+    document.fonts.load('1em Monoton').then(done, done);
+  }, [ready]);
+  return ready;
 };
 
 /**
  * A neon word sign (canvas `Host-Reveal-Anim`, `Host-Steal`, `Phone-Result`): Monoton letters that strike on one by one
  * with a stutter. Only colour and shadow animate, so the width never changes. With reduced motion it shows lit and
  * still (a broken sign hangs tilted). Screen readers read the word, not the letters.
- * @param props - Role, word and mode; optional language, size and delay.
+ * @param props - Tone, word and mode; optional language, size and delay.
  * @returns the sign.
  */
 export const NeonSign = ({
-  role,
+  tone,
   word,
   mode = 'normal',
   lang = 'pl',
@@ -87,6 +87,7 @@ export const NeonSign = ({
   className,
 }: NeonSignProps) => {
   const reduced = useReducedMotion();
+  const fontReady = useNeonFont();
   const text = DICTIONARY[lang].neonSigns[word];
   const letters = Array.from(text);
   const base = delay + (mode === 'tube' ? TUBE_LEAD_S : 0);
@@ -101,14 +102,14 @@ export const NeonSign = ({
   } as CSSProperties;
   const classes = [
     styles.sign,
-    styles[role],
+    styles[tone],
     mode === 'tube' && styles.tube,
-    reduced ? styles.still : styles.live,
+    !fontReady ? styles.pending : reduced ? styles.still : styles.live,
     className,
   ];
 
   return (
-    <span role="img" aria-label={text} className={classes.filter(Boolean).join(' ')} style={style}>
+    <span role="img" aria-label={text} lang={lang} className={classes.filter(Boolean).join(' ')} style={style}>
       <span aria-hidden="true">
         {letters.map((ch, i) => (
           <span
