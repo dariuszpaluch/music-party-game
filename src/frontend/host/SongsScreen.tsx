@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { EDITIONS, type EditionCode } from '../../shared/decks';
-import { SONG_TABS, SONGS_PAGE_SIZE, type SongDeckFilter, type SongTab } from '../../shared/songs';
+import { SONG_TABS, SONGS_PAGE_SIZE, type SongDeckFilter, type SongRow, type SongTab } from '../../shared/songs';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Segmented } from '../ui/Segmented';
 import { Select } from '../ui/Select';
 import { Modal } from './Modal';
+import { SongEditDialog } from './SongEditDialog';
 import { SongListRow, type CheckState } from './SongListRow';
 import listStyles from './SongListRow.module.css';
 import styles from './SongsScreen.module.css';
@@ -47,11 +48,18 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
   const [deck, setDeck] = useState<SongDeckFilter>('picked');
   const [tab, setTab] = useState<SongTab>(initialTab);
   const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<SongRow | null>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
   // A result saved by the check changes the rows and the counts: read the page again
   const refreshKey = job ? `${job.running}|${job.current?.trackId}|${job.done}|${job.unsure}` : undefined;
-  const { data, loadFailed, problem, toggle, preview } = useSongs({ q, deck, tab, page, refreshKey });
+  const { data, loadFailed, problem, toggle, preview, stopPreview, save } = useSongs({
+    q,
+    deck,
+    tab,
+    page,
+    refreshKey,
+  });
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -149,6 +157,7 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
             onToggle={(row) => void toggle(row)}
             onPreview={(row) => void preview(row)}
             onCheck={(row) => void start([row.trackId])}
+            onEdit={setEditing}
           />
         ))}
         {data && !data.items.length && <p className={styles.empty}>{t.songsEmpty}</p>}
@@ -181,6 +190,16 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
           </Button>
         </div>
       </footer>
+      {editing && (
+        <SongEditDialog
+          song={editing}
+          canPreview={canPreview}
+          onSave={save}
+          onPreview={preview}
+          onStopPreview={stopPreview}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </Modal>
   );
 };

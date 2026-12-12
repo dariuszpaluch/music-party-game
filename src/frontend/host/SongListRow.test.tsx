@@ -14,6 +14,8 @@ const SONG: SongRow = {
   year: 2006,
   source: 'spotify',
   unsure: false,
+  csvYear: 2006,
+  conflict: false,
   editions: ['aaae0002'],
   enabled: true,
 };
@@ -24,7 +26,7 @@ const onCheck = jest.fn();
 const onEdit = jest.fn();
 
 /** Renders one row. */
-const render = (song: Partial<SongRow>, check: CheckState = 'idle', edit?: typeof onEdit): void =>
+const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
   act(() =>
     root.render(
       <SongListRow
@@ -34,7 +36,7 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle', edit?: typeo
         onToggle={jest.fn()}
         onPreview={jest.fn()}
         onCheck={onCheck}
-        onEdit={edit}
+        onEdit={onEdit}
       />,
     ),
   );
@@ -93,13 +95,11 @@ describe('SongListRow', () => {
     expect(container.textContent).toContain('poprawiony');
   });
 
-  it('keeps the pencil and the "niepewny" chip off until an edit handler is given, then calls it', () => {
+  it('opens the editor from the pencil and from the "niepewny" chip', () => {
     render({ unsure: true });
-    expect(button('song-edit').disabled).toBe(true);
-    expect(button('song-source').disabled).toBe(true);
-    render({ unsure: true }, 'idle', onEdit);
     act(() => button('song-source').click());
     act(() => button('song-edit').click());
     expect(onEdit).toHaveBeenCalledTimes(2);
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ trackId: 'T1' }));
   });
 });

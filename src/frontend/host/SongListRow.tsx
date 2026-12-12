@@ -30,8 +30,8 @@ type SongListRowProps = {
   onToggle: (song: SongRow) => void;
   onPreview: (song: SongRow) => void;
   onCheck: (song: SongRow) => void;
-  /** Opens the song editor. Without it the pencil and the "niepewny" chip are off (the editor comes with its own ticket). */
-  onEdit?: (song: SongRow) => void;
+  /** Opens the song editor: the pencil and the "niepewny" chip. */
+  onEdit: (song: SongRow) => void;
 };
 
 /**
@@ -64,10 +64,8 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
         icon="triangle-alert"
         iconRight="pencil"
         aria-label={t.songsUnsureEdit(song.title)}
-        title={onEdit ? undefined : t.songsEditSoon}
-        disabled={!onEdit}
         data-testid="song-source"
-        onClick={() => onEdit?.(song)}
+        onClick={() => onEdit(song)}
       >
         {t.songsUnsure}
       </Chip>
@@ -152,14 +150,7 @@ export const SongListRow = ({
         data-testid="song-preview"
         onClick={() => onPreview(song)}
       />
-      <Button
-        icon="pencil"
-        aria-label={t.songsEdit(song.title)}
-        title={onEdit ? undefined : t.songsEditSoon}
-        disabled={!onEdit}
-        data-testid="song-edit"
-        onClick={() => onEdit?.(song)}
-      />
+      <Button icon="pencil" aria-label={t.songsEdit(song.title)} data-testid="song-edit" onClick={() => onEdit(song)} />
       <span className={styles.check}>
         <CheckCell song={song} check={check} onCheck={onCheck} />
       </span>

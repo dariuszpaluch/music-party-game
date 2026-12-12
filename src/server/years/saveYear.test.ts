@@ -48,13 +48,13 @@ describe('saveYear', () => {
 
   it('changes nothing for an unchanged year, and fixes it when confirmed', () => {
     expect(saveYear(state(), { year: 1997, confirmed: false })).toBeUndefined();
-    expect(saveYear(state(), { year: 1997, confirmed: true })?.status).toBe('fixed');
+    expect(saveYear(state(), { year: 1997, confirmed: true })).toMatchObject({ status: 'fixed' });
   });
 
   it('fixes a printed-card year, and keeps a fixed one while it is unchanged', () => {
-    expect(saveYear({ entry: undefined, csvYear: 1999, shown: 1970 }, { year: 1971, confirmed: false })?.year).toBe(
-      1971,
-    );
+    expect(saveYear({ entry: undefined, csvYear: 1999, shown: 1970 }, { year: 1971, confirmed: false })).toMatchObject({
+      year: 1971,
+    });
     const fixed: YearEntry = { csvYear: 1997, year: 1980, status: 'fixed' };
     expect(saveYear(state(fixed), { year: 1980, confirmed: false })).toBeUndefined();
   });

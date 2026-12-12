@@ -21,6 +21,7 @@ const HTTP_CONFLICT = 409;
 /** Three small editions that share a track and have rows without a link or a year. */
 const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
 const MUSICBRAINZ_DELAY_MS = 400;
+const MUSICBRAINZ_KOMBI_YEAR = 1990;
 const KEEP_ALIVE_MS = 120_000;
 /** The turn clocks (gap pick) of a test game: they never run out by themselves, a test ends one with `party.endClock()`. */
 const OPEN_CLOCK_MS = 600_000;
@@ -71,8 +72,16 @@ const createTenant = (stealMs = 0, seed = 0, covers = false): Tenant => {
     },
     random: seed ? seededRandom(seed) : undefined,
     covers: covers ? async (trackId) => coverUrl(trackId) : undefined,
-    // Finds nothing, after a pause, so the check shows as running first and the track ends up unsure
-    musicBrainz: createFakeMusicBrainz({}, MUSICBRAINZ_DELAY_MS),
+    // After a pause, so the check shows as running first. Kombi: MusicBrainz says 1990, the CSV 1984 - an unsure year
+    // with a conflict for the song editor
+    musicBrainz: createFakeMusicBrainz(
+      {
+        'Słodkiego miłego życia|Kombi': [
+          { title: 'Słodkiego miłego życia', artist: 'Kombi', score: 100, year: MUSICBRAINZ_KOMBI_YEAR },
+        ],
+      },
+      MUSICBRAINZ_DELAY_MS,
+    ),
   });
   if (!got.clockTimer) throw new Error('createApp did not give the clock timer');
   return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer };

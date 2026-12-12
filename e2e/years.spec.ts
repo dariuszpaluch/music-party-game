@@ -66,7 +66,7 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await expect(songs.getByTestId('years-running')).toHaveText('Sprawdzam: Słodkiego miłego życia - Kombi');
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
-  // The fake finds nothing, so the year is unsure and the row offers "Ponów"
+  // The fake MusicBrainz says 1990 and the CSV 1984, so the year is unsure and the row offers "Ponów"
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
   await expect(songs.getByTestId('years-check-all')).toBeVisible();
   await expect(songs.getByTestId('years-progress')).toContainText('1 z 1 sprawdzonych · 1 niepewny');
@@ -75,7 +75,4 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await row.getByTestId('song-check').click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
-
-  // The pencil and the chip wait for the song editor
-  await expect(row.getByTestId('song-edit')).toBeDisabled();
 });
