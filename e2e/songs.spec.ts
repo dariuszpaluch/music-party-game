@@ -17,6 +17,8 @@ test(
     await expect(rows.first().getByTestId('song-year')).toHaveText('1973');
     await expect(rows.first().getByTestId('song-source')).toHaveText('karta');
     await expect(songs.getByTestId('songs-count')).toHaveText('3 piosenki · 0 wyłączonych');
+    // The "Niepewne" tab has a count and no rows before any check
+    await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
 
     // Search by artist (no accents needed), and the deck filter
     await songs.getByTestId('songs-search').fill('kombi');
@@ -33,9 +35,9 @@ test(
     await rows.first().getByTestId('song-switch').click();
     await expect(rows.first()).toHaveAttribute('data-off', 'true');
     await expect(songs.getByTestId('songs-count')).toHaveText('3 piosenki · 1 wyłączona');
-    await songs.getByTestId('songs-tab-off').click();
+    await songs.getByRole('radio', { name: 'Wyłączone' }).click();
     await expect(rows).toHaveCount(1);
-    await songs.getByTestId('songs-tab-on').click();
+    await songs.getByRole('radio', { name: 'Włączone' }).click();
     await expect(rows).toHaveCount(2);
 
     // The change is saved: it stays after a reload, and the settings show the count
@@ -43,7 +45,7 @@ test(
     await host.getByTestId('settings-open').click();
     await expect(host.getByTestId('songs-open')).toContainText('1 wyłączona');
     await host.getByTestId('songs-open').click();
-    await songs.getByTestId('songs-tab-off').click();
+    await songs.getByRole('radio', { name: 'Wyłączone' }).click();
     await expect(rows).toHaveCount(1);
     await rows.first().getByTestId('song-switch').click();
     await expect(rows).toHaveCount(0);

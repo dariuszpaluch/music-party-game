@@ -6,6 +6,7 @@ import path from 'path';
 import type { DecksStatus } from '../../shared/decks';
 import type { SongsPage } from '../../shared/songs';
 import { createApp, stopApp } from '../app';
+import { checkAnswer } from '../game/answer';
 import { createGameDocument } from '../game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 
@@ -175,5 +176,81 @@ describe('song list routes (host)', () => {
     const refused = await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
     expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([400, 'already-started']);
     expect(music.calls).toHaveLength(before);
+  });
+
+  it('stops the preview on the speaker in the lobby, and refuses it during a game', async () => {
+    await login();
+    await post('/music/speaker', { deviceId: 'sonos-salon' });
+    expect((await post('/songs/preview/stop')).status).toBe(204);
+    expect(music.calls.at(-1)).toEqual({ action: 'pause', deviceId: 'sonos-salon' });
+    await join(['Kasia', 'Ola']);
+    await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/game/start');
+    const before = music.calls.length;
+    const refused = await post('/songs/preview/stop');
+    expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([400, 'already-started']);
+    expect(music.calls).toHaveLength(before);
+  });
+
+  it('gives an edited title to the song in play, so the answer check uses it', async () => {
+    await join(['Kasia', 'Ola']);
+    await login();
+    await post('/music/speaker', { deviceId: 'sonos-salon' });
+    await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/game/start');
+    const { card } = (await createGameDocument(store).get()).table!.turn;
+    const edit = await fetch(`${url}/api/host/songs/${card.trackId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Zupełnie Nowy Tytuł', artist: 'Nowy Zespół', year: card.year }),
+    });
+    expect(edit.status).toBe(204);
+    const after = (await createGameDocument(store).get()).table!.turn.card;
+    expect(after).toMatchObject({ title: 'Zupełnie Nowy Tytuł', artist: 'Nowy Zespół' });
+    expect(checkAnswer({ title: 'zupelnie nowy tytul', artist: 'Nowy Zespol' }, after).correct).toBe(true);
+    expect(checkAnswer({ title: card.title, artist: card.artist }, after).correct).toBe(false);
+  });
+  describe('a saved year during a game', () => {
+    const put = (trackId: string, body: object) =>
+      fetch(`${url}/api/host/songs/${trackId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const startGame = async (): Promise<void> => {
+      await join(['Kasia', 'Ola']);
+      await login();
+      await post('/music/speaker', { deviceId: 'sonos-salon' });
+      await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+      await post('/game/start');
+    };
+
+    it('gives the new year to the card in play and to the coming deck, so the reveal and the hit check use it', async () => {
+      await startGame();
+      const { turn, deck } = (await createGameDocument(store).get()).table!;
+      const [coming] = deck;
+      expect((await put(turn.card.trackId, { ...turn.card, year: turn.card.year + 1 })).status).toBe(204);
+      expect((await put(coming!.trackId, { ...coming!, year: coming!.year + 2 })).status).toBe(204);
+      const after = (await createGameDocument(store).get()).table!;
+      expect(after.turn.card.year).toBe(turn.card.year + 1);
+      expect(after.deck[0]!.year).toBe(coming!.year + 2);
+    });
+
+    it('keeps the year when a text save fails after it, and a retry finishes the save', async () => {
+      const { put: realPut } = store;
+      const failing = jest.spyOn(store, 'put').mockImplementation((key, ...rest) => {
+        if (key === 'songEdits') return Promise.reject(new Error('disk full'));
+        return realPut.call(store, key, ...rest);
+      });
+      const body = { title: 'Nowy', artist: 'Zespół', year: 1980, confirmed: true };
+      expect((await put('AAAAAAAAAAAAAAAAAAAAA1', body)).status).toBe(500);
+      failing.mockRestore();
+      expect((await put('AAAAAAAAAAAAAAAAAAAAA1', body)).status).toBe(204);
+      expect((await list()).items.find(({ trackId }) => trackId === 'AAAAAAAAAAAAAAAAAAAAA1')).toMatchObject({
+        title: 'Nowy',
+        year: 1980,
+        source: 'manual',
+      });
+    });
   });
 });

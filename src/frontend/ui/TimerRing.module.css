@@ -1,0 +1,85 @@
+/* The countdown ring (canvas UI-TimerRing): a glowing ring that empties, white digits, colour by what it counts */
+.ring {
+  --tone: var(--yellow);
+  position: relative;
+  flex: none;
+  color: var(--tone);
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.turn {
+  --tone: var(--yellow);
+}
+
+.title {
+  --tone: var(--blue);
+}
+
+.steal {
+  --tone: var(--steal);
+}
+
+.miss {
+  --tone: var(--red);
+}
+
+.sm {
+  width: 52px;
+  height: 52px;
+}
+
+.md {
+  width: 128px;
+  height: 128px;
+}
+
+.lg {
+  width: 140px;
+  height: 140px;
+}
+
+.track {
+  fill: none;
+  stroke: var(--line);
+}
+
+.arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 7px currentColor) drop-shadow(0 0 16px currentColor);
+}
+
+.sm .arc {
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor);
+}
+
+.seconds {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 64px;
+  line-height: 1;
+  letter-spacing: -2px;
+  color: var(--text);
+}
+
+.md .seconds {
+  font-size: 58px;
+}
+
+.sm .seconds {
+  font-size: 24px;
+  letter-spacing: 0;
+}

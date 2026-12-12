@@ -40,11 +40,12 @@ test(
     await lockIn(p2);
     await winner.getByTestId('steal-button').click();
     await winner.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
-    await winner.getByTestId('steal-yes').click();
+    await winner.getByTestId('steal-confirm').click();
     await expect(winner.getByTestId('steal-done')).toBeVisible();
     await checkHidden();
     await party.endStealWindow();
-    await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`);
+    await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
+    await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(winner.getByTestId('cards-value')).toContainText('3 / 5');
     await party.setStealMs(0);
     await next(card2);
@@ -72,11 +73,14 @@ test(
     await host.getByTestId('next-turn').click();
 
     await expect(host.getByTestId('host-end')).toBeVisible();
-    // Three players: all on the podium (no table), the winner on the middle block with the crown
-    await expect(host.getByTestId('end-podium-slot')).toHaveCount(3);
-    await expect(host.locator('[data-testid="end-podium-slot"][data-place="1"]')).toContainText(first);
+    // Three players: the winner's card (gold record), a small card each for 2nd and 3rd, all three in the hit list
+    await expect(host.getByTestId('end-row')).toHaveCount(3);
+    await expect(host.getByTestId('end-runner')).toHaveCount(2);
+    await expect(host.getByTestId('end-winner-name')).toHaveText(first.toLocaleUpperCase('pl'));
+    await expect(host.locator('[data-testid="end-row"][data-place="1"]')).toContainText(first);
     await expect(host.getByTestId('end-last-song')).toContainText('Ostatnia piosenka:');
     await expect(winner.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
+    await expect(winner.getByTestId('phone-end-tag')).toHaveText('Złota płyta');
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-end')).toBeVisible();
 
     // Play again: the lobby with the same players, then a new game starts

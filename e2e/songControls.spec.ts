@@ -5,6 +5,7 @@ import { expect, OPEN_STEAL_MS, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 const SIZES = [
+  { width: 1280, height: 720 },
   { width: 1440, height: 810 },
   { width: 1920, height: 1080 },
 ];
@@ -66,6 +67,46 @@ test(
 );
 
 test(
+  'the music bar shows the song time, pauses with the record, and skips the song for good',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    await startGame(host);
+    const bar = host.getByRole('group', { name: 'Sterowanie piosenką' });
+    await expect(bar).toContainText('Gra teraz');
+    await expect(host.getByTestId('song-status')).toHaveText(/^0:0\d$/);
+    await host.getByTestId('seek-forward').click();
+    await expect(host.getByTestId('song-status')).toHaveText(/^0:1\d$/);
+
+    await host.getByTestId('pause-toggle').click();
+    await expect(bar).toContainText('Pauza');
+    await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
+    await host.getByTestId('pause-toggle').click();
+    await expect(host.getByTestId('pause-toggle')).toHaveText('Pauza');
+
+    // "Gracze" moved to the settings window; the footer keeps only undo, settings and next on the right
+    await expect(host.getByTestId('players-open')).toHaveCount(0);
+    await expect(host.getByTestId('disable-song')).toContainText('wyłączy ją na stałe');
+    await host.getByTestId('disable-song').click();
+    await expect(host.getByTestId('game-music-problem')).toBeHidden();
+    await expect(host.getByTestId('undo')).toBeEnabled();
+  },
+);
+
+test(
+  'at the reveal the status says "odsłona" and the skip button is gone',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    await startGame(host);
+    await party.endClock();
+    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'revealed');
+    await expect(host.getByTestId('song-status')).toHaveText(/^odsłona · \d:\d\d$/);
+    await expect(host.getByTestId('disable-song')).toHaveCount(0);
+  },
+);
+
+test(
   'during the steal window the volume buttons still change the guess volume, the one that plays',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
@@ -85,12 +126,15 @@ test(
 );
 
 test(
-  'the host screen has a full screen button, and none where the browser has no Fullscreen API',
+  'the host screen has a full screen button in the top-right corner, and none where the browser has no Fullscreen API',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);
     await startGame(host);
     await expect(host.getByTestId('fullscreen-toggle')).toBeVisible();
+    // The last button of the header, after the rules button
+    const xOf = async (id: string): Promise<number> => (await host.getByTestId(id).boundingBox())?.x ?? NaN;
+    expect(await xOf('fullscreen-toggle')).toBeGreaterThan(await xOf('rules-open'));
 
     const blind = await party.openHost();
     await blind.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
@@ -101,14 +145,19 @@ test(
 );
 
 test(
-  'a guest is offered full screen on the join screen; closing the card is remembered, the header toggle stays',
+  'a guest is offered full screen on the join screen until they leave full screen once in the session; the header toggle stays',
   { tag: '@phone-only' },
   async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('fullscreen-card')).toContainText('Graj na pełnym ekranie');
+    await expect(page.getByTestId('fullscreen-card-close')).toHaveCount(0);
     await expect(page.getByTestId('fullscreen-toggle')).toBeVisible();
 
-    await page.getByTestId('fullscreen-card-close').click();
+    await page.getByTestId('fullscreen-card-enable').click();
+    await expect(page.getByTestId('fullscreen-toggle')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('fullscreen-card')).toHaveCount(0);
+    await page.getByTestId('fullscreen-toggle').click();
+    await expect(page.getByTestId('fullscreen-toggle')).toHaveAttribute('aria-pressed', 'false');
     await page.reload();
 
     await expect(page.getByTestId('join-button')).toBeVisible();

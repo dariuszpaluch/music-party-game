@@ -2,12 +2,13 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { GameSettings } from '../../shared/game';
 import type { Lang } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { buildRules } from '../shared/rules';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import styles from './PhoneRules.module.css';
 
 /**
- * The rules on the phone (docs/mockups/Phone-Rules.dc.html): a list of cards under a header with a back arrow.
+ * The rules on the phone (docs/mockups/Phone-Rules.dc.html): a list of neon tiles under a header with a back arrow.
  * @param props - Language, the game times and target (the defaults while the phone does not know them), the label of
  * the back arrow and the heading, and what the arrow does.
  * @returns the rules page.
@@ -29,9 +30,14 @@ export const PhoneRules = ({
 }): ReactNode => (
   <section className={styles.rules} data-testid="phone-rules">
     <header className={styles.header}>
-      <button type="button" className={styles.back} aria-label={backLabel} data-testid="rules-back" onClick={onBack}>
-        <Icon name="arrow-left" size={20} strokeWidth={2.4} />
-      </button>
+      <Button
+        variant="surface"
+        shape="pill"
+        icon="chevron-left"
+        aria-label={backLabel}
+        data-testid="rules-back"
+        onClick={onBack}
+      />
       <h1 className={styles.title}>{title}</h1>
     </header>
     <ol className={styles.list}>

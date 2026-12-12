@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 import type { AvatarId } from '../../shared/avatars';
 import {
@@ -10,18 +10,27 @@ import {
   type PublicCard,
 } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
-import { gapBounds, yearColor } from '../shared/timeline';
+import { gapBounds } from '../shared/timeline';
+import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
+import { Input } from '../ui/Input';
+import { Record } from '../ui/Record';
+import { Segmented } from '../ui/Segmented';
+import { YearFill } from '../ui/SongCard';
 import styles from './TitleSheet.module.css';
 import { TurnClock } from './TurnClock';
+
+/** The bars of the voice screen's wave: each starts at its own moment. */
+const WAVE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 /** The card next to the picked gap, or a dashed frame at the end of the timeline. */
 const Neighbour = ({ card, edge }: { card: PublicCard | undefined; edge: string }): ReactNode =>
   card ? (
-    <div className={styles.neighbour} style={{ background: yearColor(card.year) }} data-testid="sheet-neighbour">
+    <div className={styles.neighbour} data-testid="sheet-neighbour">
       <span className={styles.neighbourArtist}>{card.artist}</span>
       <span className={styles.neighbourYear}>{card.year}</span>
+      <YearFill year={card.year} radius={12} className={styles.yearFill} />
     </div>
   ) : (
     <div className={styles.edge}>{edge}</div>
@@ -35,6 +44,8 @@ type TitleSheetProps = {
   clock: ClockView | null;
   avatar: AvatarId;
   name: string;
+  /** My colour, for my picture when it has no ring. */
+  color: string;
   tokens: number;
   /** How I give the title: typed in the fields or said out loud (the microphone screen). */
   mode: AnswerMode;
@@ -68,6 +79,7 @@ export const TitleSheet = ({
   clock,
   avatar,
   name,
+  color,
   tokens,
   mode,
   onMode,
@@ -90,12 +102,11 @@ export const TitleSheet = ({
   return (
     <dialog ref={ref} className={styles.sheet} aria-labelledby="sheet-title" data-testid="title-sheet" onClose={onBack}>
       <div className={styles.head}>
-        <button type="button" className={styles.back} data-testid="sheet-back" onClick={onBack}>
-          <Icon name="arrow-left" size={20} />
+        <Button variant="ghost" icon="chevron-left" data-testid="sheet-back" onClick={onBack}>
           {t.changeGap}
-        </button>
+        </Button>
         <span className={styles.who}>
-          <PlayerAvatar avatar={avatar} className={styles.whoAvatar} />
+          <Avatar avatar={avatar} name={name} color={color} size={24} />
           {name}
         </span>
       </div>
@@ -114,25 +125,23 @@ export const TitleSheet = ({
           <Neighbour card={timeline[gap]} edge={t.later} />
         </div>
       </div>
-      <div role="group" aria-label={t.answerModeGroup} className={styles.modes}>
-        {ANSWER_MODES.map((option) => (
-          <button
-            key={option}
-            type="button"
-            className={styles.mode}
-            aria-pressed={mode === option}
-            data-testid={`mode-${option}`}
-            disabled={locked}
-            onClick={() => onMode(option)}
-          >
-            <Icon name={option === 'type' ? 'keyboard' : 'mic'} size={18} />
-            {t.sheetModes[option]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        options={ANSWER_MODES.map((option) => ({
+          value: option,
+          label: t.sheetModes[option],
+          icon: option === 'type' ? 'keyboard' : 'mic',
+        }))}
+        value={mode}
+        onChange={onMode}
+        aria-label={t.answerModeGroup}
+        shape="rounded"
+        size="lg"
+        full
+        disabled={locked}
+      />
       {tokens < MAX_TOKENS && (
         <div className={styles.bonus}>
-          <span className={styles.coin} />
+          <Record size={30} tone="gold" spin={false} />
           <span className={styles.bonusText}>
             <b>{t.sheetBonus}</b>
             {mode === 'voice' && <span>{t.sheetBonusVoice}</span>}
@@ -144,46 +153,45 @@ export const TitleSheet = ({
           <span className={styles.mic}>
             <Icon name="mic" size={38} strokeWidth={2.2} />
           </span>
+          <span className={styles.wave} aria-hidden="true">
+            {WAVE.map((k) => (
+              <span key={k} style={{ '--k': k } as CSSProperties} />
+            ))}
+          </span>
           <p className={styles.voiceText}>
             <b>{t.voiceSay}</b> {t.voiceHear}
           </p>
         </div>
       ) : (
         <div className={styles.fields}>
-          <label className={styles.field}>
-            {t.titleLabel}
-            <input
-              data-testid="answer-title"
-              className={styles.input}
-              type="text"
-              value={title}
-              maxLength={ANSWER_MAX_LENGTH}
-              placeholder={t.optional}
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              disabled={locked}
-              enterKeyHint="next"
-              onChange={(event) => onTitle(event.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            {t.artistLabel}
-            <input
-              data-testid="answer-artist"
-              className={styles.input}
-              type="text"
-              value={artist}
-              maxLength={ANSWER_MAX_LENGTH}
-              placeholder={t.optional}
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              disabled={locked}
-              enterKeyHint="done"
-              onChange={(event) => onArtist(event.target.value)}
-            />
-          </label>
+          <Input
+            data-testid="answer-title"
+            label={t.titleLabel}
+            type="text"
+            value={title}
+            maxLength={ANSWER_MAX_LENGTH}
+            placeholder={t.optional}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            disabled={locked}
+            enterKeyHint="next"
+            onChange={(event) => onTitle(event.target.value)}
+          />
+          <Input
+            data-testid="answer-artist"
+            label={t.artistLabel}
+            type="text"
+            value={artist}
+            maxLength={ANSWER_MAX_LENGTH}
+            placeholder={t.optional}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            disabled={locked}
+            enterKeyHint="done"
+            onChange={(event) => onArtist(event.target.value)}
+          />
         </div>
       )}
       <div className={styles.actions}>
@@ -192,9 +200,9 @@ export const TitleSheet = ({
             {problem}
           </p>
         )}
-        <button type="button" className={styles.lockIn} data-testid="lock-in" disabled={locked} onClick={onLockIn}>
+        <Button variant="primary" size="xl" full data-testid="lock-in" disabled={locked} onClick={onLockIn}>
           {sending ? t.lockInSending : t.lockIn}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

@@ -4,7 +4,7 @@ import type { MusicProblem, SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicPlayer } from '../music/musicPlayer';
 import type { ChangeGame, GameDocument } from './gameStore';
 import type { GameState } from './state';
-import { setCover, setProblem, skipUnavailable } from './turn';
+import { setCover, setDuration, setProblem, skipUnavailable } from './turn';
 import { keepDrawn } from './undo';
 
 /** How many unplayable cards in a row are swapped before the host is asked to look. */
@@ -77,8 +77,10 @@ export const createTurnEffects = ({
         if (device.supportsVolume) {
           await player.setVolume(await (turn.step === 'revealed' ? volume() : guessVolume()), device.id);
         }
-        await player.play(`spotify:track:${trackId}`, device.id);
-        if (turn.problem) await changeGame((state) => setProblem(state, trackId, null));
+        const durationMs = await player.play(`spotify:track:${trackId}`, device.id);
+        if (turn.problem || turn.durationMs !== durationMs) {
+          await changeGame((state) => setDuration(setProblem(state, trackId, null), trackId, durationMs));
+        }
         return;
       } catch (error) {
         const problem = problemOf(error);

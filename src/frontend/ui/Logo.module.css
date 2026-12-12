@@ -1,0 +1,116 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--text);
+}
+
+.sm {
+  gap: 8px;
+  --sign-size: 15px;
+}
+
+.md {
+  gap: 12px;
+  --sign-size: 22px;
+}
+
+.lg {
+  gap: 16px;
+  --sign-size: 34px;
+}
+
+.logo svg {
+  flex: none;
+  overflow: visible;
+}
+
+/* The glow of each neon part is its own colour (the SVG strokes themselves are the brand's hex values) */
+.arch {
+  filter: drop-shadow(0 0 2px var(--pink)) drop-shadow(0 0 6px color-mix(in srgb, var(--pink) 80%, transparent));
+}
+
+.recordGlow {
+  filter: drop-shadow(0 0 2px var(--yellow)) drop-shadow(0 0 5px color-mix(in srgb, var(--yellow) 85%, transparent));
+}
+
+.steps {
+  filter: drop-shadow(0 0 3px var(--purple));
+}
+
+.sign {
+  display: flex;
+  flex-direction: row;
+  gap: 0.35em;
+  font-family: var(--font-neon);
+  font-weight: 400;
+  font-size: var(--sign-size);
+  line-height: 1.05;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.sm .sign {
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* Monoton is wide: below this header width the phone has no room for the sign next to the switch and two buttons, so only the mark stays (the header is the container) */
+@container (width < 340px) {
+  .sm .sign {
+    display: none;
+  }
+}
+
+.music {
+  color: var(--neon-pink);
+  text-shadow:
+    0 0 3px var(--pink),
+    0 0 9px var(--pink),
+    0 0 20px color-mix(in srgb, var(--pink) 70%, transparent);
+}
+
+.party {
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 3px var(--yellow),
+    0 0 9px var(--yellow),
+    0 0 20px color-mix(in srgb, var(--yellow) 65%, transparent);
+}
+
+.flicker {
+  animation: flicker 7s linear infinite;
+}
+
+@keyframes flicker {
+  0%,
+  3%,
+  6.5%,
+  100% {
+    opacity: 1;
+  }
+
+  3.5% {
+    opacity: 0.45;
+  }
+
+  4.5% {
+    opacity: 1;
+  }
+
+  5.5% {
+    opacity: 0.7;
+  }
+}
+
+.spin {
+  transform-box: view-box;
+  transform-origin: 50% 43.5%;
+  animation: spin 3s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

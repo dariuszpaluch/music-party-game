@@ -22,8 +22,9 @@ const request = async (path: string, post: boolean, body?: unknown): Promise<Yea
 };
 
 /**
- * The original-year check of the host: progress, the unsure list, start and fix. Polls while a check runs.
- * @returns the status (undefined while it loads), whether the last call failed, `start` and `fix`.
+ * The original-year check of the host: progress, the song in progress and the queue, `start` and `stop`. Polls while a
+ * check runs. The TV polls instead of using the game stream: the check is a host tool, outside the game state.
+ * @returns the status (undefined while it loads), whether the last call failed, `start` and `stop`.
  */
 export const useYears = () => {
   const [status, setStatus] = useState<YearsStatus>();
@@ -47,7 +48,8 @@ export const useYears = () => {
     return () => clearInterval(timer);
   }, [running, run]);
 
-  const start = useCallback(() => run(request('/check', true)), [run]);
-  const fix = useCallback((trackId: string, year: number) => run(request(`/${trackId}`, true, { year })), [run]);
-  return { status, failed, start, fix };
+  /** Queues the listed songs (a checked one is looked up again), or every unchecked song without ids. */
+  const start = useCallback((trackIds?: string[]) => run(request('/check', true, { trackIds })), [run]);
+  const stop = useCallback(() => run(request('/stop', true)), [run]);
+  return { status, failed, start, stop };
 };

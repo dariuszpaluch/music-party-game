@@ -2,8 +2,9 @@ import { useRef, useState, type ReactNode } from 'react';
 
 import type { GameSettings } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import { Intro } from './Intro';
 import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';
@@ -56,20 +57,21 @@ export const StartButton = ({
         </p>
       )}
       <div className={styles.startRow}>
-        <button type="button" className={styles.settingsButton} data-testid="settings-open" onClick={onSettings}>
-          <Icon name="settings" size={20} />
+        <Button variant="secondary" size="xl" icon="settings" data-testid="settings-open" onClick={onSettings}>
           {t.settings}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="primary"
+          size="xl"
+          icon="play"
           className={styles.start}
           data-testid="start-game"
+          data-led
           disabled={starting || missing.length > 0}
           onClick={() => setIntro(true)}
         >
-          <Icon name="play" size={20} />
           {starting ? t.starting : t.startGame}
-        </button>
+        </Button>
       </div>
       {missing.length > 0 && (
         <p className={styles.missing} role="status" data-testid="start-missing">

@@ -23,17 +23,18 @@ test(
     await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
 
-    // Two tiles at the top of my turn, and the coins of every player on the TV
+    // Two tiles at the top of my turn, and the tokens of every player on the TV
     await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
     await expect(active.getByTestId('cards-value')).toHaveText('1 / 10');
     await expect(other.getByTestId('tokens-value')).toHaveText('2 / 5');
-    await expect(host.getByTestId('tv-player').getByTestId('coins')).toHaveCount(2);
-    await expect(host.getByTestId('coins').first()).toHaveAttribute('data-count', '2');
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: /żetonów/ })).toHaveCount(2);
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
 
     const card = await turnCard(page);
     const typedTitle = card.title.toUpperCase();
     const typedArtist = card.artist.toLowerCase();
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
     // "Zmień miejsce" closes the sheet and keeps the turn open: the title clock runs on and the typed words stay
@@ -42,6 +43,7 @@ test(
     await expect(active.getByTestId('my-turn').getByTestId('title-clock')).toBeVisible();
     await expect(host.getByTestId('reveal')).toBeHidden();
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await expect(active.getByTestId('answer-title')).toHaveValue(typedTitle);
     // Nothing of the song or the typed answer has reached any screen yet
     for (const received of [
@@ -65,12 +67,14 @@ test(
     await expect(other.getByTestId('phone-answer')).toHaveCount(0);
     await expect(other.getByTestId('tokens-value')).toHaveText('2 / 5');
 
-    // The next turn shows the coins on the TV: the player who won keeps the token
+    // The next turn shows the tokens on the TV: the player who won keeps the token
     await host.getByTestId('next-turn').click();
-    await expect(host.getByTestId('tv-player').filter({ hasText: name }).getByTestId('coins')).toHaveAttribute(
-      'data-count',
-      '3',
-    );
+    await expect(
+      host
+        .getByTestId('tv-player')
+        .filter({ hasText: name })
+        .getByRole('img', { name: /żetonów/ }),
+    ).toHaveAccessibleName('3 z 5 żetonów');
   },
 );
 
@@ -84,6 +88,7 @@ test(
     await active.setViewportSize({ width: 320, height: 504 });
 
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('answer-title').fill('abc');
 
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -104,14 +109,15 @@ test(
     const { active } = await activePhones(host, phones);
 
     await active.getByTestId('gap-0').click();
-    await expect(active.getByTestId('mode-voice')).toHaveAttribute('aria-pressed', 'true');
+    await active.getByTestId('gap-confirm').click();
+    await expect(active.getByRole('radio', { name: 'Powiem na głos' })).toBeChecked();
     await expect(active.getByTestId('voice-screen')).toBeVisible();
     await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();
     await expect(active.getByTestId('answer-title')).toHaveCount(0);
     // Back to typing and to the microphone again
-    await active.getByTestId('mode-type').click();
+    await active.getByRole('radio', { name: 'Wpiszę' }).click();
     await expect(active.getByTestId('answer-title')).toBeVisible();
-    await active.getByTestId('mode-voice').click();
+    await active.getByRole('radio', { name: 'Powiem na głos' }).click();
     await active.getByTestId('lock-in').click();
 
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');

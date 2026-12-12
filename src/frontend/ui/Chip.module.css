@@ -1,0 +1,98 @@
+/* Chip (canvas UI-Chip): soft = the label colour with an outline of the same hue; solid = full colour, dark text */
+.chip {
+  --chip-label: var(--surface);
+  --chip-c: var(--text-2);
+  --chip-solid: var(--text);
+  --chip-line: var(--line);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--chip-label);
+  box-shadow: inset 0 0 0 1px var(--chip-line);
+  color: var(--chip-c);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sm {
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.yellow {
+  --chip-label: var(--yellow-label);
+  --chip-c: var(--yellow);
+  --chip-solid: var(--yellow);
+  --chip-line: var(--yellow-outline);
+}
+
+.steal {
+  --chip-label: var(--steal-label);
+  --chip-c: var(--steal);
+  --chip-solid: var(--steal);
+  --chip-line: var(--steal-outline);
+}
+
+.red {
+  --chip-label: var(--red-label);
+  --chip-c: var(--red);
+  --chip-solid: var(--red);
+  --chip-line: var(--red-outline);
+}
+
+.teal {
+  --chip-label: var(--teal-label);
+  --chip-c: var(--teal);
+  --chip-solid: var(--teal);
+  --chip-line: var(--teal-outline);
+}
+
+.blue {
+  --chip-label: var(--blue-label);
+  --chip-c: var(--blue);
+  --chip-solid: var(--blue);
+  --chip-line: var(--blue-outline);
+}
+
+.orange {
+  --chip-label: var(--orange-label);
+  --chip-c: var(--orange);
+  --chip-solid: var(--orange);
+  --chip-line: var(--orange-outline);
+}
+
+.purple {
+  --chip-label: var(--purple-label);
+  --chip-c: var(--purple);
+  --chip-solid: var(--purple);
+  --chip-line: var(--purple-outline);
+}
+
+.solid {
+  background: var(--chip-solid);
+  box-shadow: none;
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.button {
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--chip-c);
+  outline-offset: 2px;
+}

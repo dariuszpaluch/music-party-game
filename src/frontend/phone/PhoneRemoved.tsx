@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
 import type { Dictionary } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import styles from './PhoneRemoved.module.css';
 
 /**
@@ -18,8 +19,8 @@ export const PhoneRemoved = ({ t, onRejoin }: { t: Dictionary; onRejoin: () => v
       <h1 className={styles.title}>{t.removedTitle}</h1>
       <p className={styles.lead}>{t.removedLead}</p>
     </div>
-    <button type="button" className={styles.rejoin} data-testid="rejoin" onClick={onRejoin}>
+    <Button variant="primary" size="xl" full className={styles.rejoin} data-testid="rejoin" onClick={onRejoin}>
       {t.rejoin}
-    </button>
+    </Button>
   </section>
 );

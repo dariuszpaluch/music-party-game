@@ -67,6 +67,19 @@ describe('turn effects (fake speaker)', () => {
     ]);
   });
 
+  it('keeps the song length the speaker reports, for the host view', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    const play = music.player.play;
+    music.player.play = async (trackUri, deviceId) => {
+      await play(trackUri, deviceId);
+      return 225_000;
+    };
+
+    await effects.playTurn();
+
+    expect((await turn()).durationMs).toBe(225_000);
+  });
+
   it('turns the volume up at the reveal without a new play call, and adds the cover', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));

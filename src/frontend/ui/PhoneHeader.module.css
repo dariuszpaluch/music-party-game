@@ -1,0 +1,60 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  container-type: inline-size;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compact,
+.compact .end {
+  gap: 4px;
+}
+
+/*
+ * Compact switch (canvas sm): the track is 42 px and the chosen pill 36 px, but each radio keeps its 44 px box. The
+ * box is transparent; the track and the pill are drawn behind it.
+ */
+.header .compactSwitch {
+  position: relative;
+  gap: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.compactSwitch::before {
+  content: '';
+  position: absolute;
+  inset: 1px 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.compactSwitch [role='radio'] {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+.compactSwitch [role='radio']::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+.compactSwitch [role='radio'][aria-checked='true'] {
+  background: transparent;
+}
+
+.compactSwitch [role='radio'][aria-checked='true']::before {
+  background: var(--seg-on);
+}

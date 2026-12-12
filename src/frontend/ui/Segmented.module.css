@@ -1,0 +1,130 @@
+/* Segmented control (canvas UI-Segmented): a track with options; the chosen one is white (light) or yellow (accent) */
+.group {
+  --seg-on: var(--text);
+  --seg-off: var(--text-3);
+  --seg-h: 40px;
+
+  display: flex;
+  gap: 2px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.accent {
+  --seg-on: var(--yellow);
+  --seg-off: var(--text);
+}
+
+.sm {
+  --seg-h: 36px;
+}
+
+.lg {
+  --seg-h: 44px;
+}
+
+.rounded {
+  padding: 4px;
+  border-radius: var(--radius-md);
+}
+
+.raised {
+  background: var(--raised);
+}
+
+.full {
+  width: 100%;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: var(--seg-h);
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--seg-off);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
+}
+
+.lg .option {
+  font-size: 15px;
+}
+
+.rounded .option {
+  border-radius: var(--radius-sm);
+}
+
+.full .option {
+  flex: 1;
+}
+
+.wide {
+  padding: 0 16px;
+}
+
+.accent .option {
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .option[aria-checked='false']:not(:disabled):hover {
+    color: var(--text);
+  }
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--seg-on);
+  outline-offset: 2px;
+}
+
+.option[aria-checked='true'] {
+  background: var(--seg-on);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+/* Neon: only the yellow tabs glow when picked; the white language and mode switch stays matte */
+.accent .option[aria-checked='true'] {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--yellow) 50%, transparent);
+}
+
+.badge {
+  box-sizing: border-box;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--orange);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}
+
+.option:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

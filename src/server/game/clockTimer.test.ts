@@ -10,7 +10,7 @@ import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card } from './state';
 import { claimSteal, startSteal } from './steal';
-import { lockIn, pickGap, start } from './turn';
+import { lockIn, pickGap, selectGap, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -212,6 +212,24 @@ describe('clock timer: the steal window', () => {
       expect(await step()).toBe('guessing');
       await advance(1);
       expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
+    });
+
+    it('takes a selected gap as confirmed when the gap pick runs out: the title step gets its own clock, no undo step', async () => {
+      await game.update((state) => selectGap(state, 'p2', 1));
+      const undoBefore = (await game.get()).undo.length;
+      await timerOf().sync();
+
+      await advance(GAP_PICK_MS);
+      expect(await turn()).toMatchObject({
+        step: 'guessing',
+        gap: 1,
+        clock: { name: 'title', endsAt: clock + TITLE_MS },
+      });
+      expect(revealCalls).toBe(0);
+      expect((await game.get()).undo).toHaveLength(undoBefore);
+
+      await advance(TITLE_MS);
+      expect(await turn()).toMatchObject({ step: 'stealing', gap: 1 });
     });
 
     it('locks the picked gap in with no answer when the title time is up, then the steal window runs', async () => {

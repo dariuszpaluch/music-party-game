@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { DEFAULT_SETTINGS, DEFAULT_TARGET, type PlayerView, type RemovedView, type Seat } from '../../shared/game';
-import { Brand } from '../shared/Brand';
 import { DICTIONARY, useLang } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
+import { PhoneHeader } from '../ui/PhoneHeader';
 import { seatExists } from './api';
 import { clearDraft } from './draft';
-import { FullscreenCard } from './FullscreenCard';
+import { FullscreenCard, useFullscreenLeft } from './FullscreenCard';
 import { JoinForm } from './JoinForm';
-import { LangSwitch } from './LangSwitch';
 import { PhoneEnd } from './PhoneEnd';
 import { PhoneGame } from './PhoneGame';
 import { PhoneLobby } from './PhoneLobby';
@@ -28,6 +26,7 @@ export const PhoneScreen = (): ReactNode => {
   const t = DICTIONARY[lang];
   const [rules, setRules] = useState(false);
   const fullscreen = useFullscreen();
+  const fullscreenLeft = useFullscreenLeft(fullscreen.active);
   const [seat, setSeat] = useState<Seat | undefined>(readSeat);
   const forgetSeat = useCallback(() => {
     saveSeat(undefined);
@@ -53,35 +52,12 @@ export const PhoneScreen = (): ReactNode => {
 
   return (
     <div className={styles.phone}>
-      <header className={styles.header}>
-        <Brand />
-        <div className={styles.headerEnd}>
-          {seat && view && !('removed' in view) && (
-            <button
-              type="button"
-              className={styles.info}
-              aria-label={t.rulesOpen}
-              data-testid="rules-open"
-              onClick={() => setRules(true)}
-            >
-              <Icon name="info" size={20} />
-            </button>
-          )}
-          {fullscreen.supported && (
-            <button
-              type="button"
-              className={fullscreen.active ? `${styles.info} ${styles.infoOn}` : styles.info}
-              aria-label={t.fullscreen}
-              aria-pressed={fullscreen.active}
-              data-testid="fullscreen-toggle"
-              onClick={fullscreen.toggle}
-            >
-              <Icon name={fullscreen.active ? 'minimize' : 'maximize'} size={18} />
-            </button>
-          )}
-          <LangSwitch lang={lang} onChange={setLang} label={t.langGroup} />
-        </div>
-      </header>
+      <PhoneHeader
+        lang={lang}
+        onLangChange={setLang}
+        compact={!seat}
+        onInfo={seat && view && !('removed' in view) ? () => setRules(true) : undefined}
+      />
       {rules ? (
         // The phone gets neither the times nor the target of the lobby: the defaults, and the real target once the game runs
         <PhoneRules
@@ -94,7 +70,9 @@ export const PhoneScreen = (): ReactNode => {
         />
       ) : !seat ? (
         <>
-          {fullscreen.supported && !fullscreen.active && <FullscreenCard texts={t} onEnable={fullscreen.toggle} />}
+          {fullscreen.supported && !fullscreen.active && !fullscreenLeft && (
+            <FullscreenCard texts={t} onEnable={fullscreen.toggle} />
+          )}
           <JoinForm t={t} onJoined={joined} />
         </>
       ) : view && 'removed' in view ? (

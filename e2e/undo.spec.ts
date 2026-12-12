@@ -12,6 +12,7 @@ test(
     await expect(host.getByTestId('undo')).toBeDisabled();
 
     await first.active.getByTestId('gap-0').click();
+    await first.active.getByTestId('gap-confirm').click();
     await first.active.getByTestId('lock-in').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('undo')).toBeEnabled();
@@ -28,7 +29,7 @@ test(
 
     // The turn is open again, in the title step: the song is hidden on the TV, the sheet is open on the phone
     await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('turn-state')).toContainText('wpisuje tytuł');
+    await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
     await expect(first.active.getByTestId('title-sheet')).toBeVisible();
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
     await expect(first.active.getByTestId('my-turn')).toBeVisible();

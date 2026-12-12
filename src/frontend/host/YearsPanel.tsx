@@ -1,79 +1,43 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type UnsureItem } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
+import { Button } from '../ui/Button';
 import styles from './SettingsPanel.module.css';
 import { useYears } from './useYears';
+import { YearsBar } from './YearsBar';
 
 const t = DICTIONARY.pl;
 
 /**
- * One unsure year: what the sources say and a field for the right year.
- * @param props - The row and the save function.
- * @returns the list item.
- */
-const UnsureRow = ({ item, onSave }: { item: UnsureItem; onSave: (year: number) => void }): ReactNode => {
-  const [value, setValue] = useState('');
-  const year = Number(value);
-  const valid = Number.isInteger(year) && year >= FIXED_YEAR_MIN && year <= FIXED_YEAR_MAX;
-  return (
-    <li className={styles.unsureRow} data-testid={`unsure-${item.trackId}`}>
-      <div className={styles.unsureSong}>
-        <strong>{item.artist}</strong> - {item.title}
-      </div>
-      <div className={styles.unsureFacts}>
-        {t.yearsCsv} {item.csvYear}
-        {item.mbYear !== undefined && ` · ${t.yearsMb} ${item.mbYear}`} · {t.yearsReasons[item.reason]}
-      </div>
-      <form
-        className={styles.unsureForm}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (valid) onSave(year);
-        }}
-      >
-        <input
-          className={styles.yearInput}
-          type="number"
-          inputMode="numeric"
-          min={FIXED_YEAR_MIN}
-          max={FIXED_YEAR_MAX}
-          aria-label={t.yearsInputLabel(item.title)}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
-        <button type="submit" className={styles.saveYear} disabled={!valid}>
-          {t.yearsSave}
-        </button>
-      </form>
-    </li>
-  );
-};
-
-/**
- * The original-year part of the settings: the MusicBrainz check with its progress, and the unsure years to fix.
+ * The original-year part of the settings (canvas `Host-Settings`): the MusicBrainz check with its progress, and the
+ * way to the unsure years, which the song list shows on its "Niepewne" tab.
+ * @param props - `onShowUnsure` opens the song list on that tab.
  * @returns the section.
  */
-export const YearsPanel = (): ReactNode => {
-  const { status, failed, start, fix } = useYears();
-  // Closed by default: the TV shows the settings while guests watch, and the list names real deck songs
-  const [open, setOpen] = useState(false);
+export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): ReactNode => {
+  const { status, failed, start } = useYears();
   if (!status) return failed ? <p className={styles.problem}>{t.yearsFailed}</p> : null;
-  const { job, unsure } = status;
+  const { job } = status;
   return (
     <section className={styles.years} data-testid="years">
-      <button
-        type="button"
-        className={styles.test}
+      <p className={styles.summary}>{t.yearsHint}</p>
+      <Button
+        variant="gold"
+        icon="refresh-cw"
+        loading={job.running}
         data-testid="years-check"
         disabled={job.running}
         onClick={() => void start()}
       >
         {job.running ? t.yearsChecking : t.yearsCheck}
-      </button>
-      <p className={styles.summary} data-testid="years-progress">
-        {t.yearsProgress(job.done, job.total, job.unsure)}
-      </p>
+      </Button>
+      <div className={styles.progress}>
+        <div className={styles.progressText}>
+          <span data-testid="years-progress">{t.yearsProgress(job.done, job.total)}</span>
+          <strong data-testid="years-percent">{job.total ? Math.round((job.done / job.total) * 100) : 0}%</strong>
+        </div>
+        <YearsBar done={job.done} total={job.total} />
+      </div>
       {job.stopped && !job.running && (
         <p className={styles.problem} role="alert" data-testid="years-stopped">
           {t.yearsStopped}
@@ -84,29 +48,14 @@ export const YearsPanel = (): ReactNode => {
           {t.yearsFailed}
         </p>
       )}
-      {job.unsure > 0 && (
-        <>
-          <h3 className={styles.legend} data-testid="unsure-title">
-            {t.yearsUnsureTitle(unsure.length)}
-          </h3>
-          <button
-            type="button"
-            className={styles.test}
-            data-testid="unsure-toggle"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? t.yearsUnsureHide : t.yearsUnsureShow}
-          </button>
-          {open && (
-            <ul className={styles.unsureList} data-testid="unsure-list">
-              {unsure.map((item) => (
-                <UnsureRow key={item.trackId} item={item} onSave={(year) => void fix(item.trackId, year)} />
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+      <div className={styles.unsureRow}>
+        <h3 className={styles.legendInline} data-testid="years-unsure">
+          {t.yearsUnsureHeading(job.unsure, job.done)}
+        </h3>
+        <Button variant="tonal" iconRight="chevron-right" data-testid="years-show-unsure" onClick={onShowUnsure}>
+          {t.yearsShowUnsure}
+        </Button>
+      </div>
     </section>
   );
 };

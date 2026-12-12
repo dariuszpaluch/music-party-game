@@ -54,4 +54,20 @@ describe('buildIntroScenes', () => {
     expect(scenes[3].text).toContain('10 s');
     expect(scenes[5].text).toContain('10 kart');
   });
+
+  it('names the gold record in the last scene, and the rules screen keeps its own goal text', () => {
+    expect(buildIntroScenes('pl', times, 10)[5].text).toContain(
+      'Kto pierwszy zbierze 10 kart na osi, zdobywa złotą płytę!',
+    );
+    expect(buildIntroScenes('en', times, 10)[5].text).toContain(
+      'The first to collect 10 cards on the timeline wins the gold record!',
+    );
+    expect(buildRules('pl', times, 10)[0].text).toContain('Zbierz 10 kart na osi.');
+    expect(buildRules('pl', times, 10)[0].text).not.toContain('płyt');
+  });
+
+  it('takes the colours of the rules from the tokens, not from hex values', () => {
+    for (const lang of ['pl', 'en'] as const)
+      for (const { color } of buildRules(lang, times, 10)) expect(color).toMatch(/^var\(--[a-z-]+\)$/);
+  });
 });

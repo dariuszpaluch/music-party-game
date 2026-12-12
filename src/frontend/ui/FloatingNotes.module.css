@@ -1,0 +1,46 @@
+/* Floating notes (canvas mp-notes). With reduced motion nothing animates and the pieces stay hidden (opacity 0). */
+.notes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fixed {
+  position: fixed;
+}
+
+.notes i {
+  position: absolute;
+  bottom: -40px;
+  display: block;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notes i {
+    animation-name: rise;
+    animation-timing-function: ease-out;
+    animation-iteration-count: infinite;
+  }
+}
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(var(--r0)) scale(0.6);
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  50% {
+    transform: translate(var(--sx), calc(var(--h) * -0.5)) rotate(var(--r1)) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--sx) * -0.6), calc(var(--h) * -1)) rotate(var(--r0)) scale(0.9);
+  }
+}

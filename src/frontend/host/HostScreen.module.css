@@ -22,21 +22,6 @@
   gap: 10px;
 }
 
-.headerButton {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 15px;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
 .body {
   display: grid;
   flex: 1;
@@ -70,7 +55,7 @@
   align-items: center;
   gap: 40px;
   padding: 36px;
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
 }
 
@@ -79,7 +64,7 @@
   width: 280px;
   height: 280px;
   padding: 18px;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: var(--text);
 }
 
@@ -117,8 +102,8 @@
   align-self: flex-start;
   max-width: 100%;
   padding: 10px 16px;
-  border-radius: 12px;
-  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  background: var(--raised);
   font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.3px;

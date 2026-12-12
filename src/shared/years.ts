@@ -19,21 +19,26 @@ export type YearEntry = { csvYear: number; mbYear?: number; year: number; status
 /** Year entries by Spotify track id. */
 export type YearsMap = Record<string, YearEntry>;
 
-/** Progress of the MusicBrainz check. `done` and `total` count tracks, over all runs. `stopped`: the last run ended on an error. */
-export type YearsJobStatus = { running: boolean; done: number; total: number; unsure: number; stopped: boolean };
+/** The song the check is looking up right now. */
+export type YearsCurrent = { trackId: string; title: string; artist: string };
 
-/** One row of the list the host fixes. */
-export type UnsureItem = {
-  trackId: string;
-  artist: string;
-  title: string;
-  csvYear: number;
-  mbYear?: number;
-  reason: UnsureReason;
+/**
+ * Progress of the MusicBrainz check. `done` and `total` count tracks without a printed year (a hand-fixed one counts
+ * as done), over all runs; `unsure` counts the unsure ones among them. `current` is the song being looked up, `queued`
+ * the track ids waiting after it. `stopped`: the last run ended on an error.
+ */
+export type YearsJobStatus = {
+  running: boolean;
+  done: number;
+  total: number;
+  unsure: number;
+  stopped: boolean;
+  current: YearsCurrent | null;
+  queued: string[];
 };
 
-/** Answer of `GET /api/host/years`, `POST /api/host/years/check` and `POST /api/host/years/:trackId`. */
-export type YearsStatus = { job: YearsJobStatus; unsure: UnsureItem[] };
+/** Answer of `GET /api/host/years`, `POST /api/host/years/check` and `POST /api/host/years/stop`. */
+export type YearsStatus = { job: YearsJobStatus };
 
 /** Range the host can type as a fixed year. */
 export const FIXED_YEAR_MIN = 1900;

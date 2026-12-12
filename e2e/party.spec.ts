@@ -38,9 +38,11 @@ test(
     await expect(sleeper.getByTestId('phone-paused')).toBeVisible();
     await host.getByTestId('pause-toggle').click();
     await expect(sleeper.getByTestId('phone-paused')).toBeHidden();
-    await host.getByTestId('players-open').click();
+    await host.getByTestId('game-settings-open').click();
+    await host.getByTestId('settings-players').click();
     await expect(host.getByTestId('dialog-player')).toHaveCount(3);
     await host.getByTestId('players-close').click();
+    await host.getByTestId('settings-close').click();
 
     await expect(sleeper.getByTestId('tokens-value')).toHaveText('2 / 5');
     const viewsBefore = received[third].length;
@@ -92,7 +94,7 @@ test(
     await p2.reload();
     await expect(p2.getByTestId('my-turn')).toBeVisible(RECONNECT);
     await expect(p2.getByTestId('tokens-value')).toHaveText('1 / 5');
-    await expect(p2.getByTestId(`gap-${gaps2.wrong[0]}`)).toHaveAttribute('aria-checked', 'true');
+    await expect(p2.getByTestId(`gap-${gaps2.wrong[0]}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(p2.getByTestId('answer-title')).toHaveValue('Nie wiem');
     await expect(host.getByTestId('active-player')).toHaveText(second);
     await checkHidden();
@@ -103,13 +105,14 @@ test(
     await expect(host.getByTestId('steal-countdown')).toBeVisible();
     await thief.getByTestId('steal-button').click();
     await thief.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
-    await thief.getByTestId('steal-yes').click();
+    await thief.getByTestId('steal-confirm').click();
     await expect(thief.getByTestId('steal-done')).toBeVisible();
     await expect(thief.getByTestId('tokens-value')).toHaveText('2 / 5');
     await checkHidden();
     await party.endStealWindow();
     await expect(host.getByTestId('reveal')).toBeVisible();
-    await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`);
+    await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
+    await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(thief.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
     await expect(thief.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(3);
     await expect(host.getByTestId('verdict-give')).toHaveText('+1 żeton');

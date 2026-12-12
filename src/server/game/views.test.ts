@@ -1,8 +1,8 @@
-import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
+import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
 import { endGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
-import { lockIn, pickGap, reveal, setCover, setProblem, start, withTurn } from './turn';
+import { lockIn, pickGap, reveal, setCover, setDuration, setProblem, start, withTurn } from './turn';
 import { recordUndo } from './undo';
 import { hostView, playerView, turnIdOf } from './views';
 
@@ -17,7 +17,7 @@ const STATE: GameState = {
     {
       id: 'p1',
       name: 'Kasia',
-      color: '#5CC8FF',
+      color: PLAYER_COLORS[0],
       avatar: 'kasia',
       token: 'secret-1',
       joinedAt: AT,
@@ -29,7 +29,7 @@ const STATE: GameState = {
     {
       id: 'p2',
       name: 'Ola',
-      color: '#FF9F43',
+      color: PLAYER_COLORS[1],
       avatar: 'ola',
       token: 'secret-2',
       joinedAt: AT,
@@ -46,7 +46,7 @@ const PUBLIC_PLAYERS = [
   {
     id: 'p1',
     name: 'Kasia',
-    color: '#5CC8FF',
+    color: PLAYER_COLORS[0],
     avatar: 'kasia',
     phone: true,
     tokens: 2,
@@ -56,7 +56,7 @@ const PUBLIC_PLAYERS = [
   {
     id: 'p2',
     name: 'Ola',
-    color: '#FF9F43',
+    color: PLAYER_COLORS[1],
     avatar: 'ola',
     phone: true,
     tokens: 2,
@@ -96,6 +96,7 @@ describe('views', () => {
       table: null,
       turnId: null,
       problem: null,
+      songDurationMs: null,
       target: 10,
       settings: DEFAULT_SETTINGS,
       standings: null,
@@ -114,6 +115,7 @@ describe('views', () => {
       players: PUBLIC_PLAYERS,
       table: null,
       standings: null,
+      selectedGap: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
@@ -162,6 +164,12 @@ describe('views', () => {
   it('gives only the host a name for the song of the turn, also before the reveal', () => {
     expect(hostView(playing).turnId).toBe(turnIdOf(SECRET.trackId));
     expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
+  });
+
+  it('gives only the host the length of the song, and not for a song the turn moved past', () => {
+    expect(hostView(setDuration(playing, SECRET.trackId, 225_000)).songDurationMs).toBe(225_000);
+    expect(hostView(setDuration(playing, 'other', 225_000)).songDurationMs).toBeNull();
+    expect(playerView(setDuration(playing, SECRET.trackId, 225_000), 'p1')).not.toHaveProperty('songDurationMs');
   });
 
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {

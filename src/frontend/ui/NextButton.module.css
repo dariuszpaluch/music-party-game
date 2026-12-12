@@ -1,0 +1,37 @@
+/* The host's "next player" button (canvas UI-NextButton): a pill for the wait or the countdown, a fill while it counts */
+.next {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* The countdown fill: darkens the button from the left as the time runs */
+.next::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 12%, transparent);
+  transform: scaleX(var(--fill));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+.next > * {
+  position: relative;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 14%, transparent);
+  font-size: 14px;
+  font-weight: 700;
+}

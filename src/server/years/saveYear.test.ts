@@ -1,0 +1,61 @@
+import type { YearEntry } from '../../shared/years';
+import { hasConflict, saveYear } from './saveYear';
+
+const conflict: YearEntry = { csvYear: 1997, mbYear: 1995, year: 1997, status: 'unsure', reason: 'later-than-csv' };
+const state = (entry?: YearEntry) => ({ entry, csvYear: 1997, shown: entry?.year ?? 1997 });
+
+describe('hasConflict', () => {
+  it('needs an unsure year with a MusicBrainz year', () => {
+    expect(hasConflict(conflict)).toBe(true);
+    expect(hasConflict({ ...conflict, mbYear: undefined, reason: 'no-match' })).toBe(false);
+    expect(hasConflict({ ...conflict, status: 'ok' })).toBe(false);
+    expect(hasConflict(undefined)).toBe(false);
+  });
+});
+
+describe('saveYear', () => {
+  it('refuses a conflict that is neither the MusicBrainz year nor confirmed', () => {
+    expect(saveYear(state(conflict), { year: 1997, confirmed: false })).toBe('conflict');
+    expect(saveYear(state(conflict), { year: 1990, confirmed: false })).toBe('conflict');
+  });
+
+  it('takes the MusicBrainz year as ok', () => {
+    expect(saveYear(state(conflict), { year: 1995, confirmed: false })).toEqual({
+      csvYear: 1997,
+      mbYear: 1995,
+      year: 1995,
+      status: 'ok',
+    });
+  });
+
+  it('takes a confirmed conflict as fixed, with the year as it is', () => {
+    expect(saveYear(state(conflict), { year: 1997, confirmed: true })).toEqual({
+      csvYear: 1997,
+      mbYear: 1995,
+      year: 1997,
+      status: 'fixed',
+    });
+  });
+
+  it('fixes a changed year of a song that was never checked', () => {
+    expect(saveYear(state(), { year: 1980, confirmed: false })).toEqual({
+      csvYear: 1997,
+      mbYear: undefined,
+      year: 1980,
+      status: 'fixed',
+    });
+  });
+
+  it('changes nothing for an unchanged year, and fixes it when confirmed', () => {
+    expect(saveYear(state(), { year: 1997, confirmed: false })).toBeUndefined();
+    expect(saveYear(state(), { year: 1997, confirmed: true })).toMatchObject({ status: 'fixed' });
+  });
+
+  it('fixes a printed-card year, and keeps a fixed one while it is unchanged', () => {
+    expect(saveYear({ entry: undefined, csvYear: 1999, shown: 1970 }, { year: 1971, confirmed: false })).toMatchObject({
+      year: 1971,
+    });
+    const fixed: YearEntry = { csvYear: 1997, year: 1980, status: 'fixed' };
+    expect(saveYear(state(fixed), { year: 1980, confirmed: false })).toBeUndefined();
+  });
+});

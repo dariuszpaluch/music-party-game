@@ -1,4 +1,5 @@
-/* The full-screen show of the reveal. Under reduced motion the TV does not mount it, so every rule here may animate. */
+/* The full-screen show of the reveal. Under reduced motion it has the class `still`: the last rules of the file show
+   the end of every animation at once. The seconds of the steal scenes come from revealTiming.ts as custom properties (--scene-out, --thief-at ...). */
 .overlay {
   position: fixed;
   inset: 0;
@@ -22,7 +23,7 @@
 
 /* The steal ends the first scene and starts the second one */
 .stolen .show {
-  animation: scene-out 0.4s ease-in 3.4s forwards;
+  animation: scene-out var(--scene-fade) ease-in var(--scene-out) forwards;
 }
 
 .stage {
@@ -47,18 +48,18 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
 .front {
-  background: #08090f;
+  background: var(--sunken);
   box-shadow: inset 0 0 0 3px var(--text);
 }
 
 .mark {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
   font-size: 160px;
@@ -102,32 +103,35 @@
     drop 0.8s ease-in 2.6s forwards;
 }
 
-.stamp {
+/* The neon signs sit over the card: TRAFIONE! above it, PUDŁO across it, KRADZIEŻ! under it */
+.hitSign,
+.missSign,
+.stolenSign {
   position: absolute;
   left: 50%;
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.hitSign {
+  top: -70px;
+  transform: translateX(-50%) rotate(-4deg);
+}
+
+.missSign {
   top: 50%;
-  width: 300px;
-  margin: -48px 0 0 -150px;
-  padding: 10px 0;
-  border: 6px solid var(--error-line);
-  border-radius: 18px;
-  background: rgba(14, 15, 26, 0.82);
-  color: var(--error-line);
-  text-align: center;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 62px;
-  line-height: 1;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  opacity: 0;
-  animation: stamp 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 1.5s forwards;
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+.stolenSign {
+  bottom: -48px;
+  transform: translateX(-50%) rotate(-4deg);
 }
 
 .flash {
   position: absolute;
   inset: 0;
-  background: var(--error-line);
+  background: var(--red);
   opacity: 0;
   pointer-events: none;
   animation: flash 0.8s ease-out 1.55s;
@@ -156,7 +160,7 @@
 }
 
 .year {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
   font-size: 150px;
@@ -182,13 +186,13 @@
 }
 
 .good .verdict {
-  background: #10291f;
-  box-shadow: inset 0 0 0 2px var(--green, #3ddbb0);
+  background: var(--teal-label);
+  box-shadow: inset 0 0 0 2px var(--teal);
 }
 
 .bad .verdict {
-  background: #2e141c;
-  box-shadow: inset 0 0 0 2px var(--error-line);
+  background: var(--red-label);
+  box-shadow: inset 0 0 0 2px var(--red);
 }
 
 .avatar {
@@ -213,16 +217,18 @@
 }
 
 .good .verdictTitle {
-  color: #3ddbb0;
+  color: var(--teal);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--teal) 60%, transparent);
 }
 
 .bad .verdictTitle {
-  color: var(--error-line);
+  color: var(--red);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--red) 60%, transparent);
 }
 
 .verdictSentence {
   font-size: 17px;
-  color: #e6e3da;
+  color: var(--text-2);
 }
 
 /* Scene 2 of a steal: the card flies to the thief */
@@ -235,88 +241,62 @@
   justify-content: center;
   gap: 24px;
   opacity: 0;
-  animation: scene-in 0.4s ease-out 3.7s forwards;
+  animation: scene-in var(--scene-fade) ease-out var(--scene-in) forwards;
 }
 
 .thiefAvatar {
-  width: 120px;
-  height: 120px;
-  border-radius: 30%;
-  animation: pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 3.8s both;
+  animation: pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) var(--thief-at) both;
 }
 
-.stealTitle {
+.thiefLine {
+  display: flex;
+  align-items: center;
+  gap: 22px;
   margin: 0;
+  animation: pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) var(--thief-at) both;
+}
+
+.thiefName {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 72px;
-  line-height: 1;
-  letter-spacing: -1.5px;
-  color: #b8f15a;
-  animation: pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 3.9s both;
+  font-size: 56px;
+  line-height: 1.1;
+  letter-spacing: -1px;
 }
 
 .flyingCard {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 190px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  color: var(--bg);
-  box-shadow: 0 0 0 3px #b8f15a;
-  animation: fly 0.9s cubic-bezier(0.25, 0.9, 0.35, 1.15) 4.2s both;
+  animation: fly var(--fly-for) cubic-bezier(0.25, 0.9, 0.35, 1.15) var(--fly-at) both;
 }
 
-.flyingArtist {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.flyingYear {
-  font-family: Archivo, sans-serif;
-  font-style: italic;
-  font-weight: 900;
-  font-size: 52px;
-  line-height: 1;
-}
-
+/* "+1 karta": a lime neon edge and a mini card */
 .plusCard {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: #b8f15a;
-  color: var(--bg);
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--steal);
   font-size: 22px;
-  font-weight: 800;
-  animation: pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 5.2s both;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 2px var(--steal),
+    0 0 10px color-mix(in srgb, var(--steal) 50%, transparent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--steal) 70%, transparent);
+  animation: pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) var(--badge-at) both;
 }
 
 .plusCardIcon {
   width: 18px;
   height: 24px;
-  border-radius: 4px;
-  background: var(--bg);
+  border-radius: var(--radius-xs);
+  background: var(--steal);
 }
 
 .skip {
   position: absolute;
   right: 36px;
   bottom: 28px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 @keyframes flip {
@@ -361,13 +341,13 @@
   0%,
   100% {
     box-shadow:
-      0 0 0 4px #3ddbb0,
-      0 0 30px rgba(61, 219, 176, 0.35);
+      0 0 0 4px var(--teal),
+      0 0 30px color-mix(in srgb, var(--teal) 35%, transparent);
   }
   50% {
     box-shadow:
-      0 0 0 6px #3ddbb0,
-      0 0 70px rgba(61, 219, 176, 0.7);
+      0 0 0 6px var(--teal),
+      0 0 70px color-mix(in srgb, var(--teal) 70%, transparent);
   }
 }
 
@@ -382,21 +362,6 @@
   100% {
     opacity: 0;
     transform: rotate(var(--r)) translateY(-260px) scaleY(1);
-  }
-}
-
-@keyframes stamp {
-  0% {
-    opacity: 0;
-    transform: scale(3) rotate(-24deg);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(0.92) rotate(-12deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(-12deg);
   }
 }
 
@@ -465,4 +430,29 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* Reduced motion: the card is turned, the text and the signs are there, nothing moves */
+.still .card {
+  transform: rotateY(180deg);
+  animation: none;
+}
+
+.still .rise,
+.still .pop {
+  opacity: 1;
+  animation: none;
+}
+
+.still .back,
+.still .shake {
+  animation: none;
+}
+
+.still.stolen .show {
+  animation: none;
+}
+
+.still.bad .shake {
+  filter: grayscale(1) brightness(0.6);
 }

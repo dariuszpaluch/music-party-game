@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { GameSettings, HostView, JoinLink, PublicPlayer } from '../../shared/game';
-import { Brand } from '../shared/Brand';
 import { DICTIONARY } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
+import { Button } from '../ui/Button';
+import { Logo } from '../ui/Logo';
 import { HostEnd } from './game/HostEnd';
 import { HostGame } from './game/HostGame';
 import styles from './HostScreen.module.css';
@@ -96,32 +96,25 @@ const HostLobby = ({
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
 
   return (
-    <div className={styles.board}>
+    <div className={styles.board} data-testid="host-lobby">
       <header className={styles.header}>
-        <Brand tv />
+        <Logo />
         <div className={styles.headerEnd}>
           {settings && target !== undefined && (
-            <button
-              type="button"
-              className={styles.headerButton}
-              data-testid="rules-open"
-              onClick={() => setGuide('rules')}
-            >
-              <Icon name="info" size={18} />
+            <Button variant="secondary" icon="info" data-testid="rules-open" onClick={() => setGuide('rules')}>
               {t.lobbyRules}
-            </button>
+            </Button>
           )}
           {fullscreen.supported && (
-            <button
-              type="button"
-              className={styles.headerButton}
-              aria-pressed={fullscreen.active}
+            <Button
+              variant="secondary"
+              icon={fullscreen.active ? 'minimize' : 'maximize'}
+              pressed={fullscreen.active}
               data-testid="fullscreen-toggle"
               onClick={fullscreen.toggle}
             >
-              <Icon name={fullscreen.active ? 'minimize' : 'maximize'} size={18} strokeWidth={2.2} />
-              {fullscreen.active ? t.fullscreenExit : t.fullscreen}
-            </button>
+              {t.fullscreen}
+            </Button>
           )}
         </div>
       </header>
@@ -151,7 +144,7 @@ const HostLobby = ({
         </div>
         {/* The slider keeps the value it starts with, so it waits for the first view */}
         {target !== undefined && settings && (
-          <LobbyPanel target={target} settings={settings} music={music} decks={decks} players={players.length} />
+          <LobbyPanel target={target} settings={settings} music={music} decks={decks} players={players} />
         )}
       </div>
       {guide === 'rules' && settings && target !== undefined && (

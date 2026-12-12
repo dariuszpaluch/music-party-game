@@ -1,5 +1,6 @@
 /* The intro on the TV (docs/mockups/Host-Intro.dc.html): 6 scenes x 5 s = a 30 s loop. Every scene and its parts are
-   delayed by --i * 5 s. Under reduced motion nothing moves and one scene shows at a time. */
+   delayed by (--i - --start) * 5 s: a click on a step sets --start and the loop runs on from that scene (a negative
+   delay puts the earlier scenes mid-loop). Under reduced motion nothing moves and one scene shows at a time. */
 .intro {
   position: fixed;
   inset: 0;
@@ -23,15 +24,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--yellow);
   font-family: var(--font-display);
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.5px;
-}
-
-.headTitle span {
-  color: var(--text);
 }
 
 .steps {
@@ -51,7 +47,7 @@
   min-width: 0;
   font-size: 15px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .dotButton {
@@ -74,21 +70,23 @@
   position: relative;
   display: block;
   height: 6px;
-  border-radius: 3px;
-  background: #2a2d45;
-  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--line);
 }
 
 .bar::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--yellow);
+  box-shadow:
+    0 0 6px var(--yellow),
+    0 0 12px color-mix(in srgb, var(--yellow) 50%, transparent);
   transform-origin: 0 50%;
   transform: scaleX(0);
   animation: bar 30s linear infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 .dotActive .bar::after {
@@ -124,7 +122,7 @@
   gap: 28px;
   opacity: 0;
   animation: scene 30s linear infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes scene {
@@ -186,12 +184,12 @@
   justify-content: space-between;
   gap: 16px;
   padding-top: 8px;
-  border-top: 1px solid #22253a;
+  border-top: 1px solid var(--raised);
 }
 
 .note {
   font-size: 16px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .buttons {
@@ -199,31 +197,12 @@
   gap: 10px;
 }
 
-.skip,
-.go {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 12px;
-  font-size: 16px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.skip {
-  border: 1px solid var(--line);
-  background: none;
-  color: var(--text-2);
-}
-
-.go {
-  padding: 0 24px;
-  border: 0;
-  background: var(--yellow);
-  color: var(--bg);
-  font-weight: 700;
+/* A lit neon tube in its own colour, like the song cards and the logo */
+.tube {
+  background: var(--c);
+  box-shadow:
+    0 0 8px var(--c),
+    0 0 20px color-mix(in srgb, var(--c) 45%, transparent);
 }
 
 /* Scene 1: listen */
@@ -243,7 +222,7 @@
 .eqBar {
   width: 22px;
   height: 150px;
-  border-radius: 11px;
+  border-radius: 12px;
   transform-origin: 50% 100%;
   animation: eq 0.9s ease-in-out infinite alternate;
   animation-delay: calc(var(--k) * -0.17s);
@@ -265,10 +244,12 @@
   justify-content: center;
   width: 150px;
   height: 170px;
-  border-radius: 16px;
-  background: #08090f;
-  box-shadow: inset 0 0 0 3px var(--text);
-  font-family: Archivo, sans-serif;
+  border-radius: var(--radius-lg);
+  background: var(--sunken);
+  box-shadow:
+    inset 0 0 0 3px var(--text),
+    0 0 14px color-mix(in srgb, var(--text) 35%, transparent);
+  font-family: var(--font-year);
   font-size: 64px;
   font-style: italic;
   font-weight: 900;
@@ -296,26 +277,32 @@
   width: 120px;
   height: 210px;
   border: 4px solid var(--text-2);
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--text-2) 35%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--text-2) 15%, transparent);
 }
 
 .phoneGap,
 .phoneRow {
   width: 64px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .phoneGap {
-  border: 2px dashed #b8f15a;
+  border: 2px dashed var(--steal);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--steal) 50%, transparent);
 }
 
 .phoneRow {
-  background: #2e3150;
+  background: var(--line);
 }
 
 /* Year cards */
 .card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: none;
   flex-direction: column;
@@ -325,9 +312,17 @@
   width: 150px;
   height: 170px;
   padding: 14px 10px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   color: var(--bg);
   text-align: center;
+}
+
+/* The colour sits behind the text; the card's glow comes from `YearFill` */
+.cardFill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
 .cardSmall {
@@ -342,7 +337,7 @@
 }
 
 .cardYear {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-size: 46px;
   font-style: italic;
   font-weight: 900;
@@ -352,28 +347,6 @@
 
 .cardSmall .cardYear {
   font-size: 34px;
-}
-
-.coin {
-  display: block;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--yellow);
-  box-shadow: inset 0 0 0 5px var(--yellow-dark);
-}
-
-.coinBig {
-  width: 56px;
-  height: 56px;
-  box-shadow: inset 0 0 0 9px var(--yellow-dark);
-}
-
-.coinLarge {
-  width: 64px;
-  height: 64px;
-  box-shadow: inset 0 0 0 10px var(--yellow-dark);
 }
 
 /* Scene 2: timeline */
@@ -391,7 +364,7 @@
   height: 170px;
   flex: none;
   animation: gap 30s ease-out infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes gap {
@@ -411,7 +384,7 @@
   top: 0;
   left: 0;
   animation: slot 30s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes slot {
@@ -436,11 +409,14 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #3ddbb0;
+  background: var(--teal);
+  box-shadow:
+    0 0 10px var(--teal),
+    0 0 22px color-mix(in srgb, var(--teal) 50%, transparent);
   color: var(--bg);
   transform: scale(0);
   animation: check 30s infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes check {
@@ -475,15 +451,15 @@
 
 .label {
   font-size: 16px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .field {
   display: block;
   padding: 14px 18px;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: inset 0 0 0 2px #2e3150;
+  box-shadow: inset 0 0 0 2px var(--line);
   font-size: 28px;
   font-weight: 600;
   white-space: nowrap;
@@ -502,7 +478,7 @@
   white-space: nowrap;
   overflow: hidden;
   animation: type 30s steps(18) infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes type {
@@ -524,7 +500,7 @@
   margin-top: 6px;
   opacity: 0;
   animation: voice 30s infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes voice {
@@ -544,7 +520,7 @@
 .or {
   font-size: 18px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .voicePill {
@@ -552,12 +528,14 @@
   align-items: center;
   gap: 12px;
   padding: 10px 18px 10px 10px;
-  border-radius: 999px;
-  background: #2a2410;
-  box-shadow: inset 0 0 0 2px var(--yellow);
+  border-radius: var(--radius-pill);
+  background: var(--yellow-label);
+  box-shadow:
+    inset 0 0 0 2px var(--yellow),
+    0 0 14px color-mix(in srgb, var(--yellow) 40%, transparent);
   font-size: 22px;
   font-weight: 700;
-  color: #ffe79a;
+  color: var(--neon-yellow);
 }
 
 .mic {
@@ -575,11 +553,11 @@
 @keyframes mic {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(255 210 63 / 60%);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--yellow) 60%, transparent);
   }
 
   50% {
-    box-shadow: 0 0 0 10px rgb(255 210 63 / 0%);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--yellow) 0%, transparent);
   }
 }
 
@@ -590,10 +568,14 @@
   font-family: var(--font-display);
   font-size: 44px;
   font-weight: 800;
-  color: var(--yellow);
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 3px var(--yellow),
+    0 0 10px var(--yellow),
+    0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
   opacity: 0;
   animation: coin-pop 30s infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes coin-pop {
@@ -621,6 +603,8 @@
   display: flex;
   align-items: center;
   gap: 300px;
+  /* Room above the two players for the card that flies to the thief */
+  margin-top: 150px;
 }
 
 .person {
@@ -630,32 +614,8 @@
   gap: 14px;
 }
 
-.avatar {
-  width: 72px;
-  height: 72px;
-  border-radius: 30%;
-  box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 6px #5cc8ff;
-}
-
-.thief {
-  box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 6px #b8f15a;
-}
-
 .personName {
   font-size: 22px;
-  font-weight: 700;
-}
-
-.badGap {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #2e141c;
-  color: var(--error);
-  font-size: 15px;
   font-weight: 700;
 }
 
@@ -670,7 +630,7 @@
 .coinOut {
   display: block;
   animation: coin-out 30s infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes coin-out {
@@ -692,7 +652,7 @@
   top: -170px;
   left: -5px;
   animation: fly 30s cubic-bezier(0.4, 0.1, 0.3, 1) infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes fly {
@@ -720,7 +680,7 @@
 .merge {
   position: absolute;
   animation: merge 30s ease-in infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes merge {
@@ -746,7 +706,7 @@
   position: absolute;
   opacity: 0;
   animation: born 30s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes born {
@@ -776,10 +736,10 @@
   gap: 26px;
 }
 
-.crown {
+.goldRecord {
   opacity: 0;
   animation: crown 30s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
-  animation-delay: calc(var(--i) * 5s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes crown {
@@ -809,10 +769,10 @@
 .fill {
   width: 64px;
   height: 84px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   opacity: 0.15;
   animation: fill 30s infinite;
-  animation-delay: calc(var(--i) * 5s + var(--k) * 0.28s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s + var(--k) * 0.28s);
 }
 
 @keyframes fill {
@@ -833,6 +793,11 @@
   font-family: var(--font-display);
   font-size: 40px;
   font-weight: 800;
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 3px var(--yellow),
+    0 0 10px var(--yellow),
+    0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
 }
 
 /* No motion: every animated part shows its end state, one scene at a time (the steps above switch them) */
@@ -851,7 +816,7 @@
   .fly,
   .merge,
   .born,
-  .crown,
+  .goldRecord,
   .fill {
     animation: none;
   }
@@ -889,7 +854,7 @@
   .voice,
   .coinPop,
   .born,
-  .crown,
+  .goldRecord,
   .fill {
     opacity: 1;
     transform: none;

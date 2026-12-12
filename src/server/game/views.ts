@@ -131,6 +131,7 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   table: tableOfView(state, nowMs),
   turnId: state.table ? turnIdOf(state.table.turn.card.trackId) : null,
   problem: state.table?.turn.problem ?? null,
+  songDurationMs: state.table?.turn.durationMs ?? null,
   target: state.target,
   settings: state.settings,
   standings: state.result,
@@ -157,5 +158,9 @@ export const playerView = (
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),
     standings: state.result,
+    selectedGap:
+      state.phase === 'playing' && state.table?.turn.playerId === playerId && state.table.turn.step === 'guessing'
+        ? state.table.turn.selected
+        : null,
   };
 };

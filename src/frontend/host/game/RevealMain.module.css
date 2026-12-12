@@ -12,7 +12,7 @@
   gap: 24px;
   min-width: 0;
   padding: 20px;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   color: var(--bg);
 }
 
@@ -26,7 +26,7 @@
   width: 160px;
   height: 160px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--bg);
   color: var(--text-2);
   font-size: 13px;
@@ -39,11 +39,14 @@
   object-fit: cover;
 }
 
+/* A container: the year shrinks to the width of this column */
 .songText {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .artist {
@@ -57,10 +60,11 @@
 }
 
 .year {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
-  font-size: 80px;
+  /* 4 italic digits are about 2.2 em wide: 42cqi keeps "2010" inside a narrow column; 80px when it fits */
+  font-size: min(80px, 42cqi);
   line-height: 0.9;
   letter-spacing: -2px;
 }
@@ -82,12 +86,19 @@
   flex-direction: column;
   gap: 14px;
   padding: 22px 24px;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
 }
 
 .outlined {
   box-shadow: inset 0 0 0 2px var(--player);
+}
+
+/* A stolen card: the timeline box of the thief has a lime neon frame */
+.stolenBox {
+  box-shadow:
+    inset 0 0 0 2px var(--steal),
+    0 0 16px color-mix(in srgb, var(--steal) 35%, transparent);
 }
 
 .resultHead {
@@ -101,7 +112,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--pink);
+  background: var(--steal);
 }
 
 .avatar {
@@ -118,27 +129,10 @@
   overflow-wrap: anywhere;
 }
 
-.badgeRight,
-.badgeWrong {
+.outcome {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: 6px;
   margin-left: auto;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.badgeRight {
-  background: #173a30;
-  color: #3ddbb0;
-}
-
-.badgeWrong {
-  background: #3a1f2a;
-  color: var(--error);
 }
 
 .sentence {
@@ -153,7 +147,7 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--surface-2);
+  background: var(--raised);
 }
 
 .answerText {
@@ -166,7 +160,7 @@
 
 .answerLabel {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .answerTyped {
@@ -177,7 +171,7 @@
 
 .answerNone {
   font-size: 15px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .plusOne {
@@ -190,65 +184,9 @@
   color: var(--yellow);
 }
 
-.coin {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--yellow);
-  box-shadow: inset 0 0 0 3px var(--yellow-dark);
-}
-
 .answerOpen {
-  background: #2a2410;
+  background: var(--yellow-label);
   box-shadow: inset 0 0 0 2px var(--yellow);
-}
-
-.give {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 14px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.give:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.giveCoin {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--bg);
-  box-shadow: inset 0 0 0 3px var(--yellow);
-}
-
-.judge {
-  flex: none;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 14px;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.judge:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .landed,
@@ -257,13 +195,18 @@
   position: relative;
 }
 
-.landed {
-  box-shadow: 0 0 0 3px var(--text);
+/* The new card has a neon frame in its year colour (`SongCard` `glow` is clipped by the scrolling timeline) */
+.landed,
+.flying {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--year),
+    0 0 8px 5px color-mix(in srgb, var(--year) 50%, transparent);
   transform: translateY(-6px);
 }
 
 .falling {
-  box-shadow: 0 0 0 3px var(--error-line);
+  box-shadow: 0 0 0 3px var(--red);
   opacity: 0.45;
 }
 
@@ -271,12 +214,6 @@
 .fallsTag {
   position: absolute;
   top: -30px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--error);
-  color: var(--bg);
-  font-size: 13px;
-  font-weight: 700;
   text-transform: uppercase;
 }
 
@@ -335,8 +272,8 @@
 
 .lost {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -345,28 +282,31 @@
 .lostItem {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   font-size: 15px;
   color: var(--text-2);
 }
 
+.thiefName {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.lostName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "−1 żeton": a yellow chip with a neon glow */
 .lostToken {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-}
-
-.emptyCoin {
-  width: 14px;
-  height: 14px;
-  border: 2px solid #3a3e5c;
-  border-radius: 50%;
-}
-
-.flying {
-  box-shadow: 0 0 0 3px var(--text);
-  transform: translateY(-6px);
+  margin-left: auto;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--yellow) 45%, transparent));
 }
 
 @media (prefers-reduced-motion: no-preference) {

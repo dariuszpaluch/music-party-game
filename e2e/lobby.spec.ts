@@ -61,7 +61,8 @@ test(
     // The same name twice is refused with its reason
     await host.getByTestId('quick-add-name').fill('Babcia');
     await host.getByTestId('quick-add').click();
-    await expect(host.getByTestId('quick-add-problem')).toBeVisible();
+    await expect(host.getByTestId('quick-add-name')).toHaveAttribute('aria-invalid', 'true');
+    await expect(host.getByRole('alert').filter({ hasText: 'To imię jest już zajęte' })).toBeVisible();
   },
 );
 

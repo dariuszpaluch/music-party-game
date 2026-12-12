@@ -32,7 +32,9 @@ test(
     await expect(host.getByTestId('host-game')).toBeVisible();
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
-    await expect(host.getByTestId('turn-state')).toHaveText('Wybiera lukę na telefonie…');
+    // The phone picks: the gap step runs and no state line shows (it is for a turn without a phone)
+    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
+    await expect(host.getByTestId('turn-state')).toHaveCount(0);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     const { name, active, otherName, other } = await activePhones(host, phones);
@@ -44,11 +46,14 @@ test(
     await active.setViewportSize({ width: 320, height: 700 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-    // "Zatwierdź" lives in the sheet that a tap on a gap opens
+    // A tap only selects the gap: no sheet, the TV still waits. "Zatwierdź miejsce" opens the sheet with "Zatwierdź"
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await active.getByTestId('gap-0').click();
+    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
+    await expect(active.getByTestId('title-sheet')).toBeHidden();
+    await expect(host.getByTestId('pick-countdown')).toBeVisible();
+    await active.getByTestId('gap-confirm').click();
     await expect(active.getByTestId('title-sheet')).toBeVisible();
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'true');
 
     // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the title clock runs and WebKit on a busy
     // runner needs longer for these reads
@@ -75,7 +80,8 @@ test(
     // Locked in without a typed answer: it says so and the host decides on the token
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
     await expect(host.getByTestId('verdict-give')).toBeVisible();
-    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-verdict', 'pending');
+    // The phone shows no empty answer while the host decides
+    await expect(active.getByTestId('phone-answer')).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', outcome ?? '');
     await expect(other.getByTestId('phone-result')).toContainText(name);
     // The song shows once on each phone: on the active timeline when the gap was right, else as its own row
@@ -84,15 +90,21 @@ test(
     await expect(songRows(other)).toHaveCount(1);
     if (outcome === 'right') await expect(active.getByTestId('my-timeline').getByText(title)).toBeVisible();
     await expect(host.getByTestId('next-turn')).toContainText(`Następny: ${otherName}`);
+    // The host gives the token anyway: now the row shows it
+    await host.getByTestId('verdict-give').click();
+    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-verdict', 'given');
+    await expect(active.getByTestId('phone-token-won')).toBeVisible();
 
     await host.getByTestId('next-turn').click();
 
     await expect(host.getByTestId('active-player')).toHaveText(otherName);
     await expect(other.getByTestId('my-turn')).toBeVisible();
     await expect(active.getByTestId('their-turn')).toContainText(`Teraz gra: ${otherName}`);
-    await expect(host.getByTestId('tv-card-count')).toHaveText(
-      name === 'Kasia' ? [outcome === 'right' ? '2' : '1', '1'] : ['1', outcome === 'right' ? '2' : '1'],
-    );
+    // The list follows the turn order, which starts anywhere: read each count from the row of its player
+    const countOf = (player: string) =>
+      host.getByTestId('tv-player').filter({ hasText: player }).getByTestId('tv-card-count');
+    await expect(countOf(name)).toHaveText(outcome === 'right' ? '2' : '1');
+    await expect(countOf(otherName)).toHaveText('1');
   },
 );
 
@@ -106,9 +118,10 @@ test(
     const timeline = host.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('gap-1').click();
+    await active.getByTestId('gap-confirm').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
-    await expect(host.getByTestId('turn-state')).toContainText('Luka: po ');
+    await expect(host.getByTestId('title-countdown')).toBeVisible();
     await active.getByTestId('answer-title').fill('Moja piosenka');
     await active.getByTestId('answer-artist').fill('Ktoś');
 
@@ -116,7 +129,7 @@ test(
     await active.reload();
     await other.reload();
 
-    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-checked', 'true');
+    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
     await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
     await expect(host.getByTestId('active-player')).toHaveText(name);
@@ -183,6 +196,7 @@ test.describe('with motion', () => {
       expect(await slides()).toBe(0);
 
       await active.getByTestId('gap-0').click();
+      await active.getByTestId('gap-confirm').click();
       await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
       await expect.poll(slides).toBe(1);
     },
@@ -190,7 +204,30 @@ test.describe('with motion', () => {
 });
 
 test(
-  'a tap on a gap opens the sheet and the title clock; when it runs out the gap is locked with no answer',
+  'a selected gap counts when the gap pick runs out: it survives a reload and the sheet opens with the title clock',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await startGame(host);
+    const { active } = await activePhones(host, phones);
+
+    // The selection is on the server once its request is answered
+    await Promise.all([active.waitForResponse('**/api/player/select'), active.getByTestId('gap-1').click()]);
+    await expect(active.getByTestId('gap-confirm')).toBeVisible();
+    await active.reload();
+    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveCount(0);
+
+    await party.endClock();
+
+    await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();
+    await expect(host.getByTestId('title-countdown')).toBeVisible();
+    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+  },
+);
+
+test(
+  'a confirmed gap opens the sheet and the title clock; when it runs out the gap is locked with no answer',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -199,6 +236,7 @@ test(
     await expect(host.getByTestId('pick-countdown')).toBeVisible();
 
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
 
     // The sheet: my pick between its neighbours, the "?" card, the fields and the title clock
     await expect(active.getByTestId('title-sheet')).toBeVisible();
@@ -206,7 +244,8 @@ test(
     await expect(active.getByTestId('sheet-gap')).toContainText('przed ');
     await active.getByTestId('answer-title').fill('abc');
     // The TV and the other phone say who is typing; the steal window waits for the lock-in
-    await expect(host.getByTestId('title-countdown')).toContainText(`${name} wpisuje…`);
+    await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
+    await expect(host.getByTestId('active-player')).toHaveText(name);
     await expect(host.getByTestId('pick-countdown')).toHaveCount(0);
     await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
     await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł i wykonawcę');

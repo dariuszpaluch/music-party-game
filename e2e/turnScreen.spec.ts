@@ -1,10 +1,10 @@
-// The TV turn screen with made-up views: the player list in turn order, the steal card and tag, and a long timeline in
-// two rows at both TV sizes. The stream of the screen is replaced by one `view` event, so no game has to be played.
+// The TV turn screen with made-up views: the player list in turn order, the progress pills, the steal card and tag, the
+// turn without a phone, and a long timeline in two rows at the TV sizes. The stream of the screen is replaced by one `view` event, so no game has to be played.
 import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
-import type { HostView, PublicCard, PublicPlayer, StealWindow, TableView } from '../src/shared/game';
-import { DEFAULT_SETTINGS } from '../src/shared/game';
+import type { ClockView, HostView, PublicCard, PublicPlayer, StealWindow, TableView } from '../src/shared/game';
+import { DEFAULT_SETTINGS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
 /** Name, cards and tokens of 9 players in seat order; Kasia (the 7th) plays, Ola (the 8th) is next. */
@@ -30,14 +30,15 @@ const cards = (count: number): PublicCard[] =>
 /**
  * The players of the table; the active one gets `activeCards` cards.
  * @param activeCards - Cards of Kasia.
+ * @param activePhone - False when Kasia has no phone (the host plays for her).
  */
-const players = (activeCards: number): PublicPlayer[] =>
+const players = (activeCards: number, activePhone = true): PublicPlayer[] =>
   SEATS.map(([name, count, tokens], i) => ({
     id: name.toLowerCase(),
     name,
-    color: ['#B8F15A', '#3DDBB0', '#E8C9A0', '#B79CFF', '#F7A8E0', '#4FC3F7', '#5CC8FF', '#FF9F43', '#FFA43A'][i],
+    color: PLAYER_COLORS[i],
     avatar: AVATARS[i],
-    phone: true,
+    phone: name !== 'Kasia' || activePhone,
     tokens,
     timeline: cards(name === 'Kasia' ? activeCards : count),
     stats: { steals: 0, right: 0 },
@@ -45,18 +46,23 @@ const players = (activeCards: number): PublicPlayer[] =>
 
 /**
  * A host view of the turn of Kasia.
- * @param options - Cards of Kasia; the gap the phone points at; the steal window (the turn is `stealing` with one).
+ * @param options - Cards of Kasia; the gap the phone points at; the steal window (the turn is `stealing` with one);
+ * the clock of the step; whether Kasia has a phone.
  */
 const view = ({
   activeCards = 3,
   pickedGap = null,
   steal = null,
+  clock = null,
+  activePhone = true,
 }: {
   activeCards?: number;
   pickedGap?: number | null;
   steal?: StealWindow | null;
+  clock?: ClockView | null;
+  activePhone?: boolean;
 }): HostView => {
-  const list = players(activeCards);
+  const list = players(activeCards, activePhone);
   const table: TableView = {
     paused: false,
     pending: [],
@@ -70,7 +76,7 @@ const view = ({
       gap: steal ? 2 : null,
       pickedGap,
       steal,
-      clock: null,
+      clock,
       reveal: null,
     },
     trade: null,
@@ -84,6 +90,7 @@ const view = ({
     table,
     turnId: 'x',
     problem: null,
+    songDurationMs: null,
     target: 10,
     settings: DEFAULT_SETTINGS,
     standings: null,
@@ -125,7 +132,7 @@ test(
     await showTurn(host, view({}));
     const rows = host.getByTestId('tv-player');
     await expect(rows).toHaveCount(9);
-    await expect(rows.locator('xpath=./span[1]')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    await expect(rows.locator('xpath=./div/span[1]')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
     await expect(rows.nth(0)).toContainText('Tomek');
     await expect(rows.nth(6)).toContainText('Kasia');
     // Places by cards then tokens: Ola 7 cards is 1st, Marta 2nd, Wmmm 3rd, Tomek 4th (same cards, fewer tokens)
@@ -176,9 +183,117 @@ test('a thief who is still choosing has no card yet', { tag: '@desktop-only' }, 
   await expect(host.getByTestId('tv-steal-tag')).toHaveText('kradnie · wybiera lukę…');
 });
 
+/**
+ * A clock of the turn with `remaining` ms left.
+ * @param name - Which clock.
+ * @param remaining - Time left in ms.
+ * @param duration - Full time in ms.
+ */
+const clockOf = (name: ClockView['name'], remaining: number, duration: number): ClockView => ({
+  name,
+  remainingMs: remaining,
+  frozen: false,
+  durationMs: duration,
+});
+
+test('the TV shows the gap call while the player picks a gap', { tag: '@desktop-only' }, async ({ party }) => {
+  const host = await party.openHost();
+  await showTurn(host, view({ clock: clockOf('gapPick', 41_000, 60_000) }));
+  await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
+  await expect(host.getByTestId('pick-countdown').getByRole('timer')).toHaveAccessibleName('41 s');
+  // The state line is for a turn without a phone only
+  await expect(host.getByTestId('turn-state')).toHaveCount(0);
+});
+
+test('the TV shows the title call while the player types', { tag: '@desktop-only' }, async ({ party }) => {
+  const host = await party.openHost();
+  await showTurn(host, view({ pickedGap: 1, clock: clockOf('title', 12_000, 20_000) }));
+  await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
+  await expect(host.getByTestId('title-countdown').getByRole('timer')).toHaveAccessibleName('12 s');
+  // The "?" card stands at the gap the phone points at
+  await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+});
+
+test('the steal window has the call and the ring', { tag: '@desktop-only' }, async ({ party }) => {
+  const host = await party.openHost();
+  await showTurn(host, view({ steal: { ...stealOf([]), thief: null } }));
+  await expect(host.getByTestId('steal-countdown')).toContainText('Kradnę!');
+  await expect(host.getByTestId('steal-countdown').getByRole('timer')).toBeVisible();
+});
+
+test('a thief who picks stops the steal clock', { tag: '@desktop-only' }, async ({ party }) => {
+  const host = await party.openHost();
+  await showTurn(host, view({ steal: stealOf([], true), clock: clockOf('thiefPick', 8_000, 10_000) }));
+  await expect(host.getByTestId('thief-countdown')).toContainText('Czas stoi…');
+  await expect(host.getByTestId('steal-stands')).toHaveText('zegar kradzieży stoi · zostało 6 s');
+  await expect(host.getByTestId('thief-countdown').getByRole('timer')).toHaveAccessibleName('8 s');
+  await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
+});
+
+test(
+  'a turn without a phone shows the step tile, the chip and slots of 68 px',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const host = await party.openHost();
+    await showTurn(host, view({ activePhone: false, clock: clockOf('gapPick', 41_000, 60_000) }));
+    await expect(host.getByTestId('host-plays-for')).toHaveText('host gra za Kasia');
+    await expect(host.getByTestId('host-step')).toHaveText('Krok 1 z 4 · miejsce');
+    await expect(host.getByTestId('turn-state')).toHaveText('Host klika za Kasia · wskaż lukę');
+    // The clock stays live on the tile
+    await expect(host.getByTestId('pick-seconds')).toHaveText('41');
+    // No pills while the tile shows the step; the "?" card is the picked slot, not a card
+    await expect(host.getByTestId('mystery-card')).toHaveCount(0);
+    await expect(host.getByTestId('host-gap-0')).toHaveText('Tutaj');
+    expect((await host.getByTestId('host-gap-0').boundingBox())?.width).toBe(68);
+    await host.getByTestId('host-gap-2').click();
+    await expect(host.getByTestId('host-gap-2')).toHaveAttribute('aria-pressed', 'true');
+    await expect(host.getByTestId('host-gap-2')).toContainText('Kasia');
+    await expect(host.getByTestId('host-place-confirm')).toBeEnabled();
+  },
+);
+
+test(
+  'the title step without a phone shows the next step and the live clock',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const host = await party.openHost();
+    await showTurn(host, view({ activePhone: false, pickedGap: 1, clock: clockOf('title', 12_000, 20_000) }));
+    await expect(host.getByTestId('host-step')).toHaveText('Krok 2 z 4 · tytuł');
+    await expect(host.getByTestId('title-seconds')).toHaveText('12');
+    await expect(host.getByTestId('host-gap-1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(host.getByTestId('host-play')).toContainText('Po 20 s luka zostaje zablokowana bez odpowiedzi.');
+  },
+);
+
+/** Rows, scrolling and bounds of the TV timeline, read in the page. */
+const timelineLayoutOf = (host: Page) =>
+  host.evaluate(() => {
+    const box = document.querySelector('[data-testid="tv-timeline"]');
+    const items = [
+      ...(box?.querySelectorAll('[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-gap"]') ??
+        []),
+    ];
+    const root = document.documentElement;
+    return {
+      rows: new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size,
+      timelineScrolls: !!box && box.scrollHeight > box.clientHeight,
+      pageScrolls: root.scrollHeight > root.clientHeight,
+      inside: items.every((item) => {
+        const rect = item.getBoundingClientRect();
+        const bounds = box?.getBoundingClientRect();
+        return !!bounds && rect.left >= bounds.left && rect.right <= bounds.right && rect.bottom <= bounds.bottom;
+      }),
+      onScreen: items.every((item) => {
+        const rect = item.getBoundingClientRect();
+        return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+      }),
+    };
+  });
+
 const SIZES = [
-  { width: 1440, height: 810 },
   { width: 1920, height: 1080 },
+  { width: 1440, height: 810 },
+  { width: 1280, height: 720 },
 ];
 
 for (const size of SIZES) {
@@ -197,28 +312,33 @@ for (const size of SIZES) {
         await showTurn(host, hostView, size);
         const timeline = host.getByTestId('tv-timeline');
         await expect(timeline.getByTestId('tv-card')).toHaveCount(hostView.table?.turn.steal ? 14 : 15);
-        const layout = await host.evaluate(() => {
-          const box = document.querySelector('[data-testid="tv-timeline"]');
-          const items = [
-            ...(box?.querySelectorAll(
-              '[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-gap"]',
-            ) ?? []),
-          ];
-          const root = document.documentElement;
-          return {
-            rows: new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size,
-            timelineScrolls: !!box && box.scrollHeight > box.clientHeight,
-            pageScrolls: root.scrollHeight > root.clientHeight,
-            inside: items.every((item) => {
-              const rect = item.getBoundingClientRect();
-              const bounds = box?.getBoundingClientRect();
-              return !!bounds && rect.left >= bounds.left && rect.right <= bounds.right && rect.bottom <= bounds.bottom;
-            }),
-          };
-        });
-        expect(layout).toEqual({ rows: 2, timelineScrolls: false, pageScrolls: false, inside: true });
+        const layout = await timelineLayoutOf(host);
         await host.screenshot({ path: test.info().outputPath(`turn-${size.width}x${size.height}.png`) });
+        expect(layout).toEqual({ rows: 2, timelineScrolls: false, pageScrolls: false, inside: true, onScreen: true });
       },
     );
   }
+}
+
+for (const size of SIZES) {
+  test(
+    `a turn without a phone and 15 cards keeps the board still at ${size.width}x${size.height}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const host = await party.openHost();
+      await showTurn(host, view({ activeCards: 15, activePhone: false, pickedGap: 7 }), size);
+      await expect(host.getByTestId('host-gap-7')).toHaveAttribute('aria-pressed', 'true');
+      await host.screenshot({ path: test.info().outputPath(`host-turn-${size.width}x${size.height}.png`) });
+      expect(await timelineLayoutOf(host)).toEqual({
+        rows: 2,
+        timelineScrolls: false,
+        pageScrolls: false,
+        inside: true,
+        onScreen: true,
+      });
+      const panel = await host.getByTestId('host-play').boundingBox();
+      expect(panel && panel.y + panel.height <= size.height, 'the panel is on screen').toBe(true);
+      expect(await host.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+    },
+  );
 }

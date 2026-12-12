@@ -11,35 +11,20 @@
   gap: 10px;
 }
 
-.settingsButton {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 60px;
-  padding: 0 18px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 17px;
-  font-weight: 600;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
+/* "Brakuje: ..." and "Gramy do N kart" share one centre line and the same side padding */
 .targetSummary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 4px 16px 6px;
   font-size: 15px;
+  line-height: 1.4;
   color: var(--text-2);
 }
 
 .targetSummary svg {
-  color: var(--yellow);
+  color: var(--text-3);
 }
 
 .targetSummary b {
@@ -47,40 +32,22 @@
 }
 
 .start {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 60px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 20px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.start:disabled {
-  background: #2a2d45;
-  color: var(--muted);
-  cursor: default;
+  flex: 1;
 }
 
 .missing {
+  padding: 0 16px;
+  line-height: 1.4;
   text-align: center;
   font-size: 14px;
-  color: #ffc98a;
+  color: var(--orange);
 }
 
 .problem {
   padding: 12px 14px;
-  border: 1px solid var(--error-line);
-  border-radius: 12px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius-md);
   font-size: 15px;
   line-height: 1.4;
-  color: var(--error);
+  color: var(--red);
 }

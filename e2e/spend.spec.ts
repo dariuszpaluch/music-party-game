@@ -19,6 +19,7 @@ test(
     const { active, other } = await activePhones(host, phones);
     const before = await turnCard(page);
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('answer-title').fill('Coś');
     // The sheet covers "Pomiń": "Zmień miejsce" closes it, the clock and the gap stay
     await active.getByTestId('sheet-back').click();
@@ -39,13 +40,19 @@ test(
     await active.getByTestId('spend-yes').click();
 
     await expect(active.getByTestId('tokens-value')).toHaveText('1 / 5');
-    await expect(host.getByTestId('tv-player').getByTestId('coins').first()).toBeVisible();
+    await expect(
+      host
+        .getByTestId('tv-player')
+        .getByRole('img', { name: /żetonów/ })
+        .first(),
+    ).toBeVisible();
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('turn-state')).toHaveText('Wybiera lukę na telefonie…');
+    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
     // The gap and the typed answer belonged to the old song
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'false');
+    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'false');
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await expect(active.getByTestId('answer-title')).toHaveValue('');
     await active.getByTestId('sheet-back').click();
     await expect(active.getByTestId('skip')).toBeEnabled();
@@ -67,6 +74,7 @@ test(
     // A right title and artist win the third token
     const { title, artist } = await turnCard(page);
     await first.active.getByTestId('gap-0').click();
+    await first.active.getByTestId('gap-confirm').click();
     await first.active.getByTestId('answer-title').fill(title);
     await first.active.getByTestId('answer-artist').fill(artist);
     await first.active.getByTestId('lock-in').click();

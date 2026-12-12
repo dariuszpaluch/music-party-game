@@ -138,7 +138,7 @@ describe('app', () => {
       expect(view.me).toEqual({
         id: seat.playerId,
         name: 'Tomek',
-        color: '#5CC8FF',
+        color: '#33C0E4',
         avatar: 'kasia',
         phone: true,
         tokens: 2,
@@ -207,6 +207,7 @@ describe('app', () => {
         table: null,
         turnId: null,
         problem: null,
+        songDurationMs: null,
         target: 10,
         settings: DEFAULT_SETTINGS,
         standings: null,
@@ -234,6 +235,23 @@ describe('app', () => {
       expect(view.me).toMatchObject({ id: seat.playerId, name: 'Kasia' });
       const host = await openStream('/api/host/events');
       expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);
+    });
+  });
+  describe('manifest', () => {
+    it('lists the maskable icon and every listed icon is served', async () => {
+      const manifest = (await (await get('/manifest.json')).json()) as {
+        icons: { src: string; sizes: string; purpose: string }[];
+      };
+      expect(manifest.icons).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            src: '/public/icons/icon-maskable-512.png',
+            sizes: '512x512',
+            purpose: 'maskable',
+          }),
+        ]),
+      );
+      for (const icon of manifest.icons) expect((await get(icon.src)).status).toBe(200);
     });
   });
 });

@@ -11,6 +11,7 @@ test(
 
     // A lock-in with no answer waits for the host: no countdown yet
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('lock-in').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('verdict-no')).toBeVisible();
@@ -19,7 +20,8 @@ test(
     // After the verdict the button counts down
     await host.getByTestId('verdict-no').click();
     await expect(host.getByTestId('next-countdown')).toHaveText(/^za \d+ s$/);
-    await expect(host.getByTestId('next-fill')).toBeAttached();
+    // The button fills from the left while it counts (the `--fill` of NextButton)
+    await expect(host.getByTestId('next-turn')).toHaveAttribute('style', /--fill/);
 
     // "Zatrzymaj": the countdown goes, the button stays
     await host.getByTestId('auto-next-stop').click();
@@ -32,6 +34,7 @@ test(
     // The next reveal counts down again (a new turn is not stopped) and the end of the time starts the turn after it
     ({ active } = await activePhones(host, phones));
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('lock-in').click();
     await host.getByTestId('verdict-no').click();
     await expect(host.getByTestId('next-countdown')).toBeVisible();

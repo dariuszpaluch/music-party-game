@@ -2,46 +2,30 @@ import { Fragment, useRef, useState, type ReactNode } from 'react';
 
 import { STEAL_COST, type ClockView, type PublicCard, type PublicPlayer, type StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
-import { gapBounds, yearColor } from '../shared/timeline';
+import { gapBounds } from '../shared/timeline';
 import { secondsLeft, useCountdown, type Running } from '../shared/useCountdown';
+import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { GapSlot } from '../ui/GapSlot';
+import { Icon } from '../ui/Icon';
+import { NeonSign } from '../ui/NeonSign';
+import { YearFill } from '../ui/SongCard';
+import { TimerRing } from '../ui/TimerRing';
 import styles from './Steal.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';
-const RING_SIZE = 64;
-const RING_STROKE = 6;
-const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+/** Font size of the KRADNIESZ! sign: the longest word of the banner fits next to the ring at 320 px. */
+const SIGN_SIZE = 22;
 
 /**
- * The countdown ring with the seconds in it.
- * @param props - The clock to show (the steal window, or the clock of the thief).
+ * The lime countdown ring (52 px) of the steal window, or of the clock of the thief.
+ * @param props - The clock to show.
  * @returns the ring.
  */
 export const Ring = ({ steal }: { steal: Running & { durationMs: number } }): ReactNode => {
   const left = useCountdown(steal);
-  return (
-    <div className={styles.ring} data-testid="steal-ring">
-      <svg width={RING_SIZE} height={RING_SIZE} viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r={RING_RADIUS} className={styles.track} strokeWidth={RING_STROKE} />
-        <circle
-          cx="32"
-          cy="32"
-          r={RING_RADIUS}
-          className={styles.arc}
-          strokeWidth={RING_STROKE}
-          strokeDasharray={RING_LENGTH}
-          strokeDashoffset={RING_LENGTH * (1 - Math.min(1, left / steal.durationMs))}
-          transform="rotate(-90 32 32)"
-        />
-      </svg>
-      <span className={styles.seconds} data-testid="steal-seconds">
-        {secondsLeft(left)}
-      </span>
-    </div>
-  );
+  return <TimerRing size="sm" tone="steal" leftMs={left} totalMs={steal.durationMs} data-testid="steal-ring" />;
 };
 
 /**
@@ -67,11 +51,12 @@ export const StealOthersBanner = ({ t, steal }: { t: Dictionary; steal: StealWin
  * @param props - The card.
  */
 const CardRow = ({ card }: { card: PublicCard }): ReactNode => (
-  <div className={styles.card} style={{ background: yearColor(card.year) }}>
+  <div className={styles.card}>
     <span className={styles.year}>{card.year}</span>
     <span className={styles.song}>
       {card.title} <span className={styles.artist}>· {card.artist}</span>
     </span>
+    <YearFill year={card.year} radius={12} className={styles.yearFill} />
   </div>
 );
 
@@ -92,9 +77,10 @@ type StealProps = {
 };
 
 /**
- * What another player sees during the steal window (docs/mockups/Phone-Steal.dc.html): the pink "Kradnę!" button.
+ * What another player sees during the steal window (docs/mockups/Phone-Steal.dc.html): the lime "Kradnę!" button.
  * A tap stops the clock and makes me the thief (the token is paid): I get the active player's timeline with a
- * countdown, a tap on a free gap asks "Tak / Nie" and "Tak" sends the pick. The others see who steals.
+ * countdown, a tap on a free gap selects it and "Zatwierdź miejsce" sends the pick. Only a sent pick counts: a gap
+ * still selected when the time runs out is not a steal. The others see who steals.
  * @param props - Texts, my seat, the active player, the locked gap, the window, the clock and whether the game is paused.
  * @returns the steal screen.
  */
@@ -147,7 +133,7 @@ export const StealChallenger = ({
     if (index === lockedGap) {
       return (
         <div className={styles.taken} data-testid="steal-gap-locked">
-          <PlayerAvatar avatar={active.avatar} className={styles.takenAvatar} />
+          <Avatar avatar={active.avatar} name={active.name} color={active.color} size={22} />
           {t.stealTakenBy(active.name)}
         </div>
       );
@@ -155,33 +141,24 @@ export const StealChallenger = ({
     if (stealer) {
       return (
         <div className={styles.taken} data-testid="steal-gap-taken">
-          <PlayerAvatar avatar={stealer.avatar} className={styles.takenAvatar} />
+          <Avatar avatar={stealer.avatar} name={stealer.name} color={stealer.color} size={22} />
           {t.stealTakenBy(stealer.name)}
         </div>
       );
     }
     const picked = gap === index;
     return (
-      <button
-        type="button"
-        role="radio"
-        aria-checked={picked}
+      <GapSlot
+        dir="h"
+        state={picked ? 'stealing' : 'steal'}
+        fill
         aria-label={t.gapLabel(bounds)}
-        className={picked ? styles.gapPicked : styles.gap}
         data-testid={`steal-gap-${index}`}
         disabled={sending || paused}
         onClick={() => setGap(index)}
       >
-        {picked ? (
-          t.stealMine(t.gapShort(bounds))
-        ) : (
-          <>
-            <span className={styles.line} />
-            <Icon name="plus" size={16} strokeWidth={2.5} />
-            <span className={styles.line} />
-          </>
-        )}
-      </button>
+        {picked ? t.stealMine(t.gapShort(bounds)) : t.gapHere}
+      </GapSlot>
     );
   };
 
@@ -190,14 +167,19 @@ export const StealChallenger = ({
       <div className={styles.banner}>
         <Ring steal={picking && clock?.name === 'thiefPick' ? clock : steal} />
         <div className={styles.bannerText}>
-          <h1 className={styles.bannerTitle}>
-            {picking
-              ? t.stealPickTitle
-              : thief && !mine && !timedOut
-                ? t.stealThiefName(thiefName)
-                : t.stealLockedTitle}
-          </h1>
-          <span className={styles.lead}>{picking ? t.stealPickLead(active.name) : t.stealLockedLead(active.name)}</span>
+          {picking ? (
+            <>
+              <h1 className={styles.sign}>
+                <NeonSign tone="steal" word="steal" mode="faulty" lang={t.lang} size={SIGN_SIZE} />
+              </h1>
+              <h2 className={styles.pickTitle}>{t.stealPickTitle}</h2>
+            </>
+          ) : (
+            <h1 className={styles.bannerTitle}>
+              {thief && !mine && !timedOut ? t.stealThiefName(thiefName) : t.stealLockedTitle}
+            </h1>
+          )}
+          {!picking && <span className={styles.lead}>{t.stealLockedLead(active.name)}</span>}
         </div>
       </div>
 
@@ -219,7 +201,7 @@ export const StealChallenger = ({
 
       {picking && (
         <>
-          <div role="radiogroup" aria-label={t.stealGroup(active.name)} className={styles.timeline}>
+          <div role="group" aria-label={t.stealGroup(active.name)} className={styles.timeline}>
             {timeline.map((card, i) => (
               <Fragment key={i}>
                 {gapRow(i)}
@@ -229,28 +211,17 @@ export const StealChallenger = ({
             {gapRow(timeline.length)}
           </div>
           {gap !== null && (
-            <div className={styles.ask} role="alertdialog" aria-label={t.stealAsk} data-testid="steal-ask">
-              <p className={styles.askText}>{t.stealAsk}</p>
-              <div className={styles.askButtons}>
-                <button
-                  type="button"
-                  className={styles.yes}
-                  data-testid="steal-yes"
-                  disabled={sending}
-                  onClick={confirm}
-                >
-                  {t.confirmYes}
-                </button>
-                <button
-                  type="button"
-                  className={styles.no}
-                  data-testid="steal-no"
-                  disabled={sending}
-                  onClick={() => setGap(null)}
-                >
-                  {t.spendNo}
-                </button>
-              </div>
+            <div className={styles.confirm}>
+              <Button
+                variant="steal"
+                size="xl"
+                full
+                data-testid="steal-confirm"
+                disabled={sending || paused}
+                onClick={confirm}
+              >
+                {t.confirmGap}
+              </Button>
             </div>
           )}
         </>
@@ -266,18 +237,17 @@ export const StealChallenger = ({
         {!thief && me.tokens < STEAL_COST && <span className={styles.hint}>{t.stealNoTokens}</span>}
         {picking && <span className={styles.hint}>{t.stealHint}</span>}
         {!picking && !mine && !timedOut && (
-          <button
-            type="button"
-            className={styles.steal}
+          <Button
+            variant="steal"
+            size="xl"
+            full
             data-testid="steal-button"
+            sub={`${t.stealCost} · ${t.stealSeconds(secondsLeft(left))}`}
             disabled={!canSteal || sending}
             onClick={claim}
           >
             {t.stealButton}
-            <span className={styles.stealCost}>
-              · {t.stealCost} · {t.stealSeconds(secondsLeft(left))}
-            </span>
-          </button>
+          </Button>
         )}
       </div>
     </div>

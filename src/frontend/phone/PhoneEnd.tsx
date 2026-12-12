@@ -1,54 +1,95 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { PlayerView, PublicPlayer, Standing, TableView } from '../../shared/game';
-import { Crown } from '../shared/Crown';
+import type { PlayerView, Standing, TableView } from '../../shared/game';
+import { rowsOf, type Row } from '../host/game/endScreen';
 import type { Dictionary } from '../shared/i18n';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
-import { confettiFor, heroKind, MEDAL_COLORS, podiumSlots, tierOf } from '../shared/podium';
+import { medalOf, type Medal } from '../shared/medal';
+import { Avatar } from '../ui/Avatar';
+import { FloatingNotes, type NoteShape } from '../ui/FloatingNotes';
+import { Record as LedRecord } from '../ui/Record';
 import styles from './PhoneEnd.module.css';
 import { PhoneTiles } from './PhoneTiles';
 
-/** One line of the ranking: a player and the real place. */
-type Row = { player: PublicPlayer; place: number };
+/** Seconds before the first letter of the title strikes on, and the step between letters. */
+const LETTER_START_S = 0.55;
+const LETTER_STEP_S = 0.06;
+/** Seconds before the first list row slides in, and the step between rows. */
+const ROW_START_S = 1;
+const ROW_STEP_S = 0.08;
 
-/** The podium has three blocks; the rest of the players go to the list. */
-const PODIUM_SIZE = 3;
-/** Heights of the blocks (px) and the seconds before each one grows (3rd first), by tier. */
-const BLOCK_HEIGHT = { 1: 58, 2: 44, 3: 32 } as const;
-const BLOCK_DELAY_S = { 1: 2, 2: 1.5, 3: 1 } as const;
+/** What floats on the phone of a medal place: the more, the better the place (none below 3rd). */
+const NOTES: Record<Medal, { count: number; seconds: number; shapes: NoteShape[]; colors: string[] }> = {
+  gold: {
+    count: 18,
+    seconds: 4,
+    shapes: ['note', 'beam', 'disc', 'note'],
+    colors: ['var(--yellow)', 'var(--neon-yellow)', 'var(--pink)', 'var(--blue)', 'var(--green)', 'var(--purple)'],
+  },
+  silver: {
+    count: 11,
+    seconds: 5,
+    shapes: ['note', 'beam', 'note'],
+    colors: ['var(--text)', 'var(--text-2)', 'var(--text-3)'],
+  },
+  bronze: { count: 6, seconds: 6, shapes: ['note'], colors: ['var(--orange)', 'var(--orange-outline)'] },
+};
+/** The notes rise over the whole screen. */
+const NOTE_RISE_PX = 900;
 
 /**
- * Falling confetti: the amount, speed and look depend on my place. CSS only; reduced motion hides it.
- * @param props - My place.
- * @returns the pieces, or nothing below 3rd place.
+ * A title whose letters strike on one by one like a neon sign (the heading carries the accessible name).
+ * @param props - The title.
+ * @returns the letters.
  */
-const Confetti = ({ place }: { place: number }): ReactNode => {
-  const plan = confettiFor(place);
-  if (!plan) return null;
+const Letters = ({ text }: { text: string }): ReactNode => (
+  <span aria-hidden="true">
+    {Array.from(text, (ch, i) => (
+      <span
+        key={i}
+        className={styles.letter}
+        style={{ '--d': `${(LETTER_START_S + i * LETTER_STEP_S + (i % 3) * 0.05).toFixed(2)}s` } as CSSProperties}
+      >
+        {ch}
+      </span>
+    ))}
+  </span>
+);
+
+/**
+ * My place: a neon card with the LED record, the tag of the record, the title and the sub-line (canvas `Phone-End`).
+ * The colour follows the real place, so a shared place gets the same record.
+ * @param props - Texts, my row and the number of the title.
+ * @returns the card.
+ */
+const Hero = ({ t, player, place }: { t: Dictionary; player: Row['player']; place: number }): ReactNode => {
+  const medal = medalOf(place);
+  const sub = place === 1 ? t.endHero.winner.sub : medal ? t.endHero.top3.sub : t.endHero.other.sub;
+  const title = place === 1 ? t.endHero.winner.title : t.endPhonePlace(place);
   return (
-    <span className={styles.confetti} aria-hidden="true" data-testid="phone-end-confetti" data-count={plan.count}>
-      {Array.from({ length: plan.count }, (_, i) => (
-        <i
-          key={i}
-          className={`${styles[plan.shapes[i % plan.shapes.length]]} ${plan.sway ? styles.swaying : styles.falling}`}
-          style={
-            {
-              left: `${Math.round(((i * 37) % 100) * 0.94 + 2)}%`,
-              background: plan.colors[i % plan.colors.length],
-              animationDuration: `${(plan.seconds + (i % 4) * 0.35).toFixed(2)}s`,
-              animationDelay: `${((i * 0.53) % 3).toFixed(2)}s`,
-            } as CSSProperties
-          }
-        />
-      ))}
-    </span>
+    <div
+      className={`${styles.hero} ${styles[medal ?? 'black']}`}
+      data-testid="phone-end-hero"
+      data-medal={medal ?? 'none'}
+    >
+      <span className={styles.record}>
+        <LedRecord size={104} tone={medal ?? 'black'} player={player} />
+      </span>
+      <div className={styles.heroText}>
+        <span className={styles.tag} data-testid="phone-end-tag">
+          {medal ? t.endAwards[medal] : t.endYourRecord}
+        </span>
+        <h1 className={styles.heroTitle} aria-label={title} data-testid="phone-end-title">
+          <Letters text={title} />
+        </h1>
+        <span className={styles.heroSub}>{sub}</span>
+      </div>
+    </div>
   );
 };
 
 /**
- * The phone after the last round (docs/mockups/Phone-End.dc.html): a hero card for my place (1st "Wygrywasz!", 2nd and
- * 3rd "jesteś na podium", the rest "Twój wynik"), my cards and tokens, the ranking as a podium of the first three rows
- * (a shared place keeps its real number) and a list of the others, and confetti by place.
+ * The phone after the last round (canvas `Phone-End`): my record by my real place, my cards and tokens, the
+ * "Lista przebojów" with every player and floating notes by place. A player who joined after the end has no place.
  * @param props - Texts, my view, the table (for the target) and the ranking.
  * @returns the screen.
  */
@@ -64,100 +105,54 @@ export const PhoneEnd = ({
   standings: Standing[];
 }): ReactNode => {
   const { me, players } = view;
-  const rows = standings.flatMap(({ playerId, place }): Row[] => {
-    const player = players.find(({ id }) => id === playerId);
-    return player ? [{ player, place }] : [];
-  });
+  const rows = rowsOf(players, standings);
   const mine = rows.find(({ player }) => player.id === me.id);
-  const rest = rows.slice(PODIUM_SIZE);
-  const kind = mine ? heroKind(mine.place) : null;
-  const label = ({ player }: Row): string => (player.id === me.id ? `${player.name} (${t.endYou})` : player.name);
-  const medal = (place: number): string => MEDAL_COLORS[tierOf(place) - 1];
+  const myMedal = mine ? medalOf(mine.place) : null;
+  const notes = myMedal ? NOTES[myMedal] : null;
 
   return (
-    <section className={styles.end} data-testid="phone-end">
+    <section className={styles.end} data-testid="phone-end" data-led>
       {/* Joined after the end: no place and no cards in this game */}
-      {mine && kind ? (
+      {mine && (
         <>
-          <div
-            className={styles.hero}
-            style={{ '--medal': medal(mine.place) } as CSSProperties}
-            data-testid="phone-end-hero"
-            data-kind={kind}
-          >
-            <PlayerAvatar avatar={me.avatar} className={styles.heroAvatar} />
-            <div className={styles.heroText}>
-              <span className={styles.heroSub}>{t.endHero[kind].sub}</span>
-              <h1 className={styles.heroTitle} data-testid="phone-end-title">
-                {kind === 'winner' ? t.endHero.winner.title : t.endPhonePlace(mine.place)}
-              </h1>
-            </div>
-          </div>
-          <PhoneTiles t={t} me={me} target={table.target} />
+          <Hero t={t} player={me} place={mine.place} />
+          <PhoneTiles t={t} me={me} target={table.target} lit />
         </>
-      ) : null}
-
-      <h2 className={styles.ranking}>{t.endRanking}</h2>
-      <div className={styles.podium} data-testid="phone-end-podium">
-        {podiumSlots(rows).map((row) => {
-          const tier = tierOf(row.place);
-          return (
-            <div
-              key={row.player.id}
-              className={`${styles.slot} ${tier === 1 ? styles.tier1 : ''}`}
-              // The ring of the medal; mine is white
-              style={
-                {
-                  '--ring': row.player.id === me.id ? '#F4F1EA' : medal(row.place),
-                  '--delay': `${BLOCK_DELAY_S[tier]}s`,
-                } as CSSProperties
-              }
-              data-place={row.place}
-            >
-              {tier === 1 && <Crown width={28} className={styles.crown} />}
-              <PlayerAvatar avatar={row.player.avatar} className={styles.slotAvatar} />
-              <span className={styles.slotName}>{label(row)}</span>
-              <span className={styles.slotCards}>
-                {row.player.timeline.length} {t.endCardsShort}
-              </span>
-              <div
-                className={styles.block}
-                style={
-                  {
-                    height: BLOCK_HEIGHT[tier],
-                    '--medal': medal(row.place),
-                  } as CSSProperties
-                }
-              >
-                {row.place}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {rest.length > 0 && (
-        <ol className={styles.list} start={PODIUM_SIZE + 1} data-testid="phone-end-list">
-          {rest.map((row, k) => (
-            <li
-              key={row.player.id}
-              className={`${styles.item} ${row.player.id === me.id ? styles.mine : ''}`}
-              style={{ '--delay': `${2.7 + k * 0.12}s` } as CSSProperties}
-              data-place={row.place}
-            >
-              <span className={styles.itemPlace}>{row.place}</span>
-              <PlayerAvatar avatar={row.player.avatar} className={styles.itemAvatar} />
-              <span className={styles.itemName}>{label(row)}</span>
-              <span className={styles.itemCards}>
-                {row.player.timeline.length}
-                <span className={styles.itemUnit}> {t.endCardsShort}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
       )}
 
+      <h2 className={styles.chart}>{t.endChart}</h2>
+      <ol className={styles.list} data-testid="phone-end-list">
+        {rows.map(({ player, place }, i) => {
+          const isMe = player.id === me.id;
+          const medal = medalOf(place);
+          return (
+            <li
+              key={player.id}
+              className={`${styles.item} ${isMe ? styles.mine : ''}`}
+              style={
+                {
+                  '--d': `${(ROW_START_S + i * ROW_STEP_S).toFixed(2)}s`,
+                  '--me': player.color,
+                } as CSSProperties
+              }
+              data-place={place}
+            >
+              <span className={`${styles.chip} ${styles[medal ?? 'black']}`} data-testid="phone-end-place">
+                {place}
+              </span>
+              <Avatar avatar={player.avatar} name={player.name} color={player.color} size={32} />
+              <span className={styles.name}>{isMe ? `${player.name} (${t.endYou})` : player.name}</span>
+              <span className={styles.cards}>
+                {player.timeline.length}
+                <span className={styles.unit}> {t.endCardUnit(player.timeline.length)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
       <p className={styles.wait}>{t.endPhoneWait}</p>
-      {mine && <Confetti place={mine.place} />}
+      {notes && <FloatingNotes {...notes} rise={NOTE_RISE_PX} fixed data-testid="phone-end-notes" />}
     </section>
   );
 };

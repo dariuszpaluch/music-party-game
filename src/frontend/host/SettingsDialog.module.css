@@ -1,4 +1,4 @@
-/* The host's settings window (docs/mockups/Host-Settings.dc.html, Host-Settings-Lobby.dc.html). */
+/* The host's settings window (canvas Host-Settings and Host-Settings-Lobby); the frame is `Modal`. */
 .gameDialog {
   width: min(920px, calc(100vw - 48px));
 }
@@ -22,17 +22,6 @@
   min-width: 0;
 }
 
-.badge {
-  align-self: flex-start;
-  margin-top: -8px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .group {
   display: flex;
   flex-direction: column;
@@ -54,41 +43,7 @@
   font-size: 13px;
   font-weight: 400;
   line-height: 1.3;
-  color: var(--muted);
-}
-
-.modes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--surface-2);
-}
-
-.mode {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 15px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.mode svg {
-  flex: none;
-}
-
-.mode[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--bg);
+  color: var(--text-3);
 }
 
 .timeRow {
@@ -96,8 +51,8 @@
   align-items: center;
   gap: 12px;
   padding: 8px 10px 8px 14px;
-  border-radius: 12px;
-  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  background: var(--raised);
 }
 
 .timeLabel {
@@ -116,25 +71,11 @@
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .timeInput {
-  width: 68px;
-  min-height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 17px;
-  font-weight: 700;
-  text-align: right;
-  color-scheme: dark;
-}
-
-.timeInput[aria-invalid='true'] {
-  border-color: var(--error-line);
+  width: 72px;
 }
 
 .years {
@@ -143,7 +84,8 @@
   gap: 10px;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--raised);
 }
 
 .yearsTitle {
@@ -155,7 +97,7 @@
 }
 
 .yearsTitle svg {
-  color: var(--yellow);
+  color: var(--blue);
 }
 
 .footer {
@@ -165,60 +107,6 @@
   gap: 10px;
 }
 
-.ghost,
-.close {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 15px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
 .close {
   margin-left: auto;
-  border: 0;
-  background: var(--yellow);
-  color: var(--bg);
-  font-weight: 700;
-}
-
-.ghost:disabled {
-  color: var(--muted);
-  cursor: default;
-}
-
-/* The "Lista piosenek" row (docs/mockups/Host-Settings.dc.html) */
-.songsLink {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.songsLink svg:last-child {
-  color: var(--muted);
-}
-
-.songsCount {
-  margin-left: auto;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
 }

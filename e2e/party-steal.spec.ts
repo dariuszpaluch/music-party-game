@@ -34,7 +34,7 @@ test(
     const fool = phones[first];
     await fool.getByTestId('steal-button').click();
     await fool.getByTestId(`steal-gap-${gaps.right[0] === 0 ? 1 : 0}`).click();
-    await fool.getByTestId('steal-yes').click();
+    await fool.getByTestId('steal-confirm').click();
     await expect(fool.getByTestId('steal-done')).toBeVisible();
     await checkHidden();
     await party.endStealWindow();

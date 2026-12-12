@@ -98,7 +98,8 @@ describe('Spotify music adapter', () => {
     });
 
     it('plays a track from the start on the device, sets the volume, pauses and resumes', async () => {
-      await music.player.play('spotify:track:abc', 'd1');
+      answers = [{ status: 204 }, { status: 200, json: { duration_ms: 225_000 } }];
+      expect(await music.player.play('spotify:track:abc', 'd1')).toBe(225_000);
       await music.player.setVolume(40, 'd1');
       await music.player.pause('d1');
       await music.player.resume('d1');
@@ -109,10 +110,18 @@ describe('Spotify music adapter', () => {
           'https://api.spotify.com/v1/me/player/play?device_id=d1',
           JSON.stringify({ uris: ['spotify:track:abc'], position_ms: 0 }),
         ],
+        ['GET', 'https://api.spotify.com/v1/tracks/abc?market=from_token', undefined],
         ['PUT', 'https://api.spotify.com/v1/me/player/volume?volume_percent=40&device_id=d1', undefined],
         ['PUT', 'https://api.spotify.com/v1/me/player/pause?device_id=d1', undefined],
         ['PUT', 'https://api.spotify.com/v1/me/player/play?device_id=d1', undefined],
       ]);
+    });
+
+    it('plays without a length when the track request fails or has none', async () => {
+      answers = [{ status: 204 }, { status: 500 }];
+      expect(await music.player.play('spotify:track:abc', 'd1')).toBeNull();
+      answers = [{ status: 204 }, { status: 200, json: { is_playable: true } }];
+      expect(await music.player.play('spotify:track:abc', 'd1')).toBeNull();
     });
 
     it('seeks forward from the position Spotify reports, never past the end of the track', async () => {

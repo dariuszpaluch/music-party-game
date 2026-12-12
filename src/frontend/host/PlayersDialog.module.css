@@ -1,32 +1,28 @@
+/* The "Gracze" window (canvas Host-Players); the frame is `Modal`. */
 .list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 452px;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 8px 8px 14px;
-  border-radius: 14px;
-  background: var(--surface-2);
-}
-
-.avatar {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 30%;
+  gap: 16px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: var(--raised);
 }
 
 .name {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
 }
 
@@ -37,88 +33,36 @@
   gap: 6px;
 }
 
-.tag {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--bg);
-  font-size: 13px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.remove,
-.ghost,
-.close {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-2);
+.problem {
   font-size: 15px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.close {
-  margin-left: auto;
-  border: 0;
-  background: var(--yellow);
-  color: var(--bg);
-  font-weight: 700;
-}
-
-.ghost:disabled {
-  color: var(--muted);
-  cursor: default;
+  color: var(--red);
 }
 
 .add {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--surface-2);
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
 .addLabel {
-  font-size: 14px;
-  color: var(--muted);
+  font-size: 15px;
+  color: var(--text-2);
 }
 
 .addRow {
   display: flex;
+  align-items: flex-start;
   gap: 10px;
 }
 
-.input {
+.addInput {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 17px;
-}
-
-.input:focus-visible {
-  outline: 2px solid var(--yellow);
-  outline-offset: 1px;
-}
-
-.problem {
-  font-size: 15px;
-  color: var(--error);
 }
 
 .footer {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
 }

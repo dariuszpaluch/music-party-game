@@ -24,6 +24,8 @@ export type SpeakerChoice = { id: string; name: string };
 /** Answer of `GET /api/host/music`: everything the settings panel shows. `problem` is why the devices are missing. */
 export type MusicStatus = {
   connected: boolean;
+  /** The dev speaker without Spotify keys (`pnpm dev`): the host screen says "Spotify (fake)". */
+  fake?: boolean;
   speaker: SpeakerChoice | null;
   /** The most the speaker plays: the reveal. */
   volume: number;
@@ -37,6 +39,8 @@ export const VOLUME_DEFAULT = 50;
 /** Half of the default volume: the guess volume before it was its own setting. */
 export const GUESS_VOLUME_DEFAULT = 25;
 export const VOLUME_MAX = 100;
+/** How far "+15 s" jumps the song, in ms. */
+export const SEEK_STEP_MS = 15_000;
 
 /** `/admin?spotify=<reason>`: why a Spotify login did not finish. The settings panel shows it once. */
 export const LOGIN_PARAM = 'spotify';

@@ -549,6 +549,25 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await hostView()).table!.turn.pickedGap).toBeNull();
     });
 
+    it('keeps a selected gap off the TV: only the own phone gets it, and it starts no title step', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+      const active = (await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola;
+      const other = active === kasia ? ola : kasia;
+      const select = (seat: Seat, gap: number) => send('/api/player/select', { gap }, { 'X-Player-Token': seat.token });
+
+      expect((await select(active, 1)).status).toBe(204);
+      expect((await hostView()).table!.turn).toMatchObject({ gap: null, pickedGap: null, clock: { name: 'gapPick' } });
+      expect((await phoneView(active)).selectedGap).toBe(1);
+      expect((await phoneView(other)).selectedGap).toBeNull();
+      expect(await errorOf(await select(other, 0))).toEqual([400, 'not-your-turn']);
+      expect(await errorOf(await select(active, 5))).toEqual([400, 'bad-gap']);
+
+      // "Zatwierdź miejsce" starts the title step
+      await send('/api/player/pick', { gap: 1 }, { 'X-Player-Token': active.token });
+      expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 1, clock: { name: 'title' } });
+    });
+
     it('refuses "Zagraj od nowa" during a pause', async () => {
       await ready();
       await send('/api/host/game/start');

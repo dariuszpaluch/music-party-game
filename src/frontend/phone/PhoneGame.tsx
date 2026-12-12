@@ -11,11 +11,17 @@ import type {
   TableView,
 } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { postAction } from '../shared/postAction';
 import { rightGapBounds } from '../shared/reveal';
-import { gapBounds, yearColor } from '../shared/timeline';
+import { gapBounds } from '../shared/timeline';
+import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { Chip } from '../ui/Chip';
+import { GapSlot } from '../ui/GapSlot';
+import { Icon } from '../ui/Icon';
+import { NeonSign } from '../ui/NeonSign';
+import { YearFill } from '../ui/SongCard';
+import { Tokens } from '../ui/Tokens';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
@@ -25,6 +31,8 @@ import { TitleSheet } from './TitleSheet';
 import { TurnClock } from './TurnClock';
 
 const TOKEN_HEADER = 'X-Player-Token';
+/** Font size of the TRAFIONE! and PUDŁO signs: the longest word fits the banner text at 320 px. */
+const SIGN_SIZE = 24;
 
 /** A player view of a running game. */
 export type PhoneGameView = PlayerView & { table: TableView };
@@ -35,24 +43,23 @@ export type PhoneGameView = PlayerView & { table: TableView };
  * @returns the row.
  */
 const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean }): ReactNode => (
-  <div
-    className={fresh ? `${styles.card} ${styles.fresh}` : styles.card}
-    style={{ background: yearColor(card.year) }}
-    data-testid="phone-card"
-  >
+  <div className={fresh ? `${styles.card} ${styles.fresh}` : styles.card} data-testid="phone-card">
     <span className={styles.year}>{card.year}</span>
     <span className={styles.song}>
       <span className={styles.title}>{card.title}</span>
       <span className={styles.artist}>{card.artist}</span>
     </span>
+    <YearFill year={card.year} radius={12} className={styles.yearFill} />
   </div>
 );
 
 /**
- * My turn: the timeline with tappable gaps. A tap tells the server (the title step starts) and opens the sheet with the
- * title and artist fields and "Zatwierdź" (`TitleSheet`). The picked gap and the title clock live on the server, so a
- * reload or an undo brings the sheet back.
- * @param props - Texts, my seat and timeline, the gap the server has for me, the clock and whether the host paused.
+ * My turn: the timeline with tappable gaps. A tap only selects a gap (the server keeps it for a reload and for the
+ * timeout, the TV does not see it). "Zatwierdź miejsce" tells the server (the title step starts) and opens the sheet
+ * with the title and artist fields and "Zatwierdź" (`TitleSheet`). When the gap pick runs out with a gap selected, the
+ * server confirms it and the sheet opens by itself. The picked gap and the title clock live on the server, so a reload
+ * or an undo brings the sheet back.
+ * @param props - Texts, my seat and timeline, the gaps the server has for me, the clock and whether the host paused.
  * @returns the picker and the sheet.
  */
 const GapPicker = ({
@@ -62,6 +69,7 @@ const GapPicker = ({
   paused,
   turnKey,
   pickedGap,
+  selectedGap,
   clock,
   answerMode,
 }: {
@@ -71,8 +79,10 @@ const GapPicker = ({
   paused: boolean;
   /** Names the turn for the draft that survives a reload. */
   turnKey: string;
-  /** The gap I tapped (the title step), or null. */
+  /** The gap I confirmed (the title step), or null. */
   pickedGap: number | null;
+  /** The gap I selected but have not confirmed, or null. */
+  selectedGap: number | null;
   clock: ClockView | null;
   /** The host's default of "Tytuł na telefonie": the tab the sheet opens on. */
   answerMode: AnswerMode;
@@ -80,6 +90,9 @@ const GapPicker = ({
   const { timeline, tokens } = me;
   const [draft] = useState(() => loadDraft(turnKey));
   const [open, setOpen] = useState(pickedGap !== null);
+  // Shown at once on a tap; the server's selection wins once no tap waits for its answer (a reload, an undo, a skip)
+  const [selected, setSelected] = useState(selectedGap);
+  const selecting = useRef(0);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [title, setTitle] = useState(draft.title);
@@ -89,6 +102,13 @@ const GapPicker = ({
   const inFlight = useRef(false);
 
   useEffect(() => saveDraft(turnKey, { title, artist }), [turnKey, title, artist]);
+  useEffect(() => {
+    if (!selecting.current) setSelected(selectedGap);
+  }, [selectedGap]);
+  // A gap the server confirmed (my "Zatwierdź miejsce", or the gap-pick timeout took my selection) opens the sheet
+  useEffect(() => {
+    if (pickedGap !== null) setOpen(true);
+  }, [pickedGap]);
 
   /** A skip brings a new song: the typed answer belonged to the old one. */
   const skipped = (): void => {
@@ -99,11 +119,22 @@ const GapPicker = ({
     setProblem(null);
   };
 
-  /** The tap: the sheet opens at once, the server starts the title step (or changes the gap). */
-  const pick = (next: number): void => {
+  /** The tap: only a selection. The server keeps it for a reload and for the timeout. */
+  const select = (next: number): void => {
+    setSelected(next);
+    setProblem(null);
+    selecting.current += 1;
+    void postAction('/api/player/select', { gap: next }, { [TOKEN_HEADER]: token }).then((refused) => {
+      selecting.current -= 1;
+      setProblem(refused);
+    });
+  };
+  /** "Zatwierdź miejsce": the sheet opens at once, the server starts the title step (or changes the gap). */
+  const confirm = (): void => {
+    if (selected === null) return;
     setOpen(true);
     setProblem(null);
-    void postAction('/api/player/pick', { gap: next }, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction('/api/player/pick', { gap: selected }, { [TOKEN_HEADER]: token }).then((refused) => {
       if (!refused) return;
       setOpen(false);
       setProblem(refused);
@@ -127,40 +158,28 @@ const GapPicker = ({
     );
   };
 
-  /** One gap button: a thin line with a plus, or the white "? Tutaj, po 1992" pill when picked. */
+  /** One gap button: a dashed "Tutaj" slot, or the white "? Tutaj, po 1992" pill when selected. */
   const gapButton = (index: number): ReactNode => {
     const bounds = gapBounds(timeline, index);
-    const picked = pickedGap === index;
+    const picked = selected === index;
     return (
-      <button
-        type="button"
-        role="radio"
-        aria-checked={picked}
+      <GapSlot
+        dir="h"
+        state={picked ? 'picked' : 'idle'}
+        fill
         aria-label={t.gapLabel(bounds)}
-        className={picked ? styles.gapPicked : styles.gap}
         data-testid={`gap-${index}`}
         disabled={paused}
-        onClick={() => pick(index)}
+        onClick={() => select(index)}
       >
-        {picked ? (
-          <>
-            <span className={styles.mark}>?</span>
-            {t.gapPicked(bounds)}
-          </>
-        ) : (
-          <>
-            <span className={styles.line} />
-            <Icon name="plus" size={16} strokeWidth={2.5} />
-            <span className={styles.line} />
-          </>
-        )}
-      </button>
+        {picked ? t.gapPicked(bounds) : t.gapHere}
+      </GapSlot>
     );
   };
 
   return (
     <>
-      <div role="radiogroup" aria-label={t.pickGapGroup} className={styles.timeline} data-testid="gap-picker">
+      <div role="group" aria-label={t.pickGapGroup} className={styles.timeline} data-testid="gap-picker">
         {timeline.map((card, i) => (
           // The list only grows by one card per turn; the index is a stable enough key
           <Fragment key={i}>
@@ -170,6 +189,13 @@ const GapPicker = ({
         ))}
         {gapButton(timeline.length)}
       </div>
+      {selected !== null && !open && (
+        <div className={styles.confirm}>
+          <Button variant="primary" size="xl" full data-testid="gap-confirm" disabled={paused} onClick={confirm}>
+            {t.confirmGap}
+          </Button>
+        </div>
+      )}
       <div className={styles.actions}>
         {problem && !open && (
           <p className={styles.problem} role="alert" data-testid="lock-in-problem">
@@ -186,6 +212,7 @@ const GapPicker = ({
           clock={clock}
           avatar={me.avatar}
           name={me.name}
+          color={me.color}
           tokens={tokens}
           mode={mode}
           onMode={setMode}
@@ -235,24 +262,46 @@ const ResultBanner = ({
   reveal: RevealView;
   active: PublicPlayer;
   mine: boolean;
-}): ReactNode => (
-  <div className={styles.banner} data-testid="phone-result" data-outcome={reveal.outcome}>
-    <span className={reveal.outcome === 'right' ? styles.right : styles.wrong}>
-      <Icon name={reveal.outcome === 'right' ? 'check' : 'x'} size={22} strokeWidth={3} />
-    </span>
-    <div className={styles.bannerText}>
-      <h1 className={styles.bannerTitle}>
-        {mine ? t.myResult[reveal.outcome] : t.theirResult(active.name, t.outcome[reveal.outcome])}
-      </h1>
-      <span className={styles.lead}>{mine ? t.myResultLead[reveal.outcome] : t.waitNext}</span>
-      {reveal.outcome === 'wrong' && (
-        <span className={styles.lead} data-testid="phone-year-hint">
-          {t.yearHint(reveal.card.year, rightGapBounds(active.timeline, reveal.card.year))}
-        </span>
-      )}
+}): ReactNode => {
+  const { outcome } = reveal;
+  const right = outcome === 'right';
+  const sign = right || outcome === 'wrong';
+  const title = mine ? t.myResult[outcome] : t.theirResult(active.name, t.outcome[outcome]);
+  // The sign is the heading of a right or wrong gap, so for another player the first lead says whose turn it was
+  const leads = mine ? [t.myResultLead[outcome]] : sign ? [title, t.waitNext] : [t.waitNext];
+  return (
+    <div className={styles.banner} data-testid="phone-result" data-outcome={outcome}>
+      <span className={right ? styles.right : styles.wrong}>
+        <Icon name={right ? 'check' : 'x'} size={20} strokeWidth={2.5} />
+      </span>
+      <div className={styles.bannerText}>
+        {sign ? (
+          <h1 className={styles.sign}>
+            <NeonSign
+              tone={right ? 'hit' : 'miss'}
+              word={right ? 'hit' : 'miss'}
+              mode={right ? 'normal' : 'faulty'}
+              lang={t.lang}
+              size={SIGN_SIZE}
+            />
+          </h1>
+        ) : (
+          <h1 className={styles.bannerTitle}>{title}</h1>
+        )}
+        {leads.map((lead) => (
+          <span key={lead} className={styles.lead}>
+            {lead}
+          </span>
+        ))}
+        {outcome === 'wrong' && (
+          <span className={styles.lead} data-testid="phone-year-hint">
+            {t.yearHint(reveal.card.year, rightGapBounds(active.timeline, reveal.card.year))}
+          </span>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /**
  * What the steals did to me: my steal worked or failed, or where the stolen card went.
@@ -277,8 +326,8 @@ const StealNote = ({
   const title = mySteal ? (won ? t.stealWon : t.stealLost) : t.stealCardGoesTo(stealer?.name ?? '');
   return (
     <div className={styles.answerResult} data-testid="phone-steal-result" data-won={won}>
-      <span className={won ? styles.right : styles.wrong}>
-        <Icon name={won ? 'check' : 'x'} size={22} strokeWidth={3} />
+      <span className={won ? styles.stolen : styles.wrong}>
+        <Icon name={won ? 'check' : 'x'} size={20} strokeWidth={2.5} />
       </span>
       <div className={styles.bannerText}>
         <span className={styles.answerTyped}>{title}</span>
@@ -290,18 +339,21 @@ const StealNote = ({
 
 /**
  * What my answer scored: the words I typed (or that I said it out loud), whether it counts and the token won. While
- * the host has not decided yet it says so.
+ * the host has not decided yet it says so, with an hourglass. An empty typed answer shows nothing, unless the host
+ * gives the token anyway.
  * @param props - Texts and my answer.
- * @returns the row.
+ * @returns the row, or nothing.
  */
-const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): ReactNode => {
+export const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): ReactNode => {
   const { verdict } = answer;
   const given = verdict === 'given';
   const typed = [answer.title, answer.artist].filter(Boolean).join(' · ');
+  if (!typed && answer.mode !== 'voice' && !given) return null;
+  const pending = verdict === 'pending';
   return (
     <div className={styles.answerResult} data-testid="phone-answer" data-correct={given} data-verdict={verdict}>
-      <span className={given ? styles.right : styles.wrong}>
-        <Icon name={given ? 'check' : 'x'} size={22} strokeWidth={3} />
+      <span className={given ? styles.right : pending ? styles.pending : styles.wrong}>
+        <Icon name={given ? 'check' : pending ? 'hourglass' : 'x'} size={20} strokeWidth={2.5} />
       </span>
       <div className={styles.bannerText}>
         <span className={styles.answerLabel}>{t.myAnswer}</span>
@@ -312,7 +364,7 @@ const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): Rea
       </div>
       {answer.tokenGranted ? (
         <span className={styles.won} data-testid="phone-token-won">
-          <span className={styles.coin} />
+          <Tokens count={1} max={1} size="md" lang={t.lang} />
           {t.answerTokenWon}
         </span>
       ) : (
@@ -347,20 +399,20 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const freshCard = landedAt >= 0 ? landedAt : undefined;
 
   return (
-    <section className={styles.game} data-testid="phone-game">
+    <section className={styles.game} data-testid="phone-game" data-led>
       <div className={styles.top}>
-        <PlayerAvatar avatar={me.avatar} className={styles.avatar} />
+        <Avatar avatar={me.avatar} name={me.name} color={me.color} size={28} />
         <span className={styles.me}>{me.name}</span>
         <span className={styles.round}>{t.round(table.round)}</span>
         {table.tieBreak ? (
-          <span className={styles.lastRound} data-testid="phone-tie-break">
+          <Chip tone="teal" size="sm" data-testid="phone-tie-break">
             {t.tieBreak()}
-          </span>
+          </Chip>
         ) : (
           table.lastRound && (
-            <span className={styles.lastRound} data-testid="phone-last-round">
+            <Chip tone="teal" size="sm" data-testid="phone-last-round">
               {t.lastRound}
-            </span>
+            </Chip>
           )
         )}
       </div>
@@ -369,7 +421,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
 
       {table.paused && (
         <div className={styles.paused} role="status" data-testid="phone-paused">
-          <Icon name="pause" size={24} strokeWidth={2.5} />
+          <Icon name="pause" size={26} strokeWidth={2.5} />
           <div className={styles.bannerText}>
             <h1 className={styles.bannerTitle}>{t.pausedTitle}</h1>
             <span className={styles.lead}>{t.pausedPhone}</span>
@@ -413,7 +465,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       ) : (
         active && (
           <div className={styles.banner} data-testid="their-turn">
-            <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
+            <Avatar avatar={active.avatar} name={active.name} color={active.color} size={48} ring="player" />
             <div className={styles.bannerText}>
               <h1 className={styles.bannerTitle}>{t.theirTurn(active.name)}</h1>
               <span className={styles.lead}>{turn.clock?.name === 'title' ? t.theirTurnTyping : t.theirTurnLead}</span>
@@ -444,6 +496,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           token={token}
           paused={table.paused}
           pickedGap={turn.pickedGap}
+          selectedGap={view.selectedGap}
           clock={turn.clock}
           answerMode={view.answerMode}
         />

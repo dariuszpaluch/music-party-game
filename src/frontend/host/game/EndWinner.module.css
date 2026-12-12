@@ -1,0 +1,182 @@
+/* Host end screen, left column (canvas Host-End): the winner's card and the cards of rows 2 and 3 */
+.winner {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 0;
+  padding: 22px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: radial-gradient(
+    120% 80% at 50% 0%,
+    var(--yellow-outline) 0%,
+    var(--yellow-label) 45%,
+    var(--surface) 100%
+  );
+  box-shadow: inset 0 0 0 2px var(--yellow-outline);
+}
+
+/* The gold neon frame of the "Złota płyta" chip */
+.winner .goldChip {
+  position: relative;
+  background: var(--bg);
+  box-shadow:
+    inset 0 0 0 2px var(--yellow),
+    0 0 12px color-mix(in srgb, var(--yellow) 60%, transparent);
+  color: var(--neon-yellow);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-shadow: 0 0 8px var(--yellow);
+  text-transform: uppercase;
+}
+
+.sleeve {
+  position: relative;
+  flex: none;
+}
+
+.glow {
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--yellow) 45%, transparent), transparent);
+}
+
+.who {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  text-align: center;
+}
+
+/* The sign never wraps: its size comes from the length of the name (nameSignSize) */
+.name {
+  margin: 0;
+  max-width: 100%;
+  font-size: 0;
+  line-height: 1;
+}
+
+.stats {
+  font-size: 18px;
+  color: var(--neon-yellow);
+}
+
+.runners {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: 14px;
+}
+
+.runner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tint) 33%, transparent);
+}
+
+.gold {
+  --tint: var(--yellow);
+}
+
+.silver {
+  --tint: var(--text-2);
+}
+
+.bronze {
+  --tint: var(--orange);
+}
+
+.runnerText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.award {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--tint);
+}
+
+.runnerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.runnerCards {
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+/* With reduced motion nothing below applies: the sleeve is out, the cards stand, the notes stay hidden (opacity 0) */
+@media (prefers-reduced-motion: no-preference) {
+  .sleeve {
+    animation: slide-out 1s 0.3s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+  }
+
+  .glow {
+    animation: glow 2.4s ease-in-out infinite;
+  }
+
+  .runner {
+    animation: slide-in 0.45s var(--d) ease-out both;
+  }
+}
+
+@keyframes slide-out {
+  from {
+    opacity: 0;
+    transform: translateX(-46%) rotate(-30deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}

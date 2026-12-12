@@ -43,7 +43,7 @@ const playbackSchema = z.object({
 /** A seek never goes to the very end: Spotify would skip to the next track of its own queue. */
 const SEEK_END_MARGIN_MS = 1000;
 
-const trackAnswerSchema = z.object({ is_playable: z.boolean().optional() });
+const trackAnswerSchema = z.object({ is_playable: z.boolean().optional(), duration_ms: z.number().optional() });
 /** Spotify answers a play of a track it cannot play with one of these; the device can cause them too. */
 const MAYBE_TRACK_PROBLEMS: readonly MusicError['code'][] = ['speaker-offline', 'speaker-restricted'];
 
@@ -148,17 +148,44 @@ export const createSpotifyMusic = ({
   };
 
   /**
+   * Asks Spotify about a track for this account.
+   * @param trackUri - Spotify track URI.
+   * @returns the answer.
+   */
+  const requestTrack = (trackUri: string): Promise<Response> =>
+    request('GET', `${TRACKS_API}/${encodeURIComponent(trackUri.split(':').at(-1) ?? '')}?market=from_token`);
+
+  /**
+   * Reads a track answer.
+   * @param res - Answer of `requestTrack`.
+   * @returns the track, or null when the answer is refused or not a track.
+   */
+  const trackOf = async (res: Response): Promise<z.infer<typeof trackAnswerSchema> | null> => {
+    if (!res.ok) return null;
+    const answer = trackAnswerSchema.safeParse(await res.json().catch(() => undefined));
+    return answer.success ? answer.data : null;
+  };
+
+  /**
    * Whether Spotify says it cannot play the track for this account (unknown id, or not playable in its country).
    * A failed check says nothing about the track, so it counts as playable.
-   * @param trackId - Spotify track id.
+   * @param trackUri - Spotify track URI.
    */
-  const trackUnavailable = async (trackId: string): Promise<boolean> => {
-    const res = await request('GET', `${TRACKS_API}/${encodeURIComponent(trackId)}?market=from_token`);
-    if (res.status === 404) return true;
-    if (!res.ok) return false;
-    const answer = trackAnswerSchema.safeParse(await res.json().catch(() => undefined));
-    return answer.success && answer.data.is_playable === false;
+  const trackUnavailable = async (trackUri: string): Promise<boolean> => {
+    const res = await requestTrack(trackUri);
+    return res.status === 404 || (await trackOf(res))?.is_playable === false;
   };
+
+  /**
+   * The length of a track. A failed request only hides the length on the TV, so it gives null and never throws.
+   * @param trackUri - Spotify track URI.
+   * @returns the length in ms, or null.
+   */
+  const trackLengthMs = (trackUri: string): Promise<number | null> =>
+    requestTrack(trackUri)
+      .then(trackOf)
+      .then((track) => track?.duration_ms ?? null)
+      .catch(() => null);
 
   return {
     requiresPublicUrl: true,
@@ -189,11 +216,12 @@ export const createSpotifyMusic = ({
           await call('PUT', '/play', { device_id: deviceId }, { uris: [trackUri], position_ms: 0 });
         } catch (error) {
           const maybeTrack = error instanceof MusicError && MAYBE_TRACK_PROBLEMS.includes(error.code);
-          if (maybeTrack && (await trackUnavailable(trackUri.split(':').at(-1) ?? ''))) {
+          if (maybeTrack && (await trackUnavailable(trackUri))) {
             throw new MusicError('track-unavailable');
           }
           throw error;
         }
+        return trackLengthMs(trackUri);
       },
       setVolume: async (percent, deviceId) => {
         await call('PUT', '/volume', { volume_percent: String(percent), device_id: deviceId });

@@ -1,0 +1,36 @@
+/* A player's picture (canvas UI-Avatar): squircle, or round on a record label; a ring with a gap of the background */
+.avatar {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  object-fit: cover;
+}
+
+.squircle {
+  border-radius: 30%;
+}
+
+.round {
+  border-radius: 50%;
+}
+
+.ringed {
+  box-shadow:
+    0 0 0 var(--gap-w) var(--ring-gap),
+    0 0 0 calc(var(--gap-w) + var(--ring-w)) var(--ring);
+}
+
+.dim {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--avatar-color);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+}

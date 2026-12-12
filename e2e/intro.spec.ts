@@ -10,6 +10,7 @@ test(
     await host.getByTestId('start-game').click();
     await expect(host.getByTestId('intro')).toBeVisible();
     await expect(host.getByTestId('intro-scene-listen')).toContainText('Masz 60 s');
+    await expect(host.getByTestId('intro-scene-win')).toContainText('zdobywa złotą płytę!');
     // Nothing runs behind the intro: the first turn starts after it
     await expect(host.getByTestId('host-game')).toBeHidden();
 
@@ -22,6 +23,32 @@ test(
     await expect(host.getByTestId('intro')).toBeHidden();
   },
 );
+
+test.describe('with motion', () => {
+  // The host screen asks for reduced motion by default, and then the scenes have no animation delay
+  test.use({ motion: true });
+
+  test(
+    'a click on a step of the intro shows its scene, and the loop runs on from there',
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const { host } = await setUpTable(party, page);
+      await host.getByTestId('start-game').click();
+      // Scene i shows (i - clicked step) * 5 s from now: the clicked one at once, the earlier ones later in the loop
+      const delay = (id: string) =>
+        host.getByTestId(`intro-scene-${id}`).evaluate((scene) => getComputedStyle(scene).animationDelay);
+
+      await host.getByTestId('intro-step-3').click();
+      expect(await delay('steal')).toBe('0s');
+      expect(await delay('trade')).toBe('5s');
+      expect(await delay('listen')).toBe('-15s');
+
+      await host.getByTestId('intro-step-0').click();
+      expect(await delay('listen')).toBe('0s');
+      expect(await delay('steal')).toBe('15s');
+    },
+  );
+});
 
 test('the rules open on the TV from the info icon, with the animation and back to the game', async ({
   page,
@@ -53,7 +80,7 @@ test('the rules open on the phone from the info icon, in English, and the back a
 }) => {
   await setUpTable(party, page);
 
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('radio', { name: 'EN', exact: true }).click();
   await page.getByTestId('rules-open').click();
   const rules = page.getByTestId('phone-rules');
   await expect(rules).toContainText('Rules');

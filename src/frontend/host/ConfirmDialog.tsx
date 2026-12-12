@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { DICTIONARY } from '../shared/i18n';
+import { Button } from '../ui/Button';
 import styles from './ConfirmDialog.module.css';
 import { Modal } from './Modal';
 
@@ -27,12 +28,12 @@ export const ConfirmDialog = ({
   <Modal title={title} onClose={onCancel} testId="confirm-dialog" small>
     <p className={styles.lead}>{lead}</p>
     <div className={styles.buttons}>
-      <button type="button" className={styles.cancel} data-testid="confirm-no" onClick={onCancel}>
+      <Button variant="secondary" data-testid="confirm-no" onClick={onCancel}>
         {t.confirmNo}
-      </button>
-      <button type="button" className={styles.yes} data-testid="confirm-yes" disabled={busy} onClick={onConfirm}>
+      </Button>
+      <Button variant="primary" data-testid="confirm-yes" disabled={busy} onClick={onConfirm}>
         {t.confirmYes}
-      </button>
+      </Button>
     </div>
   </Modal>
 );

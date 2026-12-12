@@ -1,12 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { PlayerView } from '../../shared/game';
+import { START_TOKENS, type PlayerView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
+import { Avatar } from '../ui/Avatar';
+import { Record } from '../ui/Record';
+import { Tokens } from '../ui/Tokens';
 import styles from './PhoneLobby.module.css';
 
 /**
- * Phone after the join, until the host starts (docs/mockups/Phone-Lobby.dc.html): the own avatar, the waiting pill and
+ * Phone after the join, until the host starts (docs/mockups/Phone-Lobby.dc.html): the own avatar on a spinning record, the waiting pill and
  * the players grid.
  * @param props - Texts and the player view.
  * @returns the lobby.
@@ -14,7 +16,7 @@ import styles from './PhoneLobby.module.css';
 export const PhoneLobby = ({ t, view }: { t: Dictionary; view: PlayerView }): ReactNode => (
   <section className={styles.lobby} data-testid="phone-lobby" data-player-id={view.me.id}>
     <div className={styles.me} style={{ '--player': view.me.color } as CSSProperties}>
-      <PlayerAvatar avatar={view.me.avatar} className={styles.badge} />
+      <Record size={132} color={view.me.color} player={view.me} avatarClassName={styles.land} />
       <h1 className={styles.title}>{t.joinedTitle}</h1>
       <p className={styles.name} data-testid="my-name">
         {view.me.name}
@@ -33,8 +35,7 @@ export const PhoneLobby = ({ t, view }: { t: Dictionary; view: PlayerView }): Re
         {t.oneCardShort}
       </span>
       <span className={styles.startItem}>
-        <span className={styles.token} />
-        <span className={`${styles.token} ${styles.secondToken}`} />
+        <Tokens count={START_TOKENS} max={START_TOKENS} size="lg" lang={t.lang} />
         {t.twoTokens}
       </span>
     </div>
@@ -51,7 +52,14 @@ export const PhoneLobby = ({ t, view }: { t: Dictionary; view: PlayerView }): Re
           data-testid="player-chip"
           data-player-id={player.id}
         >
-          <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
+          <Avatar
+            avatar={player.avatar}
+            name={player.name}
+            color={player.color}
+            size={64}
+            ring="player"
+            ringGap={player.id === view.me.id ? 'var(--raised)' : 'var(--surface)'}
+          />
           <span className={styles.playerName}>
             {player.name}
             {player.id === view.me.id && ` ${t.you}`}

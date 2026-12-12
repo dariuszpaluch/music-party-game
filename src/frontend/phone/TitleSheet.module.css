@@ -24,22 +24,6 @@
   gap: 8px;
 }
 
-.back {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px 0 6px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 15px;
-  font-weight: 600;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
 .who {
   display: flex;
   align-items: center;
@@ -47,13 +31,7 @@
   margin-left: auto;
   min-width: 0;
   font-size: 14px;
-  color: var(--muted);
-}
-
-.whoAvatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 30%;
+  color: var(--text-3);
 }
 
 .pick {
@@ -65,7 +43,7 @@
 
 .kicker {
   font-size: 14px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .gapLabel {
@@ -106,8 +84,15 @@
 }
 
 .neighbour {
+  position: relative;
+  isolation: isolate;
   color: var(--bg);
   opacity: 0.9;
+}
+
+/* The year colour sits behind the text of the card */
+.yearFill {
+  z-index: -1;
 }
 
 .neighbourArtist {
@@ -119,7 +104,7 @@
 }
 
 .neighbourYear {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-size: 26px;
   font-style: italic;
   font-weight: 900;
@@ -129,7 +114,7 @@
 .edge {
   border: 2px dashed var(--line);
   font-size: 13px;
-  color: #6f7393;
+  color: var(--line-strong);
 }
 
 .mystery {
@@ -140,15 +125,15 @@
   justify-content: center;
   gap: 6px;
   height: 128px;
-  border-radius: 16px;
-  background: #08090f;
+  border-radius: var(--radius-lg);
+  background: var(--sunken);
   box-shadow:
     inset 0 0 0 3px var(--yellow),
-    0 0 30px rgb(255 210 63 / 30%);
+    0 0 30px color-mix(in srgb, var(--yellow) 30%, transparent);
 }
 
 .question {
-  font-family: Archivo, sans-serif;
+  font-family: var(--font-year);
   font-size: 52px;
   font-style: italic;
   font-weight: 900;
@@ -161,41 +146,6 @@
   color: var(--yellow);
 }
 
-.modes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--surface);
-}
-
-.mode {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 15px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.mode[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--bg);
-}
-
-.mode:disabled {
-  opacity: 0.5;
-}
-
 .voice {
   display: flex;
   flex-direction: column;
@@ -205,17 +155,78 @@
 }
 
 .mic {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 84px;
   height: 84px;
+  margin: 24px;
   border-radius: 50%;
   background: var(--yellow);
   color: var(--bg);
-  box-shadow:
-    0 0 0 12px rgb(255 210 63 / 18%),
-    0 0 0 24px rgb(255 210 63 / 8%);
+}
+
+/* Two rings spread out of the microphone one after the other */
+.mic::before,
+.mic::after {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  border: 3px solid var(--yellow);
+  border-radius: 50%;
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mic::before,
+  .mic::after {
+    opacity: 0;
+    animation: pulse 1.6s ease-out infinite;
+  }
+
+  .mic::after {
+    animation-delay: 0.8s;
+  }
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.65);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+}
+
+.wave > span {
+  width: 6px;
+  height: 34px;
+  border-radius: var(--radius-xs);
+  background: var(--yellow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wave > span {
+    animation: wave 0.7s ease-in-out infinite alternate;
+    animation-delay: calc(var(--k) * -0.13s);
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: scaleY(0.2);
+  }
 }
 
 .voiceText {
@@ -230,18 +241,13 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 16px;
-  background: #2a2410;
+  border-radius: var(--radius-lg);
+  background: var(--yellow-label);
   box-shadow: inset 0 0 0 2px var(--yellow);
 }
 
-.coin {
+.bonus > :first-child {
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--yellow);
-  box-shadow: inset 0 0 0 6px var(--yellow-dark);
 }
 
 .bonusText {
@@ -250,46 +256,18 @@
   gap: 2px;
   min-width: 0;
   font-size: 13px;
-  color: #d9c98f;
+  color: var(--text-3);
 }
 
 .bonusText b {
   font-size: 16px;
-  color: #ffe79a;
+  color: var(--yellow);
 }
 
 .fields {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.input {
-  width: 100%;
-  min-height: 52px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 17px;
-}
-
-.input::placeholder {
-  color: #8a8ea8;
-}
-
-.input:disabled {
-  opacity: 0.5;
 }
 
 .actions {
@@ -307,22 +285,5 @@
   margin: 0;
   font-size: 15px;
   line-height: 1.4;
-  color: var(--error);
-}
-
-.lockIn {
-  min-height: 56px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 19px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.lockIn:disabled {
-  opacity: 0.45;
-  cursor: default;
+  color: var(--red);
 }

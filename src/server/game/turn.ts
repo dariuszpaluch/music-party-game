@@ -53,9 +53,11 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   card,
   step: 'guessing',
   gap: null,
+  selected: null,
   outcome: null,
   cover: null,
   problem: null,
+  durationMs: null,
   answer: null,
   steals: [],
   stealEndsAt: null,
@@ -162,8 +164,23 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
 };
 
 /**
- * The active player taps a gap: the gap is recorded and the turn moves into the title step (the phone opens its sheet,
- * the title clock starts, the TV shows the card there). Tapping another gap changes it and keeps the title clock.
+ * The active player taps a gap in the gap pick: only a selection. It starts no step and the TV does not see it, but the
+ * phone gets it back after a reload, and the gap-pick timeout takes it as confirmed (`clock.ts`).
+ * @param state - Current game.
+ * @param playerId - Who selects.
+ * @param gap - The gap.
+ * @param nowMs - The time now (ms since 1970), to refuse a selection after the deadline.
+ * @returns the state with the selection.
+ * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
+ */
+export const selectGap = (state: GameState, playerId: string, gap: number, nowMs?: number): GameState => {
+  checkGapChoice(state, playerId, gap, nowMs);
+  return withTurn(state, { selected: gap });
+};
+
+/**
+ * The active player confirms a gap ("Zatwierdź miejsce"): the gap is recorded and the turn moves into the title step (the phone opens its sheet,
+ * the title clock starts, the TV shows the card there). Confirming another gap changes it and keeps the title clock.
  * @param state - Current game.
  * @param playerId - Who picks.
  * @param gap - The gap.
@@ -173,7 +190,7 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
  */
 export const pickGap = (state: GameState, playerId: string, gap: number, nowMs?: number): GameState => {
   checkGapChoice(state, playerId, gap, nowMs);
-  return withTurn(state, { gap });
+  return withTurn(state, { gap, selected: gap });
 };
 
 /** What a lock-in carries: the typed title and artist, or `mode: 'voice'` (the player said it out loud: no text). */
@@ -420,6 +437,16 @@ export const skipUnavailable = (state: GameState, trackId: string): GameState =>
  */
 export const setProblem = (state: GameState, trackId: string, problem: MusicProblem | null): GameState =>
   state.table?.turn.card.trackId === trackId ? withTurn(state, { problem }) : state;
+
+/**
+ * Records the song length the speaker reported when the song started.
+ * @param state - Current game.
+ * @param trackId - The track that started.
+ * @param durationMs - Length in ms, or null when unknown.
+ * @returns the new state (the same object when the turn moved on).
+ */
+export const setDuration = (state: GameState, trackId: string, durationMs: number | null): GameState =>
+  state.table?.turn.card.trackId === trackId ? withTurn(state, { durationMs }) : state;
 
 /**
  * Adds the cover of the revealed song.

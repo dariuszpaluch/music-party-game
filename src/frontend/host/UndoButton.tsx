@@ -2,8 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import type { UndoView } from '../../shared/game';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
+import { Button } from '../ui/Button';
 import { ConfirmDialog } from './ConfirmDialog';
 
 const t = DICTIONARY.pl;
@@ -11,18 +11,16 @@ const t = DICTIONARY.pl;
 /**
  * "Cofnij ruch" for the host controls: asks which move it would undo, then takes it back. Disabled when there is
  * nothing to undo or the game is paused.
- * @param props - The next undo step, whether the game is paused, the button style and where a refusal goes.
+ * @param props - The next undo step, whether the game is paused and where a refusal goes.
  * @returns the button and its confirmation.
  */
 export const UndoButton = ({
   undo,
   paused = false,
-  className,
   onProblem,
 }: {
   undo: UndoView | null;
   paused?: boolean;
-  className: string;
   onProblem: (problem: GameProblem | null) => void;
 }): ReactNode => {
   const [asking, setAsking] = useState(false);
@@ -47,16 +45,15 @@ export const UndoButton = ({
 
   return (
     <>
-      <button
-        type="button"
-        className={className}
+      <Button
+        variant="secondary"
+        icon="undo-2"
         data-testid="undo"
         disabled={!undo || paused}
         onClick={() => setAsking(true)}
       >
-        <Icon name="undo-2" size={18} />
         {t.undo}
-      </button>
+      </Button>
       {asking && undo && (
         <ConfirmDialog
           title={t.undoQuestion(undo.move, undo.player)}

@@ -38,9 +38,9 @@ for (const width of WIDTHS) {
       await party.joinByApi('Żółćżółćżó');
       await page.goto('/');
       for (const lang of ['pl', 'en']) {
-        await page.getByTestId(`lang-${lang}`).click();
+        await page.getByRole('radio', { name: lang.toUpperCase(), exact: true }).click();
         await page.getByTestId('join-button').click();
-        await expect(page.getByTestId('join-error')).toBeVisible();
+        await expect(page.getByRole('alert')).toBeVisible();
         expect(await layoutProblems(page), `join ${lang}`).toEqual([]);
       }
 

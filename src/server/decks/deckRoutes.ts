@@ -4,6 +4,8 @@ import { z } from 'zod';
 
 import { DEFAULT_PICKED, EDITIONS, type DeckCard, type DecksStatus, type EditionCode } from '../../shared/decks';
 import type { YearsMap } from '../../shared/years';
+import type { SongEdits } from '../songs/songEdits';
+import { applyEdits } from '../songs/songEdits';
 import { buildDeck } from './buildDeck';
 import { loadEditions } from './loadEditions';
 
@@ -24,18 +26,22 @@ export const createDecks = ({
   dir,
   years,
   disabled,
+  edits,
 }: {
   store: Kv;
   dir: string;
   years: () => Promise<YearsMap>;
   /** The track ids switched off for good. */
   disabled: () => Promise<string[]>;
+  /** The host's own titles and artists; they replace the CSV text in every deck. */
+  edits: () => Promise<SongEdits>;
 }) => {
   const settings = new KvDocument<DeckSettings>(store, 'decks', settingsSchema, () => ({ picked: DEFAULT_PICKED }));
 
   /** Picked editions that have a file now (a file can vanish after the pick was saved). */
   const current = async () => {
     const loaded = await loadEditions(dir);
+    loaded.editions = applyEdits(loaded.editions, await edits());
     const available = loaded.editions.filter((edition) => edition.available).map(({ code }) => code);
     const picked = (await settings.get()).picked.filter((code) => available.includes(code));
     return { ...loaded, picked };

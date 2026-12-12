@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 
-import type { GameSettings } from '../../shared/game';
+import type { GameSettings, PublicPlayer } from '../../shared/game';
 import { LOGIN_PARAM, LOGIN_PROBLEMS, type LoginProblem } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import { DeckPicker } from './DeckPicker';
 import styles from './LobbyPanel.module.css';
 import { SettingsDialog } from './SettingsDialog';
@@ -51,7 +52,7 @@ export const LobbyPanel = ({
   settings: GameSettings;
   music: ReturnType<typeof useMusic>;
   decks: ReturnType<typeof useDecks>;
-  players: number;
+  players: PublicPlayer[];
 }): ReactNode => {
   const { status, problem, pickSpeaker, setVolume, setGuessVolume, test } = music;
   const [loginProblem] = useState(takeLoginProblem);
@@ -63,7 +64,7 @@ export const LobbyPanel = ({
     speakerPicked: status?.speaker != null,
     decksPicked: decks.status?.picked.length,
     deckSize: decks.status?.deckSize,
-    players,
+    players: players.length,
   });
   return (
     <aside className={styles.panel} aria-labelledby="settings-title" data-testid="settings">
@@ -75,11 +76,11 @@ export const LobbyPanel = ({
           <>
             <span className={styles.connected} data-testid="spotify-state">
               <span className={styles.dot} />
-              {t.spotifyShort}
+              {status?.fake ? t.spotifyFake : t.spotifyShort}
             </span>
-            <button
-              type="button"
-              className={styles.testButton}
+            <Button
+              variant="secondary"
+              icon="volume-2"
               aria-label={t.speakerTestLabel}
               title={t.speakerTestLabel}
               data-testid="speaker-test"
@@ -88,9 +89,7 @@ export const LobbyPanel = ({
                 setTesting(true);
                 test().finally(() => setTesting(false));
               }}
-            >
-              <Icon name="volume-2" size={18} />
-            </button>
+            />
           </>
         )}
       </div>
@@ -100,9 +99,13 @@ export const LobbyPanel = ({
           <span className={styles.alertText}>
             <b>{t.spotifyAlertTitle}</b> {t.spotifyAlertLead}
           </span>
-          <a className={styles.connect} href="/api/host/spotify/login" data-testid="spotify-connect">
+          <Button
+            variant="warning"
+            data-testid="spotify-connect"
+            onClick={() => window.location.assign('/api/host/spotify/login')}
+          >
             {problem === 'token-invalid' ? t.spotifyAlertAgain : t.spotifyAlertButton}
-          </a>
+          </Button>
         </div>
       )}
       {status && connected && (
@@ -135,6 +138,8 @@ export const LobbyPanel = ({
           settings={settings}
           target={target}
           music={music}
+          players={players}
+          table={null}
           onClose={() => setDialog(null)}
         />
       )}

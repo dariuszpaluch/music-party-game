@@ -7,8 +7,22 @@ import type { MusicProblem } from './music';
 export const PHASES = ['lobby', 'playing', 'ended'] as const;
 export type Phase = (typeof PHASES)[number];
 
-/** One colour per player, in join order. The first six come from the design; the length is the player limit. */
+/** One colour per player, in join order: the player colours of the design (no yellow, red or lime; the 10th is a lavender). */
 export const PLAYER_COLORS = [
+  '#33C0E4',
+  '#72F175',
+  '#FFA43A',
+  '#31E1C7',
+  '#DBC8A6',
+  '#B992FF',
+  '#FBBFE6',
+  '#A7C2FE',
+  '#FB81B5',
+  '#D9B8FF',
+] as const;
+
+/** The player colours before the v3 design, in the same order: a saved game gets the new colour of the same index. */
+export const OLD_PLAYER_COLORS = [
   '#5CC8FF',
   '#FF9F43',
   '#B8F15A',
@@ -175,7 +189,7 @@ export type TurnView = {
   playerId: string;
   step: TurnStep;
   gap: number | null;
-  /** The gap the active player has picked but not locked in yet (the title step), or null. */
+  /** The gap the active player has confirmed but not locked in yet (the title step), or null. */
   pickedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
@@ -244,6 +258,8 @@ export type HostView = {
   /** Names the song of the turn (a hash, host only) so a late "Pomiń piosenkę" or "Powtórz turę" click cannot hit the next song. Null in the lobby. */
   turnId: string | null;
   problem: MusicProblem | null;
+  /** Length of the song of the turn in ms, as the speaker reported it; null when unknown. Shown in the music bar. */
+  songDurationMs: number | null;
   target: number;
   settings: GameSettings;
   standings: Standing[] | null;
@@ -258,6 +274,8 @@ export type PlayerView = {
   players: PublicPlayer[];
   table: TableView | null;
   standings: Standing[] | null;
+  /** My own turn only: the gap I tapped but have not confirmed yet ("Zatwierdź miejsce"), or null. Never on the TV. */
+  selectedGap: number | null;
 };
 
 /** What the phone of a removed player gets: the host took the seat away. */

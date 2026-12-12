@@ -1,96 +1,15 @@
-/* Controls shared by the lobby panel and the settings window: sliders, the speaker picker, notices, the year check. */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.fieldHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 15px;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.label {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.value {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-}
-
-.select {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: 15px;
-}
-
-.field input[type='range'] {
+/* Notices and the year check inside the settings window and the lobby panel. */
+.fill {
   width: 100%;
-  accent-color: var(--yellow);
-}
-
-.test {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 48px;
-  border-radius: 14px;
-  font-size: 16px;
-  font-weight: 700;
-  text-decoration: none;
-  overflow-wrap: normal;
-}
-
-.test {
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.field input[type='range']:disabled {
-  opacity: 0.4;
-}
-
-.test:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .problem {
   padding: 12px 14px;
-  border: 1px solid var(--error-line);
-  border-radius: 12px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius-md);
   font-size: 15px;
   line-height: 1.4;
-  color: var(--error);
-}
-
-.notice {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--muted);
+  color: var(--red);
 }
 
 .legend {
@@ -100,12 +19,12 @@
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .summary {
   font-size: 14px;
-  color: var(--muted);
+  color: var(--text-3);
 }
 
 .years {
@@ -115,67 +34,37 @@
   min-height: 0;
 }
 
-.unsureList {
+.progress {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 280px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
+  gap: 6px;
+}
+
+.progressText {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.progressText strong {
+  color: var(--text);
 }
 
 .unsureRow {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-2);
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
 }
 
-.unsureSong {
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-
-.unsureFacts {
+.legendInline {
+  flex: none;
+  white-space: nowrap;
   font-size: 13px;
-  color: var(--muted);
-}
-
-.unsureForm {
-  display: flex;
-  gap: 8px;
-}
-
-.yearInput {
-  width: 96px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 16px;
-}
-
-.saveYear {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 15px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.saveYear:disabled {
-  opacity: 0.4;
-  cursor: default;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-3);
 }

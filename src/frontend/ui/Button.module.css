@@ -1,0 +1,410 @@
+/*
+ * Button (canvas UI-Button): each variant sets the custom properties below, the states read them.
+ * --btn-c is the colour of the tube light; --btn-lit / --btn-fill are the glows when lit (hover, focus) and filled
+ * (pressed). The tube variants (dark background) also change text and background when lit or filled.
+ */
+.button {
+  --btn-bg: transparent;
+  --btn-fg: var(--text-2);
+  --btn-bw: 0;
+  --btn-bs: solid;
+  --btn-line: transparent;
+  --btn-c: var(--blue);
+  --btn-weight: 500;
+  --btn-idle: none;
+  --btn-sub: var(--text-4);
+  --btn-lit:
+    0 0 0 1px color-mix(in srgb, var(--btn-c) 60%, transparent),
+    0 0 10px color-mix(in srgb, var(--btn-c) 70%, transparent),
+    0 0 26px color-mix(in srgb, var(--btn-c) 38%, transparent);
+  --btn-lit-bg: var(--btn-bg);
+  --btn-lit-fg: color-mix(in srgb, var(--btn-c) 22%, var(--text));
+  --btn-lit-ts: 0 0 8px color-mix(in srgb, var(--btn-c) 75%, transparent);
+  --btn-fill:
+    0 0 12px var(--btn-c), 0 0 30px color-mix(in srgb, var(--btn-c) 50%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--btn-c) 55%, transparent);
+  --btn-fill-bg: color-mix(in srgb, var(--btn-c) 30%, var(--bg));
+  --btn-fill-fg: var(--text);
+  --btn-fill-ts: 0 0 8px var(--btn-c);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: var(--btn-h);
+  margin: 0;
+  padding: 0 var(--btn-px);
+  border: var(--btn-bw) var(--btn-bs) var(--btn-line);
+  border-radius: var(--btn-r);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  box-shadow: var(--btn-idle);
+  font-family: var(--font-body);
+  font-size: var(--btn-fs);
+  font-weight: var(--btn-weight);
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  cursor: pointer;
+  transition:
+    transform 0.08s,
+    box-shadow 0.18s,
+    background 0.18s,
+    color 0.18s,
+    border-color 0.18s;
+}
+
+/* Sizes */
+.sm {
+  --btn-h: 40px;
+  --btn-r: var(--radius-sm);
+  --btn-fs: 14px;
+  --btn-px: 14px;
+}
+
+.md {
+  --btn-h: 44px;
+  --btn-r: var(--radius-md);
+  --btn-fs: 15px;
+  --btn-px: 16px;
+}
+
+.lg {
+  --btn-h: 48px;
+  --btn-r: var(--radius-md);
+  --btn-fs: 15px;
+  --btn-px: 20px;
+
+  gap: 10px;
+}
+
+.xl {
+  --btn-h: 56px;
+  --btn-r: var(--radius-lg);
+  --btn-fs: 19px;
+  --btn-px: 24px;
+
+  gap: 10px;
+}
+
+/* Tube variants: dark background, light up on hover */
+.secondary {
+  --btn-bw: 1px;
+  --btn-line: var(--line);
+}
+
+.tonal {
+  --btn-bg: var(--raised);
+  --btn-fg: var(--text);
+  --btn-bw: 1px;
+  --btn-line: var(--line-strong);
+  --btn-c: var(--periwinkle);
+  --btn-weight: 700;
+}
+
+.ghost {
+  --btn-lit: 0 0 14px color-mix(in srgb, var(--btn-c) 60%, transparent);
+  --btn-hover: none;
+  --btn-lit-bg: color-mix(in srgb, var(--btn-c) 11%, transparent);
+}
+
+.gold {
+  --btn-bg: var(--yellow-label);
+  --btn-fg: var(--yellow);
+  --btn-bw: 1px;
+  --btn-line: var(--yellow-outline);
+  --btn-c: var(--yellow);
+  --btn-weight: 700;
+  --btn-idle: 0 0 8px color-mix(in srgb, var(--btn-c) 22%, transparent);
+}
+
+.dashed {
+  --btn-fg: var(--text-3);
+  --btn-bw: 2px;
+  --btn-bs: dashed;
+  --btn-line: var(--line);
+  --btn-c: var(--purple);
+  --btn-weight: 600;
+}
+
+.surface {
+  --btn-bg: var(--surface);
+  --btn-weight: 600;
+}
+
+/* Filled variants: dark text on a full colour; lit and filled only change the glow */
+.primary,
+.success,
+.steal,
+.danger,
+.warning,
+.inverse {
+  --btn-fg: var(--bg);
+  --btn-weight: 700;
+  --btn-sub: color-mix(in srgb, var(--bg) 70%, transparent);
+  --btn-lit-fg: var(--btn-fg);
+  --btn-lit-ts: none;
+  --btn-fill-bg: var(--btn-bg);
+  --btn-fill-fg: var(--btn-fg);
+  --btn-fill-ts: none;
+}
+
+/* The main button always glows */
+.primary {
+  --btn-bg: var(--yellow);
+  --btn-c: var(--yellow);
+  --btn-idle:
+    0 0 10px color-mix(in srgb, var(--btn-c) 55%, transparent),
+    0 0 26px color-mix(in srgb, var(--btn-c) 28%, transparent);
+  --btn-lit:
+    0 0 14px color-mix(in srgb, var(--btn-c) 90%, transparent),
+    0 0 38px color-mix(in srgb, var(--btn-c) 50%, transparent);
+  --btn-lit-bg: color-mix(in srgb, var(--yellow) 80%, var(--neon-yellow));
+  --btn-fill:
+    0 0 6px color-mix(in srgb, var(--btn-c) 50%, transparent),
+    inset 0 2px 8px color-mix(in srgb, var(--bg) 35%, transparent);
+}
+
+.success {
+  --btn-bg: var(--teal);
+  --btn-c: var(--teal);
+}
+
+.steal {
+  --btn-bg: var(--steal);
+  --btn-c: var(--steal);
+}
+
+.danger {
+  --btn-bg: var(--red);
+  --btn-c: var(--red);
+  --btn-idle: 0 0 8px color-mix(in srgb, var(--btn-c) 22%, transparent);
+}
+
+.warning {
+  --btn-bg: var(--orange);
+  --btn-c: var(--orange);
+}
+
+.inverse {
+  --btn-bg: var(--text);
+  --btn-c: var(--text);
+}
+
+/* A filled variant as a coloured frame */
+.outline {
+  --btn-bg: transparent;
+  --btn-fg: var(--btn-c);
+  --btn-bw: 2px;
+  --btn-bs: solid;
+  --btn-line: var(--btn-c);
+  --btn-sub: var(--text-4);
+}
+
+.pill {
+  --btn-r: var(--radius-pill);
+}
+
+.iconOnly {
+  flex: none;
+  width: var(--btn-h);
+  height: var(--btn-h);
+  padding: 0;
+}
+
+.full {
+  width: 100%;
+  padding: 0 12px;
+  white-space: normal;
+}
+
+.withMeta {
+  justify-content: flex-start;
+}
+
+/* Lit: mouse over (only where a mouse can hover, so a tap does not stick) */
+@media (hover: hover) {
+  .button:enabled:not([aria-busy='true']):hover {
+    border-color: var(--btn-c);
+    background: var(--btn-lit-bg);
+    color: var(--btn-lit-fg);
+    text-shadow: var(--btn-lit-ts);
+    box-shadow: var(--btn-hover, var(--btn-lit));
+  }
+}
+
+/* Lit with a focus ring: keyboard focus */
+.button:focus-visible {
+  outline: none;
+  border-color: var(--btn-c);
+  background: var(--btn-lit-bg);
+  color: var(--btn-lit-fg);
+  text-shadow: var(--btn-lit-ts);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--btn-c),
+    var(--btn-lit);
+}
+
+/* Filled with light: being pressed, or a toggle that is on (a white toggle stays matte) */
+.button:enabled:not([aria-busy='true']):active,
+.button:enabled:not([aria-busy='true'], .inverse)[aria-pressed='true'] {
+  border-color: var(--btn-c);
+  background: var(--btn-fill-bg);
+  color: var(--btn-fill-fg);
+  text-shadow: var(--btn-fill-ts);
+  box-shadow: var(--btn-fill);
+}
+
+.button:enabled:not([aria-busy='true']):active {
+  transform: scale(0.97);
+}
+
+.button:enabled:not([aria-busy='true']):active:focus-visible,
+.button:enabled:not([aria-busy='true'], .inverse)[aria-pressed='true']:focus-visible {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--btn-c),
+    var(--btn-fill);
+}
+
+.button[aria-busy='true'] {
+  overflow: hidden;
+  cursor: progress;
+}
+
+/* Disabled: grey and unlit, the only "off" state */
+.button:disabled {
+  --btn-bg: var(--line);
+  --btn-fg: var(--text-3);
+  --btn-bw: 0;
+  --btn-sub: var(--text-4);
+
+  box-shadow: none;
+  text-shadow: none;
+  cursor: not-allowed;
+}
+
+.secondary:disabled,
+.ghost:disabled,
+.dashed:disabled {
+  --btn-bg: transparent;
+  --btn-fg: var(--text-2);
+  --btn-bw: 1px;
+
+  opacity: 0.5;
+}
+
+.ghost:disabled {
+  --btn-bw: 0;
+}
+
+.dashed:disabled {
+  --btn-fg: var(--text-3);
+  --btn-bw: 2px;
+}
+
+.text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+
+.full .text {
+  align-items: center;
+}
+
+.sub {
+  color: var(--btn-sub);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-neutral {
+  background: var(--bg);
+  color: var(--text-2);
+}
+
+.badge-teal {
+  background: var(--teal-label);
+  color: var(--teal);
+}
+
+.badge-blue {
+  background: var(--blue-label);
+  color: var(--periwinkle);
+}
+
+.badge-orange {
+  background: var(--orange);
+  color: var(--bg);
+}
+
+.badge-yellow {
+  background: var(--bg);
+  color: var(--yellow);
+}
+
+.meta {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.loader {
+  flex: none;
+  animation: spin 1s linear infinite;
+}
+
+.disc {
+  fill: var(--bg);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * The tube light belongs to the game: buttons glow only inside a `data-led` area (the game and end screens, "Start
+ * gry"), and not in a `data-led="off"` one inside it (dialogs, rules). The plain look keeps the frame and colours.
+ */
+.button:not(:global([data-led]), :global([data-led] *)),
+:global([data-led='off']) .button {
+  --btn-idle: none;
+  --btn-lit: 0 0 #0000;
+  --btn-fill: 0 0 #0000;
+  --btn-lit-ts: none;
+  --btn-fill-ts: none;
+}
+
+/* Reduced motion: no glow fades, no press bounce, a still record */
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+
+  .button:enabled:active {
+    transform: none;
+  }
+
+  .loader {
+    animation: none;
+  }
+}

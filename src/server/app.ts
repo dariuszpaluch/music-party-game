@@ -2,12 +2,14 @@ import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv }
 import express, { type Express } from 'express';
 import path from 'path';
 
+import { requestLog } from './actionLog';
 import { createDecks } from './decks/deckRoutes';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
+import { findPlayerByToken } from './game/lobby';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -17,6 +19,7 @@ import { createMusicRoutes } from './music/musicRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
 import { createDisabledSongs } from './songs/disabledSongs';
+import { createSongEdits } from './songs/songEdits';
 import { createSongRoutes } from './songs/songRoutes';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
@@ -26,11 +29,19 @@ import { createYears } from './years/yearRoutes';
 export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
 
-const manifest = pwaManifest({
+const baseManifest = pwaManifest({
   name: 'Music Party',
   description: 'Muzyczna gra imprezowa: telewizor pokazuje planszę, gracze grają na telefonach',
-  backgroundColor: '#0E0F1A',
+  backgroundColor: '#0E0F1A', // server side: the manifest cannot read CSS tokens (same as --bg)
 });
+// The maskable icon has its own file (the mark sits inside the safe circle); the core option would reuse the "any" one
+const manifest = {
+  ...baseManifest,
+  icons: [
+    ...(baseManifest.icons as object[]),
+    { src: '/public/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+};
 
 type AppOptions = {
   /** kv store; tests pass `new KvStore(':memory:')`. */
@@ -118,17 +129,17 @@ export const createApp = ({
   };
 
   const api = express.Router();
-  api.use((req, res, next) => {
-    // The path only: queries carry seat tokens and the Spotify login code. The hub logs the streams.
-    const request = `${req.method} ${req.baseUrl}${req.path}`;
-    const started = Date.now();
-    if (!req.path.endsWith('/events'))
-      res.on('close', () => log(`${request} ${res.statusCode} ${Date.now() - started}ms`));
-    next();
-  });
-  const years = createYears({ store, dir: decksDir, client: musicBrainz });
+  api.use(requestLog(log, async (token) => (token ? findPlayerByToken(await game.get(), token)?.name : undefined)));
+  const songEdits = createSongEdits({ store });
+  const years = createYears({ store, dir: decksDir, client: musicBrainz, edits: songEdits.get });
   const disabledSongs = createDisabledSongs({ store });
-  const decks = createDecks({ store, dir: decksDir, years: years.map, disabled: disabledSongs.list });
+  const decks = createDecks({
+    store,
+    dir: decksDir,
+    years: years.map,
+    disabled: disabledSongs.list,
+    edits: songEdits.get,
+  });
   const musicRoutes = createMusicRoutes({
     music,
     store,
@@ -183,6 +194,9 @@ export const createApp = ({
       if (device.supportsVolume) await music.player.setVolume(await musicRoutes.volume(), device.id);
       await music.player.play(`spotify:track:${trackId}`, device.id);
     },
+    stopPreview: async () => music.player.pause((await musicRoutes.speaker()).id),
+    songEdits,
+    saveYearEntry: years.save,
   });
   const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, now });
   // No access check: the game runs only at home, so anyone on the network may open the host screen

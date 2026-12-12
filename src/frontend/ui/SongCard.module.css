@@ -1,0 +1,174 @@
+/* A song card (canvas UI-SongCard): the colour of its year, a neon frame in that colour, or the back with a "?" */
+.card {
+  --year: var(--line);
+  --card-w: 132px;
+  --card-h: 150px;
+  --big: 40px;
+  --small: 12px;
+  --pad: 12px;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  box-sizing: border-box;
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: var(--pad) calc(var(--pad) * 0.8);
+  border-radius: var(--radius-md);
+  background: var(--year);
+  color: var(--bg);
+  font-family: var(--font-body);
+  text-align: center;
+}
+
+.xxs {
+  --card-w: 60px;
+  --card-h: 64px;
+  --big: 20px;
+  --small: 9px;
+  --pad: 4px;
+  justify-content: center;
+}
+
+/* So small that only the year fits */
+.xxs .artist,
+.xxs .title {
+  display: none;
+}
+
+.xs {
+  --card-w: 80px;
+  --card-h: 96px;
+  --big: 26px;
+  --small: 10px;
+  --pad: 8px;
+}
+
+.sm {
+  --card-w: 92px;
+  --card-h: 118px;
+  --big: 28px;
+  --small: 11px;
+  --pad: 10px;
+}
+
+.lg {
+  --card-w: 180px;
+  --card-h: 210px;
+  --big: 56px;
+  --small: 15px;
+  --pad: 16px;
+}
+
+.artist {
+  font-size: var(--small);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.year {
+  font-family: var(--font-year);
+  font-style: italic;
+  font-weight: 900;
+  font-size: var(--big);
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.title {
+  font-size: var(--small);
+  font-style: italic;
+  line-height: 1.25;
+}
+
+/* The neon frame: a dark gap, the lit tube in the card's colour, a soft halo */
+.glow {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--year),
+    0 0 10px 5px color-mix(in srgb, var(--year) 67%, transparent),
+    0 0 30px 10px color-mix(in srgb, var(--year) 33%, transparent);
+}
+
+.back {
+  position: relative;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--sunken);
+  color: var(--text);
+  box-shadow:
+    0 0 0 2px var(--yellow),
+    0 0 12px var(--yellow);
+}
+
+.mark {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-year);
+  font-style: italic;
+  font-weight: 900;
+  font-size: calc(var(--big) * 1.6);
+  line-height: 1;
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 6px var(--yellow),
+    0 0 16px var(--yellow);
+}
+
+.note {
+  --tone: var(--pink);
+  position: absolute;
+  bottom: -14px;
+  width: calc(var(--card-w) * var(--share));
+  height: calc(var(--card-w) * var(--share));
+  fill: var(--tone);
+  filter: drop-shadow(0 0 3px var(--tone));
+  opacity: 0;
+  animation: float 2.8s ease-out var(--delay) infinite;
+}
+
+.pink {
+  --tone: var(--pink);
+}
+
+.blue {
+  --tone: var(--blue);
+}
+
+.purple {
+  --tone: var(--purple);
+}
+
+@keyframes float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-12deg) scale(0.7);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), calc((var(--card-h) + 8px) * -1)) rotate(14deg) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note {
+    display: none;
+  }
+}
+
+/* Only the year colour, filling the nearest positioned parent */
+.fill {
+  --year: var(--line);
+  position: absolute;
+  inset: 0;
+  background: var(--year);
+}
+
+.halo {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--year) 67%, transparent);
+}

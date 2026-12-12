@@ -9,13 +9,21 @@ import {
   TIMER_STEP_S,
   TIMERS,
   type GameSettings,
+  type PublicPlayer,
+  type TableView,
   type Timer,
 } from '../../shared/game';
+import type { SongTab } from '../../shared/songs';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { postAction } from '../shared/postAction';
+import { Button } from '../ui/Button';
+import { Chip } from '../ui/Chip';
+import { Icon } from '../ui/Icon';
+import { Input } from '../ui/Input';
+import { Segmented } from '../ui/Segmented';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
+import { PlayersDialog } from './PlayersDialog';
 import styles from './SettingsDialog.module.css';
 import { RangeControl, SpeakerControls } from './SettingsPanel';
 import panelStyles from './SettingsPanel.module.css';
@@ -65,16 +73,17 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
         <span className={styles.hint}>{hint}</span>
       </label>
       <span className={styles.timeValue}>
-        <input
+        <Input
           id={id}
           className={styles.timeInput}
+          size="sm"
+          tone="panel"
           type="number"
-          inputMode="numeric"
           min={TIMER_MIN_S}
           max={TIMER_MAX_S}
           step={TIMER_STEP_S}
           value={text}
-          aria-invalid={!valid}
+          warn={!valid}
           data-testid={id}
           onChange={(event) => {
             const next = event.target.value;
@@ -102,62 +111,69 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
 const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode => (
   <fieldset className={styles.group}>
     <legend className={styles.legend}>{t.answerModeTitle}</legend>
-    <div className={styles.modes}>
-      {ANSWER_MODES.map((mode) => (
-        <button
-          key={mode}
-          type="button"
-          className={styles.mode}
-          aria-pressed={settings.answerMode === mode}
-          data-testid={`answer-mode-${mode}`}
-          onClick={() => void postAction(SETTINGS_URL, { answerMode: mode })}
-        >
-          <Icon name={mode === 'type' ? 'keyboard' : 'mic'} size={18} />
-          {t.answerModes[mode]}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      aria-label={t.answerModeTitle}
+      shape="rounded"
+      size="lg"
+      full
+      track="raised"
+      options={ANSWER_MODES.map((mode) => ({
+        value: mode,
+        label: t.answerModes[mode],
+        icon: mode === 'type' ? 'keyboard' : 'mic',
+      }))}
+      value={settings.answerMode}
+      onChange={(answerMode) => void postAction(SETTINGS_URL, { answerMode })}
+    />
     <span className={styles.hint}>{t.answerModeHint(settings.times.title)}</span>
   </fieldset>
 );
 
 /**
  * "Lista piosenek · N wyłączone": opens the song list. The count is read again when the list closes.
- * @param props - `canPreview`: whether the list may play previews (not in a running game).
- * @returns the button and, when open, the list.
+ * @param props - `listOpen`: whether the list is open; `onOpen` opens it.
+ * @returns the button.
  */
-const SongsLink = ({ canPreview }: { canPreview: boolean }): ReactNode => {
-  const [open, setOpen] = useState(false);
+const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
   const [off, setOff] = useState<number>();
   useEffect(() => {
-    if (open) return;
+    if (listOpen) return;
     fetch('/api/host/songs/disabled-count')
       .then((res) =>
         res.ok ? (res.json() as Promise<{ count: number }>) : Promise.reject(new Error(String(res.status))),
       )
       .then(({ count }) => setOff(count))
       .catch(() => setOff(undefined));
-  }, [open]);
+  }, [listOpen]);
   return (
-    <>
-      <button type="button" className={styles.songsLink} data-testid="songs-open" onClick={() => setOpen(true)}>
-        <Icon name="music" size={18} />
-        {t.songsLink}
-        {off !== undefined && <span className={styles.songsCount}>{t.songsLinkOff(off)}</span>}
-        <Icon name="chevron-right" size={18} />
-      </button>
-      {open && <SongsScreen canPreview={canPreview} onClose={() => setOpen(false)} />}
-    </>
+    <Button
+      variant="tonal"
+      size="lg"
+      icon="music"
+      meta={off === undefined ? undefined : t.songsLinkOff(off)}
+      iconRight="chevron-right"
+      full
+      data-testid="songs-open"
+      onClick={onOpen}
+    >
+      {t.songsLink}
+    </Button>
   );
 };
 
-type SettingsDialogProps = { settings: GameSettings; music: ReturnType<typeof useMusic>; onClose: () => void } & (
-  | { variant: 'lobby'; target: number }
-  | { variant: 'game'; paused: boolean }
-);
+type SettingsDialogProps = {
+  settings: GameSettings;
+  music: ReturnType<typeof useMusic>;
+  /** Everyone at the table, for the "Gracze" button. */
+  players: PublicPlayer[];
+  /** The running game (null in the lobby): the "Gracze" window shows whose turn it is. */
+  table: TableView | null;
+  onClose: () => void;
+} & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
 
 /**
- * The host's settings window (docs/mockups/Host-Settings.dc.html). Both variants have the times and the answer mode.
+ * The host's settings window (docs/mockups/Host-Settings.dc.html). Both variants have the times, the answer mode and
+ * "Gracze" (opens the players window).
  * In the lobby (Host-Settings-Lobby) it also has the target and the year check; in the game it has the speaker, the
  * song from the start and ending the game. The speaker picker of the lobby is in its side panel, next to Spotify, so
  * the lobby window has only the volumes; the game window has the picker too.
@@ -169,6 +185,9 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [managing, setManaging] = useState(false);
+  // The song list, opened from here on this tab; "Wróć" closes it and shows the settings again
+  const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
 
   const send = (action: 'replay' | 'restart'): Promise<GameProblem | null> => {
@@ -187,8 +206,8 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
       onClose={onClose}
       testId={lobby ? 'lobby-settings' : 'game-settings'}
       className={lobby ? styles.lobbyDialog : styles.gameDialog}
+      titleExtra={lobby && <Chip>{t.lobbySettingsBadge}</Chip>}
     >
-      {lobby && <span className={styles.badge}>{t.lobbySettingsBadge}</span>}
       <div className={styles.columns}>
         <div className={styles.column}>
           {props.music.status?.connected && (
@@ -201,7 +220,19 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
             />
           )}
           <AnswerModeSwitch settings={settings} />
-          <SongsLink canPreview={lobby} />
+          <Button
+            variant="tonal"
+            size="lg"
+            icon="users"
+            meta={t.playersMeta(props.players.length)}
+            iconRight="chevron-right"
+            full
+            data-testid="settings-players"
+            onClick={() => setManaging(true)}
+          >
+            {t.playersButton}
+          </Button>
+          <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />
         </div>
         <fieldset className={styles.group} data-testid="times">
           <legend className={styles.legend}>{t.timesTitle}</legend>
@@ -218,6 +249,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
               min={MIN_TARGET}
               max={MAX_TARGET}
               unit={` ${t.cardsUnit(props.target)}`}
+              ticks
               saved={props.target}
               onChange={(value) => void postAction('/api/host/game/target', { target: value })}
             />
@@ -226,7 +258,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
                 <Icon name="search" size={18} />
                 {t.yearsTitle}
               </h3>
-              <YearsPanel />
+              <YearsPanel onShowUnsure={() => setSongsTab('unsure')} />
             </section>
           </div>
         )}
@@ -244,27 +276,27 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
       <div className={styles.footer}>
         {props.variant === 'game' && (
           <>
-            <button
-              type="button"
-              className={styles.ghost}
+            <Button
+              variant="secondary"
+              icon="rotate-ccw"
               data-testid="replay-song"
               disabled={busy || props.paused}
               onClick={() => void send('replay')}
             >
-              <Icon name="rotate-ccw" size={18} />
               {t.replaySong}
-            </button>
-            <button type="button" className={styles.ghost} data-testid="end-game" onClick={() => setConfirming(true)}>
-              <Icon name="x" size={18} />
+            </Button>
+            <Button variant="danger" outline icon="x" data-testid="end-game" onClick={() => setConfirming(true)}>
               {t.endGame}
-            </button>
+            </Button>
           </>
         )}
-        <button type="button" className={styles.close} data-testid="settings-close" onClick={onClose}>
+        <Button variant="primary" className={styles.close} data-testid="settings-close" onClick={onClose}>
           {lobby ? t.lobbySettingsClose : t.gameSettingsClose}
-        </button>
+        </Button>
       </div>
 
+      {songsTab && <SongsScreen canPreview={lobby} initialTab={songsTab} onClose={() => setSongsTab(null)} />}
+      {managing && <PlayersDialog players={props.players} table={props.table} onClose={() => setManaging(false)} />}
       {confirming && (
         <ConfirmDialog
           title={t.confirmEndGame}

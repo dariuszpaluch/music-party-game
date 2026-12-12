@@ -1,11 +1,13 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { AVATARS, rollAvatar, type AvatarId } from '../../shared/avatars';
-import { NAME_MAX_LENGTH, type Seat } from '../../shared/game';
+import { NAME_MAX_LENGTH, START_TOKENS, type Seat } from '../../shared/game';
 import type { Dictionary, JoinProblem } from '../shared/i18n';
-import { Icon } from '../shared/Icon';
 import { shapeName } from '../shared/name';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Tokens } from '../ui/Tokens';
 import { JoinFailure, fetchTakenAvatars, joinGame } from './api';
 import styles from './JoinForm.module.css';
 
@@ -24,8 +26,6 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
   const [taken, setTaken] = useState<AvatarId[]>([]);
   const [problem, setProblem] = useState<JoinProblem>();
   const [busy, setBusy] = useState(false);
-  const errorId = useId();
-  const countId = useId();
 
   /**
    * Reads who holds which avatar and moves the pick off a taken one.
@@ -75,52 +75,34 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
         <h1 className={styles.title}>{t.joinTitle}</h1>
         <p className={styles.lead}>{t.joinLead}</p>
       </div>
-      <div className={styles.field}>
-        <label htmlFor="name" className={styles.label}>
-          {t.nameLabel}
-        </label>
-        <div className={styles.inputBox}>
-          <input
-            id="name"
-            className={styles.input}
-            type="text"
-            value={name}
-            onChange={(event) => setName(shapeName(event.target.value))}
-            placeholder={t.namePlaceholder}
-            autoComplete="given-name"
-            enterKeyHint="go"
-            aria-invalid={problem ? true : undefined}
-            aria-describedby={problem ? `${countId} ${errorId}` : countId}
-            data-testid="name-input"
-          />
-          <span
-            id={countId}
-            className={[...name].length >= NAME_MAX_LENGTH ? `${styles.count} ${styles.countFull}` : styles.count}
-            data-testid="name-count"
-          >
-            {[...name].length} / {NAME_MAX_LENGTH}
-          </span>
-        </div>
-        {problem && (
-          <p id={errorId} className={styles.error} role="alert" data-testid="join-error">
-            {t.joinErrors[problem]}
-          </p>
-        )}
-      </div>
+      <Input
+        id="name"
+        size="lg"
+        counter
+        maxLength={NAME_MAX_LENGTH}
+        aria-label={t.nameLabel}
+        value={name}
+        onChange={(event) => setName(shapeName(event.target.value))}
+        placeholder={t.namePlaceholder}
+        autoComplete="given-name"
+        enterKeyHint="go"
+        error={problem ? t.joinErrors[problem] : undefined}
+        data-testid="name-input"
+      />
       <section className={styles.avatars} aria-labelledby="avatar-title">
         <div className={styles.avatarsHead}>
           <h2 id="avatar-title" className={styles.avatarsTitle}>
             {t.avatarTitle}
           </h2>
-          <button
-            type="button"
-            className={styles.roll}
+          <Button
+            variant="tonal"
+            shape="pill"
+            icon="dice-5"
             data-testid="avatar-roll"
             onClick={() => pickAvatar(rollAvatar(taken, avatar))}
           >
-            <Icon name="dice-5" size={18} />
             {t.avatarRoll}
-          </button>
+          </Button>
         </div>
         <div className={styles.grid} role="group" aria-labelledby="avatar-title">
           {AVATARS.map((id, i) => {
@@ -139,11 +121,6 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
                 onClick={() => pickAvatar(id)}
               >
                 <PlayerAvatar avatar={id} className={styles.avatarImage} />
-                {picked && (
-                  <span className={styles.check}>
-                    <Icon name="check" size={12} strokeWidth={3.5} />
-                  </span>
-                )}
               </button>
             );
           })}
@@ -158,15 +135,22 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
             {t.oneCard}
           </span>
           <span className={styles.startItem}>
-            <span className={styles.token} />
-            <span className={`${styles.token} ${styles.secondToken}`} />
+            <Tokens count={START_TOKENS} max={START_TOKENS} size="lg" lang={t.lang} />
             {t.twoTokens}
           </span>
         </div>
       </div>
-      <button type="submit" className={styles.join} disabled={busy} data-testid="join-button">
+      <Button
+        type="submit"
+        variant="primary"
+        size="xl"
+        full
+        className={styles.join}
+        disabled={busy}
+        data-testid="join-button"
+      >
         {t.joinButton}
-      </button>
+      </Button>
     </form>
   );
 };

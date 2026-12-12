@@ -63,10 +63,11 @@ const row = (host: Page, name: string) => host.getByTestId('tv-player').filter({
 test('a full turn without phones: gap, answer, steal, check', { tag: '@desktop-only' }, async ({ party }) => {
   const { host, active, other, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
   const step = host.getByTestId('host-step');
-  await expect(host.getByTestId('turn-state')).toHaveText('Host wybiera lukę za gracza…');
+  await expect(host.getByTestId('turn-state')).toHaveText(`Host klika za ${active} · wskaż lukę`);
+  await expect(host.getByTestId('host-plays-for')).toHaveText(`host gra za ${active}`);
 
   // Step 1: a gap on the timeline, then "Zatwierdź miejsce"
-  await expect(step).toHaveText('Krok 1 z 4');
+  await expect(step).toHaveText('Krok 1 z 4 · miejsce');
   await expect(host.getByTestId('host-place-confirm')).toBeDisabled();
   await host.getByTestId(`host-gap-${1 - right}`).click();
   await expect(host.getByTestId('host-place-confirm')).toBeEnabled();
@@ -74,14 +75,15 @@ test('a full turn without phones: gap, answer, steal, check', { tag: '@desktop-o
   await host.getByTestId('host-place-confirm').click();
 
   // Step 2: the answer. A wrong text is not accepted by the app, so the host judges at step 4
-  await expect(step).toHaveText('Krok 2 z 4');
+  await expect(step).toHaveText('Krok 2 z 4 · tytuł');
+  await expect(host.getByTestId('turn-state')).toHaveText('Luka zapisana · zapytaj o tytuł');
   await expectPanelOnScreen(host);
   await host.getByTestId('host-title').fill('nie ta piosenka');
   await host.getByTestId('host-artist').fill('nikt');
   await host.getByTestId('host-next').click();
 
   // Step 3: the host steals for the other player, who picks a gap on the TV
-  await expect(step).toHaveText('Krok 3 z 4');
+  await expect(host.getByTestId('turn-state')).toHaveText('Krok 3 z 4 · kto kradnie?');
   await host.getByTestId('host-steal-for').filter({ hasText: other }).click();
   await expect(host.getByTestId('host-play')).toContainText(`${other} kradnie`);
   await expectPanelOnScreen(host);
@@ -114,7 +116,7 @@ test('a full turn without phones: gap, answer, steal, check', { tag: '@desktop-o
   // The next player starts again at step 1
   await host.getByTestId('next-turn').click();
   await expect(host.getByTestId('active-player')).toHaveText(other);
-  await expect(step).toHaveText('Krok 1 z 4');
+  await expect(step).toHaveText('Krok 1 z 4 · miejsce');
 });
 
 test('the host steals and trades for a player from the player list', { tag: '@desktop-only' }, async ({ party }) => {

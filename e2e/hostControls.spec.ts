@@ -32,11 +32,12 @@ const joinLate = async (phone: Page, name: string): Promise<void> => {
 };
 
 /**
- * Opens the "Gracze" window of the host.
+ * Opens the "Gracze" window of the host, from the settings window.
  * @param host - Host page.
  */
 const openPlayers = async (host: Page): Promise<void> => {
-  await host.getByTestId('players-open').click();
+  await host.getByTestId('game-settings-open').click();
+  await host.getByTestId('settings-players').click();
   await expect(host.getByTestId('players-dialog')).toBeVisible();
 };
 
@@ -53,6 +54,7 @@ const removeByHost = async (host: Page, name: string): Promise<void> => {
   // A removal that went through closes the "Gracze" window too
   await expect(host.getByTestId('confirm-dialog')).toBeHidden();
   await expect(host.getByTestId('players-dialog')).toBeHidden();
+  await host.getByTestId('settings-close').click();
 };
 
 test(
@@ -63,6 +65,7 @@ test(
     await startGame(host);
     const { active, other } = await activePhones(host, phones);
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
 
     await host.getByTestId('pause-toggle').click();
 
@@ -78,7 +81,7 @@ test(
     // A phone that sends the lock-in anyway is refused by the server
     expect(await forceLockIn(active)).toEqual([400, 'paused']);
     // Still the gap picked before the pause (the title step), not locked in
-    await expect(host.getByTestId('turn-state')).toContainText('Luka: przed ');
+    await expect(host.getByTestId('title-countdown')).toBeVisible();
 
     await host.getByTestId('pause-toggle').click();
 
@@ -145,6 +148,12 @@ test(
     await expect(dialog).toBeVisible();
     // Test would stop the song of the turn
     await expect(dialog.getByTestId('speaker-test')).toHaveCount(0);
+    // "Gracze" in the settings opens the players window over it
+    await expect(dialog.getByTestId('settings-players')).toContainText('przy stole');
+    await dialog.getByTestId('settings-players').click();
+    await expect(host.getByTestId('players-dialog')).toBeVisible();
+    await host.getByTestId('players-close').click();
+    await expect(host.getByTestId('players-dialog')).toBeHidden();
     // Both sliders show the same setting
     const saved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
     await dialog.getByTestId('volume').fill('70');

@@ -35,9 +35,8 @@ export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: Cl
         const due = finishClocks(state, now(), stealMs?.());
         advanced = due?.move === 'next';
         // "Następny" is a move of the host, not of the player whose turn it was
-        return due
-          ? recordUndo(state, due.move, advanced ? null : (state.table?.turn.playerId ?? null), due.state)
-          : state;
+        if (!due?.move) return due?.state ?? state;
+        return recordUndo(state, due.move, advanced ? null : (state.table?.turn.playerId ?? null), due.state);
       });
       if (advanced) await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
       else if (before !== 'revealed' && after.table?.turn.step === 'revealed') await effects.revealTurn();

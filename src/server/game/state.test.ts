@@ -1,3 +1,4 @@
+import { OLD_PLAYER_COLORS, PLAYER_COLORS } from '../../shared/game';
 import { gameSchema, newGame } from './state';
 
 const player = (id: string, avatar?: string) => ({
@@ -17,6 +18,23 @@ describe('gameSchema', () => {
     };
 
     expect(gameSchema.parse(old).players.map((p) => p.avatar)).toEqual(['ola', 'kasia', 'tomek']);
+  });
+
+  it('gives a game saved with the old player colours the new colour of the same index, in the players and in the undo steps', () => {
+    const old = (i: number) => ({ ...player(`p${i}`, 'kasia'), color: OLD_PLAYER_COLORS[i].toLowerCase() });
+    const step = {
+      move: 'skip',
+      player: null,
+      snapshot: { phase: 'playing', players: [old(1)], table: null, result: null },
+      drawn: [],
+    };
+    const saved = { ...newGame(), players: [old(0), old(2), { ...old(1), color: '#123456' }], undo: [step] };
+
+    const read = gameSchema.parse(saved);
+
+    expect(read.players.map((p) => p.color)).toEqual([PLAYER_COLORS[0], PLAYER_COLORS[2], '#123456']);
+    expect(read.undo[0].snapshot.players[0].color).toBe(PLAYER_COLORS[1]);
+    expect(gameSchema.parse(read).players.map((p) => p.color)).toEqual(read.players.map((p) => p.color));
   });
 
   it('reads a game with avatars as it is', () => {
