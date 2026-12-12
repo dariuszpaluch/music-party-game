@@ -218,12 +218,12 @@ const pl = {
   endCards: (n: number) => `${n} ${plPlural(n, ['karta', 'karty', 'kart'])}`,
   endWins: (cards: number, right: number, steals: number) =>
     `wygrywa · ${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])} · ${right} ${plPlural(right, ['trafienie', 'trafienia', 'trafień'])} · ${steals} ${plPlural(steals, ['kradzież', 'kradzieże', 'kradzieży'])}`,
-  endRanking: 'Ranking',
+  endYourRecord: 'Twoja płyta',
   endYou: 'Ty',
-  endCardsShort: 'kart',
+  endCardUnit: (n: number) => plPlural(n, ['karta', 'karty', 'kart']),
   endHero: {
     winner: { title: 'Wygrywasz!', sub: 'Koniec gry · 1. miejsce' },
-    podium: { sub: 'Koniec gry · jesteś na podium' },
+    top3: { sub: 'Koniec gry · jesteś w top 3' },
     other: { sub: 'Koniec gry · Twój wynik' },
   },
   playAgain: 'Zagraj jeszcze raz',
@@ -762,12 +762,12 @@ const en: Dictionary = {
   endCards: (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`,
   endWins: (cards: number, right: number, steals: number) =>
     `wins · ${cards} ${cards === 1 ? 'card' : 'cards'} · ${right} right · ${steals} ${steals === 1 ? 'steal' : 'steals'}`,
-  endRanking: 'Ranking',
+  endYourRecord: 'Your record',
   endYou: 'You',
-  endCardsShort: 'cards',
+  endCardUnit: (n: number) => (n === 1 ? 'card' : 'cards'),
   endHero: {
     winner: { title: 'You win!', sub: 'Game over · 1st place' },
-    podium: { sub: 'Game over · you are on the podium' },
+    top3: { sub: 'Game over · you are in the top 3' },
     other: { sub: 'Game over · your result' },
   },
   playAgain: 'Play again',

@@ -4,6 +4,7 @@ import { DICTIONARY } from '../../shared/i18n';
 import { medalOf, type Medal } from '../../shared/medal';
 import { useMediaQuery } from '../../shared/useMediaQuery';
 import { Chip } from '../../ui/Chip';
+import { FloatingNotes } from '../../ui/FloatingNotes';
 import { NeonSign } from '../../ui/NeonSign';
 import { Record as LedRecord } from '../../ui/Record';
 import { nameSignSize, type Row } from './endScreen';
@@ -17,63 +18,20 @@ const TALL_SCREEN = '(min-height: 1000px)';
 const RECORD_SIZE = { tall: 340, normal: 270, short: 190 } as const;
 /** The record slides out of its sleeve first; the name sign strikes on right after it. */
 const NAME_DELAY_S = 1.3;
-/** Notes and mini records that float up behind the winner (canvas `winNotes`): shape, colour token. */
-const NOTES = [
-  ['note', '--yellow'],
-  ['beam', '--neon-yellow'],
-  ['note', '--pink'],
-  ['disc', '--blue'],
-  ['note', '--green'],
-  ['beam', '--purple'],
-  ['note', '--yellow'],
-  ['disc', '--neon-yellow'],
+/** Notes and mini records that float up behind the winner (canvas `winNotes`). */
+const NOTE_SHAPES = ['note', 'beam', 'note', 'disc', 'note', 'beam', 'note', 'disc'] as const;
+const NOTE_COLORS = [
+  'var(--yellow)',
+  'var(--neon-yellow)',
+  'var(--pink)',
+  'var(--blue)',
+  'var(--green)',
+  'var(--purple)',
+  'var(--yellow)',
+  'var(--neon-yellow)',
 ] as const;
 const NOTE_COUNT = 16;
-const NOTE_PATHS = {
-  note: 'M10 3v11.3A3.6 3.6 0 1 0 12.2 17.6V8h5.3V3z',
-  beam: 'M8 5.2 20 3v12.2a3.3 3.3 0 1 1-2.2-3.1V7.4l-7.6 1.5v8.4A3.3 3.3 0 1 1 8 14.2z',
-} as const;
-
-/**
- * The floating notes: each gets its place, size, colour, sway and delay from its index, so the same screen always
- * looks the same.
- * @returns the decorative layer (hidden with reduced motion).
- */
-const FloatingNotes = (): ReactNode => (
-  <span className={styles.notes} aria-hidden="true" data-testid="end-notes">
-    {Array.from({ length: NOTE_COUNT }, (_, i) => {
-      const [shape, color] = NOTES[i % NOTES.length]!;
-      const size = shape === 'disc' ? 14 + (i % 3) * 3 : 18 + (i % 4) * 5;
-      const duration = 4.2 + (i % 4) * 0.45;
-      const style = {
-        left: `${Math.round(((i * 37) % 100) * 0.92 + 3)}%`,
-        width: size,
-        height: size,
-        color: `var(${color})`,
-        '--sx': `${((i % 5) - 2) * 18}px`,
-        '--r0': `${((i % 7) - 3) * 9}deg`,
-        '--r1': `${((i % 5) - 2) * -14}deg`,
-        animationDuration: `${duration.toFixed(2)}s`,
-        animationDelay: `${((i * 0.41) % 4.2).toFixed(2)}s`,
-      } as CSSProperties;
-      return (
-        <i key={i} style={style}>
-          <svg viewBox="0 0 24 24" width="100%" height="100%">
-            {shape === 'disc' ? (
-              <g fill="none" stroke="currentColor">
-                <circle cx="12" cy="12" r="9.5" fill="var(--sunken)" strokeWidth="2" />
-                <circle cx="12" cy="12" r="6" strokeWidth="1" strokeDasharray="4 3" opacity=".8" />
-                <circle cx="12" cy="12" r="2.6" strokeWidth="1.4" />
-              </g>
-            ) : (
-              <path d={NOTE_PATHS[shape]} fill="currentColor" />
-            )}
-          </svg>
-        </i>
-      );
-    })}
-  </span>
-);
+const NOTE_SECONDS = 4.2;
 
 /**
  * The winner's card (canvas `Host-End`): gold frame, "Złota płyta" chip, the record that slides out of its sleeve and
@@ -89,7 +47,13 @@ export const WinnerCard = ({ player, place }: Row): ReactNode => {
   const { cards, steals, right } = { cards: player.timeline.length, ...player.stats };
   return (
     <div className={styles.winner} data-testid="end-winner" data-place={place}>
-      <FloatingNotes />
+      <FloatingNotes
+        count={NOTE_COUNT}
+        colors={NOTE_COLORS}
+        shapes={NOTE_SHAPES}
+        seconds={NOTE_SECONDS}
+        data-testid="end-notes"
+      />
       <Chip tone="yellow" icon="music" className={styles.goldChip}>
         {t.endAwards.gold}
       </Chip>

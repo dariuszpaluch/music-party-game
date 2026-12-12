@@ -61,3 +61,29 @@
   border-radius: var(--radius-xs);
   background: var(--line);
 }
+
+/* The end screen: each card bulb lights in turn (with reduced motion they are lit at once) */
+@media (prefers-reduced-motion: no-preference) {
+  .bulb {
+    opacity: 0.18;
+    animation: bulb 0.4s steps(1, end) var(--d) forwards;
+  }
+}
+
+@keyframes bulb {
+  0% {
+    opacity: 0.18;
+  }
+
+  40% {
+    opacity: 1;
+  }
+
+  60% {
+    opacity: 0.4;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}

@@ -20,20 +20,6 @@
   box-shadow: inset 0 0 0 2px var(--yellow-outline);
 }
 
-.notes {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.notes i {
-  position: absolute;
-  bottom: -40px;
-  display: block;
-  opacity: 0;
-}
-
 /* The gold neon frame of the "Złota płyta" chip */
 .winner .goldChip {
   position: relative;
@@ -153,12 +139,6 @@
     animation: glow 2.4s ease-in-out infinite;
   }
 
-  .notes i {
-    animation-name: rise;
-    animation-timing-function: ease-out;
-    animation-iteration-count: infinite;
-  }
-
   .runner {
     animation: slide-in 0.45s var(--d) ease-out both;
   }
@@ -198,25 +178,5 @@
   50% {
     opacity: 1;
     transform: scale(1.04);
-  }
-}
-
-@keyframes rise {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) rotate(var(--r0)) scale(0.6);
-  }
-
-  12% {
-    opacity: 1;
-  }
-
-  50% {
-    transform: translate(var(--sx), -260px) rotate(var(--r1)) scale(1);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate(calc(var(--sx) * -0.6), -520px) rotate(var(--r0)) scale(0.9);
   }
 }

@@ -22,6 +22,10 @@
   --tone: var(--orange);
 }
 
+.black {
+  --tone: var(--text-3);
+}
+
 .green {
   --tone: var(--green);
 }

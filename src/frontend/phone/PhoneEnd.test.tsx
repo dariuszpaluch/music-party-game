@@ -1,0 +1,66 @@
+/**
+ * @jest-environment jsdom
+ */
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import type { PlayerView, PublicPlayer, TableView } from '../../shared/game';
+import { DICTIONARY } from '../shared/i18n';
+import { PhoneEnd } from './PhoneEnd';
+
+const player = (id: string, cards: number): PublicPlayer => ({
+  id,
+  name: id,
+  color: '#fff',
+  avatar: 'kasia',
+  phone: true,
+  tokens: 2,
+  timeline: Array.from({ length: cards }, () => ({ title: 't', artist: 'a', year: 1990 })),
+  stats: { steals: 0, right: 0 },
+});
+const table = { target: 10 } as TableView;
+
+/** Renders the end screen for the player `me` with the places given in ranking order. */
+const render = (me: string, places: number[]): HTMLElement => {
+  const players = places.map((_, i) => player(`P${i + 1}`, 10 - i));
+  const view = { me: players.find(({ id }) => id === me)!, players } as unknown as PlayerView;
+  const standings = players.map(({ id }, i) => ({ playerId: id, place: places[i]! }));
+  const host = document.createElement('div');
+  act(() => createRoot(host).render(<PhoneEnd t={DICTIONARY.pl} view={view} table={table} standings={standings} />));
+  return host;
+};
+
+const tag = (host: HTMLElement): string | null | undefined =>
+  host.querySelector('[data-testid="phone-end-tag"]')?.textContent;
+const notes = (host: HTMLElement): string | null | undefined =>
+  host.querySelector('[data-testid="phone-end-notes"]')?.getAttribute('data-count');
+
+describe('PhoneEnd', () => {
+  it.each([
+    ['P1', 'Złota płyta', '18'],
+    ['P2', 'Srebrna płyta', '11'],
+    ['P3', 'Brązowa płyta', '6'],
+    ['P5', 'Twoja płyta', undefined],
+  ])('%s gets the tag %s and %s notes', (me, award, count) => {
+    const host = render(me, [1, 2, 3, 4, 5]);
+    expect(tag(host)).toBe(award);
+    expect(notes(host)).toBe(count);
+  });
+
+  it('gives tied players the same record', () => {
+    const host = render('P2', [1, 1, 3]);
+    expect(tag(host)).toBe('Złota płyta');
+    expect(host.querySelector('[data-testid="phone-end-title"]')?.textContent).toContain('Wygrywasz!');
+    expect(notes(host)).toBe('18');
+  });
+
+  it('lists every player with the card count and its Polish unit', () => {
+    const host = render('P1', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const rows = [...host.querySelectorAll('[data-testid="phone-end-list"] li')];
+    expect(rows).toHaveLength(10);
+    expect(rows[0]!.textContent).toContain('P1 (Ty)');
+    expect(rows[0]!.textContent).toContain('10 kart');
+    expect(rows[9]!.textContent).toContain('1 karta');
+    expect(rows[7]!.textContent).toContain('3 karty');
+  });
+});

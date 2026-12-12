@@ -286,103 +286,160 @@ const HEROES = [
     place: 1,
     mine: 0,
     shared: true,
-    kind: 'winner',
+    medal: 'gold',
+    tag: 'Złota płyta',
     title: 'Wygrywasz!',
     sub: 'Koniec gry · 1. miejsce',
-    confetti: 22,
+    notes: 18,
   },
   {
     place: 2,
     mine: 1,
     shared: false,
-    kind: 'podium',
+    medal: 'silver',
+    tag: 'Srebrna płyta',
     title: '2. miejsce',
-    sub: 'jesteś na podium',
-    confetti: 14,
+    sub: 'jesteś w top 3',
+    notes: 11,
   },
   {
     place: 3,
     mine: 2,
     shared: false,
-    kind: 'podium',
+    medal: 'bronze',
+    tag: 'Brązowa płyta',
     title: '3. miejsce',
-    sub: 'jesteś na podium',
-    confetti: 8,
+    sub: 'jesteś w top 3',
+    notes: 6,
+  },
+  {
+    place: 5,
+    mine: 4,
+    shared: false,
+    medal: 'none',
+    tag: 'Twoja płyta',
+    title: '5. miejsce',
+    sub: 'Twój wynik',
+    notes: 0,
   },
   {
     place: 8,
     mine: 7,
     shared: false,
-    kind: 'other',
+    medal: 'none',
+    tag: 'Twoja płyta',
     title: '8. miejsce',
     sub: 'Twój wynik',
-    confetti: 0,
+    notes: 0,
   },
 ] as const;
 
+/**
+ * Opens the phone of one player on an ended game with 10 players.
+ * @param page - Phone page on the join form.
+ * @param mine - Index of the player who holds the phone.
+ * @param places - The real place of each player in ranking order.
+ */
+const openEnded = async (page: Page, mine: number, places: number[]): Promise<void> => {
+  const players = Array.from({ length: 10 }, (_, i) => player(i, i === mine ? 'me' : `p${i}`));
+  await streamOnly(page, '**/api/player/events**', {
+    phase: 'ended',
+    answerMode: 'type',
+    me: players[mine],
+    players,
+    table,
+    standings: players.map(({ id }, i) => ({ playerId: id, place: places[i] ?? i + 1 })),
+  });
+  await page.reload();
+  await joinWithoutLobby(page);
+  await expect(page.getByTestId('phone-end')).toBeVisible();
+};
+
 for (const hero of HEROES) {
-  for (const width of [320, 393]) {
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 393, height: 852 },
+  ]) {
     test(
-      `the phone of place ${hero.place} shows its hero card at ${width} px`,
+      `the phone of place ${hero.place} shows its record at ${size.width} px`,
       { tag: '@phone-only' },
       async ({ party }) => {
         const page = await party.openPhone();
-        await page.setViewportSize({ width, height: 760 });
-        const players = Array.from({ length: 10 }, (_, i) => player(i, i === hero.mine ? 'me' : `p${i}`));
-        const standings = players.map(({ id }, i) => ({
-          playerId: id,
-          place: hero.shared ? PLACES[i] : i + 1,
-        }));
-        await streamOnly(page, '**/api/player/events**', {
-          phase: 'ended',
-          answerMode: 'type',
-          me: players[hero.mine],
-          players,
-          table,
-          standings,
-        });
-        await page.reload();
-        await joinWithoutLobby(page);
+        await page.setViewportSize(size);
+        await openEnded(page, hero.mine, hero.shared ? PLACES : []);
 
-        await expect(page.getByTestId('phone-end')).toBeVisible();
-        await expect(page.getByTestId('phone-end-hero')).toHaveAttribute('data-kind', hero.kind);
+        const card = page.getByTestId('phone-end-hero');
+        await expect(card).toHaveAttribute('data-medal', hero.medal);
+        await expect(page.getByTestId('phone-end-tag')).toHaveText(hero.tag);
         await expect(page.getByTestId('phone-end-title')).toHaveText(hero.title);
-        await expect(page.getByTestId('phone-end-hero')).toContainText(hero.sub);
-        const confetti = page.getByTestId('phone-end-confetti');
-        if (hero.confetti) await expect(confetti).toHaveAttribute('data-count', String(hero.confetti));
-        else await expect(confetti).toHaveCount(0);
-        await expect(page.getByTestId('phone-end-podium').locator('[data-place]')).toHaveCount(3);
-        await expect(page.getByTestId('phone-end-list').locator('li')).toHaveCount(7);
+        await expect(card).toContainText(hero.sub);
+        const notes = page.getByTestId('phone-end-notes');
+        if (hero.notes) await expect(notes).toHaveAttribute('data-count', String(hero.notes));
+        else await expect(notes).toHaveCount(0);
+        // Every player is in the hit list, the chip of the top 3 is a medal colour and the rest is grey
+        const items = page.getByTestId('phone-end-list').locator('li');
+        await expect(items).toHaveCount(10);
+        await expect(items.first().getByTestId('phone-end-place')).toHaveText('1');
+        const chip = (i: number): Promise<string> =>
+          items
+            .nth(i)
+            .getByTestId('phone-end-place')
+            .evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(new Set([await chip(3), await chip(9)]).size).toBe(1);
+        expect(new Set([await chip(0), await chip(2), await chip(3)]).size).toBeGreaterThan(1);
+        await expect(items.nth(hero.mine)).toContainText('(Ty)');
+        // Nothing sticks out sideways: the page, the card and its parts stay inside the screen, the title is one line
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         ).toBe(true);
+        const box = (await card.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+        const title = (await page.getByTestId('phone-end-title').boundingBox())!;
+        expect(title.height).toBeLessThan(50);
+        expect(title.x + title.width).toBeLessThanOrEqual(box.x + box.width);
+        const tag = (await page.getByTestId('phone-end-tag').boundingBox())!;
+        expect(tag.x + tag.width).toBeLessThanOrEqual(box.x + box.width);
+        // The hit list scrolls inside itself when it is longer than its box
+        const list = page.getByTestId('phone-end-list');
+        expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+        await items.last().scrollIntoViewIfNeeded();
+        await expect(items.last()).toBeInViewport();
       },
     );
   }
 }
 
 test(
-  'the phone of a shared 1st place says "Wygrywasz!" and shows both players on the podium',
+  'the phone of a shared 1st place says "Wygrywasz!" with the gold record and lists both at place 1',
   { tag: '@phone-only' },
   async ({ party }) => {
     const page = await party.openPhone();
-    const players = Array.from({ length: 10 }, (_, i) => player(i, i === 1 ? 'me' : `p${i}`));
-    const standings = players.map(({ id }, i) => ({
-      playerId: id,
-      place: PLACES[i],
-    }));
-    await streamOnly(page, '**/api/player/events**', {
-      phase: 'ended',
-      answerMode: 'type',
-      me: players[1],
-      players,
-      table,
-      standings,
-    });
-    await page.reload();
-    await joinWithoutLobby(page);
+    await openEnded(page, 1, PLACES);
     await expect(page.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
-    const places = page.getByTestId('phone-end-podium').locator('[data-place]');
-    expect(await places.evaluateAll((all) => all.map((el) => el.getAttribute('data-place')))).toEqual(['1', '1', '3']);
+    await expect(page.getByTestId('phone-end-tag')).toHaveText('Złota płyta');
+    await expect(page.getByTestId('phone-end-notes')).toHaveAttribute('data-count', '18');
+    const items = page.getByTestId('phone-end-list').locator('li');
+    expect(await items.evaluateAll((all) => all.slice(0, 3).map((el) => el.getAttribute('data-place')))).toEqual([
+      '1',
+      '1',
+      '3',
+    ]);
   },
 );
+
+test('the phone shows the end screen lit and still with reduced motion', { tag: '@phone-only' }, async ({ party }) => {
+  const page = await party.openPhone();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openEnded(page, 0, []);
+  // The notes stay invisible (opacity 0) and do not move
+  const pieces = page.getByTestId('phone-end-notes').locator('i');
+  expect(await pieces.evaluateAll((all) => all.map((el) => getComputedStyle(el).opacity))).toEqual(Array(18).fill('0'));
+  const animated = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('[data-testid="phone-end"] *')].filter(
+        (el) => getComputedStyle(el).animationName !== 'none' && !el.closest('svg'),
+      ).length,
+  );
+  expect(animated).toBe(0);
+});

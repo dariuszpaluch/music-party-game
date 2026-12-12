@@ -1,4 +1,4 @@
-/* Phone - end screen (docs/mockups/Phone-End.dc.html). Works from 320 px wide. */
+/* Phone - end screen (canvas Phone-End). Works from 320 px wide. */
 .end {
   display: flex;
   flex: 1;
@@ -7,65 +7,107 @@
   min-width: 0;
 }
 
+/* The record's colour: the medal, or a dim one below 3rd place */
+.gold {
+  --neon: var(--yellow);
+  --core: var(--neon-yellow);
+}
+
+.silver {
+  --neon: var(--text-2);
+  --core: var(--text);
+}
+
+.bronze {
+  --neon: var(--orange);
+  --core: var(--text);
+}
+
+.black {
+  --neon: var(--text-3);
+  --core: var(--text);
+}
+
 .hero {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
-  box-shadow: inset 0 0 0 2px var(--medal);
-  --hero-fg: var(--text);
-  --hero-sub: var(--text-3);
+  box-shadow:
+    inset 0 0 0 2px var(--neon),
+    0 0 18px color-mix(in srgb, var(--neon) 40%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--neon) 18%, transparent);
 }
 
-.hero[data-kind='winner'] {
+.hero.gold {
   background: var(--yellow-label);
-  --hero-fg: var(--yellow);
-  --hero-sub: var(--yellow);
 }
 
-.hero[data-kind='podium'] {
-  --hero-fg: var(--medal);
-  --hero-sub: var(--text-2);
-}
-
-.hero[data-kind='other'] {
+.hero.black {
   box-shadow: none;
 }
 
-.heroAvatar {
+.record {
+  display: flex;
   flex: none;
-  width: clamp(48px, 16vw, 64px);
-  height: clamp(48px, 16vw, 64px);
-  border-radius: 30%;
 }
 
 .heroText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 4px;
   min-width: 0;
+}
+
+.tag {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  color: var(--neon);
+  box-shadow:
+    inset 0 0 0 1.5px var(--neon),
+    0 0 8px color-mix(in srgb, var(--neon) 40%, transparent);
+  text-shadow: 0 0 6px var(--neon);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.hero.black .tag {
+  text-shadow: none;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+
+.heroTitle {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  /* Shrinks on a 320 px phone so "Wygrywasz!" stays on one line */
+  font-size: clamp(22px, 8vw, 36px);
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--core);
+  text-shadow:
+    0 0 4px var(--neon),
+    0 0 12px var(--neon),
+    0 0 26px var(--neon);
+  overflow-wrap: normal;
+}
+
+.hero.black .heroTitle {
+  text-shadow: none;
 }
 
 .heroSub {
   font-size: 14px;
-  color: var(--hero-sub);
+  color: var(--text-2);
 }
 
-.heroTitle {
-  font-family: var(--font-display);
-  font-weight: 800;
-  /* Shrinks on a 320 px phone so "Wygrywasz!" stays on one line */
-  font-size: clamp(26px, 9vw, 38px);
-  line-height: 1;
-  letter-spacing: -1px;
-  color: var(--hero-fg);
-  overflow-wrap: normal;
-}
-
-.ranking {
-  margin-top: 6px;
+.chart {
+  margin: 4px 0 0;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 1px;
@@ -73,218 +115,113 @@
   color: var(--text-3);
 }
 
-.podium {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 8px;
-}
-
-.slot {
-  --size: 48px;
-
+/* Many players: the list scrolls inside, so the page stays short */
+.list {
   display: flex;
   flex: 1;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  max-width: 33%;
-  text-align: center;
-}
-
-.tier1 {
-  --size: 60px;
-}
-
-.slotAvatar {
-  width: var(--size);
-  height: var(--size);
-  border-radius: 30%;
-  box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 5px var(--ring);
-}
-
-.slotName {
-  max-width: 100%;
-  margin-top: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.slotCards {
-  font-size: 13px;
-  color: var(--text-3);
-}
-
-.block {
-  display: flex;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 100%;
-  margin-top: 4px;
-  padding-top: 4px;
-  border-radius: 10px 10px 0 0;
-  background: var(--medal);
-  color: var(--bg);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  line-height: 1;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
+  gap: 5px;
+  min-height: 0;
+  max-height: max(220px, 50dvh);
+  margin: 0 -4px;
+  padding: 2px 4px;
+  overflow-y: auto;
   list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .item {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   box-sizing: border-box;
-  min-height: 48px;
-  padding: 6px 14px;
-  border-radius: 14px;
+  min-height: 42px;
+  padding: 4px 12px 4px 8px;
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
 .mine {
   background: var(--raised);
-  box-shadow: inset 0 0 0 2px var(--text-2);
+  box-shadow: inset 0 0 0 2px var(--me);
 }
 
-.itemPlace {
-  width: 20px;
+.chip {
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--neon);
+  color: var(--bg);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 18px;
-  color: var(--text-3);
+  font-size: 15px;
 }
 
-.itemAvatar {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 30%;
+.chip.black {
+  background: var(--raised);
+  color: var(--text-2);
 }
 
-.itemName {
+.name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 
-.itemCards {
+.cards {
   flex: none;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 20px;
+  font-size: 19px;
 }
 
-.itemUnit {
-  font-family: inherit;
+.unit {
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 500;
   color: var(--text-3);
 }
 
 .wait {
-  margin-top: auto;
+  margin: auto 0 0;
   text-align: center;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--text-3);
 }
 
-.crown {
-  margin-bottom: -2px;
-}
-
-/* Confetti: one layer over the screen, never blocks a tap */
-.confetti {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.confetti i {
-  position: absolute;
-  top: -24px;
-  opacity: 0;
-}
-
-.rect {
-  width: 8px;
-  height: 14px;
-  border-radius: 2px;
-}
-
-.dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-
-.star {
-  width: 14px;
-  height: 14px;
-  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-}
-
-/* Reduced motion: no animation is set, so everything is on screen at once and the confetti stays hidden (opacity 0) */
+/* Reduced motion: no animation is set, so everything is on screen at once, lit and still */
 @media (prefers-reduced-motion: no-preference) {
   .hero {
     animation: arrive 0.5s 0.1s ease-out both;
   }
 
+  .record {
+    animation: tube 1.1s steps(1, end) 0.3s both;
+  }
+
+  .letter {
+    color: var(--line);
+    text-shadow: none;
+    animation: strike 0.9s steps(1, end) var(--d) forwards;
+  }
+
   .heroTitle {
-    animation: pop 0.6s 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    animation: buzz 2.4s ease-in-out 2.6s infinite;
   }
 
-  .podium,
-  .ranking {
-    animation: arrive 0.5s 0.9s ease-out both;
-  }
-
-  .slotAvatar,
-  .slotName,
-  .slotCards {
-    animation: drop 0.45s calc(var(--delay, 1.5s) + 0.45s) cubic-bezier(0.3, 1.5, 0.5, 1) both;
-  }
-
-  .block {
-    transform-origin: 50% 100%;
-    animation: grow 0.6s var(--delay) cubic-bezier(0.3, 1.4, 0.5, 1) both;
-  }
-
-  .crown {
-    animation: sway 1.6s 2.4s ease-in-out infinite;
-  }
-
-  .item {
-    animation: arrive 0.5s var(--delay) ease-out both;
-  }
-
-  .falling {
-    animation: fall linear infinite;
-  }
-
-  .swaying {
-    animation: float linear infinite;
+  .item,
+  .chart {
+    animation: arrive 0.5s var(--d, 0.9s) ease-out both;
   }
 }
 
@@ -300,88 +237,73 @@
   }
 }
 
-@keyframes pop {
+@keyframes tube {
   0% {
-    opacity: 0;
-    transform: scale(0.6);
+    opacity: 0.15;
   }
 
-  70% {
+  10% {
     opacity: 1;
-    transform: scale(1.08);
   }
 
+  16% {
+    opacity: 0.2;
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  36% {
+    opacity: 0.4;
+  }
+
+  44%,
   100% {
     opacity: 1;
-    transform: none;
   }
 }
 
-@keyframes grow {
-  from {
-    transform: scaleY(0);
+@keyframes strike {
+  0% {
+    color: var(--line);
+    text-shadow: none;
   }
 
-  to {
-    transform: scaleY(1);
+  10% {
+    color: var(--core);
+    text-shadow: inherit;
+  }
+
+  16% {
+    color: var(--line);
+    text-shadow: none;
+  }
+
+  30% {
+    color: var(--core);
+    text-shadow: inherit;
+  }
+
+  36% {
+    color: var(--line-strong);
+    text-shadow: none;
+  }
+
+  44%,
+  100% {
+    color: var(--core);
+    text-shadow: inherit;
   }
 }
 
-@keyframes drop {
-  from {
-    opacity: 0;
-    transform: translateY(-18px) scale(0.9);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes sway {
+@keyframes buzz {
   0%,
   100% {
-    transform: rotate(-8deg);
+    filter: brightness(1);
   }
 
   50% {
-    transform: rotate(8deg) translateY(-3px);
-  }
-}
-
-@keyframes fall {
-  0% {
-    opacity: 1;
-    transform: translateY(0) rotate(0);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateY(105vh) rotate(620deg);
-  }
-}
-
-@keyframes float {
-  0% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0);
-  }
-
-  25% {
-    transform: translate(14px, 26vh) rotate(160deg);
-  }
-
-  50% {
-    transform: translate(-12px, 52vh) rotate(320deg);
-  }
-
-  75% {
-    transform: translate(10px, 78vh) rotate(480deg);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate(0, 105vh) rotate(640deg);
+    filter: brightness(1.25);
   }
 }

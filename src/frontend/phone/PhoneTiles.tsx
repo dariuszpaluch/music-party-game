@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { MAX_TOKENS, type PublicPlayer } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
@@ -9,10 +9,20 @@ import styles from './PhoneTiles.module.css';
 /**
  * The two big tiles at the top of every game screen: my tokens (x / 5, LED tokens) and my cards (x / target, one bar per
  * card in its year colour). Layout of docs/mockups/Phone-Turn.dc.html.
- * @param props - Texts, my seat and the target of cards.
+ * @param props - Texts, my seat, the target of cards and `lit` (the end screen: the card bulbs light in turn).
  * @returns the tiles.
  */
-export const PhoneTiles = ({ t, me, target }: { t: Dictionary; me: PublicPlayer; target: number }): ReactNode => {
+export const PhoneTiles = ({
+  t,
+  me,
+  target,
+  lit = false,
+}: {
+  t: Dictionary;
+  me: PublicPlayer;
+  target: number;
+  lit?: boolean;
+}): ReactNode => {
   const cards = me.timeline.length;
   // Past the target (the last round may run on) every card still gets a bar
   const bars = Math.max(target, cards);
@@ -38,7 +48,11 @@ export const PhoneTiles = ({ t, me, target }: { t: Dictionary; me: PublicPlayer;
         </div>
         <div className={styles.bars}>
           {Array.from({ length: bars }, (_, i) => (
-            <span key={i} className={styles.bar}>
+            <span
+              key={i}
+              className={`${styles.bar} ${lit && me.timeline[i] ? styles.bulb : ''}`}
+              style={lit ? ({ '--d': `${(1 + i * 0.09).toFixed(2)}s` } as CSSProperties) : undefined}
+            >
               {me.timeline[i] && <YearFill year={me.timeline[i].year} />}
             </span>
           ))}

@@ -6,10 +6,10 @@ import styles from './Record.module.css';
 import { useReducedMotion } from './useReducedMotion';
 
 /**
- * Colour of the record: `gold` (1st place, the brand yellow), `silver` (2nd), `bronze` (3rd), or a year and player
- * colour. The canvas calls gold `yellow`; the medal names match `medalOf`.
+ * Colour of the record: `gold` (1st place, the brand yellow), `silver` (2nd), `bronze` (3rd), `black` (below 3rd: a dim, unlit
+ * record), or a year and player colour. The canvas calls gold `yellow`; the medal names match `medalOf`.
  */
-export type RecordTone = 'gold' | 'silver' | 'bronze' | 'green' | 'teal' | 'blue' | 'pink' | 'purple';
+export type RecordTone = 'gold' | 'silver' | 'bronze' | 'green' | 'teal' | 'blue' | 'pink' | 'purple' | 'black';
 
 /** Below this size the record drops its grooves and draws thicker tubes, so it still reads (canvas `UI-Record`). */
 const SMALL_BELOW = 48;

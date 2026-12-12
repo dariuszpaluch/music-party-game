@@ -80,6 +80,7 @@ test(
     await expect(host.locator('[data-testid="end-row"][data-place="1"]')).toContainText(first);
     await expect(host.getByTestId('end-last-song')).toContainText('Ostatnia piosenka:');
     await expect(winner.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
+    await expect(winner.getByTestId('phone-end-tag')).toHaveText('Złota płyta');
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-end')).toBeVisible();
 
     // Play again: the lobby with the same players, then a new game starts
