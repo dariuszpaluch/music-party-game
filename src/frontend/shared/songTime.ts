@@ -14,6 +14,17 @@ export const formatSongTime = (ms: number): string => {
 };
 
 /**
+ * Writes the song position with its length: `0:12 / 3:45`, or only `0:12` when the length is unknown.
+ * @param elapsedMs - Position in ms; past the end it shows the length (the TV count does not know when the song ends).
+ * @param durationMs - Length in ms, or null.
+ * @returns the text.
+ */
+export const formatSongProgress = (elapsedMs: number, durationMs: number | null): string =>
+  durationMs === null
+    ? formatSongTime(elapsedMs)
+    : `${formatSongTime(Math.min(elapsedMs, durationMs))} / ${formatSongTime(durationMs)}`;
+
+/**
  * The position of the song on the speaker. The server does not know it, so the TV counts it: from 0 when the song
  * changes, stopped while the game is paused, and moved by the host's "+15 s".
  * shortcut: a reload of the TV starts the count from 0:00 again, and an undo that replays the song does not reset it;

@@ -47,6 +47,8 @@ test(
     await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie…`);
     await expect(table.other.getByTestId('steal-button')).toBeDisabled();
     await expect(table.stealer.getByTestId('steal-ring')).toBeVisible();
+    // The thief's own clock runs: the title only says what to do, with no "time stands still" line
+    await expect(table.stealer.getByRole('heading', { name: 'Wybierz miejsce' })).toBeVisible();
     // The gap the active player picked is taken; a tap on a free one selects it and "Zatwierdź miejsce" sends it
     await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
     await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);

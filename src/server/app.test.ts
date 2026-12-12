@@ -207,6 +207,7 @@ describe('app', () => {
         table: null,
         turnId: null,
         problem: null,
+        songDurationMs: null,
         target: 10,
         settings: DEFAULT_SETTINGS,
         standings: null,

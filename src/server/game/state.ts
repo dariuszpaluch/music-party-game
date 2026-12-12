@@ -115,6 +115,8 @@ export const turnSchema = z.object({
   cover: z.string().nullable(),
   /** Why the song does not play; the host sees it with a retry button. */
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
+  /** Length of the song in ms as the speaker reported it when it started; null when unknown (the fake speaker). */
+  durationMs: z.number().nullable().default(null),
   /** The answer of the lock-in; null before the lock-in and when there was none (the gap pick ran out, the player left). */
   answer: answerSchema.nullable().default(null),
   /** Steals of the turn in the order they came (the first right one wins). */

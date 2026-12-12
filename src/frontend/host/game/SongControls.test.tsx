@@ -15,7 +15,8 @@ const base: Props = {
   setGuessVolume: async () => undefined,
   paused: false,
   songId: 'song-1',
-  turnOf: 'Kasia',
+  durationMs: null,
+  revealed: false,
   canSeek: true,
   canRepeat: true,
   canSkip: true,
@@ -44,7 +45,7 @@ describe('SongControls', () => {
   it('shows "Gra teraz", the status and a spinning record while the music plays', () => {
     const container = render({});
     expect(container.textContent).toContain('Gra teraz');
-    expect(container.textContent).toContain('tura: Kasia · 0:00');
+    expect(byId(container, 'song-status')?.textContent).toBe('0:00');
     expect(byId(container, 'pause-toggle')?.textContent).toBe('Pauza');
     expect(container.querySelector('.spin')).not.toBeNull();
   });
@@ -57,7 +58,14 @@ describe('SongControls', () => {
   });
 
   it('says "odsłona" at the reveal', () => {
-    expect(render({ turnOf: null }).textContent).toContain('odsłona · 0:00');
+    expect(byId(render({ revealed: true }), 'song-status')?.textContent).toBe('odsłona · 0:00');
+  });
+
+  it('shows the length of the song when the speaker reports it', () => {
+    expect(byId(render({ durationMs: 225_000 }), 'song-status')?.textContent).toBe('0:00 / 3:45');
+    expect(byId(render({ durationMs: 225_000, revealed: true }), 'song-status')?.textContent).toBe(
+      'odsłona · 0:00 / 3:45',
+    );
   });
 
   it('counts the song time, stops it on pause and moves it with "+15 s"', async () => {
@@ -65,12 +73,12 @@ describe('SongControls', () => {
     const container = render({});
     const status = (): string | undefined => byId(container, 'song-status')?.textContent ?? undefined;
     act(() => jest.advanceTimersByTime(3_000));
-    expect(status()).toBe('tura: Kasia · 0:03');
+    expect(status()).toBe('0:03');
     await act(async () => {
       byId(container, 'seek-forward')?.click();
       await Promise.resolve();
     });
-    expect(status()).toBe('tura: Kasia · 0:18');
+    expect(status()).toBe('0:18');
     jest.useRealTimers();
   });
 

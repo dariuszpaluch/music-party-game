@@ -179,7 +179,7 @@ export const StealChallenger = ({
               {thief && !mine && !timedOut ? t.stealThiefName(thiefName) : t.stealLockedTitle}
             </h1>
           )}
-          <span className={styles.lead}>{picking ? t.stealPickLead(active.name) : t.stealLockedLead(active.name)}</span>
+          {!picking && <span className={styles.lead}>{t.stealLockedLead(active.name)}</span>}
         </div>
       </div>
 

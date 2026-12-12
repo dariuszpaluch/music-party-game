@@ -39,11 +39,14 @@
   object-fit: cover;
 }
 
+/* A container: the year shrinks to the width of this column */
 .songText {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .artist {
@@ -60,7 +63,8 @@
   font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
-  font-size: 80px;
+  /* 4 italic digits are about 2.2 em wide: 42cqi keeps "2010" inside a narrow column; 80px when it fits */
+  font-size: min(80px, 42cqi);
   line-height: 0.9;
   letter-spacing: -2px;
 }

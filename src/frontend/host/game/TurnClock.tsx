@@ -55,8 +55,9 @@ export const TurnPills = ({ progress }: { progress: number }): ReactNode => (
 );
 
 /**
- * The clock of the turn: the call in the colour of the phase, the progress pills and the ring. While the thief picks a
- * gap the steal clock stands: a blinking chip says how long it still has.
+ * The clock of the turn: the call in the colour of the phase, the progress pills and the ring. The steal phase has no
+ * pills: they would show the steps of the player who already finished. While the thief picks a gap the steal clock
+ * stands: a blinking chip says how long it still has.
  * @param props - The kind of clock, the clock, the running step, the ring size and, for the thief, the frozen steal
  * window.
  * @returns the clock.
@@ -81,7 +82,7 @@ export const TurnClock = ({
     <div className={styles.clock} data-testid={`${kind}-countdown`} data-kind={kind} data-frozen={clock.frozen}>
       <div className={styles.text}>
         <span className={`${styles.call} ${CALL_COLORS[kind]}`}>{CALLS[kind]}</span>
-        <TurnPills progress={progress} />
+        {(kind === 'pick' || kind === 'title') && <TurnPills progress={progress} />}
         {kind === 'thief' && stealWindow && (
           <Chip tone="steal" size="sm" icon="pause" className={styles.blink} data-testid="steal-stands">
             {t.stealClockStands(secondsLeft(stealWindow.remainingMs))}

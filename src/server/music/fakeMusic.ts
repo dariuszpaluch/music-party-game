@@ -55,6 +55,7 @@ export const createFakeMusic = (): FakeMusic => {
       play: async (trackUri, deviceId) => {
         if (trackUri === FAKE_UNAVAILABLE_TRACK) throw new MusicError('track-unavailable');
         await command({ action: 'play', deviceId, trackUri });
+        return null;
       },
       setVolume: (percent, deviceId) => command({ action: 'setVolume', deviceId, percent }),
       seekBy: (deltaMs, deviceId) => command({ action: 'seek', deviceId, deltaMs }),

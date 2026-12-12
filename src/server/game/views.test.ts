@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/g
 import { endGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
-import { lockIn, pickGap, reveal, setCover, setProblem, start, withTurn } from './turn';
+import { lockIn, pickGap, reveal, setCover, setDuration, setProblem, start, withTurn } from './turn';
 import { recordUndo } from './undo';
 import { hostView, playerView, turnIdOf } from './views';
 
@@ -96,6 +96,7 @@ describe('views', () => {
       table: null,
       turnId: null,
       problem: null,
+      songDurationMs: null,
       target: 10,
       settings: DEFAULT_SETTINGS,
       standings: null,
@@ -163,6 +164,12 @@ describe('views', () => {
   it('gives only the host a name for the song of the turn, also before the reveal', () => {
     expect(hostView(playing).turnId).toBe(turnIdOf(SECRET.trackId));
     expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
+  });
+
+  it('gives only the host the length of the song, and not for a song the turn moved past', () => {
+    expect(hostView(setDuration(playing, SECRET.trackId, 225_000)).songDurationMs).toBe(225_000);
+    expect(hostView(setDuration(playing, 'other', 225_000)).songDurationMs).toBeNull();
+    expect(playerView(setDuration(playing, SECRET.trackId, 225_000), 'p1')).not.toHaveProperty('songDurationMs');
   });
 
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {

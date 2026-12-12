@@ -11,8 +11,8 @@ export class MusicError extends Error {
 /** The speaker: lists Spotify Connect devices and plays on one of them. Every method may throw `MusicError`. */
 export type MusicPlayer = {
   devices: () => Promise<SpeakerDevice[]>;
-  /** Starts the track from position 0. */
-  play: (trackUri: string, deviceId: string) => Promise<void>;
+  /** Starts the track from position 0. Resolves to the track length in ms, or null when the speaker does not say. */
+  play: (trackUri: string, deviceId: string) => Promise<number | null>;
   setVolume: (percent: number, deviceId: string) => Promise<void>;
   pause: (deviceId: string) => Promise<void>;
   /** Jumps forward in the playing track (the end of the track at most). */

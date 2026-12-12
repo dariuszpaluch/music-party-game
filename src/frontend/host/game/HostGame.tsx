@@ -210,6 +210,17 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           )
         )}
         <div className={styles.headerEnd}>
+          <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
+          <Button
+            variant="surface"
+            size="sm"
+            shape="pill"
+            icon="info"
+            aria-label={t.rulesOpen}
+            title={t.rulesOpen}
+            data-testid="rules-open"
+            onClick={() => setGuide('rules')}
+          />
           {fullscreen.supported && (
             <Button
               variant="surface"
@@ -223,17 +234,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
               onClick={fullscreen.toggle}
             />
           )}
-          <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
-          <Button
-            variant="surface"
-            size="sm"
-            shape="pill"
-            icon="info"
-            aria-label={t.rulesOpen}
-            title={t.rulesOpen}
-            data-testid="rules-open"
-            onClick={() => setGuide('rules')}
-          />
         </div>
       </header>
 
@@ -319,7 +319,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           setGuessVolume={music.setGuessVolume}
           paused={paused}
           songId={view.turnId}
-          turnOf={revealed || !active ? null : active.name}
+          durationMs={view.songDurationMs}
+          revealed={revealed}
           canSeek={!paused}
           canRepeat={guessing && !paused}
           canSkip={guessing && !paused}

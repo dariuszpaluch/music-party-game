@@ -90,6 +90,7 @@ const view = ({
     table,
     turnId: 'x',
     problem: null,
+    songDurationMs: null,
     target: 10,
     settings: DEFAULT_SETTINGS,
     standings: null,
@@ -226,11 +227,12 @@ test('the pills show the title step and the title call', { tag: '@desktop-only' 
   await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 });
 
-test('the pills are all done in the steal window', { tag: '@desktop-only' }, async ({ party }) => {
+test('the steal window has the call and the ring, but no pills', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
   await showTurn(host, view({ steal: { ...stealOf([]), thief: null } }));
-  expect(await pillStates(host)).toEqual(['done', 'done', 'done']);
   await expect(host.getByTestId('steal-countdown')).toContainText('Kradnę!');
+  await expect(host.getByTestId('steal-countdown').getByRole('timer')).toBeVisible();
+  await expect(host.getByTestId('turn-pills')).toHaveCount(0);
 });
 
 test('a thief who picks stops the steal clock', { tag: '@desktop-only' }, async ({ party }) => {
@@ -239,7 +241,7 @@ test('a thief who picks stops the steal clock', { tag: '@desktop-only' }, async 
   await expect(host.getByTestId('thief-countdown')).toContainText('Czas stoi…');
   await expect(host.getByTestId('steal-stands')).toHaveText('zegar kradzieży stoi · zostało 6 s');
   await expect(host.getByTestId('thief-countdown').getByRole('timer')).toHaveAccessibleName('8 s');
-  expect(await pillStates(host)).toEqual(['done', 'done', 'done']);
+  await expect(host.getByTestId('turn-pills')).toHaveCount(0);
   await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
 });
 

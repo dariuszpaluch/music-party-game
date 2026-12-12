@@ -27,15 +27,16 @@
   font-size: 14px;
 }
 
-/* The active row sticks to the edges, so it stays in view when a long list scrolls */
+/* The active row sticks to the edges, so it stays in view when a long list scrolls. The scroll box clips: the
+   negative margin and the padding give the glow of the active row room without moving the rows. */
 .list {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  margin: 0 -8px;
-  padding: 4px 8px;
+  margin: -10px -16px;
+  padding: 10px 16px;
   overflow-y: auto;
   list-style: none;
   scrollbar-color: var(--line-strong) transparent;

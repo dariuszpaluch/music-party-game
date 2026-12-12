@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { SEEK_STEP_MS, VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { DICTIONARY } from '../../shared/i18n';
-import { formatSongTime, useSongTime } from '../../shared/songTime';
+import { formatSongProgress, useSongTime } from '../../shared/songTime';
 import { Button } from '../../ui/Button';
 import { Record } from '../../ui/Record';
 import styles from './SongControls.module.css';
@@ -25,7 +25,8 @@ export const SongControls = ({
   setGuessVolume,
   paused,
   songId,
-  turnOf,
+  durationMs,
+  revealed,
   canSeek,
   canRepeat,
   canSkip,
@@ -44,8 +45,10 @@ export const SongControls = ({
   paused: boolean;
   /** Names the song of the turn: a new song starts the time at 0:00. */
   songId: string | null;
-  /** The name of the active player, or null at the reveal ("odsłona"). */
-  turnOf: string | null;
+  /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
+  durationMs: number | null;
+  /** The song is revealed: the status starts with "odsłona". */
+  revealed: boolean;
   canSeek: boolean;
   canRepeat: boolean;
   canSkip: boolean;
@@ -58,7 +61,8 @@ export const SongControls = ({
 }): ReactNode => {
   // The time ticks here, not in the game screen: a render every second would redraw the whole TV
   const song = useSongTime(songId, paused);
-  const statusText = `${turnOf === null ? t.songReveal : t.songTurnOf(turnOf)} · ${formatSongTime(song.elapsedMs)}`;
+  const time = formatSongProgress(song.elapsedMs, durationMs);
+  const statusText = revealed ? `${t.songReveal} · ${time}` : time;
   const volume = (guessVolume ? status?.guessVolume : status?.volume) ?? 0;
   const setPlaying = guessVolume ? setGuessVolume : setVolume;
   const noVolume = !status?.speaker || status.devices.some((d) => d.id === status.speaker?.id && !d.supportsVolume);

@@ -137,6 +137,7 @@ describe('start', () => {
       outcome: null,
       cover: null,
       problem: null,
+      durationMs: null,
       answer: null,
       steals: [],
       stealEndsAt: null,

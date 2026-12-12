@@ -67,16 +67,16 @@ test(
 );
 
 test(
-  'the music bar says whose turn it is and the song time, pauses with the record, and skips the song for good',
+  'the music bar shows the song time, pauses with the record, and skips the song for good',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);
     await startGame(host);
     const bar = host.getByRole('group', { name: 'Sterowanie piosenką' });
     await expect(bar).toContainText('Gra teraz');
-    await expect(host.getByTestId('song-status')).toHaveText(/^tura: .+ · 0:0\d$/);
+    await expect(host.getByTestId('song-status')).toHaveText(/^0:0\d$/);
     await host.getByTestId('seek-forward').click();
-    await expect(host.getByTestId('song-status')).toHaveText(/ · 0:1\d$/);
+    await expect(host.getByTestId('song-status')).toHaveText(/^0:1\d$/);
 
     await host.getByTestId('pause-toggle').click();
     await expect(bar).toContainText('Pauza');
@@ -126,12 +126,15 @@ test(
 );
 
 test(
-  'the host screen has a full screen button, and none where the browser has no Fullscreen API',
+  'the host screen has a full screen button in the top-right corner, and none where the browser has no Fullscreen API',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { host } = await setUpTable(party, page);
     await startGame(host);
     await expect(host.getByTestId('fullscreen-toggle')).toBeVisible();
+    // The last button of the header, after the rules button
+    const xOf = async (id: string): Promise<number> => (await host.getByTestId(id).boundingBox())?.x ?? NaN;
+    expect(await xOf('fullscreen-toggle')).toBeGreaterThan(await xOf('rules-open'));
 
     const blind = await party.openHost();
     await blind.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));

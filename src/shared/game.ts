@@ -258,6 +258,8 @@ export type HostView = {
   /** Names the song of the turn (a hash, host only) so a late "Pomiń piosenkę" or "Powtórz turę" click cannot hit the next song. Null in the lobby. */
   turnId: string | null;
   problem: MusicProblem | null;
+  /** Length of the song of the turn in ms, as the speaker reported it; null when unknown. Shown in the music bar. */
+  songDurationMs: number | null;
   target: number;
   settings: GameSettings;
   standings: Standing[] | null;

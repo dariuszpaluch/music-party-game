@@ -57,6 +57,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   outcome: null,
   cover: null,
   problem: null,
+  durationMs: null,
   answer: null,
   steals: [],
   stealEndsAt: null,
@@ -436,6 +437,16 @@ export const skipUnavailable = (state: GameState, trackId: string): GameState =>
  */
 export const setProblem = (state: GameState, trackId: string, problem: MusicProblem | null): GameState =>
   state.table?.turn.card.trackId === trackId ? withTurn(state, { problem }) : state;
+
+/**
+ * Records the song length the speaker reported when the song started.
+ * @param state - Current game.
+ * @param trackId - The track that started.
+ * @param durationMs - Length in ms, or null when unknown.
+ * @returns the new state (the same object when the turn moved on).
+ */
+export const setDuration = (state: GameState, trackId: string, durationMs: number | null): GameState =>
+  state.table?.turn.card.trackId === trackId ? withTurn(state, { durationMs }) : state;
 
 /**
  * Adds the cover of the revealed song.
