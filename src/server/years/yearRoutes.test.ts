@@ -198,6 +198,38 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(finished.job).toMatchObject({ done: 3, stopped: false });
   });
 
+  it('keeps a hand fix made while the request for that track runs', async () => {
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    musicBrainz.searchRecordings = async () => {
+      await gate;
+      return [hit('Bad, Bad Leroy Brown', 'Jim Croce', 1973)];
+    };
+    await call('POST', 'years/check', { trackIds: ['CLEAR'] });
+    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) await new Promise((r) => setTimeout(r, 5));
+    await call('POST', 'years/CLEAR', { year: 1999 });
+    release();
+    await untilIdle();
+    expect((await songs()).items.find(({ trackId }) => trackId === 'CLEAR')).toMatchObject({
+      year: 1999,
+      source: 'manual',
+    });
+  });
+
+  it('an error stops the check and drops the queue, and the next check starts again from the missing tracks', async () => {
+    musicBrainz.searchRecordings = async () => {
+      throw new Error('network down');
+    };
+    const stopped = await runCheck();
+    expect(stopped.job).toMatchObject({ done: 0, stopped: true, running: false, queued: [], current: null });
+    // The host starts it again: the flag is cleared and the whole queue is worked off
+    musicBrainz.searchRecordings = async (title, artist) => ANSWERS[`${title}|${artist}` as keyof typeof ANSWERS] ?? [];
+    const again = await runCheck();
+    expect(again.job).toMatchObject({ done: 3, stopped: false, queued: [] });
+  });
+
   it('reads the CSV files once for the polls of the host screen, and again at a check', async () => {
     await years();
     appendFileSync(path.join(dir, 'aaae0002-b.csv'), `5,New,New Song,2001,spotify,${link('NEW')}\n`);
