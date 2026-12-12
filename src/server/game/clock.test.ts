@@ -248,7 +248,7 @@ describe('the title clock', () => {
   it('undo of the lock-in (or of the timeout) brings back the title step with its full time', () => {
     const state = typing();
     const timedOut = finishClocks(state, TAP + TITLE_MS, 10_000)!;
-    const recorded = recordUndo(state, timedOut.move, 'p2', timedOut.state);
+    const recorded = recordUndo(state, timedOut.move!, 'p2', timedOut.state);
 
     const back = settleClock(undoLast(recorded, TAP + 60_000), TAP + 60_000);
 
@@ -331,7 +331,7 @@ describe('the auto-advance clock', () => {
     const state = revealed();
     const done = finishClocks(state, END + AUTO_MS)!;
     const undone = settleClock(
-      undoLast(recordUndo(state, done.move, null, done.state), END + AUTO_MS + 1_000),
+      undoLast(recordUndo(state, done.move!, null, done.state), END + AUTO_MS + 1_000),
       END + AUTO_MS + 1_000,
     );
 
