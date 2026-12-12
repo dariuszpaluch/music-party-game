@@ -52,7 +52,7 @@ const musicFromEnv = (store: Kv): MusicBackend => {
   const { spotifyClientId: clientId, spotifyClientSecret: clientSecret } = config;
   if (!clientId || !clientSecret) {
     console.warn(`[${NAME}] SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET is not set: using a fake speaker`);
-    return createFakeMusic();
+    return { ...createFakeMusic(), fake: true };
   }
   return createSpotifyMusic({ store, clientId, clientSecret });
 };

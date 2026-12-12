@@ -24,6 +24,8 @@ export type SpeakerChoice = { id: string; name: string };
 /** Answer of `GET /api/host/music`: everything the settings panel shows. `problem` is why the devices are missing. */
 export type MusicStatus = {
   connected: boolean;
+  /** The dev speaker without Spotify keys (`pnpm dev`): the host screen says "Spotify (fake)". */
+  fake?: boolean;
   speaker: SpeakerChoice | null;
   /** The most the speaker plays: the reveal. */
   volume: number;

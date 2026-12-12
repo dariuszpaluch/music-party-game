@@ -84,11 +84,12 @@ export const createMusicRoutes = ({
     try {
       const devices = await music.player.devices();
       const gone = speaker && !devices.some((d) => d.id === speaker.id);
-      return { connected: true, speaker, volume, guessVolume, devices, problem: gone ? 'speaker-offline' : null };
+      const problem = gone ? 'speaker-offline' : null;
+      return { connected: true, fake: music.fake, speaker, volume, guessVolume, devices, problem };
     } catch (error) {
       if (!(error instanceof MusicError)) throw error;
       const connected = error.code !== 'not-connected' && error.code !== 'token-invalid';
-      return { connected, speaker, volume, guessVolume, devices: [], problem: error.code };
+      return { connected, fake: music.fake, speaker, volume, guessVolume, devices: [], problem: error.code };
     }
   };
 

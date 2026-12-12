@@ -182,7 +182,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const nextState = !revealed ? 'locked' : autoNext ? 'counting' : waitingForVerdict ? 'waiting' : 'ready';
 
   return (
-    <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused}>
+    <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused} data-led>
       <header className={styles.header}>
         <Logo />
         {revealed ? (

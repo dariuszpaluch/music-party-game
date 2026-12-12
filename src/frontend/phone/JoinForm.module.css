@@ -122,23 +122,6 @@
   filter: grayscale(1);
 }
 
-.check {
-  position: absolute;
-  right: -5px;
-  bottom: -5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--yellow);
-  color: var(--bg);
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 8px color-mix(in srgb, var(--yellow) 80%, transparent);
-}
-
 .avatarsHint {
   font-size: 13px;
   color: var(--text-3);
@@ -176,8 +159,12 @@
 .card {
   width: 22px;
   height: 28px;
+  border: 2px solid var(--teal);
   border-radius: var(--radius-xs);
-  background: var(--text);
+  box-shadow:
+    0 0 3px var(--teal),
+    0 0 8px color-mix(in srgb, var(--teal) 55%, transparent),
+    inset 0 0 4px color-mix(in srgb, var(--teal) 45%, transparent);
 }
 
 .join {

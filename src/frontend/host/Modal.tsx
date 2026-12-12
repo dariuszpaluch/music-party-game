@@ -43,6 +43,7 @@ export const Modal = ({
       className={[styles.dialog, small && styles.small, className].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
       data-testid={testId}
+      data-led="off"
       onClose={onClose}
     >
       <div className={styles.head}>

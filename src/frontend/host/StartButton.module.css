@@ -11,12 +11,15 @@
   gap: 10px;
 }
 
+/* "Brakuje: ..." and "Gramy do N kart" share one centre line and the same side padding */
 .targetSummary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 4px 16px 6px;
   font-size: 15px;
+  line-height: 1.4;
   color: var(--text-2);
 }
 
@@ -33,6 +36,8 @@
 }
 
 .missing {
+  padding: 0 16px;
+  line-height: 1.4;
   text-align: center;
   font-size: 14px;
   color: var(--orange);

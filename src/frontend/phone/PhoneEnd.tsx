@@ -111,7 +111,7 @@ export const PhoneEnd = ({
   const notes = myMedal ? NOTES[myMedal] : null;
 
   return (
-    <section className={styles.end} data-testid="phone-end">
+    <section className={styles.end} data-testid="phone-end" data-led>
       {/* Joined after the end: no place and no cards in this game */}
       {mine && (
         <>

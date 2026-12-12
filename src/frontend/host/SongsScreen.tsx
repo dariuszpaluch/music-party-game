@@ -175,8 +175,7 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
 
       <footer className={styles.footer}>
         <span className={styles.note} data-testid="songs-range">
-          {data && data.total > 0 ? `${t.songsRange(first, last, data.total)} · ` : ''}
-          {t.songsLiveNote}
+          {data && data.total > 0 && t.songsRange(first, last, data.total)}
         </span>
         <div className={styles.pager}>
           <Button disabled={page <= 1} data-testid="songs-prev" onClick={() => setPage(page - 1)}>

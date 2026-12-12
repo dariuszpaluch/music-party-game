@@ -26,6 +26,8 @@ export type MusicBackend = {
   player: MusicPlayer;
   /** The real login needs an address Spotify can send the browser back to; the host link must not guess it. */
   requiresPublicUrl?: boolean;
+  /** The dev fake used because the app has no Spotify keys: the host screen says so. */
+  fake?: boolean;
   connected: () => Promise<boolean>;
   /** Where the host's browser goes to log in. */
   loginUrl: (state: string, redirectUri: string) => string;

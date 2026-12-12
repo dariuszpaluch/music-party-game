@@ -381,6 +381,19 @@
   }
 }
 
+/*
+ * The tube light belongs to the game: buttons glow only inside a `data-led` area (the game and end screens, "Start
+ * gry"), and not in a `data-led="off"` one inside it (dialogs, rules). The plain look keeps the frame and colours.
+ */
+.button:not(:global([data-led]), :global([data-led] *)),
+:global([data-led='off']) .button {
+  --btn-idle: none;
+  --btn-lit: 0 0 #0000;
+  --btn-fill: 0 0 #0000;
+  --btn-lit-ts: none;
+  --btn-fill-ts: none;
+}
+
 /* Reduced motion: no glow fades, no press bounce, a still record */
 @media (prefers-reduced-motion: reduce) {
   .button {

@@ -6,7 +6,6 @@ import type { Dictionary, JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { Button } from '../ui/Button';
-import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { Tokens } from '../ui/Tokens';
 import { JoinFailure, fetchTakenAvatars, joinGame } from './api';
@@ -122,11 +121,6 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
                 onClick={() => pickAvatar(id)}
               >
                 <PlayerAvatar avatar={id} className={styles.avatarImage} />
-                {picked && (
-                  <span className={styles.check}>
-                    <Icon name="check" size={12} strokeWidth={3.5} />
-                  </span>
-                )}
               </button>
             );
           })}

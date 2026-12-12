@@ -20,6 +20,21 @@ input {
   font: inherit;
 }
 
+/* A tap on a control (button, switch, tab, gap, checkbox) never selects its text and opens no iOS callout, like the
+   Bootstrap .btn. Text in lists stays selectable. */
+button,
+[role='button'],
+[role='switch'],
+[role='tab'],
+[role='radio'],
+[role='checkbox'],
+input[type='checkbox'],
+label:has(> input[type='checkbox']) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 h1,
 h2,
 p {

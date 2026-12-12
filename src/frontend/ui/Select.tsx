@@ -1,6 +1,7 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 
 import styles from './Forms.module.css';
+import { Icon } from './Icon';
 
 export type SelectProps = Omit<ComponentProps<'select'>, 'size'> & {
   /** Text above the list. Without it give `aria-label`. */
@@ -35,13 +36,17 @@ export const Select = ({
           {label}
         </label>
       )}
-      <select
-        {...rest}
-        id={selectId}
-        className={[styles.select, styles[size], highlight && styles.highlight].filter(Boolean).join(' ')}
-      >
-        {children}
-      </select>
+      {/* The browser's own arrow sits on the frame line: an icon inside the padding replaces it */}
+      <span className={styles.selectBox}>
+        <select
+          {...rest}
+          id={selectId}
+          className={[styles.select, styles[size], highlight && styles.highlight].filter(Boolean).join(' ')}
+        >
+          {children}
+        </select>
+        <Icon name="chevron-down" size={18} />
+      </span>
     </div>
   );
 };

@@ -27,7 +27,7 @@ export const RulesScreen = ({
   onAnimation: () => void;
   onClose: () => void;
 }): ReactNode => (
-  <div className={styles.rules} role="dialog" aria-label={t.rulesTitle} data-testid="rules-screen">
+  <div className={styles.rules} role="dialog" aria-label={t.rulesTitle} data-testid="rules-screen" data-led="off">
     <header className={styles.header}>
       <h1 className={styles.title}>
         <Logo sign={false} />

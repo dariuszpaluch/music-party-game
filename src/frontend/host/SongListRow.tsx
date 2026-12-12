@@ -80,14 +80,13 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
 };
 
 /**
- * The check button of a row, or a grey note for a year the check never touches (printed card, fixed by hand).
+ * The check button of a row; nothing for a year the check never touches (printed card, fixed by hand): the "Rok z"
+ * column says where it comes from.
  * @param props - The song, its check state and the click handler.
  * @returns the cell content.
  */
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
-  if (song.source === 'card' || song.source === 'manual') {
-    return <span className={styles.note}>{t.songsNoCheck[song.source]}</span>;
-  }
+  if (song.source === 'card' || song.source === 'manual') return null;
   const checked = isChecked(song);
   return (
     <Button
@@ -129,7 +128,7 @@ export const SongListRow = ({
       data-testid="song-switch"
     />
     <span className={styles.year} data-testid="song-year">
-      <YearFill year={song.year} radius={8} />
+      <YearFill year={song.year} radius={8} className={styles.yearFill} />
       {song.year}
     </span>
     <span className={styles.title}>{song.title}</span>

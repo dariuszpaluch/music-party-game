@@ -39,6 +39,11 @@
   font-weight: 900;
 }
 
+/* The year colour sits behind the year text */
+.yearFill {
+  z-index: -1;
+}
+
 .row[data-check='checking'] .year {
   animation: blink 0.9s ease-in-out infinite;
 }
@@ -116,11 +121,6 @@
   flex: none;
   justify-content: center;
   width: 104px;
-}
-
-.note {
-  font-size: 13px;
-  color: var(--text-3);
 }
 
 @media (prefers-reduced-motion: reduce) {

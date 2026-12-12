@@ -79,6 +79,18 @@ describe('music routes (host settings, fake speaker)', () => {
     });
   });
 
+  it('marks the dev fake speaker, so the host screen says "Spotify (fake)"; a real backend has no mark', async () => {
+    expect((await status()).fake).toBeUndefined();
+    stopApp(app);
+    await stop();
+    music = { ...createFakeMusic(), fake: true };
+    await start();
+
+    expect((await status()).fake).toBe(true);
+    await login();
+    expect((await status()).fake).toBe(true);
+  });
+
   it('connects after the login and lists the devices', async () => {
     await login();
 

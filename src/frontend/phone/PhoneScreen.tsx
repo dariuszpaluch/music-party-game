@@ -7,7 +7,7 @@ import { useViewStream } from '../shared/useViewStream';
 import { PhoneHeader } from '../ui/PhoneHeader';
 import { seatExists } from './api';
 import { clearDraft } from './draft';
-import { FullscreenCard } from './FullscreenCard';
+import { FullscreenCard, useFullscreenLeft } from './FullscreenCard';
 import { JoinForm } from './JoinForm';
 import { PhoneEnd } from './PhoneEnd';
 import { PhoneGame } from './PhoneGame';
@@ -26,6 +26,7 @@ export const PhoneScreen = (): ReactNode => {
   const t = DICTIONARY[lang];
   const [rules, setRules] = useState(false);
   const fullscreen = useFullscreen();
+  const fullscreenLeft = useFullscreenLeft(fullscreen.active);
   const [seat, setSeat] = useState<Seat | undefined>(readSeat);
   const forgetSeat = useCallback(() => {
     saveSeat(undefined);
@@ -69,7 +70,9 @@ export const PhoneScreen = (): ReactNode => {
         />
       ) : !seat ? (
         <>
-          {fullscreen.supported && !fullscreen.active && <FullscreenCard texts={t} onEnable={fullscreen.toggle} />}
+          {fullscreen.supported && !fullscreen.active && !fullscreenLeft && (
+            <FullscreenCard texts={t} onEnable={fullscreen.toggle} />
+          )}
           <JoinForm t={t} onJoined={joined} />
         </>
       ) : view && 'removed' in view ? (

@@ -87,12 +87,24 @@ describe('SongListRow', () => {
     expect(button('song-check').disabled).toBe(true);
   });
 
-  it('shows a grey note instead of the button for a printed or hand-fixed year', () => {
-    render({ source: 'card' });
-    expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
-    expect(container.textContent).toContain('rok z karty');
-    render({ source: 'manual' });
-    expect(container.textContent).toContain('poprawiony');
+  it('names the year source once, in "Rok z", and has no check button for a printed or hand-fixed year', () => {
+    for (const [source, name] of [
+      ['card', 'karta'],
+      ['manual', 'ręcznie'],
+    ] as const) {
+      render({ source });
+      expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
+      expect(container.querySelector('[data-testid="song-source"]')?.textContent).toBe(name);
+      expect(container.textContent?.split(name)).toHaveLength(2);
+    }
+  });
+
+  it('shows the year inside its pill, over the year colour', () => {
+    render({});
+    const year = container.querySelector('[data-testid="song-year"]');
+    expect(year?.textContent).toBe('2006');
+    // The colour layer must sit behind the text, or it hides the year
+    expect(year?.firstElementChild?.className).toContain('yearFill');
   });
 
   it('opens the editor from the pencil and from the "niepewny" chip', () => {

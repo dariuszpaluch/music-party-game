@@ -11,8 +11,8 @@ export type LogoProps = {
   className?: string;
 };
 
-/** Width of the mark in px, as the canvas `UI-Logo` sets it; its height is 46/40 of that. */
-const MARK = { sm: 24, md: 30, lg: 46 } as const;
+/** Width of the mark in px, as the canvas `UI-Logo` sets it (the phone mark is bigger, an owner check); its height is 46/40 of that. */
+const MARK = { sm: 32, md: 30, lg: 46 } as const;
 
 /**
  * The brand (canvas `UI-Logo`, `DS-Logo`): a neon jukebox arch with a spinning record, and the MUSIC PARTY sign in

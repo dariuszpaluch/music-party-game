@@ -142,14 +142,19 @@ test(
 );
 
 test(
-  'a guest is offered full screen on the join screen; closing the card is remembered, the header toggle stays',
+  'a guest is offered full screen on the join screen until they leave full screen once in the session; the header toggle stays',
   { tag: '@phone-only' },
   async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('fullscreen-card')).toContainText('Graj na pełnym ekranie');
+    await expect(page.getByTestId('fullscreen-card-close')).toHaveCount(0);
     await expect(page.getByTestId('fullscreen-toggle')).toBeVisible();
 
-    await page.getByTestId('fullscreen-card-close').click();
+    await page.getByTestId('fullscreen-card-enable').click();
+    await expect(page.getByTestId('fullscreen-toggle')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('fullscreen-card')).toHaveCount(0);
+    await page.getByTestId('fullscreen-toggle').click();
+    await expect(page.getByTestId('fullscreen-toggle')).toHaveAttribute('aria-pressed', 'false');
     await page.reload();
 
     await expect(page.getByTestId('join-button')).toBeVisible();

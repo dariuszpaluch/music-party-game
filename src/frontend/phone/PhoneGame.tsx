@@ -399,7 +399,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const freshCard = landedAt >= 0 ? landedAt : undefined;
 
   return (
-    <section className={styles.game} data-testid="phone-game">
+    <section className={styles.game} data-testid="phone-game" data-led>
       <div className={styles.top}>
         <Avatar avatar={me.avatar} name={me.name} color={me.color} size={28} />
         <span className={styles.me}>{me.name}</span>

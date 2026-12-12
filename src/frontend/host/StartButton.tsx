@@ -66,6 +66,7 @@ export const StartButton = ({
           icon="play"
           className={styles.start}
           data-testid="start-game"
+          data-led
           disabled={starting || missing.length > 0}
           onClick={() => setIntro(true)}
         >

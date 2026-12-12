@@ -59,7 +59,7 @@ export const HostEnd = ({
   };
 
   return (
-    <div className={styles.board} data-testid="host-end">
+    <div className={styles.board} data-testid="host-end" data-led>
       <header className={styles.header}>
         <Logo />
         <div className={styles.headerRight}>
