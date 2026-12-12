@@ -24,26 +24,31 @@ test(
   },
 );
 
-test(
-  'a click on a step of the intro shows its scene, and the loop runs on from there',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    await host.getByTestId('start-game').click();
-    // Scene i shows (i - clicked step) * 5 s from now: the clicked one at once, the earlier ones later in the loop
-    const delay = (id: string) =>
-      host.getByTestId(`intro-scene-${id}`).evaluate((scene) => getComputedStyle(scene).animationDelay);
+test.describe('with motion', () => {
+  // The host screen asks for reduced motion by default, and then the scenes have no animation delay
+  test.use({ motion: true });
 
-    await host.getByTestId('intro-step-3').click();
-    expect(await delay('steal')).toBe('0s');
-    expect(await delay('trade')).toBe('5s');
-    expect(await delay('listen')).toBe('-15s');
+  test(
+    'a click on a step of the intro shows its scene, and the loop runs on from there',
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const { host } = await setUpTable(party, page);
+      await host.getByTestId('start-game').click();
+      // Scene i shows (i - clicked step) * 5 s from now: the clicked one at once, the earlier ones later in the loop
+      const delay = (id: string) =>
+        host.getByTestId(`intro-scene-${id}`).evaluate((scene) => getComputedStyle(scene).animationDelay);
 
-    await host.getByTestId('intro-step-0').click();
-    expect(await delay('listen')).toBe('0s');
-    expect(await delay('steal')).toBe('15s');
-  },
-);
+      await host.getByTestId('intro-step-3').click();
+      expect(await delay('steal')).toBe('0s');
+      expect(await delay('trade')).toBe('5s');
+      expect(await delay('listen')).toBe('-15s');
+
+      await host.getByTestId('intro-step-0').click();
+      expect(await delay('listen')).toBe('0s');
+      expect(await delay('steal')).toBe('15s');
+    },
+  );
+});
 
 test('the rules open on the TV from the info icon, with the animation and back to the game', async ({
   page,
