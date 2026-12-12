@@ -305,18 +305,21 @@ const StealNote = ({
 
 /**
  * What my answer scored: the words I typed (or that I said it out loud), whether it counts and the token won. While
- * the host has not decided yet it says so.
+ * the host has not decided yet it says so, with an hourglass. An empty typed answer shows nothing, unless the host
+ * gives the token anyway.
  * @param props - Texts and my answer.
- * @returns the row.
+ * @returns the row, or nothing.
  */
-const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): ReactNode => {
+export const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): ReactNode => {
   const { verdict } = answer;
   const given = verdict === 'given';
   const typed = [answer.title, answer.artist].filter(Boolean).join(' · ');
+  if (!typed && answer.mode !== 'voice' && !given) return null;
+  const pending = verdict === 'pending';
   return (
     <div className={styles.answerResult} data-testid="phone-answer" data-correct={given} data-verdict={verdict}>
-      <span className={given ? styles.right : styles.wrong}>
-        <Icon name={given ? 'check' : 'x'} size={20} strokeWidth={2.5} />
+      <span className={given ? styles.right : pending ? styles.pending : styles.wrong}>
+        <Icon name={given ? 'check' : pending ? 'hourglass' : 'x'} size={20} strokeWidth={2.5} />
       </span>
       <div className={styles.bannerText}>
         <span className={styles.answerLabel}>{t.myAnswer}</span>
