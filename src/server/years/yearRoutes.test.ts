@@ -249,4 +249,57 @@ describe('year routes (fake MusicBrainz)', () => {
     expect((await call('POST', 'years/UNKNOWN', { year: 'x' })).status).toBe(400);
     expect((await call('POST', 'years/NOPE', { year: 2000 })).status).toBe(404);
   });
+
+  describe('song editor save (PUT /songs/:trackId)', () => {
+    const save = (trackId: string, body: object) => call('PUT', `songs/${trackId}`, body);
+    const row = async (trackId: string) => (await songs('?deck=all')).items.find((item) => item.trackId === trackId)!;
+
+    it('offers the CSV year, the MusicBrainz year, the reason and the conflict to the editor', async () => {
+      await runCheck();
+      expect(await row('LATE')).toMatchObject({
+        csvYear: 1990,
+        mbYear: 1995,
+        reason: 'later-than-csv',
+        conflict: true,
+        unsure: true,
+      });
+      // No MusicBrainz year to pick: unsure, but not a conflict
+      expect(await row('UNKNOWN')).toMatchObject({ reason: 'no-match', conflict: false, unsure: true });
+    });
+
+    it('refuses a conflicting year that is neither the MusicBrainz year nor confirmed, and saves nothing', async () => {
+      await runCheck();
+      const refused = await save('LATE', { title: 'New Title', artist: 'Late', year: 1990 });
+      expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([409, 'year-conflict']);
+      expect(await row('LATE')).toMatchObject({ title: 'Late Song', year: 1990, unsure: true });
+    });
+
+    it('takes the MusicBrainz year as MusicBrainz, and a confirmed year as manual', async () => {
+      await runCheck();
+      expect((await save('LATE', { title: 'Late Song', artist: 'Late', year: 1995 })).status).toBe(204);
+      expect(await row('LATE')).toMatchObject({ year: 1995, source: 'musicbrainz', unsure: false, conflict: false });
+      expect((await save('UNKNOWN', { title: 'Unknown', artist: 'Nobody', year: 2010, confirmed: true })).status).toBe(
+        204,
+      );
+      expect(await row('UNKNOWN')).toMatchObject({ title: 'Unknown', year: 2010, source: 'manual', unsure: false });
+      expect((await years()).job.unsure).toBe(0);
+    });
+
+    it('fixes a printed-card year, and edits the text of a song that was never checked', async () => {
+      expect((await save('PRINTED', { title: 'Printed Fixed', artist: 'Printer', year: 1971 })).status).toBe(204);
+      expect(await row('PRINTED')).toMatchObject({ title: 'Printed Fixed', year: 1971, source: 'manual' });
+      // Text only: the year entry stays unchecked
+      await save('CLEAR', { title: 'Clear Edited', artist: 'Jim Croce', year: 2004 });
+      expect(await row('CLEAR')).toMatchObject({ title: 'Clear Edited', year: 2004, source: 'spotify', unsure: false });
+    });
+
+    it('refuses bad input and unknown songs', async () => {
+      expect((await save('CLEAR', { title: ' ', artist: 'x', year: 2004 })).status).toBe(400);
+      expect((await save('CLEAR', { title: 'x', artist: '', year: 2004 })).status).toBe(400);
+      expect((await save('CLEAR', { title: 'x', artist: 'y', year: 1899 })).status).toBe(400);
+      expect((await save('CLEAR', { title: 'x', artist: 'y', year: 2101 })).status).toBe(400);
+      expect((await save('CLEAR', { title: 'x', artist: 'y', year: 2000.5 })).status).toBe(400);
+      expect((await save('NOPE', { title: 'x', artist: 'y', year: 2000 })).status).toBe(404);
+    });
+  });
 });

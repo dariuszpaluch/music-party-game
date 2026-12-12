@@ -3,7 +3,14 @@ import express from 'express';
 import { z } from 'zod';
 
 import { PRINTED_EDITIONS } from '../../shared/decks';
-import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, UNSURE_REASONS, type YearsMap, type YearsStatus } from '../../shared/years';
+import {
+  FIXED_YEAR_MAX,
+  FIXED_YEAR_MIN,
+  UNSURE_REASONS,
+  type YearEntry,
+  type YearsMap,
+  type YearsStatus,
+} from '../../shared/years';
 import { loadEditions } from '../decks/loadEditions';
 import { assessYear } from './assess';
 import type { MusicBrainzClient } from './musicBrainz';
@@ -31,7 +38,7 @@ type Track = { trackId: string; title: string; artist: string; csvYear: number; 
  * The original years: the MusicBrainz check (a queue the host fills, worked off one track at a time), the hand
  * fixes, and the year map the deck builder reads. A printed-card track and a hand-fixed track are never looked up.
  * @param options - kv store, folder with the edition CSV files, MusicBrainz client.
- * @returns `host` (mount under `/api/host`), `map` (year entries for the deck builder) and `whenIdle` (waits for a running check; for tests).
+ * @returns `host` (mount under `/api/host`), `map` (year entries for the deck builder), `save` (one entry, for the song editor) and `whenIdle` (waits for a running check; for tests).
  */
 export const createYears = ({ store, dir, client }: { store: Kv; dir: string; client: MusicBrainzClient }) => {
   const years = new KvDocument<YearsMap>(store, 'years', yearsSchema, () => ({}));
@@ -165,5 +172,9 @@ export const createYears = ({ store, dir, client }: { store: Kv; dir: string; cl
     }));
     res.json(await status());
   });
-  return { host, map: (): Promise<YearsMap> => years.get(), whenIdle: async (): Promise<void> => running };
+  /** Saves the entry of one song (the song editor). */
+  const save = async (trackId: string, entry: YearEntry): Promise<void> => {
+    await years.update((map) => ({ ...map, [trackId]: entry }));
+  };
+  return { host, map: (): Promise<YearsMap> => years.get(), save, whenIdle: async (): Promise<void> => running };
 };

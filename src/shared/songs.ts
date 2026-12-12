@@ -1,5 +1,6 @@
 // Song list types that both the server and the host screen read. Phones never get any of this.
 import type { EditionCode } from './decks';
+import type { UnsureReason } from './years';
 
 /** Where the year of a song comes from: the printed card, the Spotify year of the CSV, MusicBrainz or the host's own fix. */
 export const SONG_SOURCES = ['card', 'spotify', 'musicbrainz', 'manual'] as const;
@@ -26,6 +27,14 @@ export type SongRow = {
   year: number;
   source: SongSource;
   unsure: boolean;
+  /** The year of the CSV (the first deck that holds the song). */
+  csvYear: number;
+  /** The year MusicBrainz found, if the check did. */
+  mbYear?: number;
+  /** Why the year is unsure. */
+  reason?: UnsureReason;
+  /** The year is unsure and MusicBrainz has another year: a save needs that year or the "Potwierdź dane" box. */
+  conflict: boolean;
   editions: EditionCode[];
   enabled: boolean;
 };

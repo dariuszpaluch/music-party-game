@@ -6,6 +6,7 @@ import path from 'path';
 import type { DecksStatus } from '../../shared/decks';
 import type { SongsPage } from '../../shared/songs';
 import { createApp, stopApp } from '../app';
+import { checkAnswer } from '../game/answer';
 import { createGameDocument } from '../game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 
@@ -175,5 +176,38 @@ describe('song list routes (host)', () => {
     const refused = await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
     expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([400, 'already-started']);
     expect(music.calls).toHaveLength(before);
+  });
+
+  it('stops the preview on the speaker in the lobby, and refuses it during a game', async () => {
+    await login();
+    await post('/music/speaker', { deviceId: 'sonos-salon' });
+    expect((await post('/songs/preview/stop')).status).toBe(204);
+    expect(music.calls.at(-1)).toEqual({ action: 'pause', deviceId: 'sonos-salon' });
+    await join(['Kasia', 'Ola']);
+    await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/game/start');
+    const before = music.calls.length;
+    const refused = await post('/songs/preview/stop');
+    expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([400, 'already-started']);
+    expect(music.calls).toHaveLength(before);
+  });
+
+  it('gives an edited title to the song in play, so the answer check uses it', async () => {
+    await join(['Kasia', 'Ola']);
+    await login();
+    await post('/music/speaker', { deviceId: 'sonos-salon' });
+    await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/game/start');
+    const { card } = (await createGameDocument(store).get()).table!.turn;
+    const edit = await fetch(`${url}/api/host/songs/${card.trackId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Zupełnie Nowy Tytuł', artist: 'Nowy Zespół', year: card.year }),
+    });
+    expect(edit.status).toBe(204);
+    const after = (await createGameDocument(store).get()).table!.turn.card;
+    expect(after).toMatchObject({ title: 'Zupełnie Nowy Tytuł', artist: 'Nowy Zespół' });
+    expect(checkAnswer({ title: 'zupelnie nowy tytul', artist: 'Nowy Zespol' }, after).correct).toBe(true);
+    expect(checkAnswer({ title: card.title, artist: card.artist }, after).correct).toBe(false);
   });
 });
