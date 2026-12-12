@@ -73,9 +73,11 @@ test(
     await host.getByTestId('next-turn').click();
 
     await expect(host.getByTestId('host-end')).toBeVisible();
-    // Three players: all on the podium (no table), the winner on the middle block with the crown
-    await expect(host.getByTestId('end-podium-slot')).toHaveCount(3);
-    await expect(host.locator('[data-testid="end-podium-slot"][data-place="1"]')).toContainText(first);
+    // Three players: the winner's card (gold record), a small card each for 2nd and 3rd, all three in the hit list
+    await expect(host.getByTestId('end-row')).toHaveCount(3);
+    await expect(host.getByTestId('end-runner')).toHaveCount(2);
+    await expect(host.getByTestId('end-winner-name')).toHaveText(first.toLocaleUpperCase('pl'));
+    await expect(host.locator('[data-testid="end-row"][data-place="1"]')).toContainText(first);
     await expect(host.getByTestId('end-last-song')).toContainText('Ostatnia piosenka:');
     await expect(winner.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-end')).toBeVisible();

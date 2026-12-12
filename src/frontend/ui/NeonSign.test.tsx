@@ -73,6 +73,17 @@ describe('NeonSign', () => {
     expect(sign.querySelector('[aria-hidden="true"]')!.textContent).toBe('MISS');
   });
 
+  it('shows free text (a name with Polish letters) and the gold and pink tones', () => {
+    mockMotion(false);
+    act(() => root.render(<NeonSign tone="gold" text="MAŁGORZATA-ŹDŹBŁO" />));
+    const sign = container.querySelector('[role="img"]')!;
+    expect(sign.getAttribute('aria-label')).toBe('MAŁGORZATA-ŹDŹBŁO');
+    expect(sign.querySelector('[aria-hidden="true"]')!.textContent).toBe('MAŁGORZATA-ŹDŹBŁO');
+    expect(sign.className).toContain('gold');
+    act(() => root.render(<NeonSign tone="pink" text="LISTA PRZEBOJÓW" mode="faulty" />));
+    expect(container.querySelector('[role="img"]')!.className).toContain('pink');
+  });
+
   it('strikes the letters on while motion is allowed, with the last letter loose when broken', () => {
     mockMotion(false);
     act(() => root.render(<NeonSign tone="miss" word="miss" mode="broken" />));

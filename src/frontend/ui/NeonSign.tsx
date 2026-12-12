@@ -4,8 +4,11 @@ import { DICTIONARY, type Dictionary, type Lang } from '../shared/i18n';
 import styles from './NeonSign.module.css';
 import { useReducedMotion } from './useReducedMotion';
 
-/** Who the sign speaks for: teal for a hit, red for a miss, lime for a steal. */
-export type NeonTone = 'hit' | 'miss' | 'steal';
+/**
+ * Who the sign speaks for: teal for a hit, red for a miss, lime for a steal. `gold` (the winner's name) and `pink`
+ * (the "Lista przebojów" heading) are the canvas colours of the end screen, not game states.
+ */
+export type NeonTone = 'hit' | 'miss' | 'steal' | 'gold' | 'pink';
 
 /**
  * - `normal`: the letters strike on one by one.
@@ -18,9 +21,11 @@ export type NeonMode = 'normal' | 'broken' | 'faulty' | 'tube';
 /** The words of the signs: a key of `neonSigns` in the dictionary. */
 export type NeonWord = keyof Dictionary['neonSigns'];
 
-export type NeonSignProps = {
+/** The text of a sign: a fixed word of the dictionary, or free text (a player's name; it takes no language). */
+type NeonTextProps = { word: NeonWord; text?: undefined } | { text: string; word?: undefined };
+
+export type NeonSignProps = NeonTextProps & {
   tone: NeonTone;
-  word: NeonWord;
   mode?: NeonMode;
   /** The language of the word. The TV is Polish; a phone follows its own language. */
   lang?: Lang;
@@ -74,12 +79,13 @@ const useNeonFont = (): boolean => {
  * A neon word sign (canvas `Host-Reveal-Anim`, `Host-Steal`, `Phone-Result`): Monoton letters that strike on one by one
  * with a stutter. Only colour and shadow animate, so the width never changes. With reduced motion it shows lit and
  * still (a broken sign hangs tilted). Screen readers read the word, not the letters.
- * @param props - Tone, word and mode; optional language, size and delay.
+ * @param props - Tone, word (or free `text`, which wins) and mode; optional language, size and delay.
  * @returns the sign.
  */
 export const NeonSign = ({
   tone,
   word,
+  text: freeText,
   mode = 'normal',
   lang = 'pl',
   size = 58,
@@ -88,7 +94,7 @@ export const NeonSign = ({
 }: NeonSignProps) => {
   const reduced = useReducedMotion();
   const fontReady = useNeonFont();
-  const text = DICTIONARY[lang].neonSigns[word];
+  const text = freeText ?? DICTIONARY[lang].neonSigns[word];
   const letters = Array.from(text);
   const base = delay + (mode === 'tube' ? TUBE_LEAD_S : 0);
   const faultyAt = mode === 'faulty' || mode === 'tube' ? Math.min(3, letters.length - 1) : -1;

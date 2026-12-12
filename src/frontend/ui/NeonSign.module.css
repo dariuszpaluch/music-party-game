@@ -27,6 +27,16 @@
   --fg: var(--neon-steal);
 }
 
+.gold {
+  --c: var(--yellow);
+  --fg: var(--neon-yellow);
+}
+
+.pink {
+  --c: var(--pink);
+  --fg: var(--neon-pink);
+}
+
 .letter {
   color: var(--fg);
   text-shadow: var(--glow);

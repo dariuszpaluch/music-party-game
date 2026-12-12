@@ -1,10 +1,10 @@
-// The end screens with made-up views: the TV podium (a shared place, 10 players, both TV sizes) and the phone hero
-// cards by place. The stream of the screen is replaced by one `view` event, so no game has to be played to the end.
+// The end screens with made-up views: the TV winner card, record cards and hit list (2 players, a shared place, 8 and
+// 20 players, two TV sizes) and the phone hero cards by place. The stream of the screen is replaced by one `view` event, so no game has to be played to the end.
 import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
 import type { HostView, PlayerView, PublicPlayer, TableView } from '../src/shared/game';
-import { DEFAULT_SETTINGS, MAX_TOKENS } from '../src/shared/game';
+import { DEFAULT_SETTINGS, MAX_TOKENS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
 const NAMES = ['Ola', 'Tomek', 'Marta', 'Kasia', 'Darek', 'Ania', 'Bartek', 'Zosia', 'Piotr', 'Ewa'];
@@ -18,17 +18,17 @@ const CARDS = [10, 10, 8, 7, 6, 5, 4, 3, 2, 2];
  */
 const player = (index: number, id = `p${index}`): PublicPlayer => ({
   id,
-  name: NAMES[index],
-  color: '#5CC8FF',
-  avatar: AVATARS[index],
+  name: NAMES[index] ?? `Gracz${index}`,
+  color: PLAYER_COLORS[index % PLAYER_COLORS.length],
+  avatar: AVATARS[index % AVATARS.length],
   phone: true,
   tokens: MAX_TOKENS - (index % 3),
-  timeline: Array.from({ length: CARDS[index] }, (_, i) => ({
+  timeline: Array.from({ length: CARDS[index] ?? 3 }, (_, i) => ({
     title: 't',
     artist: 'a',
     year: 1970 + i * 3,
   })),
-  stats: { steals: index % 3, right: CARDS[index] - 1 },
+  stats: { steals: index % 3, right: (CARDS[index] ?? 3) - 1 },
 });
 
 const table: TableView = {
@@ -87,10 +87,16 @@ const joinWithoutLobby = async (phone: Page): Promise<void> => {
   await phone.getByTestId('join-button').click();
 };
 
-const hostEnded = (count: number): HostView => ({
+/**
+ * The host view of an ended game.
+ * @param count - Number of players.
+ * @param places - The real place of each player in ranking order (default: the places of `CARDS`, 1, 1, 3, ...).
+ * @param name - Replaces the name of the first player (the winner).
+ */
+const hostEnded = (count: number, places: number[] = PLACES, name?: string): HostView => ({
   phase: 'ended',
   undo: null,
-  players: Array.from({ length: count }, (_, i) => player(i)),
+  players: Array.from({ length: count }, (_, i) => ({ ...player(i), ...(i === 0 && name && { name }) })),
   table,
   turnId: null,
   problem: null,
@@ -98,57 +104,178 @@ const hostEnded = (count: number): HostView => ({
   settings: DEFAULT_SETTINGS,
   standings: Array.from({ length: count }, (_, i) => ({
     playerId: `p${i}`,
-    place: PLACES[i],
+    place: places[i] ?? i + 1,
   })),
 });
 
-for (const size of [
-  { width: 1440, height: 810 },
+const TV_SIZES = [
+  { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
-]) {
+];
+
+/**
+ * Checks that every visible part of the TV end screen is inside the window (no page scroll, nothing cut off), and
+ * that the footer button can be reached.
+ * @param host - The TV page.
+ */
+const expectFitsScreen = async (host: Page): Promise<void> => {
+  expect(await host.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  await expect(host.getByTestId('play-again')).toBeInViewport();
+  const outside = await host.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="end-winner"] *, [data-testid="end-runner"] *')]
+      // The floating notes rise out of the card on purpose
+      .filter((el) => !el.closest('[data-testid="end-notes"]'))
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        const card = el.closest('[data-testid="end-winner"], [data-testid="end-runner"]')!.getBoundingClientRect();
+        return (
+          box.width > 0 && (box.left < card.left - 1 || box.right > card.right + 1 || box.bottom > card.bottom + 1)
+        );
+      })
+      .map((el) => el.tagName),
+  );
+  expect(outside).toEqual([]);
+};
+
+for (const size of TV_SIZES) {
+  const at = `${size.width}x${size.height}`;
+
+  test(`the TV end screen of 2 players has one small card at ${at}`, { tag: '@desktop-only' }, async ({ party }) => {
+    const host = await party.openHost();
+    await host.setViewportSize(size);
+    await streamOnly(host, '**/api/host/events', hostEnded(2, [1, 2]));
+    await host.reload();
+
+    await expect(host.getByTestId('host-end')).toBeVisible();
+    await expect(host.getByTestId('end-winner-name')).toHaveText('OLA');
+    await expect(host.getByTestId('end-winner')).toContainText('Złota płyta');
+    await expect(host.getByTestId('end-winner')).toContainText('wygrywa · 10 kart · 9 trafień · 0 kradzieży');
+    // One small card (row 2, silver), as wide as the whole column
+    const runners = host.getByTestId('end-runner');
+    await expect(runners).toHaveCount(1);
+    await expect(runners).toHaveAttribute('data-medal', 'silver');
+    await expect(runners).toContainText('Srebrna płyta');
+    await expect(runners).toContainText('Tomek');
+    await expect(runners).toContainText('10 kart');
+    // Both players are in the hit list with place, cards and "traf. · kradz. · żet."
+    await expect(host.getByRole('region', { name: 'Lista przebojów' })).toBeVisible();
+    await expect(host.getByRole('img', { name: 'LISTA PRZEBOJÓW' })).toBeVisible();
+    const rows = host.getByTestId('end-row');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1)).toContainText('Tomek');
+    await expect(rows.nth(1).getByTestId('end-cards')).toHaveText('10');
+    await expect(rows.nth(1)).toContainText('9 · 1 · 4');
+    await expect(rows.first().getByTestId('end-bars').locator('> span')).toHaveCount(10);
+    await expect(host.getByTestId('end-last-song')).toHaveText('Ostatnia piosenka: Lady Pank · Mniej niż zero (1983)');
+    await expectFitsScreen(host);
+  });
+
   test(
-    `the TV podium shows a shared 1st place and fits ${size.width}x${size.height} with 10 players`,
+    `the TV end screen keeps the real places with a shared 1st place at ${at}`,
     { tag: '@desktop-only' },
     async ({ party }) => {
       const host = await party.openHost();
       await host.setViewportSize(size);
-      await streamOnly(host, '**/api/host/events', hostEnded(10));
+      await streamOnly(host, '**/api/host/events', hostEnded(3, [1, 1, 3]));
       await host.reload();
 
       await expect(host.getByTestId('host-end')).toBeVisible();
-      // 2nd, 1st, 3rd on screen: the real places of the first three rows, 1 and 1 shared
-      const slots = host.getByTestId('end-podium-slot');
-      await expect(slots).toHaveCount(3);
-      expect(await slots.evaluateAll((all) => all.map((el) => el.getAttribute('data-place')))).toEqual(['1', '1', '3']);
-      await expect(host.getByTestId('crown')).toHaveCount(2);
-      await expect(slots.first()).toContainText('Tomek');
-      await expect(slots.first()).toContainText('10 kart · 1 kradz. · 4 żet.');
-      await expect(host.getByTestId('end-last-song')).toHaveText(
-        'Ostatnia piosenka: Lady Pank · Mniej niż zero (1983)',
-      );
-      // The other 7 players are in the table with their timelines and real places
+      // Records follow the real place: 1, 1, 3 gives gold (winner), gold, bronze
+      await expect(host.getByTestId('end-winner')).toHaveAttribute('data-place', '1');
+      const runners = host.getByTestId('end-runner');
+      expect(await runners.evaluateAll((all) => all.map((el) => el.getAttribute('data-medal')))).toEqual([
+        'gold',
+        'bronze',
+      ]);
+      expect(await runners.evaluateAll((all) => all.map((el) => el.getAttribute('data-place')))).toEqual(['1', '3']);
+      await expect(runners.first()).toContainText('Złota płyta');
+      await expect(runners.last()).toContainText('Brązowa płyta');
       const rows = host.getByTestId('end-row');
-      await expect(rows).toHaveCount(7);
-      await expect(rows.first()).toHaveAttribute('data-place', '4');
-      await expect(rows.first()).toContainText('1970');
-      // No page scroll: the table scrolls inside, the footer stays on screen
-      expect(await host.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
-      await expect(host.getByTestId('play-again')).toBeInViewport();
+      expect(await rows.evaluateAll((all) => all.map((el) => el.getAttribute('data-place')))).toEqual(['1', '1', '3']);
+      await expectFitsScreen(host);
     },
   );
+
+  test(`the TV hit list of 8 players fits ${at} and scrolls with 20`, { tag: '@desktop-only' }, async ({ party }) => {
+    const host = await party.openHost();
+    await host.setViewportSize(size);
+    await streamOnly(host, '**/api/host/events', hostEnded(8));
+    await host.reload();
+
+    await expect(host.getByTestId('end-row')).toHaveCount(8);
+    const rows = host.getByTestId('end-row');
+    await expect(rows.nth(3)).toHaveAttribute('data-place', '4');
+    // One bar per card, coloured by its year (1970, 1973, ...) and taller for newer songs
+    const bars = rows.nth(3).getByTestId('end-bars').locator('> span');
+    await expect(bars).toHaveCount(7);
+    const looks = await bars.evaluateAll((all) =>
+      all.map((el) => ({
+        color: getComputedStyle(el.firstElementChild!).backgroundColor,
+        height: el.getBoundingClientRect().height,
+      })),
+    );
+    expect(new Set(looks.map(({ color }) => color)).size).toBe(7);
+    expect(looks[6]!.height).toBeGreaterThan(looks[0]!.height);
+    // The rows stay inside the list and the hit list stays inside the page
+    const chart = (await host.getByTestId('end-chart').boundingBox())!;
+    expect(chart.y + chart.height).toBeLessThanOrEqual(size.height);
+    expect(chart.x + chart.width).toBeLessThanOrEqual(size.width);
+    const lastRow = (await rows.last().boundingBox())!;
+    expect(lastRow.y + lastRow.height).toBeLessThanOrEqual(chart.y + chart.height);
+    // Names and numbers of a row are not cut off by the next column
+    const cut = await rows.evaluateAll((all) =>
+      all.flatMap((row) =>
+        [...row.querySelectorAll('span')]
+          .filter((el) => el.getBoundingClientRect().right > row.getBoundingClientRect().right + 1)
+          .map((el) => el.textContent),
+      ),
+    );
+    expect(cut).toEqual([]);
+    await expectFitsScreen(host);
+
+    // 20 players do not fit: the list scrolls inside, the page does not, and the last player can be reached
+    await streamOnly(host, '**/api/host/events', hostEnded(20));
+    await host.reload();
+    const list = host.getByTestId('end-list');
+    await expect(host.getByTestId('end-row')).toHaveCount(20);
+    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await host.getByTestId('end-row').last().scrollIntoViewIfNeeded();
+    await expect(host.getByTestId('end-row').last()).toBeInViewport();
+    await expectFitsScreen(host);
+  });
 }
+
+test('a long winner name fits its neon sign', { tag: '@desktop-only' }, async ({ party }) => {
+  const host = await party.openHost();
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await streamOnly(host, '**/api/host/events', hostEnded(3, [1, 2, 3], 'Małgorzata-Źdźbło'));
+  await host.reload();
+
+  const sign = host.getByTestId('end-winner-name').getByRole('img', { name: 'MAŁGORZATA-ŹDŹBŁO' });
+  await expect(sign).toBeVisible();
+  await expect(host.getByTestId('end-winner-name')).toHaveText('MAŁGORZATA-ŹDŹBŁO');
+  const card = (await host.getByTestId('end-winner').boundingBox())!;
+  const box = (await sign.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(card.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+  // The sign never wraps
+  expect(box.height).toBeLessThan(80);
+  await expectFitsScreen(host);
+});
 
 test('the TV end screen shows everything at once with reduced motion', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
   await host.emulateMedia({ reducedMotion: 'reduce' });
   await streamOnly(host, '**/api/host/events', hostEnded(4));
   await host.reload();
-  await expect(host.getByTestId('end-podium-slot')).toHaveCount(3);
+  await expect(host.getByTestId('end-runner')).toHaveCount(2);
   const animated = await host.evaluate(
     () =>
-      [...document.querySelectorAll('[data-testid="end-podium-slot"] *, [data-testid="end-row"]')].filter(
-        (el) => getComputedStyle(el).animationName !== 'none',
-      ).length,
+      [
+        ...document.querySelectorAll(
+          '[data-testid="end-winner"] *, [data-testid="end-runner"], [data-testid="end-runner"] *, [data-testid="end-row"], [data-testid="end-row"] *',
+        ),
+      ].filter((el) => getComputedStyle(el).animationName !== 'none').length,
   );
   expect(animated).toBe(0);
 });

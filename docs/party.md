@@ -60,6 +60,8 @@ A guest who joins during the game gets 1 card and 2 tokens and plays from the ne
 
 Tie-break ("Dogrywka"): when the round ends with the target reached and two or more leaders have the same cards and the same tokens, only those leaders play one more turn each. The TV shows "Dogrywka" with their names. The extra rounds repeat until one of them leads. If the deck runs out first, they share 1st place. Ties below 1st place keep the shared place, with no extra turns.
 
+The end screen on the TV shows the winner on a gold card ("Złota płyta": a record that slides out of its sleeve and spins, the name as a neon sign, "wygrywa · cards · hits · steals"). Rows 2 and 3 of the ranking get a small card each; the record colour follows the real place, so a shared 1st place gives gold, gold, bronze (with 2 players there is one small card). On the right, "Lista przebojów" lists every player: place, avatar, one bar per card in the colour of its year, the number of cards and "traf. · kradz. · żet." The list scrolls with many players. The header keeps "Ostatnia piosenka: …".
+
 "Zagraj jeszcze raz" on the end screen goes back to the settings with the same players.
 
 ## When something goes wrong
