@@ -40,7 +40,7 @@ test(
     await lockIn(p2);
     await winner.getByTestId('steal-button').click();
     await winner.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
-    await winner.getByTestId('steal-yes').click();
+    await winner.getByTestId('steal-confirm').click();
     await expect(winner.getByTestId('steal-done')).toBeVisible();
     await checkHidden();
     await party.endStealWindow();

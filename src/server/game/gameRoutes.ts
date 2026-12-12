@@ -16,7 +16,7 @@ import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { timerSchema, type Card, type GameState } from './state';
 import { claimSteal, endSteal, startSteal, steal } from './steal';
-import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, start, tableOf } from './turn';
+import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, selectGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
 import { turnIdOf } from './views';
@@ -329,7 +329,14 @@ export const createGameRoutes = ({
   });
 
   const player = express.Router();
-  // The active player taps a gap: the title step starts (the TV shows the card there). Not a move to undo: the lock-in is
+  // The active player taps a gap: only a selection, the TV does not see it. The gap-pick timeout takes it as confirmed
+  player.post('/player/select', async (req, res) => {
+    const { gap } = parseWith(gapSchema, req.body);
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    await changeGame((state) => selectGap(state, id, gap, now()));
+    res.status(204).end();
+  });
+  // "Zatwierdź miejsce": the title step starts (the TV shows the card there). Not a move to undo: the lock-in is
   player.post('/player/pick', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));

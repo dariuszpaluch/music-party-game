@@ -97,14 +97,19 @@ export const clockSchema = z.object({
 export type Clock = z.infer<typeof clockSchema>;
 
 /**
- * The current turn. `gap` is set when the active player picks a gap (the title step, still `guessing`) and kept by the
- * lock-in; `outcome` and `cover` are set by the reveal.
+ * The current turn. `gap` is set when the active player confirms a gap (the title step, still `guessing`) and kept by
+ * the lock-in; `outcome` and `cover` are set by the reveal.
  */
 export const turnSchema = z.object({
   playerId: z.string(),
   card: cardSchema,
   step: z.enum(TURN_STEPS),
   gap: z.number().int().nullable(),
+  /**
+   * The gap the active player tapped in the gap pick but has not confirmed ("Zatwierdź miejsce"). It starts nothing and
+   * the TV does not see it. When the gap-pick clock runs out, the server takes it as confirmed.
+   */
+  selected: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
   /** Cover image URL of the card, looked up after the reveal. */
   cover: z.string().nullable(),

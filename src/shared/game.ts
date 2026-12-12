@@ -189,7 +189,7 @@ export type TurnView = {
   playerId: string;
   step: TurnStep;
   gap: number | null;
-  /** The gap the active player has picked but not locked in yet (the title step), or null. */
+  /** The gap the active player has confirmed but not locked in yet (the title step), or null. */
   pickedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
@@ -272,6 +272,8 @@ export type PlayerView = {
   players: PublicPlayer[];
   table: TableView | null;
   standings: Standing[] | null;
+  /** My own turn only: the gap I tapped but have not confirmed yet ("Zatwierdź miejsce"), or null. Never on the TV. */
+  selectedGap: number | null;
 };
 
 /** What the phone of a removed player gets: the host took the seat away. */

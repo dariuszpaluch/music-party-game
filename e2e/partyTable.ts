@@ -99,14 +99,17 @@ export const gapsFor = async (phone: Page, year: number): Promise<{ right: numbe
 };
 
 /**
- * Taps a gap on the active phone (its sheet opens) and types an answer. A sheet that is open already (the server kept
+ * Taps a gap on the active phone and confirms it (its sheet opens), and types an answer. A sheet that is open already (the server kept
  * the gap, e.g. after an undo) is used as it is.
  * @param phone - The active phone.
  * @param gap - Gap to pick.
  * @param answer - Title and artist to type; none leaves the fields empty.
  */
 export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'title' | 'artist'>): Promise<void> => {
-  if (!(await phone.getByTestId('title-sheet').isVisible())) await phone.getByTestId(`gap-${gap}`).click();
+  if (!(await phone.getByTestId('title-sheet').isVisible())) {
+    await phone.getByTestId(`gap-${gap}`).click();
+    await phone.getByTestId('gap-confirm').click();
+  }
   await expect(phone.getByTestId('title-sheet')).toBeVisible();
   if (!answer) return;
   await phone.getByTestId('answer-title').fill(answer.title);

@@ -34,6 +34,7 @@ test(
     const typedTitle = card.title.toUpperCase();
     const typedArtist = card.artist.toLowerCase();
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
     // "Zmień miejsce" closes the sheet and keeps the turn open: the title clock runs on and the typed words stay
@@ -42,6 +43,7 @@ test(
     await expect(active.getByTestId('my-turn').getByTestId('title-clock')).toBeVisible();
     await expect(host.getByTestId('reveal')).toBeHidden();
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await expect(active.getByTestId('answer-title')).toHaveValue(typedTitle);
     // Nothing of the song or the typed answer has reached any screen yet
     for (const received of [
@@ -86,6 +88,7 @@ test(
     await active.setViewportSize({ width: 320, height: 504 });
 
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('answer-title').fill('abc');
 
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -106,6 +109,7 @@ test(
     const { active } = await activePhones(host, phones);
 
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await expect(active.getByRole('radio', { name: 'Powiem na głos' })).toBeChecked();
     await expect(active.getByTestId('voice-screen')).toBeVisible();
     await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();

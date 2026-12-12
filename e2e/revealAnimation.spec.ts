@@ -12,6 +12,7 @@ test.describe('with motion', () => {
   test('a right gap plays the hit show, and "Dalej" opens the summary with the count-up', async ({ page, party }) => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`gap-${table.right}`).click();
+    await table.active.getByTestId('gap-confirm').click();
     await lockIn(table.active);
     await party.endStealWindow();
 
@@ -32,6 +33,7 @@ test.describe('with motion', () => {
     const table = await startThree(page, party);
     test.skip(table.same, 'both gaps are right when the years are equal');
     await table.active.getByTestId(`gap-${table.wrong}`).click();
+    await table.active.getByTestId('gap-confirm').click();
     await lockIn(table.active);
     await party.endStealWindow();
 
@@ -50,10 +52,11 @@ test.describe('with motion', () => {
     const table = await startThree(page, party);
     test.skip(table.same, 'both gaps are right when the years are equal');
     await table.active.getByTestId(`gap-${table.wrong}`).click();
+    await table.active.getByTestId('gap-confirm').click();
     await lockIn(table.active);
     await table.stealer.getByTestId('steal-button').click();
     await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
-    await table.stealer.getByTestId('steal-yes').click();
+    await table.stealer.getByTestId('steal-confirm').click();
     await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
     await party.endStealWindow();
 
@@ -70,6 +73,7 @@ test.describe('with motion', () => {
   test('a reload on the reveal does not play the show again', async ({ page, party }) => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`gap-${table.right}`).click();
+    await table.active.getByTestId('gap-confirm').click();
     await lockIn(table.active);
     await party.endStealWindow();
     await expect(table.host.getByTestId('reveal-animation')).toBeVisible();
@@ -86,6 +90,7 @@ test.describe('with reduced motion', () => {
   test('the TV shows the sign lit and still, then the turn summary', async ({ page, party }) => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`gap-${table.right}`).click();
+    await table.active.getByTestId('gap-confirm').click();
     await lockIn(table.active);
     await party.endStealWindow();
 

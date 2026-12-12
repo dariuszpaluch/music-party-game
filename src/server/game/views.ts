@@ -157,5 +157,9 @@ export const playerView = (
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),
     standings: state.result,
+    selectedGap:
+      state.phase === 'playing' && state.table?.turn.playerId === playerId && state.table.turn.step === 'guessing'
+        ? state.table.turn.selected
+        : null,
   };
 };

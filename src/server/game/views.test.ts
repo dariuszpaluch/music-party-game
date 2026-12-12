@@ -114,6 +114,7 @@ describe('views', () => {
       players: PUBLIC_PLAYERS,
       table: null,
       standings: null,
+      selectedGap: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });

@@ -65,6 +65,7 @@ test(
     await startGame(host);
     const { active, other } = await activePhones(host, phones);
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
 
     await host.getByTestId('pause-toggle').click();
 

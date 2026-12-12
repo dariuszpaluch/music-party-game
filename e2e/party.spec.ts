@@ -105,7 +105,7 @@ test(
     await expect(host.getByTestId('steal-countdown')).toBeVisible();
     await thief.getByTestId('steal-button').click();
     await thief.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
-    await thief.getByTestId('steal-yes').click();
+    await thief.getByTestId('steal-confirm').click();
     await expect(thief.getByTestId('steal-done')).toBeVisible();
     await expect(thief.getByTestId('tokens-value')).toHaveText('2 / 5');
     await checkHidden();

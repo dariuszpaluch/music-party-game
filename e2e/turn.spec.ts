@@ -47,11 +47,14 @@ test(
     await active.setViewportSize({ width: 320, height: 700 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-    // "Zatwierdź" lives in the sheet that a tap on a gap opens
+    // A tap only selects the gap: no sheet, the TV still waits. "Zatwierdź miejsce" opens the sheet with "Zatwierdź"
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await active.getByTestId('gap-0').click();
-    await expect(active.getByTestId('title-sheet')).toBeVisible();
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
+    await expect(active.getByTestId('title-sheet')).toBeHidden();
+    await expect(host.getByTestId('pick-countdown')).toBeVisible();
+    await active.getByTestId('gap-confirm').click();
+    await expect(active.getByTestId('title-sheet')).toBeVisible();
 
     // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the title clock runs and WebKit on a busy
     // runner needs longer for these reads
@@ -116,6 +119,7 @@ test(
     const timeline = host.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('gap-1').click();
+    await active.getByTestId('gap-confirm').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await expect(host.getByTestId('turn-pills').locator('li').nth(1)).toHaveAttribute('data-state', 'active');
@@ -193,6 +197,7 @@ test.describe('with motion', () => {
       expect(await slides()).toBe(0);
 
       await active.getByTestId('gap-0').click();
+      await active.getByTestId('gap-confirm').click();
       await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
       await expect.poll(slides).toBe(1);
     },
@@ -200,7 +205,30 @@ test.describe('with motion', () => {
 });
 
 test(
-  'a tap on a gap opens the sheet and the title clock; when it runs out the gap is locked with no answer',
+  'a selected gap counts when the gap pick runs out: it survives a reload and the sheet opens with the title clock',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await startGame(host);
+    const { active } = await activePhones(host, phones);
+
+    // The selection is on the server once its request is answered
+    await Promise.all([active.waitForResponse('**/api/player/select'), active.getByTestId('gap-1').click()]);
+    await expect(active.getByTestId('gap-confirm')).toBeVisible();
+    await active.reload();
+    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveCount(0);
+
+    await party.endClock();
+
+    await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();
+    await expect(host.getByTestId('title-countdown')).toBeVisible();
+    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+  },
+);
+
+test(
+  'a confirmed gap opens the sheet and the title clock; when it runs out the gap is locked with no answer',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -209,6 +237,7 @@ test(
     await expect(host.getByTestId('pick-countdown')).toBeVisible();
 
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
 
     // The sheet: my pick between its neighbours, the "?" card, the fields and the title clock
     await expect(active.getByTestId('title-sheet')).toBeVisible();

@@ -318,6 +318,13 @@
 }
 
 /* "Zatwierdź" stays in reach while a long timeline scrolls */
+/* "Zatwierdź miejsce" stays in sight under a long timeline */
+.confirm {
+  position: sticky;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 1;
+}
+
 .actions {
   position: sticky;
   bottom: 0;

@@ -13,6 +13,7 @@ test.use({ stealMs: OPEN_STEAL_MS });
  */
 const lockIn = async (active: Page, gap: number): Promise<void> => {
   await active.getByTestId(`gap-${gap}`).click();
+  await active.getByTestId('gap-confirm').click();
   await lockInPhone(active);
 };
 
@@ -46,17 +47,17 @@ test(
     await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie…`);
     await expect(table.other.getByTestId('steal-button')).toBeDisabled();
     await expect(table.stealer.getByTestId('steal-ring')).toBeVisible();
-    // The gap the active player picked is taken; a free one asks "Tak / Nie"
+    // The gap the active player picked is taken; a tap on a free one selects it and "Zatwierdź miejsce" sends it
     await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
+    await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);
     await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
-    await expect(table.stealer.getByTestId('steal-ask')).toContainText('Kradnę tę lukę za 1 żeton?');
-    for (const id of ['steal-yes', 'steal-no']) {
-      const box = await table.stealer.getByTestId(id).boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.y).toBeGreaterThanOrEqual(0);
-      expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
-    }
-    await table.stealer.getByTestId('steal-yes').click();
+    await expect(table.stealer.getByTestId(`steal-gap-${table.right}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(table.stealer.getByTestId('steal-done')).toBeHidden();
+    const box = await table.stealer.getByTestId('steal-confirm').boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
+    await table.stealer.getByTestId('steal-confirm').click();
 
     await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
     await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
@@ -87,10 +88,13 @@ test('a thief who does not pick in time loses the token and the steal clock runs
 
   await table.stealer.getByTestId('steal-button').click();
   await expect(table.host.getByTestId('thief-countdown')).toBeVisible();
-  await expect(table.stealer.getByTestId('steal-ask')).toBeHidden();
+  // A gap selected but not confirmed is not a steal when the time runs out
+  await table.stealer.getByTestId(`steal-gap-${table.wrong === 0 ? 1 : 0}`).click();
+  await expect(table.stealer.getByTestId('steal-confirm')).toBeVisible();
   await party.endClock();
 
   await expect(table.stealer.getByTestId('steal-timeout')).toBeVisible();
+  await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);
   await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
   await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
   await expect(table.host.getByTestId('steal-countdown')).toBeVisible();

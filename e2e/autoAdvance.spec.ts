@@ -11,6 +11,7 @@ test(
 
     // A lock-in with no answer waits for the host: no countdown yet
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('lock-in').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('verdict-no')).toBeVisible();
@@ -33,6 +34,7 @@ test(
     // The next reveal counts down again (a new turn is not stopped) and the end of the time starts the turn after it
     ({ active } = await activePhones(host, phones));
     await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
     await active.getByTestId('lock-in').click();
     await host.getByTestId('verdict-no').click();
     await expect(host.getByTestId('next-countdown')).toBeVisible();

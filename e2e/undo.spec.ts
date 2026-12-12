@@ -12,6 +12,7 @@ test(
     await expect(host.getByTestId('undo')).toBeDisabled();
 
     await first.active.getByTestId('gap-0').click();
+    await first.active.getByTestId('gap-confirm').click();
     await first.active.getByTestId('lock-in').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('undo')).toBeEnabled();

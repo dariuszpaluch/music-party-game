@@ -15,6 +15,7 @@ import { postAction } from '../shared/postAction';
 import { rightGapBounds } from '../shared/reveal';
 import { gapBounds } from '../shared/timeline';
 import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { GapSlot } from '../ui/GapSlot';
 import { Icon } from '../ui/Icon';
@@ -53,10 +54,12 @@ const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean })
 );
 
 /**
- * My turn: the timeline with tappable gaps. A tap tells the server (the title step starts) and opens the sheet with the
- * title and artist fields and "Zatwierdź" (`TitleSheet`). The picked gap and the title clock live on the server, so a
- * reload or an undo brings the sheet back.
- * @param props - Texts, my seat and timeline, the gap the server has for me, the clock and whether the host paused.
+ * My turn: the timeline with tappable gaps. A tap only selects a gap (the server keeps it for a reload and for the
+ * timeout, the TV does not see it). "Zatwierdź miejsce" tells the server (the title step starts) and opens the sheet
+ * with the title and artist fields and "Zatwierdź" (`TitleSheet`). When the gap pick runs out with a gap selected, the
+ * server confirms it and the sheet opens by itself. The picked gap and the title clock live on the server, so a reload
+ * or an undo brings the sheet back.
+ * @param props - Texts, my seat and timeline, the gaps the server has for me, the clock and whether the host paused.
  * @returns the picker and the sheet.
  */
 const GapPicker = ({
@@ -66,6 +69,7 @@ const GapPicker = ({
   paused,
   turnKey,
   pickedGap,
+  selectedGap,
   clock,
   answerMode,
 }: {
@@ -75,8 +79,10 @@ const GapPicker = ({
   paused: boolean;
   /** Names the turn for the draft that survives a reload. */
   turnKey: string;
-  /** The gap I tapped (the title step), or null. */
+  /** The gap I confirmed (the title step), or null. */
   pickedGap: number | null;
+  /** The gap I selected but have not confirmed, or null. */
+  selectedGap: number | null;
   clock: ClockView | null;
   /** The host's default of "Tytuł na telefonie": the tab the sheet opens on. */
   answerMode: AnswerMode;
@@ -84,6 +90,9 @@ const GapPicker = ({
   const { timeline, tokens } = me;
   const [draft] = useState(() => loadDraft(turnKey));
   const [open, setOpen] = useState(pickedGap !== null);
+  // Shown at once on a tap; the server's selection wins once no tap waits for its answer (a reload, an undo, a skip)
+  const [selected, setSelected] = useState(selectedGap);
+  const selecting = useRef(0);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [title, setTitle] = useState(draft.title);
@@ -93,6 +102,13 @@ const GapPicker = ({
   const inFlight = useRef(false);
 
   useEffect(() => saveDraft(turnKey, { title, artist }), [turnKey, title, artist]);
+  useEffect(() => {
+    if (!selecting.current) setSelected(selectedGap);
+  }, [selectedGap]);
+  // A gap the server confirmed (my "Zatwierdź miejsce", or the gap-pick timeout took my selection) opens the sheet
+  useEffect(() => {
+    if (pickedGap !== null) setOpen(true);
+  }, [pickedGap]);
 
   /** A skip brings a new song: the typed answer belonged to the old one. */
   const skipped = (): void => {
@@ -103,11 +119,22 @@ const GapPicker = ({
     setProblem(null);
   };
 
-  /** The tap: the sheet opens at once, the server starts the title step (or changes the gap). */
-  const pick = (next: number): void => {
+  /** The tap: only a selection. The server keeps it for a reload and for the timeout. */
+  const select = (next: number): void => {
+    setSelected(next);
+    setProblem(null);
+    selecting.current += 1;
+    void postAction('/api/player/select', { gap: next }, { [TOKEN_HEADER]: token }).then((refused) => {
+      selecting.current -= 1;
+      setProblem(refused);
+    });
+  };
+  /** "Zatwierdź miejsce": the sheet opens at once, the server starts the title step (or changes the gap). */
+  const confirm = (): void => {
+    if (selected === null) return;
     setOpen(true);
     setProblem(null);
-    void postAction('/api/player/pick', { gap: next }, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction('/api/player/pick', { gap: selected }, { [TOKEN_HEADER]: token }).then((refused) => {
       if (!refused) return;
       setOpen(false);
       setProblem(refused);
@@ -131,10 +158,10 @@ const GapPicker = ({
     );
   };
 
-  /** One gap button: a dashed "Tutaj" slot, or the white "? Tutaj, po 1992" pill when picked. */
+  /** One gap button: a dashed "Tutaj" slot, or the white "? Tutaj, po 1992" pill when selected. */
   const gapButton = (index: number): ReactNode => {
     const bounds = gapBounds(timeline, index);
-    const picked = pickedGap === index;
+    const picked = selected === index;
     return (
       <GapSlot
         dir="h"
@@ -143,7 +170,7 @@ const GapPicker = ({
         aria-label={t.gapLabel(bounds)}
         data-testid={`gap-${index}`}
         disabled={paused}
-        onClick={() => pick(index)}
+        onClick={() => select(index)}
       >
         {picked ? t.gapPicked(bounds) : t.gapHere}
       </GapSlot>
@@ -162,6 +189,13 @@ const GapPicker = ({
         ))}
         {gapButton(timeline.length)}
       </div>
+      {selected !== null && !open && (
+        <div className={styles.confirm}>
+          <Button variant="primary" size="xl" full data-testid="gap-confirm" disabled={paused} onClick={confirm}>
+            {t.confirmGap}
+          </Button>
+        </div>
+      )}
       <div className={styles.actions}>
         {problem && !open && (
           <p className={styles.problem} role="alert" data-testid="lock-in-problem">
@@ -462,6 +496,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           token={token}
           paused={table.paused}
           pickedGap={turn.pickedGap}
+          selectedGap={view.selectedGap}
           clock={turn.clock}
           answerMode={view.answerMode}
         />

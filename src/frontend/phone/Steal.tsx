@@ -79,7 +79,8 @@ type StealProps = {
 /**
  * What another player sees during the steal window (docs/mockups/Phone-Steal.dc.html): the lime "Kradnę!" button.
  * A tap stops the clock and makes me the thief (the token is paid): I get the active player's timeline with a
- * countdown, a tap on a free gap asks "Tak / Nie" and "Tak" sends the pick. The others see who steals.
+ * countdown, a tap on a free gap selects it and "Zatwierdź miejsce" sends the pick. Only a sent pick counts: a gap
+ * still selected when the time runs out is not a steal. The others see who steals.
  * @param props - Texts, my seat, the active player, the locked gap, the window, the clock and whether the game is paused.
  * @returns the steal screen.
  */
@@ -210,16 +211,17 @@ export const StealChallenger = ({
             {gapRow(timeline.length)}
           </div>
           {gap !== null && (
-            <div className={styles.ask} role="alertdialog" aria-label={t.stealAsk} data-testid="steal-ask">
-              <p className={styles.askText}>{t.stealAsk}</p>
-              <div className={styles.askButtons}>
-                <Button variant="steal" size="lg" data-testid="steal-yes" disabled={sending} onClick={confirm}>
-                  {t.confirmYes}
-                </Button>
-                <Button size="lg" data-testid="steal-no" disabled={sending} onClick={() => setGap(null)}>
-                  {t.spendNo}
-                </Button>
-              </div>
+            <div className={styles.confirm}>
+              <Button
+                variant="steal"
+                size="xl"
+                full
+                data-testid="steal-confirm"
+                disabled={sending || paused}
+                onClick={confirm}
+              >
+                {t.confirmGap}
+              </Button>
             </div>
           )}
         </>

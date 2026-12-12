@@ -133,6 +133,7 @@ describe('start', () => {
       card: card(4, 2018),
       step: 'guessing',
       gap: null,
+      selected: null,
       outcome: null,
       cover: null,
       problem: null,
