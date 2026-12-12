@@ -25,17 +25,17 @@
   overflow: visible;
 }
 
-/* The glow of each neon part is its own colour; the SVG colours are the brand's, not tokens */
+/* The glow of each neon part is its own colour (the SVG strokes themselves are the brand's hex values) */
 .arch {
-  filter: drop-shadow(0 0 2px #fb81b5) drop-shadow(0 0 6px rgb(251 129 181 / 80%));
+  filter: drop-shadow(0 0 2px var(--pink)) drop-shadow(0 0 6px color-mix(in srgb, var(--pink) 80%, transparent));
 }
 
 .recordGlow {
-  filter: drop-shadow(0 0 2px #ffd23f) drop-shadow(0 0 5px rgb(255 210 63 / 85%));
+  filter: drop-shadow(0 0 2px var(--yellow)) drop-shadow(0 0 5px color-mix(in srgb, var(--yellow) 85%, transparent));
 }
 
 .steps {
-  filter: drop-shadow(0 0 3px #b992ff);
+  filter: drop-shadow(0 0 3px var(--purple));
 }
 
 .sign {

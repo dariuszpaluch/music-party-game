@@ -199,14 +199,14 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           </div>
         )}
         {table.tieBreak ? (
-          <span className={styles.lastRound} data-testid="tie-break">
+          <Chip tone="teal" data-testid="tie-break">
             {t.tieBreak(players.filter(({ id }) => table.tieBreak?.includes(id)).map(({ name }) => name))}
-          </span>
+          </Chip>
         ) : (
           table.lastRound && (
-            <span className={styles.lastRound} data-testid="last-round">
+            <Chip tone="teal" data-testid="last-round">
               {t.lastRound}
-            </span>
+            </Chip>
           )
         )}
         <div className={styles.headerEnd}>

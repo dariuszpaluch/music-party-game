@@ -65,7 +65,11 @@ const RevealTimeline = ({
               className={role && styles[role]}
               data-testid={role ? `reveal-card-${role}` : 'tv-card'}
             >
-              {role === 'falling' && <span className={styles.fallsTag}>{t.falls}</span>}
+              {role === 'falling' && (
+                <Chip tone="red" solid size="sm" className={styles.fallsTag}>
+                  {t.falls}
+                </Chip>
+              )}
             </SongCard>
           </div>
         ))}

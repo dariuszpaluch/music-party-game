@@ -21,7 +21,7 @@
 }
 
 .targetSummary svg {
-  color: var(--yellow);
+  color: var(--text-3);
 }
 
 .targetSummary b {

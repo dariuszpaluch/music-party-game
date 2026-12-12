@@ -30,7 +30,7 @@ const HTTP_NOT_FOUND = 404;
 const baseManifest = pwaManifest({
   name: 'Music Party',
   description: 'Muzyczna gra imprezowa: telewizor pokazuje planszę, gracze grają na telefonach',
-  backgroundColor: '#0E0F1A',
+  backgroundColor: '#0E0F1A', // server side: the manifest cannot read CSS tokens (same as --bg)
 });
 // The maskable icon has its own file (the mark sits inside the safe circle); the core option would reuse the "any" one
 const manifest = {

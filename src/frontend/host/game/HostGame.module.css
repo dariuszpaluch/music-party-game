@@ -22,16 +22,6 @@
   color: var(--text-3);
 }
 
-.lastRound {
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--teal) 14%, transparent);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--teal);
-  white-space: nowrap;
-}
-
 .headerText {
   font-size: 15px;
   color: var(--text-3);
@@ -91,9 +81,9 @@
   align-items: center;
   gap: 14px;
   padding: 14px 20px;
-  border: 2px solid var(--yellow);
+  border: 2px solid var(--blue-outline);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--yellow) 10%, transparent);
+  background: var(--blue-label);
   font-size: 18px;
   color: var(--text-2);
 }
@@ -111,7 +101,7 @@
   border: 2px solid var(--yellow);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 50%);
+  box-shadow: 0 12px 40px color-mix(in srgb, black 50%, transparent);
   font-size: 22px;
   font-weight: 600;
   transform: translateX(-50%);
@@ -126,7 +116,7 @@
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 800;
-  color: var(--yellow);
+  color: var(--blue);
 }
 
 .nobody {

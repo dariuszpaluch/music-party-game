@@ -210,12 +210,6 @@
 .fallsTag {
   position: absolute;
   top: -30px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--red);
-  color: var(--bg);
-  font-size: 13px;
-  font-weight: 700;
   text-transform: uppercase;
 }
 

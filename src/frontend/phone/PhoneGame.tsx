@@ -15,6 +15,7 @@ import { postAction } from '../shared/postAction';
 import { rightGapBounds } from '../shared/reveal';
 import { gapBounds } from '../shared/timeline';
 import { Avatar } from '../ui/Avatar';
+import { Chip } from '../ui/Chip';
 import { GapSlot } from '../ui/GapSlot';
 import { Icon } from '../ui/Icon';
 import { NeonSign } from '../ui/NeonSign';
@@ -367,14 +368,14 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         <span className={styles.me}>{me.name}</span>
         <span className={styles.round}>{t.round(table.round)}</span>
         {table.tieBreak ? (
-          <span className={styles.lastRound} data-testid="phone-tie-break">
+          <Chip tone="teal" size="sm" data-testid="phone-tie-break">
             {t.tieBreak()}
-          </span>
+          </Chip>
         ) : (
           table.lastRound && (
-            <span className={styles.lastRound} data-testid="phone-last-round">
+            <Chip tone="teal" size="sm" data-testid="phone-last-round">
               {t.lastRound}
-            </span>
+            </Chip>
           )
         )}
       </div>

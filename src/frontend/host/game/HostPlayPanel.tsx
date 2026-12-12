@@ -12,6 +12,7 @@ import { DICTIONARY } from '../../shared/i18n';
 import { gapBounds } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
+import { Chip } from '../../ui/Chip';
 import { Input } from '../../ui/Input';
 import { Tokens } from '../../ui/Tokens';
 import styles from './HostPlayPanel.module.css';
@@ -46,9 +47,9 @@ export const STEP_NUMBER: Record<HostStep, number> = { place: 1, title: 2, steal
  * @returns the pill.
  */
 export const StepTag = ({ n }: { n: number }): ReactNode => (
-  <span className={styles.step} data-testid="host-step">
+  <Chip tone="yellow" solid size="sm" data-testid="host-step">
     {t.hostStep(n)}
-  </span>
+  </Chip>
 );
 
 /**
@@ -119,10 +120,10 @@ export const HostPlayPanel = ({
       {step === 'title' && (
         <>
           <div className={styles.row}>
-            <span className={styles.bonus}>
+            <Chip tone="yellow">
               <Tokens count={1} max={1} size="md" lang="pl" />
               {t.hostTitleBonus}
-            </span>
+            </Chip>
             <span className={styles.hint}>{t.hostTitleLead(active.name, titleSeconds)}</span>
           </div>
           <div className={styles.fields}>

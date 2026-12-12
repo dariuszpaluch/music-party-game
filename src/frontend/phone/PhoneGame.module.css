@@ -28,17 +28,6 @@
   color: var(--text-3);
 }
 
-.lastRound {
-  flex: none;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--yellow) 14%, transparent);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--yellow);
-  white-space: nowrap;
-}
-
 .banner {
   display: flex;
   align-items: center;

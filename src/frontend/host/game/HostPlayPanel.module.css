@@ -26,18 +26,6 @@
   color: var(--blue);
 }
 
-.bonus {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--yellow-label);
-  color: var(--yellow);
-  font-size: 15px;
-  font-weight: 700;
-}
-
 .hint {
   flex: 1 1 260px;
   color: var(--text-3);
@@ -57,16 +45,4 @@
 
 .artistField {
   flex: 1 1 160px;
-}
-
-/* "Krok N z 4" of the reveal screen */
-.step {
-  flex: none;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
 }

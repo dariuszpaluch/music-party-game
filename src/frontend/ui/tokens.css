@@ -9,7 +9,7 @@
   --surface: #181a2a; /* panels and sections */
   --raised: #22253a; /* rows, fields, tiles */
   --line: #2e3150; /* lines and outlines of controls */
-  --line-strong: #626689; /* empty coins, checkboxes, strong outline */
+  --line-strong: #626689; /* empty tokens, checkboxes, strong outline */
 
   /* Text, 4 levels */
   --text: #f4f1ea; /* titles and main text */
@@ -18,7 +18,7 @@
   --text-4: #8c90ad; /* captions, hints */
 
   /* Accents: full colour, then the dark label background and the label outline of the same hue */
-  --yellow: #ffd23f; /* brand, the current turn, the main button, coins */
+  --yellow: #ffd23f; /* the own turn and tokens; also the logo and the main button */
   --yellow-label: #28210c;
   --yellow-outline: #5c4b14;
   --teal: #31e1c7; /* hit, confirmed */
@@ -37,7 +37,7 @@
   --blue: #33c0e4; /* information, links, the chosen gap */
   --blue-label: #0a262d;
   --blue-outline: #045669;
-  --purple: #b992ff; /* extra: actions for coins, rules */
+  --purple: #b992ff; /* extra: actions for tokens, rules */
   --purple-label: #241e31;
   --purple-outline: #534370;
   --green: #72f175; /* only a year, a player and a record - never a state (steals are lime) */
