@@ -37,7 +37,7 @@ export type YearsJobStatus = {
   queued: string[];
 };
 
-/** Answer of `GET /api/host/years`, `POST /api/host/years/check`, `POST /api/host/years/stop` and `POST /api/host/years/:trackId`. */
+/** Answer of `GET /api/host/years`, `POST /api/host/years/check` and `POST /api/host/years/stop`. */
 export type YearsStatus = { job: YearsJobStatus };
 
 /** Range the host can type as a fixed year. */

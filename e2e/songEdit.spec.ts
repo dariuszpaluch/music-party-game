@@ -70,18 +70,12 @@ test(
 );
 
 test(
-  'the editor checks the text and the year, and Anuluj leaves the song as it was',
+  'Anuluj leaves the song as it was (the input checks are in the Jest test of the editor)',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
     const { row, dialog } = await openEditor(host);
-    await dialog.getByLabel('Wykonawca').fill('');
-    await dialog.getByTestId('song-edit-save').click();
-    await expect(dialog.getByTestId('song-edit-error')).toHaveText('Wpisz tytuł i wykonawcę.');
-    await dialog.getByLabel('Wykonawca').fill('Kombi');
     await dialog.getByTestId('song-edit-year').fill('1850');
-    await dialog.getByTestId('song-edit-save').click();
-    await expect(dialog.getByTestId('song-edit-error')).toHaveText('Rok musi być liczbą od 1900 do 2100.');
     await dialog.getByTestId('song-edit-cancel').click();
     await expect(dialog).toHaveCount(0);
     await expect(row.getByTestId('song-source')).toHaveText('niepewny');

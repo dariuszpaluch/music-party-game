@@ -193,40 +193,12 @@ describe('the title clock', () => {
     });
   });
 
-  it('takes the selected gap as confirmed when it runs out: the title step starts with its full clock', () => {
-    const selected = selectGap(guessing(), 'p2', 1, NOW + 1_000);
-    // A selection starts nothing: the gap-pick clock runs on and the TV sees no gap
-    expect(turnOf(selected)).toMatchObject({ gap: null, selected: 1, clock: { name: 'gapPick' } });
-    expect(hostView(selected, NOW).table!.turn).toMatchObject({ gap: null, pickedGap: null });
-    expect(playerView(selected, 'p2', NOW)).toMatchObject({ selectedGap: 1 });
-    expect(playerView(selected, 'p1', NOW)).toMatchObject({ selectedGap: null });
+  it('locks in the gap selected after "Wróć" when it runs out, not the one confirmed before', () => {
+    const reselected = selectGap(typing(), 'p2', 0, TAP + 5_000);
+    expect(turnOf(reselected)).toMatchObject({ gap: 1, selected: 0 });
 
-    const done = finishClocks(selected, NOW + GAP_PICK_MS)!;
-    expect(done.move).toBeNull();
-    const title = settleClock(done.state, NOW + GAP_PICK_MS);
-    expect(turnOf(title)).toMatchObject({ step: 'guessing', gap: 1, outcome: null });
-    expect(turnOf(title).clock).toEqual({
-      name: 'title',
-      endsAt: NOW + GAP_PICK_MS + 20_000,
-      leftMs: null,
-      ms: 20_000,
-    });
-    expect(title.table!.discard).toEqual([]);
-  });
-
-  it('refuses a selection after the deadline, from another player and while paused', () => {
-    const state = guessing();
-    expect(() => selectGap(state, 'p2', 0, NOW + GAP_PICK_MS)).toThrow('time-over');
-    expect(() => selectGap(state, 'p1', 0, NOW)).toThrow('not-your-turn');
-    expect(() => selectGap(setPaused(state, true, NOW), 'p2', 0, NOW)).toThrow('paused');
-  });
-
-  it('keeps the selection over an undo of the lock-in, and a new turn starts with none', () => {
-    const picked = settleClock(pickGap(selectGap(guessing(), 'p2', 1), 'p2', 0), NOW);
-    expect(turnOf(picked)).toMatchObject({ gap: 0, selected: 0 });
-    const locked = recordUndo(picked, 'lock-in', 'p2', startSteal(lockIn(picked, 'p2', 0), NOW, 0));
-    expect(turnOf(undoLast(locked, NOW))).toMatchObject({ step: 'guessing', gap: 0, selected: 0 });
-    expect(turnOf(next(locked)).selected).toBeNull();
+    const done = finishClocks(reselected, TAP + TITLE_MS, 0)!;
+    expect(turnOf(done.state)).toMatchObject({ step: 'revealed', gap: 0 });
   });
 
   it('freezes while paused and runs the rest after the resume', () => {

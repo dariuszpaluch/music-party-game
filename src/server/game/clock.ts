@@ -44,6 +44,7 @@ const dropCard = (state: GameState): GameState => {
 
 /**
  * The title step ran out: the gap is locked in with no answer, and the steal window opens as after a normal lock-in.
+ * After "Wróć" the phone may show another selected gap: the timeout takes that one, as the gap pick does.
  * @param state - Game in the title step.
  * @param nowMs - The time of the lock-in (ms since 1970).
  * @param stealMs - Length of the steal window instead of the setting (tests, e2e).
@@ -51,7 +52,7 @@ const dropCard = (state: GameState): GameState => {
  */
 const lockInWithoutAnswer = (state: GameState, nowMs: number, stealMs?: number): GameState => {
   const { turn } = tableOf(state);
-  return startSteal(lockIn(state, turn.playerId, turn.gap ?? 0), nowMs, stealMs);
+  return startSteal(lockIn(state, turn.playerId, turn.selected ?? turn.gap ?? 0), nowMs, stealMs);
 };
 
 /** What happens when a clock runs out, and which undo step that makes. */

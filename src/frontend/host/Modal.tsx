@@ -44,7 +44,8 @@ export const Modal = ({
       aria-labelledby={titleId}
       data-testid={testId}
       data-led="off"
-      onClose={onClose}
+      // React passes the `close` of a nested dialog up to this one: Esc in an inner window must close only that window
+      onClose={(event) => event.target === event.currentTarget && onClose()}
     >
       <div className={styles.head}>
         <h2 id={titleId} className={styles.title}>
