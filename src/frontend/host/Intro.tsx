@@ -168,8 +168,9 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
 };
 
 /**
- * The animated intro on the TV: 6 scenes of 5 s in a loop, with "Pomiń" and "Zaczynamy". Under reduced motion the
- * scenes stand still and the steps above switch them.
+ * The animated intro on the TV: 6 scenes of 5 s in a loop, with "Pomiń" and "Zaczynamy". A click on a step above
+ * shows its scene and the loop runs on from there. Under reduced motion the scenes stand still and only the steps
+ * switch them.
  * @param props - The game settings (the times in the texts; the defaults before the first view), the target cards and
  * what "Pomiń" and "Zaczynamy" do (both close the intro).
  * @returns the full-screen intro.
@@ -186,38 +187,46 @@ export const Intro = ({
   const scenes = buildIntroScenes('pl', settings.times, target);
   const reduced = useReducedMotion();
   const [current, setCurrent] = useState(0);
+  // The scene the loop started from: a new value restarts the animations (the keys below) from that scene
+  const [start, setStart] = useState(0);
+  const show = (i: number): void => {
+    setCurrent(i);
+    setStart(i);
+  };
   return (
-    <div className={styles.intro} role="dialog" aria-label={t.introTitle} data-testid="intro">
+    <div
+      className={styles.intro}
+      role="dialog"
+      aria-label={t.introTitle}
+      data-testid="intro"
+      data-led="off"
+      style={{ '--start': start } as Vars}
+    >
       <header className={styles.header}>
         <div className={styles.headTitle}>
           <Logo sign={false} />
           <span>{t.introTitle}</span>
         </div>
-        <ol className={styles.steps} aria-label={t.introSteps}>
+        <ol key={start} className={styles.steps} aria-label={t.introSteps}>
           {scenes.map((scene, i) => (
             <li key={scene.id} className={styles.dot} style={{ '--i': i } as Vars}>
-              {reduced ? (
-                <button
-                  type="button"
-                  className={current === i ? `${styles.dotButton} ${styles.dotActive}` : styles.dotButton}
-                  aria-current={current === i ? 'step' : undefined}
-                  data-testid={`intro-step-${i}`}
-                  onClick={() => setCurrent(i)}
-                >
-                  <span className={styles.bar} />
-                  {scene.step}
-                </button>
-              ) : (
-                <>
-                  <span className={styles.bar} />
-                  {scene.step}
-                </>
-              )}
+              <button
+                type="button"
+                // With motion the bars fill by themselves; only the still intro marks the shown step
+                className={reduced && current === i ? `${styles.dotButton} ${styles.dotActive}` : styles.dotButton}
+                aria-current={reduced && current === i ? 'step' : undefined}
+                aria-label={t.introStep(i + 1, scene.title)}
+                data-testid={`intro-step-${i}`}
+                onClick={() => show(i)}
+              >
+                <span className={styles.bar} />
+                {scene.step}
+              </button>
             </li>
           ))}
         </ol>
       </header>
-      <div className={styles.stage}>
+      <div key={start} className={styles.stage}>
         {scenes.map((scene, i) => (
           <section
             key={scene.id}
