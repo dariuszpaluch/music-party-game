@@ -34,67 +34,37 @@
   min-height: 0;
 }
 
-.unsureList {
+.progress {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 280px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
+  gap: 6px;
+}
+
+.progressText {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.progressText strong {
+  color: var(--text);
 }
 
 .unsureRow {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--raised);
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
 }
 
-.unsureSong {
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-
-.unsureFacts {
+.legendInline {
+  flex: none;
+  white-space: nowrap;
   font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
   color: var(--text-3);
-}
-
-.unsureForm {
-  display: flex;
-  gap: 8px;
-}
-
-.yearInput {
-  width: 96px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-  color: var(--text);
-  font-size: 16px;
-}
-
-.saveYear {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 15px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.saveYear:disabled {
-  opacity: 0.4;
-  cursor: default;
 }

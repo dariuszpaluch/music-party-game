@@ -1,0 +1,59 @@
+.band {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 10px 12px 10px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.title svg {
+  color: var(--yellow);
+}
+
+.progress {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summary {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+}
+
+.running {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+  font-size: 14px;
+  color: var(--yellow);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

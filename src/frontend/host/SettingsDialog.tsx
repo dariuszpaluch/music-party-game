@@ -13,6 +13,7 @@ import {
   type TableView,
   type Timer,
 } from '../../shared/game';
+import type { SongTab } from '../../shared/songs';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { Button } from '../ui/Button';
@@ -130,37 +131,33 @@ const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode =
 
 /**
  * "Lista piosenek · N wyłączone": opens the song list. The count is read again when the list closes.
- * @param props - `canPreview`: whether the list may play previews (not in a running game).
- * @returns the button and, when open, the list.
+ * @param props - `listOpen`: whether the list is open; `onOpen` opens it.
+ * @returns the button.
  */
-const SongsLink = ({ canPreview }: { canPreview: boolean }): ReactNode => {
-  const [open, setOpen] = useState(false);
+const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
   const [off, setOff] = useState<number>();
   useEffect(() => {
-    if (open) return;
+    if (listOpen) return;
     fetch('/api/host/songs/disabled-count')
       .then((res) =>
         res.ok ? (res.json() as Promise<{ count: number }>) : Promise.reject(new Error(String(res.status))),
       )
       .then(({ count }) => setOff(count))
       .catch(() => setOff(undefined));
-  }, [open]);
+  }, [listOpen]);
   return (
-    <>
-      <Button
-        variant="tonal"
-        size="lg"
-        icon="music"
-        meta={off === undefined ? undefined : t.songsLinkOff(off)}
-        iconRight="chevron-right"
-        full
-        data-testid="songs-open"
-        onClick={() => setOpen(true)}
-      >
-        {t.songsLink}
-      </Button>
-      {open && <SongsScreen canPreview={canPreview} onClose={() => setOpen(false)} />}
-    </>
+    <Button
+      variant="tonal"
+      size="lg"
+      icon="music"
+      meta={off === undefined ? undefined : t.songsLinkOff(off)}
+      iconRight="chevron-right"
+      full
+      data-testid="songs-open"
+      onClick={onOpen}
+    >
+      {t.songsLink}
+    </Button>
   );
 };
 
@@ -189,6 +186,8 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [managing, setManaging] = useState(false);
+  // The song list, opened from here on this tab; "Wróć" closes it and shows the settings again
+  const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
 
   const send = (action: 'replay' | 'restart'): Promise<GameProblem | null> => {
@@ -233,7 +232,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
           >
             {t.playersButton}
           </Button>
-          <SongsLink canPreview={lobby} />
+          <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />
         </div>
         <fieldset className={styles.group} data-testid="times">
           <legend className={styles.legend}>{t.timesTitle}</legend>
@@ -259,7 +258,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
                 <Icon name="search" size={18} />
                 {t.yearsTitle}
               </h3>
-              <YearsPanel />
+              <YearsPanel onShowUnsure={() => setSongsTab('unsure')} />
             </section>
           </div>
         )}
@@ -296,6 +295,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
         </Button>
       </div>
 
+      {songsTab && <SongsScreen canPreview={lobby} initialTab={songsTab} onClose={() => setSongsTab(null)} />}
       {managing && <PlayersDialog players={props.players} table={props.table} onClose={() => setManaging(false)} />}
       {confirming && (
         <ConfirmDialog

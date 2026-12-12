@@ -10,6 +10,8 @@ export type SongsQuery = {
   deck: SongDeckFilter;
   tab: SongTab;
   page: number;
+  /** A new value reads the page again, e.g. when the year check saved a result. */
+  refreshKey?: string;
 };
 
 /**
@@ -27,10 +29,10 @@ const problemText = async (res: Response | undefined): Promise<string> => {
 /**
  * One page of the song list, and the switch and the preview of its rows. A change is saved on the server first, then
  * the page is read again, so the tabs and the counts stay true.
- * @param query - Search, deck filter, tab and page.
+ * @param query - Search, deck filter, tab, page and the refresh key.
  * @returns the page (undefined while it loads), what failed, and `toggle` and `preview`.
  */
-export const useSongs = ({ q, deck, tab, page }: SongsQuery) => {
+export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
   const [data, setData] = useState<SongsPage>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export const useSongs = ({ q, deck, tab, page }: SongsQuery) => {
         return error;
       });
     return () => abort.abort();
-  }, [q, deck, tab, page, version]);
+  }, [q, deck, tab, page, version, refreshKey]);
 
   /** Switches one song on or off. */
   const toggle = useCallback(async ({ trackId, enabled }: SongRow): Promise<void> => {

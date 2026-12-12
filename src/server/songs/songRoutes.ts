@@ -73,7 +73,7 @@ export const createSongRoutes = ({ catalog, years, disabledSongs, game, changeGa
     const all = [...byTrack.values()];
     const words = plain(q).split(/\s+/).filter(Boolean);
     const matching = all
-      .filter(({ enabled }) => tab === 'all' || enabled === (tab === 'on'))
+      .filter(({ enabled, unsure }) => (tab === 'unsure' ? unsure : tab === 'all' || enabled === (tab === 'on')))
       .filter((row) => {
         const text = plain(`${row.title} ${row.artist} ${row.year}`);
         return words.every((word) => text.includes(word));
@@ -86,6 +86,7 @@ export const createSongRoutes = ({ catalog, years, disabledSongs, game, changeGa
       total: matching.length,
       scope: all.length,
       disabled: all.filter(({ enabled }) => !enabled).length,
+      unsure: all.filter(({ unsure }) => unsure).length,
       picked,
       available: editions.filter(({ available }) => available).map(({ code }) => code),
     };

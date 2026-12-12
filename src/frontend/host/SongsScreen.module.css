@@ -1,4 +1,4 @@
-/* The song list (docs/mockups/Host-Songs.dc.html), a wide window over the host screen. */
+/* The song list (docs/mockups/Host-Songs-Years.dc.html), a wide window over the host screen. Rows: SongListRow.module.css. */
 .dialog {
   width: min(1340px, calc(100vw - 48px));
   height: min(760px, calc(100vh - 48px));
@@ -10,14 +10,6 @@
   color: var(--text-2);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -26,64 +18,13 @@
 }
 
 .search {
-  position: relative;
-  flex: 0 1 420px;
+  flex: 0 1 300px;
   min-width: 200px;
-}
-
-.search svg {
-  position: absolute;
-  top: 13px;
-  left: 14px;
-  color: var(--text-3);
-}
-
-.search input,
-.filters select {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 16px;
-  color-scheme: dark;
-}
-
-.search input {
-  width: 100%;
-  padding-left: 42px;
 }
 
 .deckLabel {
   font-size: 15px;
   color: var(--text-2);
-}
-
-.tabs {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--raised);
-}
-
-.tabs button {
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.tabs button[aria-pressed='true'] {
-  background: var(--yellow);
-  color: var(--bg);
 }
 
 .count {
@@ -96,28 +37,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
-}
-
-.row {
-  display: grid;
-  grid-template-columns: 96px 84px minmax(0, 1.3fr) minmax(0, 1fr) 150px 140px 60px;
-  gap: 16px;
-  align-items: center;
-  min-height: 52px;
-  padding: 0 20px;
-  border-top: 1px solid var(--raised);
-  color: var(--text);
-}
-
-.row[data-off='true'] {
-  background: var(--sunken);
-  color: var(--text-4);
-}
-
-.row[data-off='true'] .year {
-  opacity: 0.45;
 }
 
 .head {
@@ -125,7 +46,6 @@
   top: 0;
   z-index: 1;
   min-height: 40px;
-  border-top: 0;
   background: var(--surface);
   color: var(--text-3);
   font-size: 12px;
@@ -134,104 +54,8 @@
   text-transform: uppercase;
 }
 
-.switch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--yellow);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.row[data-off='true'] .switch {
-  color: var(--red);
-}
-
-.track {
-  position: relative;
-  flex: none;
-  width: 46px;
-  height: 26px;
-  border-radius: 13px;
-  background: var(--yellow);
-}
-
-.knob {
-  position: absolute;
-  top: 3px;
-  left: 23px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--bg);
-}
-
-.row[data-off='true'] .track {
-  background: var(--line);
-}
-
-.row[data-off='true'] .knob {
-  left: 3px;
-  background: var(--text-2);
-}
-
-.year {
-  justify-self: start;
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--bg);
-  font-family: var(--font-year);
-  font-size: 18px;
-  font-style: italic;
-  font-weight: 900;
-}
-
-.title,
-.sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.title {
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.sub,
-.deck {
-  font-size: 15px;
-  color: var(--text-2);
-}
-
-.row[data-off='true'] .sub,
-.row[data-off='true'] .deck {
-  color: var(--text-4);
-}
-
-.preview {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  justify-self: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.preview:disabled {
-  color: var(--text-3);
-  opacity: 0.5;
-  cursor: default;
+.lastHead {
+  text-align: center;
 }
 
 .empty {
@@ -261,42 +85,4 @@
 .pager {
   display: flex;
   gap: 8px;
-}
-
-.pager button {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text);
-  font-size: 15px;
-  overflow-wrap: normal;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.pager button:disabled {
-  color: var(--text-3);
-  cursor: default;
-}
-
-.pager .back {
-  border: 0;
-  background: var(--yellow);
-  color: var(--bg);
-  font-weight: 700;
-}
-
-/* A narrow window: the columns that are not needed to decide wrap away, the rest stays on one line */
-@media (width <= 900px) {
-  .row {
-    grid-template-columns: 96px 70px minmax(0, 1fr) 52px;
-  }
-
-  .row > :nth-child(4),
-  .row > :nth-child(5),
-  .row > :nth-child(6) {
-    display: none;
-  }
 }
