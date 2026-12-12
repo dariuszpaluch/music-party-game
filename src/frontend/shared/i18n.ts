@@ -244,8 +244,6 @@ const pl = {
   hostStepName: { place: 'miejsce', title: 'tytuł' },
   hostClockLine: { place: 'Wybór luki', title: 'Tytuł i wykonawca' },
   songPlays: 'piosenka gra',
-  turnProgress: 'Postęp tury',
-  turnSteps: ['Luka', 'Tytuł i wykonawca', 'Zatwierdzenie'],
   stealClockStands: (seconds: number) => `zegar kradzieży stoi · zostało ${seconds} s`,
   gapShort: ({ before, after }: GapBounds) =>
     before !== null && after !== null
@@ -797,8 +795,6 @@ const en: Dictionary = {
   hostStepName: { place: 'gap', title: 'title' },
   hostClockLine: { place: 'Gap pick', title: 'Title and artist' },
   songPlays: 'song is playing',
-  turnProgress: 'Turn progress',
-  turnSteps: ['Gap', 'Title and artist', 'Confirmation'],
   stealClockStands: (seconds: number) => `steal clock stands · ${seconds} s left`,
   gapShort: ({ before, after }: GapBounds) =>
     before !== null && after !== null

@@ -1,4 +1,4 @@
-/* The clock of the turn on the TV (canvas Main): the call, the progress pills and the neon ring */
+/* The clock of the turn on the TV (canvas Main): the call and the neon ring */
 .clock {
   display: flex;
   align-items: center;
@@ -38,16 +38,6 @@
 /* The ring glows outside its box: the margin keeps the glow off the text */
 .ring {
   margin-right: 22px;
-}
-
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  justify-content: flex-end;
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 .blink {

@@ -196,43 +196,29 @@ const clockOf = (name: ClockView['name'], remaining: number, duration: number): 
   durationMs: duration,
 });
 
-/**
- * The states of the three progress pills, in order.
- * @param host - Host page.
- */
-const pillStates = (host: Page): Promise<(string | null)[]> =>
-  host
-    .getByTestId('turn-pills')
-    .locator('li')
-    .evaluateAll((items) => items.map((item) => item.getAttribute('data-state')));
-
-test('the pills show the gap step while the player picks a gap', { tag: '@desktop-only' }, async ({ party }) => {
+test('the TV shows the gap call while the player picks a gap', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
   await showTurn(host, view({ clock: clockOf('gapPick', 41_000, 60_000) }));
-  expect(await pillStates(host)).toEqual(['active', 'waiting', 'waiting']);
   await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
   await expect(host.getByTestId('pick-countdown').getByRole('timer')).toHaveAccessibleName('41 s');
   // The state line is for a turn without a phone only
   await expect(host.getByTestId('turn-state')).toHaveCount(0);
-  await expect(host.getByTestId('turn-pills').locator('li').first()).toContainText('1 · Luka');
 });
 
-test('the pills show the title step and the title call', { tag: '@desktop-only' }, async ({ party }) => {
+test('the TV shows the title call while the player types', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
   await showTurn(host, view({ pickedGap: 1, clock: clockOf('title', 12_000, 20_000) }));
-  expect(await pillStates(host)).toEqual(['done', 'active', 'waiting']);
   await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
   await expect(host.getByTestId('title-countdown').getByRole('timer')).toHaveAccessibleName('12 s');
   // The "?" card stands at the gap the phone points at
   await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 });
 
-test('the steal window has the call and the ring, but no pills', { tag: '@desktop-only' }, async ({ party }) => {
+test('the steal window has the call and the ring', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
   await showTurn(host, view({ steal: { ...stealOf([]), thief: null } }));
   await expect(host.getByTestId('steal-countdown')).toContainText('Kradnę!');
   await expect(host.getByTestId('steal-countdown').getByRole('timer')).toBeVisible();
-  await expect(host.getByTestId('turn-pills')).toHaveCount(0);
 });
 
 test('a thief who picks stops the steal clock', { tag: '@desktop-only' }, async ({ party }) => {
@@ -241,7 +227,6 @@ test('a thief who picks stops the steal clock', { tag: '@desktop-only' }, async 
   await expect(host.getByTestId('thief-countdown')).toContainText('Czas stoi…');
   await expect(host.getByTestId('steal-stands')).toHaveText('zegar kradzieży stoi · zostało 6 s');
   await expect(host.getByTestId('thief-countdown').getByRole('timer')).toHaveAccessibleName('8 s');
-  await expect(host.getByTestId('turn-pills')).toHaveCount(0);
   await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
 });
 
@@ -257,7 +242,6 @@ test(
     // The clock stays live on the tile
     await expect(host.getByTestId('pick-seconds')).toHaveText('41');
     // No pills while the tile shows the step; the "?" card is the picked slot, not a card
-    await expect(host.getByTestId('turn-pills')).toHaveCount(0);
     await expect(host.getByTestId('mystery-card')).toHaveCount(0);
     await expect(host.getByTestId('host-gap-0')).toHaveText('Tutaj');
     expect((await host.getByTestId('host-gap-0').boundingBox())?.width).toBe(68);

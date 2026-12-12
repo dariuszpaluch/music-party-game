@@ -34,7 +34,6 @@ test(
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
     // The phone picks: the gap step runs and no state line shows (it is for a turn without a phone)
     await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
-    await expect(host.getByTestId('turn-pills').locator('li').first()).toHaveAttribute('data-state', 'active');
     await expect(host.getByTestId('turn-state')).toHaveCount(0);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('next-turn')).toBeDisabled();
@@ -122,7 +121,7 @@ test(
     await active.getByTestId('gap-confirm').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
-    await expect(host.getByTestId('turn-pills').locator('li').nth(1)).toHaveAttribute('data-state', 'active');
+    await expect(host.getByTestId('title-countdown')).toBeVisible();
     await active.getByTestId('answer-title').fill('Moja piosenka');
     await active.getByTestId('answer-artist').fill('Ktoś');
 

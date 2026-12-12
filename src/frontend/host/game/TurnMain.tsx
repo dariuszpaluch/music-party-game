@@ -14,7 +14,6 @@ import { MysteryCard, StealCard } from './TimelineMarks';
 import { HostStepTile, TurnClock, type ClockKind } from './TurnClock';
 import { cardSizeOf, LOW_SCREEN, TALL_SCREEN } from './turnLayout';
 import styles from './TurnMain.module.css';
-import { turnProgressOf } from './turnProgress';
 import { useFlip } from './useFlip';
 
 const t = DICTIONARY.pl;
@@ -124,7 +123,6 @@ export const TurnMain = ({
       className={inGap ? styles.inGap : undefined}
     />
   );
-  const progress = turnProgressOf({ gap, pickedGap, steal });
   // A small screen has no room for the 140 px ring next to two rows of cards
   const ring = low ? 'md' : 'lg';
   /** The clock on the right of the hero: the steal window, the thief's pick, or the step the phone plays. */
@@ -133,12 +131,12 @@ export const TurnMain = ({
       return <HostStepTile step={turnStep} clock={clock && clock.name !== 'thiefPick' ? clock : null} />;
     }
     if (clock?.name === 'thiefPick' && steal) {
-      return <TurnClock kind="thief" clock={clock} progress={progress} stealWindow={steal} size={ring} />;
+      return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={ring} />;
     }
-    if (steal) return <TurnClock kind="steal" clock={steal} progress={progress} size={ring} />;
+    if (steal) return <TurnClock kind="steal" clock={steal} size={ring} />;
     const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick' };
     const kind = clock && kinds[clock.name];
-    return clock && kind && <TurnClock kind={kind} clock={clock} progress={progress} size={ring} />;
+    return clock && kind && <TurnClock kind={kind} clock={clock} size={ring} />;
   };
   return (
     <main className={styles.main}>
