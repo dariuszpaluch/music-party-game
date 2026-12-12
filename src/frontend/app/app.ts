@@ -7,7 +7,11 @@ import { HostScreen } from '../host/HostScreen';
 import { PhoneScreen } from '../phone/PhoneScreen';
 
 const root = document.getElementById('app');
+const isHost = location.pathname.startsWith('/admin');
 if (root) {
-  const screen = location.pathname.startsWith('/admin') ? HostScreen : PhoneScreen;
+  const screen = isHost ? HostScreen : PhoneScreen;
   createRoot(root).render(createElement(StrictMode, null, createElement(screen)));
 }
+// `pnpm dev` only: a build drops this branch and the module
+if (import.meta.env.DEV)
+  void import('./clickLog').then(({ installClickLog }) => installClickLog(isHost ? 'host' : 'phone'));

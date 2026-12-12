@@ -2,12 +2,14 @@ import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv }
 import express, { type Express } from 'express';
 import path from 'path';
 
+import { requestLog } from './actionLog';
 import { createDecks } from './decks/deckRoutes';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
+import { findPlayerByToken } from './game/lobby';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -127,14 +129,7 @@ export const createApp = ({
   };
 
   const api = express.Router();
-  api.use((req, res, next) => {
-    // The path only: queries carry seat tokens and the Spotify login code. The hub logs the streams.
-    const request = `${req.method} ${req.baseUrl}${req.path}`;
-    const started = Date.now();
-    if (!req.path.endsWith('/events'))
-      res.on('close', () => log(`${request} ${res.statusCode} ${Date.now() - started}ms`));
-    next();
-  });
+  api.use(requestLog(log, async (token) => (token ? findPlayerByToken(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
   const years = createYears({ store, dir: decksDir, client: musicBrainz, edits: songEdits.get });
   const disabledSongs = createDisabledSongs({ store });

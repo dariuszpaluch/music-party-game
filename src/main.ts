@@ -12,6 +12,7 @@ import path from 'path';
 
 import { config } from './config';
 import { createApp, NAME } from './server/app';
+import type { Log } from './server/game/gameLog';
 import { createCoverLookup } from './server/music/cover';
 import { createFakeMusic } from './server/music/fakeMusic';
 import type { MusicBackend } from './server/music/musicPlayer';
@@ -57,11 +58,18 @@ const musicFromEnv = (store: Kv): MusicBackend => {
 };
 
 /**
+ * Writes one app line to the terminal, after its time.
+ * @param line - The text.
+ */
+export const logLine = (line: string): void => console.info(`${new Date().toISOString()} [${NAME}] ${line}`);
+
+/**
  * Music Party - a party music game: the TV shows the board, guests play on their phones.
  * @param pageAssets - Bundle URLs; default: the Vite manifest of the build. `src/dev.ts` passes the Vite dev URLs.
+ * @param log - Where the lines about requests and the game go; default: the terminal. `src/dev.ts` adds a file.
  * @returns the app, not listening yet.
  */
-export const createMusicParty = (pageAssets?: () => PageAssets) => {
+export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLine) => {
   // Same id for the server release and the page (and its browser SDK)
   const version = buildVersion(path.join(config.rootDir, 'public'));
   // First, so errors during startup are reported too
@@ -75,7 +83,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets) => {
     publicUrl: joinUrl(),
     // Spotify takes `http` only on the loopback IP; the phones' LAN address is http
     loginOrigin: config.isProduction ? undefined : `http://${LOOPBACK_HOST}:${config.port}`,
-    log: (line) => console.info(`[${NAME}] ${line}`),
+    log,
     music: musicFromEnv(store),
     decksDir: config.decksDir,
     musicBrainz: createMusicBrainz({ contact: config.musicBrainzContact }),

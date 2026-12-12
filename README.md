@@ -18,6 +18,15 @@ pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android 
 - Host screen: `http://127.0.0.1:3007/admin`. It has no password: the game runs only at home, so anyone on the network can open it.
 - Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` return address after the login only as a loopback IP (`http://127.0.0.1:<port>`), not as `localhost`. Every other address must be `https`. So in dev the return address is always `http://127.0.0.1:3007/api/spotify/callback` (register it in the Spotify app), and `localhost` redirects to `127.0.0.1`. The host screen then stays on one address, also after the login.
 
+## Logs
+
+Every request writes one line to the terminal, in dev and in production, after an ISO time:
+
+- An action (POST, PUT, DELETE): who made it (the player's name, `host`, or `guest` for a join), the action, the body and the answer, e.g. `Ola POST player/pick {"gap":2} -> 204 3ms` or `... -> 400 time-over 2ms`. Seat tokens and the Spotify login code never go into the log.
+- A read: `GET /api/host/music 200 1ms`. What a game change did: `round 2: Ola guesses ...`, `reveal: right`.
+
+`pnpm dev` also writes the same lines to `dev-logs/dev.log` (git ignores it) and adds the clicks of every open page: `click phone/phone-game: "Zatwierdź miejsce" (button)` - the screen, the name of what was clicked (its `aria-label`, its text or its `data-testid`) and its role. Each start of the server (nodemon restarts it on a code change) adds a `START <time>` line; the file keeps growing, so it holds the whole flow. A build has no click log and writes no file.
+
 ## Environment
 
 The app reads its variables in one place, `src/config.ts`, with the defaults below. The rest of the code reads `config` from there.
@@ -35,7 +44,7 @@ The app reads its variables in one place, `src/config.ts`, with the defaults bel
 
 ## How it works
 
-- `src/server/game/` - the game rules as pure functions (`lobby.ts`, `turn.ts`), the saved state (`state.ts`, one kv document `game`) and what each screen may see (`views.ts`). The current song is in no view before the reveal. `turnEffects.ts` does the music around a turn: the host's guess volume and play from the start while guessing, the maximum volume and the cover at the reveal, and a track Spotify cannot play is swapped for the next card. A music failure shows on the host screen with a retry button; it never stops the game. `gameRoutes.ts`: `POST /api/host/game/start`, `/next`, `/retry`, `/replay`, `/restart`, `POST /api/player/pick` (the gap the phone points at, for the TV) and `POST /api/player/lock-in`.
+- `src/server/game/` - the game rules as pure functions (`lobby.ts`, `turn.ts`), the saved state (`state.ts`, one kv document `game`) and what each screen may see (`views.ts`). The current song is in no view before the reveal. `turnEffects.ts` does the music around a turn: the host's guess volume and play from the start while guessing, the maximum volume and the cover at the reveal, and a track Spotify cannot play is swapped for the next card. A music failure shows on the host screen with a retry button; it never stops the game. `gameRoutes.ts`: `POST /api/host/game/start`, `/next`, `/retry`, `/replay`, `/restart`, `POST /api/player/select` (a tap on a gap: only a selection, the TV does not see it; the gap-pick timeout takes it as confirmed), `POST /api/player/pick` ("Zatwierdź miejsce": the title step starts and the TV shows the gap) and `POST /api/player/lock-in`.
 - Covers: Spotify oEmbed (`src/server/music/cover.ts`), asked by the server only after the reveal, no token needed. Without an answer the reveal shows a placeholder.
 - `src/server/realtime/hub.ts` - one Server-Sent Events stream per open screen. After each change every stream gets a fresh view of its own (event `view`).
 - `src/server/host/` - the host API (no access check). `src/server/player/` - join and the phone's stream.

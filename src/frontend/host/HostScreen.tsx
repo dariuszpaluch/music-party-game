@@ -96,7 +96,7 @@ const HostLobby = ({
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
 
   return (
-    <div className={styles.board}>
+    <div className={styles.board} data-testid="host-lobby">
       <header className={styles.header}>
         <Logo />
         <div className={styles.headerEnd}>
