@@ -25,10 +25,10 @@
 .lastRound {
   padding: 6px 14px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--yellow) 14%, transparent);
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
   font-size: 15px;
   font-weight: 600;
-  color: var(--yellow);
+  color: var(--teal);
   white-space: nowrap;
 }
 
