@@ -54,6 +54,17 @@
   color: var(--bg);
 }
 
+/* The phone timeline: the cards are solid colours, so the picked gap is a glowing yellow outline, not one more fill */
+.h.picked.fill {
+  border-width: 3px;
+  border-color: var(--yellow);
+  background: var(--yellow-label);
+  color: var(--yellow);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--yellow) 18%, transparent),
+    0 0 18px color-mix(in srgb, var(--yellow) 55%, transparent);
+}
+
 .steal {
   border-color: var(--steal-outline);
   color: var(--steal);
