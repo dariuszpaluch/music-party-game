@@ -49,4 +49,14 @@ describe('TimerRing', () => {
     act(() => root.render(<TimerRing leftMs={6_200} totalMs={10_000} />));
     expect(container.querySelector('[role="timer"]')?.getAttribute('aria-label')).toBe('7 s');
   });
+
+  it.each([
+    ['turn', 'turn'],
+    ['title', 'title'],
+    ['steal', 'steal'],
+    ['miss', 'miss'],
+  ] as const)('puts the %s tone on the ring', (tone, className) => {
+    act(() => root.render(<TimerRing leftMs={5_000} totalMs={10_000} tone={tone} />));
+    expect(container.firstElementChild?.className).toContain(className);
+  });
 });

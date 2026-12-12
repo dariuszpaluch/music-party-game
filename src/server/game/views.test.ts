@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
+import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
 import { endGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
@@ -17,7 +17,7 @@ const STATE: GameState = {
     {
       id: 'p1',
       name: 'Kasia',
-      color: '#5CC8FF',
+      color: PLAYER_COLORS[0],
       avatar: 'kasia',
       token: 'secret-1',
       joinedAt: AT,
@@ -29,7 +29,7 @@ const STATE: GameState = {
     {
       id: 'p2',
       name: 'Ola',
-      color: '#FF9F43',
+      color: PLAYER_COLORS[1],
       avatar: 'ola',
       token: 'secret-2',
       joinedAt: AT,
@@ -46,7 +46,7 @@ const PUBLIC_PLAYERS = [
   {
     id: 'p1',
     name: 'Kasia',
-    color: '#5CC8FF',
+    color: PLAYER_COLORS[0],
     avatar: 'kasia',
     phone: true,
     tokens: 2,
@@ -56,7 +56,7 @@ const PUBLIC_PLAYERS = [
   {
     id: 'p2',
     name: 'Ola',
-    color: '#FF9F43',
+    color: PLAYER_COLORS[1],
     avatar: 'ola',
     phone: true,
     tokens: 2,

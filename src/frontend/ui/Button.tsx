@@ -117,6 +117,7 @@ export const Button = ({
       className={classes}
       aria-pressed={pressed}
       aria-busy={loading || undefined}
+      aria-disabled={loading || undefined}
       onClick={(event) => {
         // Busy: the click must not run the action again, nor submit the form
         if (loading) return event.preventDefault();

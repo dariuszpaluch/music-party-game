@@ -6,6 +6,7 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { Input } from './Input';
 import { Select } from './Select';
+import { Slider } from './Slider';
 import { Switch } from './Switch';
 
 let container: HTMLDivElement;
@@ -140,6 +141,18 @@ describe('form controls', () => {
       const select = container.querySelector('select')!;
       expect(nameOf(select)).toBe('Głośnik');
       expect(container.querySelector('label')!.textContent).toBe('Głośnik');
+    });
+  });
+
+  describe('Slider', () => {
+    it.each([
+      [5, 15, 1, '10'],
+      [20, 100, 10, '60'],
+      [5, 20, 5, '15'],
+    ])('puts the middle tick of %i to %i with step %i on the step grid (%s)', (min, max, step, middle) => {
+      render(<Slider label="Cel" value={min} min={min} max={max} step={step} ticks onChange={() => undefined} />);
+      const ticks = [...container.querySelectorAll('[aria-hidden="true"] > span')].map((span) => span.textContent);
+      expect(ticks).toEqual([String(min), middle, String(max)]);
     });
   });
 });

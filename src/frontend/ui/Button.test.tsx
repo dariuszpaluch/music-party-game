@@ -72,6 +72,7 @@ describe('Button', () => {
     const button = container.querySelector('button')!;
     act(() => button.click());
     expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(button.textContent).toContain('Dołącz');
     expect(onClick).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();

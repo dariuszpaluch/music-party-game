@@ -4,13 +4,13 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import type { PublicPlayer } from '../../shared/game';
+import { PLAYER_COLORS, type PublicPlayer } from '../../shared/game';
 import { PlayerRow } from './PlayerRow';
 
 const ola: PublicPlayer = {
   id: 'p1',
   name: 'Ola',
-  color: '#33C0E4',
+  color: PLAYER_COLORS[0],
   avatar: 'ola',
   phone: true,
   tokens: 3,
@@ -63,5 +63,35 @@ describe('PlayerRow', () => {
     act(() => root.render(<PlayerRow player={ola} place={1} next lang="en" />));
     expect(container.textContent).toContain('next');
     expect(container.textContent).toContain('2cards');
+  });
+
+  it('keeps the test ids of its parts', () => {
+    act(() =>
+      root.render(
+        <PlayerRow
+          player={ola}
+          place={1}
+          next
+          steal="kradnie 1983–1992"
+          gained
+          onSteal={() => undefined}
+          stealAction="can"
+        />,
+      ),
+    );
+    for (const id of ['tv-place', 'tv-next', 'tv-steal-tag', 'tv-card-gain', 'tv-card-count', 'row-steal']) {
+      expect(container.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
+    }
+  });
+
+  it.each([
+    ['can', false, false],
+    ['on', false, true],
+    ['off', true, false],
+  ] as const)('the %s steal action sets disabled to %s and pressed to %s', (stealAction, disabled, pressed) => {
+    act(() => root.render(<PlayerRow player={ola} place={1} stealAction={stealAction} onSteal={() => undefined} />));
+    const button = container.querySelector<HTMLButtonElement>('[data-testid="row-steal"]')!;
+    expect(button.disabled).toBe(disabled);
+    expect(button.getAttribute('aria-pressed') === 'true').toBe(pressed);
   });
 });

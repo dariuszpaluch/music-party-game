@@ -33,23 +33,26 @@ export const Tokens = ({
   spendClassName,
   lang = 'pl',
   className,
-}: TokensProps): ReactNode => (
-  <span
-    className={[styles.tokens, styles[size], className].filter(Boolean).join(' ')}
-    role="img"
-    aria-label={DICTIONARY[lang].tokensOf(count, max)}
-  >
-    {Array.from({ length: max }, (_, i) => (
-      <span
-        key={i}
-        className={
-          i < count
-            ? styles.token
-            : i < count + spend
-              ? [styles.token, spendClassName].filter(Boolean).join(' ')
-              : styles.empty
-        }
-      />
-    ))}
-  </span>
-);
+}: TokensProps): ReactNode => {
+  const held = Math.min(count, max);
+  return (
+    <span
+      className={[styles.tokens, styles[size], className].filter(Boolean).join(' ')}
+      role="img"
+      aria-label={DICTIONARY[lang].tokensOf(held, max)}
+    >
+      {Array.from({ length: max }, (_, i) => (
+        <span
+          key={i}
+          className={
+            i < held
+              ? styles.token
+              : i < held + spend
+                ? [styles.token, spendClassName].filter(Boolean).join(' ')
+                : styles.empty
+          }
+        />
+      ))}
+    </span>
+  );
+};

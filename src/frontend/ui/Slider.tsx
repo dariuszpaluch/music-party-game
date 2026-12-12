@@ -18,6 +18,15 @@ export type SliderProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'min'
 };
 
 /**
+ * The middle of a scale, moved to the nearest value the slider can really take (min + n * step).
+ * @param min - Lowest value.
+ * @param max - Highest value.
+ * @param step - Step of the slider.
+ * @returns the middle value on the step grid.
+ */
+const middleOf = (min: number, max: number, step: number): number => min + Math.round((max - min) / 2 / step) * step;
+
+/**
  * A setting on a scale (canvas `UI-Slider`): volume, card goal. Label and value with its unit above the bar. Native
  * range props pass through (`onChange`, `onPointerUp`, `step`, `disabled`…).
  * @param props - Label, value, limits, unit and the native input props.
@@ -53,7 +62,7 @@ export const Slider = ({
       {ticks && (
         <div className={styles.ticks} aria-hidden="true">
           <span>{min}</span>
-          <span>{Math.round((min + max) / 2)}</span>
+          <span>{middleOf(min, max, Number(rest.step) || 1)}</span>
           <span>{max}</span>
         </div>
       )}
