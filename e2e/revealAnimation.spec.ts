@@ -1,5 +1,5 @@
 // The show of the reveal on the TV: a hit, a miss and a steal each play their own animation, "Dalej" skips it and
-// reduced motion goes straight to the turn summary.
+// reduced motion shows it still.
 import { lockIn } from './partyTable';
 import { expect, OPEN_STEAL_MS, test } from './support';
 import { startThree } from './table';
@@ -80,13 +80,21 @@ test.describe('with motion', () => {
   });
 });
 
-test('with reduced motion the TV goes straight to the turn summary', async ({ page, party }) => {
-  const table = await startThree(page, party);
-  await table.active.getByTestId(`gap-${table.right}`).click();
-  await lockIn(table.active);
-  await party.endStealWindow();
+test.describe('with reduced motion', () => {
+  test.use({ stillShow: true });
 
-  await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-  await expect(table.host.getByTestId('reveal-animation')).toHaveCount(0);
-  await expect(table.host.getByTestId('tv-card-gain')).toBeHidden();
+  test('the TV shows the sign lit and still, then the turn summary', async ({ page, party }) => {
+    const table = await startThree(page, party);
+    await table.active.getByTestId(`gap-${table.right}`).click();
+    await lockIn(table.active);
+    await party.endStealWindow();
+
+    const show = table.host.getByTestId('reveal-animation');
+    await expect(show).toHaveAttribute('data-kind', 'hit');
+    await expect(table.host.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
+    await expect(show.locator('i')).toHaveCount(0);
+    await table.host.getByTestId('reveal-skip').click();
+    await expect(show).toHaveCount(0);
+    await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+  });
 });

@@ -24,7 +24,7 @@ import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import styles from './HostGame.module.css';
 import { rowActionsOf, type HostPlay } from './HostPlayPanel';
-import { prefersReducedMotion, RevealAnimation } from './RevealAnimation';
+import { RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
 import { SongControls } from './SongControls';
 import { TurnMain } from './TurnMain';
@@ -130,8 +130,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   // The show of a reveal plays once per turn. A screen that opens on a reveal already there (a reload) skips it.
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const kind = turn.reveal ? revealKind(turn.reveal) : null;
-  const showReveal =
-    turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId && !prefersReducedMotion();
+  const showReveal = turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId;
   const waitingForVerdict = turn.reveal?.answer?.verdict === 'pending';
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // The rules (and from there the intro again) cover the screen; the game runs on under them

@@ -37,6 +37,9 @@ export const REVEAL_SHOW_MS: Record<RevealKind, number> = {
   stolen: Math.round((Math.max(REVEAL_AT_S.thief + NEON_DURATION_S.tube, REVEAL_AT_S.badge + BADGE_S) + HOLD_S) * 1000),
 };
 
+/** Under reduced motion the signs are lit at once and there is no scene to wait for: one short time for every kind. */
+export const REVEAL_STILL_MS = 4000;
+
 /** CSS custom properties that give the stylesheet the same seconds. */
 export const REVEAL_CSS_VARS = {
   '--sign-at': `${REVEAL_AT_S.verdictSign}s`,

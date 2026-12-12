@@ -1,5 +1,5 @@
-/* The full-screen show of the reveal. Under reduced motion the TV does not mount it, so every rule here may animate.
-   The seconds of the steal scenes come from revealTiming.ts as custom properties (--scene-out, --thief-at ...). */
+/* The full-screen show of the reveal. Under reduced motion it has the class `still`: the last rules of the file show
+   the end of every animation at once. The seconds of the steal scenes come from revealTiming.ts as custom properties (--scene-out, --thief-at ...). */
 .overlay {
   position: fixed;
   inset: 0;
@@ -430,4 +430,29 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* Reduced motion: the card is turned, the text and the signs are there, nothing moves */
+.still .card {
+  transform: rotateY(180deg);
+  animation: none;
+}
+
+.still .rise,
+.still .pop {
+  opacity: 1;
+  animation: none;
+}
+
+.still .back,
+.still .shake {
+  animation: none;
+}
+
+.still.stolen .show {
+  animation: none;
+}
+
+.still.bad .shake {
+  filter: grayscale(1) brightness(0.6);
 }
