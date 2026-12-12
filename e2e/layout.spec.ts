@@ -40,7 +40,7 @@ for (const width of WIDTHS) {
       for (const lang of ['pl', 'en']) {
         await page.getByRole('radio', { name: lang.toUpperCase(), exact: true }).click();
         await page.getByTestId('join-button').click();
-        await expect(page.getByTestId('join-error')).toBeVisible();
+        await expect(page.getByRole('alert')).toBeVisible();
         expect(await layoutProblems(page), `join ${lang}`).toEqual([]);
       }
 

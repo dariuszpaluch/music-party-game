@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { DICTIONARY } from '../shared/i18n';
+import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import styles from './FullscreenCard.module.css';
 
@@ -50,18 +51,16 @@ export const FullscreenCard = ({
         <b id="fs-title">{texts.fullscreenCardTitle}</b>
         <span className={styles.lead}>{texts.fullscreenCardLead}</span>
       </span>
-      <button type="button" className={styles.enable} data-testid="fullscreen-card-enable" onClick={onEnable}>
+      <Button variant="primary" data-testid="fullscreen-card-enable" onClick={onEnable}>
         {texts.fullscreenEnable}
-      </button>
-      <button
-        type="button"
-        className={styles.close}
+      </Button>
+      <Button
+        variant="ghost"
+        icon="x"
         aria-label={texts.fullscreenLater}
         data-testid="fullscreen-card-close"
         onClick={close}
-      >
-        <Icon name="x" size={18} strokeWidth={2.2} />
-      </button>
+      />
     </div>
   );
 };

@@ -1,21 +1,21 @@
+/* docs/mockups/Phone-Join.dc.html */
 .form {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
 }
 
 .intro {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 48px;
 }
 
 .title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 44px;
+  font-size: 40px;
   line-height: 1;
   letter-spacing: -1px;
   white-space: pre-line;
@@ -25,59 +25,6 @@
   font-size: 17px;
   line-height: 1.45;
   color: var(--text-2);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.label {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.inputBox {
-  position: relative;
-}
-
-.count {
-  position: absolute;
-  top: 50%;
-  right: 16px;
-  transform: translateY(-50%);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-3);
-  pointer-events: none;
-}
-
-.countFull {
-  color: var(--orange);
-}
-
-.input {
-  width: 100%;
-  min-height: 56px;
-  padding: 0 64px 0 16px;
-  border-radius: 14px;
-  border: 2px solid var(--yellow);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.input[aria-invalid='true'] {
-  border-color: var(--red);
-}
-
-.error {
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--red);
 }
 
 .avatars {
@@ -100,23 +47,6 @@
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--text-3);
-}
-
-.roll {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--raised);
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
 .grid {
@@ -148,11 +78,32 @@
   transform: scale(0.92);
 }
 
+/* The pick is a lit yellow tube with a slow pulse */
 .avatar[aria-pressed='true'] {
+  z-index: 1;
   box-shadow:
     0 0 0 3px var(--bg),
-    0 0 0 6px var(--yellow);
+    0 0 0 5px var(--yellow),
+    0 0 10px 4px color-mix(in srgb, var(--yellow) 60%, transparent),
+    0 0 26px 8px color-mix(in srgb, var(--yellow) 30%, transparent);
   transform: scale(1.04);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar[aria-pressed='true'] {
+    animation: none;
+  }
 }
 
 .avatar:disabled {
@@ -183,7 +134,9 @@
   border-radius: 50%;
   background: var(--yellow);
   color: var(--bg);
-  box-shadow: 0 0 0 2px var(--bg);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 8px color-mix(in srgb, var(--yellow) 80%, transparent);
 }
 
 .avatarsHint {
@@ -193,10 +146,11 @@
 
 .startBox {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  border-radius: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -222,35 +176,10 @@
 .card {
   width: 22px;
   height: 28px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--text);
-}
-
-.token {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--yellow);
-  box-shadow: inset 0 0 0 4px var(--yellow-dark);
-}
-
-.secondToken {
-  margin-left: -6px;
 }
 
 .join {
   margin-top: auto;
-  min-height: 60px;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 20px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.join:disabled {
-  opacity: 0.6;
 }

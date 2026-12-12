@@ -45,13 +45,13 @@ test('an empty or taken name is refused with a clear message', { tag: '@phone-on
   await page.goto('/');
 
   await joinAs(page, '   ');
-  await expect(page.getByTestId('join-error')).toHaveText('Wpisz swoje imię.');
+  await expect(page.getByRole('alert')).toHaveText('Wpisz swoje imię.');
   await joinAs(page, 'lukasz');
-  await expect(page.getByTestId('join-error')).toHaveText(
+  await expect(page.getByRole('alert')).toHaveText(
     'To imię jest już zajęte. Dodaj na przykład pierwszą literę nazwiska.',
   );
   await page.getByRole('radio', { name: 'EN', exact: true }).click();
-  await expect(page.getByTestId('join-error')).toHaveText(
+  await expect(page.getByRole('alert')).toHaveText(
     'This name is taken. Add, for example, the first letter of your surname.',
   );
 
@@ -68,10 +68,10 @@ test(
 
     await input.fill('tomek');
     await expect(input).toHaveValue('Tomek');
-    await expect(page.getByTestId('name-count')).toHaveText('5 / 10');
+    await expect(page.getByText('5 / 10')).toBeVisible();
     await input.fill('wmmmmmmmmmmmm');
     await expect(input).toHaveValue('Wmmmmmmmmm');
-    await expect(page.getByTestId('name-count')).toHaveText('10 / 10');
+    await expect(page.getByText('10 / 10')).toBeVisible();
   },
 );
 

@@ -17,13 +17,20 @@
   text-align: center;
 }
 
-.badge {
-  width: 112px;
-  height: 112px;
-  border-radius: 30%;
-  box-shadow:
-    0 0 0 4px var(--surface),
-    0 0 0 7px var(--player);
+/* After the join the avatar lands on the label of the record */
+.land {
+  animation: land 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) scale(1.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .title {
@@ -91,6 +98,10 @@
     animation: none;
     opacity: 1;
   }
+
+  .land {
+    animation: none;
+  }
 }
 
 .startBox {
@@ -119,20 +130,8 @@
 .card {
   width: 20px;
   height: 26px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--text);
-}
-
-.token {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--yellow);
-  box-shadow: inset 0 0 0 4px var(--yellow-dark);
-}
-
-.secondToken {
-  margin-left: -6px;
 }
 
 .tableHead {
@@ -172,19 +171,26 @@
   align-items: center;
   gap: 8px;
   padding: 14px 4px 12px;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
+  /* Every seat glows softly in its player's colour */
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--player) 40%, transparent),
+    0 0 8px color-mix(in srgb, var(--player) 18%, transparent);
 }
 
+/* Your own seat is fully lit */
 .mine {
   background: var(--raised);
-  box-shadow: inset 0 0 0 2px var(--player);
+  box-shadow:
+    inset 0 0 0 2px var(--player),
+    inset 0 0 14px color-mix(in srgb, var(--player) 25%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--player) 35%, transparent),
+    0 0 14px color-mix(in srgb, var(--player) 40%, transparent);
 }
 
-.avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 30%;
+.mine .playerName {
+  text-shadow: 0 0 6px color-mix(in srgb, var(--player) 60%, transparent);
 }
 
 .playerName {
