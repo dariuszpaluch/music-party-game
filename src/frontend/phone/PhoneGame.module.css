@@ -14,13 +14,6 @@
   min-width: 0;
 }
 
-.avatar {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 30%;
-}
-
 .me {
   min-width: 0;
   font-size: 17px;
@@ -57,7 +50,7 @@
 
 .banner > svg {
   flex: none;
-  color: var(--yellow);
+  color: var(--text-2);
 }
 
 /* My turn: the banner with the gap-pick clock under it */
@@ -84,6 +77,7 @@
 .clock {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
 
@@ -95,31 +89,6 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--text-3);
-  white-space: nowrap;
-}
-
-.clockBar {
-  flex: 1;
-  height: 8px;
-  border-radius: var(--radius-xs);
-  background: var(--line);
-  overflow: hidden;
-}
-
-.clockBar > span {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-xs);
-  background: var(--yellow);
-  transform-origin: 0 50%;
-}
-
-.clockSeconds {
-  min-width: 36px;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 18px;
-  text-align: right;
   white-space: nowrap;
 }
 
@@ -158,15 +127,9 @@
   color: var(--text-2);
 }
 
-.bigAvatar {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 30%;
-}
-
 .right,
-.wrong {
+.wrong,
+.stolen {
   display: flex;
   flex: none;
   align-items: center;
@@ -176,19 +139,47 @@
   border-radius: 50%;
 }
 
+/* The ring of a result: a dark disc with a neon rim in the colour of its role */
+.right,
+.wrong,
+.stolen {
+  background: var(--bg);
+}
+
 .right {
-  background: var(--teal-label);
   color: var(--teal);
+  box-shadow:
+    inset 0 0 0 2px var(--teal),
+    0 0 10px color-mix(in srgb, var(--teal) 60%, transparent);
 }
 
 .wrong {
-  background: var(--red-label);
   color: var(--red);
+  box-shadow:
+    inset 0 0 0 2px var(--red),
+    0 0 10px color-mix(in srgb, var(--red) 60%, transparent);
+}
+
+.stolen {
+  color: var(--steal);
+  box-shadow:
+    inset 0 0 0 2px var(--steal),
+    0 0 10px color-mix(in srgb, var(--steal) 60%, transparent);
+}
+
+/* The neon sign is the heading of a right or wrong gap; the sign never wraps */
+.sign {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  font-size: 0;
+  line-height: 1;
 }
 
 .timeline {
   display: flex;
   flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -212,6 +203,8 @@
 }
 
 .card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -220,6 +213,11 @@
   padding: 6px 14px;
   border-radius: var(--radius-md);
   color: var(--bg);
+}
+
+/* The year colour sits behind the text of the card */
+.yearFill {
+  z-index: -1;
 }
 
 .fresh {
@@ -275,95 +273,6 @@
   font-weight: 600;
 }
 
-.gap,
-.gapPicked {
-  display: flex;
-  align-items: center;
-  border: 0;
-  cursor: pointer;
-}
-
-.gap {
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 14px;
-  background: transparent;
-  color: var(--text-4);
-}
-
-.gap svg {
-  flex: none;
-}
-
-.line {
-  flex: 1;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--line);
-}
-
-.gapPicked {
-  justify-content: center;
-  gap: 10px;
-  min-height: 52px;
-  margin: 6px 0;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  background: var(--text);
-  color: var(--bg);
-  font-size: 16px;
-  font-weight: 700;
-  overflow-wrap: normal;
-}
-
-.mark {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 24px;
-}
-
-/* Title and artist: two columns; at 320 px each still has 130 px. 16 px text stops the iOS zoom on focus */
-.answer {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.fieldLabel {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.bonus {
-  font-weight: 400;
-  color: var(--text-3);
-}
-
-.input {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 16px;
-}
-
-.input::placeholder {
-  color: var(--text-4);
-}
-
 .answerResult {
   display: flex;
   align-items: center;
@@ -411,21 +320,6 @@
   }
 }
 
-.gap:disabled,
-.gapPicked:disabled,
-.input:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.coin {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--yellow);
-  box-shadow: inset 0 0 0 3px var(--yellow-dark);
-}
-
 /* "Zatwierdź" stays in reach while a long timeline scrolls */
 .actions {
   position: sticky;
@@ -444,90 +338,18 @@
   color: var(--red);
 }
 
-.lockIn {
-  min-height: 56px;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 19px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.lockIn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-/* "Zatwierdzić?" before the lock-in */
-.ask {
-  width: min(400px, calc(100vw - 32px));
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--text);
-}
-
-.ask::backdrop {
-  background: color-mix(in srgb, var(--sunken) 78%, transparent);
-}
-
-.ask[open] {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.askTitle {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.askGap {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.askAnswer {
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--text-3);
-  overflow-wrap: anywhere;
-}
-
-.askButtons {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.askBack {
-  min-height: 56px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--text);
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
+/* The host paused: information, so blue (yellow is only my turn and my tokens) */
 .paused {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 12px 16px;
-  border: 2px solid var(--yellow);
+  border: 2px solid var(--blue-outline);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--yellow) 10%, transparent);
+  background: var(--blue-label);
 }
 
 .paused > svg {
   flex: none;
-  color: var(--yellow);
+  color: var(--blue);
 }

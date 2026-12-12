@@ -94,7 +94,7 @@ test(
     await p2.reload();
     await expect(p2.getByTestId('my-turn')).toBeVisible(RECONNECT);
     await expect(p2.getByTestId('tokens-value')).toHaveText('1 / 5');
-    await expect(p2.getByTestId(`gap-${gaps2.wrong[0]}`)).toHaveAttribute('aria-checked', 'true');
+    await expect(p2.getByTestId(`gap-${gaps2.wrong[0]}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(p2.getByTestId('answer-title')).toHaveValue('Nie wiem');
     await expect(host.getByTestId('active-player')).toHaveText(second);
     await checkHidden();

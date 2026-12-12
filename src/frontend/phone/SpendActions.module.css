@@ -1,4 +1,4 @@
-/* "Pomiń" and "Wymień" (docs/mockups/Phone-Turn.dc.html): quiet outlined buttons under the main action */
+/* "Pomiń" and "Wymień" (docs/mockups/Phone-Turn.dc.html): gold buttons under the main action */
 .spendBox {
   display: flex;
   flex-direction: column;
@@ -15,42 +15,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.spend {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.2;
-  text-align: center;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.spend svg {
-  flex: none;
-}
-
-.off {
-  border-style: dashed;
-  color: var(--text-4);
-  cursor: not-allowed;
-}
-
+/* The question wears the gold look of its buttons */
 .ask {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 12px;
   border: 2px solid var(--yellow);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--yellow) 10%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--yellow-label);
 }
 
 .askText {
@@ -69,34 +42,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-}
-
-.yes,
-.no {
-  min-height: 48px;
-  border-radius: var(--radius-md);
-  font-size: 16px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.yes {
-  border: 0;
-  background: var(--yellow);
-  color: var(--bg);
-}
-
-.no {
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--text);
-}
-
-.yes:disabled,
-.no:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .problem {

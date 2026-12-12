@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { MAX_TOKENS, type PublicPlayer } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { yearColor } from '../shared/timeline';
+import { YearFill } from '../ui/SongCard';
 import { Tokens } from '../ui/Tokens';
 import styles from './PhoneTiles.module.css';
 
@@ -38,11 +38,9 @@ export const PhoneTiles = ({ t, me, target }: { t: Dictionary; me: PublicPlayer;
         </div>
         <div className={styles.bars}>
           {Array.from({ length: bars }, (_, i) => (
-            <span
-              key={i}
-              className={styles.bar}
-              style={{ background: me.timeline[i] ? yearColor(me.timeline[i].year) : undefined }}
-            />
+            <span key={i} className={styles.bar}>
+              {me.timeline[i] && <YearFill year={me.timeline[i].year} />}
+            </span>
           ))}
         </div>
       </div>

@@ -49,7 +49,7 @@ test(
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
     // The gap and the typed answer belonged to the old song
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'false');
+    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'false');
     await active.getByTestId('gap-0').click();
     await expect(active.getByTestId('answer-title')).toHaveValue('');
     await active.getByTestId('sheet-back').click();

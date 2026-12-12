@@ -1,4 +1,4 @@
-/* The steal screen of a phone (docs/mockups/Phone-Steal.dc.html) */
+/* The steal screen of a phone (docs/mockups/Phone-Steal.dc.html): lime is the colour of the whole flow */
 .challenger {
   display: flex;
   flex: 1;
@@ -9,39 +9,14 @@
 .banner {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px;
-  border-radius: 18px;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
-.ring {
-  position: relative;
+.banner > :first-child {
   flex: none;
-  width: 64px;
-  height: 64px;
-}
-
-.track {
-  fill: none;
-  stroke: var(--line);
-}
-
-.arc {
-  fill: none;
-  stroke: var(--steal);
-  stroke-linecap: round;
-}
-
-.seconds {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 26px;
 }
 
 .bannerText {
@@ -54,9 +29,25 @@
 .bannerTitle {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.1;
   overflow-wrap: break-word;
+}
+
+/* The neon sign is the heading of the thief's pick; the sign never wraps */
+.sign {
+  display: flex;
+  margin: 0;
+  font-size: 0;
+  line-height: 1;
+}
+
+.pickTitle {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.1;
 }
 
 .lead {
@@ -71,7 +62,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 2px dashed var(--steal);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--steal-label);
   color: var(--steal);
 }
@@ -84,19 +75,28 @@
 .timeline {
   display: flex;
   flex-direction: column;
+  gap: 4px;
 }
 
 .card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 42px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 6px 14px;
   border-radius: var(--radius-md);
   color: var(--bg);
 }
 
+/* The year colour sits behind the text of the card */
+.yearFill {
+  z-index: -1;
+}
+
 .year {
+  flex: none;
   width: 62px;
   font-family: var(--font-year);
   font-style: italic;
@@ -118,39 +118,6 @@
 
 .artist {
   font-style: normal;
-  font-weight: 600;
-}
-
-.gap,
-.gapPicked {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  background: transparent;
-  color: var(--text-4);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.line {
-  flex: 1;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--line);
-}
-
-.gapPicked {
-  justify-content: center;
-  min-height: 52px;
-  margin: 6px 0;
-  border: 2px dashed var(--steal);
-  border-radius: var(--radius-md);
-  background: var(--steal-label);
-  color: var(--steal);
-  font-size: 16px;
   font-weight: 700;
 }
 
@@ -159,17 +126,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 28px;
   color: var(--text-3);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.takenAvatar {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 30%;
+  font-size: 14px;
 }
 
 /* Sticky: the window lasts 10 s, so "Tak / Nie" must stay on screen even when the timeline is long */
@@ -179,20 +138,16 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  padding: 14px;
   border: 2px solid var(--steal);
-  border-radius: 14px;
-  background:
-    linear-gradient(
-      color-mix(in srgb, var(--steal) 10%, transparent),
-      color-mix(in srgb, var(--steal) 10%, transparent)
-    ),
-    var(--bg);
+  border-radius: var(--radius-lg);
+  background: var(--steal-label);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--steal) 35%, transparent);
 }
 
 .askText {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -201,27 +156,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-}
-
-.yes,
-.no {
-  min-height: 44px;
-  border-radius: var(--radius-md);
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.yes {
-  border: 0;
-  background: var(--steal);
-  color: var(--bg);
-}
-
-.no {
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--text-2);
 }
 
 .problem {
@@ -247,63 +181,11 @@
   text-align: center;
 }
 
-.steal {
-  min-height: 72px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--steal);
-  color: var(--bg);
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.steal:disabled {
-  background: var(--red-label);
-  color: var(--text-4);
-  cursor: not-allowed;
-}
-
-.stealCost {
-  margin-left: 6px;
-  font-family: var(--font-body);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.back {
-  min-height: 48px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 16px;
-  cursor: pointer;
-}
-
 /* Small phones: the banner takes less room, so the timeline and the question fit */
 @media (max-height: 760px) {
   .banner {
     gap: 12px;
     padding: 10px 12px;
-  }
-
-  .ring,
-  .ring svg {
-    width: 48px;
-    height: 48px;
-  }
-
-  .seconds {
-    font-size: 20px;
-  }
-
-  .bannerTitle {
-    font-size: 20px;
   }
 
   .lead {

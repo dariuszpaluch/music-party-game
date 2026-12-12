@@ -106,14 +106,14 @@ test(
     const { active } = await activePhones(host, phones);
 
     await active.getByTestId('gap-0').click();
-    await expect(active.getByTestId('mode-voice')).toHaveAttribute('aria-pressed', 'true');
+    await expect(active.getByRole('radio', { name: 'Powiem na głos' })).toBeChecked();
     await expect(active.getByTestId('voice-screen')).toBeVisible();
     await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();
     await expect(active.getByTestId('answer-title')).toHaveCount(0);
     // Back to typing and to the microphone again
-    await active.getByTestId('mode-type').click();
+    await active.getByRole('radio', { name: 'Wpiszę' }).click();
     await expect(active.getByTestId('answer-title')).toBeVisible();
-    await active.getByTestId('mode-voice').click();
+    await active.getByRole('radio', { name: 'Powiem na głos' }).click();
     await active.getByTestId('lock-in').click();
 
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');

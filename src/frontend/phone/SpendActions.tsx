@@ -3,7 +3,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { Icon } from '../ui/Icon';
+import { Button } from '../ui/Button';
+import type { IconName } from '../ui/Icon';
 import styles from './SpendActions.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';
@@ -11,7 +12,7 @@ const TOKEN_HEADER = 'X-Player-Token';
 type Action = 'skip' | 'trade';
 
 /**
- * "Pomiń" (my turn only) and "Wymień" (always): two ways to spend tokens. A tap asks "Tak / Nie" first, so a
+ * "Pomiń" (my turn only) and "Wymień" (always): two ways to spend tokens. Gold buttons. A tap asks "Tak / Nie" first, so a
  * mis-tap costs nothing (docs/mockups/Phone-Turn.dc.html).
  * @param props - Texts, my seat token and tokens, whether the game is paused, whether a skip makes sense now
  * (my turn, guessing) and what to do after a skip went through.
@@ -61,17 +62,18 @@ export const SpendActions = ({
     });
   };
 
-  const button = (action: Action, label: string, icon?: ReactNode): ReactNode => (
-    <button
-      type="button"
-      className={enabled[action] ? styles.spend : `${styles.spend} ${styles.off}`}
+  const button = (action: Action, label: string, icon?: IconName): ReactNode => (
+    <Button
+      variant="gold"
+      size="lg"
+      full
+      icon={icon}
       data-testid={action}
       disabled={!enabled[action]}
       onClick={() => ask(action)}
     >
-      {icon}
       {label}
-    </button>
+    </Button>
   );
 
   return (
@@ -91,29 +93,23 @@ export const SpendActions = ({
           <p className={styles.askText}>{question === 'skip' ? t.skipAsk : t.tradeAsk}</p>
           {question === 'trade' && <p className={styles.askLead}>{t.tradeAskLead}</p>}
           <div className={styles.askButtons}>
-            <button
-              type="button"
-              className={styles.yes}
+            <Button
+              variant="gold"
+              size="lg"
               data-testid="spend-yes"
               disabled={sending}
               onClick={() => confirm(question)}
             >
               {t.confirmYes}
-            </button>
-            <button
-              type="button"
-              className={styles.no}
-              data-testid="spend-no"
-              disabled={sending}
-              onClick={() => setAsking(null)}
-            >
+            </Button>
+            <Button size="lg" data-testid="spend-no" disabled={sending} onClick={() => setAsking(null)}>
               {t.spendNo}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className={canSkip ? styles.two : styles.one}>
-          {canSkip && button('skip', t.skip, <Icon name="skip-forward" size={16} strokeWidth={2} />)}
+          {canSkip && button('skip', t.skip, 'skip-forward')}
           {button('trade', t.trade)}
         </div>
       )}

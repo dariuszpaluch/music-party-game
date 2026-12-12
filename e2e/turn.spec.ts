@@ -51,7 +51,7 @@ test(
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await active.getByTestId('gap-0').click();
     await expect(active.getByTestId('title-sheet')).toBeVisible();
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'true');
+    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
 
     // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the title clock runs and WebKit on a busy
     // runner needs longer for these reads
@@ -121,7 +121,7 @@ test(
     await active.reload();
     await other.reload();
 
-    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-checked', 'true');
+    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
     await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
     await expect(host.getByTestId('active-player')).toHaveText(name);
