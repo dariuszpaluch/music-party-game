@@ -35,8 +35,19 @@
     0 0 24px color-mix(in srgb, var(--player) 35%, transparent);
 }
 
+/* The tone of a gained card: lime for a steal, teal for a hit */
+.gainSteal {
+  --gain: var(--steal);
+  --gain-neon: var(--neon-steal);
+}
+
+.gainHit {
+  --gain: var(--teal);
+  --gain-neon: var(--neon-teal);
+}
+
 .gained {
-  background: color-mix(in srgb, var(--steal) 12%, transparent);
+  background: color-mix(in srgb, var(--gain) 12%, transparent);
 }
 
 .stealing {
@@ -154,7 +165,7 @@
   color: var(--text-3);
 }
 
-/* The gained card: a mini lime card flies into the count, the number rolls up and flashes */
+/* The gained card: a mini card flies into the count, the number rolls up and flashes */
 .old,
 .plus {
   display: none;
@@ -184,11 +195,11 @@
     width: 22px;
     height: 28px;
     border-radius: var(--radius-xs);
-    background: var(--steal);
+    background: var(--gain);
     color: var(--bg);
     box-shadow:
       0 0 0 2px var(--bg),
-      0 0 12px color-mix(in srgb, var(--steal) 70%, transparent);
+      0 0 12px color-mix(in srgb, var(--gain) 70%, transparent);
     font-size: 11px;
     font-weight: 800;
     animation: fly 3.2s cubic-bezier(0.3, 0.7, 0.4, 1) both;
@@ -234,10 +245,10 @@
     text-shadow: none;
   }
   20% {
-    color: var(--neon-steal);
+    color: var(--gain-neon);
     text-shadow:
-      0 0 6px var(--steal),
-      0 0 16px color-mix(in srgb, var(--steal) 70%, transparent);
+      0 0 6px var(--gain),
+      0 0 16px color-mix(in srgb, var(--gain) 70%, transparent);
   }
   100% {
     color: inherit;

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { PlayerView } from '../../shared/game';
+import { START_TOKENS, type PlayerView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { Avatar } from '../ui/Avatar';
 import { Record } from '../ui/Record';
@@ -35,7 +35,7 @@ export const PhoneLobby = ({ t, view }: { t: Dictionary; view: PlayerView }): Re
         {t.oneCardShort}
       </span>
       <span className={styles.startItem}>
-        <Tokens count={2} max={2} size="lg" lang={t.lang} />
+        <Tokens count={START_TOKENS} max={START_TOKENS} size="lg" lang={t.lang} />
         {t.twoTokens}
       </span>
     </div>

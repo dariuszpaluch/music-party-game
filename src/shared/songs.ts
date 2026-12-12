@@ -10,6 +10,9 @@ export type SongSource = (typeof SONG_SOURCES)[number];
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
 export type SongTab = (typeof SONG_TABS)[number];
 
+/** The longest title or artist the host can save (the editor field and the server check). */
+export const MAX_SONG_TEXT = 200;
+
 /** Rows per page: the list is paged on the server, so all editions stay fast. */
 export const SONGS_PAGE_SIZE = 50;
 

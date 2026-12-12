@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { SongRow } from '../../shared/songs';
+import { MAX_SONG_TEXT, type SongRow } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
@@ -82,16 +82,19 @@ export const SongEditDialog = ({
   const [yearText, setYearText] = useState(String(song.year));
   const [confirmed, setConfirmed] = useState(false);
   const [tried, setTried] = useState(false);
+  // A 409 means a conflict even when the row was opened before the look-up ended as one
+  const [refused, setRefused] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const conflict = song.conflict || refused;
   const mbYear = song.mbYear;
   const year = Number(yearText);
   const picksMb = mbYear !== undefined && yearText === String(mbYear);
-  const unresolved = song.conflict && !confirmed && !picksMb;
+  const unresolved = conflict && !confirmed && !picksMb;
   const blocked = tried && unresolved;
-  const status = yearStatusOf(song, yearText, confirmed);
+  const status = yearStatusOf({ ...song, conflict }, yearText, confirmed);
   const reason = reasonLineOf(song);
   const yearRow = useRef<HTMLDivElement>(null);
 
@@ -119,7 +122,10 @@ export const SongEditDialog = ({
     setSaving(true);
     const problem = await onSave(song, { title: title.trim(), artist: artist.trim(), year, confirmed });
     setSaving(false);
-    if (problem === 'conflict') return setTried(true);
+    if (problem === 'conflict') {
+      setRefused(true);
+      return setTried(true);
+    }
     if (problem) return setError(problem);
     close();
   };
@@ -136,7 +142,7 @@ export const SongEditDialog = ({
             tone="panel"
             label={e.songTitle}
             value={title}
-            maxLength={200}
+            maxLength={MAX_SONG_TEXT}
             data-testid="song-edit-title"
             onChange={(event) => setTitle(event.target.value)}
           />
@@ -144,7 +150,7 @@ export const SongEditDialog = ({
             tone="panel"
             label={e.artist}
             value={artist}
-            maxLength={200}
+            maxLength={MAX_SONG_TEXT}
             data-testid="song-edit-artist"
             onChange={(event) => setArtist(event.target.value)}
           />
@@ -177,7 +183,7 @@ export const SongEditDialog = ({
                 data-testid="song-edit-year"
                 onChange={(event) => setYearText(event.target.value)}
               />
-              {song.conflict && !confirmed && mbYear !== undefined && (
+              {conflict && !confirmed && mbYear !== undefined && (
                 <Button
                   variant={picksMb ? 'gold' : 'tonal'}
                   pressed={picksMb}
@@ -231,7 +237,6 @@ export const SongEditDialog = ({
           <label className={`${styles.confirm} ${blocked ? styles.ring : ''}`}>
             <Checkbox
               checked={confirmed}
-              aria-label={e.confirmAria}
               data-testid="song-edit-confirm"
               onChange={(event) => setConfirmed(event.target.checked)}
             />

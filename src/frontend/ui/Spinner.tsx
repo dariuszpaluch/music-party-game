@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Icon } from '../ui/Icon';
+import { Icon } from './Icon';
 import styles from './Spinner.module.css';
 
 /**

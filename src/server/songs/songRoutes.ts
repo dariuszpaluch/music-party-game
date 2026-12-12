@@ -3,7 +3,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
 import { EDITIONS, type EditionCode } from '../../shared/decks';
-import { SONG_TABS, SONGS_PAGE_SIZE, type SongRow, type SongsPage } from '../../shared/songs';
+import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE, type SongRow, type SongsPage } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type YearEntry, type YearsMap } from '../../shared/years';
 import { printedYears, resolveYear } from '../decks/buildDeck';
 import type { LoadedEdition } from '../decks/loadEditions';
@@ -27,10 +27,9 @@ const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
 });
 const switchSchema = z.object({ enabled: z.boolean() });
-const MAX_TEXT = 200;
 const editSchema = z.object({
-  title: z.string().trim().min(1).max(MAX_TEXT),
-  artist: z.string().trim().min(1).max(MAX_TEXT),
+  title: z.string().trim().min(1).max(MAX_SONG_TEXT),
+  artist: z.string().trim().min(1).max(MAX_SONG_TEXT),
   year: z.number().int().min(FIXED_YEAR_MIN).max(FIXED_YEAR_MAX),
   confirmed: z.boolean().default(false),
 });

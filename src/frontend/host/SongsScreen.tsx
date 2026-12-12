@@ -192,7 +192,7 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
       </footer>
       {editing && (
         <SongEditDialog
-          song={editing}
+          song={data?.items.find((row) => row.trackId === editing.trackId) ?? editing}
           canPreview={canPreview}
           onSave={save}
           onPreview={preview}

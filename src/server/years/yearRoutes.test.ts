@@ -79,6 +79,18 @@ describe('year routes (fake MusicBrainz)', () => {
     (await (await call('GET', `songs${query}`)).json()) as SongsPage;
   const row = async (trackId: string) => (await songs('?deck=all')).items.find((item) => item.trackId === trackId)!;
 
+  /** The host fixes a year in the song editor (the only way: it checks for a conflict). */
+  const fix = async (trackId: string, year: number): Promise<Response> => {
+    const { title, artist } = await row(trackId);
+    return call('PUT', `songs/${trackId}`, { title, artist, year, confirmed: true });
+  };
+
+  it('has no route that saves a year without the conflict check', async () => {
+    await runCheck();
+    expect((await call('POST', 'years/UNKNOWN', { year: 2008 })).status).toBe(404);
+    expect((await row('UNKNOWN')).unsure).toBe(true);
+  });
+
   beforeEach(async () => {
     dir = mkdtempSync(path.join(tmpdir(), 'years-'));
     Object.entries(FILES).forEach(([name, text]) => writeFileSync(path.join(dir, name), text));
@@ -133,7 +145,7 @@ describe('year routes (fake MusicBrainz)', () => {
   });
 
   it('never looks up a printed track or a hand-fixed one, even when it is listed', async () => {
-    await call('POST', 'years/UNKNOWN', { year: 2008 });
+    await fix('UNKNOWN', 2008);
     await runCheck(['PRINTED', 'UNKNOWN']);
     expect(musicBrainz.asked).toEqual([]);
     expect(await (await call('POST', 'years/check', { trackIds: ['NOPE'] })).status).toBe(404);
@@ -176,7 +188,7 @@ describe('year routes (fake MusicBrainz)', () => {
 
   it('does not ask again for tracks that are done or fixed, also after a restart', async () => {
     await runCheck();
-    await call('POST', 'years/UNKNOWN', { year: 2008 });
+    await fix('UNKNOWN', 2008);
     expect(musicBrainz.asked).toHaveLength(3);
     await stop();
     await start();
@@ -210,7 +222,7 @@ describe('year routes (fake MusicBrainz)', () => {
     };
     await call('POST', 'years/check', { trackIds: ['CLEAR'] });
     for (let i = 0; i < 100 && !(await years()).job.current; i += 1) await new Promise((r) => setTimeout(r, 5));
-    await call('POST', 'years/CLEAR', { year: 1999 });
+    await fix('CLEAR', 1999);
     release();
     await untilIdle();
     expect((await songs()).items.find(({ trackId }) => trackId === 'CLEAR')).toMatchObject({
@@ -241,14 +253,14 @@ describe('year routes (fake MusicBrainz)', () => {
   it('a fixed year leaves the unsure tab; a bad year or track is refused', async () => {
     await runCheck();
     expect((await songs('?deck=all&tab=unsure')).total).toBe(2);
-    await call('POST', 'years/UNKNOWN', { year: 2008 });
+    await fix('UNKNOWN', 2008);
     const left = await songs('?deck=all&tab=unsure');
     expect(left.items.map(({ trackId }) => trackId)).toEqual(['LATE']);
     expect(left.unsure).toBe(1);
     expect((await years()).job.unsure).toBe(1);
-    expect((await call('POST', 'years/UNKNOWN', { year: 12 })).status).toBe(400);
-    expect((await call('POST', 'years/UNKNOWN', { year: 'x' })).status).toBe(400);
-    expect((await call('POST', 'years/NOPE', { year: 2000 })).status).toBe(404);
+    expect((await fix('UNKNOWN', 12)).status).toBe(400);
+    expect((await call('PUT', 'songs/UNKNOWN', { title: 'a', artist: 'b', year: 'x' })).status).toBe(400);
+    expect((await call('PUT', 'songs/NOPE', { title: 'a', artist: 'b', year: 2000 })).status).toBe(404);
   });
 
   it('looks up an edited title and artist, and says them in the "Sprawdzam" status', async () => {

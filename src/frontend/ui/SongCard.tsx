@@ -2,6 +2,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
 import type { PublicCard } from '../../shared/game';
 import { yearColor } from '../shared/timeline';
+import { NOTE_PATH } from './FloatingNotes';
 import styles from './SongCard.module.css';
 import { useReducedMotion } from './useReducedMotion';
 
@@ -65,7 +66,7 @@ export const SongCard = ({
                 aria-hidden="true"
                 style={{ left, '--share': share, '--delay': `${delay}s`, '--drift': `${drift}px` } as CSSProperties}
               >
-                <path d="M10 3v11.3A3.6 3.6 0 1 0 12.2 17.6V8h5.3V3z" />
+                <path d={NOTE_PATH} />
               </svg>
             ))}
           <span className={styles.mark}>?</span>

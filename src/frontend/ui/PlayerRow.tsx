@@ -27,8 +27,8 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   /** The text of the lime steal tag, e.g. "kradnie 1983–1992". */
   steal?: ReactNode;
   stealClassName?: string;
-  /** Just got a card by a steal: lime row, the count ticks up with a "+1". */
-  gained?: boolean;
+  /** Just got a card: the count ticks up with a "+1". `steal` is lime (lime only for steals), `hit` is teal. */
+  gained?: 'hit' | 'steal';
   /** Joined late: plays from the next round. */
   pending?: boolean;
   /** Tokens being paid now (see `Tokens`). */
@@ -61,7 +61,7 @@ export const PlayerRow = ({
   next = false,
   steal,
   stealClassName,
-  gained = false,
+  gained,
   pending = false,
   spend,
   spendClassName,
@@ -82,7 +82,15 @@ export const PlayerRow = ({
   return (
     <div
       {...rest}
-      className={[styles.row, styles[size], look, className].filter(Boolean).join(' ')}
+      className={[
+        styles.row,
+        styles[size],
+        look,
+        gained && (gained === 'steal' ? styles.gainSteal : styles.gainHit),
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style={{ ...style, '--player': player.color } as CSSProperties}
     >
       {turn !== undefined && <span className={styles.turn}>{turn}</span>}
@@ -91,7 +99,7 @@ export const PlayerRow = ({
         name={player.name}
         color={player.color}
         size={tv ? 56 : 40}
-        ring={active ? 'player' : gained ? 'steal' : undefined}
+        ring={active ? 'player' : gained === 'steal' ? 'steal' : gained === 'hit' ? 'teal' : undefined}
         ringGap="var(--raised)"
       />
       <div className={styles.info}>

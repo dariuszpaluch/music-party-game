@@ -23,15 +23,15 @@ export const PlayerList = ({
   players,
   table,
   rowActions,
-  gainedId,
+  gained,
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
   table: TableView;
   /** The host's steal and trade buttons for a player without a phone. */
   rowActions?: (player: PublicPlayer) => RowActionProps;
-  /** The player who got a card in the reveal: their count ticks up with a "+1". */
-  gainedId?: string;
+  /** The player who got a card in the reveal and how (hit or steal): their count ticks up with a "+1". */
+  gained?: { id: string; tone: 'hit' | 'steal' };
 }): ReactNode => {
   const { pending, turn } = table;
   const places = placesOf(players);
@@ -70,7 +70,7 @@ export const PlayerList = ({
               active={player.id === active.id}
               next={player.id === nextId}
               steal={stealTagOf(player.id)}
-              gained={player.id === gainedId}
+              gained={player.id === gained?.id ? gained.tone : undefined}
               pending={pending.includes(player.id)}
               {...rowActions?.(player)}
             />

@@ -3,12 +3,12 @@ import { useState, type CSSProperties, type FormEvent, type ReactNode } from 're
 import { NAME_MAX_LENGTH, type PublicPlayer } from '../../shared/game';
 import { DICTIONARY, type JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
-import { useMediaQuery } from '../shared/useMediaQuery';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
+import { useMediaQuery } from '../ui/useMediaQuery';
 import { addPlayer } from './addPlayer';
 import styles from './LobbyPlayers.module.css';
 

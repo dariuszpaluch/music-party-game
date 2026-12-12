@@ -4,7 +4,6 @@ import type { AnswerView, PublicCard, PublicPlayer, RevealView, TableView } from
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
-import { useMediaQuery } from '../../shared/useMediaQuery';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
@@ -12,6 +11,7 @@ import { Icon } from '../../ui/Icon';
 import { NeonSign } from '../../ui/NeonSign';
 import { SongCard } from '../../ui/SongCard';
 import { Tokens } from '../../ui/Tokens';
+import { useMediaQuery } from '../../ui/useMediaQuery';
 import { StepTag } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
@@ -344,7 +344,9 @@ export const RevealMain = ({
         players={players}
         table={table}
         rowActions={rowActions}
-        gainedId={reveal.stolenBy ?? (right ? active.id : undefined)}
+        gained={
+          reveal.stolenBy ? { id: reveal.stolenBy, tone: 'steal' } : right ? { id: active.id, tone: 'hit' } : undefined
+        }
       />
     </main>
   );

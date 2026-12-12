@@ -4,10 +4,10 @@ import type { ClockView, PublicPlayer, StealWindow, TableView } from '../../../s
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds } from '../../shared/timeline';
-import { useMediaQuery } from '../../shared/useMediaQuery';
 import { GapSlot } from '../../ui/GapSlot';
 import { Icon } from '../../ui/Icon';
 import { SongCard } from '../../ui/SongCard';
+import { useMediaQuery } from '../../ui/useMediaQuery';
 import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import { MysteryCard, StealCard } from './TimelineMarks';

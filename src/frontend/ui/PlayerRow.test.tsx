@@ -73,7 +73,7 @@ describe('PlayerRow', () => {
           place={1}
           next
           steal="kradnie 1983–1992"
-          gained
+          gained="steal"
           onSteal={() => undefined}
           stealAction="can"
         />,
@@ -93,5 +93,21 @@ describe('PlayerRow', () => {
     const button = container.querySelector<HTMLButtonElement>('[data-testid="row-steal"]')!;
     expect(button.disabled).toBe(disabled);
     expect(button.getAttribute('aria-pressed') === 'true').toBe(pressed);
+  });
+
+  it.each([
+    ['steal', 'gainSteal', 'gainHit'],
+    ['hit', 'gainHit', 'gainSteal'],
+  ] as const)('a %s gain uses the %s tone (lime only for steals)', (gained, on, off) => {
+    act(() => root.render(<PlayerRow player={ola} place={1} gained={gained} />));
+    const row = container.firstElementChild!;
+    expect(row.classList.contains(on)).toBe(true);
+    expect(row.classList.contains(off)).toBe(false);
+    expect(container.querySelector('[data-testid="tv-card-gain"]')).not.toBeNull();
+  });
+
+  it('has no gain tone without a gain', () => {
+    act(() => root.render(<PlayerRow player={ola} place={1} />));
+    expect(container.querySelector('.gainSteal, .gainHit')).toBeNull();
   });
 });

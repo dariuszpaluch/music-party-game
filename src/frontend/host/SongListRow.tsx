@@ -7,9 +7,9 @@ import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { YearFill } from '../ui/SongCard';
+import { Spinner } from '../ui/Spinner';
 import { Switch } from '../ui/Switch';
 import styles from './SongListRow.module.css';
-import { Spinner } from './Spinner';
 
 const t = DICTIONARY.pl;
 
@@ -91,7 +91,7 @@ const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'ch
   const checked = isChecked(song);
   return (
     <Button
-      variant={check === 'checking' ? 'gold' : 'tonal'}
+      variant="tonal"
       full
       loading={check === 'checking'}
       disabled={check !== 'idle'}

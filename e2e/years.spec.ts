@@ -39,7 +39,8 @@ test(
     // "Wróć" goes back to the settings; a year fixed by hand leaves the Niepewne tab and is saved
     await songs.getByTestId('songs-close').click();
     await expect(host.getByTestId('lobby-settings')).toBeVisible();
-    expect((await host.request.post(`/api/host/years/${KOMBI}`, { data: { year: 1983 } })).status()).toBe(200);
+    const fixed = { title: 'Słodkiego miłego życia', artist: 'Kombi', year: 1983, confirmed: true };
+    expect((await host.request.put(`/api/host/songs/${KOMBI}`, { data: fixed })).status()).toBe(204);
     await host.reload();
     await host.getByTestId('settings-open').click();
     await expect(host.getByTestId('years-progress')).toHaveText('Sprawdzono 1 z 1 piosenki');

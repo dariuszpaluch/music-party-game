@@ -59,7 +59,7 @@ test(
     const { row, dialog } = await openEditor(host, 'pencil');
     await dialog.getByTestId('song-edit-save').click();
     await expect(dialog.getByTestId('song-edit-blocked')).toBeVisible();
-    await dialog.getByLabel('Rok potwierdzony').check();
+    await dialog.getByLabel('Potwierdź dane').check();
     await expect(dialog.getByTestId('song-edit-blocked')).toHaveCount(0);
     await expect(dialog.getByTestId('song-edit-status')).toHaveText('potwierdzone');
     await dialog.getByTestId('song-edit-save').click();

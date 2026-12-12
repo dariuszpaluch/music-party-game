@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { AVATARS, rollAvatar, type AvatarId } from '../../shared/avatars';
-import { NAME_MAX_LENGTH, type Seat } from '../../shared/game';
+import { NAME_MAX_LENGTH, START_TOKENS, type Seat } from '../../shared/game';
 import type { Dictionary, JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
@@ -141,7 +141,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
             {t.oneCard}
           </span>
           <span className={styles.startItem}>
-            <Tokens count={2} max={2} size="lg" lang={t.lang} />
+            <Tokens count={START_TOKENS} max={START_TOKENS} size="lg" lang={t.lang} />
             {t.twoTokens}
           </span>
         </div>

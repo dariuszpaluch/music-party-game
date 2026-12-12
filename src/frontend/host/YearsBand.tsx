@@ -4,7 +4,7 @@ import type { YearsJobStatus } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import { Spinner } from './Spinner';
+import { Spinner } from '../ui/Spinner';
 import styles from './YearsBand.module.css';
 import { YearsBar } from './YearsBar';
 

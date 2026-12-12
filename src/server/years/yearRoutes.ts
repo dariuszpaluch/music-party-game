@@ -3,14 +3,7 @@ import express from 'express';
 import { z } from 'zod';
 
 import { PRINTED_EDITIONS } from '../../shared/decks';
-import {
-  FIXED_YEAR_MAX,
-  FIXED_YEAR_MIN,
-  UNSURE_REASONS,
-  type YearEntry,
-  type YearsMap,
-  type YearsStatus,
-} from '../../shared/years';
+import { UNSURE_REASONS, type YearEntry, type YearsMap, type YearsStatus } from '../../shared/years';
 import { loadEditions } from '../decks/loadEditions';
 import { applyEdits, type SongEdits } from '../songs/songEdits';
 import { assessYear } from './assess';
@@ -29,7 +22,6 @@ const entrySchema = z.object({
 });
 /** Year entries by Spotify track id, saved in the kv key `years`. */
 const yearsSchema: z.ZodType<YearsMap> = z.record(z.string(), entrySchema);
-const fixSchema = z.object({ year: z.number().int().min(FIXED_YEAR_MIN).max(FIXED_YEAR_MAX) });
 /** No ids: every track that has no result yet. With ids: those tracks, also the ones that have a result ("Ponów"). */
 const checkSchema = z.object({ trackIds: z.array(z.string().max(40)).max(5_000).optional() });
 
@@ -172,16 +164,6 @@ export const createYears = ({
   host.post('/years/stop', async (_req, res) => {
     queue.length = 0;
     again.clear();
-    res.json(await status());
-  });
-  host.post('/years/:trackId', express.json(), async (req, res) => {
-    const { year } = parseWith(fixSchema, req.body);
-    const track = (await tracks()).find(({ trackId }) => trackId === req.params.trackId);
-    if (!track) throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
-    await years.update((current) => ({
-      ...current,
-      [track.trackId]: { csvYear: track.csvYear, mbYear: current[track.trackId]?.mbYear, year, status: 'fixed' },
-    }));
     res.json(await status());
   });
   /**

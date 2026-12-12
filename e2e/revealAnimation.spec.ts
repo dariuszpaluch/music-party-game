@@ -96,5 +96,7 @@ test.describe('with reduced motion', () => {
     await table.host.getByTestId('reveal-skip').click();
     await expect(show).toHaveCount(0);
     await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+    // Reduced motion: the count is right at once, without the flying "+1" card
+    await expect(table.host.getByTestId('tv-card-gain')).toBeHidden();
   });
 });

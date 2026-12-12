@@ -86,6 +86,8 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
       body: JSON.stringify(edit),
     }).catch(() => undefined);
     if (res?.status === 409 && ((await res.json().catch(() => ({}))) as { error?: string }).error === 'year-conflict') {
+      // The row may be stale: read the page again for the MusicBrainz year
+      setVersion((current) => current + 1);
       return 'conflict';
     }
     if (!res?.ok) return t.songEdit.failed;

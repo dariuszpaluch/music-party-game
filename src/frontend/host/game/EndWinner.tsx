@@ -2,11 +2,11 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { DICTIONARY } from '../../shared/i18n';
 import { medalOf, type Medal } from '../../shared/medal';
-import { useMediaQuery } from '../../shared/useMediaQuery';
 import { Chip } from '../../ui/Chip';
 import { FloatingNotes } from '../../ui/FloatingNotes';
 import { NeonSign } from '../../ui/NeonSign';
 import { Record as LedRecord } from '../../ui/Record';
+import { useMediaQuery } from '../../ui/useMediaQuery';
 import { nameSignSize, type Row } from './endScreen';
 import styles from './EndWinner.module.css';
 

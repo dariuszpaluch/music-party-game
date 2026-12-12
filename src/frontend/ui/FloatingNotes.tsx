@@ -5,8 +5,11 @@ import styles from './FloatingNotes.module.css';
 /** The shapes that float: a note, a pair of beamed notes, a tiny LED disc. */
 export type NoteShape = 'note' | 'beam' | 'disc';
 
+/** The music note shape (24x24 viewBox); `SongCard` draws it too. */
+export const NOTE_PATH = 'M10 3v11.3A3.6 3.6 0 1 0 12.2 17.6V8h5.3V3z';
+
 const NOTE_PATHS = {
-  note: 'M10 3v11.3A3.6 3.6 0 1 0 12.2 17.6V8h5.3V3z',
+  note: NOTE_PATH,
   beam: 'M8 5.2 20 3v12.2a3.3 3.3 0 1 1-2.2-3.1V7.4l-7.6 1.5v8.4A3.3 3.3 0 1 1 8 14.2z',
 } as const;
 
