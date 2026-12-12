@@ -100,6 +100,13 @@ describe('form controls', () => {
       expect(container.querySelector('label')!.textContent).toBe('Nazwa');
     });
 
+    it('announces an error line as an alert, a hint is not one', () => {
+      render(<Input label="Nazwa" hint="Do 10 znaków" />);
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+      render(<Input label="Nazwa" error="Za krótka" />);
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe('Za krótka');
+    });
+
     it('uses a passed id for the label link and merges aria-describedby', () => {
       render(<Input id="mine" label="Nazwa" hint="Podpowiedź" aria-describedby="extra" />);
       const input = byId('mine');

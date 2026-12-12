@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type UnsureItem } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
+import { Button } from '../ui/Button';
 import styles from './SettingsPanel.module.css';
 import { useYears } from './useYears';
 
@@ -62,15 +63,16 @@ export const YearsPanel = (): ReactNode => {
   const { job, unsure } = status;
   return (
     <section className={styles.years} data-testid="years">
-      <button
-        type="button"
-        className={styles.test}
+      <Button
+        variant="gold"
+        icon="refresh-cw"
+        loading={job.running}
         data-testid="years-check"
         disabled={job.running}
         onClick={() => void start()}
       >
         {job.running ? t.yearsChecking : t.yearsCheck}
-      </button>
+      </Button>
       <p className={styles.summary} data-testid="years-progress">
         {t.yearsProgress(job.done, job.total, job.unsure)}
       </p>
@@ -89,15 +91,9 @@ export const YearsPanel = (): ReactNode => {
           <h3 className={styles.legend} data-testid="unsure-title">
             {t.yearsUnsureTitle(unsure.length)}
           </h3>
-          <button
-            type="button"
-            className={styles.test}
-            data-testid="unsure-toggle"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
+          <Button variant="tonal" data-testid="unsure-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? t.yearsUnsureHide : t.yearsUnsureShow}
-          </button>
+          </Button>
           {open && (
             <ul className={styles.unsureList} data-testid="unsure-list">
               {unsure.map((item) => (

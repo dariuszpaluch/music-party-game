@@ -3,8 +3,12 @@ import { useState, type CSSProperties, type FormEvent, type ReactNode } from 're
 import { NAME_MAX_LENGTH, type PublicPlayer } from '../../shared/game';
 import { DICTIONARY, type JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
+import { useMediaQuery } from '../shared/useMediaQuery';
+import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
+import { Input } from '../ui/Input';
 import { addPlayer } from './addPlayer';
 import styles from './LobbyPlayers.module.css';
 
@@ -31,31 +35,24 @@ const QuickAdd = (): ReactNode => {
   };
   return (
     <form className={styles.add} onSubmit={add} noValidate>
-      <label htmlFor="quick-add" className={styles.srOnly}>
-        {t.addNoPhoneTitle}
-      </label>
       <div className={styles.addRow}>
-        <input
-          id="quick-add"
-          className={styles.input}
+        <Input
+          className={styles.addInput}
+          size="lg"
+          aria-label={t.addNoPhoneTitle}
           data-testid="quick-add-name"
           type="text"
           value={name}
           maxLength={NAME_MAX_LENGTH}
           placeholder={t.quickAddPlaceholder}
           autoComplete="off"
+          error={problem ? t.joinErrors[problem] : undefined}
           onChange={(event) => setName(shapeName(event.target.value))}
         />
-        <button type="submit" className={styles.addButton} data-testid="quick-add" disabled={busy}>
-          <Icon name="plus" size={18} strokeWidth={2.5} />
+        <Button type="submit" variant="tonal" size="lg" icon="plus" data-testid="quick-add" disabled={busy}>
           {t.addNoPhone}
-        </button>
+        </Button>
       </div>
-      {problem && (
-        <p className={styles.problem} role="alert" data-testid="quick-add-problem">
-          {t.joinErrors[problem]}
-        </p>
-      )}
     </form>
   );
 };
@@ -65,23 +62,25 @@ const QuickAdd = (): ReactNode => {
  * @param props - The player.
  * @returns the card.
  */
-const PlayerCard = ({ player }: { player: PublicPlayer }): ReactNode => (
+const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolean }): ReactNode => (
   <li
     className={styles.card}
     style={{ '--ring': player.color } as CSSProperties}
     data-testid="player-chip"
     data-player-id={player.id}
   >
-    <span
-      className={player.phone ? styles.device : `${styles.device} ${styles.hosted}`}
+    <Chip
+      className={styles.device}
+      tone={player.phone ? 'neutral' : 'yellow'}
+      size="sm"
+      icon={player.phone ? 'smartphone' : 'user-check'}
       title={player.phone ? t.devicePhoneTitle : t.deviceHostTitle}
       data-testid="player-device"
       data-device={player.phone ? 'phone' : 'host'}
     >
-      <Icon name={player.phone ? 'smartphone' : 'user-check'} size={14} strokeWidth={2.2} />
       {!player.phone && t.deviceHost}
-    </span>
-    <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
+    </Chip>
+    <Avatar avatar={player.avatar} name={player.name} color={player.color} size={compact ? 64 : 104} />
     <span className={styles.name}>{player.name}</span>
   </li>
 );
@@ -92,29 +91,38 @@ const PlayerCard = ({ player }: { player: PublicPlayer }): ReactNode => (
  * @param props - The players and what opens the "Gracze" window.
  * @returns the section.
  */
-export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; onManage: () => void }): ReactNode => (
-  <section className={styles.table} aria-labelledby="table-title">
-    <div className={styles.head}>
-      <h2 id="table-title" className={styles.title}>
-        {t.atTable}
-      </h2>
-      <span className={styles.count} data-testid="player-count">
-        {t.playersWaiting(players.length)}
-      </span>
-      <button type="button" className={styles.manage} data-testid="players-open" onClick={onManage}>
-        <Icon name="users" size={18} />
-        {t.playersButton}
-      </button>
-    </div>
-    <QuickAdd />
-    <ul className={styles.cards}>
-      {players.map((player) => (
-        <PlayerCard key={player.id} player={player} />
-      ))}
-      <li className={styles.waiting}>
-        <Icon name="plus" size={40} />
-        <span>{t.waiting}</span>
-      </li>
-    </ul>
-  </section>
-);
+export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; onManage: () => void }): ReactNode => {
+  // A TV lower than the 1080 px of the design: smaller cards, so two rows still fit
+  const compact = useMediaQuery('(max-height: 900px)');
+  return (
+    <section className={styles.table} aria-labelledby="table-title">
+      <div className={styles.head}>
+        <h2 id="table-title" className={styles.title}>
+          {t.atTable}
+        </h2>
+        <span className={styles.count} data-testid="player-count">
+          {t.playersWaiting(players.length)}
+        </span>
+        <Button
+          variant="secondary"
+          icon="users"
+          className={styles.manage}
+          data-testid="players-open"
+          onClick={onManage}
+        >
+          {t.playersButton}
+        </Button>
+      </div>
+      <QuickAdd />
+      <ul className={styles.cards}>
+        {players.map((player) => (
+          <PlayerCard key={player.id} player={player} compact={compact} />
+        ))}
+        <li className={styles.waiting}>
+          <Icon name="plus" size={40} />
+          <span>{t.waiting}</span>
+        </li>
+      </ul>
+    </section>
+  );
+};

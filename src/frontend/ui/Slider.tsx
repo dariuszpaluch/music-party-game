@@ -11,6 +11,8 @@ export type SliderProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'min'
   unit?: string;
   /** Shows min, middle and max under the bar. */
   ticks?: boolean;
+  /** `data-testid` of the value text (e2e reads "70%" from it). */
+  valueTestId?: string;
 };
 
 /**
@@ -26,6 +28,7 @@ export const Slider = ({
   max,
   unit = '',
   ticks = false,
+  valueTestId,
   id,
   className,
   ...rest
@@ -38,7 +41,7 @@ export const Slider = ({
         <label htmlFor={inputId} className={styles.sliderLabel}>
           {label}
         </label>
-        <span className={styles.sliderValue}>
+        <span className={styles.sliderValue} data-testid={valueTestId}>
           {value}
           {unit}
         </span>

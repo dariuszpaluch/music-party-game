@@ -1,28 +1,43 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { EDITIONS, PRINTED_EDITIONS, type EditionCode } from '../../shared/decks';
 import { DICTIONARY } from '../shared/i18n';
-import type { IconName } from '../shared/lucide';
-import { Icon } from '../ui/Icon';
+import { yearColor } from '../shared/timeline';
+import { Button } from '../ui/Button';
+import { DeckTile } from '../ui/DeckTile';
+import { Icon, type IconName } from '../ui/Icon';
 import styles from './DeckPicker.module.css';
 import type { useDecks } from './useDecks';
 
 const t = DICTIONARY.pl;
 
+/** The tile colours of the design: the year colours (a deck is a colour like a card is). */
+const COLOR = {
+  yellow: yearColor(0),
+  blue: yearColor(1),
+  pink: yearColor(2),
+  green: yearColor(3),
+  purple: yearColor(4),
+  orange: yearColor(5),
+  teal: yearColor(6),
+  lilac: yearColor(7),
+  sand: yearColor(8),
+} as const;
+
 /** Own cover art of each deck (no product artwork): a colour tile with a genre icon. */
 const COVERS: Record<EditionCode, { icon: IconName; color: string }> = {
-  aaae0001: { icon: 'disc', color: '#ffd23f' },
-  aaae0004: { icon: 'sun', color: '#ffa43a' },
-  aaae0002: { icon: 'disc', color: '#e8c9a0' },
-  aaae0008: { icon: 'disc-3', color: '#f7a8e0' },
-  aaae0010: { icon: 'zap', color: '#ff6b9e' },
-  aaae0017: { icon: 'mic', color: '#b992ff' },
-  aaae0009: { icon: 'film', color: '#4fc3f7' },
-  aaae0012: { icon: 'tree-pine', color: '#3ddbb0' },
-  aaae0005: { icon: 'grid-3x3', color: '#b8f15a' },
-  aaae0016: { icon: 'sun', color: '#ffa43a' },
-  aaae0014: { icon: 'film', color: '#4fc3f7' },
-  aaae0015: { icon: 'grid-3x3', color: '#b8f15a' },
+  aaae0001: { icon: 'vinyl', color: COLOR.yellow },
+  aaae0004: { icon: 'sun', color: COLOR.orange },
+  aaae0002: { icon: 'vinyl', color: COLOR.sand },
+  aaae0008: { icon: 'disco-ball', color: COLOR.lilac },
+  aaae0010: { icon: 'zap', color: COLOR.pink },
+  aaae0017: { icon: 'mic', color: COLOR.purple },
+  aaae0009: { icon: 'film', color: COLOR.blue },
+  aaae0012: { icon: 'tree-pine', color: COLOR.teal },
+  aaae0005: { icon: 'grid-3x3', color: COLOR.green },
+  aaae0016: { icon: 'sun', color: COLOR.orange },
+  aaae0014: { icon: 'film', color: COLOR.blue },
+  aaae0015: { icon: 'grid-3x3', color: COLOR.green },
 };
 
 const isPrinted = (code: EditionCode): boolean => (PRINTED_EDITIONS as readonly string[]).includes(code);
@@ -94,29 +109,18 @@ export const DeckPicker = ({
                 const on = status.picked.includes(code);
                 const { icon, color } = COVERS[code];
                 return (
-                  <button
+                  <DeckTile
                     key={code}
-                    type="button"
-                    className={styles.deck}
-                    aria-pressed={on}
+                    name={name.pl}
+                    sub={edition.available ? t.deckSongs(edition.cards) : t.decksFileBroken}
+                    icon={icon}
+                    color={color}
+                    on={on}
                     data-testid={`deck-${code}`}
                     // A second tap while a save runs would compute from the old pick
                     disabled={saving || !edition.available}
                     onClick={() => toggle(code, !on)}
-                  >
-                    <span className={styles.cover} style={{ '--cover': color } as CSSProperties}>
-                      <Icon name={icon} size={28} />
-                    </span>
-                    <span className={styles.text}>
-                      <span className={styles.name}>{name.pl}</span>
-                      <span className={styles.sub}>
-                        {edition.available ? t.deckSongs(edition.cards) : t.decksFileBroken}
-                      </span>
-                    </span>
-                    <span className={styles.check} aria-hidden="true">
-                      {on && <Icon name="check" size={14} strokeWidth={3.5} />}
-                    </span>
-                  </button>
+                  />
                 );
               })}
             </div>
@@ -128,10 +132,9 @@ export const DeckPicker = ({
           <span className={styles.summary} data-testid="decks-summary">
             {t.decksPicked(status.picked.length, status.deckSize)}
           </span>
-          <button type="button" className={styles.songsLink} data-testid="songs-open-lobby" onClick={onSongs}>
+          <Button variant="tonal" iconRight="chevron-right" data-testid="songs-open-lobby" onClick={onSongs}>
             {t.songsLink}
-            <Icon name="chevron-right" size={16} />
-          </button>
+          </Button>
         </div>
       ) : (
         <p className={styles.problem} role="alert" data-testid="decks-problem">

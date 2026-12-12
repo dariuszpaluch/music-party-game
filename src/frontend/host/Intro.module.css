@@ -23,15 +23,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--yellow);
   font-family: var(--font-display);
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.5px;
-}
-
-.headTitle span {
-  color: var(--text);
 }
 
 .steps {
@@ -74,17 +69,19 @@
   position: relative;
   display: block;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--line);
-  overflow: hidden;
 }
 
 .bar::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--yellow);
+  box-shadow:
+    0 0 6px var(--yellow),
+    0 0 12px color-mix(in srgb, var(--yellow) 50%, transparent);
   transform-origin: 0 50%;
   transform: scaleX(0);
   animation: bar 30s linear infinite;
@@ -199,31 +196,12 @@
   gap: 10px;
 }
 
-.skip,
-.go {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: var(--radius-md);
-  font-size: 16px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.skip {
-  border: 1px solid var(--line);
-  background: none;
-  color: var(--text-2);
-}
-
-.go {
-  padding: 0 24px;
-  border: 0;
-  background: var(--yellow);
-  color: var(--bg);
-  font-weight: 700;
+/* A lit neon tube in its own colour, like the song cards and the logo */
+.tube {
+  background: var(--c);
+  box-shadow:
+    0 0 8px var(--c),
+    0 0 20px color-mix(in srgb, var(--c) 45%, transparent);
 }
 
 /* Scene 1: listen */
@@ -243,7 +221,7 @@
 .eqBar {
   width: 22px;
   height: 150px;
-  border-radius: 11px;
+  border-radius: 12px;
   transform-origin: 50% 100%;
   animation: eq 0.9s ease-in-out infinite alternate;
   animation-delay: calc(var(--k) * -0.17s);
@@ -267,7 +245,9 @@
   height: 170px;
   border-radius: var(--radius-lg);
   background: var(--sunken);
-  box-shadow: inset 0 0 0 3px var(--text);
+  box-shadow:
+    inset 0 0 0 3px var(--text),
+    0 0 14px color-mix(in srgb, var(--text) 35%, transparent);
   font-family: var(--font-year);
   font-size: 64px;
   font-style: italic;
@@ -297,6 +277,9 @@
   height: 210px;
   border: 4px solid var(--text-2);
   border-radius: var(--radius-xl);
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--text-2) 35%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--text-2) 15%, transparent);
 }
 
 .phoneGap,
@@ -308,6 +291,7 @@
 
 .phoneGap {
   border: 2px dashed var(--steal);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--steal) 50%, transparent);
 }
 
 .phoneRow {
@@ -316,6 +300,8 @@
 
 /* Year cards */
 .card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: none;
   flex-direction: column;
@@ -328,6 +314,14 @@
   border-radius: var(--radius-lg);
   color: var(--bg);
   text-align: center;
+}
+
+/* The colour sits behind the text; the card's glow comes from `YearFill` */
+.cardFill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
 .cardSmall {
@@ -352,28 +346,6 @@
 
 .cardSmall .cardYear {
   font-size: 34px;
-}
-
-.coin {
-  display: block;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--yellow);
-  box-shadow: inset 0 0 0 5px var(--yellow-dark);
-}
-
-.coinBig {
-  width: 56px;
-  height: 56px;
-  box-shadow: inset 0 0 0 9px var(--yellow-dark);
-}
-
-.coinLarge {
-  width: 64px;
-  height: 64px;
-  box-shadow: inset 0 0 0 10px var(--yellow-dark);
 }
 
 /* Scene 2: timeline */
@@ -437,6 +409,9 @@
   height: 46px;
   border-radius: 50%;
   background: var(--teal);
+  box-shadow:
+    0 0 10px var(--teal),
+    0 0 22px color-mix(in srgb, var(--teal) 50%, transparent);
   color: var(--bg);
   transform: scale(0);
   animation: check 30s infinite;
@@ -481,7 +456,7 @@
 .field {
   display: block;
   padding: 14px 18px;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: inset 0 0 0 2px var(--line);
   font-size: 28px;
@@ -554,10 +529,12 @@
   padding: 10px 18px 10px 10px;
   border-radius: var(--radius-pill);
   background: var(--yellow-label);
-  box-shadow: inset 0 0 0 2px var(--yellow);
+  box-shadow:
+    inset 0 0 0 2px var(--yellow),
+    0 0 14px color-mix(in srgb, var(--yellow) 40%, transparent);
   font-size: 22px;
   font-weight: 700;
-  color: var(--yellow);
+  color: var(--neon-yellow);
 }
 
 .mic {
@@ -590,7 +567,11 @@
   font-family: var(--font-display);
   font-size: 44px;
   font-weight: 800;
-  color: var(--yellow);
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 3px var(--yellow),
+    0 0 10px var(--yellow),
+    0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
   opacity: 0;
   animation: coin-pop 30s infinite;
   animation-delay: calc(var(--i) * 5s);
@@ -621,6 +602,8 @@
   display: flex;
   align-items: center;
   gap: 300px;
+  /* Room above the two players for the card that flies to the thief */
+  margin-top: 150px;
 }
 
 .person {
@@ -630,32 +613,8 @@
   gap: 14px;
 }
 
-.avatar {
-  width: 72px;
-  height: 72px;
-  border-radius: 30%;
-  box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 6px var(--blue);
-}
-
-.thief {
-  box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 6px var(--steal);
-}
-
 .personName {
   font-size: 22px;
-  font-weight: 700;
-}
-
-.badGap {
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--red-label);
-  color: var(--red);
-  font-size: 15px;
   font-weight: 700;
 }
 
@@ -776,7 +735,7 @@
   gap: 26px;
 }
 
-.crown {
+.goldRecord {
   opacity: 0;
   animation: crown 30s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
   animation-delay: calc(var(--i) * 5s);
@@ -809,7 +768,7 @@
 .fill {
   width: 64px;
   height: 84px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   opacity: 0.15;
   animation: fill 30s infinite;
   animation-delay: calc(var(--i) * 5s + var(--k) * 0.28s);
@@ -833,6 +792,11 @@
   font-family: var(--font-display);
   font-size: 40px;
   font-weight: 800;
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 3px var(--yellow),
+    0 0 10px var(--yellow),
+    0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
 }
 
 /* No motion: every animated part shows its end state, one scene at a time (the steps above switch them) */
@@ -851,7 +815,7 @@
   .fly,
   .merge,
   .born,
-  .crown,
+  .goldRecord,
   .fill {
     animation: none;
   }
@@ -889,7 +853,7 @@
   .voice,
   .coinPop,
   .born,
-  .crown,
+  .goldRecord,
   .fill {
     opacity: 1;
     transform: none;

@@ -1,11 +1,17 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { DEFAULT_SETTINGS, type GameSettings } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { buildIntroScenes, type SceneId } from '../shared/rules';
 import { yearColor } from '../shared/timeline';
+import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
+import { Logo } from '../ui/Logo';
+import { Record as LedRecord } from '../ui/Record';
+import { YearFill } from '../ui/SongCard';
+import { useReducedMotion } from '../ui/useReducedMotion';
 import styles from './Intro.module.css';
 
 const t = DICTIONARY.pl;
@@ -14,38 +20,43 @@ const t = DICTIONARY.pl;
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 /**
- * Tells whether the screen asks for no motion. Then the intro shows one still scene at a time.
- * @returns true under `prefers-reduced-motion: reduce`.
- */
-const useReducedMotion = (): boolean => {
-  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = (): void => setReduced(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return reduced;
-};
-
-/**
- * A year card of the animation.
- * @param props - Artist and year; `small` for the card that flies in the steal scene.
+ * A year card of the animation: a card on the colour of its year.
+ * @param props - Artist and year; `small` for the card that flies in the steal scene; `glow` for a card that was just placed.
  * @returns the card.
  */
-const Card = ({ artist, year, small = false }: { artist: string; year: number; small?: boolean }): ReactNode => (
-  <div className={small ? `${styles.card} ${styles.cardSmall}` : styles.card} style={{ background: yearColor(year) }}>
+const Card = ({
+  artist,
+  year,
+  small = false,
+  glow = false,
+}: {
+  artist: string;
+  year: number;
+  small?: boolean;
+  glow?: boolean;
+}): ReactNode => (
+  <div className={small ? `${styles.card} ${styles.cardSmall}` : styles.card}>
+    <i className={styles.cardFill} aria-hidden="true">
+      <YearFill year={year} radius={16} glow={glow} />
+    </i>
     <span className={styles.cardArtist}>{artist}</span>
     <span className={styles.cardYear}>{year}</span>
   </div>
 );
 
-/** The coin of a token. */
-const Coin = ({ className }: { className?: string }): ReactNode => (
-  <span className={className ? `${styles.coin} ${className}` : styles.coin} />
-);
+/** The token of the animation: a still LED record in gold. */
+const Token = ({ size }: { size: number }): ReactNode => <LedRecord size={size} tone="gold" spin={false} />;
 
-const EQ_COLORS = ['#B992FF', '#FFA43A', '#FF6B9E', '#3DDBB0', '#FFE15A', '#4FC3F7', '#B8F15A'];
+/** The seven tubes of the equalizer, in the colours of the design. */
+const EQ_COLORS = [
+  'var(--purple)',
+  'var(--orange)',
+  'var(--pink)',
+  'var(--teal)',
+  'var(--yellow)',
+  'var(--blue)',
+  'var(--green)',
+];
 const WIN_COLORS = [...Array(10).keys()].map((year) => yearColor(year));
 
 /** The picture of each scene. Its animation delays come from `--i`, which the scene section sets. */
@@ -54,7 +65,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
     <div className={styles.listen}>
       <div className={styles.eq} aria-hidden="true">
         {EQ_COLORS.map((color, k) => (
-          <span key={color} className={styles.eqBar} style={{ '--k': k, background: color } as Vars} />
+          <span key={color} className={`${styles.eqBar} ${styles.tube}`} style={{ '--k': k, '--c': color } as Vars} />
         ))}
       </div>
       <div className={styles.mystery}>?</div>
@@ -70,7 +81,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
       <Card artist="Maryla Rodowicz" year={1977} />
       <div className={styles.slotGap}>
         <div className={styles.slot}>
-          <Card artist="Obywatel G.C." year={1988} />
+          <Card artist="Obywatel G.C." year={1988} glow />
         </div>
         <span className={styles.check}>
           <Icon name="check" size={26} strokeWidth={3.5} />
@@ -100,7 +111,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
         </div>
       </div>
       <div className={styles.coinPop}>
-        <Coin className={styles.coinBig} />
+        <Token size={56} />
         +1
       </div>
     </div>
@@ -108,22 +119,24 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
   steal: () => (
     <div className={styles.steal}>
       <div className={styles.person}>
-        <PlayerAvatar avatar="kasia" className={styles.avatar} />
+        <Avatar avatar="kasia" name="Kasia" color="var(--blue)" size={72} ring="player" />
         <span className={styles.personName}>Kasia</span>
-        <span className={styles.badGap}>zła luka</span>
+        <Chip tone="red" size="sm">
+          zła luka
+        </Chip>
       </div>
       <div className={styles.person}>
-        <PlayerAvatar avatar="tomek" className={`${styles.avatar} ${styles.thief}`} />
+        <Avatar avatar="tomek" name="Tomek" color="var(--steal)" size={72} ring="steal" />
         <span className={styles.personName}>Tomek</span>
         <span className={styles.cost}>
           <span className={styles.coinOut}>
-            <Coin />
+            <Token size={26} />
           </span>
           −1 żeton
         </span>
       </div>
       <div className={styles.fly}>
-        <Card artist="Obywatel G.C." year={1988} small />
+        <Card artist="Obywatel G.C." year={1988} small glow />
       </div>
     </div>
   ),
@@ -131,28 +144,22 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
     <div className={styles.trade}>
       {[-150, 0, 150].map((x) => (
         <span key={x} className={styles.merge} style={{ '--x': `${x}px` } as Vars}>
-          <Coin className={styles.coinLarge} />
+          <Token size={64} />
         </span>
       ))}
       <div className={styles.born}>
-        <Card artist="Kayah i Bregović" year={1999} />
+        <Card artist="Kayah i Bregović" year={1999} glow />
       </div>
     </div>
   ),
   win: () => (
     <div className={styles.win}>
-      <svg className={styles.crown} width="110" height="82" viewBox="0 0 40 30" aria-hidden="true">
-        <path
-          d="M3 26 6 8l9 9 5-13 5 13 9-9 3 18Z"
-          fill="#FFD23F"
-          stroke="#0E0F1A"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <div className={styles.goldRecord}>
+        <LedRecord size={130} tone="gold" note />
+      </div>
       <div className={styles.fills}>
         {WIN_COLORS.map((color, k) => (
-          <span key={color} className={styles.fill} style={{ '--k': k, background: color } as Vars} />
+          <span key={color} className={`${styles.fill} ${styles.tube}`} style={{ '--k': k, '--c': color } as Vars} />
         ))}
       </div>
       <span className={styles.count}>10 / 10</span>
@@ -183,7 +190,7 @@ export const Intro = ({
     <div className={styles.intro} role="dialog" aria-label={t.introTitle} data-testid="intro">
       <header className={styles.header}>
         <div className={styles.headTitle}>
-          <Icon name="disc" size={32} />
+          <Logo sign={false} />
           <span>{t.introTitle}</span>
         </div>
         <ol className={styles.steps} aria-label={t.introSteps}>
@@ -230,13 +237,12 @@ export const Intro = ({
       <footer className={styles.footer}>
         <span className={styles.note}>{t.introNote}</span>
         <div className={styles.buttons}>
-          <button type="button" className={styles.skip} data-testid="intro-skip" onClick={onClose}>
+          <Button variant="secondary" data-testid="intro-skip" onClick={onClose}>
             {t.introSkip}
-          </button>
-          <button type="button" className={styles.go} data-testid="intro-go" onClick={onClose}>
+          </Button>
+          <Button variant="primary" iconRight="chevron-right" data-testid="intro-go" onClick={onClose}>
             {t.introGo}
-            <Icon name="chevron-right" size={18} strokeWidth={2.5} />
-          </button>
+          </Button>
         </div>
       </footer>
     </div>

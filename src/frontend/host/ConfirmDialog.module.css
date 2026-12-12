@@ -9,32 +9,3 @@
   justify-content: flex-end;
   gap: 10px;
 }
-
-.cancel,
-.yes {
-  min-height: 44px;
-  padding: 0 22px;
-  border-radius: var(--radius-md);
-  font-size: 16px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.cancel {
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--text-2);
-}
-
-.yes {
-  border: 0;
-  background: var(--yellow);
-  color: var(--bg);
-  font-weight: 700;
-}
-
-.yes:disabled {
-  background: var(--line);
-  color: var(--text-3);
-  cursor: default;
-}

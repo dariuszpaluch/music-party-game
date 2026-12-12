@@ -10,6 +10,7 @@ test(
     await host.getByTestId('start-game').click();
     await expect(host.getByTestId('intro')).toBeVisible();
     await expect(host.getByTestId('intro-scene-listen')).toContainText('Masz 60 s');
+    await expect(host.getByTestId('intro-scene-win')).toContainText('zdobywa złotą płytę!');
     // Nothing runs behind the intro: the first turn starts after it
     await expect(host.getByTestId('host-game')).toBeHidden();
 

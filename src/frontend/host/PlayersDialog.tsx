@@ -3,8 +3,10 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { GAME_ERRORS, NAME_MAX_LENGTH, type PublicPlayer, type TableView } from '../../shared/game';
 import { DICTIONARY, type GameProblem, type JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
-import { Icon } from '../ui/Icon';
+import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { Chip } from '../ui/Chip';
+import { Input } from '../ui/Input';
 import { addPlayer } from './addPlayer';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
@@ -69,16 +71,21 @@ export const PlayersDialog = ({
       <ul className={styles.list}>
         {players.map((player) => (
           <li key={player.id} className={styles.row} data-testid="dialog-player" data-player-id={player.id}>
-            <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
+            <Avatar avatar={player.avatar} name={player.name} color={player.color} size={52} />
             <span className={styles.name}>{player.name}</span>
             <span className={styles.tags}>
-              {table?.turn.playerId === player.id && <span className={styles.tag}>{t.playerNow}</span>}
-              {table?.pending.includes(player.id) && <span className={styles.tag}>{t.playerFromNextRound}</span>}
-              {!player.phone && <span className={styles.tag}>{t.playerNoPhone}</span>}
+              {table?.turn.playerId === player.id && (
+                <Chip tone="yellow" size="sm">
+                  {t.playerNow}
+                </Chip>
+              )}
+              {table?.pending.includes(player.id) && <Chip size="sm">{t.playerFromNextRound}</Chip>}
+              {!player.phone && <Chip size="sm">{t.playerNoPhone}</Chip>}
             </span>
-            <button
-              type="button"
-              className={styles.remove}
+            <Button
+              variant="danger"
+              outline
+              icon="user-minus"
               data-testid="remove-player"
               aria-label={`${t.playerRemove}: ${player.name}`}
               onClick={() => {
@@ -86,9 +93,8 @@ export const PlayersDialog = ({
                 setRemoving(player);
               }}
             >
-              <Icon name="user-minus" size={18} />
               {t.playerRemove}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -104,33 +110,29 @@ export const PlayersDialog = ({
           {t.addNoPhoneTitle}
         </label>
         <div className={styles.addRow}>
-          <input
+          <Input
             id="add-player-name"
-            className={styles.input}
+            className={styles.addInput}
+            tone="panel"
             data-testid="add-player-name"
             type="text"
             value={name}
             maxLength={NAME_MAX_LENGTH}
             placeholder={t.addNoPhoneName}
             autoComplete="off"
+            error={problem ? t.joinErrors[problem] : undefined}
             onChange={(event) => setName(shapeName(event.target.value))}
           />
-          <button type="submit" className={styles.ghost} data-testid="add-player" disabled={busy}>
-            <Icon name="plus" size={18} />
+          <Button type="submit" variant="secondary" icon="plus" data-testid="add-player" disabled={busy}>
             {t.addNoPhone}
-          </button>
+          </Button>
         </div>
-        {problem && (
-          <p className={styles.problem} role="alert" data-testid="add-player-problem">
-            {t.joinErrors[problem]}
-          </p>
-        )}
       </form>
 
       <div className={styles.footer}>
-        <button type="button" className={styles.close} data-testid="players-close" onClick={onClose}>
+        <Button variant="primary" data-testid="players-close" onClick={onClose}>
           {t.playersClose}
-        </button>
+        </Button>
       </div>
 
       {removing && (

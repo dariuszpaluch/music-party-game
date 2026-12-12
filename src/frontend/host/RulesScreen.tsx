@@ -3,7 +3,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { GameSettings } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { buildRules } from '../shared/rules';
+import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { Logo } from '../ui/Logo';
 import styles from './RulesScreen.module.css';
 
 const t = DICTIONARY.pl;
@@ -28,17 +30,16 @@ export const RulesScreen = ({
   <div className={styles.rules} role="dialog" aria-label={t.rulesTitle} data-testid="rules-screen">
     <header className={styles.header}>
       <h1 className={styles.title}>
-        <Icon name="disc" size={32} />
+        <Logo sign={false} />
         {t.rulesTitle}
       </h1>
       <div className={styles.buttons}>
-        <button type="button" className={styles.animation} data-testid="rules-animation" onClick={onAnimation}>
-          <Icon name="play" size={18} />
+        <Button variant="secondary" icon="play" data-testid="rules-animation" onClick={onAnimation}>
           {t.rulesAnimation}
-        </button>
-        <button type="button" className={styles.back} data-testid="rules-close" onClick={onClose}>
+        </Button>
+        <Button variant="primary" data-testid="rules-close" onClick={onClose}>
           {t.rulesBackToGame}
-        </button>
+        </Button>
       </div>
     </header>
     <ol className={styles.list}>

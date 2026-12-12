@@ -92,7 +92,7 @@ export const Input = ({
         )}
       </span>
       {note && (
-        <span id={hintId} className={error ? styles.errorText : styles.hint}>
+        <span id={hintId} className={error ? styles.errorText : styles.hint} role={error ? 'alert' : undefined}>
           {note}
         </span>
       )}

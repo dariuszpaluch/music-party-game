@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'r
 
 import { VOLUME_MAX, type MusicStatus } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
+import { Select } from '../ui/Select';
+import { Slider } from '../ui/Slider';
 import styles from './SettingsPanel.module.css';
 import type { useMusic } from './useMusic';
 
@@ -18,6 +20,8 @@ type RangeControlProps = {
   unit?: string;
   saved: number;
   disabled?: boolean;
+  /** Shows min, middle and max under the bar. */
+  ticks?: boolean;
   onChange: (value: number) => void;
 };
 
@@ -71,22 +75,23 @@ export const RangeControl = ({
   unit = '',
   saved,
   disabled = false,
+  ticks = false,
   onChange,
 }: RangeControlProps): ReactNode => {
-  const { value, inputProps } = useSlider(saved, onChange);
+  const { inputProps } = useSlider(saved, onChange);
   return (
-    <div className={styles.field}>
-      <div className={styles.fieldHead}>
-        <label htmlFor={id} className={styles.label}>
-          {label}
-        </label>
-        <span className={styles.value} data-testid={`${id}-value`}>
-          {value}
-          {unit}
-        </span>
-      </div>
-      <input id={id} type="range" min={min} max={max} data-testid={id} disabled={disabled} {...inputProps} />
-    </div>
+    <Slider
+      id={id}
+      label={label}
+      min={min}
+      max={max}
+      unit={unit}
+      ticks={ticks}
+      disabled={disabled}
+      data-testid={id}
+      valueTestId={`${id}-value`}
+      {...inputProps}
+    />
   );
 };
 
@@ -114,29 +119,26 @@ export const SpeakerControls = ({
   return (
     <>
       {parts !== 'volumes' && (
-        <div className={styles.field}>
-          <label htmlFor="speaker" className={parts === 'picker' ? styles.srOnly : styles.label}>
-            {t.speakerLabel}
-          </label>
-          <select
-            id="speaker"
-            className={styles.select}
-            data-testid="speaker"
-            value={choice?.id ?? ''}
-            onChange={(event) => void pickSpeaker(event.target.value)}
-          >
-            <option value="" disabled>
-              {t.speakerPick}
+        <Select
+          id="speaker"
+          className={styles.fill}
+          // In the lobby panel the first option says what the list is, so the label is for screen readers only
+          {...(parts === 'picker' ? { 'aria-label': t.speakerLabel } : { label: t.speakerLabel })}
+          data-testid="speaker"
+          value={choice?.id ?? ''}
+          onChange={(event) => void pickSpeaker(event.target.value)}
+        >
+          <option value="" disabled>
+            {t.speakerPick}
+          </option>
+          {choice && !listed && <option value={choice.id}>{choice.name}</option>}
+          {status.devices.map((device) => (
+            <option key={device.id} value={device.id}>
+              {device.name}
+              {device.restricted ? ` (${t.speakerLocked})` : !device.supportsVolume ? ` (${t.speakerNoVolume})` : ''}
             </option>
-            {choice && !listed && <option value={choice.id}>{choice.name}</option>}
-            {status.devices.map((device) => (
-              <option key={device.id} value={device.id}>
-                {device.name}
-                {device.restricted ? ` (${t.speakerLocked})` : !device.supportsVolume ? ` (${t.speakerNoVolume})` : ''}
-              </option>
-            ))}
-          </select>
-        </div>
+          ))}
+        </Select>
       )}
       {parts !== 'picker' && (
         <>

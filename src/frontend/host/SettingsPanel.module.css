@@ -1,78 +1,6 @@
-/* Controls shared by the lobby panel and the settings window: sliders, the speaker picker, notices, the year check. */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.fieldHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 15px;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.label {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.value {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-}
-
-.select {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  color: var(--text);
-  font-size: 15px;
-}
-
-.field input[type='range'] {
+/* Notices and the year check inside the settings window and the lobby panel. */
+.fill {
   width: 100%;
-  accent-color: var(--yellow);
-}
-
-.test {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 48px;
-  border-radius: 14px;
-  font-size: 16px;
-  font-weight: 700;
-  text-decoration: none;
-  overflow-wrap: normal;
-}
-
-.test {
-  border: 1px solid var(--line);
-  background: var(--raised);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.field input[type='range']:disabled {
-  opacity: 0.4;
-}
-
-.test:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .problem {
@@ -82,15 +10,6 @@
   font-size: 15px;
   line-height: 1.4;
   color: var(--red);
-}
-
-.notice {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--text-3);
 }
 
 .legend {

@@ -433,6 +433,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           variant="game"
           settings={view.settings}
           music={music}
+          players={players}
+          table={table}
           paused={paused}
           onClose={() => setDialog(null)}
         />

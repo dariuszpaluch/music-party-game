@@ -29,42 +29,10 @@
   letter-spacing: -1px;
 }
 
-.title svg {
-  color: var(--yellow);
-}
-
 .buttons {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.animation,
-.back {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  border-radius: var(--radius-md);
-  font-size: 15px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.animation {
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  background: none;
-  color: var(--text-2);
-}
-
-.back {
-  padding: 0 22px;
-  border: 0;
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 16px;
-  font-weight: 700;
 }
 
 .list {
@@ -83,7 +51,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 22px;
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
 }
 
@@ -94,7 +62,7 @@
   justify-content: center;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent) 13%, transparent);
   color: var(--accent);
 }

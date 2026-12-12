@@ -145,6 +145,12 @@ test(
     await expect(dialog).toBeVisible();
     // Test would stop the song of the turn
     await expect(dialog.getByTestId('speaker-test')).toHaveCount(0);
+    // "Gracze" in the settings opens the players window over it
+    await expect(dialog.getByTestId('settings-players')).toContainText('przy stole');
+    await dialog.getByTestId('settings-players').click();
+    await expect(host.getByTestId('players-dialog')).toBeVisible();
+    await host.getByTestId('players-close').click();
+    await expect(host.getByTestId('players-dialog')).toBeHidden();
     // Both sliders show the same setting
     const saved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
     await dialog.getByTestId('volume').fill('70');

@@ -11,24 +11,6 @@
   gap: 10px;
 }
 
-.settingsButton {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 60px;
-  padding: 0 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--text-2);
-  font-size: 17px;
-  font-weight: 600;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
 .targetSummary {
   display: flex;
   align-items: center;
@@ -47,27 +29,7 @@
 }
 
 .start {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 60px;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 20px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.start:disabled {
-  background: var(--line);
-  color: var(--text-3);
-  cursor: default;
+  flex: 1;
 }
 
 .missing {
