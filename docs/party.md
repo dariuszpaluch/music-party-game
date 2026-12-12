@@ -29,21 +29,21 @@ You can play from your own phone like any guest. Typed answers are on phones onl
 
 ## During the game
 
-Host buttons are at the bottom of the TV screen.
+Host buttons are at the bottom of the TV screen. On the left is the music bar: a record that turns while the music plays, "Gra teraz" (or "Pauza") and a status ("tura: Kasia · 0:42", or "odsłona · 1:05" at the reveal; the TV counts the time itself, so a reload of the TV starts it from 0:00 again), then the volume, "Pauza" / "Wznów", "+15 s", "Pomiń piosenkę" and "Powtórz turę" (the round arrow). On the right are "Cofnij ruch", "Ustawienia" and "Następny".
 
 | Button | What it does |
 | --- | --- |
 | Show of the reveal | Before the turn summary the TV plays a full-screen show: the card flips and the room sees a hit (rays), a miss (red flash and "Pudło" stamp) or a steal ("<imię> kradnie!", the card flies to the thief, "+1 karta"). It takes 4 to 7 s. "Dalej" skips it. A turn that ran out of time or that you ended has no show. It plays once per turn: after a reload of the TV the summary shows at once. With reduced motion in the system the TV skips it. The summary then shows "+1" and the count going up in the player list. |
 | "Następny po odsłonie" | After the reveal, goes to the next player. On the last turn of the last round it says "Pokaż wyniki". After the reveal the button fills and shows "za N s" ("Następny gracz po odsłonie", 20 s): then the next turn starts by itself, as if you pressed it (on the last turn the results show). While an answer waits for your verdict ("+1 żeton" / "Nie") the button says "czeka na decyzję" and the countdown starts after the verdict. The pause button next to it ("Wstrzymaj automatyczne przejście") stops the countdown for this reveal; press "Następny" yourself then. "Pauza" freezes the countdown, and "Cofnij ruch" on an automatic "Następny" brings the reveal back with a full countdown. |
 | "Cofnij ruch" | Takes back the last move (lock-in, reveal, skip, "Pomiń piosenkę", "Powtórz turę", trade, steal, answer check, "Następny"). It asks first and names the move. It can be pressed again for earlier moves. Not available while paused. |
-| "Powtórz turę" | While the player guesses: the player gets a new song, free. The old song is not disabled and can come back in a later deck. "Cofnij ruch" brings the old song back. |
+| "Powtórz turę" (round arrow) | While the player guesses: the player gets a new song, free. The old song is not disabled and can come back in a later deck. "Cofnij ruch" brings the old song back. |
 | "+15 s" | Jumps 15 seconds forward in the song that plays (not while paused). |
 | "Ciszej" / "Głośniej" | Lowers or raises the volume that plays now by 10 points (0-100): the guess volume until the reveal (also in the steal window), the maximum volume at the reveal. The value shows between the buttons. |
 | "Pełny ekran" | Button in the TV header: the page goes full screen. It shows only where the browser can do it. |
 | "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
 | "Pomiń piosenkę" | While the player guesses: the song is wrong (a wrong year, it does not play). It is disabled for good and the player gets a new card, free. It stays out of every deck, also in later games. "Cofnij ruch" brings it back. The player's own "Pomiń · 1 żeton" does not disable the song. |
 | Info icon in the header | Opens "Zasady gry" on the TV: the rules, with the times of your settings. "Pokaż animację" plays the intro again, "Wróć do gry" closes the rules. The game keeps running under the rules, so use "Pauza" first when you want to explain. Guests have the same info icon on their phones (back arrow to return). |
-| "Gracze" (people icon) | The players window: remove a player ("Usuń") or add a player without a phone. |
+| "Gracze" (in "Ustawienia") | The players window: remove a player ("Usuń") or add a player without a phone. Open "Ustawienia", then "Gracze". |
 | "+1 żeton" / "Nie" | On the reveal, for an answer the app did not accept (said out loud, empty, wrong or no time left): "+1 żeton" gives the token (not above 5), "Nie" gives none. A typed answer with the right title and artist gives the token by itself, with no buttons. You decide once; "Cofnij ruch" opens the verdict again. |
 | Volume in the header | The slider next to the speaker name sets the maximum volume (the reveal), as in the settings. While guessing the speaker plays "Głośność, gdy ktoś zgaduje" from the settings, so people can talk. |
 | "Ustawienia" (gear icon) | The speaker, the maximum volume (the same as the header slider) and the volume while guessing, the default answer mode, "Gracze" (opens the players window, with the number at the table), the times ("Czasy"), "Zagraj od nowa" (the song from the start, also on a new speaker) and "Zakończ grę" (asks first, then back to the lobby with the same players; the score is lost) and "Lista piosenek". |

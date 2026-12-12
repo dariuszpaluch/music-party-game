@@ -10,11 +10,13 @@ import { gapBounds } from '../../shared/timeline';
 import { nextPlayerOf } from '../../shared/turnList';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
+import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
+import { NextButton } from '../../ui/NextButton';
+import { Slider } from '../../ui/Slider';
 import { Intro } from '../Intro';
-import { PlayersDialog } from '../PlayersDialog';
 import { RulesScreen } from '../RulesScreen';
 import { SettingsDialog } from '../SettingsDialog';
 import { useSlider } from '../SettingsPanel';
@@ -91,18 +93,18 @@ const SpeakerStatus = ({
     <div className={styles.speaker} data-testid="speaker-status">
       <Icon name={revealed ? 'volume-2' : 'volume-1'} size={20} />
       <span>{status.speaker.name}</span>
-      <input
-        type="range"
+      <Slider
+        className={styles.volume}
+        compact
+        label={t.volumeLabel}
         min={0}
         max={VOLUME_MAX}
-        className={revealed ? `${styles.volume} ${styles.volumeLoud}` : styles.volume}
-        aria-label={t.volumeLabel}
+        unit="%"
         title={t.guessVolumeHint(status.guessVolume)}
         data-testid="header-volume"
         disabled={noVolume}
         {...inputProps}
       />
-      <span>{value}%</span>
     </div>
   );
 };
@@ -134,7 +136,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // The rules (and from there the intro again) cover the screen; the game runs on under them
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
-  const [dialog, setDialog] = useState<'players' | 'settings' | null>(null);
+  const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
   const fullscreen = useFullscreen();
   const { paused } = table;
@@ -178,6 +180,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
     },
   };
   const rowActions = (player: PublicPlayer) => rowActionsOf(player, table, hostPlay);
+  const nextState = !revealed ? 'locked' : autoNext ? 'counting' : waitingForVerdict ? 'waiting' : 'ready';
 
   return (
     <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused}>
@@ -209,29 +212,29 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         )}
         <div className={styles.headerEnd}>
           {fullscreen.supported && (
-            <button
-              type="button"
-              className={styles.infoButton}
+            <Button
+              variant="surface"
+              size="sm"
+              shape="pill"
+              icon={fullscreen.active ? 'minimize' : 'maximize'}
               aria-label={fullscreen.active ? t.fullscreenExit : t.fullscreen}
               title={fullscreen.active ? t.fullscreenExit : t.fullscreen}
-              aria-pressed={fullscreen.active}
+              pressed={fullscreen.active}
               data-testid="fullscreen-toggle"
               onClick={fullscreen.toggle}
-            >
-              <Icon name={fullscreen.active ? 'minimize' : 'maximize'} size={22} />
-            </button>
+            />
           )}
           <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
-          <button
-            type="button"
-            className={styles.infoButton}
+          <Button
+            variant="surface"
+            size="sm"
+            shape="pill"
+            icon="info"
             aria-label={t.rulesOpen}
             title={t.rulesOpen}
             data-testid="rules-open"
             onClick={() => setGuide('rules')}
-          >
-            <Icon name="info" size={22} />
-          </button>
+          />
         </div>
       </header>
 
@@ -249,16 +252,15 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
           <span>{t.musicProblems[view.problem]}</span>
           {!revealed && (
-            <button
-              type="button"
-              className={styles.ghost}
+            <Button
+              variant="secondary"
+              icon="refresh-cw"
               data-testid="retry-music"
               disabled={sending}
               onClick={() => send('retry')}
             >
-              <Icon name="refresh-cw" size={18} />
               {t.retryMusic}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -316,11 +318,17 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           guessVolume={guessVolume}
           setVolume={music.setVolume}
           setGuessVolume={music.setGuessVolume}
+          paused={paused}
+          songId={view.turnId}
+          turnOf={revealed || !active ? null : active.name}
           canSeek={!paused}
           canRepeat={guessing && !paused}
+          canSkip={guessing && !paused}
           disabled={sending}
-          onSeek={() => void send('seek')}
+          onTogglePause={() => void send(paused ? 'resume' : 'pause')}
+          onSeek={() => send('seek')}
           onRepeat={() => void send('repeat-turn')}
+          onSkip={() => void send('disable-song')}
         />
         {problem && (
           <span className={styles.footerProblem} role="alert" data-testid="next-problem">
@@ -328,95 +336,40 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           </span>
         )}
         <div className={styles.controls}>
-          <UndoButton undo={view.undo} paused={paused} className={styles.ghost} onProblem={setProblem} />
-          <button
-            type="button"
-            className={styles.ghost}
-            data-testid="pause-toggle"
-            disabled={sending}
-            onClick={() => void send(paused ? 'resume' : 'pause')}
-          >
-            <Icon name={paused ? 'play' : 'pause'} size={18} />
-            {paused ? t.resume : t.pause}
-          </button>
-          <button
-            type="button"
-            className={styles.ghost}
-            aria-label={t.playersButton}
-            title={t.playersButton}
-            data-testid="players-open"
-            onClick={() => setDialog('players')}
-          >
-            <Icon name="users" size={18} />
-          </button>
-          <button
-            type="button"
-            className={styles.ghost}
-            aria-label={t.settings}
-            title={t.settings}
+          <UndoButton undo={view.undo} paused={paused} onProblem={setProblem} />
+          <Button
+            variant="secondary"
+            icon="settings"
             data-testid="game-settings-open"
             onClick={() => setDialog('settings')}
           >
-            <Icon name="settings" size={18} />
-          </button>
-          {guessing && !paused && (
-            <button
-              type="button"
-              className={styles.ghost}
-              data-testid="disable-song"
-              disabled={sending}
-              onClick={() => void send('disable-song')}
-            >
-              <Icon name="ban" size={18} />
-              <span className={styles.twoLines}>
-                {t.disableSong}
-                <span className={styles.hint}>{t.disableSongHint}</span>
-              </span>
-            </button>
-          )}
+            {t.settings}
+          </Button>
           {autoNext && (
-            <button
-              type="button"
-              className={styles.ghost}
+            <Button
+              variant="secondary"
+              icon="pause"
               aria-label={t.autoNextStop}
               title={t.autoNextStop}
               data-testid="auto-next-stop"
               disabled={sending}
               onClick={() => void send('stop-auto-next')}
-            >
-              <Icon name="pause" size={18} />
-            </button>
+            />
           )}
-          <button
-            type="button"
-            className={styles.next}
+          <NextButton
+            state={nextState}
+            seconds={secondsLeft(autoNextLeft)}
+            fill={autoNext ? 1 - Math.min(1, autoNextLeft / autoNext.durationMs) : 0}
             data-testid="next-turn"
             disabled={!revealed || sending || paused}
             onClick={() => void send('next')}
           >
-            {autoNext && (
-              <span
-                className={styles.nextFill}
-                aria-hidden="true"
-                data-testid="next-fill"
-                style={{ transform: `scaleX(${1 - Math.min(1, autoNextLeft / autoNext.durationMs)})` }}
-              />
-            )}
-            <span className={styles.nextText}>
-              {revealed && finalTurn
-                ? t.showResults
-                : revealed && nextPlayer
-                  ? t.nextPlayer(nextPlayer.name)
-                  : t.nextAfterReveal}
-              {autoNext && (
-                <span className={styles.nextCount} data-testid="next-countdown">
-                  za {secondsLeft(autoNextLeft)} s
-                </span>
-              )}
-              {waitingForVerdict && <span className={styles.nextCount}>{t.nextWaiting}</span>}
-            </span>
-            <Icon name="chevron-right" size={18} strokeWidth={2.5} />
-          </button>
+            {revealed && finalTurn
+              ? t.showResults
+              : revealed && nextPlayer
+                ? t.nextPlayer(nextPlayer.name)
+                : t.nextAfterReveal}
+          </NextButton>
         </div>
       </footer>
 
@@ -429,7 +382,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         />
       )}
       {guide === 'intro' && <Intro settings={view.settings} target={table.target} onClose={() => setGuide('rules')} />}
-      {dialog === 'players' && <PlayersDialog players={players} table={table} onClose={() => setDialog(null)} />}
       {dialog === 'settings' && (
         <SettingsDialog
           variant="game"

@@ -38,9 +38,11 @@ test(
     await expect(sleeper.getByTestId('phone-paused')).toBeVisible();
     await host.getByTestId('pause-toggle').click();
     await expect(sleeper.getByTestId('phone-paused')).toBeHidden();
-    await host.getByTestId('players-open').click();
+    await host.getByTestId('game-settings-open').click();
+    await host.getByTestId('settings-players').click();
     await expect(host.getByTestId('dialog-player')).toHaveCount(3);
     await host.getByTestId('players-close').click();
+    await host.getByTestId('settings-close').click();
 
     await expect(sleeper.getByTestId('tokens-value')).toHaveText('2 / 5');
     const viewsBefore = received[third].length;

@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import type { DeckCard, EditionCode } from '../../shared/decks';
 import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
+import { SEEK_STEP_MS } from '../../shared/music';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
@@ -19,9 +20,6 @@ import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, start, tableOf }
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
 import { turnIdOf } from './views';
-
-/** How far "+15 s" jumps. */
-const SEEK_STEP_MS = 15_000;
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({

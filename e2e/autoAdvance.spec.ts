@@ -19,7 +19,8 @@ test(
     // After the verdict the button counts down
     await host.getByTestId('verdict-no').click();
     await expect(host.getByTestId('next-countdown')).toHaveText(/^za \d+ s$/);
-    await expect(host.getByTestId('next-fill')).toBeAttached();
+    // The button fills from the left while it counts (the `--fill` of NextButton)
+    await expect(host.getByTestId('next-turn')).toHaveAttribute('style', /--fill/);
 
     // "Zatrzymaj": the countdown goes, the button stays
     await host.getByTestId('auto-next-stop').click();

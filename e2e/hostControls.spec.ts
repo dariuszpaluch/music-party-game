@@ -32,11 +32,12 @@ const joinLate = async (phone: Page, name: string): Promise<void> => {
 };
 
 /**
- * Opens the "Gracze" window of the host.
+ * Opens the "Gracze" window of the host, from the settings window.
  * @param host - Host page.
  */
 const openPlayers = async (host: Page): Promise<void> => {
-  await host.getByTestId('players-open').click();
+  await host.getByTestId('game-settings-open').click();
+  await host.getByTestId('settings-players').click();
   await expect(host.getByTestId('players-dialog')).toBeVisible();
 };
 
@@ -53,6 +54,7 @@ const removeByHost = async (host: Page, name: string): Promise<void> => {
   // A removal that went through closes the "Gracze" window too
   await expect(host.getByTestId('confirm-dialog')).toBeHidden();
   await expect(host.getByTestId('players-dialog')).toBeHidden();
+  await host.getByTestId('settings-close').click();
 };
 
 test(

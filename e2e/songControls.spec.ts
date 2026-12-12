@@ -5,6 +5,7 @@ import { expect, OPEN_STEAL_MS, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 const SIZES = [
+  { width: 1280, height: 720 },
   { width: 1440, height: 810 },
   { width: 1920, height: 1080 },
 ];
@@ -62,6 +63,46 @@ test(
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('confirm-dialog')).toBeHidden();
     await expect(host.getByTestId('undo')).toBeDisabled();
+  },
+);
+
+test(
+  'the music bar says whose turn it is and the song time, pauses with the record, and skips the song for good',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    await startGame(host);
+    const bar = host.getByRole('group', { name: 'Sterowanie piosenką' });
+    await expect(bar).toContainText('Gra teraz');
+    await expect(host.getByTestId('song-status')).toHaveText(/^tura: .+ · 0:0\d$/);
+    await host.getByTestId('seek-forward').click();
+    await expect(host.getByTestId('song-status')).toHaveText(/ · 0:1\d$/);
+
+    await host.getByTestId('pause-toggle').click();
+    await expect(bar).toContainText('Pauza');
+    await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
+    await host.getByTestId('pause-toggle').click();
+    await expect(host.getByTestId('pause-toggle')).toHaveText('Pauza');
+
+    // "Gracze" moved to the settings window; the footer keeps only undo, settings and next on the right
+    await expect(host.getByTestId('players-open')).toHaveCount(0);
+    await expect(host.getByTestId('disable-song')).toContainText('wyłączy ją na stałe');
+    await host.getByTestId('disable-song').click();
+    await expect(host.getByTestId('game-music-problem')).toBeHidden();
+    await expect(host.getByTestId('undo')).toBeEnabled();
+  },
+);
+
+test(
+  'at the reveal the status says "odsłona" and the skip button is gone',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { host } = await setUpTable(party, page);
+    await startGame(host);
+    await party.endClock();
+    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'revealed');
+    await expect(host.getByTestId('song-status')).toHaveText(/^odsłona · \d:\d\d$/);
+    await expect(host.getByTestId('disable-song')).toHaveCount(0);
   },
 );
 

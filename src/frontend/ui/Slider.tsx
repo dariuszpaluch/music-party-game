@@ -11,6 +11,8 @@ export type SliderProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'min'
   unit?: string;
   /** Shows min, middle and max under the bar. */
   ticks?: boolean;
+  /** One row of bar and value, the label only for screen readers (the TV header: it must stay 44 px high). */
+  compact?: boolean;
   /** `data-testid` of the value text (e2e reads "70%" from it). */
   valueTestId?: string;
 };
@@ -28,6 +30,7 @@ export const Slider = ({
   max,
   unit = '',
   ticks = false,
+  compact = false,
   valueTestId,
   id,
   className,
@@ -36,7 +39,7 @@ export const Slider = ({
   const fallbackId = useId();
   const inputId = id ?? fallbackId;
   return (
-    <div className={[styles.slider, className].filter(Boolean).join(' ')}>
+    <div className={[styles.slider, compact && styles.sliderCompact, className].filter(Boolean).join(' ')}>
       <div className={styles.sliderHead}>
         <label htmlFor={inputId} className={styles.sliderLabel}>
           {label}

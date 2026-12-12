@@ -184,7 +184,7 @@ export const HostEnd = ({
             {t.gameErrors[problem]}
           </span>
         )}
-        <UndoButton undo={undo} className={styles.ghost} onProblem={setProblem} />
+        <UndoButton undo={undo} onProblem={setProblem} />
         <button type="button" className={styles.again} data-testid="play-again" onClick={() => setAsking(true)}>
           <Icon name="rotate-ccw" size={18} strokeWidth={2.5} />
           {t.playAgain}

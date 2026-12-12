@@ -37,6 +37,8 @@ export const VOLUME_DEFAULT = 50;
 /** Half of the default volume: the guess volume before it was its own setting. */
 export const GUESS_VOLUME_DEFAULT = 25;
 export const VOLUME_MAX = 100;
+/** How far "+15 s" jumps the song, in ms. */
+export const SEEK_STEP_MS = 15_000;
 
 /** `/admin?spotify=<reason>`: why a Spotify login did not finish. The settings panel shows it once. */
 export const LOGIN_PARAM = 'spotify';
