@@ -58,6 +58,13 @@ describe('year status and reason line', () => {
     expect(yearStatusOf(SONG, '1997', true)).toBe('manual');
   });
 
+  it('says MusicBrainz for the MusicBrainz year even with the box ticked, like the server', () => {
+    expect(yearStatusOf(SONG, '1995', true)).toBe('musicbrainz');
+    expect(yearStatusOf({ ...SONG, conflict: false, unsure: false, source: 'manual' }, '1995', true)).toBe(
+      'musicbrainz',
+    );
+  });
+
   it('says what is known of a year that is not in conflict', () => {
     const base = { ...SONG, conflict: false, unsure: false };
     expect(yearStatusOf({ ...base, source: 'musicbrainz' }, '1997', false)).toBe('musicbrainz');
@@ -111,6 +118,22 @@ describe('SongEditDialog', () => {
       confirmed: false,
     });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('moves the focus to the MusicBrainz year button when the save is blocked', async () => {
+    render();
+    el('song-edit-save')!.focus();
+    await act(async () => click('song-edit-save'));
+    expect(document.activeElement).toBe(el('song-edit-use-mb'));
+  });
+
+  it('shows "Zapisuję…" on the save button while it saves', async () => {
+    render({ conflict: false, unsure: false });
+    let finish: (value: null) => void = () => undefined;
+    onSave.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await act(async () => click('song-edit-save'));
+    expect(el('song-edit-save')!.textContent).toContain('Zapisuję…');
+    await act(async () => finish(null));
   });
 
   it('the "Potwierdź dane" box unblocks a conflict and is sent along', async () => {

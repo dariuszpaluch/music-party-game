@@ -7,6 +7,7 @@ import path from 'path';
 
 import type { DecksStatus } from '../../shared/decks';
 import { createApp, stopApp } from '../app';
+import { createDecks } from './deckRoutes';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 
@@ -90,5 +91,27 @@ describe('deck routes (host settings, fixture editions)', () => {
       error.mockRestore();
       rmSync(dir, { recursive: true });
     }
+  });
+});
+
+describe('createDecks with the host edits', () => {
+  const edited = createDecks({
+    store: new KvStore(':memory:'),
+    dir: FIXTURES,
+    years: async () => ({ AAAAAAAAAAAAAAAAAAAAA1: { csvYear: 1973, year: 1975, status: 'fixed' } }),
+    disabled: async () => [],
+    edits: async () => ({ AAAAAAAAAAAAAAAAAAAAA1: { title: 'Edited Title', artist: 'Edited Artist' } }),
+  });
+  const EDITED = { trackId: 'AAAAAAAAAAAAAAAAAAAAA1', title: 'Edited Title', artist: 'Edited Artist', year: 1975 };
+
+  it('current() returns the edited title and artist', async () => {
+    const { editions } = await edited.catalog();
+    const row = editions.flatMap(({ rows }) => rows).find(({ trackId }) => trackId === EDITED.trackId);
+    expect(row).toMatchObject({ title: EDITED.title, artist: EDITED.artist });
+  });
+
+  it('the game deck has the edited text and the saved year', async () => {
+    const { cards } = await edited.buildGameDeck(() => 0);
+    expect(cards.find(({ trackId }) => trackId === EDITED.trackId)).toMatchObject(EDITED);
   });
 });

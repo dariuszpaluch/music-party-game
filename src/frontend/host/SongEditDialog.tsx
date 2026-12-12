@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { SongRow } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN } from '../../shared/years';
@@ -29,8 +29,10 @@ export type YearStatus = 'musicbrainz' | 'manual' | 'conflict';
  * @returns the status, or null when there is nothing to say (an unchecked Spotify year, a printed card).
  */
 export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean): YearStatus | null => {
+  // Same order as the server (`saveYear`): the MusicBrainz year wins, also with the box ticked
+  if (song.mbYear !== undefined && yearText === String(song.mbYear)) return 'musicbrainz';
   if (confirmed) return 'manual';
-  if (song.conflict) return yearText === String(song.mbYear) ? 'musicbrainz' : 'conflict';
+  if (song.conflict) return 'conflict';
   if (yearText !== String(song.year)) return 'manual';
   if (song.source === 'musicbrainz') return 'musicbrainz';
   return song.source === 'manual' ? 'manual' : null;
@@ -91,6 +93,12 @@ export const SongEditDialog = ({
   const blocked = tried && unresolved;
   const status = yearStatusOf(song, yearText, confirmed);
   const reason = reasonLineOf(song);
+  const yearRow = useRef<HTMLDivElement>(null);
+
+  // The blocked "Zapisz" turns disabled while it has the focus: the focus goes to the way out
+  useEffect(() => {
+    if (blocked) yearRow.current?.querySelector('button')?.focus();
+  }, [blocked]);
 
   const close = (): void => {
     if (listening) void onStopPreview();
@@ -156,7 +164,7 @@ export const SongEditDialog = ({
                 </Chip>
               )}
             </div>
-            <div className={styles.yearRow}>
+            <div ref={yearRow} className={styles.yearRow}>
               <Input
                 id="song-edit-year"
                 tone="panel"
@@ -234,7 +242,7 @@ export const SongEditDialog = ({
           {e.cancel}
         </Button>
         <Button variant="primary" disabled={blocked || saving} data-testid="song-edit-save" onClick={() => void save()}>
-          {e.save}
+          {saving ? e.saving : e.save}
         </Button>
       </div>
     </Modal>

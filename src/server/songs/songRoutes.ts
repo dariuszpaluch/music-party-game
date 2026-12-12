@@ -47,8 +47,11 @@ type SongRouteOptions = {
   /** Stops the preview on the picked speaker. Throws `MusicError`. */
   stopPreview: () => Promise<void>;
   songEdits: SongEditsStore;
-  /** Saves the year entry of a song (the kv key `years`). */
-  saveYearEntry: (trackId: string, entry: YearEntry) => Promise<void>;
+  /** Decides and saves the year entry of a song in one write (the kv key `years`). See `createYears().save`. */
+  saveYearEntry: (
+    trackId: string,
+    decide: (entry: YearEntry | undefined) => YearEntry | 'conflict' | undefined,
+  ) => Promise<YearEntry | 'conflict' | undefined>;
 };
 
 /**
@@ -159,16 +162,18 @@ export const createSongRoutes = ({
     const printed = printedYears(editions);
     const csv = editions.flatMap(({ rows }) => rows).find((row) => row.trackId === trackId);
     if (!csv) throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
-    const entry = (await years())[trackId];
-    const shown = resolveYear(printed, { ...(entry && { [trackId]: entry }) }, trackId, csv.year).year;
-    const saved = saveYear({ entry, csvYear: csv.year, shown }, { year, confirmed });
+    // The 409 check and the write happen in one update. A failed text write after it leaves a year that a retry
+    // saves again with the same result.
+    const saved = await saveYearEntry(trackId, (entry) => {
+      const shown = resolveYear(printed, { ...(entry && { [trackId]: entry }) }, trackId, csv.year).year;
+      return saveYear({ entry, csvYear: csv.year, shown }, { year, confirmed });
+    });
     if (saved === 'conflict') throw new HttpError(HTTP_CONFLICT, 'year-conflict');
-    if (saved) await saveYearEntry(trackId, saved);
     await songEdits.set(trackId, { title, artist });
-    // The cards still to come and the song in play get the new text too (the answer check reads the turn card)
+    // The cards still to come and the song in play get the new text and year too (the answer check and the hit check read the turn card)
     if (!(await game.get()).table) return void res.status(204).end();
     const retitle = <T extends { trackId: string }>(card: T): T =>
-      card.trackId === trackId ? { ...card, title, artist } : card;
+      card.trackId === trackId ? { ...card, title, artist, year } : card;
     await changeGame((state) =>
       state.table
         ? {

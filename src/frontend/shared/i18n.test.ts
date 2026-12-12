@@ -41,3 +41,12 @@ describe('endCardUnit', () => {
     expect(DICTIONARY.en.endCardUnit(2)).toBe('cards');
   });
 });
+
+describe('place texts', () => {
+  it('keep the number and "miejsce" / "place" together, so a 320 px phone does not wrap after "1."', () => {
+    expect(DICTIONARY.pl.endHero.winner.sub).toBe('Koniec gry · 1. miejsce');
+    expect(DICTIONARY.pl.endPhonePlace(2)).toBe('2. miejsce');
+    expect(DICTIONARY.en.endHero.winner.sub).toBe('Game over · 1st place');
+    expect(DICTIONARY.en.endPhonePlace(3)).toBe('3rd place');
+  });
+});

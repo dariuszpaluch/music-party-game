@@ -135,9 +135,9 @@ export const createApp = ({
       res.on('close', () => log(`${request} ${res.statusCode} ${Date.now() - started}ms`));
     next();
   });
-  const years = createYears({ store, dir: decksDir, client: musicBrainz });
-  const disabledSongs = createDisabledSongs({ store });
   const songEdits = createSongEdits({ store });
+  const years = createYears({ store, dir: decksDir, client: musicBrainz, edits: songEdits.get });
+  const disabledSongs = createDisabledSongs({ store });
   const decks = createDecks({
     store,
     dir: decksDir,

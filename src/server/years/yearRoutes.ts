@@ -12,6 +12,7 @@ import {
   type YearsStatus,
 } from '../../shared/years';
 import { loadEditions } from '../decks/loadEditions';
+import { applyEdits, type SongEdits } from '../songs/songEdits';
 import { assessYear } from './assess';
 import type { MusicBrainzClient } from './musicBrainz';
 
@@ -37,10 +38,20 @@ type Track = { trackId: string; title: string; artist: string; csvYear: number; 
 /**
  * The original years: the MusicBrainz check (a queue the host fills, worked off one track at a time), the hand
  * fixes, and the year map the deck builder reads. A printed-card track and a hand-fixed track are never looked up.
- * @param options - kv store, folder with the edition CSV files, MusicBrainz client.
+ * @param options - kv store, folder with the edition CSV files, MusicBrainz client and the reader of the host's title and artist edits (the look-up asks for the edited text).
  * @returns `host` (mount under `/api/host`), `map` (year entries for the deck builder), `save` (one entry, for the song editor) and `whenIdle` (waits for a running check; for tests).
  */
-export const createYears = ({ store, dir, client }: { store: Kv; dir: string; client: MusicBrainzClient }) => {
+export const createYears = ({
+  store,
+  dir,
+  client,
+  edits,
+}: {
+  store: Kv;
+  dir: string;
+  client: MusicBrainzClient;
+  edits: () => Promise<SongEdits>;
+}) => {
   const years = new KvDocument<YearsMap>(store, 'years', yearsSchema, () => ({}));
   let running: Promise<void> | undefined;
   let stopped = false;
@@ -61,7 +72,8 @@ export const createYears = ({ store, dir, client }: { store: Kv; dir: string; cl
   };
 
   const readTracks = async (): Promise<Track[]> => {
-    const { editions } = await loadEditions(dir);
+    const loaded = await loadEditions(dir);
+    const editions = applyEdits(loaded.editions, await edits());
     const byId = new Map<string, Track>();
     editions
       .filter((edition) => edition.available)
@@ -105,9 +117,9 @@ export const createYears = ({ store, dir, client }: { store: Kv; dir: string; cl
         // Fixed by hand while it waited, or looked up meanwhile: no request
         if (entry?.status === 'fixed' || (entry && !redo)) continue;
         const verdict = assessYear({ title, artist }, csvYear, await client.searchRecordings(title, artist));
-        // A hand fix made during the request stays
+        // Any change made during the request (a hand fix, a MusicBrainz year the host picked in the editor) stays
         await years.update((map) =>
-          map[trackId]?.status === 'fixed' ? map : { ...map, [trackId]: { csvYear, ...verdict } },
+          JSON.stringify(map[trackId]) === JSON.stringify(entry) ? { ...map, [trackId]: { csvYear, ...verdict } } : map,
         );
       }
     } catch (error) {
@@ -172,9 +184,28 @@ export const createYears = ({ store, dir, client }: { store: Kv; dir: string; cl
     }));
     res.json(await status());
   });
-  /** Saves the entry of one song (the song editor). */
-  const save = async (trackId: string, entry: YearEntry): Promise<void> => {
-    await years.update((map) => ({ ...map, [trackId]: entry }));
+  /**
+   * Decides and saves the year entry of one song (the song editor), in one write, so the decision reads the entry
+   * that is replaced. The song also leaves the check queue: a look-up must not replace the host's choice.
+   * @param trackId - The song.
+   * @param decide - Gets the entry now; returns the new entry, `undefined` for no change or `'conflict'` for a refusal.
+   * @returns what `decide` returned.
+   */
+  const save = async (
+    trackId: string,
+    decide: (entry: YearEntry | undefined) => YearEntry | 'conflict' | undefined,
+  ): Promise<YearEntry | 'conflict' | undefined> => {
+    let result: YearEntry | 'conflict' | undefined;
+    await years.update((map) => {
+      result = decide(map[trackId]);
+      return result && result !== 'conflict' ? { ...map, [trackId]: result } : map;
+    });
+    if (result === 'conflict') return result;
+    const waiting = queue.findIndex((track) => track.trackId === trackId);
+    if (waiting >= 0) queue.splice(waiting, 1);
+    again.delete(trackId);
+    cached = undefined;
+    return result;
   };
   return { host, map: (): Promise<YearsMap> => years.get(), save, whenIdle: async (): Promise<void> => running };
 };

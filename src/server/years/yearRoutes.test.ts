@@ -77,6 +77,7 @@ describe('year routes (fake MusicBrainz)', () => {
   };
   const songs = async (query = '?deck=all'): Promise<SongsPage> =>
     (await (await call('GET', `songs${query}`)).json()) as SongsPage;
+  const row = async (trackId: string) => (await songs('?deck=all')).items.find((item) => item.trackId === trackId)!;
 
   beforeEach(async () => {
     dir = mkdtempSync(path.join(tmpdir(), 'years-'));
@@ -250,9 +251,66 @@ describe('year routes (fake MusicBrainz)', () => {
     expect((await call('POST', 'years/NOPE', { year: 2000 })).status).toBe(404);
   });
 
+  it('looks up an edited title and artist, and says them in the "Sprawdzam" status', async () => {
+    musicBrainz.searchRecordings = async (title, artist) => {
+      musicBrainz.asked.push(`${title}|${artist}`);
+      return [];
+    };
+    await call('POST', 'years/check', { trackIds: ['UNKNOWN'] });
+    await untilIdle();
+    await call('PUT', 'songs/UNKNOWN', { title: 'Unknown Fixed', artist: 'Somebody', year: 2010 });
+    await runCheck(['UNKNOWN']);
+    expect(musicBrainz.asked).toEqual(['Unknown Song|Nobody', 'Unknown Fixed|Somebody']);
+  });
+
+  it('a host save takes the song out of the queue, and a look-up that was running does not overwrite it', async () => {
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    musicBrainz.searchRecordings = async (title, artist) => {
+      musicBrainz.asked.push(`${title}|${artist}`);
+      await gate;
+      return [];
+    };
+    await call('POST', 'years/check');
+    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) await new Promise((r) => setTimeout(r, 5));
+    expect((await years()).job.queued).toEqual(['UNKNOWN', 'LATE']);
+    // Saved while queued: it leaves the queue. Saved while running (CLEAR): the answer must not replace it.
+    await call('PUT', 'songs/UNKNOWN', { title: 'Unknown Song', artist: 'Nobody', year: 2011 });
+    await call('PUT', 'songs/CLEAR', { title: 'Bad Bad Leroy Brown - 2004 Remaster', artist: 'Jim Croce', year: 2005 });
+    expect((await years()).job.queued).toEqual(['LATE']);
+    release();
+    await untilIdle();
+    expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce', 'Late Song|Late']);
+    expect(await row('CLEAR')).toMatchObject({ year: 2005, source: 'manual' });
+    expect(await row('UNKNOWN')).toMatchObject({ year: 2011, source: 'manual' });
+  });
+
+  it('a queued "Ponów" of a song whose MusicBrainz year the host picks meanwhile is dropped', async () => {
+    await runCheck(['LATE']);
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    musicBrainz.searchRecordings = async (title, artist) => {
+      musicBrainz.asked.push(`${title}|${artist}`);
+      await gate;
+      return [];
+    };
+    musicBrainz.asked.length = 0;
+    await call('POST', 'years/check', { trackIds: ['CLEAR', 'LATE'] });
+    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) await new Promise((r) => setTimeout(r, 5));
+    expect((await years()).job.queued).toEqual(['LATE']);
+    await call('PUT', 'songs/LATE', { title: 'Late Song', artist: 'Late', year: 1995 });
+    release();
+    await untilIdle();
+    expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce']);
+    expect(await row('LATE')).toMatchObject({ year: 1995, source: 'musicbrainz', unsure: false });
+  });
+
   describe('song editor save (PUT /songs/:trackId)', () => {
     const save = (trackId: string, body: object) => call('PUT', `songs/${trackId}`, body);
-    const row = async (trackId: string) => (await songs('?deck=all')).items.find((item) => item.trackId === trackId)!;
 
     it('offers the CSV year, the MusicBrainz year, the reason and the conflict to the editor', async () => {
       await runCheck();
