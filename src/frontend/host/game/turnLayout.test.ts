@@ -24,6 +24,8 @@ describe('cardSizeOf with the host slots', () => {
     expect(cardSizeOf(12, 'tall', true)).toBe('md');
     expect(cardSizeOf(13, 'tall', true)).toBe('sm');
     expect(cardSizeOf(4, 'mid', true)).toBe('sm');
-    expect(cardSizeOf(15, 'mid', true)).toBe('xs');
+    expect(cardSizeOf(14, 'mid', true)).toBe('sm');
+    expect(cardSizeOf(15, 'mid', true)).toBe('xxs');
+    expect(cardSizeOf(7, 'low', true)).toBe('xxs');
   });
 });

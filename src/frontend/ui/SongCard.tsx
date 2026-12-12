@@ -5,8 +5,8 @@ import { yearColor } from '../shared/timeline';
 import styles from './SongCard.module.css';
 import { useReducedMotion } from './useReducedMotion';
 
-/** xs 80x96, sm 92x118 (phone, a full timeline), md 132x150 (TV), lg 180x210. */
-export type SongCardSize = 'xs' | 'sm' | 'md' | 'lg';
+/** xxs 60x64 (year only), xs 80x96, sm 92x118 (phone, a full timeline), md 132x150 (TV), lg 180x210. */
+export type SongCardSize = 'xxs' | 'xs' | 'sm' | 'md' | 'lg';
 
 export type SongCardProps = Omit<ComponentProps<'div'>, 'title'> & {
   size?: SongCardSize;

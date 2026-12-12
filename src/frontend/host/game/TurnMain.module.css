@@ -163,27 +163,38 @@
 /* Smaller cards sit as single items that wrap one by one with an 8 px gap (canvas Host-Turn-MaxCards), so two rows
    hold 16 places; a slot button of a turn without a phone is narrow, and the name stays on the chip above it */
 .timeline[data-size='sm'],
-.timeline[data-size='xs'] {
+.timeline[data-size='xs'],
+.timeline[data-size='xxs'] {
   column-gap: 8px;
 }
 
+/* The smallest cards: slots of 16 px, a smaller gap and a flatter row, so 15 places fit two rows of a laptop */
+.timeline[data-size='xxs'] {
+  column-gap: 4px;
+  row-gap: 30px;
+}
+
 .timeline[data-size='sm'] .slot,
-.timeline[data-size='xs'] .slot {
+.timeline[data-size='xs'] .slot,
+.timeline[data-size='xxs'] .slot {
   display: contents;
 }
 
 .timeline[data-size='sm'] .spacer,
-.timeline[data-size='xs'] .spacer {
+.timeline[data-size='xs'] .spacer,
+.timeline[data-size='xxs'] .spacer {
   display: none;
 }
 
 .timeline[data-size='sm'] .inGap,
-.timeline[data-size='xs'] .inGap {
+.timeline[data-size='xs'] .inGap,
+.timeline[data-size='xxs'] .inGap {
   margin: 0;
 }
 
 .timeline[data-size='sm'] .slotButton,
-.timeline[data-size='xs'] .slotButton {
+.timeline[data-size='xs'] .slotButton,
+.timeline[data-size='xxs'] .slotButton {
   width: 20px;
   min-height: 0;
   margin: 0;
@@ -192,8 +203,26 @@
 }
 
 .timeline[data-size='sm'] .slotButton > svg,
-.timeline[data-size='xs'] .slotButton > svg {
+.timeline[data-size='xs'] .slotButton > svg,
+.timeline[data-size='xxs'] .slotButton > svg {
   display: none;
+}
+
+.timeline[data-size='xxs'] .slotButton {
+  width: 16px;
+}
+
+/* A slot is as tall as its card; GapSlot's own 150 px would make every row that tall */
+.timeline[data-size='sm'] .slotButton {
+  height: 118px;
+}
+
+.timeline[data-size='xs'] .slotButton {
+  height: 96px;
+}
+
+.timeline[data-size='xxs'] .slotButton {
+  height: 64px;
 }
 
 /* A laptop screen (1440x810) fits two rows of smaller cards; a 1080p TV keeps the big ones */
@@ -212,5 +241,25 @@
 
   .timeline {
     row-gap: 36px;
+  }
+}
+
+/* With the host panel under the timeline a small laptop has no room left: the tile drops its small title and the
+   panel its padding, so 15 places still fit two rows */
+@media (max-height: 780px) {
+  .left[data-host-panel='true'] {
+    gap: 14px;
+  }
+
+  .left[data-host-panel='true'] .nowPlaying {
+    padding: 8px 24px;
+  }
+
+  .left[data-host-panel='true'] .kicker {
+    display: none;
+  }
+
+  .left[data-host-panel='true'] .name {
+    font-size: 40px;
   }
 }

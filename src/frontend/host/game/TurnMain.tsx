@@ -142,7 +142,7 @@ export const TurnMain = ({
   };
   return (
     <main className={styles.main}>
-      <section className={styles.left} ref={left}>
+      <section className={styles.left} ref={left} data-host-panel={!!(hostPlay && turnStep)}>
         <div className={styles.nowPlaying}>
           <div className={styles.who}>
             <span className={styles.kicker}>{t.nowPlaying}</span>

@@ -279,6 +279,31 @@ test(
   },
 );
 
+/** Rows, scrolling and bounds of the TV timeline, read in the page. */
+const timelineLayoutOf = (host: Page) =>
+  host.evaluate(() => {
+    const box = document.querySelector('[data-testid="tv-timeline"]');
+    const items = [
+      ...(box?.querySelectorAll('[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-gap"]') ??
+        []),
+    ];
+    const root = document.documentElement;
+    return {
+      rows: new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size,
+      timelineScrolls: !!box && box.scrollHeight > box.clientHeight,
+      pageScrolls: root.scrollHeight > root.clientHeight,
+      inside: items.every((item) => {
+        const rect = item.getBoundingClientRect();
+        const bounds = box?.getBoundingClientRect();
+        return !!bounds && rect.left >= bounds.left && rect.right <= bounds.right && rect.bottom <= bounds.bottom;
+      }),
+      onScreen: items.every((item) => {
+        const rect = item.getBoundingClientRect();
+        return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+      }),
+    };
+  });
+
 const SIZES = [
   { width: 1920, height: 1080 },
   { width: 1440, height: 810 },
@@ -301,29 +326,7 @@ for (const size of SIZES) {
         await showTurn(host, hostView, size);
         const timeline = host.getByTestId('tv-timeline');
         await expect(timeline.getByTestId('tv-card')).toHaveCount(hostView.table?.turn.steal ? 14 : 15);
-        const layout = await host.evaluate(() => {
-          const box = document.querySelector('[data-testid="tv-timeline"]');
-          const items = [
-            ...(box?.querySelectorAll(
-              '[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-gap"]',
-            ) ?? []),
-          ];
-          const root = document.documentElement;
-          return {
-            rows: new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size,
-            timelineScrolls: !!box && box.scrollHeight > box.clientHeight,
-            pageScrolls: root.scrollHeight > root.clientHeight,
-            inside: items.every((item) => {
-              const rect = item.getBoundingClientRect();
-              const bounds = box?.getBoundingClientRect();
-              return !!bounds && rect.left >= bounds.left && rect.right <= bounds.right && rect.bottom <= bounds.bottom;
-            }),
-            onScreen: items.every((item) => {
-              const rect = item.getBoundingClientRect();
-              return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
-            }),
-          };
-        });
+        const layout = await timelineLayoutOf(host);
         await host.screenshot({ path: test.info().outputPath(`turn-${size.width}x${size.height}.png`) });
         expect(layout).toEqual({ rows: 2, timelineScrolls: false, pageScrolls: false, inside: true, onScreen: true });
       },
@@ -337,10 +340,16 @@ for (const size of SIZES) {
     { tag: '@desktop-only' },
     async ({ party }) => {
       const host = await party.openHost();
-      // The slots between the cards and the host's panel take room: the timeline may scroll inside its box
       await showTurn(host, view({ activeCards: 15, activePhone: false, pickedGap: 7 }), size);
       await expect(host.getByTestId('host-gap-7')).toHaveAttribute('aria-pressed', 'true');
       await host.screenshot({ path: test.info().outputPath(`host-turn-${size.width}x${size.height}.png`) });
+      expect(await timelineLayoutOf(host)).toEqual({
+        rows: 2,
+        timelineScrolls: false,
+        pageScrolls: false,
+        inside: true,
+        onScreen: true,
+      });
       const panel = await host.getByTestId('host-play').boundingBox();
       expect(panel && panel.y + panel.height <= size.height, 'the panel is on screen').toBe(true);
       expect(await host.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);

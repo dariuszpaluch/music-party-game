@@ -9,8 +9,8 @@ import styles from './TimelineMarks.module.css';
 
 const t = DICTIONARY.pl;
 
-/** Same sizes as `SongCard`: md 132x150, sm 92x118, xs 80x96. */
-export type MarkSize = 'md' | 'sm' | 'xs';
+/** Same sizes as `SongCard`: md 132x150, sm 92x118, xs 80x96, xxs 60x64. */
+export type MarkSize = 'md' | 'sm' | 'xs' | 'xxs';
 
 /** The seven LED bars of the "?" card: colour of the palette, each starts a little later than the one before. */
 const BAR_COLORS = ['purple', 'orange', 'pink', 'teal', 'yellow', 'blue', 'green'] as const;
@@ -85,7 +85,7 @@ export const StealCard = ({
       avatar={thief.avatar}
       name={thief.name}
       color={thief.color}
-      size={size === 'md' ? 48 : 36}
+      size={size === 'md' ? 48 : size === 'xxs' ? 24 : 36}
       ring="steal"
       ringGap="var(--steal-label)"
       ringWidth={2}

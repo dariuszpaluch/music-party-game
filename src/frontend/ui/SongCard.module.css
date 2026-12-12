@@ -23,6 +23,21 @@
   text-align: center;
 }
 
+.xxs {
+  --card-w: 60px;
+  --card-h: 64px;
+  --big: 20px;
+  --small: 9px;
+  --pad: 4px;
+  justify-content: center;
+}
+
+/* So small that only the year fits */
+.xxs .artist,
+.xxs .title {
+  display: none;
+}
+
 .xs {
   --card-w: 80px;
   --card-h: 96px;
