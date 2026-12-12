@@ -47,7 +47,7 @@ test(
     ).toBeVisible();
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('turn-state')).toHaveText('Wybiera lukę na telefonie…');
+    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
     // The gap and the typed answer belonged to the old song
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-checked', 'false');
     await active.getByTestId('gap-0').click();

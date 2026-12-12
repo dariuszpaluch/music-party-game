@@ -22,13 +22,6 @@
   color: var(--text-3);
 }
 
-.pill {
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  white-space: nowrap;
-}
-
 .lastRound {
   padding: 6px 14px;
   border-radius: var(--radius-pill);

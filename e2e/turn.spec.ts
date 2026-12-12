@@ -32,7 +32,10 @@ test(
     await expect(host.getByTestId('host-game')).toBeVisible();
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
-    await expect(host.getByTestId('turn-state')).toHaveText('Wybiera lukę na telefonie…');
+    // The phone picks: the gap step runs and no state line shows (it is for a turn without a phone)
+    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
+    await expect(host.getByTestId('turn-pills').locator('li').first()).toHaveAttribute('data-state', 'active');
+    await expect(host.getByTestId('turn-state')).toHaveCount(0);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     const { name, active, otherName, other } = await activePhones(host, phones);
@@ -108,7 +111,7 @@ test(
     await active.getByTestId('gap-1').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
-    await expect(host.getByTestId('turn-state')).toContainText('Luka: po ');
+    await expect(host.getByTestId('turn-pills').locator('li').nth(1)).toHaveAttribute('data-state', 'active');
     await active.getByTestId('answer-title').fill('Moja piosenka');
     await active.getByTestId('answer-artist').fill('Ktoś');
 
@@ -206,7 +209,8 @@ test(
     await expect(active.getByTestId('sheet-gap')).toContainText('przed ');
     await active.getByTestId('answer-title').fill('abc');
     // The TV and the other phone say who is typing; the steal window waits for the lock-in
-    await expect(host.getByTestId('title-countdown')).toContainText(`${name} wpisuje…`);
+    await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
+    await expect(host.getByTestId('active-player')).toHaveText(name);
     await expect(host.getByTestId('pick-countdown')).toHaveCount(0);
     await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
     await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł i wykonawcę');

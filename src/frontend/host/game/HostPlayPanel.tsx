@@ -10,7 +10,12 @@ import {
 } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { gapBounds } from '../../shared/timeline';
+import { Avatar } from '../../ui/Avatar';
+import { Button } from '../../ui/Button';
+import { Input } from '../../ui/Input';
+import { Tokens } from '../../ui/Tokens';
 import styles from './HostPlayPanel.module.css';
+import type { RowActionProps } from './PlayerList';
 
 const t = DICTIONARY.pl;
 
@@ -33,7 +38,7 @@ export type HostStep = 'place' | 'title' | 'steal';
 export const hostStepOf = (pickedGap: number | null, steal: StealWindow | null): HostStep =>
   steal ? 'steal' : pickedGap === null ? 'place' : 'title';
 
-const STEP_NUMBER: Record<HostStep, number> = { place: 1, title: 2, steal: 3 };
+export const STEP_NUMBER: Record<HostStep, number> = { place: 1, title: 2, steal: 3 };
 
 /**
  * "Krok N z 4" as a pill.
@@ -47,9 +52,10 @@ export const StepTag = ({ n }: { n: number }): ReactNode => (
 );
 
 /**
- * The host's panel under the timeline when the active player has no phone: "Krok N z 4" and the buttons of the step
- * (place the gap, answer, steal). The gap itself is picked on the timeline.
- * @param props - The active player, everyone at the table, the step, the gap shown on the timeline and the actions.
+ * The host's panel under the timeline when the active player has no phone: the buttons of the step (place the gap,
+ * answer, steal). The gap itself is picked on the timeline; "Krok N z 4" is on the tile at the top.
+ * @param props - The active player, everyone at the table, the step, the gap shown on the timeline, the seconds of
+ * the title step and the actions.
  * @returns the panel.
  */
 export const HostPlayPanel = ({
@@ -59,6 +65,7 @@ export const HostPlayPanel = ({
   step,
   gap,
   steal,
+  titleSeconds,
   hostPlay,
 }: {
   active: PublicPlayer;
@@ -69,6 +76,8 @@ export const HostPlayPanel = ({
   /** The gap the host picked (not confirmed in step 1), or null. */
   gap: number | null;
   steal: StealWindow | null;
+  /** The time limit of the title step, or undefined when no clock runs. */
+  titleSeconds?: number;
   hostPlay: HostPlay;
 }): ReactNode => {
   const [title, setTitle] = useState('');
@@ -84,32 +93,43 @@ export const HostPlayPanel = ({
 
   return (
     <section className={styles.panel} data-testid="host-play" data-step={step}>
-      <StepTag n={STEP_NUMBER[step]} />
       {step === 'place' && (
-        <>
+        <div className={styles.row}>
           <span className={styles.lead}>
-            {gap === null
-              ? t.hostPlaceLead(active.name)
-              : t.hostPlaceChosen(t.gapShort(gapBounds(active.timeline, gap)))}
+            {gap === null ? (
+              t.hostPlaceLead(active.name)
+            ) : (
+              <>
+                {t.hostPlaceChosen} <b className={styles.gap}>{t.gapShort(gapBounds(active.timeline, gap))}</b>
+              </>
+            )}
           </span>
-          <button
-            type="button"
-            className={styles.primary}
+          <Button
+            variant="primary"
+            size="xl"
+            iconRight="chevron-right"
             data-testid="host-place-confirm"
             disabled={gap === null || busy}
             onClick={() => act('pick', { gap })}
           >
             {t.hostPlaceConfirm}
-          </button>
-        </>
+          </Button>
+        </div>
       )}
       {step === 'title' && (
         <>
-          <span className={styles.lead}>{t.hostTitleLead(active.name)}</span>
-          <label className={styles.field}>
-            <span>{t.titleLabel}</span>
-            <input
-              className={styles.input}
+          <div className={styles.row}>
+            <span className={styles.bonus}>
+              <Tokens count={1} max={1} size="md" lang="pl" />
+              {t.hostTitleBonus}
+            </span>
+            <span className={styles.hint}>{t.hostTitleLead(active.name, titleSeconds)}</span>
+          </div>
+          <div className={styles.fields}>
+            <Input
+              className={styles.titleField}
+              tone="panel"
+              label={t.titleLabel}
               data-testid="host-title"
               type="text"
               value={title}
@@ -117,11 +137,10 @@ export const HostPlayPanel = ({
               autoComplete="off"
               onChange={(event) => setTitle(event.target.value)}
             />
-          </label>
-          <label className={styles.field}>
-            <span>{t.artistLabel}</span>
-            <input
-              className={styles.input}
+            <Input
+              className={styles.artistField}
+              tone="panel"
+              label={t.artistLabel}
               data-testid="host-artist"
               type="text"
               value={artist}
@@ -129,30 +148,44 @@ export const HostPlayPanel = ({
               autoComplete="off"
               onChange={(event) => setArtist(event.target.value)}
             />
-          </label>
-          <button
-            type="button"
-            className={styles.secondary}
-            data-testid="host-voice"
-            title={t.hostVoiceHint}
-            disabled={busy}
-            onClick={() => answer('voice')}
-          >
-            {t.hostVoice}
-          </button>
-          <button
-            type="button"
-            className={styles.primary}
-            data-testid="host-next"
-            disabled={busy}
-            onClick={() => answer('type')}
-          >
-            {t.hostNext}
-          </button>
+            <Button
+              variant="gold"
+              size="xl"
+              icon="mic"
+              data-testid="host-voice"
+              title={t.hostVoiceHint}
+              disabled={busy}
+              onClick={() => answer('voice')}
+            >
+              {t.hostVoice}
+            </Button>
+            <Button
+              variant="primary"
+              size="xl"
+              iconRight="chevron-right"
+              data-testid="host-next"
+              disabled={busy}
+              onClick={() => answer('type')}
+            >
+              {t.hostNext}
+            </Button>
+          </div>
         </>
       )}
       {step === 'steal' && (
-        <>
+        <div className={styles.row}>
+          {thiefPlayer && (
+            <Avatar
+              avatar={thiefPlayer.avatar}
+              name={thiefPlayer.name}
+              color={thiefPlayer.color}
+              size={40}
+              ring="steal"
+              ringGap="var(--surface)"
+              ringWidth={2}
+              gapWidth={3}
+            />
+          )}
           <span className={styles.lead}>
             {thiefPlayer && !thiefPlayer.phone && thief?.picking
               ? t.hostThiefPicking(thiefPlayer.name)
@@ -162,30 +195,30 @@ export const HostPlayPanel = ({
           </span>
           {!thief &&
             stealers.map((player) => (
-              <button
+              <Button
                 key={player.id}
-                type="button"
-                className={styles.secondary}
+                variant="steal"
+                size="xl"
                 data-testid="host-steal-for"
                 data-player-id={player.id}
                 disabled={busy}
                 onClick={() => act('steal/claim', { playerId: player.id })}
               >
                 {t.hostStealFor(player.name)}
-              </button>
+              </Button>
             ))}
           {!thief?.picking && (
-            <button
-              type="button"
-              className={styles.primary}
+            <Button
+              variant={thief || (steal?.picks.length ?? 0) > 0 ? 'primary' : 'secondary'}
+              size="xl"
               data-testid="host-end-steal"
               disabled={busy}
               onClick={() => act('end-steal')}
             >
               {thief || (steal?.picks.length ?? 0) > 0 ? t.hostRevealCard : t.hostNobodySteals}
-            </button>
+            </Button>
           )}
-        </>
+        </div>
       )}
     </section>
   );
@@ -194,20 +227,14 @@ export const HostPlayPanel = ({
 /**
  * The host's buttons on the row of a player without a phone: "Kradnij" while the steal window is open and nobody has
  * pressed "Kradnę!" yet, and "3 → karta" with 3 tokens. A player with a phone does both on the phone.
- * @param props - The player, the table and the host actions.
- * @returns the buttons, or nothing.
+ * @param player - The player of the row.
+ * @param table - The table.
+ * @param hostPlay - The host actions.
+ * @returns the props of the row's buttons (none for a player with a phone).
  */
-export const RowActions = ({
-  player,
-  table,
-  hostPlay,
-}: {
-  player: PublicPlayer;
-  table: TableView;
-  hostPlay: HostPlay;
-}): ReactNode => {
+export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: HostPlay): RowActionProps => {
   const { turn, paused } = table;
-  if (player.phone || paused) return null;
+  if (player.phone || paused) return {};
   const canSteal =
     turn.step === 'stealing' &&
     turn.steal !== null &&
@@ -217,32 +244,10 @@ export const RowActions = ({
     !table.pending.includes(player.id);
   // The active player has locked in: nothing on their timeline may change before the reveal
   const canTrade = player.tokens >= TRADE_COST && !(turn.step === 'stealing' && player.id === turn.playerId);
-  if (!canSteal && !canTrade) return null;
-  return (
-    <span className={styles.rowActions}>
-      {canSteal && (
-        <button
-          type="button"
-          className={styles.rowAction}
-          data-testid="row-steal"
-          disabled={hostPlay.busy}
-          onClick={() => hostPlay.act('steal/claim', { playerId: player.id })}
-        >
-          {t.rowSteal}
-        </button>
-      )}
-      {canTrade && (
-        <button
-          type="button"
-          className={styles.rowAction}
-          data-testid="row-trade"
-          title={t.rowTradeTitle}
-          disabled={hostPlay.busy}
-          onClick={() => hostPlay.act('trade', { playerId: player.id })}
-        >
-          {t.rowTrade}
-        </button>
-      )}
-    </span>
-  );
+  return {
+    stealAction: canSteal ? 'can' : undefined,
+    onSteal: () => hostPlay.act('steal/claim', { playerId: player.id }),
+    onSwap: canTrade ? () => hostPlay.act('trade', { playerId: player.id }) : undefined,
+    busy: hostPlay.busy,
+  };
 };

@@ -10,6 +10,7 @@ import { gapBounds } from '../../shared/timeline';
 import { nextPlayerOf } from '../../shared/turnList';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
+import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
 import { Intro } from '../Intro';
@@ -20,7 +21,7 @@ import { useSlider } from '../SettingsPanel';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import styles from './HostGame.module.css';
-import { RowActions, type HostPlay } from './HostPlayPanel';
+import { rowActionsOf, type HostPlay } from './HostPlayPanel';
 import { prefersReducedMotion, RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
 import { SongControls } from './SongControls';
@@ -176,9 +177,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         .finally(() => setSending(false));
     },
   };
-  const rowActions = (player: PublicPlayer): ReactNode => (
-    <RowActions player={player} table={table} hostPlay={hostPlay} />
-  );
+  const rowActions = (player: PublicPlayer) => rowActionsOf(player, table, hostPlay);
 
   return (
     <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused}>
@@ -188,10 +187,13 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <span className={styles.headerText}>{t.revealRound(table.round)}</span>
         ) : (
           <div className={styles.pills}>
-            <span className={styles.pill} data-testid="round">
-              {t.round(table.round)}
-            </span>
-            <span className={styles.pill}>{editions.join(' + ')}</span>
+            <Chip data-testid="round">{t.round(table.round)}</Chip>
+            <Chip>{editions.join(' + ')}</Chip>
+            {active && !active.phone && (
+              <Chip tone="yellow" icon="user-check" data-testid="host-plays-for">
+                {t.hostPlaysFor(active.name)}
+              </Chip>
+            )}
           </div>
         )}
         {table.tieBreak ? (

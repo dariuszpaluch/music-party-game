@@ -1,58 +1,48 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import type { ClockView, PublicCard, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
-import { nextPlayerOf, placesOf, turnOrderOf } from '../../shared/turnList';
+import { useMediaQuery } from '../../shared/useMediaQuery';
+import { GapSlot } from '../../ui/GapSlot';
 import { Icon } from '../../ui/Icon';
-import { Tokens } from '../../ui/Tokens';
-import { Countdown } from './Countdown';
+import { SongCard } from '../../ui/SongCard';
 import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
+import { PlayerList, type RowActionProps } from './PlayerList';
+import { MysteryCard, StealCard } from './TimelineMarks';
+import { HostStepTile, TurnClock, type ClockKind } from './TurnClock';
+import { cardSizeOf } from './turnLayout';
 import styles from './TurnMain.module.css';
+import { turnProgressOf } from './turnProgress';
 import { useFlip } from './useFlip';
 
 const t = DICTIONARY.pl;
 const MS_PER_S = 1_000;
-/** Places on the timeline (cards, the "?" card, steal cards) from which the cards get smaller, and smaller still. */
-const DENSE_FROM = 12;
-const TIGHT_FROM = 16;
-/** Bars of the "?" card: colour and height in px, as in the design. */
-const MYSTERY_BARS = [
-  ['#B992FF', 16],
-  ['#FFA43A', 22],
-  ['#FF6B9E', 12],
-  ['#3DDBB0', 26],
-  ['#FFE15A', 18],
-  ['#4FC3F7', 14],
-  ['#B8F15A', 20],
-  ['#E8C9A0', 10],
-] as const;
+/** Screen heights: above 900 px a 1080p TV, up to 780 px a small laptop (1280x720), between them the 1440x810 canvas. */
+const TALL_SCREEN = '(min-height: 901px)';
+const LOW_SCREEN = '(max-height: 780px)';
 
 /**
- * A face-up year card in its year colour.
- * @param props - The card, plus the reveal's animation class and test id for the new card, and the key that lets it
- * slide when it moves (`useFlip`).
+ * A face-up year card in its year colour. The reveal still uses it; the turn timeline uses `SongCard`.
+ * @param props - The card, plus the reveal's animation class and test id for the new card.
  * @returns the card.
  */
 export const YearCard = ({
   card,
   className,
   testId = 'tv-card',
-  flip,
   children,
 }: {
   card: PublicCard;
   className?: string;
   testId?: string;
-  flip?: string;
   children?: ReactNode;
 }): ReactNode => (
   <div
     className={className ? `${styles.card} ${className}` : styles.card}
     style={{ background: yearColor(card.year) }}
     data-testid={testId}
-    data-flip={flip}
   >
     <span className={styles.cardArtist}>{card.artist}</span>
     <span className={styles.cardYear}>{card.year}</span>
@@ -62,36 +52,8 @@ export const YearCard = ({
 );
 
 /**
- * The dark "?" card of the song that plays now.
- * @param props - The active player, shown above the card when it stands in the timeline; `pointed` while the player
- * only points at the gap on the phone (dashed), not locked in yet.
- * @returns the card.
- */
-export const MysteryCard = ({ player, pointed = false }: { player?: PublicPlayer; pointed?: boolean }): ReactNode => (
-  <div
-    className={pointed ? `${styles.mystery} ${styles.pointed}` : styles.mystery}
-    data-testid="mystery-card"
-    data-pointed={pointed}
-    data-flip="mystery"
-  >
-    {player && (
-      <span className={styles.mysteryLabel} style={{ background: player.color }}>
-        {player.name}
-      </span>
-    )}
-    <span className={styles.bars} aria-hidden="true">
-      {MYSTERY_BARS.map(([color, height], i) => (
-        <span key={color} style={{ background: color, height, animationDelay: `${i * -0.17}s` }} />
-      ))}
-    </span>
-    <span className={styles.mysteryMark}>?</span>
-    <span className={styles.mysteryText}>{t.playingNowCard}</span>
-  </div>
-);
-
-/**
- * The turn on the TV: who plays, their timeline (the "?" card at the gap the phone points at, then at the locked gap)
- * and the players.
+ * The turn on the TV: who plays, the clock of the step, their timeline (the "?" card at the gap the phone points at,
+ * then at the locked gap) and the players.
  * @param props - Active player, everyone at the table, the table, the locked gap (null while guessing) and the
  * gap the phone points at (the picked gap of the title step too).
  * @returns the main part of the screen.
@@ -123,20 +85,25 @@ export const TurnMain = ({
   hostPlay?: HostPlay;
   /** True when the active player has no phone: the host plays the turn in 4 steps on this screen. */
   hostTurn?: boolean;
-  /** Buttons on the row of a player (the host's steal and trade). */
-  rowActions?: (player: PublicPlayer) => ReactNode;
+  /** The host's steal and trade buttons on the row of a player. */
+  rowActions?: (player: PublicPlayer) => RowActionProps;
 }): ReactNode => {
   const { timeline } = active;
   // The gap the host clicked in step 1 is not sent before "Zatwierdź miejsce"
   const [selected, setSelected] = useState<number | null>(null);
+  const tall = useMediaQuery(TALL_SCREEN);
+  const low = useMediaQuery(LOW_SCREEN);
   const step = hostPlay && hostStepOf(pickedGap, steal);
   const turnStep = hostTurn ? step : undefined;
+  // The host picks the gap on the timeline: the picked gap shows as a slot with the player's name, not as the "?" card
+  const hostPicks = turnStep === 'place' || turnStep === 'title';
   const thief = steal?.thief;
   const thiefHostPicks =
     step === 'steal' && thief?.picking && players.find(({ id }) => id === thief.playerId)?.phone === false;
   // Where the "?" card stands on the timeline: the locked gap, else the one the phone (or the host) points at
   const shownGap = gap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
-  const pointed = gap === null && shownGap !== null;
+  const mysteryGap = hostPicks ? null : shownGap;
+  const pointed = gap === null && mysteryGap !== null;
   /** A click on a gap of the timeline, in the steps where the host picks one. */
   const clickGap = (index: number): void => {
     if (!hostPlay) return;
@@ -144,48 +111,65 @@ export const TurnMain = ({
     else if (turnStep === 'title') hostPlay.act('pick', { gap: index });
     else if (thiefHostPicks && thief) hostPlay.act('steal', { playerId: thief.playerId, gap: index });
   };
-  const gapClickable = turnStep === 'place' || turnStep === 'title' || thiefHostPicks;
+  const gapClickable = hostPicks || !!thiefHostPicks;
   const picks = steal?.picks ?? [];
-  // Many cards (the "?" card and each stolen gap take a place too): smaller cards keep the timeline in two rows
-  const places = timeline.length + 1 + picks.length;
-  const density = places > TIGHT_FROM ? 'tight' : places > DENSE_FROM ? 'dense' : 'normal';
+  // Many cards (the "?" card, unless it is a slot, and each stolen gap take a place too): smaller cards keep the timeline in two rows
+  const size = cardSizeOf(
+    timeline.length + (hostPicks ? 0 : 1) + picks.length,
+    tall ? 'tall' : low ? 'low' : 'mid',
+    gapClickable,
+  );
   const pickAt = (index: number) => picks.find((pick) => pick.gap === index);
   const playerOf = (id: string) => players.find((player) => player.id === id);
   // The "?" card slides to each new gap the phone points at, and the cards make room for it
   const left = useRef<HTMLElement>(null);
   useFlip(left);
-  /** A gap: empty space, or the dashed frame with the name of the player who steals it. */
+  /** A gap: empty space, a slot the host can click, or the card of the player who steals it. */
   const gapAt = (index: number): ReactNode => {
-    const pick = pickAt(index);
-    const stealer = pick && playerOf(pick.playerId);
-    if (!stealer && gapClickable) {
-      return (
-        <button
-          type="button"
-          className={styles.gapButton}
-          data-testid={`host-gap-${index}`}
-          aria-label={t.gapLabel(gapBounds(timeline, index))}
-          disabled={hostPlay?.busy}
-          onClick={() => clickGap(index)}
-        />
-      );
-    }
-    if (!stealer) return <span className={styles.gap} />;
+    const stealer = ((pick) => pick && playerOf(pick.playerId))(pickAt(index));
     // The steal is confirmed: the thief has paid the token, the card goes into this gap
+    if (stealer) return <StealCard thief={stealer} size={size} className={styles.inGap} />;
+    if (!gapClickable) return <span className={styles.spacer} />;
+    const picked = hostPicks && index === shownGap;
     return (
-      <span className={styles.stealCard} data-testid="steal-gap" style={{ '--player': stealer.color } as CSSProperties}>
-        <span className={styles.stealLabel}>
-          <Icon name="arrow-down" size={14} strokeWidth={2.5} />
-          {t.stealCardLabel}
-        </span>
-        <PlayerAvatar avatar={stealer.avatar} className={styles.stealAvatar} />
-        <span className={styles.stealName}>{stealer.name}</span>
-        <span className={styles.stealCost}>
-          <span className={styles.stealCoin} aria-hidden="true" />
-          {t.oneTokenLost}
-        </span>
-      </span>
+      <GapSlot
+        className={styles.slotButton}
+        state={picked ? 'picked' : hostPicks ? 'idle' : 'steal'}
+        color={active.color}
+        tag={picked ? active.name : undefined}
+        data-testid={`host-gap-${index}`}
+        aria-label={t.gapLabel(gapBounds(timeline, index))}
+        disabled={hostPlay?.busy}
+        onClick={() => clickGap(index)}
+      >
+        {picked ? active.name : hostPicks ? t.gapHere : t.rowSteal}
+      </GapSlot>
     );
+  };
+  /** The "?" card of the song that plays now, where the timeline needs it. */
+  const mystery = (inGap: boolean): ReactNode => (
+    <MysteryCard
+      player={inGap ? active : undefined}
+      size={inGap ? size : 'md'}
+      pointed={pointed && inGap}
+      className={inGap ? styles.inGap : undefined}
+    />
+  );
+  const progress = turnProgressOf({ gap, pickedGap, steal });
+  // A small screen has no room for the 140 px ring next to two rows of cards
+  const ring = low ? 'md' : 'lg';
+  /** The clock on the right of the hero: the steal window, the thief's pick, or the step the phone plays. */
+  const heroClock = (): ReactNode => {
+    if (turnStep === 'place' || turnStep === 'title') {
+      return <HostStepTile step={turnStep} clock={clock && clock.name !== 'thiefPick' ? clock : null} />;
+    }
+    if (clock?.name === 'thiefPick' && steal) {
+      return <TurnClock kind="thief" clock={clock} progress={progress} stealWindow={steal} size={ring} />;
+    }
+    if (steal) return <TurnClock kind="steal" clock={steal} progress={progress} size={ring} />;
+    const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick' };
+    const kind = clock && kinds[clock.name];
+    return clock && kind && <TurnClock kind={kind} clock={clock} progress={progress} size={ring} />;
   };
   return (
     <main className={styles.main}>
@@ -199,52 +183,23 @@ export const TurnMain = ({
                 {active.name}
               </h1>
             </div>
-            <div className={styles.state}>
-              <Icon name="audio-lines" size={22} />
-              <span data-testid="turn-state">
-                {gap !== null
-                  ? t.lockedGap(t.gapShort(gapBounds(timeline, gap)))
-                  : pickedGap !== null
-                    ? clock?.name === 'title'
-                      ? t.typingGapState(t.gapShort(gapBounds(timeline, pickedGap)))
-                      : t.pointedGap(t.gapShort(gapBounds(timeline, pickedGap)))
-                    : active.phone
-                      ? t.pickingGap
-                      : t.pickingGapHost}
-              </span>
-            </div>
+            {turnStep && (
+              <div className={styles.state}>
+                <Icon name="audio-lines" size={22} />
+                <span data-testid="turn-state">
+                  {turnStep === 'place'
+                    ? t.hostStatus.place(active.name)
+                    : turnStep === 'title'
+                      ? t.hostStatus.title
+                      : t.hostStatus.steal}
+                </span>
+              </div>
+            )}
           </div>
-          {shownGap === null && <MysteryCard />}
-          {steal && clock?.name !== 'thiefPick' && (
-            <Countdown countdown={steal} kind="steal" call={t.stealTv} lead={t.stealTvLead} />
-          )}
-          {clock?.name === 'thiefPick' && (
-            <Countdown
-              countdown={clock}
-              kind="thief"
-              call={t.thiefTvCall}
-              lead={t.thiefTvLead(
-                playerOf(steal?.thief?.playerId ?? '')?.name ?? '',
-                Math.round(clock.durationMs / MS_PER_S),
-              )}
-            />
-          )}
-          {clock?.name === 'title' && (
-            <Countdown
-              countdown={clock}
-              kind="title"
-              call={t.typingTv(active.name)}
-              lead={t.typingTvLead(Math.round(clock.durationMs / MS_PER_S))}
-            />
-          )}
-          {clock?.name === 'gapPick' && (
-            <Countdown
-              countdown={clock}
-              kind="pick"
-              call={t.gapPickTv}
-              lead={t.gapPickTvLead(active.name, Math.round(clock.durationMs / MS_PER_S))}
-            />
-          )}
+          <div className={styles.right}>
+            {shownGap === null && !hostPicks && mystery(false)}
+            {heroClock()}
+          </div>
         </div>
 
         <div className={styles.timelineBox}>
@@ -252,15 +207,15 @@ export const TurnMain = ({
             <h2 className={styles.timelineTitle}>{t.timelineTitle(active.name, timeline.length)}</h2>
             <span className={styles.olderNewer}>{t.olderNewer}</span>
           </div>
-          <div className={styles.timeline} data-testid="tv-timeline" data-density={density}>
+          <div className={styles.timeline} data-testid="tv-timeline" data-size={size}>
             {timeline.map((card, i) => (
               // The list only grows by one card per turn; the index is a stable enough key
               <div key={i} className={styles.slot}>
-                {i === shownGap ? <MysteryCard player={active} pointed={pointed} /> : gapAt(i)}
-                <YearCard card={card} flip={`card-${i}`} />
+                {i === mysteryGap ? mystery(true) : gapAt(i)}
+                <SongCard card={card} size={size} data-testid="tv-card" data-flip={`card-${i}`} />
               </div>
             ))}
-            {shownGap === timeline.length ? <MysteryCard player={active} pointed={pointed} /> : gapAt(timeline.length)}
+            {mysteryGap === timeline.length ? mystery(true) : gapAt(timeline.length)}
           </div>
         </div>
         {hostPlay && turnStep && (
@@ -271,6 +226,7 @@ export const TurnMain = ({
             step={turnStep}
             gap={shownGap}
             steal={steal}
+            titleSeconds={clock?.name === 'title' ? Math.round(clock.durationMs / MS_PER_S) : undefined}
             hostPlay={hostPlay}
           />
         )}
@@ -278,115 +234,5 @@ export const TurnMain = ({
 
       <PlayerList active={active} players={players} table={table} rowActions={rowActions} />
     </main>
-  );
-};
-
-/**
- * The players at the table in turn order: the turn number, the place in the ranking, who plays next, who steals, the
- * tokens and the card count. The active one is outlined in their colour and stays in view when the list scrolls.
- * @param props - Active player, everyone at the table and the table (turn order, target, steal window).
- * @returns the side panel.
- */
-export const PlayerList = ({
-  active,
-  players,
-  table,
-  rowActions,
-  gainedId,
-}: {
-  active: PublicPlayer;
-  players: PublicPlayer[];
-  table: TableView;
-  /** Buttons on the row of a player (the host's steal and trade for a player without a phone). */
-  rowActions?: (player: PublicPlayer) => ReactNode;
-  /** The player who got a card in the reveal: their count ticks up with a "+1". */
-  gainedId?: string;
-}): ReactNode => {
-  const { pending, turn } = table;
-  const places = placesOf(players);
-  const nextId = nextPlayerOf(table, players)?.id;
-  const thief = turn.steal?.thief;
-  /** The "kradnie <years>" tag of a player whose steal gap is confirmed, or the wait for the gap. */
-  const stealTagOf = (id: string): string | null => {
-    const pick = turn.steal?.picks.find(({ playerId }) => playerId === id);
-    if (pick) return t.stealTag(t.gapRange(gapBounds(active.timeline, pick.gap)));
-    return thief?.playerId === id && thief.picking ? t.stealTagPicking : null;
-  };
-  return (
-    <aside className={styles.players} aria-labelledby="players-title">
-      <div className={styles.playersHead}>
-        <h2 id="players-title" className={styles.playersTitle}>
-          {t.playersTitle}
-        </h2>
-        <span className={styles.goal} data-testid="players-goal">
-          {t.untilWin(table.target)}
-        </span>
-      </div>
-      <ol className={styles.playerList}>
-        {turnOrderOf(table.order, players).map((player, i) => {
-          const stealTag = stealTagOf(player.id);
-          return (
-            <li
-              key={player.id}
-              className={player.id === active.id ? `${styles.player} ${styles.activePlayer}` : styles.player}
-              style={{ '--player': player.color } as CSSProperties}
-              data-testid="tv-player"
-              data-player-id={player.id}
-              data-pending={pending.includes(player.id)}
-              data-place={places.get(player.id)}
-            >
-              <span className={styles.turnNumber}>{i + 1}</span>
-              <PlayerAvatar avatar={player.avatar} className={styles.avatar} />
-              <span className={styles.nameAndCoins}>
-                <span className={styles.nameLine}>
-                  <span className={styles.playerName}>{player.name}</span>
-                  <span className={styles.place} title={t.placeLabel} data-testid="tv-place">
-                    #{places.get(player.id)}
-                  </span>
-                  {player.id === nextId && (
-                    <span className={styles.next} data-testid="tv-next">
-                      {t.nextBadge}
-                    </span>
-                  )}
-                  {stealTag && (
-                    <span className={styles.stealTag} data-testid="tv-steal-tag">
-                      <Icon name="arrow-down" size={12} strokeWidth={3} />
-                      {stealTag}
-                    </span>
-                  )}
-                </span>
-                {pending.includes(player.id) && (
-                  <span className={styles.pendingTag} data-testid="tv-pending">
-                    {t.playerFromNextRound}
-                  </span>
-                )}
-                <Tokens count={player.tokens} />
-                {rowActions?.(player)}
-              </span>
-              <span className={styles.count}>
-                {player.id === gainedId && (
-                  <span className={styles.plusOne} data-testid="tv-card-gain">
-                    +1
-                  </span>
-                )}
-                <span className={styles.countWindow}>
-                  <span className={player.id === gainedId ? styles.countTick : undefined}>
-                    {player.id === gainedId && (
-                      <span className={`${styles.countValue} ${styles.countOld}`} aria-hidden="true">
-                        {player.timeline.length - 1}
-                      </span>
-                    )}
-                    <span className={styles.countValue} data-testid="tv-card-count">
-                      {player.timeline.length}
-                    </span>
-                  </span>
-                </span>
-                <span className={styles.countUnit}>{t.cardsUnit(player.timeline.length)}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </aside>
   );
 };

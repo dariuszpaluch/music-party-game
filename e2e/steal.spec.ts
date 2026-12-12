@@ -30,7 +30,7 @@ test(
 
     // The window: countdown and steal button, the active phone only waits
     await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
-    await expect(table.host.getByTestId('steal-seconds')).toHaveText(/^\d+$/);
+    await expect(table.host.getByTestId('steal-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
     await expect(table.active.getByTestId('steal-others')).toBeVisible();
     await expect(table.stealer.getByTestId('steal-button')).toBeEnabled();
     await expect(table.host.getByTestId('reveal')).toBeHidden();
@@ -38,7 +38,10 @@ test(
     await table.stealer.getByTestId('steal-button').click();
     // "Kradnę!" stops the clock: the TV says who steals, the other phone waits with a disabled button
     await expect(table.host.getByTestId('thief-countdown')).toContainText('Czas stoi…');
-    await expect(table.host.getByTestId('thief-countdown')).toContainText(table.stealerName);
+    await expect(table.host.getByTestId('steal-stands')).toContainText('zegar kradzieży stoi');
+    await expect(
+      table.host.getByTestId('tv-player').filter({ hasText: table.stealerName }).getByTestId('tv-steal-tag'),
+    ).toHaveText('kradnie · wybiera lukę…');
     await expect(table.host.getByTestId('steal-countdown')).toBeHidden();
     await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie…`);
     await expect(table.other.getByTestId('steal-button')).toBeDisabled();

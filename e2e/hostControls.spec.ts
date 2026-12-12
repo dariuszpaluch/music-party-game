@@ -78,7 +78,7 @@ test(
     // A phone that sends the lock-in anyway is refused by the server
     expect(await forceLockIn(active)).toEqual([400, 'paused']);
     // Still the gap picked before the pause (the title step), not locked in
-    await expect(host.getByTestId('turn-state')).toContainText('Luka: przed ');
+    await expect(host.getByTestId('turn-pills').locator('li').nth(1)).toHaveAttribute('data-state', 'active');
 
     await host.getByTestId('pause-toggle').click();
 

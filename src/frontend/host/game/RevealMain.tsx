@@ -6,8 +6,9 @@ import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
 import { Icon } from '../../ui/Icon';
 import { StepTag } from './HostPlayPanel';
+import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
-import { PlayerList, YearCard } from './TurnMain';
+import { YearCard } from './TurnMain';
 import turnStyles from './TurnMain.module.css';
 
 const t = DICTIONARY.pl;
@@ -257,7 +258,7 @@ export const RevealMain = ({
   onJudge: (accepted: boolean) => void;
   judging: boolean;
   /** Buttons on the row of a player (the host's steal and trade). */
-  rowActions?: (player: PublicPlayer) => ReactNode;
+  rowActions?: (player: PublicPlayer) => RowActionProps;
 }): ReactNode => {
   const { card, cover, outcome } = reveal;
   const right = outcome === 'right';
