@@ -90,6 +90,13 @@
   box-shadow: inset 0 0 0 2px var(--player);
 }
 
+/* A stolen card: the timeline box of the thief has a lime neon frame */
+.stolenBox {
+  box-shadow:
+    inset 0 0 0 2px var(--steal),
+    0 0 16px color-mix(in srgb, var(--steal) 35%, transparent);
+}
+
 .resultHead {
   display: flex;
   align-items: center;
@@ -118,27 +125,10 @@
   overflow-wrap: anywhere;
 }
 
-.badgeRight,
-.badgeWrong {
+.outcome {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: 6px;
   margin-left: auto;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.badgeRight {
-  background: var(--teal-label);
-  color: var(--teal);
-}
-
-.badgeWrong {
-  background: var(--red-label);
-  color: var(--red);
 }
 
 .sentence {
@@ -190,65 +180,9 @@
   color: var(--yellow);
 }
 
-.coin {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--yellow);
-  box-shadow: inset 0 0 0 3px var(--yellow-dark);
-}
-
 .answerOpen {
   background: var(--yellow-label);
   box-shadow: inset 0 0 0 2px var(--yellow);
-}
-
-.give {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--yellow);
-  color: var(--bg);
-  font-size: 14px;
-  font-weight: 700;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.give:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.giveCoin {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--bg);
-  box-shadow: inset 0 0 0 3px var(--yellow);
-}
-
-.judge {
-  flex: none;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-2);
-  font-size: 14px;
-  overflow-wrap: normal;
-  cursor: pointer;
-}
-
-.judge:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .landed,
@@ -257,8 +191,13 @@
   position: relative;
 }
 
-.landed {
-  box-shadow: 0 0 0 3px var(--text);
+/* The new card has a neon frame in its year colour (`SongCard` `glow` is clipped by the scrolling timeline) */
+.landed,
+.flying {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--year),
+    0 0 8px 5px color-mix(in srgb, var(--year) 50%, transparent);
   transform: translateY(-6px);
 }
 
@@ -335,8 +274,8 @@
 
 .lost {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -345,28 +284,31 @@
 .lostItem {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   font-size: 15px;
   color: var(--text-2);
 }
 
+.thiefName {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.lostName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "−1 żeton": a yellow chip with a neon glow */
 .lostToken {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-3);
-}
-
-.emptyCoin {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-}
-
-.flying {
-  box-shadow: 0 0 0 3px var(--text);
-  transform: translateY(-6px);
+  margin-left: auto;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--yellow) 45%, transparent));
 }
 
 @media (prefers-reduced-motion: no-preference) {

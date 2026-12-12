@@ -554,9 +554,7 @@ const pl = {
   sheetModes: { type: 'Wpiszę', voice: 'Powiem na głos' } satisfies Record<AnswerMode, string>,
   voiceSay: 'Powiedz tytuł i wykonawcę głośno,',
   voiceHear: 'żeby wszyscy słyszeli. Host przyzna żeton na TV.',
-  stealsPanelTitle: (name: string) => `${name} kradnie!`,
   oneTokenLost: '−1 żeton',
-  revealStamp: 'Pudło',
   revealHitTitle: (name: string) => `${name}: dobra luka!`,
   revealMissTitle: (name: string) => `${name}: zła luka`,
   revealPlusCard: '+1 karta',
@@ -572,9 +570,7 @@ const pl = {
     }.`,
   stealRevealSentence: (gap: string, name: string) => `Dobra luka ${gap}. Karta leci na oś gracza ${name}.`,
   stealNobodyTitle: 'Nikt nie trafił',
-  stealNobodySentence: 'Karta odpada. Żetony przepadły.',
   stealFailedTitle: 'Kradzież nie wyszła',
-  stealFailedSentence: 'Karta zostaje u gracza. Żetony przepadły.',
   neonSigns: { hit: 'TRAFIONE!', miss: 'PUDŁO', stolen: 'KRADZIEŻ!', steal: 'KRADNIESZ!', steals: 'KRADNIE!' },
 };
 export type Dictionary = typeof pl;
@@ -1088,9 +1084,7 @@ const en: Dictionary = {
   sheetModes: { type: 'I will type', voice: 'I will say it' } satisfies Record<AnswerMode, string>,
   voiceSay: 'Say the title and artist out loud,',
   voiceHear: 'so everyone can hear. The host gives the token on the TV.',
-  stealsPanelTitle: (name: string) => `${name} steals!`,
   oneTokenLost: '−1 token',
-  revealStamp: 'Miss',
   revealHitTitle: (name: string) => `${name}: right gap!`,
   revealMissTitle: (name: string) => `${name}: wrong gap`,
   revealPlusCard: '+1 card',
@@ -1106,9 +1100,7 @@ const en: Dictionary = {
     }.`,
   stealRevealSentence: (gap: string, name: string) => `Right gap ${gap}. The card flies to ${name}'s timeline.`,
   stealNobodyTitle: 'Nobody got it',
-  stealNobodySentence: 'The card is out. The tokens are gone.',
   stealFailedTitle: 'The steal failed',
-  stealFailedSentence: 'The card stays with the player. The tokens are gone.',
   neonSigns: { hit: 'HIT!', miss: 'MISS', stolen: 'STOLEN!', steal: 'STEAL!', steals: 'STEALS!' },
 };
 

@@ -93,9 +93,11 @@ test(
     await expect(host.getByTestId('active-player')).toHaveText(otherName);
     await expect(other.getByTestId('my-turn')).toBeVisible();
     await expect(active.getByTestId('their-turn')).toContainText(`Teraz gra: ${otherName}`);
-    await expect(host.getByTestId('tv-card-count')).toHaveText(
-      name === 'Kasia' ? [outcome === 'right' ? '2' : '1', '1'] : ['1', outcome === 'right' ? '2' : '1'],
-    );
+    // The list follows the turn order, which starts anywhere: read each count from the row of its player
+    const countOf = (player: string) =>
+      host.getByTestId('tv-player').filter({ hasText: player }).getByTestId('tv-card-count');
+    await expect(countOf(name)).toHaveText(outcome === 'right' ? '2' : '1');
+    await expect(countOf(otherName)).toHaveText('1');
   },
 );
 

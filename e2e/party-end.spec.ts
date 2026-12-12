@@ -44,7 +44,8 @@ test(
     await expect(winner.getByTestId('steal-done')).toBeVisible();
     await checkHidden();
     await party.endStealWindow();
-    await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`);
+    await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
+    await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(winner.getByTestId('cards-value')).toContainText('3 / 5');
     await party.setStealMs(0);
     await next(card2);

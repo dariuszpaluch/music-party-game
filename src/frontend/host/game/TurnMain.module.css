@@ -1,4 +1,4 @@
-/* Host - the turn (canvas Main, Host-Turn-*). The reveal screen shares the grid, the timeline box and `YearCard`. */
+/* Host - the turn (canvas Main, Host-Turn-*). The reveal screen shares the grid and the timeline box. */
 .main {
   display: grid;
   flex: 1;
@@ -196,72 +196,11 @@
   display: none;
 }
 
-/* The year card of the reveal screen (the turn timeline uses SongCard) */
-.card {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  width: 132px;
-  height: 150px;
-  padding: 12px 10px;
-  border-radius: 14px;
-  color: var(--bg);
-  text-align: center;
-}
-
-/* A long list of artists stops after 2 lines, so the year stays on the card */
-.cardArtist {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.cardYear {
-  font-family: var(--font-year);
-  font-style: italic;
-  font-weight: 900;
-  font-size: 40px;
-  line-height: 1;
-  letter-spacing: -1px;
-}
-
-.cardTitle {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 12px;
-  font-style: italic;
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
 /* A laptop screen (1440x810) fits two rows of smaller cards; a 1080p TV keeps the big ones */
 @media (max-height: 900px) {
   .timelineBox {
     gap: 12px;
     padding: 20px 24px;
-  }
-
-  .card {
-    width: 120px;
-    height: 128px;
-    padding: 10px 8px;
-  }
-
-  .cardYear {
-    font-size: 34px;
-  }
-
-  .cardTitle {
-    -webkit-line-clamp: 2;
   }
 }
 

@@ -86,7 +86,7 @@ const SpeakerStatus = ({
   setVolume: (percent: number) => Promise<void>;
   revealed: boolean;
 }): ReactNode => {
-  const { value, inputProps } = useSlider(status?.volume ?? 0, (percent) => void setVolume(percent));
+  const { inputProps } = useSlider(status?.volume ?? 0, (percent) => void setVolume(percent));
   if (!status?.speaker) return null;
   const noVolume = status.devices.some((device) => device.id === status.speaker?.id && !device.supportsVolume);
   return (

@@ -72,7 +72,8 @@ test(
     await expect(table.host.getByTestId('reveal')).toBeHidden();
     await party.endStealWindow();
     await expect(table.host.getByTestId('reveal')).toBeVisible();
-    await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(`${table.stealerName} kradnie!`);
+    await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(table.stealerName);
+    await expect(table.host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(table.host.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
     await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
     await expect(table.stealer.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);

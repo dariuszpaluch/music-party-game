@@ -111,7 +111,8 @@ test(
     await checkHidden();
     await party.endStealWindow();
     await expect(host.getByTestId('reveal')).toBeVisible();
-    await expect(host.getByTestId('reveal-steal-title')).toHaveText(`${first} kradnie!`);
+    await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
+    await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(thief.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
     await expect(thief.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(3);
     await expect(host.getByTestId('verdict-give')).toHaveText('+1 żeton');

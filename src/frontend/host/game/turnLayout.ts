@@ -1,5 +1,9 @@
 import type { MarkSize } from './TimelineMarks';
 
+/** Screen heights: above 900 px a 1080p TV, up to 780 px a small laptop (1280x720), between them the 1440x810 canvas. */
+export const TALL_SCREEN = '(min-height: 901px)';
+export const LOW_SCREEN = '(max-height: 780px)';
+
 /** A 1080p TV is `tall`, a laptop like the 1440x810 canvas is `mid`, a small laptop (1280x720) is `low`. */
 export type ScreenTier = 'tall' | 'mid' | 'low';
 

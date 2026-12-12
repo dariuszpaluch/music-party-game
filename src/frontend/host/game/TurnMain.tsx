@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type { ClockView, PublicCard, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
+import type { ClockView, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
-import { gapBounds, yearColor } from '../../shared/timeline';
+import { gapBounds } from '../../shared/timeline';
 import { useMediaQuery } from '../../shared/useMediaQuery';
 import { GapSlot } from '../../ui/GapSlot';
 import { Icon } from '../../ui/Icon';
@@ -12,44 +12,13 @@ import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import { MysteryCard, StealCard } from './TimelineMarks';
 import { HostStepTile, TurnClock, type ClockKind } from './TurnClock';
-import { cardSizeOf } from './turnLayout';
+import { cardSizeOf, LOW_SCREEN, TALL_SCREEN } from './turnLayout';
 import styles from './TurnMain.module.css';
 import { turnProgressOf } from './turnProgress';
 import { useFlip } from './useFlip';
 
 const t = DICTIONARY.pl;
 const MS_PER_S = 1_000;
-/** Screen heights: above 900 px a 1080p TV, up to 780 px a small laptop (1280x720), between them the 1440x810 canvas. */
-const TALL_SCREEN = '(min-height: 901px)';
-const LOW_SCREEN = '(max-height: 780px)';
-
-/**
- * A face-up year card in its year colour. The reveal still uses it; the turn timeline uses `SongCard`.
- * @param props - The card, plus the reveal's animation class and test id for the new card.
- * @returns the card.
- */
-export const YearCard = ({
-  card,
-  className,
-  testId = 'tv-card',
-  children,
-}: {
-  card: PublicCard;
-  className?: string;
-  testId?: string;
-  children?: ReactNode;
-}): ReactNode => (
-  <div
-    className={className ? `${styles.card} ${className}` : styles.card}
-    style={{ background: yearColor(card.year) }}
-    data-testid={testId}
-  >
-    <span className={styles.cardArtist}>{card.artist}</span>
-    <span className={styles.cardYear}>{card.year}</span>
-    <span className={styles.cardTitle}>{card.title}</span>
-    {children}
-  </div>
-);
 
 /**
  * The turn on the TV: who plays, the clock of the step, their timeline (the "?" card at the gap the phone points at,

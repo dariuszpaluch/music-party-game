@@ -3,14 +3,20 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { PublicPlayer, RevealView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
-import { REVEAL_SHOW_MS, type RevealKind } from '../../shared/reveal';
+import type { RevealKind } from '../../shared/reveal';
 import { gapBounds, yearColor } from '../../shared/timeline';
+import { Avatar } from '../../ui/Avatar';
+import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { NeonSign } from '../../ui/NeonSign';
+import { SongCard } from '../../ui/SongCard';
 import styles from './RevealAnimation.module.css';
+import { REVEAL_AT_S, REVEAL_CSS_VARS, REVEAL_SHOW_MS } from './revealTiming';
 
 const t = DICTIONARY.pl;
 
-const RAY_COLORS = ['#3DDBB0', '#FFD23F', '#FF6B9E', '#4FC3F7', '#B8F15A', '#B992FF'];
+/** The rays of a hit, in the colours of the palette (the CSS variables resolve in the stylesheet). */
+const RAY_COLORS = ['var(--teal)', 'var(--yellow)', 'var(--pink)', 'var(--blue)', 'var(--green)', 'var(--purple)'];
 const RAYS = Array.from({ length: 12 }, (_, i) => ({
   rotation: `${i * 30}deg`,
   color: RAY_COLORS[i % RAY_COLORS.length],
@@ -23,9 +29,9 @@ const RAYS = Array.from({ length: 12 }, (_, i) => ({
 export const prefersReducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * The full-screen show of the reveal (docs/mockups/Host-Reveal-Anim.dc.html and Host-Steal.dc.html): the card flips and
- * shows the song, then the room sees a hit (rays), a miss (red flash, "Pudło" stamp) or a steal (the card flies to the thief).
- * It closes itself after the time of its kind; "Dalej" closes it at once.
+ * The full-screen show of the reveal (canvas Host-Reveal-Anim and Host-Steal): the card flips and shows the song, then
+ * neon signs tell the room what happened: TRAFIONE! with rays, PUDŁO with a red flash, or PUDŁO and KRADZIEŻ! and the
+ * card flying to the thief. It closes itself after the time of its kind (`REVEAL_SHOW_MS`); "Dalej" closes it at once.
  * @param props - The kind of show, the reveal, the active player, the thief (for a steal) and the close callback.
  * @returns the overlay.
  */
@@ -60,6 +66,7 @@ export const RevealAnimation = ({
   return (
     <div
       className={`${styles.overlay} ${hit ? styles.good : styles.bad} ${stolen ? styles.stolen : ''}`}
+      style={REVEAL_CSS_VARS as CSSProperties}
       data-testid="reveal-animation"
       data-kind={kind}
     >
@@ -89,12 +96,20 @@ export const RevealAnimation = ({
                 )}
               </div>
             </div>
-            {!hit && (
-              <span className={styles.stamp} data-testid="reveal-stamp">
-                {t.revealStamp}
-              </span>
-            )}
           </div>
+          {/* Outside the shaking wrapper: the sign stays lit when the card drops and turns grey */}
+          <span className={hit ? styles.hitSign : styles.missSign}>
+            {hit ? (
+              <NeonSign tone="hit" word="hit" size={58} delay={REVEAL_AT_S.verdictSign} />
+            ) : (
+              <NeonSign tone="miss" word="miss" mode="broken" size={76} delay={REVEAL_AT_S.verdictSign} />
+            )}
+          </span>
+          {stolen && (
+            <span className={styles.stolenSign}>
+              <NeonSign tone="steal" word="stolen" size={50} delay={REVEAL_AT_S.stealSign} />
+            </span>
+          )}
         </div>
 
         <div className={styles.text}>
@@ -134,12 +149,20 @@ export const RevealAnimation = ({
 
       {stolen && (
         <div className={styles.steal} data-testid="reveal-animation-steal">
-          <PlayerAvatar avatar={thief.avatar} className={styles.thiefAvatar} />
-          <h1 className={styles.stealTitle}>{t.stealsPanelTitle(thief.name)}</h1>
-          <div className={styles.flyingCard} style={{ background: color }}>
-            <span className={styles.flyingArtist}>{card.artist}</span>
-            <span className={styles.flyingYear}>{card.year}</span>
-          </div>
+          <Avatar
+            avatar={thief.avatar}
+            name={thief.name}
+            color={thief.color}
+            size={120}
+            ring="steal"
+            ringGap="var(--bg)"
+            className={styles.thiefAvatar}
+          />
+          <h1 className={styles.thiefLine}>
+            <span className={styles.thiefName}>{thief.name}</span>
+            <NeonSign tone="steal" word="steals" mode="tube" size={40} delay={REVEAL_AT_S.thief} />
+          </h1>
+          <SongCard card={card} size="lg" glow className={styles.flyingCard} />
           <span className={styles.plusCard}>
             <span className={styles.plusCardIcon} />
             {t.revealPlusCard}
@@ -147,10 +170,15 @@ export const RevealAnimation = ({
         </div>
       )}
 
-      <button type="button" className={styles.skip} data-testid="reveal-skip" onClick={onDone}>
+      <Button
+        variant="primary"
+        iconRight="chevron-right"
+        className={styles.skip}
+        data-testid="reveal-skip"
+        onClick={onDone}
+      >
         {t.hostNext}
-        <Icon name="chevron-right" size={18} strokeWidth={2.5} />
-      </button>
+      </Button>
     </div>
   );
 };

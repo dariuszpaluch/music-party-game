@@ -4,52 +4,77 @@ import type { AnswerView, PublicCard, PublicPlayer, RevealView, TableView } from
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds, yearColor } from '../../shared/timeline';
+import { useMediaQuery } from '../../shared/useMediaQuery';
+import { Avatar } from '../../ui/Avatar';
+import { Button } from '../../ui/Button';
+import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
+import { NeonSign } from '../../ui/NeonSign';
+import { SongCard } from '../../ui/SongCard';
+import { Tokens } from '../../ui/Tokens';
 import { StepTag } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
-import { YearCard } from './TurnMain';
+import { cardSizeOf, LOW_SCREEN, TALL_SCREEN } from './turnLayout';
 import turnStyles from './TurnMain.module.css';
 
 const t = DICTIONARY.pl;
+/** The summary shows after the show: its KRADNIE! tube strikes on when the panel pops in. */
+const STEAL_SIGN_DELAY_S = 0.4;
 
 /** What the reveal does to a card of the shown timeline. */
 type CardRole = 'landed' | 'falling' | 'flying';
 
 /**
  * The timeline under the song, laid out as in the turn, with the new card jumping in, falling off or flying in.
- * @param props - Whose timeline it is, its cards (each with its role in the reveal) and the steal result under them.
+ * @param props - Whose timeline it is, its cards (each with its role in the reveal), whether the card was stolen (a
+ * lime frame) and the steal result under them.
  * @returns the timeline box.
  */
 const RevealTimeline = ({
   owner,
   cards,
+  stolen,
   children,
 }: {
   owner: PublicPlayer;
   cards: { card: PublicCard; role?: CardRole }[];
+  stolen: boolean;
   children: ReactNode;
-}): ReactNode => (
-  <div className={`${turnStyles.timelineBox} ${styles.outlined}`} style={{ '--player': owner.color } as CSSProperties}>
-    <div className={turnStyles.timelineHead}>
-      <h2 className={turnStyles.timelineTitle}>{t.timelineTitle(owner.name, owner.timeline.length)}</h2>
-      <span className={turnStyles.olderNewer}>{t.olderNewer}</span>
+}): ReactNode => {
+  const tall = useMediaQuery(TALL_SCREEN);
+  const low = useMediaQuery(LOW_SCREEN);
+  const size = cardSizeOf(cards.length, tall ? 'tall' : low ? 'low' : 'mid');
+  return (
+    <div
+      className={`${turnStyles.timelineBox} ${stolen ? styles.stolenBox : styles.outlined}`}
+      style={{ '--player': owner.color } as CSSProperties}
+    >
+      <div className={turnStyles.timelineHead}>
+        <h2 className={turnStyles.timelineTitle}>{t.timelineTitle(owner.name, owner.timeline.length)}</h2>
+        <span className={turnStyles.olderNewer}>{t.olderNewer}</span>
+      </div>
+      <div className={turnStyles.timeline} data-size={size}>
+        {cards.map(({ card, role }, i) => (
+          // The list only grows by one card per turn; the index is a stable enough key
+          <div key={i} className={turnStyles.slot}>
+            <span className={turnStyles.spacer} />
+            <SongCard
+              card={card}
+              size={size}
+              className={role && styles[role]}
+              data-testid={role ? `reveal-card-${role}` : 'tv-card'}
+            >
+              {role === 'falling' && <span className={styles.fallsTag}>{t.falls}</span>}
+            </SongCard>
+          </div>
+        ))}
+        <span className={turnStyles.spacer} />
+      </div>
+      {children}
     </div>
-    <div className={turnStyles.timeline}>
-      {cards.map(({ card, role }, i) => (
-        // The list only grows by one card per turn; the index is a stable enough key
-        <div key={i} className={turnStyles.slot}>
-          <span className={turnStyles.gap} />
-          <YearCard card={card} className={role && styles[role]} testId={role && `reveal-card-${role}`}>
-            {role === 'falling' && <span className={styles.fallsTag}>{t.falls}</span>}
-          </YearCard>
-        </div>
-      ))}
-      <span className={turnStyles.gap} />
-    </div>
-    {children}
-  </div>
-);
+  );
+};
 
 /**
  * The answer, the token it won and, while the verdict is open, the host's "+1 żeton" and "Nie". Only an answer the app
@@ -100,30 +125,23 @@ const AnswerRow = ({
       </div>
       {verdict === 'pending' && (
         <>
-          <button
-            type="button"
-            className={styles.give}
+          <Button
+            variant="primary"
+            icon="disc"
             data-testid="verdict-give"
             disabled={judging}
             onClick={() => onJudge(true)}
           >
-            <span className={styles.giveCoin} />
             {hostPlays ? t.hostRight : t.answerGive}
-          </button>
-          <button
-            type="button"
-            className={styles.judge}
-            data-testid="verdict-no"
-            disabled={judging}
-            onClick={() => onJudge(false)}
-          >
+          </Button>
+          <Button variant="gold" data-testid="verdict-no" disabled={judging} onClick={() => onJudge(false)}>
             {hostPlays ? t.hostWrong : t.answerNo}
-          </button>
+          </Button>
         </>
       )}
       {verdict === 'given' && answer.tokenGranted && (
         <span className={styles.plusOne} data-testid="reveal-token-won">
-          <span className={styles.coin} />
+          <Tokens count={1} max={1} size="md" lang="pl" />
           +1
         </span>
       )}
@@ -134,55 +152,56 @@ const AnswerRow = ({
 };
 
 /**
- * What the steals of the turn did: who took the card, or who lost a token for nothing.
- * @param props - The reveal, the active player and everyone at the table.
+ * What the steals of the turn did: who took the card (with the KRADNIE! tube) and who lost a token for nothing.
+ * @param props - The reveal and everyone at the table.
  * @returns the panel, or nothing when nobody stole.
  */
-const StealResult = ({
-  reveal,
-  active,
-  players,
-}: {
-  reveal: RevealView;
-  active: PublicPlayer;
-  players: PublicPlayer[];
-}): ReactNode => {
+const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicPlayer[] }): ReactNode => {
   const { steals, stolenBy } = reveal;
   if (!steals.length) return null;
-  const stealer = players.find(({ id }) => id === stolenBy);
   const losers = steals.map((steal) => players.find(({ id }) => id === steal.playerId)).filter((p) => p !== undefined);
-  const pick = steals.find((steal) => steal.playerId === stolenBy);
-  const title = stealer
-    ? t.stealsPanelTitle(stealer.name)
-    : reveal.outcome === 'right'
-      ? t.stealFailedTitle
-      : t.stealNobodyTitle;
-  const sentence = stealer
-    ? t.stealRevealSentence(t.gapShort(gapBounds(active.timeline, pick?.gap ?? 0)), stealer.name)
-    : reveal.outcome === 'right'
-      ? t.stealFailedSentence
-      : t.stealNobodySentence;
+  // The thief comes first: the others only lost a token
+  const rows = [...losers.filter(({ id }) => id === stolenBy), ...losers.filter(({ id }) => id !== stolenBy)];
+  const title = reveal.outcome === 'right' ? t.stealFailedTitle : t.stealNobodyTitle;
   return (
     <div className={styles.stealPanel} data-testid="reveal-steal" data-stolen-by={stolenBy ?? 'none'}>
-      <div className={styles.resultHead}>
-        {stealer ? <PlayerAvatar avatar={stealer.avatar} className={styles.avatar} /> : <span className={styles.dot} />}
-        <span className={styles.resultName} data-testid="reveal-steal-title">
-          {title}
-        </span>
-      </div>
+      {!stolenBy && (
+        <div className={styles.resultHead}>
+          <span className={styles.dot} />
+          <span className={styles.resultName} data-testid="reveal-steal-title">
+            {title}
+          </span>
+        </div>
+      )}
       <ul className={styles.lost}>
-        {losers.map((loser) => (
-          <li key={loser.id} className={styles.lostItem} data-testid="reveal-token-lost">
-            <PlayerAvatar avatar={loser.avatar} className={styles.avatar} />
-            {loser.name}
-            <span className={styles.lostToken}>
-              <span className={styles.emptyCoin} />
-              {t.oneTokenLost}
-            </span>
-          </li>
-        ))}
+        {rows.map((loser) => {
+          const thief = loser.id === stolenBy;
+          return (
+            <li key={loser.id} className={styles.lostItem} data-testid="reveal-token-lost">
+              <Avatar
+                avatar={loser.avatar}
+                name={loser.name}
+                color={loser.color}
+                size={36}
+                ring={thief ? 'steal' : undefined}
+                ringGap="var(--surface)"
+              />
+              <span
+                className={thief ? styles.thiefName : styles.lostName}
+                data-testid={thief ? 'reveal-steal-title' : undefined}
+              >
+                {loser.name}
+              </span>
+              {thief && <NeonSign tone="steal" word="steals" mode="tube" size={20} delay={STEAL_SIGN_DELAY_S} />}
+              <span className={styles.lostToken}>
+                <Chip tone="yellow" icon="x">
+                  {t.oneTokenLost}
+                </Chip>
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      <p className={styles.sentence}>{sentence}</p>
     </div>
   );
 };
@@ -300,9 +319,10 @@ export const RevealMain = ({
               <PlayerAvatar avatar={active.avatar} className={styles.avatar} />
               {!active.phone && <StepTag n={4} />}
               <span className={styles.resultName}>{active.name}</span>
-              <span className={right ? styles.badgeRight : styles.badgeWrong} data-testid="reveal-outcome">
-                <Icon name={right ? 'check' : 'x'} size={16} strokeWidth={2.5} />
-                {t.outcome[outcome]}
+              <span className={styles.outcome}>
+                <Chip tone={right ? 'teal' : 'red'} icon={right ? 'check' : 'x'} data-testid="reveal-outcome">
+                  {t.outcome[outcome]}
+                </Chip>
               </span>
             </div>
             <p className={styles.sentence}>{t.outcomeSentence[outcome](gapText)}</p>
@@ -310,8 +330,8 @@ export const RevealMain = ({
           </div>
         </div>
 
-        <RevealTimeline owner={owner} cards={cards}>
-          <StealResult reveal={reveal} active={active} players={players} />
+        <RevealTimeline owner={owner} cards={cards} stolen={stealer !== undefined}>
+          <StealResult reveal={reveal} players={players} />
         </RevealTimeline>
       </section>
 
