@@ -34,4 +34,19 @@ describe('TimerRing', () => {
     act(() => root.render(<TimerRing leftMs={leftMs} totalMs={10_000} tone="steal" />));
     expect(container.querySelector('[role="timer"]')?.textContent).toBe(seconds);
   });
+
+  it('never shows less than 0 seconds', () => {
+    act(() => root.render(<TimerRing leftMs={-1_500} totalMs={10_000} />));
+    expect(container.querySelector('[role="timer"]')?.textContent).toBe('0');
+  });
+
+  it('draws no NaN when the full time is 0', () => {
+    act(() => root.render(<TimerRing leftMs={0} totalMs={0} />));
+    expect(container.innerHTML).not.toContain('NaN');
+  });
+
+  it('names the timer with the seconds and the unit', () => {
+    act(() => root.render(<TimerRing leftMs={6_200} totalMs={10_000} />));
+    expect(container.querySelector('[role="timer"]')?.getAttribute('aria-label')).toBe('7 s');
+  });
 });

@@ -15,7 +15,7 @@ export type GapSlotProps = ComponentProps<'button'> & {
   color?: string;
   /** `picked` and `stealing` as a solid fill (phone). */
   fill?: boolean;
-  /** A label above the gap on the TV (who picked it); lime with an arrow in the steal states. */
+  /** A label above the gap (who picked it); lime with an arrow in the steal states. */
   tag?: ReactNode;
   tagTone?: ChipTone;
 };
@@ -47,7 +47,7 @@ export const GapSlot = ({
       className={[styles.gap, styles[dir], styles[state], fill && styles.fill, className].filter(Boolean).join(' ')}
       style={color ? ({ ...style, '--pick': color } as CSSProperties) : style}
     >
-      {tag && dir === 'v' && (
+      {tag && (
         <span className={styles.tag}>
           <Chip size="sm" solid tone={stealing ? 'steal' : tagTone} icon={stealing ? 'arrow-down' : undefined}>
             {tag}

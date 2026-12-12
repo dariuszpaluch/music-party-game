@@ -45,7 +45,9 @@ export const TimerRing = ({
 }: TimerRingProps): ReactNode => {
   const { box, radius, track, lit } = SIZES[size];
   const length = 2 * Math.PI * radius;
-  const share = Math.max(0, Math.min(1, leftMs / totalMs));
+  const left = Math.max(0, leftMs);
+  const share = totalMs > 0 ? Math.min(1, left / totalMs) : 0;
+  const seconds = secondsLeft(left);
   const center = box / 2;
   return (
     <div {...rest} className={[styles.ring, styles[size], styles[tone], className].filter(Boolean).join(' ')}>
@@ -62,8 +64,8 @@ export const TimerRing = ({
           transform={`rotate(-90 ${center} ${center})`}
         />
       </svg>
-      <span className={styles.seconds} role="timer">
-        <SlideDigits value={secondsLeft(leftMs)} />
+      <span className={styles.seconds} role="timer" aria-label={`${seconds} s`}>
+        <SlideDigits value={seconds} />
       </span>
     </div>
   );

@@ -43,4 +43,11 @@ describe('PhoneHeader', () => {
     act(() => info?.click());
     expect(onInfo).toHaveBeenCalled();
   });
+
+  it('has a compact switch for the join screen whose radios keep a 44 px box', () => {
+    const container = render({ lang: 'pl', onLangChange: jest.fn(), compact: true });
+    expect(container.querySelector('header')?.className).toContain('compact');
+    expect(container.querySelector('[role="radiogroup"]')?.className).toContain('compactSwitch');
+    expect(container.querySelectorAll('[role="radio"]')).toHaveLength(2);
+  });
 });

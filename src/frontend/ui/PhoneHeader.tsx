@@ -12,6 +12,8 @@ export type PhoneHeaderProps = {
   onLangChange: (lang: Lang) => void;
   /** Opens the rules; without it there is no info button (the join screen). */
   onInfo?: () => void;
+  /** The join screen: a smaller switch and tighter gaps. Every touch target keeps its 44 px box. */
+  compact?: boolean;
 };
 
 const OPTIONS = LANGS.map((lang) => ({ value: lang, label: lang.toUpperCase() }));
@@ -19,19 +21,26 @@ const OPTIONS = LANGS.map((lang) => ({ value: lang, label: lang.toUpperCase() })
 /**
  * The top bar of every phone screen (canvas `UI-PhoneHeader`): logo, PL / EN switch, the rules button and full screen
  * (white while it is on; not shown where the browser has no Fullscreen API).
- * The language switch is 44 px high on every screen: the phone layout rule (touch targets) wins over the canvas's smaller
- * compact switch for the join screen.
- * @param props - Language, its handler and the rules handler.
+ * `compact` (the join screen) draws a smaller switch, but its radios keep a 44 px box (`e2e/layout.spec.ts`): the
+ * smaller look is drawn inside them.
+ * @param props - Language, its handlers and `compact`.
  * @returns the header.
  */
-export const PhoneHeader = ({ lang, onLangChange, onInfo }: PhoneHeaderProps): ReactNode => {
+export const PhoneHeader = ({ lang, onLangChange, onInfo, compact = false }: PhoneHeaderProps): ReactNode => {
   const t = DICTIONARY[lang];
   const fullscreen = useFullscreen();
   return (
-    <header className={styles.header}>
+    <header className={[styles.header, compact && styles.compact].filter(Boolean).join(' ')}>
       <Logo size="sm" />
       <div className={styles.end}>
-        <Segmented options={OPTIONS} value={lang} onChange={onLangChange} aria-label={t.langGroup} size="lg" />
+        <Segmented
+          options={OPTIONS}
+          value={lang}
+          onChange={onLangChange}
+          aria-label={t.langGroup}
+          size="lg"
+          className={compact ? styles.compactSwitch : undefined}
+        />
         {onInfo && (
           <Button
             variant="surface"

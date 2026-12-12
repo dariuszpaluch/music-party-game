@@ -29,7 +29,7 @@ export type NextButtonProps = Omit<ButtonProps, 'variant' | 'sub' | 'icon' | 'ic
 
 /**
  * The host's "next player" button (canvas `UI-NextButton`, `DS-NextButton`), the same on every TV screen. Native
- * button props pass through; `locked` is disabled.
+ * button props pass through; `locked` and `waiting` are disabled (pass `disabled` to override `waiting`).
  * @param props - State, label, the lock note, the countdown and native button props.
  * @returns the `<button>`.
  */
@@ -42,7 +42,7 @@ export const NextButton = ({
   lang = 'pl',
   className,
   style,
-  disabled,
+  disabled = state === 'waiting',
   ...rest
 }: NextButtonProps): ReactNode => {
   const t = DICTIONARY[lang];

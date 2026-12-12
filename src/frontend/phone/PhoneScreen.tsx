@@ -54,6 +54,7 @@ export const PhoneScreen = (): ReactNode => {
       <PhoneHeader
         lang={lang}
         onLangChange={setLang}
+        compact={!seat}
         onInfo={seat && view && !('removed' in view) ? () => setRules(true) : undefined}
       />
       {rules ? (
