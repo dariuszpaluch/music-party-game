@@ -132,6 +132,13 @@ export type Sim = {
    * @returns false when no clock runs (nothing happens).
    */
   clockRunsOut: () => Promise<boolean>;
+  /** The time of the game clock (ms since 1970). */
+  now: () => number;
+  /**
+   * Moves the game clock on by `ms` and lets the app's clock timer look at its deadline. It is for time that passes
+   * without a clock running out: a paused game, or a part of the time left.
+   */
+  passTime: (ms: number) => Promise<void>;
   stop: () => Promise<void>;
 };
 
@@ -229,6 +236,13 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       return true;
     };
 
+    const passTime = async (ms: number): Promise<void> => {
+      nowMs += ms;
+      await timer?.sync();
+      // As in `clockRunsOut`: a timer that fires does it on a 0 ms timeout
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+
     const sim: Sim = {
       seats,
       cards: new Set(cards.map(({ trackId }) => trackId)),
@@ -237,6 +251,8 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       read,
       send,
       clockRunsOut,
+      now: () => nowMs,
+      passTime,
       stop,
     };
     // The start must hold the rules too (a rule that follows the turns sees the first song)
