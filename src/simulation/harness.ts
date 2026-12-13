@@ -48,9 +48,13 @@ export type GameSetup = {
   appSeed: number;
 };
 
-/** 2-8 players with phones, a target of 5-15 cards; most games get a deck big enough for the whole run. */
+/** 2-8 players (mostly 2-3) with phones, a target of 5-15 cards; most games get a deck big enough for the whole run. */
 export const gameSetupArb: fc.Arbitrary<GameSetup> = fc.record({
-  players: fc.integer({ min: 2, max: 8 }),
+  // Often 2 or 3 players: each gets many turns, so tokens can reach the cap within one run of moves
+  players: fc.oneof(
+    { arbitrary: fc.integer({ min: 2, max: 3 }), weight: 2 },
+    { arbitrary: fc.integer({ min: 2, max: 8 }), weight: 1 },
+  ),
   target: fc.integer({ min: MIN_TARGET, max: MAX_TARGET }),
   editions: fc.oneof(
     { arbitrary: fc.subarray(BIG_DECKS, { minLength: 1 }), weight: 4 },

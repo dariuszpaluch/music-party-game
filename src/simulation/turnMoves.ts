@@ -26,7 +26,7 @@ const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
  * @param sim - The game.
  * @param state - The stored game (it has a table: the game has started).
  */
-const activeSeat = (sim: Sim, state: GameState): Seat => {
+export const activeSeat = (sim: Sim, state: GameState): Seat => {
   const seat = sim.seats.find(({ playerId }) => playerId === state.table?.turn.playerId);
   if (!seat) throw new Error('simulator: no active seat');
   return seat;
@@ -45,7 +45,7 @@ const activeTimeline = (state: GameState) =>
  * @param choice - The generated choice.
  * @returns a gap of the active player's timeline, or one past its end.
  */
-const gapOf = (state: GameState, choice: GapChoice): number => {
+export const gapOf = (state: GameState, choice: GapChoice): number => {
   const timeline = activeTimeline(state);
   if (choice !== 'right') return choice % (timeline.length + 2);
   const year = state.table?.turn.card.year ?? 0;
@@ -57,7 +57,7 @@ const gapOf = (state: GameState, choice: GapChoice): number => {
  * @param state - The stored game.
  * @param gap - The gap.
  */
-const mayChooseGap = (state: GameState, gap: number): boolean => {
+export const mayChooseGap = (state: GameState, gap: number): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
   return !!table && !table.paused && table.turn.step === 'guessing' && gap <= activeTimeline(state).length;
 };
@@ -67,7 +67,7 @@ const mayChooseGap = (state: GameState, gap: number): boolean => {
  * @param state - The stored game.
  * @param choice - The generated choice.
  */
-const answerOf = (state: GameState, choice: AnswerChoice): { title?: string; artist?: string } => {
+export const answerOf = (state: GameState, choice: AnswerChoice): { title?: string; artist?: string } => {
   const card = state.table?.turn.card;
   if (choice === 'right' && card) return { title: card.title, artist: card.artist };
   return choice === 'wrong' ? WRONG_ANSWER : {};
@@ -80,7 +80,7 @@ const answerOf = (state: GameState, choice: AnswerChoice): { title?: string; art
  * @param seat - Who sends it.
  * @param body - The gap and, for the lock-in, the answer.
  */
-const sendGap = (sim: Sim, action: GapAction, seat: Seat, body: object): Promise<Response> =>
+export const sendGap = (sim: Sim, action: GapAction, seat: Seat, body: object): Promise<Response> =>
   sim.send(`/player/${action}`, body, seat.token);
 
 /**
@@ -89,7 +89,7 @@ const sendGap = (sim: Sim, action: GapAction, seat: Seat, body: object): Promise
  * @param action - Which route.
  * @param gap - The gap that was sent.
  */
-const gapChange =
+export const gapChange =
   (action: GapAction, gap: number): NonNullable<Sent['changes']> =>
   (_before, { table }) => {
     const turn = table?.turn;
@@ -133,7 +133,7 @@ const outOfTurnMove = fc
  * @param before - The game before.
  * @param after - The game after.
  */
-const nextChange = (before: GameState, after: GameState): void => {
+export const nextChange = (before: GameState, after: GameState): void => {
   if (after.phase === 'ended') return;
   const { turn } = after.table ?? {};
   if (turn?.card.trackId === before.table?.turn.card.trackId || turn?.step !== 'guessing')

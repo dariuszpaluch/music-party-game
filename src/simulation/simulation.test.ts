@@ -12,12 +12,15 @@ import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
 import { basicInvariants } from './invariants';
 import { noSongBeforeReveal } from './leaks';
 import { oneThiefPerWindow, revealCounts, stealMoves } from './stealMoves';
+import { tokenMoves } from './tokenMoves';
+import { capCounts, verdictRespectsCap } from './tokenRules';
 import { turnMoves } from './turnMoves';
 
 const DEFAULT_SEED = 538;
 const DEFAULT_RUNS = 30;
 const MAX_MOVES = 140;
 const MS_PER_GAME = 2_000;
+const SHRINK_SHARE = 0.8;
 
 const seed = Number(process.env.SIM_SEED ?? DEFAULT_SEED);
 const runs = Number(process.env.SIM_RUNS ?? DEFAULT_RUNS);
@@ -30,13 +33,16 @@ const checksCoverage = path === undefined && replayPath === undefined && runs >=
 const games = { played: 0, ended: 0, deckRanOut: 0 };
 const BASIC_MOVES = ['select', 'pick', 'lock-in', 'next', 'clockRunsOut'];
 const STEAL_MOVES = ['claim', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
+const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 
 /** A run whose moves are all refused or never played checks nothing: the rules about it must not go quiet. */
 const expectCoverage = (): void => {
-  const idle = [...BASIC_MOVES, ...STEAL_MOVES].filter((kind) => !moveCounts.get(kind)?.accepted);
+  const idle = [...BASIC_MOVES, ...STEAL_MOVES, ...TOKEN_MOVES].filter((kind) => !moveCounts.get(kind)?.accepted);
   expect({ idle }).toEqual({ idle: [] });
   // The card went to the active player, to a thief and to the discard pile after a window, and a wrong thief got none
   expect(Object.values(revealCounts).every((n) => n > 0)).toBe(true);
+  // A right answer at 5 tokens gave no token
+  expect(capCounts.given).toBeGreaterThan(0);
   expect(games.ended).toBeGreaterThan(0);
   expect(games.deckRanOut).toBeGreaterThan(0);
 };
@@ -50,6 +56,7 @@ describe('game simulator', () => {
   beforeEach(() => {
     moveCounts.clear();
     Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
+    capCounts.given = 0;
     Object.assign(games, { played: 0, ended: 0, deckRanOut: 0 });
   });
 
@@ -59,10 +66,15 @@ describe('game simulator', () => {
       const property = fc.asyncProperty(
         // The moves first: fast-check shrinks them first, while the set-up is still the one that failed.
         // size 'max': the default size gives about 10 moves, too few for a small deck to run out
-        fc.commands([...turnMoves, ...stealMoves], { maxCommands: MAX_MOVES, size: 'max', replayPath }),
+        fc.commands([...turnMoves, ...stealMoves, ...tokenMoves], { maxCommands: MAX_MOVES, size: 'max', replayPath }),
         gameSetupArb,
         async (moves, setup) => {
-          const sim = await startSim(setup, decksDir, [...basicInvariants, noSongBeforeReveal, oneThiefPerWindow]);
+          const sim = await startSim(setup, decksDir, [
+            ...basicInvariants,
+            noSongBeforeReveal,
+            oneThiefPerWindow,
+            verdictRespectsCap,
+          ]);
           try {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
             const { phase, table } = await sim.game();
@@ -74,11 +86,19 @@ describe('game simulator', () => {
           }
         },
       );
-      const details = await fc.check(property, { seed, numRuns: runs, path, endOnFailure: path !== undefined });
+      // A failure that needs many moves shrinks slowly: stop before the test timeout, so the report still comes
+      const details = await fc.check(property, {
+        seed,
+        numRuns: runs,
+        path,
+        endOnFailure: path !== undefined,
+        interruptAfterTimeLimit: runs * MS_PER_GAME * SHRINK_SHARE,
+        markInterruptAsFailure: true,
+      });
       if (!details.failed) {
         const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
         console.log(
-          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}`,
+          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; given verdicts at the cap: ${capCounts.given}`,
         );
         if (checksCoverage) expectCoverage();
         return;
