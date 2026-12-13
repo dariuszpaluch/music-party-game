@@ -3,7 +3,7 @@ import { MusicError, type MusicBackend } from './musicPlayer';
 
 /** What the fake speaker was asked to do, in order. */
 export type FakeCall =
-  | { action: 'play'; deviceId: string; trackUri: string }
+  | { action: 'play'; deviceId: string; trackUri: string; positionMs: number }
   | { action: 'setVolume'; deviceId: string; percent: number }
   | { action: 'seek'; deviceId: string; deltaMs: number }
   | { action: 'pause' | 'resume'; deviceId: string };
@@ -52,9 +52,9 @@ export const createFakeMusic = (): FakeMusic => {
         if (!connected) throw new MusicError('not-connected');
         return DEVICES;
       },
-      play: async (trackUri, deviceId) => {
+      play: async (trackUri, deviceId, positionMs = 0) => {
         if (trackUri === FAKE_UNAVAILABLE_TRACK) throw new MusicError('track-unavailable');
-        await command({ action: 'play', deviceId, trackUri });
+        await command({ action: 'play', deviceId, trackUri, positionMs });
         return null;
       },
       setVolume: (percent, deviceId) => command({ action: 'setVolume', deviceId, percent }),

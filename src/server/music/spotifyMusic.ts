@@ -211,9 +211,9 @@ export const createSpotifyMusic = ({
           supportsVolume: d.supports_volume,
         }));
       },
-      play: async (trackUri, deviceId) => {
+      play: async (trackUri, deviceId, positionMs = 0) => {
         try {
-          await call('PUT', '/play', { device_id: deviceId }, { uris: [trackUri], position_ms: 0 });
+          await call('PUT', '/play', { device_id: deviceId }, { uris: [trackUri], position_ms: positionMs });
         } catch (error) {
           const maybeTrack = error instanceof MusicError && MAYBE_TRACK_PROBLEMS.includes(error.code);
           if (maybeTrack && (await trackUnavailable(trackUri))) {

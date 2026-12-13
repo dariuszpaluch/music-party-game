@@ -30,6 +30,7 @@ import { SongControls } from './SongControls';
 import { TurnMain } from './TurnMain';
 
 const t = DICTIONARY.pl;
+const MS_PER_S = 1_000;
 
 /** A host view of a running game. */
 export type GameView = HostView & { table: TableView };
@@ -319,6 +320,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           setGuessVolume={music.setGuessVolume}
           paused={paused}
           songId={view.turnId}
+          startMs={view.settings.songStart * MS_PER_S}
           durationMs={view.songDurationMs}
           revealed={revealed}
           canSeek={!paused}

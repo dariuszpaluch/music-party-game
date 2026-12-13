@@ -28,6 +28,7 @@ describe('game settings', () => {
     expect(game.settings).toEqual({
       times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
       answerMode: 'type',
+      songStart: 30,
     });
     expect(timerMs(game, 'gapPick')).toBe(60_000);
     expect(timerMs(game, 'autoNext')).toBe(20_000);
@@ -39,12 +40,14 @@ describe('game settings', () => {
     expect(gameSchema.parse(old).settings).toEqual(newGame().settings);
   });
 
-  it('change only the given times and the answer mode, in the lobby and during a game', () => {
+  it('change only the given times, the answer mode and the song start, in the lobby and during a game', () => {
     const lobby = setSettings(newGame(), { times: { title: 30 }, answerMode: 'voice' });
     expect(lobby.settings).toEqual({
       times: { gapPick: 60, title: 30, steal: 10, thiefPick: 10, autoNext: 20 },
       answerMode: 'voice',
+      songStart: 30,
     });
+    expect(setSettings(lobby, { songStart: 0 }).settings).toEqual({ ...lobby.settings, songStart: 0 });
     expect(setSettings(playing(), { times: { gapPick: 90 } }).settings.times.gapPick).toBe(90);
   });
 

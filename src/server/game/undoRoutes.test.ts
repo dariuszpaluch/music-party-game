@@ -152,7 +152,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(old).not.toBe(song);
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${old}` },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${old}`, positionMs: 30_000 },
       // The reveal effect follows: volume and cover
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
     ]);
@@ -168,7 +168,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     const song = (await createGameDocument(store).get()).table!.turn.card.trackId;
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${song}` },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${song}`, positionMs: 30_000 },
     ]);
   });
 

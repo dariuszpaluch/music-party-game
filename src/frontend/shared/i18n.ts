@@ -501,6 +501,7 @@ const pl = {
   songsNext: 'Następne',
   lobbySettingsClose: 'Gotowe',
   timesTitle: 'Czasy',
+  songStartLabel: 'Piosenka gra od',
   timesNote: 'Zmiana działa od następnej tury.',
   timesUnit: 's',
   times: {
@@ -1125,6 +1126,7 @@ const en: Dictionary = {
   songsNext: 'Next',
   lobbySettingsClose: 'Done',
   timesTitle: 'Times',
+  songStartLabel: 'Song starts at',
   timesNote: 'A change applies from the next turn.',
   timesUnit: 's',
   times: {

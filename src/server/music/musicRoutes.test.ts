@@ -213,7 +213,7 @@ describe('music routes (host settings, fake speaker)', () => {
 
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 40 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: TEST_TRACK },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: TEST_TRACK, positionMs: 0 },
     ]);
   });
 
@@ -242,7 +242,7 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(await res.json()).toEqual({ error: 'no-volume' });
     expect((await status()).volume).toBe(30);
     expect((await host('/api/host/music/test', 'POST')).status).toBe(204);
-    expect(music.calls).toEqual([{ action: 'play', deviceId: 'echo-taras', trackUri: TEST_TRACK }]);
+    expect(music.calls).toEqual([{ action: 'play', deviceId: 'echo-taras', trackUri: TEST_TRACK, positionMs: 0 }]);
   });
 
   it('sends nothing about Spotify to a phone', async () => {

@@ -74,9 +74,10 @@ test(
     await startGame(host);
     const bar = host.getByRole('group', { name: 'Sterowanie piosenką' });
     await expect(bar).toContainText('Gra teraz');
-    await expect(host.getByTestId('song-status')).toHaveText(/^0:0\d$/);
+    // The song starts at 30 s (the default of "Piosenka gra od")
+    await expect(host.getByTestId('song-status')).toHaveText(/^0:3\d$/);
     await host.getByTestId('seek-forward').click();
-    await expect(host.getByTestId('song-status')).toHaveText(/^0:1\d$/);
+    await expect(host.getByTestId('song-status')).toHaveText(/^0:4\d$/);
 
     await host.getByTestId('pause-toggle').click();
     await expect(bar).toContainText('Pauza');

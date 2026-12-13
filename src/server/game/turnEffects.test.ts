@@ -6,6 +6,7 @@ import { createHub } from '../realtime/hub';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { setSettings } from './settings';
 import { skip } from './spend';
 import { newGame, type Card, type GameState } from './state';
 import { lockIn, next, reveal, start } from './turn';
@@ -56,14 +57,23 @@ describe('turn effects (fake speaker)', () => {
   });
   afterEach(() => store.close());
 
-  it('sets half of the volume, then plays the song from the start', async () => {
+  it("plays the song from the host's song start", async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    await game.set(setSettings(await game.get(), { songStart: 45 }));
+
+    await effects.playTurn();
+
+    expect(music.calls.at(-1)).toMatchObject({ action: 'play', trackUri: 'spotify:track:song', positionMs: 45_000 });
+  });
+
+  it('sets half of the volume, then plays the song from the song start', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
 
     await effects.playTurn();
 
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song' },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 },
     ]);
   });
 
@@ -108,7 +118,7 @@ describe('turn effects (fake speaker)', () => {
 
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:next' },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:next', positionMs: 30_000 },
     ]);
   });
 
@@ -142,7 +152,7 @@ describe('turn effects (fake speaker)', () => {
     expect(await turn()).toMatchObject({ playerId: 'p1', card: card('next', 1999), problem: null });
     expect((await game.get()).table!.discard).toEqual([card(UNAVAILABLE_ID, 1976)]);
     expect(music.calls.filter(({ action }) => action === 'play')).toEqual([
-      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:next' },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:next', positionMs: 30_000 },
     ]);
   });
 
@@ -172,7 +182,12 @@ describe('turn effects (fake speaker)', () => {
     speaker = async () => SALON;
     await effects.playTurn();
     expect((await turn()).problem).toBeNull();
-    expect(music.calls.at(-1)).toEqual({ action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song' });
+    expect(music.calls.at(-1)).toEqual({
+      action: 'play',
+      deviceId: 'sonos-salon',
+      trackUri: 'spotify:track:song',
+      positionMs: 30_000,
+    });
   });
 
   it('turns an unexpected error into "failed", never a crash', async () => {
@@ -216,7 +231,9 @@ describe('turn effects (fake speaker)', () => {
 
     await effects.playTurn();
 
-    expect(music.calls).toEqual([{ action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song' }]);
+    expect(music.calls).toEqual([
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 },
+    ]);
   });
 
   it('plays the new song from the start at half volume after a skip', async () => {
@@ -229,7 +246,7 @@ describe('turn effects (fake speaker)', () => {
 
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:new' },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:new', positionMs: 30_000 },
     ]);
   });
 });

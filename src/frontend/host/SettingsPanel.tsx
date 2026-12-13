@@ -16,6 +16,8 @@ type RangeControlProps = {
   label: string;
   min: number;
   max: number;
+  /** Default 1. */
+  step?: number;
   /** Written after the value, e.g. "%". */
   unit?: string;
   saved: number;
@@ -72,6 +74,7 @@ export const RangeControl = ({
   label,
   min,
   max,
+  step = 1,
   unit = '',
   saved,
   disabled = false,
@@ -85,6 +88,7 @@ export const RangeControl = ({
       label={label}
       min={min}
       max={max}
+      step={step}
       unit={unit}
       ticks={ticks}
       disabled={disabled}

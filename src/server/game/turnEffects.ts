@@ -9,6 +9,7 @@ import { keepDrawn } from './undo';
 
 /** How many unplayable cards in a row are swapped before the host is asked to look. */
 export const MAX_SKIPS = 5;
+const MS_PER_S = 1_000;
 
 type TurnEffectsOptions = {
   game: GameDocument;
@@ -61,12 +62,13 @@ export const createTurnEffects = ({
   const playable = (table: GameState['table']) => (table?.paused ? undefined : table?.turn);
 
   /**
-   * Plays the song of the turn from the start at the guess volume. An unplayable track is swapped for the next card.
+   * Plays the song of the turn from the host's song start at the guess volume. An unplayable track is swapped for the next card.
    * With `anyStep` it also plays a turn that is past the guess (after an undo), at the volume of its step.
    */
   const playNow = async (anyStep = false): Promise<void> => {
     for (let attempt = 0; attempt <= MAX_SKIPS; attempt += 1) {
-      const turn = playable((await game.get()).table);
+      const { table, settings } = await game.get();
+      const turn = playable(table);
       if (!turn || (!anyStep && turn.step !== 'guessing')) return;
       const { trackId } = turn.card;
       try {
@@ -77,7 +79,7 @@ export const createTurnEffects = ({
         if (device.supportsVolume) {
           await player.setVolume(await (turn.step === 'revealed' ? volume() : guessVolume()), device.id);
         }
-        const durationMs = await player.play(`spotify:track:${trackId}`, device.id);
+        const durationMs = await player.play(`spotify:track:${trackId}`, device.id, settings.songStart * MS_PER_S);
         if (turn.problem || turn.durationMs !== durationMs) {
           await changeGame((state) => setDuration(setProblem(state, trackId, null), trackId, durationMs));
         }

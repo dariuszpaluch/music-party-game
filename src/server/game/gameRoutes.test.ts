@@ -131,7 +131,7 @@ describe('game routes (start, lock-in, next)', () => {
     const secret = await secretCard();
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${secret.trackId}` },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${secret.trackId}`, positionMs: 30_000 },
     ]);
     // Nothing of the song in any answer before the reveal
     for (const view of [started, await phoneView(kasia), await phoneView(ola)]) {
@@ -526,7 +526,7 @@ describe('game routes (start, lock-in, next)', () => {
       const trackUri = `spotify:track:${(await secretCard()).trackId}`;
       expect(music.calls.slice(calls)).toEqual([
         { action: 'setVolume', ...SALON, percent: 25 },
-        { action: 'play', ...SALON, trackUri },
+        { action: 'play', ...SALON, trackUri, positionMs: 30_000 },
       ]);
     });
 
@@ -652,7 +652,7 @@ describe('game routes (start, lock-in, next)', () => {
       // The fixture deck may hand out its unplayable track first: that one is swapped for free, so look at the last two
       expect(music.calls.slice(-2)).toEqual([
         { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
-        { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${second.trackId}` },
+        { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${second.trackId}`, positionMs: 30_000 },
       ]);
       const seen = [view, await phoneView(kasia), await phoneView(ola)].map((each) => JSON.stringify(each));
       seen.forEach((json) =>
@@ -692,6 +692,7 @@ describe('game routes (start, lock-in, next)', () => {
           action: 'play',
           deviceId: 'sonos-salon',
           trackUri: `spotify:track:${second.trackId}`,
+          positionMs: 30_000,
         });
         expect((await store.get<string[]>('disabledSongs'))?.value ?? []).toEqual([]);
       });
@@ -766,6 +767,7 @@ describe('game routes (start, lock-in, next)', () => {
           action: 'play',
           deviceId: 'sonos-salon',
           trackUri: `spotify:track:${second.trackId}`,
+          positionMs: 30_000,
         });
         // Every deck built later leaves it out, also in a new game
         await send('/api/host/game/restart');
@@ -887,18 +889,26 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await hostView()).settings).toEqual({
         times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
         answerMode: 'type',
+        songStart: 30,
       });
-      expect((await send('/api/host/game/settings', { times: { gapPick: 90 }, answerMode: 'voice' })).status).toBe(204);
+      expect(
+        (await send('/api/host/game/settings', { times: { gapPick: 90 }, answerMode: 'voice', songStart: 0 })).status,
+      ).toBe(204);
       await ready();
       await send('/api/host/game/start');
       expect((await send('/api/host/game/settings', { times: { autoNext: 30 } })).status).toBe(204);
 
-      const saved = { times: { gapPick: 90, title: 20, steal: 10, thiefPick: 10, autoNext: 30 }, answerMode: 'voice' };
+      const saved = {
+        times: { gapPick: 90, title: 20, steal: 10, thiefPick: 10, autoNext: 30 },
+        answerMode: 'voice',
+        songStart: 0,
+      };
       expect((await hostView()).settings).toEqual(saved);
       expect((await createGameDocument(store).get()).settings).toEqual(saved);
       expect((await send('/api/host/game/settings', { times: { title: 4 } })).status).toBe(400);
       expect((await send('/api/host/game/settings', { times: { title: 181 } })).status).toBe(400);
       expect((await send('/api/host/game/settings', { answerMode: 'sing' })).status).toBe(400);
+      expect((await send('/api/host/game/settings', { songStart: 91 })).status).toBe(400);
       expect((await hostView()).settings).toEqual(saved);
     });
 
