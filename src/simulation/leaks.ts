@@ -33,6 +33,9 @@ const snapshotOf = ({ current, revealed, gone }: Memory): Snapshot => ({
 
 const memories = new WeakMap<Sim, Memory>();
 
+/** What the last full read of the views saw, per game: the views are read again only when it changes. */
+const lastRead = new WeakMap<Sim, string>();
+
 /**
  * The texts that must not be in a view: the title, the track id and the cover; the artist and the year only when no
  * card that a screen may show has the same one (a timeline card may share them).
@@ -107,7 +110,26 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   follow(memory, state);
   const hidden = [...(memory.current ? [memory.current] : []), ...memory.gone];
   // A quick move only follows the game: the views are read at the next full check
-  if (quick || !hidden.length) return;
+  if (quick) return;
+  if (!hidden.length) {
+    lastRead.delete(sim);
+    return;
+  }
+  // The views depend on the turn, the pause, the seats and the hidden songs: a move that changed none of them (a clock
+  // tick) cannot make a view leak
+  const { table } = state;
+  const fingerprint = JSON.stringify([
+    table?.turn.step,
+    table?.turn.card.trackId,
+    table?.turn.thief,
+    table?.paused,
+    hidden.map(({ card }) => card.trackId),
+    state.players.length,
+    state.removed.length,
+  ]);
+  // An undo always reads: it rebuilds the game from a stored copy
+  if (sim.lastMove !== 'undo' && lastRead.get(sim) === fingerprint) return;
+  lastRead.set(sim, fingerprint);
   const now = Date.now();
   const views: Record<string, string> = { host: JSON.stringify(hostView(state, now)) };
   await Promise.all(

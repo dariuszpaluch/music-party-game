@@ -180,14 +180,24 @@ export const seatingRules: Invariant = ({ phase, table, players, removed }, sim,
   if (was.pending.some((id) => ids.includes(id))) playerCounts.lateJoinerInOrder += 1;
 };
 
+/** The removed phones that were already asked, per game: a phone is asked once after its removal. */
+const askedRemoved = new WeakMap<Sim, Set<string>>();
+
 /**
- * A phone of a removed player is told it was removed, on its view.
+ * A phone of a removed player is told it was removed, on its view. Each removed phone is read once, at the first full
+ * check after its removal.
  */
 export const removedPhonesKnow: Invariant = async (state, sim, _before, quick) => {
   if (quick) return;
+  const asked = askedRemoved.get(sim) ?? new Set<string>();
+  askedRemoved.set(sim, asked);
+  // A token that is no longer removed (a new game) is asked again if it is removed again
+  for (const token of asked) if (!state.removed.some((seat) => seat.token === token)) asked.delete(token);
   for (const { playerId, token } of sim.seats) {
     if (state.players.some(({ id }) => id === playerId) || !state.removed.some((seat) => seat.token === token))
       continue;
+    if (asked.has(token)) continue;
+    asked.add(token);
     const view = await sim.read('/player/view', token);
     if (view !== JSON.stringify({ removed: true })) throw new Error(`the phone of ${playerId} was not told: ${view}`);
   }

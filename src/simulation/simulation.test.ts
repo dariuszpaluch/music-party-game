@@ -27,7 +27,7 @@ import { resetUndoCounts, undoCounts } from './undoRules';
 // to reach, so other seeds pass too (check 540 to 545 after a change of the moves). Rare cases that no move drives
 // are covered by the fair games, which play them on purpose.
 const DEFAULT_SEED = 540;
-const DEFAULT_RUNS = 30;
+const DEFAULT_RUNS = 36;
 const MAX_MOVES = 150;
 /** Of 10 runs of a move, how many are followed by an undo: the usual moves, and the rare ones (skip, trade, repeat, disable). */
 const UNDO_SHARE = 2;

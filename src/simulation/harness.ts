@@ -334,6 +334,12 @@ export type Sent = {
 /** The game as the last move of a sim left it (it saves a read of the stored game: it is the "before" of the next move). */
 const lastSeen = new WeakMap<Sim, GameState>();
 
+/**
+ * The stored game now. After a move it is the game that move already read, so a loop of moves does not read it twice.
+ * @param sim - The running game.
+ */
+export const latestGame = async (sim: Sim): Promise<GameState> => lastSeen.get(sim) ?? sim.game();
+
 /** The fast-check command of a simulator move. The model is empty: the stored game is the model. */
 export type SimCommand = fc.AsyncCommand<object, Sim>;
 

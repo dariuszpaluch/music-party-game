@@ -8,7 +8,16 @@ import { nextDeadline } from '../server/game/clock';
 import type { GameState, Player, Table } from '../server/game/state';
 import { hostView, turnIdOf } from '../server/game/views';
 import { START_TOKENS, type Standing } from '../shared/game';
-import { cardsOf, move, seatsInGame, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
+import {
+  cardsOf,
+  latestGame,
+  move,
+  seatsInGame,
+  type Invariant,
+  type Sent,
+  type Sim,
+  type SimCommand,
+} from './harness';
 import { guestName, joinChange } from './playerRules';
 import { revealGivesCardOnce } from './reveals';
 import { verdictChange } from './tokenRules';
@@ -262,7 +271,7 @@ export const toGuessing: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
     for (let i = 0; i < MAX_ADVANCE_STEPS; i += 1) {
-      const { phase, table } = await sim.game();
+      const { phase, table } = await latestGame(sim);
       if (phase !== 'playing' || !table || table.paused || table.turn.step === 'guessing') return;
       await fairStep('none', true).run(model, sim);
     }
@@ -285,7 +294,7 @@ const fairRunMove = fc
       check: () => true,
       run: async (model, sim) => {
         // The costly rules look at every 4th step and at the last one
-        for (let i = 0; i < steps && (await sim.game()).phase === 'playing'; i += 1)
+        for (let i = 0; i < steps && (await latestGame(sim)).phase === 'playing'; i += 1)
           await (i % FULL_CHECK_EVERY === FULL_CHECK_EVERY - 1 || i === steps - 1 ? full : quick).run(model, sim);
       },
       toString: () => `fairRun(steps=${steps}, typist=${typist})`,

@@ -5,7 +5,7 @@ import fc from 'fast-check';
 import { MAX_TARGET, MIN_TARGET } from '../shared/game';
 import { allInvariants } from './allInvariants';
 import { fairStep, playAgain, type Typist } from './endMoves';
-import { startSim, type GameSetup } from './harness';
+import { latestGame, startSim, type GameSetup } from './harness';
 import { undoTheEnd } from './undoMoves';
 
 /** A fair game: how it starts and who types the right answer. */
@@ -75,7 +75,7 @@ const playToTheEnd = async (
   const [quick, full] = [fairStep(typist, true), fairStep(typist)];
   let turns = 0;
   for (let step = 0; step < bound * MAX_STEPS_PER_TURN; step += 1) {
-    const state = await sim.game();
+    const state = await latestGame(sim);
     if (state.phase !== 'playing') return turns;
     if (state.table?.turn.step === 'guessing') turns += 1;
     await (step % FULL_CHECK_EVERY === FULL_CHECK_EVERY - 1 ? full : quick).run({}, sim);
