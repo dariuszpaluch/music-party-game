@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, startGame, test } from './support';
+import { dockOf, expect, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -118,8 +118,7 @@ test(
 
     // A new join during the game is a late player: card and 2 tokens at once, the first turn comes next round
     await expect(active.getByTestId('late-banner')).toContainText('Gramy od następnej rundy');
-    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
-    await expect(active.getByTestId('cards-value')).toHaveText('1 / 10');
+    await expect(dockOf(active)).toContainText('2 żetony · 1 karta');
     await expect(active.getByTestId('lock-in')).toBeHidden();
     await expect(host.getByTestId('tv-player')).toHaveCount(2);
     await expect(host.getByTestId('tv-pending')).toHaveText('od następnej rundy');

@@ -42,25 +42,15 @@
   color: var(--text-2);
 }
 
-/* My turn: the banner with the gap-pick clock under it */
+/* My turn: the turn bar, with the chip of the tie-break or last round above it */
 .myTurn {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  gap: 8px;
 }
 
-.myTurnHead {
+.phase {
   display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.myTurnHead > svg {
-  flex: none;
-  color: var(--yellow);
 }
 
 .clock {
@@ -79,20 +69,6 @@
   font-weight: 600;
   color: var(--text-3);
   white-space: nowrap;
-}
-
-.clockHint {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.bannerRow {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 8px;
 }
 
 .bannerText {
@@ -118,7 +94,6 @@
 
 .right,
 .wrong,
-.stolen,
 .pending {
   display: flex;
   flex: none;
@@ -132,7 +107,6 @@
 /* The ring of a result: a dark disc with a neon rim in the colour of its role */
 .right,
 .wrong,
-.stolen,
 .pending {
   background: var(--bg);
 }
@@ -157,13 +131,6 @@
     0 0 10px color-mix(in srgb, var(--red) 60%, transparent);
 }
 
-.stolen {
-  color: var(--steal);
-  box-shadow:
-    inset 0 0 0 2px var(--steal),
-    0 0 10px color-mix(in srgb, var(--steal) 60%, transparent);
-}
-
 /* The neon sign is the heading of a right or wrong gap; the sign never wraps */
 .sign {
   display: flex;
@@ -178,96 +145,6 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-
-.mine {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.mine .timeline {
-  gap: 6px;
-}
-
-.mineTitle {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-
-.card {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 42px;
-  min-width: 0;
-  padding: 6px 14px;
-  border-radius: var(--radius-md);
-  color: var(--bg);
-}
-
-/* The year colour sits behind the text of the card */
-.yearFill {
-  z-index: -1;
-}
-
-.fresh {
-  box-shadow: 0 0 0 3px var(--text);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .fresh {
-    animation: land 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.2s both;
-  }
-}
-
-@keyframes land {
-  from {
-    opacity: 0;
-    transform: translateY(-24px) scale(1.06);
-  }
-}
-
-.year {
-  flex: none;
-  width: 62px;
-  font-family: var(--font-year);
-  font-style: italic;
-  font-weight: 900;
-  font-size: 24px;
-  letter-spacing: -0.5px;
-}
-
-.song {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  font-size: 14px;
-  line-height: 1.25;
-}
-
-/* Two lines so the artist stays visible at 320 px: each line has its own ellipsis */
-.title,
-.artist {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.title {
-  font-style: italic;
-}
-
-.artist {
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .answerResult {
@@ -315,14 +192,6 @@
   .answerResult > .lead {
     margin-left: 52px;
   }
-}
-
-/* "Zatwierdź" stays in reach while a long timeline scrolls */
-/* "Zatwierdź miejsce" stays in sight under a long timeline */
-.confirm {
-  position: sticky;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  z-index: 1;
 }
 
 .actions {

@@ -1,0 +1,364 @@
+/* Phone - someone else's turn while the steal window runs (canvas Phone-Watch: stealopen, othersteals, isteal,
+   stealdone). Lime means a steal, cyan is the active player's timeline. Works from 320 px wide. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.compact {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 4px 8px 8px;
+}
+
+.compactAvatar {
+  display: flex;
+  flex: none;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--player) 50%, transparent));
+}
+
+.compactText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.compactTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.compactLead {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--text-2);
+}
+
+/* The thief owns the screen, in their colour */
+.thief {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  text-align: center;
+}
+
+.thiefAvatar {
+  display: flex;
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--player) 50%, transparent));
+}
+
+.tube {
+  display: flex;
+  margin-top: 10px;
+  font-size: 0;
+  line-height: 1;
+}
+
+.thiefTitle {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.thiefLead {
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+/* "Czas stoi": the clock waits for the thief */
+.still {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.stillText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stillTitle {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.stillLead {
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+/* My steal is paid and sent */
+.done {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--steal-label);
+  box-shadow:
+    inset 0 0 0 2px var(--steal),
+    0 0 22px color-mix(in srgb, var(--steal) 30%, transparent);
+  color: var(--steal);
+}
+
+.done > svg {
+  flex: none;
+}
+
+.doneText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.doneTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 21px;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.lead {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+/* A pick that ran out of time: neutral, no lime */
+.timeout {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* The timeline of the active player: cyan is theirs, never mine */
+.frame {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--blue) 6%, var(--bg));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--blue) 50%, transparent);
+}
+
+.frameHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 4px 4px;
+}
+
+.frameTitle {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+
+.frameCards {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
+  color: var(--bg);
+}
+
+/* The year colour sits behind the text of the card */
+.yearFill {
+  z-index: -1;
+}
+
+.year {
+  flex: none;
+  width: 62px;
+  font-family: var(--font-year);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: -0.5px;
+}
+
+.song {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.artist {
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* The gap rows of the frame: locked (cyan), taken by a thief and mine (lime) */
+.locked,
+.taken {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.locked {
+  background: var(--blue-label);
+  box-shadow:
+    inset 0 0 0 2px var(--blue),
+    0 0 14px color-mix(in srgb, var(--blue) 35%, transparent);
+  color: var(--blue);
+}
+
+.locked > svg {
+  flex: none;
+}
+
+.taken {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+}
+
+.takenMine {
+  background: var(--steal-label);
+  box-shadow:
+    inset 0 0 0 2px var(--steal),
+    0 0 14px color-mix(in srgb, var(--steal) 45%, transparent);
+  color: var(--text);
+}
+
+.rowText {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Above the dock: the window of "Kradnę!" */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: 20px;
+  background: var(--steal-label);
+  box-shadow:
+    inset 0 0 0 2px var(--steal),
+    0 0 26px color-mix(in srgb, var(--steal) 40%, transparent);
+}
+
+.panelTop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.panelTop > :first-child {
+  flex: none;
+}
+
+.panelText {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* "Zatwierdź miejsce" and its hint, at the bottom while I pick */
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.problem {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius-md);
+  color: var(--red);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Small phones: tighter rows, so the frame and the panel fit above the dock */
+@media (max-width: 360px) {
+  .compact {
+    gap: 12px;
+    padding-left: 0;
+  }
+
+  .compactTitle {
+    font-size: 21px;
+  }
+
+  .compactLead {
+    font-size: 14px;
+  }
+
+  .panel {
+    gap: 10px;
+    padding: 12px 14px 14px;
+  }
+
+  .panelText {
+    font-size: 15px;
+  }
+}

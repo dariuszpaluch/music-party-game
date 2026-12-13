@@ -5,7 +5,6 @@ import type {
   AnswerView,
   ClockView,
   PlayerView,
-  PublicCard,
   PublicPlayer,
   RevealView,
   TableView,
@@ -20,15 +19,19 @@ import { Chip } from '../ui/Chip';
 import { GapSlot } from '../ui/GapSlot';
 import { Icon } from '../ui/Icon';
 import { NeonSign } from '../ui/NeonSign';
-import { YearFill } from '../ui/SongCard';
 import { Tokens } from '../ui/Tokens';
+import { TurnBar } from '../ui/TurnBar';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
+import { PhoneWatch, WatchHero } from './PhoneWatch';
 import { SpendActions } from './SpendActions';
-import { StealChallenger, StealOthersBanner } from './Steal';
+import { StealOthersBanner } from './Steal';
+import { CardRow, Timeline } from './Timeline';
 import { TitleSheet } from './TitleSheet';
-import { TurnClock } from './TurnClock';
+import { watchRevealParts } from './WatchReveal';
+import { isStealStage, watchStage } from './watchStage';
+import { useWatchSteal } from './WatchSteal';
 
 const TOKEN_HEADER = 'X-Player-Token';
 /** Font size of the TRAFIONE! and PUDŁO signs: the longest word fits the banner text at 320 px. */
@@ -38,24 +41,8 @@ const SIGN_SIZE = 24;
 export type PhoneGameView = PlayerView & { table: TableView };
 
 /**
- * One year card as a row (docs/mockups/Phone-Turn.dc.html).
- * @param props - The card; `fresh` marks the card that just landed.
- * @returns the row.
- */
-const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean }): ReactNode => (
-  <div className={fresh ? `${styles.card} ${styles.fresh}` : styles.card} data-testid="phone-card">
-    <span className={styles.year}>{card.year}</span>
-    <span className={styles.song}>
-      <span className={styles.title}>{card.title}</span>
-      <span className={styles.artist}>{card.artist}</span>
-    </span>
-    <YearFill year={card.year} radius={12} className={styles.yearFill} />
-  </div>
-);
-
-/**
  * My turn: the timeline with tappable gaps. A tap only selects a gap (the server keeps it for a reload and for the
- * timeout, the TV does not see it). "Zatwierdź miejsce" tells the server (the title step starts) and opens the sheet
+ * timeout, the TV does not see it). "Zatwierdź" tells the server (the title step starts) and opens the sheet
  * with the title and artist fields and "Zatwierdź" (`TitleSheet`). When the gap pick runs out with a gap selected, the
  * server confirms it and the sheet opens by itself. The picked gap and the title clock live on the server, so a reload
  * or an undo brings the sheet back.
@@ -105,7 +92,7 @@ const GapPicker = ({
   useEffect(() => {
     if (!selecting.current) setSelected(selectedGap);
   }, [selectedGap]);
-  // A gap the server confirmed (my "Zatwierdź miejsce", or the gap-pick timeout took my selection) opens the sheet
+  // A gap the server confirmed (my "Zatwierdź", or the gap-pick timeout took my selection) opens the sheet
   useEffect(() => {
     if (pickedGap !== null) setOpen(true);
   }, [pickedGap]);
@@ -129,7 +116,7 @@ const GapPicker = ({
       setProblem(refused);
     });
   };
-  /** "Zatwierdź miejsce": the sheet opens at once, the server starts the title step (or changes the gap). */
+  /** "Zatwierdź": the sheet opens at once, the server starts the title step (or changes the gap). */
   const confirm = (): void => {
     if (selected === null) return;
     setOpen(true);
@@ -189,20 +176,24 @@ const GapPicker = ({
         ))}
         {gapButton(timeline.length)}
       </div>
-      {selected !== null && !open && (
-        <div className={styles.confirm}>
-          <Button variant="primary" size="xl" full data-testid="gap-confirm" disabled={paused} onClick={confirm}>
-            {t.confirmGap}
-          </Button>
-        </div>
-      )}
       <div className={styles.actions}>
         {problem && !open && (
           <p className={styles.problem} role="alert" data-testid="lock-in-problem">
             {t.gameErrors[problem]}
           </p>
         )}
-        <SpendActions t={t} token={token} tokens={tokens} paused={paused} canSkip onSkipped={skipped} />
+        <SpendActions t={t} token={token} tokens={tokens} paused={paused} canSkip onSkipped={skipped}>
+          <Button
+            variant="primary"
+            size="xl"
+            full
+            data-testid="gap-confirm"
+            disabled={paused || selected === null}
+            onClick={confirm}
+          >
+            {t.confirmGapShort}
+          </Button>
+        </SpendActions>
       </div>
       {open && pickedGap !== null && (
         <TitleSheet
@@ -232,43 +223,23 @@ const GapPicker = ({
 };
 
 /**
- * A read-only timeline.
- * @param props - Texts, title, the cards and the index of a card that just landed.
- * @returns the list.
- */
-const Timeline = ({ title, cards, fresh }: { title: string; cards: PublicCard[]; fresh?: number }): ReactNode => (
-  <section className={styles.mine} aria-label={title}>
-    <h2 className={styles.mineTitle}>{title}</h2>
-    <div className={styles.timeline} data-testid="my-timeline">
-      {cards.map((card, i) => (
-        <CardRow key={i} card={card} fresh={i === fresh} />
-      ))}
-    </div>
-  </section>
-);
-
-/**
- * The result after the reveal: mine or the active player's, with the song.
- * @param props - Texts, the reveal, the active player and whether it is me.
+ * My own result after the reveal (I was the active player): the sign or heading and the lead. Another player's result
+ * is `WatchReveal`.
+ * @param props - Texts, the reveal and the active player (me).
  * @returns the banner.
  */
 const ResultBanner = ({
   t,
   reveal,
   active,
-  mine,
 }: {
   t: Dictionary;
   reveal: RevealView;
   active: PublicPlayer;
-  mine: boolean;
 }): ReactNode => {
   const { outcome } = reveal;
   const right = outcome === 'right';
   const sign = right || outcome === 'wrong';
-  const title = mine ? t.myResult[outcome] : t.theirResult(active.name, t.outcome[outcome]);
-  // The sign is the heading of a right or wrong gap, so for another player the first lead says whose turn it was
-  const leads = mine ? [t.myResultLead[outcome]] : sign ? [title, t.waitNext] : [t.waitNext];
   return (
     <div className={styles.banner} data-testid="phone-result" data-outcome={outcome}>
       <span className={right ? styles.right : styles.wrong}>
@@ -286,13 +257,9 @@ const ResultBanner = ({
             />
           </h1>
         ) : (
-          <h1 className={styles.bannerTitle}>{title}</h1>
+          <h1 className={styles.bannerTitle}>{t.myResult[outcome]}</h1>
         )}
-        {leads.map((lead) => (
-          <span key={lead} className={styles.lead}>
-            {lead}
-          </span>
-        ))}
+        <span className={styles.lead}>{t.myResultLead[outcome]}</span>
         {outcome === 'wrong' && (
           <span className={styles.lead} data-testid="phone-year-hint">
             {t.yearHint(reveal.card.year, rightGapBounds(active.timeline, reveal.card.year))}
@@ -304,34 +271,28 @@ const ResultBanner = ({
 };
 
 /**
- * What the steals did to me: my steal worked or failed, or where the stolen card went.
- * @param props - Texts, the reveal, my id and everyone at the table.
- * @returns the row, or nothing when no steal touched me.
+ * Where the card went when another player stole it, on the active player's result.
+ * @param props - Texts, the reveal and everyone at the table.
+ * @returns the row, or nothing when no steal won.
  */
 const StealNote = ({
   t,
   reveal,
-  meId,
   players,
 }: {
   t: Dictionary;
   reveal: RevealView;
-  meId: string;
   players: PublicPlayer[];
 }): ReactNode => {
-  const mySteal = reveal.steals.find((steal) => steal.playerId === meId);
   const stealer = players.find(({ id }) => id === reveal.stolenBy);
-  if (!mySteal && !stealer) return null;
-  const won = reveal.stolenBy === meId;
-  const title = mySteal ? (won ? t.stealWon : t.stealLost) : t.stealCardGoesTo(stealer?.name ?? '');
+  if (!stealer) return null;
   return (
-    <div className={styles.answerResult} data-testid="phone-steal-result" data-won={won}>
-      <span className={won ? styles.stolen : styles.wrong}>
-        <Icon name={won ? 'check' : 'x'} size={20} strokeWidth={2.5} />
+    <div className={styles.answerResult} data-testid="phone-steal-result" data-won="false">
+      <span className={styles.wrong}>
+        <Icon name="x" size={20} strokeWidth={2.5} />
       </span>
       <div className={styles.bannerText}>
-        <span className={styles.answerTyped}>{title}</span>
-        {mySteal && <span className={styles.lead}>{won ? t.stealWonLead : t.stealLostLead}</span>}
+        <span className={styles.answerTyped}>{t.stealCardGoesTo(stealer.name)}</span>
       </div>
     </div>
   );
@@ -375,8 +336,8 @@ export const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView 
 };
 
 /**
- * The phone during the game: my turn (pick a gap, lock in), someone else's turn (who plays, my timeline) and the
- * result after the reveal. Layout of docs/mockups/Phone-Turn.dc.html; skip and trade sit under the timeline.
+ * The phone during the game: my turn (pick a gap, lock in), my steal wait and result, and someone else's turn
+ * (`PhoneWatch`, one body per stage of `watchStage`). Layout of docs/mockups/Phone-Turn.dc.html and Phone-Watch.dc.html.
  * @param props - Texts, the player view of a running game and my seat token.
  * @returns the screen.
  */
@@ -388,9 +349,23 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const myTurnNow = mine && turn.step === 'guessing';
   const { steal } = turn;
   const late = table.pending.includes(me.id);
-  // The revealed card that landed on my timeline (my right gap or my steal) shows there, marked, and not twice
+  const stage = watchStage(turn, me.id);
+  // A hook: it runs on every render, so the pick state outlives a stage change (it ignores all but the steal stages)
+  const stealParts = useWatchSteal({
+    t,
+    token,
+    me,
+    players,
+    active,
+    lockedGap: turn.gap ?? 0,
+    steal: steal ?? undefined,
+    clock: turn.clock,
+    stage: !mine && isStealStage(stage) ? stage : undefined,
+    paused: table.paused,
+  });
+  // On my own result the revealed card shows on my timeline, marked, and not twice
   const { reveal } = turn;
-  const landed = reveal && ((mine && reveal.outcome === 'right') || reveal.stolenBy === me.id);
+  const landed = reveal && mine && reveal.outcome === 'right';
   const landedAt = landed
     ? me.timeline.findIndex(
         (c) => c.year === reveal.card.year && c.title === reveal.card.title && c.artist === reveal.card.artist,
@@ -398,118 +373,147 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
     : -1;
   const freshCard = landedAt >= 0 ? landedAt : undefined;
 
+  // The tie-break or last-round chip: in the top row, above the turn bar on my turn, or in the status row
+  const phaseChip = table.tieBreak ? (
+    <Chip tone="teal" size="sm" data-testid="phone-tie-break">
+      {t.tieBreak()}
+    </Chip>
+  ) : (
+    table.lastRound && (
+      <Chip tone="teal" size="sm" data-testid="phone-last-round">
+        {t.lastRound}
+      </Chip>
+    )
+  );
+
+  const pausedBanner = table.paused && (
+    <div className={styles.paused} role="status" data-testid="phone-paused">
+      <Icon name="pause" size={26} strokeWidth={2.5} />
+      <div className={styles.bannerText}>
+        <h1 className={styles.bannerTitle}>{t.pausedTitle}</h1>
+        <span className={styles.lead}>{t.pausedPhone}</span>
+      </div>
+    </div>
+  );
+
+  const revealBody = reveal && active && (
+    <>
+      <ResultBanner t={t} reveal={reveal} active={active} />
+      {freshCard === undefined && <CardRow card={reveal.card} />}
+      {reveal.answer && <AnswerResult t={t} answer={reveal.answer} />}
+      <StealNote t={t} reveal={reveal} players={players} />
+    </>
+  );
+
+  if (!mine) {
+    /** The body of each stage of someone else's turn. */
+    const body = (): ReactNode => {
+      switch (stage) {
+        case 'picking':
+        case 'typing':
+          return late ? (
+            <div className={styles.banner} data-testid="late-banner">
+              <Icon name="users" size={26} />
+              <div className={styles.bannerText}>
+                <h1 className={styles.bannerTitle}>{t.lateTitle}</h1>
+                <span className={styles.lead}>{t.lateLead}</span>
+              </div>
+            </div>
+          ) : (
+            active && <WatchHero t={t} turn={turn} active={active} typing={stage === 'typing'} />
+          );
+        default:
+          return null;
+      }
+    };
+    const revealParts =
+      reveal && active
+        ? watchRevealParts({
+            t,
+            me,
+            players,
+            active,
+            lockedGap: turn.gap,
+            reveal,
+          })
+        : null;
+    // One frame for every stage, so an open timeline sheet or a trade question survives a stage change
+    const parts = revealParts ?? stealParts;
+    return (
+      <section className={styles.game} data-testid="phone-game" data-led>
+        {pausedBanner}
+        <PhoneWatch
+          t={t}
+          me={me}
+          token={token}
+          stage={stage}
+          round={table.round}
+          phaseChip={phaseChip}
+          paused={table.paused}
+          panel={parts?.panel}
+          win={revealParts?.win}
+        >
+          {parts ? parts.body : body()}
+        </PhoneWatch>
+      </section>
+    );
+  }
+
   return (
     <section className={styles.game} data-testid="phone-game" data-led>
-      <div className={styles.top}>
-        <Avatar avatar={me.avatar} name={me.name} color={me.color} size={28} />
-        <span className={styles.me}>{me.name}</span>
-        <span className={styles.round}>{t.round(table.round)}</span>
-        {table.tieBreak ? (
-          <Chip tone="teal" size="sm" data-testid="phone-tie-break">
-            {t.tieBreak()}
-          </Chip>
-        ) : (
-          table.lastRound && (
-            <Chip tone="teal" size="sm" data-testid="phone-last-round">
-              {t.lastRound}
-            </Chip>
-          )
-        )}
-      </div>
-
-      <PhoneTiles t={t} me={me} target={table.target} />
-
-      {table.paused && (
-        <div className={styles.paused} role="status" data-testid="phone-paused">
-          <Icon name="pause" size={26} strokeWidth={2.5} />
-          <div className={styles.bannerText}>
-            <h1 className={styles.bannerTitle}>{t.pausedTitle}</h1>
-            <span className={styles.lead}>{t.pausedPhone}</span>
-          </div>
-        </div>
-      )}
-
-      {turn.reveal && active ? (
+      {!myTurnNow && (
         <>
-          <ResultBanner t={t} reveal={turn.reveal} active={active} mine={mine} />
-          {freshCard === undefined && <CardRow card={turn.reveal.card} />}
-          {mine && turn.reveal.answer && <AnswerResult t={t} answer={turn.reveal.answer} />}
-          <StealNote t={t} reveal={turn.reveal} meId={me.id} players={players} />
+          <div className={styles.top}>
+            <Avatar avatar={me.avatar} name={me.name} color={me.color} size={28} />
+            <span className={styles.me}>{me.name}</span>
+            <span className={styles.round}>{t.round(table.round)}</span>
+            {phaseChip}
+          </div>
+
+          <PhoneTiles t={t} me={me} target={table.target} />
         </>
-      ) : steal && active && mine ? (
-        <StealOthersBanner t={t} steal={steal} />
-      ) : steal && active ? null : myTurnNow ? (
-        <div className={styles.myTurn} data-testid="my-turn">
-          <div className={styles.myTurnHead}>
-            <Icon name="audio-lines" size={26} />
-            <div className={styles.bannerRow}>
-              <h1 className={styles.bannerTitle}>{t.yourTurn}</h1>
-              <span className={styles.lead}>{t.whereFits}</span>
-            </div>
-          </div>
-          {turn.clock && (
-            <>
-              <TurnClock t={t} clock={turn.clock} />
-              <span className={styles.clockHint}>{turn.clock.name === 'title' ? t.titleTimeHint : t.gapPickHint}</span>
-            </>
-          )}
-        </div>
-      ) : late ? (
-        <div className={styles.banner} data-testid="late-banner">
-          <Icon name="users" size={26} />
-          <div className={styles.bannerText}>
-            <h1 className={styles.bannerTitle}>{t.lateTitle}</h1>
-            <span className={styles.lead}>{t.lateLead}</span>
-          </div>
-        </div>
-      ) : (
-        active && (
-          <div className={styles.banner} data-testid="their-turn">
-            <Avatar avatar={active.avatar} name={active.name} color={active.color} size={48} ring="player" />
-            <div className={styles.bannerText}>
-              <h1 className={styles.bannerTitle}>{t.theirTurn(active.name)}</h1>
-              <span className={styles.lead}>{turn.clock?.name === 'title' ? t.theirTurnTyping : t.theirTurnLead}</span>
-            </div>
-          </div>
-        )
       )}
 
-      {steal && active && !mine ? (
-        <StealChallenger
-          t={t}
-          token={token}
-          me={me}
-          players={players}
-          active={active}
-          lockedGap={turn.gap ?? 0}
-          steal={steal}
-          clock={turn.clock}
-          paused={table.paused}
-        />
-      ) : myTurnNow ? (
-        // A new turn of mine starts with no gap picked
-        <GapPicker
-          key={`${table.round}-${turn.playerId}`}
-          turnKey={`${table.round}-${turn.playerId}`}
-          t={t}
-          me={me}
-          token={token}
-          paused={table.paused}
-          pickedGap={turn.pickedGap}
-          selectedGap={view.selectedGap}
-          clock={turn.clock}
-          answerMode={view.answerMode}
-        />
+      {pausedBanner}
+
+      {myTurnNow ? (
+        <>
+          <div className={styles.myTurn} data-testid="my-turn">
+            {phaseChip && <div className={styles.phase}>{phaseChip}</div>}
+            <TurnBar
+              tone="yellow"
+              lang={t.lang}
+              sub={turn.clock?.name === 'title' ? t.titleTime : t.whereFitsSong}
+              clock={turn.clock}
+              data-testid={turn.clock?.name === 'title' ? 'title-clock' : 'gap-clock'}
+              data-frozen={turn.clock?.frozen}
+            />
+          </div>
+          {/* A new turn of mine starts with no gap picked */}
+          <GapPicker
+            key={`${table.round}-${turn.playerId}`}
+            turnKey={`${table.round}-${turn.playerId}`}
+            t={t}
+            me={me}
+            token={token}
+            paused={table.paused}
+            pickedGap={turn.pickedGap}
+            selectedGap={view.selectedGap}
+            clock={turn.clock}
+            answerMode={view.answerMode}
+          />
+        </>
       ) : (
         <>
+          {revealBody || (steal && <StealOthersBanner t={t} steal={steal} />)}
           <Timeline title={t.myTimeline} cards={me.timeline} fresh={freshCard} />
           <div className={styles.actions}>
-            {/* The active player's timeline is locked until the reveal, so trading is off for them (the server refuses it) */}
+            {/* My timeline is locked until the reveal, so trading is off (the server refuses it) */}
             <SpendActions
               t={t}
               token={token}
               tokens={me.tokens}
-              paused={table.paused || (mine && steal !== null)}
+              paused={table.paused || steal !== null}
               canSkip={false}
             />
           </div>

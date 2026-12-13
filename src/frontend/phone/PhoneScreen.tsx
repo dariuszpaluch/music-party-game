@@ -56,6 +56,8 @@ export const PhoneScreen = (): ReactNode => {
         lang={lang}
         onLangChange={setLang}
         compact={!seat}
+        // Only the join form and the lobby; the game, end and removed screens and the rules keep the chosen language
+        langSwitch={!rules && (!seat || (!!view && !('removed' in view) && !view.table))}
         onInfo={seat && view && !('removed' in view) ? () => setRules(true) : undefined}
       />
       {rules ? (

@@ -1,0 +1,224 @@
+/* Phone - someone else's turn (docs/mockups/Phone-Watch.dc.html). Works from 320 px wide. */
+.watch {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Round, tie-break or last round, and in words whether I may act */
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 32px;
+}
+
+.statusText {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+/* Lime: I can act (steal, my steal, waiting for my steal to be revealed) */
+.statusLime {
+  color: var(--steal);
+}
+
+/* The active player owns the screen: everything in their colour (`--player`) */
+.hero {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: center;
+}
+
+.heroAvatar {
+  display: flex;
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--player) 55%, transparent));
+}
+
+.heroTitle {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.doing {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--player);
+}
+
+.heroLead {
+  max-width: 300px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+.clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.clock[data-frozen='true'] {
+  opacity: 0.55;
+}
+
+.clockLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+/* A narrow phone wraps the long lines: a tighter hero keeps it on one screen */
+@media (max-width: 360px) {
+  .hero {
+    gap: 8px;
+  }
+
+  .heroTitle {
+    font-size: 28px;
+  }
+}
+
+/* The strip of the active player's cards */
+.strip {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.stripHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.cells {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A long timeline makes the cells narrow: the year shrinks with its cell (container units) */
+.cell {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 10px;
+  color: var(--bg);
+}
+
+.cellYear {
+  position: relative;
+  font-family: var(--font-year);
+  font-style: italic;
+  font-weight: 900;
+  font-size: min(17px, 34cqi);
+  letter-spacing: -0.3px;
+}
+
+/* The gap the active player confirmed: they type the title now */
+.slot {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 38px;
+  border: 2px dashed var(--player);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--player) 12%, var(--bg));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--player) 45%, transparent);
+  color: var(--player);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* My dock and the "Tak / Nie" of a trade, at the bottom */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 0 max(4px, env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+/* My timeline over the whole screen (the look of the title sheet) */
+.sheet {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 20px 16px max(16px, env(safe-area-inset-bottom));
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheetTitle {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.1;
+}

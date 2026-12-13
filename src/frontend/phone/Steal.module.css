@@ -1,11 +1,4 @@
-/* The steal screen of a phone (docs/mockups/Phone-Steal.dc.html): lime is the colour of the whole flow */
-.challenger {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 12px;
-}
-
+/* The banner of the active player while the others may steal (docs/mockups/Phone-Steal.dc.html) */
 .banner {
   display: flex;
   align-items: center;
@@ -34,132 +27,10 @@
   overflow-wrap: break-word;
 }
 
-/* The neon sign is the heading of the thief's pick; the sign never wraps */
-.sign {
-  display: flex;
-  margin: 0;
-  font-size: 0;
-  line-height: 1;
-}
-
-.pickTitle {
-  margin-top: 4px;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 18px;
-  line-height: 1.1;
-}
-
 .lead {
   font-size: 14px;
   line-height: 1.4;
   color: var(--text-2);
-}
-
-.done {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 2px dashed var(--steal);
-  border-radius: var(--radius-lg);
-  background: var(--steal-label);
-  color: var(--steal);
-}
-
-.doneTitle {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.card {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 6px 14px;
-  border-radius: var(--radius-md);
-  color: var(--bg);
-}
-
-/* The year colour sits behind the text of the card */
-.yearFill {
-  z-index: -1;
-}
-
-.year {
-  flex: none;
-  width: 62px;
-  font-family: var(--font-year);
-  font-style: italic;
-  font-weight: 900;
-  font-size: 24px;
-  letter-spacing: -0.5px;
-}
-
-.song {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 14px;
-  font-style: italic;
-  line-height: 1.25;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.artist {
-  font-style: normal;
-  font-weight: 700;
-}
-
-.taken {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 28px;
-  color: var(--text-3);
-  font-size: 14px;
-}
-
-/* Sticky: the window lasts 10 s, so "Tak / Nie" must stay on screen even when the timeline is long */
-/* "Zatwierdź miejsce" stays in sight under a long timeline */
-.confirm {
-  position: sticky;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  z-index: 1;
-}
-
-.problem {
-  padding: 10px 12px;
-  border: 1px solid var(--red);
-  border-radius: var(--radius-md);
-  color: var(--red);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
-}
-
-.hint {
-  color: var(--text-3);
-  font-size: 13px;
-  line-height: 1.4;
-  text-align: center;
 }
 
 /* Small phones: the banner takes less room, so the timeline and the question fit */

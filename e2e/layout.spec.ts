@@ -47,6 +47,7 @@ for (const width of WIDTHS) {
       await page.getByTestId('name-input').fill('Abcdefghijklmnop');
       await page.getByTestId('join-button').click();
       await expect(page.getByTestId('phone-lobby')).toBeVisible();
+      await expect(page.getByRole('radio', { name: 'EN', exact: true })).toBeVisible();
       expect(await layoutProblems(page), 'lobby').toEqual([]);
     },
   );

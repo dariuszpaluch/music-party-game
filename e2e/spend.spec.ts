@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, startGame, test } from './support';
+import { expect, myTimelineYears, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -24,28 +24,23 @@ test(
     // The sheet covers "Pomiń": "Zmień miejsce" closes it, the clock and the gap stay
     await active.getByTestId('sheet-back').click();
 
-    // Skip is for my turn only; trade is off below 3 tokens
+    // Skip is for my turn only; trade is off below 3 tokens and not on my turn
     await expect(other.getByTestId('skip')).toHaveCount(0);
     await expect(other.getByTestId('trade')).toBeDisabled();
-    await expect(active.getByTestId('trade')).toBeDisabled();
+    await expect(active.getByTestId('trade')).toHaveCount(0);
 
     await active.getByTestId('skip').click();
     await expect(active.getByTestId('spend-ask')).toContainText('Pominąć piosenkę za 1 żeton?');
     await active.getByTestId('spend-no').click();
     await expect(active.getByTestId('spend-ask')).toBeHidden();
-    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(active.getByTestId('skip')).toBeEnabled();
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
     expect((await turnCard(page)).title).toBe(before.title);
 
     await active.getByTestId('skip').click();
     await active.getByTestId('spend-yes').click();
 
-    await expect(active.getByTestId('tokens-value')).toHaveText('1 / 5');
-    await expect(
-      host
-        .getByTestId('tv-player')
-        .getByRole('img', { name: /żetonów/ })
-        .first(),
-    ).toBeVisible();
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
@@ -59,7 +54,7 @@ test(
 
     await active.getByTestId('skip').click();
     await active.getByTestId('spend-yes').click();
-    await expect(active.getByTestId('tokens-value')).toHaveText('0 / 5');
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '0 z 5 żetonów' })).toHaveCount(1);
     await expect(active.getByTestId('skip')).toBeDisabled();
   },
 );
@@ -82,28 +77,25 @@ test(
     await host.getByTestId('next-turn').click();
     await expect(first.other.getByTestId('my-turn')).toBeVisible();
     const trader = first.active;
-    const cards = await trader.getByTestId('my-timeline').getByTestId('phone-card').count();
+    const cards = (await myTimelineYears(trader)).length;
 
     await expect(trader.getByTestId('trade')).toBeEnabled();
     await trader.getByTestId('trade').click();
     await expect(trader.getByTestId('spend-ask')).toContainText('Wymienić 3 żetony na kartę?');
     await trader.getByTestId('spend-no').click();
-    await expect(trader.getByTestId('tokens-value')).toHaveText('3 / 5');
-    await expect(trader.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(cards);
+    await expect(trader.getByRole('img', { name: '3 z 5 żetonów' })).toBeVisible();
+    expect(await myTimelineYears(trader)).toHaveLength(cards);
 
     await trader.getByTestId('trade').click();
     await trader.getByTestId('spend-yes').click();
 
-    await expect(trader.getByTestId('tokens-value')).toHaveText('0 / 5');
-    await expect(trader.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(cards + 1);
+    await expect(trader.getByRole('img', { name: '0 z 5 żetonów' })).toBeVisible();
     await expect(trader.getByTestId('trade')).toBeDisabled();
     await expect(host.getByTestId('trade-notice')).toContainText(`${first.name} wymienia 3 żetony na kartę: `);
     // The card is in the right place: years never go down along the timeline
-    const years = await trader
-      .getByTestId('my-timeline')
-      .locator('[data-testid="phone-card"] span:first-child')
-      .allTextContents();
-    expect(years.map(Number)).toEqual(years.map(Number).sort((a, b) => a - b));
+    const years = await myTimelineYears(trader);
+    expect(years).toHaveLength(cards + 1);
+    expect(years).toEqual([...years].sort((a, b) => a - b));
     // The turn of the other player went on untouched
     await expect(first.other.getByTestId('my-turn')).toBeVisible();
     await expect(host.getByTestId('mystery-card')).toBeVisible();
@@ -112,6 +104,6 @@ test(
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('trade-notice')).toBeHidden();
-    await expect(trader.getByTestId('tokens-value')).toHaveText('3 / 5');
+    await expect(trader.getByRole('img', { name: '3 z 5 żetonów' })).toBeVisible();
   },
 );

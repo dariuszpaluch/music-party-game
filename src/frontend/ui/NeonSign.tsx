@@ -33,6 +33,8 @@ export type NeonSignProps = NeonTextProps & {
   size?: number;
   /** Seconds to wait before the first letter strikes. */
   delay?: number;
+  /** Place in the text of the letter that flickers in the `faulty` and `tube` modes (default the 4th letter). */
+  faultyAt?: number;
   className?: string;
 };
 
@@ -79,7 +81,7 @@ const useNeonFont = (): boolean => {
  * A neon word sign (canvas `Host-Reveal-Anim`, `Host-Steal`, `Phone-Result`): Monoton letters that strike on one by one
  * with a stutter. Only colour and shadow animate, so the width never changes. With reduced motion it shows lit and
  * still (a broken sign hangs tilted). Screen readers read the word, not the letters.
- * @param props - Tone, word (or free `text`, which wins) and mode; optional language, size and delay.
+ * @param props - Tone, word (or free `text`, which wins) and mode; optional language, size, delay and faulty letter.
  * @returns the sign.
  */
 export const NeonSign = ({
@@ -90,6 +92,7 @@ export const NeonSign = ({
   lang = 'pl',
   size = 58,
   delay = 0,
+  faultyAt: faultyLetter,
   className,
 }: NeonSignProps) => {
   const reduced = useReducedMotion();
@@ -97,7 +100,7 @@ export const NeonSign = ({
   const text = freeText ?? DICTIONARY[lang].neonSigns[word];
   const letters = Array.from(text);
   const base = delay + (mode === 'tube' ? TUBE_LEAD_S : 0);
-  const faultyAt = mode === 'faulty' || mode === 'tube' ? Math.min(3, letters.length - 1) : -1;
+  const faultyAt = mode === 'faulty' || mode === 'tube' ? (faultyLetter ?? Math.min(3, letters.length - 1)) : -1;
   const dropAt = mode === 'broken' ? letters.length - 1 : -1;
   const style = {
     fontSize: size,
