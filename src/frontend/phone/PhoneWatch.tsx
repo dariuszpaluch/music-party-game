@@ -189,6 +189,7 @@ export const PhoneWatch = ({
         {status && (
           <span
             className={status.lime ? `${styles.statusText} ${styles.statusLime}` : styles.statusText}
+            role="status"
             data-testid="watch-status"
           >
             {status.eye && <Icon name="eye" size={18} />}

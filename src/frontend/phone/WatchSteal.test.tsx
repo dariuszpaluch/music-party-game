@@ -36,7 +36,7 @@ const WINDOW: StealWindow = {
 };
 
 /** Renders the steal stage as seen by `me` and returns the container. */
-const render = (stage: StealStage, me: PublicPlayer, steal: Partial<StealWindow> = {}): HTMLElement => {
+const render = (stage: StealStage, me: PublicPlayer, steal: Partial<StealWindow> = {}, paused = false): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);
   act(() =>
@@ -53,7 +53,7 @@ const render = (stage: StealStage, me: PublicPlayer, steal: Partial<StealWindow>
         stage={stage}
         round={1}
         phaseChip={null}
-        paused={false}
+        paused={paused}
       />,
     ),
   );
@@ -78,6 +78,29 @@ describe('WatchSteal', () => {
     });
     expect(host.textContent).toContain(t.stealThiefName('Tomek'));
     expect(byId(host, 'steal-button')).toBeNull();
+  });
+
+  it('othersteals: the clock stands still only while the thief picks, then the window runs', () => {
+    const picking = render('othersteals', player('Ola', 3, []), { thief: { playerId: 'Tomek', picking: true } });
+    expect(byId(picking, 'steal-still')?.textContent).toContain(t.stealClockStill);
+    expect(byId(picking, 'steal-running')).toBeNull();
+
+    const sent = render('othersteals', player('Ola', 3, []), { thief: { playerId: 'Tomek', picking: false } });
+    expect(byId(sent, 'steal-still')).toBeNull();
+    expect(byId(sent, 'steal-running')?.textContent).toContain(t.stealReported);
+    expect(sent.textContent).not.toContain(t.stealClockStill);
+    expect(byId(sent, 'steal-ring')).not.toBeNull();
+  });
+
+  it('othersteals: a thief missing from the players gets a generic title', () => {
+    const host = render('othersteals', player('Ola', 3, []), { thief: { playerId: 'Nobody', picking: true } });
+    expect(host.textContent).toContain(t.stealSomeone);
+  });
+
+  it('stealopen: a paused game shows why the steal button is off', () => {
+    const host = render('stealopen', player('Ola', 3, []), {}, true);
+    expect((byId(host, 'steal-button') as HTMLButtonElement).disabled).toBe(true);
+    expect(host.textContent).toContain(t.pausedPhone);
   });
 
   it('isteal: the confirm button waits for a gap, the locked gap cannot be picked', () => {

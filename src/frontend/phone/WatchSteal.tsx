@@ -199,32 +199,34 @@ export const WatchSteal = ({
     </div>
   );
 
-  /** The thief on stage. */
-  const thiefStage = thiefPlayer && (
+  /** The thief on stage; without a known player a generic title stands in. The clock stands still only while the thief picks. */
+  const thiefStage = thief && (
     <>
-      <div className={styles.thief} style={{ '--player': thiefPlayer.color } as CSSProperties}>
-        <span className={styles.thiefAvatar}>
-          <Avatar
-            avatar={thiefPlayer.avatar}
-            name={thiefPlayer.name}
-            color={thiefPlayer.color}
-            size={104}
-            ring="player"
-            ringWidth={4}
-            gapWidth={4}
-          />
-        </span>
+      <div className={styles.thief} style={{ '--player': thiefPlayer?.color } as CSSProperties}>
+        {thiefPlayer && (
+          <span className={styles.thiefAvatar}>
+            <Avatar
+              avatar={thiefPlayer.avatar}
+              name={thiefPlayer.name}
+              color={thiefPlayer.color}
+              size={104}
+              ring="player"
+              ringWidth={4}
+              gapWidth={4}
+            />
+          </span>
+        )}
         <span className={styles.tube}>
           <NeonSign tone="steal" word="steals" mode="tube" lang={t.lang} size={TUBE_SIZE} />
         </span>
-        <h1 className={styles.thiefTitle}>{t.stealThiefName(thiefPlayer.name)}</h1>
+        <h1 className={styles.thiefTitle}>{thiefPlayer ? t.stealThiefName(thiefPlayer.name) : t.stealSomeone}</h1>
         <span className={styles.thiefLead}>{t.stealOnTimeline(active.name)}</span>
       </div>
-      <div className={styles.still}>
-        <Icon name="pause" size={22} strokeWidth={2.2} />
+      <div className={styles.still} data-testid={thief.picking ? 'steal-still' : 'steal-running'}>
+        {thief.picking ? <Icon name="pause" size={22} strokeWidth={2.2} /> : <Ring steal={steal} />}
         <div className={styles.stillText}>
-          <span className={styles.stillTitle}>{t.stealClockStill}</span>
-          <span className={styles.stillLead}>{t.gameErrors['steal-taken']}</span>
+          <span className={styles.stillTitle}>{thief.picking ? t.stealClockStill : t.stealReported}</span>
+          <span className={styles.stillLead}>{thief.picking ? t.stealThiefBusy : t.stealWindowRunning}</span>
         </div>
       </div>
     </>
@@ -297,7 +299,11 @@ export const WatchSteal = ({
         >
           {t.stealButton}
         </Button>
-        {me.tokens < STEAL_COST && <span className={styles.hint}>{t.stealNoTokens}</span>}
+        {me.tokens < STEAL_COST ? (
+          <span className={styles.hint}>{t.stealNoTokens}</span>
+        ) : (
+          paused && <span className={styles.hint}>{t.pausedPhone}</span>
+        )}
       </div>
     ),
     othersteals: null,
