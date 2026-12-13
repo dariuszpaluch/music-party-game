@@ -332,6 +332,11 @@ const pl = {
   watchStrip: (name: string, cards: number) =>
     `Oś gracza ${name} · ${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])}`,
   watchGapSlot: (name: string) => `Luka wybrana przez gracza ${name}`,
+  watchReveal: 'Odsłona',
+  revealMissLine: (name: string, gap: string) => `${name}: luka ${gap} była zła.`,
+  revealHitLine: (name: string, gap: string) => `${name}: luka ${gap} była dobra.`,
+  revealRightGap: (gap: string) => `Dobra luka: ${gap}`,
+  revealCardFlies: 'Karta leci na twoją oś',
   myResult: {
     right: 'Dobra luka!',
     wrong: 'Zła luka',
@@ -951,6 +956,11 @@ const en: Dictionary = {
   watchTitleClock: (name: string) => `${name}'s time for the title`,
   watchStrip: (name: string, cards: number) => `${name}'s timeline · ${cards} ${cards === 1 ? 'card' : 'cards'}`,
   watchGapSlot: (name: string) => `Gap picked by ${name}`,
+  watchReveal: 'Reveal',
+  revealMissLine: (name: string, gap: string) => `${name}: the gap ${gap} was wrong.`,
+  revealHitLine: (name: string, gap: string) => `${name}: the gap ${gap} was right.`,
+  revealRightGap: (gap: string) => `Right gap: ${gap}`,
+  revealCardFlies: 'The card goes to your timeline',
   myResult: {
     right: 'Right gap!',
     wrong: 'Wrong gap',

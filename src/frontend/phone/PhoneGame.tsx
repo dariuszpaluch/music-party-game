@@ -29,6 +29,7 @@ import { SpendActions } from './SpendActions';
 import { StealOthersBanner } from './Steal';
 import { CardRow, Timeline } from './Timeline';
 import { TitleSheet } from './TitleSheet';
+import { WatchReveal } from './WatchReveal';
 import { isStealStage, watchStage } from './watchStage';
 import { WatchSteal } from './WatchSteal';
 
@@ -222,27 +223,23 @@ const GapPicker = ({
 };
 
 /**
- * The result after the reveal: mine or the active player's, with the song.
- * @param props - Texts, the reveal, the active player and whether it is me.
+ * My own result after the reveal (I was the active player): the sign or heading and the lead. Another player's result
+ * is `WatchReveal`.
+ * @param props - Texts, the reveal and the active player (me).
  * @returns the banner.
  */
 const ResultBanner = ({
   t,
   reveal,
   active,
-  mine,
 }: {
   t: Dictionary;
   reveal: RevealView;
   active: PublicPlayer;
-  mine: boolean;
 }): ReactNode => {
   const { outcome } = reveal;
   const right = outcome === 'right';
   const sign = right || outcome === 'wrong';
-  const title = mine ? t.myResult[outcome] : t.theirResult(active.name, t.outcome[outcome]);
-  // The sign is the heading of a right or wrong gap, so for another player the first lead says whose turn it was
-  const leads = mine ? [t.myResultLead[outcome]] : sign ? [title, t.waitNext] : [t.waitNext];
   return (
     <div className={styles.banner} data-testid="phone-result" data-outcome={outcome}>
       <span className={right ? styles.right : styles.wrong}>
@@ -260,13 +257,9 @@ const ResultBanner = ({
             />
           </h1>
         ) : (
-          <h1 className={styles.bannerTitle}>{title}</h1>
+          <h1 className={styles.bannerTitle}>{t.myResult[outcome]}</h1>
         )}
-        {leads.map((lead) => (
-          <span key={lead} className={styles.lead}>
-            {lead}
-          </span>
-        ))}
+        <span className={styles.lead}>{t.myResultLead[outcome]}</span>
         {outcome === 'wrong' && (
           <span className={styles.lead} data-testid="phone-year-hint">
             {t.yearHint(reveal.card.year, rightGapBounds(active.timeline, reveal.card.year))}
@@ -278,34 +271,28 @@ const ResultBanner = ({
 };
 
 /**
- * What the steals did to me: my steal worked or failed, or where the stolen card went.
- * @param props - Texts, the reveal, my id and everyone at the table.
- * @returns the row, or nothing when no steal touched me.
+ * Where the card went when another player stole it, on the active player's result.
+ * @param props - Texts, the reveal and everyone at the table.
+ * @returns the row, or nothing when no steal won.
  */
 const StealNote = ({
   t,
   reveal,
-  meId,
   players,
 }: {
   t: Dictionary;
   reveal: RevealView;
-  meId: string;
   players: PublicPlayer[];
 }): ReactNode => {
-  const mySteal = reveal.steals.find((steal) => steal.playerId === meId);
   const stealer = players.find(({ id }) => id === reveal.stolenBy);
-  if (!mySteal && !stealer) return null;
-  const won = reveal.stolenBy === meId;
-  const title = mySteal ? (won ? t.stealWon : t.stealLost) : t.stealCardGoesTo(stealer?.name ?? '');
+  if (!stealer) return null;
   return (
-    <div className={styles.answerResult} data-testid="phone-steal-result" data-won={won}>
-      <span className={won ? styles.stolen : styles.wrong}>
-        <Icon name={won ? 'check' : 'x'} size={20} strokeWidth={2.5} />
+    <div className={styles.answerResult} data-testid="phone-steal-result" data-won="false">
+      <span className={styles.wrong}>
+        <Icon name="x" size={20} strokeWidth={2.5} />
       </span>
       <div className={styles.bannerText}>
-        <span className={styles.answerTyped}>{title}</span>
-        {mySteal && <span className={styles.lead}>{won ? t.stealWonLead : t.stealLostLead}</span>}
+        <span className={styles.answerTyped}>{t.stealCardGoesTo(stealer.name)}</span>
       </div>
     </div>
   );
@@ -362,9 +349,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const myTurnNow = mine && turn.step === 'guessing';
   const { steal } = turn;
   const late = table.pending.includes(me.id);
-  // The revealed card that landed on my timeline (my right gap or my steal) shows there, marked, and not twice
+  // On my own result the revealed card shows on my timeline, marked, and not twice
   const { reveal } = turn;
-  const landed = reveal && ((mine && reveal.outcome === 'right') || reveal.stolenBy === me.id);
+  const landed = reveal && mine && reveal.outcome === 'right';
   const landedAt = landed
     ? me.timeline.findIndex(
         (c) => c.year === reveal.card.year && c.title === reveal.card.title && c.artist === reveal.card.artist,
@@ -397,10 +384,10 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
 
   const revealBody = reveal && active && (
     <>
-      <ResultBanner t={t} reveal={reveal} active={active} mine={mine} />
+      <ResultBanner t={t} reveal={reveal} active={active} />
       {freshCard === undefined && <CardRow card={reveal.card} />}
-      {mine && reveal.answer && <AnswerResult t={t} answer={reveal.answer} />}
-      <StealNote t={t} reveal={reveal} meId={me.id} players={players} />
+      {reveal.answer && <AnswerResult t={t} answer={reveal.answer} />}
+      <StealNote t={t} reveal={reveal} players={players} />
     </>
   );
 
@@ -422,17 +409,29 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           ) : (
             active && <WatchHero t={t} turn={turn} active={active} typing={stage === 'typing'} />
           );
-        case 'reveal':
-          return (
-            <>
-              {revealBody}
-              <Timeline title={t.myTimeline} cards={me.timeline} fresh={freshCard} />
-            </>
-          );
         default:
           return null;
       }
     };
+    if (reveal && active) {
+      return (
+        <section className={styles.game} data-testid="phone-game" data-led>
+          {pausedBanner}
+          <WatchReveal
+            t={t}
+            token={token}
+            me={me}
+            players={players}
+            active={active}
+            lockedGap={turn.gap}
+            reveal={reveal}
+            round={table.round}
+            phaseChip={phaseChip}
+            paused={table.paused}
+          />
+        </section>
+      );
+    }
     if (steal && active && isStealStage(stage)) {
       return (
         <section className={styles.game} data-testid="phone-game" data-led>

@@ -144,14 +144,15 @@ const STATUS: Partial<Record<WatchStage, (t: Dictionary) => { text: string; eye:
   stealopen: (t) => ({ text: t.watchCanSteal, eye: false, lime: true }),
   isteal: (t) => ({ text: t.watchStealing, eye: false, lime: true }),
   stealdone: (t) => ({ text: t.watchAwaitReveal, eye: false, lime: true }),
+  reveal: (t) => ({ text: t.watchReveal, eye: true, lime: false }),
 };
 
 /**
  * Someone else's turn on my phone (canvas `Phone-Watch`): the status row (round, tie-break or last round, whether I
  * may act), the body of the stage and my dock at the bottom (not while I pick a steal gap). The dock opens my
  * timeline and asks "Tak / Nie" before a trade.
- * @param props - Texts, my seat and token, the stage, the round, the phase chip, whether the game is paused and the
- * body of the stage.
+ * @param props - Texts, my seat and token, the stage, the round, the phase chip, whether the game is paused, the panel,
+ * the win outline of the dock and the body of the stage.
  * @returns the screen part under the header.
  */
 export const PhoneWatch = ({
@@ -163,6 +164,7 @@ export const PhoneWatch = ({
   phaseChip,
   paused,
   panel,
+  win = false,
   children,
 }: {
   t: Dictionary;
@@ -175,6 +177,8 @@ export const PhoneWatch = ({
   paused: boolean;
   /** What must stay in reach above the dock (the lime steal panel, or the confirm button of my steal pick). */
   panel?: ReactNode;
+  /** My steal won: the dock gets the lime outline. */
+  win?: boolean;
   /** The body of the stage. */
   children: ReactNode;
 }): ReactNode => {
@@ -210,6 +214,7 @@ export const PhoneWatch = ({
                 onShowTimeline={() => setSheet(true)}
                 onTrade={() => spend.ask('trade')}
                 tradeDisabled={paused || spend.question !== null}
+                win={win}
               />
             </>
           )}

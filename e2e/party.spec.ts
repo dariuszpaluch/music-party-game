@@ -15,7 +15,7 @@ import {
   RECONNECT,
   turnInfo,
 } from './partyTable';
-import { expect, OPEN_STEAL_MS, test } from './support';
+import { expect, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
@@ -57,7 +57,7 @@ test(
     await expect(sleeper.getByTestId('name-input')).toHaveCount(0);
     await expect(sleeper.getByTestId('phone-game')).toBeVisible();
     await expect(sleeper.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
-    await expect(sleeper.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(1);
+    expect(await myTimelineYears(sleeper)).toHaveLength(1);
     expect(received[third].length).toBeGreaterThan(viewsBefore);
 
     await host.getByTestId('undo').click();
@@ -114,7 +114,7 @@ test(
     await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
     await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(thief.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
-    await expect(thief.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(3);
+    expect(await myTimelineYears(thief)).toHaveLength(3);
     await expect(host.getByTestId('verdict-give')).toHaveText('+1 żeton');
     await host.getByTestId('verdict-give').click();
     await expect(p2.getByTestId('tokens-value')).toHaveText('2 / 5');

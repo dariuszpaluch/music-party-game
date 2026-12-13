@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { lockIn as lockInPhone } from './partyTable';
-import { expect, OPEN_STEAL_MS, test } from './support';
+import { expect, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
@@ -80,7 +80,7 @@ test(
     await expect(table.host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(table.host.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
     await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
-    await expect(table.stealer.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
+    expect(await myTimelineYears(table.stealer)).toHaveLength(2);
     await expect(table.other.getByTestId('phone-steal-result')).toContainText(table.stealerName);
   },
 );
