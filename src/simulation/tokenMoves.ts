@@ -10,7 +10,7 @@ import { withEndMoves } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
 import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
-import { activeSeat, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendGap } from './turnMoves';
+import { actorsOf, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendAs, sendGap } from './turnMoves';
 
 /**
  * The table of a running game that is not paused: the only time a phone may spend tokens.
@@ -69,9 +69,10 @@ const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, 
       table.turn.step === 'guessing' &&
       tokensOf(state, playerId) >= SKIP_COST &&
       table.deck.length > 0;
+    // A skip has no host route: a player without a phone cannot skip
     const who = pickSeat(sim.seats, seat, may, able);
     if (!who) return null;
-    const res = await sim.send('/player/skip', {}, who.token);
+    const res = await sendAs(sim, state, who.playerId, 'skip');
     return { res, expect: may(who) ? 'ok' : 'refused', changes: skipChange(who.playerId) } satisfies Sent;
   }),
 );
@@ -81,7 +82,7 @@ const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, 
  * the deck lost that card, and the song of the turn did not change.
  * @param playerId - Who traded.
  */
-const tradeChange =
+export const tradeChange =
   (playerId: string): NonNullable<Sent['changes']> =>
   (before, after) => {
     const card = before.table?.deck[0];
@@ -105,20 +106,33 @@ const tradeChange =
     if (after.table?.turn.card.trackId !== before.table?.turn.card.trackId) throw new Error('a trade changed the song');
   };
 
+/**
+ * Whether a player may trade now: the game runs, the deck has a card, the player has 3 tokens, and is not the active player who locked in
+ * (that player may not change their timeline before the reveal).
+ * @param state - The stored game.
+ * @param playerId - Who trades.
+ */
+export const mayTrade = (state: GameState, playerId: string): boolean => {
+  const table = runningTable(state);
+  return (
+    !!table &&
+    table.deck.length > 0 &&
+    tokensOf(state, playerId) >= TRADE_COST &&
+    !(table.turn.step === 'stealing' && table.turn.playerId === playerId)
+  );
+};
+
 /** A player trades 3 tokens for a card. `able`: a player who may (3 tokens, a deck, not locked in), so most trades are accepted. */
 const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) =>
   move(`trade(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
-    const table = runningTable(state);
-    // The active player who locked in may not change their timeline before the reveal
-    const may = ({ playerId }: { playerId: string }): boolean =>
-      !!table &&
-      table.deck.length > 0 &&
-      tokensOf(state, playerId) >= TRADE_COST &&
-      !(table.turn.step === 'stealing' && table.turn.playerId === playerId);
-    const who = pickSeat(sim.seats, seat, may, able);
+    const who = pickSeat(actorsOf(sim, state), seat, ({ playerId }) => mayTrade(state, playerId), able);
     if (!who) return null;
-    const res = await sim.send('/player/trade', {}, who.token);
-    return { res, expect: may(who) ? 'ok' : 'refused', changes: tradeChange(who.playerId) } satisfies Sent;
+    const res = await sendAs(sim, state, who.playerId, 'trade');
+    return {
+      res,
+      expect: mayTrade(state, who.playerId) ? 'ok' : 'refused',
+      changes: tradeChange(who.playerId),
+    } satisfies Sent;
   }),
 );
 
@@ -165,7 +179,7 @@ const playOnMove = fc
       if (turn.step === 'guessing') {
         const gap = gapOf(state, choice);
         if (!mayChooseGap(state, gap)) return null;
-        const res = await sendGap(sim, 'lock-in', activeSeat(sim, state), { gap, ...answerOf(state, answer) });
+        const res = await sendGap(sim, state, 'lock-in', { gap, ...answerOf(state, answer) });
         return { res, expect: 'ok', changes: gapChange('lock-in', gap) } satisfies Sent;
       }
       if (turn.step === 'stealing') {
@@ -176,6 +190,8 @@ const playOnMove = fc
         const res = await sim.send('/host/game/answer', { accepted, turnId: turnIdOf(turn.card.trackId) });
         return { res, expect: 'ok', changes: verdictChange(accepted) } satisfies Sent;
       }
+      // The host removed everybody: "Następny" waits for a new player (the move `next` sends it and expects the refusal)
+      if (!table.order.length && !table.pending.length) return null;
       return { res: await sim.send('/host/game/next'), expect: 'ok', changes: nextChange } satisfies Sent;
     }),
   );

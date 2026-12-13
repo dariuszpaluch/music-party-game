@@ -4,7 +4,7 @@ import type { Card, GameState } from '../server/game/state';
 // game without a reveal (skipped, disabled, unplayable). Same rule as the party e2e tests (`e2e/partyTable.ts`).
 import { hostView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
-import type { Invariant, Sim } from './harness';
+import { seatsInGame, type Invariant, type Sim } from './harness';
 import { recordedStep } from './undoRules';
 
 /** A song that must not be in any view, with its cover when the game stored one. */
@@ -111,7 +111,7 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   const now = Date.now();
   const views: Record<string, string> = { host: JSON.stringify(hostView(state, now)) };
   await Promise.all(
-    sim.seats.map(async ({ playerId, token }) => {
+    seatsInGame(sim, state).map(async ({ playerId, token }) => {
       views[`phone ${playerId}`] = await sim.read('/player/view', token);
     }),
   );

@@ -57,10 +57,10 @@ export const recordedStep = (before: GameState, after: GameState): boolean =>
 
 /**
  * The kinds of move (the label before its first `(`) that clear the undo steps for good: they would make a snapshot
- * bring back a game that is gone. Reached now: the end of a game ("play again") and the start of the next one.
- * MPS 07 adds "a player joins", "leaves" and "is removed" here.
+ * bring back a game that is gone: the end of a game ("play again"), the start of the next one, a player who joins and
+ * a player the host removes. (A phone cannot leave by itself: the game has no such route.)
  */
-export const CLEARING_MOVES: ReadonlySet<string> = new Set(['playAgain', 'startAgain']);
+export const CLEARING_MOVES: ReadonlySet<string> = new Set(['playAgain', 'startAgain', 'join', 'remove']);
 
 /** Moves that never make an undo step (the host's pause, gap picks that are only a tap, time that passes). */
 const NO_STEP = new Set([

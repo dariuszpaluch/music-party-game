@@ -19,6 +19,7 @@ const MAX_STEPS_PER_TURN = 4;
 const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions'], target: fc.Arbitrary<number>) =>
   fc.record({
     players,
+    phoneless: fc.constant(0),
     target,
     editions: fc.constant(editions),
     stealWindow: fc.boolean(),

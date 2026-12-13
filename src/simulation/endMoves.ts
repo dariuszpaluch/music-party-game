@@ -8,10 +8,11 @@ import { nextDeadline } from '../server/game/clock';
 import type { GameState, Player, Table } from '../server/game/state';
 import { hostView, turnIdOf } from '../server/game/views';
 import { START_TOKENS, type Standing } from '../shared/game';
-import { cardsOf, move, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
+import { cardsOf, move, seatsInGame, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
+import { guestName, joinChange } from './playerRules';
 import { revealGivesCardOnce } from './reveals';
 import { verdictChange } from './tokenRules';
-import { activeSeat, gapChange, gapOf, nextChange, sendGap } from './turnMoves';
+import { gapChange, gapOf, nextChange, sendGap } from './turnMoves';
 
 /** How the games of this run ended, and how many tie-break rounds started. The test reads it to check every case ran. */
 export const endCounts = {
@@ -121,7 +122,8 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
     throw new Error(`the phase is ${state.phase}, but the result is ${JSON.stringify(state.result)}`);
   const was = before?.phase === 'playing' ? before.table : null;
   // An undo takes the game back (also from the end): it is not a "Następny"
-  if (sim.lastMove === 'undo' || !before || !was || state.phase === 'lobby') return;
+  // A removal can end a game too, with the players left as they are: it is not a "Następny"
+  if (sim.lastMove === 'undo' || sim.lastMove === 'remove' || !before || !was || state.phase === 'lobby') return;
   if (!was.tieBreak && state.table?.tieBreak) endCounts.tieBreakStarted += 1;
   const movedOn = state.phase === 'ended' || (state.table && state.table.turn.step !== 'revealed');
   if (was.turn.step !== 'revealed' || !movedOn) return;
@@ -134,7 +136,7 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
   endCounts[!was.deck.length ? 'deck' : was.tieBreak ? 'tieBreak' : 'target'] += 1;
   const expected = expectedPlaces(state.players, was);
   sameRanking('the TV', hostView(state).standings, expected);
-  for (const { playerId, token } of sim.seats) {
+  for (const { playerId, token } of seatsInGame(sim, state)) {
     const view = JSON.parse(await sim.read('/player/view', token)) as {
       standings: Standing[] | null;
     };
@@ -143,18 +145,32 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
 };
 
 /** What the host can do to go on in a state of the game. */
-type GoOn = 'start' | 'playAgain' | 'resume' | 'lockIn' | 'windowEnds' | 'thiefClock' | 'verdict' | 'next';
+type GoOn =
+  | 'start'
+  | 'playAgain'
+  | 'addPlayer'
+  | 'endGame'
+  | 'resume'
+  | 'lockIn'
+  | 'windowEnds'
+  | 'thiefClock'
+  | 'verdict'
+  | 'next';
 
 /**
  * The move that makes the game go on from this state, or null when there is none.
  * @param state - The stored game.
  */
 const goOn = (state: GameState): GoOn | null => {
-  if (state.phase === 'lobby') return state.players.length ? 'start' : null;
+  // The lobby of a game the host ended with nobody left: a player has to be added first
+  if (state.phase === 'lobby') return state.players.length ? 'start' : 'addPlayer';
   if (state.phase === 'ended') return 'playAgain';
   const table = state.table;
   if (!table) return null;
   if (table.paused) return 'resume';
+  // The host removed everybody: the turn waits, and only a new player makes "Następny" work again. With no card left
+  // for a start card no player can join: the host ends the game ("Zakończ grę")
+  if (!table.order.length && !table.pending.length) return table.deck.length ? 'addPlayer' : 'endGame';
   const { turn } = table;
   // Every step has a move, and a window or a thief's pick has a clock that can run out
   if (turn.step === 'guessing') return 'lockIn';
@@ -197,10 +213,15 @@ const fairAct =
       const res = await sim.send('/host/game/resume');
       return { res, expect: 'ok', changes: (_b, { table: now }) => assertThat(!now?.paused, 'still paused') };
     }
+    if (kind === 'endGame') return { res: await sim.send('/host/game/restart'), expect: 'ok', changes: cleanLobby };
+    if (kind === 'addPlayer') {
+      const res = await sim.send('/host/players', { name: guestName(sim) });
+      return { res, expect: 'ok', changes: joinChange(false) };
+    }
     if (kind === 'lockIn') {
       const gap = gapOf(state, 'right');
       const answer = types(typist, sim, table) ? { title: table.turn.card.title, artist: table.turn.card.artist } : {};
-      const res = await sendGap(sim, 'lock-in', activeSeat(sim, state), { gap, ...answer });
+      const res = await sendGap(sim, state, 'lock-in', { gap, ...answer });
       return { res, expect: 'ok', changes: gapChange('lock-in', gap) };
     }
     if (kind === 'windowEnds' || kind === 'thiefClock') {
@@ -289,17 +310,18 @@ const playAgainPools = new WeakMap<Sim, number>();
 /**
  * Whether the next game has songs: the songs of the first game, less the songs the host disabled for good since.
  * @param sim - The game.
+ * @param players - How many players the next game has (each gets a start card).
  */
-const hasSongsForAnotherGame = async (sim: Sim): Promise<boolean> => {
+const hasSongsForAnotherGame = async (sim: Sim, players: number): Promise<boolean> => {
   const pool = playAgainPools.get(sim) ?? sim.cards.size;
   playAgainPools.set(sim, pool);
   const { count } = JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number };
-  return pool - count > sim.seats.length;
+  return pool - count > players;
 };
 
 /** "Zagraj jeszcze raz" on an ended game: back to a clean lobby with the same players. Any other game: nothing is sent. */
 const restartMove = move('playAgain', async (sim, state) => {
-  if (state.phase !== 'ended' || !(await hasSongsForAnotherGame(sim))) return null;
+  if (state.phase !== 'ended' || !(await hasSongsForAnotherGame(sim, state.players.length))) return null;
   return {
     res: await sim.send('/host/game/restart'),
     expect: 'ok',
@@ -309,7 +331,9 @@ const restartMove = move('playAgain', async (sim, state) => {
 
 /** The host starts the next game from the lobby: a game as the first one, with its own cards. */
 const startAgainMove = move('startAgain', async (sim, state) => {
-  if (state.phase !== 'lobby') return null;
+  // No player (the host removed them all and ended the game), or too many players for the songs: the host must add or remove first
+  if (state.phase !== 'lobby' || !state.players.length || !(await hasSongsForAnotherGame(sim, state.players.length)))
+    return null;
   const res = await sim.send('/host/game/start');
   if (res.ok) sim.cards = cardsOf(await sim.game());
   return {

@@ -36,39 +36,54 @@ const TEST_DECKS: { code: EditionCode; from: number; to: number }[] = [
 ];
 const BIG_DECKS: EditionCode[] = ['aaae0008', 'aaae0010'];
 const SMALL_DECKS: EditionCode[] = ['aaae0017'];
+const MAX_SMALL_DECK_PLAYERS = 8;
 
 /**
- * How one game starts. `stealWindow`: the lock-in opens a real steal window; without it the lock-in reveals at once.
+ * How one game starts. `players` have phones; `phoneless` more players are added by the host (the host plays for them
+ * on the TV). `stealWindow`: the lock-in opens a real steal window; without it the lock-in reveals at once.
  * `appSeed` drives the app's random: the deck order and the turn order.
  */
 export type GameSetup = {
   players: number;
+  phoneless: number;
   target: number;
   editions: EditionCode[];
   stealWindow: boolean;
   appSeed: number;
 };
 
-/** 2-8 players (mostly 2-3) with phones, a target of 5-15 cards; most games get a deck big enough for the whole run. */
-export const gameSetupArb: fc.Arbitrary<GameSetup> = fc.record({
-  // Often 2 or 3 players: each gets many turns, so tokens can reach the cap within one run of moves
-  players: fc.oneof(
-    { arbitrary: fc.integer({ min: 2, max: 3 }), weight: 2 },
-    { arbitrary: fc.integer({ min: 2, max: 8 }), weight: 1 },
-  ),
-  // Small targets often: with a big one a game of 150 moves seldom reaches the end
-  target: fc.oneof(
-    { arbitrary: fc.integer({ min: MIN_TARGET, max: SMALL_TARGET }), weight: 2 },
-    { arbitrary: fc.integer({ min: MIN_TARGET, max: MAX_TARGET }), weight: 1 },
-  ),
-  editions: fc.oneof(
-    { arbitrary: fc.subarray(BIG_DECKS, { minLength: 1 }), weight: 4 },
-    { arbitrary: fc.constant(SMALL_DECKS), weight: 1 },
-  ),
-  stealWindow: fc.oneof({ arbitrary: fc.constant(true), weight: 2 }, { arbitrary: fc.constant(false), weight: 1 }),
-  // Not shrunk: another seed deals other cards, so the same moves would play another game
-  appSeed: fc.noShrink(fc.integer()),
-});
+/** 2-8 players (mostly 2-3) with phones and 0-2 without, a target of 5-15 cards; most games get a deck big enough for the whole run. */
+export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
+  .record({
+    // Often 2 or 3 players: each gets many turns, so tokens can reach the cap within one run of moves
+    players: fc.oneof(
+      { arbitrary: fc.integer({ min: 2, max: 3 }), weight: 2 },
+      { arbitrary: fc.integer({ min: 2, max: 8 }), weight: 1 },
+    ),
+    // The host adds a player or two for the TV in about a third of the games (10 players at most: 8 + 2)
+    phoneless: fc.oneof(
+      { arbitrary: fc.constant(0), weight: 2 },
+      { arbitrary: fc.integer({ min: 1, max: 2 }), weight: 1 },
+    ),
+    // Small targets often: with a big one a game of 150 moves seldom reaches the end
+    target: fc.oneof(
+      { arbitrary: fc.integer({ min: MIN_TARGET, max: SMALL_TARGET }), weight: 2 },
+      { arbitrary: fc.integer({ min: MIN_TARGET, max: MAX_TARGET }), weight: 1 },
+    ),
+    editions: fc.oneof(
+      { arbitrary: fc.subarray(BIG_DECKS, { minLength: 1 }), weight: 4 },
+      { arbitrary: fc.constant(SMALL_DECKS), weight: 1 },
+    ),
+    stealWindow: fc.oneof({ arbitrary: fc.constant(true), weight: 2 }, { arbitrary: fc.constant(false), weight: 1 }),
+    // Not shrunk: another seed deals other cards, so the same moves would play another game
+    appSeed: fc.noShrink(fc.integer()),
+  })
+  .map((setup) =>
+    // The small deck has 10 songs: every player needs a start card and the game one more
+    SMALL_DECKS.includes(setup.editions[0]) && setup.players + setup.phoneless > MAX_SMALL_DECK_PLAYERS
+      ? { ...setup, phoneless: Math.max(0, MAX_SMALL_DECK_PLAYERS - setup.players) }
+      : setup,
+  );
 
 /**
  * Writes the generated edition files (many same years, so the same-year rules get used too).
@@ -126,7 +141,10 @@ export const checkInvariants = async (state: GameState, sim: Sim, before?: GameS
 
 /** One running game and the ways to act on it. */
 export type Sim = {
-  /** The players with phones, in join order. */
+  /**
+   * The seats of the players with phones, in join order, late phones last. A seat stays when the host removes its
+   * player: the phone is still there, and its moves must be refused. Players without a phone have no seat.
+   */
   seats: Seat[];
   /** Track ids of every card of the game, read right after the start (a new game after "play again" sets them again). */
   cards: ReadonlySet<string>;
@@ -137,8 +155,8 @@ export type Sim = {
   game: () => Promise<GameState>;
   /** A GET of the API as a phone (with its token) or the host; returns the body text, the way a screen gets it. */
   read: (apiPath: string, token?: string) => Promise<string>;
-  /** A POST to the API; with a token it is a phone's request, without one the host's. */
-  send: (apiPath: string, body?: object, token?: string) => Promise<Response>;
+  /** A POST to the API (`method` DELETE for the host's removals); with a token it is a phone's request, without one the host's. */
+  send: (apiPath: string, body?: object, token?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
   /**
    * Moves the game clock to the next deadline and lets the app's clock timer apply its rule.
    * @returns false when no clock runs (nothing happens).
@@ -153,6 +171,14 @@ export type Sim = {
   passTime: (ms: number) => Promise<void>;
   stop: () => Promise<void>;
 };
+
+/**
+ * The seats of the players who are in the game: a removed player's phone is still a seat, but has no player.
+ * @param sim - The game.
+ * @param state - The stored game.
+ */
+export const seatsInGame = (sim: Sim, state: GameState): Seat[] =>
+  sim.seats.filter(({ playerId }) => state.players.some(({ id }) => id === playerId));
 
 /**
  * Every card of a game that has started: the deck, the timelines and the card in play.
@@ -204,9 +230,14 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     store.close();
   };
 
-  const send = (apiPath: string, body: object = {}, token?: string): Promise<Response> =>
+  const send = (
+    apiPath: string,
+    body: object = {},
+    token?: string,
+    method: 'POST' | 'DELETE' = 'POST',
+  ): Promise<Response> =>
     fetch(`${url}/api${apiPath}`, {
-      method: 'POST',
+      method,
       redirect: 'manual',
       headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Player-Token': token } : {}) },
       body: JSON.stringify(body),
@@ -233,6 +264,8 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     for (let i = 0; i < setup.players; i += 1) {
       seats.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as Seat);
     }
+    // The host adds the players for the TV (no phone), after the phones: the same rules as a join
+    for (let i = 0; i < setup.phoneless; i += 1) await ok(send('/host/players', { name: `Stół ${i + 1}` }));
     // The fake login address leads straight to the callback
     const login = await fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' });
     await login.text();

@@ -1,4 +1,6 @@
-import { newGame, tableSchema, type Card, type GameState } from '../server/game/state';
+import { newGame, playerSchema, tableSchema, type Card, type GameState } from '../server/game/state';
+import { AVATARS } from '../shared/avatars';
+import { PLAYER_COLORS } from '../shared/game';
 import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
 
@@ -31,6 +33,17 @@ describe('noSongBeforeReveal', () => {
   const stateOf = (card: Card, step: 'guessing' | 'revealed'): GameState => ({
     ...newGame(),
     phase: 'playing',
+    // The seat of the fake phone below has a player (a phone with no player is a removed one: no view is read)
+    players: [
+      playerSchema.parse({
+        id: 'p1',
+        name: 'Gracz',
+        color: PLAYER_COLORS[0],
+        avatar: AVATARS[0],
+        token: 't',
+        joinedAt: '',
+      }),
+    ],
     table: tableSchema.parse({
       editions: [],
       deck: [],

@@ -3,13 +3,13 @@
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
-import type { Seat } from '../shared/game';
+import { turnIdOf } from '../server/game/views';
 import { move, type Sent, type Sim, type SimCommand } from './harness';
 
 /** `right`: a gap where the card fits. A number: any gap, also one past the end of the timeline (refused). */
 type GapChoice = 'right' | number;
 type AnswerChoice = 'right' | 'wrong' | 'empty';
-type GapAction = 'select' | 'pick' | 'lock-in';
+export type GapAction = 'select' | 'pick' | 'lock-in';
 
 // A wrong gap more often than a right one: a wrong gap is what gives a thief a chance
 const gapArb: fc.Arbitrary<GapChoice> = fc.oneof(
@@ -21,16 +21,109 @@ const answerArb = fc.constantFrom<AnswerChoice>('right', 'wrong', 'empty');
 const actionArb = fc.constantFrom<GapAction>('select', 'pick', 'lock-in', 'lock-in');
 const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
 
+/** The moves a player sends from a phone, and that the host sends for a player without one. */
+export type PlayerRoute = 'select' | 'pick' | 'lock-in' | 'claim' | 'steal' | 'skip' | 'trade';
+
+const PHONE_ROUTES: Record<PlayerRoute, string> = {
+  select: '/player/select',
+  pick: '/player/pick',
+  'lock-in': '/player/lock-in',
+  claim: '/player/steal/claim',
+  steal: '/player/steal',
+  skip: '/player/skip',
+  trade: '/player/trade',
+};
+/** The host's route for each move of a seat without a phone. The host has none for a selection (a tap) and a skip. */
+const HOST_ROUTES: Partial<Record<PlayerRoute, string>> = {
+  pick: '/host/game/host-play/pick',
+  'lock-in': '/host/game/host-play/lock-in',
+  claim: '/host/game/host-play/steal/claim',
+  steal: '/host/game/host-play/steal',
+  trade: '/host/game/host-play/trade',
+};
+
+/** How often the host's moves for a player without a phone were accepted, per route. The test reads it. */
+export const hostPlayCounts: Record<string, number> = {};
+
+/** Sets the counts of the host's moves back to zero. */
+export const resetHostPlayCounts = (): void => {
+  for (const route of Object.keys(HOST_ROUTES)) hostPlayCounts[route] = 0;
+};
+resetHostPlayCounts();
+
 /**
- * The seat of the active player.
+ * Whether a move of a player can be sent: a seat with a phone sends all of them, the host has no route for a selection
+ * and a skip.
  * @param sim - The game.
+ * @param playerId - Who moves.
+ * @param route - Which move.
+ */
+export const canSendAs = (sim: Sim, playerId: string, route: PlayerRoute): boolean =>
+  sim.seats.some((seat) => seat.playerId === playerId) || route in HOST_ROUTES;
+
+/**
+ * The host plays a move for a player: the route names the turn, and the player for a steal or a trade. Only a player
+ * without a phone is accepted.
+ * @param sim - The game.
+ * @param state - The stored game.
+ * @param playerId - Who the host plays for.
+ * @param route - Which move.
+ * @param body - What a phone would send.
+ * @throws Error when the host has no route for this move.
+ */
+export const sendByHost = async (
+  sim: Sim,
+  state: GameState,
+  playerId: string,
+  route: PlayerRoute,
+  body: object = {},
+): Promise<Response> => {
+  const hostRoute = HOST_ROUTES[route];
+  if (!hostRoute) throw new Error(`simulator: the host has no ${route} for a player without a phone`);
+  const turnId = turnIdOf(state.table?.turn.card.trackId ?? '');
+  const res = await sim.send(hostRoute, { turnId, playerId, ...body });
+  if (res.ok) hostPlayCounts[route] += 1;
+  return res;
+};
+
+/**
+ * Sends a move of a player: from the phone of a seat (with its token), or by the host for a player without a phone. The
+ * phone of a removed player is still a seat, so its move goes out too (and must be refused).
+ * @param sim - The game.
+ * @param state - The stored game (the host's routes name the turn).
+ * @param playerId - Who moves.
+ * @param route - Which move.
+ * @param body - What the phone sends (a gap, a lock-in).
+ * @throws Error when the player has no phone and the host has no route for this move (see `canSendAs`).
+ */
+export const sendAs = async (
+  sim: Sim,
+  state: GameState,
+  playerId: string,
+  route: PlayerRoute,
+  body: object = {},
+): Promise<Response> => {
+  const seat = sim.seats.find((other) => other.playerId === playerId);
+  return seat ? sim.send(PHONE_ROUTES[route], body, seat.token) : sendByHost(sim, state, playerId, route, body);
+};
+
+/**
+ * The players who can send a move: the players without a phone (the host plays for them), then the seats of the phones,
+ * also those of removed players (their moves must be refused).
+ * @param sim - The game.
+ * @param state - The stored game.
+ * @returns the player ids.
+ */
+export const actorsOf = (sim: Sim, state: GameState): { playerId: string }[] => [
+  ...state.players.filter(({ phone }) => !phone).map(({ id }) => ({ playerId: id })),
+  ...sim.seats,
+];
+
+/**
+ * The id of the active player (the turn keeps the id when the host removed that player and nobody was left).
  * @param state - The stored game (it has a table: the game has started).
  */
-export const activeSeat = (sim: Sim, state: GameState): Seat => {
-  const seat = sim.seats.find(({ playerId }) => playerId === state.table?.turn.playerId);
-  if (!seat) throw new Error('simulator: no active seat');
-  return seat;
-};
+export const activeId = (state: GameState): string => state.table?.turn.playerId ?? '';
 
 /**
  * The timeline of the active player.
@@ -74,14 +167,14 @@ export const answerOf = (state: GameState, choice: AnswerChoice): { title?: stri
 };
 
 /**
- * A gap move of a player.
+ * A gap move of the active player: from the phone, or by the host for a player without a phone.
  * @param sim - The game.
+ * @param state - The stored game.
  * @param action - Which route.
- * @param seat - Who sends it.
  * @param body - The gap and, for the lock-in, the answer.
  */
-export const sendGap = (sim: Sim, action: GapAction, seat: Seat, body: object): Promise<Response> =>
-  sim.send(`/player/${action}`, body, seat.token);
+export const sendGap = (sim: Sim, state: GameState, action: GapAction, body: object): Promise<Response> =>
+  sendAs(sim, state, activeId(state), action, body);
 
 /**
  * What an accepted gap move must change: select stores the selected gap, pick the gap, lock-in locks the gap in: the
@@ -108,7 +201,9 @@ const gapMove = fc
     move(`${action}(gap=${choice}${action === 'lock-in' ? `, answer=${answer}` : ''})`, async (sim, state) => {
       const gap = gapOf(state, choice);
       const body = action === 'lock-in' ? { gap, ...answerOf(state, answer) } : { gap };
-      const res = await sendGap(sim, action, activeSeat(sim, state), body);
+      // The host has no selection for a player without a phone (it is only a tap)
+      if (!canSendAs(sim, activeId(state), action)) return null;
+      const res = await sendGap(sim, state, action, body);
       return {
         res,
         expect: mayChooseGap(state, gap) ? 'ok' : 'refused',
@@ -122,8 +217,10 @@ const outOfTurnMove = fc
   .record({ seat: fc.nat(), action: actionArb, gap: fc.nat({ max: 5 }) })
   .map(({ seat, action, gap }) =>
     move(`outOfTurn(seat=${seat}, ${action}, gap=${gap})`, async (sim, state) => {
+      // Phones only: the host's moves belong to the turn, so they name no other player
       const others = sim.seats.filter(({ playerId }) => playerId !== state.table?.turn.playerId);
-      const res = await sendGap(sim, action, others[seat % others.length], { gap });
+      if (!others.length) return null;
+      const res = await sim.send(`/player/${action}`, { gap }, others[seat % others.length].token);
       return { res, expect: 'refused' } satisfies Sent;
     }),
   );
@@ -144,7 +241,17 @@ export const nextChange = (before: GameState, after: GameState): void => {
 const nextMove = fc.constant(
   move('next', async (sim, state) => {
     const revealed = state.phase === 'playing' && !state.table?.paused && state.table?.turn.step === 'revealed';
-    return { res: await sim.send('/host/game/next'), expect: revealed ? 'ok' : 'refused', changes: nextChange };
+    // With nobody at the table "Następny" waits for the host to add a player, unless the deck is empty: that ends the game
+    // at once. (With nobody and a tie-break round the game ends too: no rule says what is right, so nothing is sent.)
+    const { table } = state;
+    const nobody = !!table && !table.order.length && !table.pending.length;
+    if (revealed && nobody && table.tieBreak) return null;
+    const waits = nobody && table.deck.length > 0;
+    return {
+      res: await sim.send('/host/game/next'),
+      expect: revealed && !waits ? 'ok' : 'refused',
+      changes: nextChange,
+    };
   }),
 );
 
@@ -160,6 +267,9 @@ const clockMove = fc.constant(
   move('clockRunsOut', async (sim, state) => {
     // The clocks of the steal window have their own moves (`stealMoves.ts`)
     if (state.table?.turn.step === 'stealing') return null;
+    // A table with nobody at it keeps an auto-advance clock, but "Następny" has no player to deal to: the clock fails with
+    // `no-players` and the game waits for the host (noted in the report of MPS 07), so this move leaves it alone
+    if (state.table && !state.table.order.length) return null;
     if (!(await sim.clockRunsOut())) return null;
     return {
       expect: 'ok',

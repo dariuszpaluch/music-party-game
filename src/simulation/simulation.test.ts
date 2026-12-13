@@ -13,11 +13,13 @@ import { endCounts, resetEndCounts } from './endMoves';
 import { fairGameKinds, fairGamesEndInKnownTurns } from './fairGames';
 import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
 import { hostMoves, pauseCounts, pausedRefusals, resetHostCounts, resumeCounts } from './hostMoves';
+import { playerMoves } from './playerMoves';
+import { playerCounts, resetPlayerCounts } from './playerRules';
 import { revealCounts } from './reveals';
 import { stealMoves } from './stealMoves';
 import { tokenMoves } from './tokenMoves';
 import { capCounts } from './tokenRules';
-import { turnMoves } from './turnMoves';
+import { hostPlayCounts, resetHostPlayCounts, turnMoves } from './turnMoves';
 import { undoMoves, withUndo } from './undoMoves';
 import { resetUndoCounts, undoCounts } from './undoRules';
 
@@ -54,6 +56,9 @@ const PLAY_AGAIN_MOVES = ['playAgain', 'startAgain'];
 // Not here: `resume` and `timePassesPaused`. They need a pause that lasts over other moves, which is rare on purpose;
 // `pauseBreak` and the fair steps resume a game and pass time in a paused game too.
 const UNDO_KINDS = ['undo'];
+const PLAYER_MOVES = ['join', 'remove'];
+// Moves that only ever ask for a refusal: the host plays for a phone, a removed phone sends a move
+const REFUSED_MOVES = ['hostForPhone', 'removedPhone'];
 const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'disableSong', 'stopAutoNext'];
 
 /** The names of the cases a run never met (the report shows which). */
@@ -64,10 +69,22 @@ const unseen = (counts: Record<string, number>): string[] =>
 
 /** A run whose moves are all refused or never played checks nothing: the rules about it must not go quiet. */
 const expectCoverage = (): void => {
-  const idle = [...BASIC_MOVES, ...STEAL_MOVES, ...TOKEN_MOVES, ...HOST_MOVES, ...END_MOVES, ...UNDO_KINDS].filter(
-    (kind) => !moveCounts.get(kind)?.accepted,
-  );
+  const idle = [
+    ...BASIC_MOVES,
+    ...STEAL_MOVES,
+    ...TOKEN_MOVES,
+    ...HOST_MOVES,
+    ...END_MOVES,
+    ...UNDO_KINDS,
+    ...PLAYER_MOVES,
+  ].filter((kind) => !moveCounts.get(kind)?.accepted);
   expect({ idle }).toEqual({ idle: [] });
+  expect({ idle: REFUSED_MOVES.filter((kind) => !moveCounts.get(kind)?.refused) }).toEqual({ idle: [] });
+  // The host played the turn, a steal and a trade for players without a phone
+  expect(unseen(hostPlayCounts)).toEqual([]);
+  // The cases the player moves drive: the thief got the token back, nobody was left and a player was added, a late
+  // player joined the order at a new round
+  expect(unseen(playerCounts)).toEqual([]);
   // The card went to the active player, to a thief and to the discard pile after a window, and a wrong thief got none
   expect(unseen(revealCounts)).toEqual([]);
   // A pause and a resume changed the game in every step (`pauseAt` brings a turn to the title step and to a thief)
@@ -94,6 +111,8 @@ describe('game simulator', () => {
     resetHostCounts();
     resetUndoCounts();
     resetEndCounts();
+    resetPlayerCounts();
+    resetHostPlayCounts();
     Object.assign(games, { played: 0, ended: 0, deckRanOut: 0 });
   });
 
@@ -109,6 +128,7 @@ describe('game simulator', () => {
             ...withUndo([...tokenMoves.slice(0, -1), ...hostMoves.slice(0, -1)], UNDO_SHARE),
             // The last slot of each list: skip and trade, repeat and disable. Few are accepted, so a big share is undone
             ...withUndo([tokenMoves[tokenMoves.length - 1], hostMoves[hostMoves.length - 1]], UNDO_SHARE_RARE),
+            ...playerMoves,
             ...undoMoves,
           ],
           { maxCommands: MAX_MOVES, size: 'max', replayPath },
@@ -139,7 +159,7 @@ describe('game simulator', () => {
       if (!details.failed) {
         const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
         console.log(
-          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; undone: ${JSON.stringify(undoCounts)}`,
+          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; undone: ${JSON.stringify(undoCounts)}; host plays: ${JSON.stringify(hostPlayCounts)}; table: ${JSON.stringify(playerCounts)}`,
         );
         if (checksCoverage) expectCoverage();
         return;

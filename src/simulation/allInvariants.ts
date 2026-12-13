@@ -4,6 +4,7 @@ import type { Invariant } from './harness';
 import { clocksFollowPause, clockFitsStep } from './hostMoves';
 import { basicInvariants } from './invariants';
 import { noSongBeforeReveal } from './leaks';
+import { removedPhonesKnow, seatingRules } from './playerRules';
 import { oneThiefPerWindow } from './stealMoves';
 import { verdictRespectsCap } from './tokenRules';
 import { undoSteps } from './undoRules';
@@ -18,4 +19,6 @@ export const allInvariants: readonly Invariant[] = [
   endsByTheRules,
   hostCanGoOn,
   undoSteps,
+  seatingRules,
+  removedPhonesKnow,
 ];

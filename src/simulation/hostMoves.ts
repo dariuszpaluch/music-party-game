@@ -13,7 +13,17 @@ import { toGuessing } from './endMoves';
 import { checkInvariants, move, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
 import { claim } from './stealMoves';
 import { tokensOf } from './tokenRules';
-import { activeSeat, gapChange, gapOf, mayChooseGap, sendGap } from './turnMoves';
+import {
+  activeId,
+  actorsOf,
+  canSendAs,
+  gapChange,
+  gapOf,
+  mayChooseGap,
+  sendAs,
+  sendGap,
+  type PlayerRoute,
+} from './turnMoves';
 import { stackOf, undoCounts } from './undoRules';
 
 /** The steps a pause can find the turn in: the gap pick, the title, the steal window, a thief who picks, the reveal. */
@@ -25,7 +35,7 @@ const stepCounts = (): Record<PauseStep, number> => ({ gapPick: 0, title: 0, win
 export const pauseCounts = stepCounts();
 export const resumeCounts = stepCounts();
 
-const PHONE_KINDS = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'] as const;
+const PHONE_KINDS = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'] as const satisfies PlayerRoute[];
 type PhoneKind = (typeof PHONE_KINDS)[number];
 
 const refusalCounts = (): Record<PhoneKind, number> =>
@@ -225,35 +235,29 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   const table = playingTable(state);
   if (!table) return null;
   const { turn } = table;
-  const active = activeSeat(sim, state);
-  const others = sim.seats.filter(({ playerId }) => playerId !== active.playerId);
+  const active = activeId(state);
+  const others = actorsOf(sim, state).filter(({ playerId }) => playerId !== active);
   const guessing = turn.step === 'guessing';
   const gap = gapOf(state, 'right');
   const answer = { title: turn.card.title, artist: turn.card.artist };
   const challenger = others.find(({ playerId }) => tokensOf(state, playerId) >= STEAL_COST);
-  const thief = sim.seats.find(({ playerId }) => playerId === turn.thief?.playerId);
-  const trader = sim.seats.find(
-    ({ playerId }) =>
-      tokensOf(state, playerId) >= TRADE_COST && !(turn.step === 'stealing' && playerId === active.playerId),
+  // A thief the host removed has no tokens and no player: its pick would not be refused for the pause
+  const thief = state.players.find(({ id }) => id === turn.thief?.playerId);
+  const trader = actorsOf(sim, state).find(
+    ({ playerId }) => tokensOf(state, playerId) >= TRADE_COST && !(turn.step === 'stealing' && playerId === active),
   );
+  // The host plays for a player without a phone the same way, so a pause must refuse those moves too
+  const via = (playerId: string, route: PhoneKind, body: object = {}) =>
+    canSendAs(sim, playerId, route) ? () => sendAs(sim, state, playerId, route, body) : false;
   const requests: Record<PhoneKind, (() => Promise<Response>) | false | undefined> = {
-    select: guessing && (() => sendGap(sim, 'select', active, { gap })),
-    pick: guessing && (() => sendGap(sim, 'pick', active, { gap })),
-    'lock-in': guessing && (() => sendGap(sim, 'lock-in', active, { gap, ...answer })),
-    claim:
-      turn.step === 'stealing' &&
-      !turn.thief &&
-      challenger &&
-      (() => sim.send('/player/steal/claim', {}, challenger.token)),
+    select: guessing && via(active, 'select', { gap }),
+    pick: guessing && via(active, 'pick', { gap }),
+    'lock-in': guessing && via(active, 'lock-in', { gap, ...answer }),
+    claim: turn.step === 'stealing' && !turn.thief && !!challenger && via(challenger.playerId, 'claim'),
     // The gap next to the locked one: a thief may pick it
-    steal:
-      !!turn.thief?.picking && thief && (() => sim.send('/player/steal', { gap: turn.gap === 0 ? 1 : 0 }, thief.token)),
-    skip:
-      guessing &&
-      tokensOf(state, active.playerId) >= SKIP_COST &&
-      table.deck.length > 0 &&
-      (() => sim.send('/player/skip', {}, active.token)),
-    trade: table.deck.length > 0 && trader && (() => sim.send('/player/trade', {}, trader.token)),
+    steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { gap: turn.gap === 0 ? 1 : 0 }),
+    skip: guessing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
+    trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),
   };
   return requests[kind] || null;
 };
@@ -340,7 +344,7 @@ const toTitle = move('toTitle', async (sim, state) => {
   const gap = gapOf(state, 'right');
   if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) return null;
   return {
-    res: await sendGap(sim, 'pick', activeSeat(sim, state), { gap }),
+    res: await sendGap(sim, state, 'pick', { gap }),
     expect: 'ok',
     changes: gapChange('pick', gap),
   } satisfies Sent;
@@ -351,7 +355,7 @@ const toWindow = move('toWindow', async (sim, state) => {
   const gap = gapOf(state, 'right');
   if (!mayChooseGap(state, gap)) return null;
   return {
-    res: await sendGap(sim, 'lock-in', activeSeat(sim, state), { gap }),
+    res: await sendGap(sim, state, 'lock-in', { gap }),
     expect: 'ok',
     changes: gapChange('lock-in', gap),
   } satisfies Sent;
