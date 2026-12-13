@@ -10,7 +10,7 @@ How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party
 cp apps/music-party/.env.example apps/music-party/.env   # once; dev reads .env from the app folder
 pnpm dev:music-party                        # http://127.0.0.1:3007, data in apps/music-party/.data
 pnpm --filter @home/music-party build       # tsc (server), Vite build of the browser code, copies icons and views
-pnpm test apps/music-party                  # Jest
+pnpm test apps/music-party                  # Jest, with the game simulator (random games, fixed seed)
 pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android (e2e/, own game per test)
 ```
 
