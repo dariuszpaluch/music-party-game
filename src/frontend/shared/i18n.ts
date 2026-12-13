@@ -510,6 +510,11 @@ const pl = {
   rowStealOn: 'kradnie',
   rowTrade: '3 → karta',
   rowTradeTitle: 'Wymień 3 żetony na kartę',
+  dockYou: 'Ty',
+  dockLine: (tokens: number, cards: number) =>
+    `${tokens} ${plPlural(tokens, ['żeton', 'żetony', 'żetonów'])} · ${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])}`,
+  dockTimeline: 'Pokaż moją oś czasu',
+  dockTrade: 'Wymień',
   noPlayersTitle: 'Nikt nie gra',
   noPlayersLead: 'Dodaj gracza w oknie „Gracze” i naciśnij „Następny”.',
   removedTitle: 'Zostałeś usunięty z gry',
@@ -518,6 +523,9 @@ const pl = {
   skip: 'Pomiń · 1 żeton',
   trade: 'Wymień 3 żetony',
   skipAsk: 'Pominąć piosenkę za 1 żeton?',
+  skipShort: 'Pomiń',
+  skipLabel: (cost: number) => `Pomiń piosenkę za ${cost} ${plPlural(cost, ['żeton', 'żetony', 'żetonów'])}`,
+  skipTitle: 'Płacisz żeton i dostajesz inną piosenkę. Ta piosenka zostaje w grze.',
   tradeAsk: 'Wymienić 3 żetony na kartę?',
   tradeAskLead: 'Karta trafi od razu na twoją oś, w dobre miejsce.',
   spendNo: 'Nie',
@@ -587,7 +595,14 @@ const pl = {
   stealRevealSentence: (gap: string, name: string) => `Dobra luka ${gap}. Karta leci na oś gracza ${name}.`,
   stealNobodyTitle: 'Nikt nie trafił',
   stealFailedTitle: 'Kradzież nie wyszła',
-  neonSigns: { hit: 'TRAFIONE!', miss: 'PUDŁO', stolen: 'KRADZIEŻ!', steal: 'KRADNIESZ!', steals: 'KRADNIE!' },
+  neonSigns: {
+    hit: 'TRAFIONE!',
+    miss: 'PUDŁO',
+    stolen: 'KRADZIEŻ!',
+    steal: 'KRADNIESZ!',
+    steals: 'KRADNIE!',
+    yourTurn: 'TWOJA TURA',
+  },
 };
 export type Dictionary = typeof pl;
 
@@ -1055,6 +1070,11 @@ const en: Dictionary = {
   rowStealOn: 'stealing',
   rowTrade: '3 → card',
   rowTradeTitle: 'Trade 3 tokens for a card',
+  dockYou: 'You',
+  dockLine: (tokens: number, cards: number) =>
+    `${tokens} ${tokens === 1 ? 'token' : 'tokens'} · ${cards} ${cards === 1 ? 'card' : 'cards'}`,
+  dockTimeline: 'Show my timeline',
+  dockTrade: 'Trade',
   noPlayersTitle: 'Nobody is playing',
   noPlayersLead: 'Add a player in the "Players" window and press "Next".',
   removedTitle: 'You were removed from the game',
@@ -1063,6 +1083,9 @@ const en: Dictionary = {
   skip: 'Skip · 1 token',
   trade: 'Trade 3 tokens',
   skipAsk: 'Skip the song for 1 token?',
+  skipShort: 'Skip',
+  skipLabel: (cost: number) => `Skip the song for ${cost} ${cost === 1 ? 'token' : 'tokens'}`,
+  skipTitle: 'You pay a token and get another song. This song stays in the game.',
   tradeAsk: 'Trade 3 tokens for a card?',
   tradeAskLead: 'The card goes straight to your timeline, in the right place.',
   spendNo: 'No',
@@ -1132,7 +1155,14 @@ const en: Dictionary = {
   stealRevealSentence: (gap: string, name: string) => `Right gap ${gap}. The card flies to ${name}'s timeline.`,
   stealNobodyTitle: 'Nobody got it',
   stealFailedTitle: 'The steal failed',
-  neonSigns: { hit: 'HIT!', miss: 'MISS', stolen: 'STOLEN!', steal: 'STEAL!', steals: 'STEALS!' },
+  neonSigns: {
+    hit: 'HIT!',
+    miss: 'MISS',
+    stolen: 'STOLEN!',
+    steal: 'STEAL!',
+    steals: 'STEALS!',
+    yourTurn: 'YOUR TURN',
+  },
 };
 
 export const DICTIONARY: Record<Lang, Dictionary> = { pl, en };
