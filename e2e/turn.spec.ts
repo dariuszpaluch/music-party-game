@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, startGame, test } from './support';
+import { dockOf, expect, startGame, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
 /**
@@ -42,11 +42,14 @@ test(
     await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra: ${name}`);
     // My dock opens my timeline over the screen; Esc closes it and focus goes back to the dock
     await expect(other.getByTestId('watch-status')).toHaveText('Nie twoja tura');
-    await other.getByRole('button', { name: 'Pokaż moją oś czasu' }).click();
+    // The language switch is for the join and lobby screens only, not in the game
+    await expect(other.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
+    await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
+    await dockOf(other).click();
     await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
     await other.keyboard.press('Escape');
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
-    await expect(other.getByRole('button', { name: 'Pokaż moją oś czasu' })).toBeFocused();
+    await expect(dockOf(other)).toBeFocused();
 
     // The phone at 320 px: no sideways page scroll
     await active.setViewportSize({ width: 320, height: 700 });

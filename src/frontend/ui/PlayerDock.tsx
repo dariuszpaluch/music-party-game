@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { TRADE_COST, type PublicPlayer } from '../../shared/game';
 import { DICTIONARY, type Lang } from '../shared/i18n';
@@ -40,9 +40,14 @@ export const PlayerDock = ({
   className,
 }: PlayerDockProps): ReactNode => {
   const t = DICTIONARY[lang];
+  const hintId = useId();
   return (
     <div className={[styles.dock, win && styles.win, className].filter(Boolean).join(' ')}>
-      <button type="button" className={styles.me} aria-label={t.dockTimeline} onClick={onShowTimeline}>
+      {/* The visible text is the name (WCAG 2.5.3); the action is its description */}
+      <span id={hintId} hidden>
+        {t.dockTimeline}
+      </span>
+      <button type="button" className={styles.me} aria-describedby={hintId} onClick={onShowTimeline}>
         <Avatar
           avatar={player.avatar}
           name={player.name}

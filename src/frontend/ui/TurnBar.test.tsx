@@ -61,7 +61,7 @@ describe('TurnBar', () => {
     ['yellow', 'pl', 'TWOJA TURA', 'U'],
     ['lime', 'pl', 'KRADNIESZ!', 'E'],
     ['yellow', 'en', 'YOUR TURN', 'R'],
-    ['lime', 'en', 'STEAL!', null],
+    ['lime', 'en', 'STEAL!', '!'],
   ] as const)('the %s bar in %s reads %s as one word, the 7th letter faulty', (tone, lang, word, faulty) => {
     render({ tone, lang });
     expect(sign().getAttribute('aria-label')).toBe(word);

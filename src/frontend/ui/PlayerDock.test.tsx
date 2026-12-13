@@ -20,7 +20,11 @@ const me = (tokens: number, cards: number): PublicPlayer => ({
   avatar: 'ola',
   phone: true,
   tokens,
-  timeline: Array.from({ length: cards }, (_, i) => ({ title: `T${i}`, artist: 'A', year: 1990 + i })),
+  timeline: Array.from({ length: cards }, (_, i) => ({
+    title: `T${i}`,
+    artist: 'A',
+    year: 1990 + i,
+  })),
   stats: { steals: 0, right: 0 },
 });
 
@@ -40,6 +44,16 @@ const render = (props: Partial<PlayerDockProps> & Pick<PlayerDockProps, 'player'
  * @returns the button.
  */
 const byName = (name: string): HTMLButtonElement => container.querySelector(`button[aria-label="${name}"]`)!;
+
+/**
+ * Finds the "show my timeline" button by the description that says what it does.
+ * @param description - The text of the description.
+ * @returns the button.
+ */
+const byDescription = (description: string): HTMLButtonElement | null => {
+  const id = [...container.querySelectorAll('[id]')].find((el) => el.textContent === description)?.id;
+  return container.querySelector(`button[aria-describedby="${id}"]`);
+};
 
 describe('PlayerDock', () => {
   beforeAll(() => {
@@ -74,10 +88,18 @@ describe('PlayerDock', () => {
   it('opens my timeline with a tap on the left part', () => {
     const onShowTimeline = jest.fn();
     render({ player: me(2, 5), onShowTimeline });
-    act(() => byName('Pokaż moją oś czasu').click());
+    act(() => byDescription('Pokaż moją oś czasu')!.click());
     expect(onShowTimeline).toHaveBeenCalledTimes(1);
     render({ player: me(2, 5), lang: 'en', onShowTimeline });
-    expect(byName('Show my timeline')).not.toBeNull();
+    expect(byDescription('Show my timeline')).not.toBeNull();
+  });
+
+  it('keeps the visible text as the name of the timeline button: no aria-label on it', () => {
+    render({ player: me(2, 5) });
+    const button = byDescription('Pokaż moją oś czasu')!;
+    expect(button.hasAttribute('aria-label')).toBe(false);
+    expect(button.textContent).toContain('Ty');
+    expect(button.textContent).toContain('2 żetony · 5 kart');
   });
 
   it('trades from 3 tokens and switches "Wymień" off below 3 or when the screen says so', () => {

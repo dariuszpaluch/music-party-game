@@ -216,7 +216,7 @@ export const startGame = async (host: Page): Promise<void> => {
  * @param phone - A phone in someone else's turn.
  * @returns the left part of the dock (one button).
  */
-export const dockOf = (phone: Page): Locator => phone.getByRole('button', { name: 'Pokaż moją oś czasu' });
+export const dockOf = (phone: Page): Locator => phone.getByRole('button', { name: /^Ty\b.*·/ });
 
 /**
  * Opens my timeline from the dock, reads the years of its cards and closes it again.

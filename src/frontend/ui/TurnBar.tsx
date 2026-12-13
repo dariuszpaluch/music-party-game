@@ -33,14 +33,14 @@ export type TurnBarProps = Omit<ComponentProps<'div'>, 'children'> & {
 };
 
 /**
- * Place in `text` of the n-th letter, spaces not counted.
+ * Place in `text` of the n-th letter, spaces not counted. A shorter sign gives its last letter.
  * @param text - The sign.
  * @param n - 0-based letter number.
- * @returns the index, or -1 when the text is shorter.
+ * @returns the index, or -1 for an empty text.
  */
 const letterIndex = (text: string, n: number): number => {
-  let seen = -1;
-  return Array.from(text).findIndex((ch) => ch !== ' ' && ++seen === n);
+  const letters = Array.from(text).flatMap((ch, i) => (ch === ' ' ? [] : [i]));
+  return letters[Math.min(n, letters.length - 1)] ?? -1;
 };
 
 /**

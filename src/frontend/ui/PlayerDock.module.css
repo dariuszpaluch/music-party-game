@@ -74,7 +74,6 @@
 
 /* A 320 px phone: "Wymień" keeps only its icon (the name stays) and the gaps shrink, so the line fits */
 @container (max-width: 320px) {
-  .dock,
   .me {
     gap: 8px;
   }
