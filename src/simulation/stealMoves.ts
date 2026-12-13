@@ -52,8 +52,8 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
   if (turn.thief?.playerId === turn.playerId) throw new Error('the active player is the thief');
 };
 
-/** Who got the card at the reveals after a steal window. The test reads it to check that all three cases ran. */
-export const revealCounts = { active: 0, thief: 0, discard: 0 };
+/** Who got the card at the reveals after a steal window (`wrongThief`: a thief picked a wrong gap and got nothing). The test reads it to check that every case ran. */
+export const revealCounts = { active: 0, thief: 0, discard: 0, wrongThief: 0 };
 
 /**
  * What the reveal after a steal window must do with the card, as the game rules say: the active player when their gap is
@@ -79,8 +79,11 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   }
   const discarded = next.discard.length - (before.table?.discard.length ?? 0);
   if (discarded !== (receiver ? 0 : 1)) throw new Error(`${discarded} cards discarded, receiver is ${receiver}`);
-  const placed = after.players.find(({ id }) => id === receiver)?.timeline.some((card) => card.trackId === turn.card.trackId);
+  const placed = after.players
+    .find(({ id }) => id === receiver)
+    ?.timeline.some((card) => card.trackId === turn.card.trackId);
   if (receiver && !placed) throw new Error(`the card is not on the timeline of ${receiver}`);
+  if (!activeRight && pick && !thiefRight) revealCounts.wrongThief += 1;
   revealCounts[activeRight ? 'active' : thiefRight ? 'thief' : 'discard'] += 1;
   const stolenBy = thiefRight ? pick.playerId : null;
   if (next.turn.stolenBy !== stolenBy) throw new Error(`stolenBy is ${next.turn.stolenBy}, not ${stolenBy}`);
@@ -129,7 +132,10 @@ const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat,
 const stealPickMove = fc
   .record({
     seat: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
-    gap: fc.oneof(fc.constant('right' as const), fc.nat({ max: 20 })),
+    gap: fc.oneof(
+      { arbitrary: fc.constant('right' as const), weight: 1 },
+      { arbitrary: fc.nat({ max: 20 }), weight: 2 },
+    ),
     valid: fc.boolean(),
   })
   .map(({ seat, gap: choice, valid }) =>
@@ -149,7 +155,11 @@ const stealPickMove = fc
         if (valid && gap > timeline.length) gap = 0;
         if (valid && gap === turn?.gap) gap = (gap + 1) % (timeline.length + 1);
         const may =
-          !!turn && turn.thief?.playerId === who.playerId && turn.thief.picking && gap <= timeline.length && gap !== turn.gap;
+          !!turn &&
+          turn.thief?.playerId === who.playerId &&
+          turn.thief.picking &&
+          gap <= timeline.length &&
+          gap !== turn.gap;
         const res = await sim.send('/player/steal', { gap }, who.token);
         return {
           res,

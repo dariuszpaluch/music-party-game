@@ -11,7 +11,11 @@ type GapChoice = 'right' | number;
 type AnswerChoice = 'right' | 'wrong' | 'empty';
 type GapAction = 'select' | 'pick' | 'lock-in';
 
-const gapArb: fc.Arbitrary<GapChoice> = fc.oneof(fc.constant('right' as const), fc.nat({ max: 20 }));
+// A wrong gap more often than a right one: a wrong gap is what gives a thief a chance
+const gapArb: fc.Arbitrary<GapChoice> = fc.oneof(
+  { arbitrary: fc.constant('right' as const), weight: 1 },
+  { arbitrary: fc.nat({ max: 20 }), weight: 2 },
+);
 const answerArb = fc.constantFrom<AnswerChoice>('right', 'wrong', 'empty');
 // The lock-in twice: it opens the steal window, and the steal moves need that
 const actionArb = fc.constantFrom<GapAction>('select', 'pick', 'lock-in', 'lock-in');

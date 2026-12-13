@@ -35,7 +35,7 @@ const STEAL_MOVES = ['claim', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut
 const expectCoverage = (): void => {
   const idle = [...BASIC_MOVES, ...STEAL_MOVES].filter((kind) => !moveCounts.get(kind)?.accepted);
   expect({ idle }).toEqual({ idle: [] });
-  // The card went to the active player, to a thief and to the discard pile after a window
+  // The card went to the active player, to a thief and to the discard pile after a window, and a wrong thief got none
   expect(Object.values(revealCounts).every((n) => n > 0)).toBe(true);
   expect(games.ended).toBeGreaterThan(0);
   expect(games.deckRanOut).toBeGreaterThan(0);
@@ -49,7 +49,7 @@ describe('game simulator', () => {
   afterAll(() => rm(decksDir, { recursive: true, force: true }));
   beforeEach(() => {
     moveCounts.clear();
-    Object.assign(revealCounts, { active: 0, thief: 0, discard: 0 });
+    Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
     Object.assign(games, { played: 0, ended: 0, deckRanOut: 0 });
   });
 
@@ -77,7 +77,9 @@ describe('game simulator', () => {
       const details = await fc.check(property, { seed, numRuns: runs, path, endOnFailure: path !== undefined });
       if (!details.failed) {
         const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
-        console.log(`moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}`);
+        console.log(
+          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}`,
+        );
         if (checksCoverage) expectCoverage();
         return;
       }
