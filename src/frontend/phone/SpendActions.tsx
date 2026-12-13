@@ -4,7 +4,7 @@ import { SKIP_COST, TRADE_COST } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { Button } from '../ui/Button';
-import type { IconName } from '../ui/Icon';
+import { SkipButton } from '../ui/SkipButton';
 import styles from './SpendActions.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';
@@ -12,10 +12,11 @@ const TOKEN_HEADER = 'X-Player-Token';
 type Action = 'skip' | 'trade';
 
 /**
- * "Pomiń" (my turn only) and "Wymień" (always): two ways to spend tokens. Gold buttons. A tap asks "Tak / Nie" first, so a
- * mis-tap costs nothing (docs/mockups/Phone-Turn.dc.html).
+ * "Pomiń" (my turn only) and "Wymień" (not on my turn): two ways to spend tokens. A tap asks "Tak / Nie" first, so a
+ * mis-tap costs nothing (docs/mockups/Phone-Turn.dc.html). On my turn the skip sits in a 1:2 row with the main
+ * action (`children`, "Zatwierdź") and there is no trade.
  * @param props - Texts, my seat token and tokens, whether the game is paused, whether a skip makes sense now
- * (my turn, guessing) and what to do after a skip went through.
+ * (my turn, guessing), what to do after a skip went through and the main action beside the skip.
  * @returns the buttons, or the question while one is asked.
  */
 export const SpendActions = ({
@@ -25,6 +26,7 @@ export const SpendActions = ({
   paused,
   canSkip,
   onSkipped,
+  children,
 }: {
   t: Dictionary;
   token: string;
@@ -32,6 +34,8 @@ export const SpendActions = ({
   paused: boolean;
   canSkip: boolean;
   onSkipped?: () => void;
+  /** The main action of my turn; the skip button and this one share the row. */
+  children?: ReactNode;
 }): ReactNode => {
   const [asking, setAsking] = useState<Action | null>(null);
   const [sending, setSending] = useState(false);
@@ -61,20 +65,6 @@ export const SpendActions = ({
       setAsking(null);
     });
   };
-
-  const button = (action: Action, label: string, icon?: IconName): ReactNode => (
-    <Button
-      variant="gold"
-      size="lg"
-      full
-      icon={icon}
-      data-testid={action}
-      disabled={!enabled[action]}
-      onClick={() => ask(action)}
-    >
-      {label}
-    </Button>
-  );
 
   return (
     <div className={styles.spendBox}>
@@ -109,8 +99,23 @@ export const SpendActions = ({
         </div>
       ) : (
         <div className={canSkip ? styles.two : styles.one}>
-          {canSkip && button('skip', t.skip, 'skip-forward')}
-          {button('trade', t.trade)}
+          {canSkip && (
+            <SkipButton lang={t.lang} data-testid="skip" disabled={!enabled.skip} onClick={() => ask('skip')} />
+          )}
+          {canSkip ? (
+            children
+          ) : (
+            <Button
+              variant="gold"
+              size="lg"
+              full
+              data-testid="trade"
+              disabled={!enabled.trade}
+              onClick={() => ask('trade')}
+            >
+              {t.trade}
+            </Button>
+          )}
         </div>
       )}
     </div>

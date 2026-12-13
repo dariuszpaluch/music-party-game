@@ -64,7 +64,6 @@ test(
     await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie luki (${first})?`);
     await host.getByTestId('confirm-yes').click();
     await expect(p1.getByTestId('my-turn')).toBeVisible();
-    await expect(p1.getByTestId('tokens-value')).toHaveText('2 / 5');
     await prepare(p1, gap1, card);
     await lockIn(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
@@ -81,7 +80,6 @@ test(
     const { cover: skippedCover, ...skipped } = await turnInfo(page);
     await p2.getByTestId('skip').click();
     await p2.getByTestId('spend-yes').click();
-    await expect(p2.getByTestId('tokens-value')).toHaveText('1 / 5');
     await expect.poll(async () => (await turnInfo(page)).trackId).not.toBe(skipped.trackId);
     card = await turnInfo(page);
     const gaps2 = await gapsFor(p2, card.year);
@@ -93,7 +91,7 @@ test(
     await p2.context().setOffline(false);
     await p2.reload();
     await expect(p2.getByTestId('my-turn')).toBeVisible(RECONNECT);
-    await expect(p2.getByTestId('tokens-value')).toHaveText('1 / 5');
+    await expect(p2.getByTestId('skip')).toBeEnabled();
     await expect(p2.getByTestId(`gap-${gaps2.wrong[0]}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(p2.getByTestId('answer-title')).toHaveValue('Nie wiem');
     await expect(host.getByTestId('active-player')).toHaveText(second);

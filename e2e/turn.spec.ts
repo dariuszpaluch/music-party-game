@@ -38,7 +38,7 @@ test(
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     const { name, active, otherName, other } = await activePhones(host, phones);
-    await expect(active.getByTestId('my-turn')).toContainText('Twoja tura');
+    await expect(active.getByTestId('my-turn')).toContainText('TWOJA TURA');
     await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra: ${name}`);
     await expect(other.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(1);
 

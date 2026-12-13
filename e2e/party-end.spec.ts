@@ -91,6 +91,6 @@ test(
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-lobby')).toBeVisible();
     await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
-    await expect(winner.getByTestId('cards-value')).toContainText(`1 / ${TARGET}`);
+    await expect(winner.getByTestId('phone-game')).toBeVisible();
   },
 );

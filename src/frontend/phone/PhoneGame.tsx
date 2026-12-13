@@ -22,13 +22,13 @@ import { Icon } from '../ui/Icon';
 import { NeonSign } from '../ui/NeonSign';
 import { YearFill } from '../ui/SongCard';
 import { Tokens } from '../ui/Tokens';
+import { TurnBar } from '../ui/TurnBar';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
 import { SpendActions } from './SpendActions';
 import { StealChallenger, StealOthersBanner } from './Steal';
 import { TitleSheet } from './TitleSheet';
-import { TurnClock } from './TurnClock';
 
 const TOKEN_HEADER = 'X-Player-Token';
 /** Font size of the TRAFIONE! and PUDŁO signs: the longest word fits the banner text at 320 px. */
@@ -189,20 +189,24 @@ const GapPicker = ({
         ))}
         {gapButton(timeline.length)}
       </div>
-      {selected !== null && !open && (
-        <div className={styles.confirm}>
-          <Button variant="primary" size="xl" full data-testid="gap-confirm" disabled={paused} onClick={confirm}>
-            {t.confirmGap}
-          </Button>
-        </div>
-      )}
       <div className={styles.actions}>
         {problem && !open && (
           <p className={styles.problem} role="alert" data-testid="lock-in-problem">
             {t.gameErrors[problem]}
           </p>
         )}
-        <SpendActions t={t} token={token} tokens={tokens} paused={paused} canSkip onSkipped={skipped} />
+        <SpendActions t={t} token={token} tokens={tokens} paused={paused} canSkip onSkipped={skipped}>
+          <Button
+            variant="primary"
+            size="xl"
+            full
+            data-testid="gap-confirm"
+            disabled={paused || selected === null}
+            onClick={confirm}
+          >
+            {t.confirmGapShort}
+          </Button>
+        </SpendActions>
       </div>
       {open && pickedGap !== null && (
         <TitleSheet
@@ -398,26 +402,33 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
     : -1;
   const freshCard = landedAt >= 0 ? landedAt : undefined;
 
+  // The tie-break or last-round chip: in the top row, or above the turn bar on my turn
+  const phaseChip = table.tieBreak ? (
+    <Chip tone="teal" size="sm" data-testid="phone-tie-break">
+      {t.tieBreak()}
+    </Chip>
+  ) : (
+    table.lastRound && (
+      <Chip tone="teal" size="sm" data-testid="phone-last-round">
+        {t.lastRound}
+      </Chip>
+    )
+  );
+
   return (
     <section className={styles.game} data-testid="phone-game" data-led>
-      <div className={styles.top}>
-        <Avatar avatar={me.avatar} name={me.name} color={me.color} size={28} />
-        <span className={styles.me}>{me.name}</span>
-        <span className={styles.round}>{t.round(table.round)}</span>
-        {table.tieBreak ? (
-          <Chip tone="teal" size="sm" data-testid="phone-tie-break">
-            {t.tieBreak()}
-          </Chip>
-        ) : (
-          table.lastRound && (
-            <Chip tone="teal" size="sm" data-testid="phone-last-round">
-              {t.lastRound}
-            </Chip>
-          )
-        )}
-      </div>
+      {!myTurnNow && (
+        <>
+          <div className={styles.top}>
+            <Avatar avatar={me.avatar} name={me.name} color={me.color} size={28} />
+            <span className={styles.me}>{me.name}</span>
+            <span className={styles.round}>{t.round(table.round)}</span>
+            {phaseChip}
+          </div>
 
-      <PhoneTiles t={t} me={me} target={table.target} />
+          <PhoneTiles t={t} me={me} target={table.target} />
+        </>
+      )}
 
       {table.paused && (
         <div className={styles.paused} role="status" data-testid="phone-paused">
@@ -440,19 +451,15 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         <StealOthersBanner t={t} steal={steal} />
       ) : steal && active ? null : myTurnNow ? (
         <div className={styles.myTurn} data-testid="my-turn">
-          <div className={styles.myTurnHead}>
-            <Icon name="audio-lines" size={26} />
-            <div className={styles.bannerRow}>
-              <h1 className={styles.bannerTitle}>{t.yourTurn}</h1>
-              <span className={styles.lead}>{t.whereFits}</span>
-            </div>
-          </div>
-          {turn.clock && (
-            <>
-              <TurnClock t={t} clock={turn.clock} />
-              <span className={styles.clockHint}>{turn.clock.name === 'title' ? t.titleTimeHint : t.gapPickHint}</span>
-            </>
-          )}
+          {phaseChip && <div className={styles.phase}>{phaseChip}</div>}
+          <TurnBar
+            tone="yellow"
+            lang={t.lang}
+            sub={turn.clock?.name === 'title' ? t.titleTime : t.whereFitsSong}
+            clock={turn.clock}
+            data-testid={turn.clock?.name === 'title' ? 'title-clock' : 'gap-clock'}
+            data-frozen={turn.clock?.frozen}
+          />
         </div>
       ) : late ? (
         <div className={styles.banner} data-testid="late-banner">

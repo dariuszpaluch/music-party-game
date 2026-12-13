@@ -42,25 +42,15 @@
   color: var(--text-2);
 }
 
-/* My turn: the banner with the gap-pick clock under it */
+/* My turn: the turn bar, with the chip of the tie-break or last round above it */
 .myTurn {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  gap: 8px;
 }
 
-.myTurnHead {
+.phase {
   display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.myTurnHead > svg {
-  flex: none;
-  color: var(--yellow);
 }
 
 .clock {
@@ -79,20 +69,6 @@
   font-weight: 600;
   color: var(--text-3);
   white-space: nowrap;
-}
-
-.clockHint {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.bannerRow {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 8px;
 }
 
 .bannerText {
@@ -315,14 +291,6 @@
   .answerResult > .lead {
     margin-left: 52px;
   }
-}
-
-/* "Zatwierdź" stays in reach while a long timeline scrolls */
-/* "Zatwierdź miejsce" stays in sight under a long timeline */
-.confirm {
-  position: sticky;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  z-index: 1;
 }
 
 .actions {

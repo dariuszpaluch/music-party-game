@@ -24,22 +24,21 @@ test(
     // The sheet covers "Pomiń": "Zmień miejsce" closes it, the clock and the gap stay
     await active.getByTestId('sheet-back').click();
 
-    // Skip is for my turn only; trade is off below 3 tokens
+    // Skip is for my turn only; trade is off below 3 tokens and not on my turn
     await expect(other.getByTestId('skip')).toHaveCount(0);
     await expect(other.getByTestId('trade')).toBeDisabled();
-    await expect(active.getByTestId('trade')).toBeDisabled();
+    await expect(active.getByTestId('trade')).toHaveCount(0);
 
     await active.getByTestId('skip').click();
     await expect(active.getByTestId('spend-ask')).toContainText('Pominąć piosenkę za 1 żeton?');
     await active.getByTestId('spend-no').click();
     await expect(active.getByTestId('spend-ask')).toBeHidden();
-    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(active.getByTestId('skip')).toBeEnabled();
     expect((await turnCard(page)).title).toBe(before.title);
 
     await active.getByTestId('skip').click();
     await active.getByTestId('spend-yes').click();
 
-    await expect(active.getByTestId('tokens-value')).toHaveText('1 / 5');
     await expect(
       host
         .getByTestId('tv-player')
@@ -59,7 +58,6 @@ test(
 
     await active.getByTestId('skip').click();
     await active.getByTestId('spend-yes').click();
-    await expect(active.getByTestId('tokens-value')).toHaveText('0 / 5');
     await expect(active.getByTestId('skip')).toBeDisabled();
   },
 );
