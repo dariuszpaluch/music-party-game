@@ -47,7 +47,13 @@ export const leaksIn = (secrets: readonly string[], views: Record<string, string
  * @param state - The stored game.
  */
 const follow = (memory: Memory, { table }: GameState): void => {
-  if (!table) return;
+  if (!table) {
+    // The lobby after "play again": the next game is a new one and may hold the songs of this one
+    memory.current = null;
+    memory.gone = [];
+    memory.revealed.clear();
+    return;
+  }
   const { card, step, cover } = table.turn;
   const { current } = memory;
   if (current && current.card.trackId !== card.trackId && !memory.revealed.has(current.card.trackId)) {
@@ -68,12 +74,13 @@ const shownCards = ({ players, table }: GameState): Card[] => [
 ];
 
 /** No view holds the song in play before its reveal, or a song that left the game without one. */
-export const noSongBeforeReveal: Invariant = async (state, sim) => {
+export const noSongBeforeReveal: Invariant = async (state, sim, quick) => {
   const memory = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [] };
   memories.set(sim, memory);
   follow(memory, state);
   const hidden = [...(memory.current ? [memory.current] : []), ...memory.gone];
-  if (!hidden.length) return;
+  // A quick move only follows the game: the views are read at the next full check
+  if (quick || !hidden.length) return;
   const now = Date.now();
   const views: Record<string, string> = { host: JSON.stringify(hostView(state, now)) };
   await Promise.all(

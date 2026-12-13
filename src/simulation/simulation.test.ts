@@ -8,13 +8,14 @@
 import fc from 'fast-check';
 import { rm } from 'fs/promises';
 
+import { allInvariants } from './allInvariants';
+import { endCounts, resetEndCounts } from './endMoves';
+import { fairGamesEndInKnownTurns } from './fairGames';
 import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
-import { clocksFollowPause, clockFitsStep, hostMoves, pauseCounts, resetHostCounts, resumeCounts } from './hostMoves';
-import { basicInvariants } from './invariants';
-import { noSongBeforeReveal } from './leaks';
-import { oneThiefPerWindow, revealCounts, stealMoves } from './stealMoves';
+import { hostMoves, pauseCounts, resetHostCounts, resumeCounts } from './hostMoves';
+import { revealCounts, stealMoves } from './stealMoves';
 import { tokenMoves } from './tokenMoves';
-import { capCounts, verdictRespectsCap } from './tokenRules';
+import { capCounts } from './tokenRules';
 import { turnMoves } from './turnMoves';
 
 // The ticket number was the first seed. Every new move changes which games the seed makes, and the coverage minimums
@@ -24,6 +25,7 @@ const DEFAULT_RUNS = 30;
 const MAX_MOVES = 150;
 const MS_PER_GAME = 2_000;
 const SHRINK_SHARE = 0.8;
+const FAIR_RUNS = 6;
 
 const seed = Number(process.env.SIM_SEED ?? DEFAULT_SEED);
 const runs = Number(process.env.SIM_RUNS ?? DEFAULT_RUNS);
@@ -37,6 +39,7 @@ const games = { played: 0, ended: 0, deckRanOut: 0 };
 const BASIC_MOVES = ['select', 'pick', 'lock-in', 'next', 'clockRunsOut'];
 const STEAL_MOVES = ['claim', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
+const END_MOVES = ['fairStep', 'playAgain', 'startAgain'];
 const HOST_MOVES = [
   'pause',
   'pauseLater',
@@ -57,7 +60,7 @@ const unseen = (counts: Record<string, number>): string[] =>
 
 /** A run whose moves are all refused or never played checks nothing: the rules about it must not go quiet. */
 const expectCoverage = (): void => {
-  const idle = [...BASIC_MOVES, ...STEAL_MOVES, ...TOKEN_MOVES, ...HOST_MOVES].filter(
+  const idle = [...BASIC_MOVES, ...STEAL_MOVES, ...TOKEN_MOVES, ...HOST_MOVES, ...END_MOVES].filter(
     (kind) => !moveCounts.get(kind)?.accepted,
   );
   expect({ idle }).toEqual({ idle: [] });
@@ -71,6 +74,8 @@ const expectCoverage = (): void => {
   expect(moveCounts.get('pausedPhone')?.refused).toBeGreaterThan(0);
   expect(games.ended).toBeGreaterThan(0);
   expect(games.deckRanOut).toBeGreaterThan(0);
+  // Games ended by the target, by the deck and after a tie-break round, and a tie-break round started
+  expect(unseen(endCounts)).toEqual([]);
 };
 
 describe('game simulator', () => {
@@ -84,6 +89,7 @@ describe('game simulator', () => {
     Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
     capCounts.given = 0;
     resetHostCounts();
+    resetEndCounts();
     Object.assign(games, { played: 0, ended: 0, deckRanOut: 0 });
   });
 
@@ -100,14 +106,7 @@ describe('game simulator', () => {
         }),
         gameSetupArb,
         async (moves, setup) => {
-          const sim = await startSim(setup, decksDir, [
-            ...basicInvariants,
-            noSongBeforeReveal,
-            oneThiefPerWindow,
-            verdictRespectsCap,
-            clocksFollowPause,
-            clockFitsStep,
-          ]);
+          const sim = await startSim(setup, decksDir, allInvariants);
           try {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
             const { phase, table } = await sim.game();
@@ -131,8 +130,11 @@ describe('game simulator', () => {
       if (!details.failed) {
         const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
         console.log(
-          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; given verdicts at the cap: ${capCounts.given}`,
+          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; ends: ${JSON.stringify(endCounts)}; resumes: ${JSON.stringify(resumeCounts)}; given verdicts at the cap: ${capCounts.given}`,
         );
+        // The fair games: they end in the turns the rules give (a tie-break among them too). They have their own seed
+        if (path === undefined && replayPath === undefined)
+          await fc.assert(fairGamesEndInKnownTurns(decksDir), { seed, numRuns: Math.min(runs, FAIR_RUNS) });
         if (checksCoverage) expectCoverage();
         return;
       }

@@ -6,6 +6,7 @@ import fc from 'fast-check';
 import type { GameState, Turn } from '../server/game/state';
 import { STEAL_COST, type Seat } from '../shared/game';
 import { move, type Invariant, type Sent, type SimCommand } from './harness';
+import { activeSeat, gapChange, mayChooseGap, sendGap } from './turnMoves';
 
 /**
  * The turn of an open steal window (the game runs, is not paused).
@@ -111,7 +112,7 @@ const claimChange =
  * A player presses "Kradnę!": a challenger with a token may; the active player, a second thief or a player with no
  * token may not. `able`: the move looks for a challenger who may, so most presses are accepted; the others are raw.
  */
-const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) =>
+const claim = (seat: number, able: boolean): SimCommand =>
   move(`claim(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
     const open = windowOf(state);
     const mayClaim = ({ playerId }: Seat): boolean =>
@@ -122,8 +123,8 @@ const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat,
     const who = able ? ableSeats[seat % ableSeats.length] : sim.seats[seat % sim.seats.length];
     const res = await sim.send('/player/steal/claim', {}, who.token);
     return { res, expect: mayClaim(who) ? 'ok' : 'refused', changes: claimChange(who.playerId) } satisfies Sent;
-  }),
-);
+  });
+const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => claim(seat, able));
 
 /**
  * The thief (or someone else) confirms a gap of the active player's timeline. `right`: a gap the card fits. `valid`:
@@ -180,13 +181,58 @@ const stealPickMove = fc
   );
 
 /** The steal window ends (no thief is picking): the clock moves to its deadline and the card is revealed. */
-const windowEndsMove = fc.constant(
-  move('stealWindowEnds', async (sim, state) => {
-    const turn = windowOf(state);
-    if (!turn || turn.thief?.picking || !(await sim.clockRunsOut())) return null;
-    return { expect: 'ok', changes: revealGivesCardOnce } satisfies Sent;
-  }),
-);
+const windowEnds = move('stealWindowEnds', async (sim, state) => {
+  const turn = windowOf(state);
+  if (!turn || turn.thief?.picking || !(await sim.clockRunsOut())) return null;
+  return { expect: 'ok', changes: revealGivesCardOnce } satisfies Sent;
+});
+const windowEndsMove = fc.constant(windowEnds);
+
+/**
+ * The gaps of the active player's timeline where the card does not fit.
+ * @param state - The stored game.
+ */
+const wrongGaps = (state: GameState): number[] => {
+  const timeline = activeTimeline(state);
+  const year = state.table?.turn.card.year ?? 0;
+  return Array.from({ length: timeline.length + 1 }, (_, gap) => gap).filter((gap) => !fits(timeline, gap, year));
+};
+
+/** The active player locks in a wrong gap, when the game runs and a thief could pick another wrong one. */
+const wrongLock = move('wrongLock', async (sim, state) => {
+  const wrong = wrongGaps(state);
+  if (!mayChooseGap(state, wrong[0] ?? Infinity) || wrong.length < 2) return null;
+  const res = await sendGap(sim, 'lock-in', activeSeat(sim, state), { gap: wrong[0] });
+  return { res, expect: 'ok', changes: gapChange('lock-in', wrong[0]) } satisfies Sent;
+});
+
+/** The thief who picks confirms a wrong gap that is not the gap of the lock-in. */
+const wrongSteal = move('wrongSteal', async (sim, state) => {
+  const turn = windowOf(state);
+  const thief = sim.seats.find(({ playerId }) => playerId === turn?.thief?.playerId);
+  const gap = wrongGaps(state).find((wrong) => wrong !== turn?.gap);
+  if (!turn?.thief?.picking || !thief || gap === undefined) return null;
+  const res = await sim.send('/player/steal', { gap }, thief.token);
+  return {
+    res,
+    expect: 'ok',
+    changes: (_before, after) => {
+      if (after.table?.turn.steals[0]?.gap !== gap) throw new Error(`the steal is not on the wrong gap ${gap}`);
+    },
+  } satisfies Sent;
+});
+
+/**
+ * A whole window in which a challenger steals on a wrong gap, so the card goes to nobody. Random moves seldom make a
+ * wrong lock-in and a wrong steal in the same window. Each part is nothing when its turn is not there.
+ */
+const wrongThiefRun: fc.Arbitrary<SimCommand> = fc.constant({
+  check: () => true,
+  run: async (model, sim) => {
+    for (const part of [wrongLock, claim(0, true), wrongSteal, windowEnds]) await part.run(model, sim);
+  },
+  toString: () => 'wrongThiefRun',
+});
 
 /** The thief-pick clock runs out: the thief keeps the loss of the token and the window runs on. */
 const thiefClockMove = fc.constant(
@@ -214,6 +260,6 @@ export const stealMoves: fc.Arbitrary<SimCommand>[] = [
   claimMove,
   stealPickMove,
   stealPickMove,
-  windowEndsMove,
+  fc.oneof({ arbitrary: windowEndsMove, weight: 3 }, { arbitrary: wrongThiefRun, weight: 1 }),
   thiefClockMove,
 ];

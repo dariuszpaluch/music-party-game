@@ -22,6 +22,7 @@ import { MAX_TARGET, MIN_TARGET, type Seat } from '../shared/game';
 const CLOCK_MS = 60 * 60 * 1000;
 /** The steal window of a game that has one: also longer than any run, the window ends only by a move. */
 const STEAL_WINDOW_MS = 30 * 60 * 1000;
+const SMALL_TARGET = MIN_TARGET + 1;
 const START_MS = Date.UTC(2026, 0, 1, 20);
 const SPEAKER = 'sonos-salon';
 const HTTP_BAD_REQUEST = 400;
@@ -55,7 +56,11 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc.record({
     { arbitrary: fc.integer({ min: 2, max: 3 }), weight: 2 },
     { arbitrary: fc.integer({ min: 2, max: 8 }), weight: 1 },
   ),
-  target: fc.integer({ min: MIN_TARGET, max: MAX_TARGET }),
+  // Small targets often: with a big one a game of 150 moves seldom reaches the end
+  target: fc.oneof(
+    { arbitrary: fc.integer({ min: MIN_TARGET, max: SMALL_TARGET }), weight: 2 },
+    { arbitrary: fc.integer({ min: MIN_TARGET, max: MAX_TARGET }), weight: 1 },
+  ),
   editions: fc.oneof(
     { arbitrary: fc.subarray(BIG_DECKS, { minLength: 1 }), weight: 4 },
     { arbitrary: fc.constant(SMALL_DECKS), weight: 1 },
@@ -103,22 +108,23 @@ const seededRandom = (seed: number): (() => number) => {
 };
 
 /** A rule that must hold after every move. It throws with what is wrong. */
-export type Invariant = (state: GameState, sim: Sim) => void | Promise<void>;
+export type Invariant = (state: GameState, sim: Sim, quick?: boolean) => void | Promise<void>;
 
 /**
  * Runs every invariant of the game, one after the other.
  * @param state - The stored game.
  * @param sim - The game.
+ * @param quick - A quick move: an invariant may skip its costly part (a view of every phone), but must still follow the game.
  */
-const checkInvariants = async (state: GameState, sim: Sim): Promise<void> => {
-  for (const invariant of sim.invariants) await invariant(state, sim);
+const checkInvariants = async (state: GameState, sim: Sim, quick = false): Promise<void> => {
+  for (const invariant of sim.invariants) await invariant(state, sim, quick);
 };
 
 /** One running game and the ways to act on it. */
 export type Sim = {
   /** The players with phones, in join order. */
   seats: Seat[];
-  /** Track ids of every card of the game, read right after the start. */
+  /** Track ids of every card of the game, read right after the start (a new game after "play again" sets them again). */
   cards: ReadonlySet<string>;
   invariants: readonly Invariant[];
   /** The stored game, as the server keeps it. */
@@ -141,6 +147,18 @@ export type Sim = {
   passTime: (ms: number) => Promise<void>;
   stop: () => Promise<void>;
 };
+
+/**
+ * Every card of a game that has started: the deck, the timelines and the card in play.
+ * @param state - The stored game.
+ * @returns the track ids.
+ */
+export const cardsOf = ({ table, players }: GameState): Set<string> =>
+  new Set(
+    [...(table?.deck ?? []), ...players.flatMap(({ timeline }) => timeline), ...(table ? [table.turn.card] : [])].map(
+      ({ trackId }) => trackId,
+    ),
+  );
 
 /**
  * Starts the app over a memory store with fake Spotify and a clock that moves only by `clockRunsOut`, seats the
@@ -218,9 +236,6 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     await ok(send('/host/decks', { picked: setup.editions }));
     await ok(send('/host/game/target', { target: setup.target }));
     await ok(send('/host/game/start'));
-    const { table, players } = await game();
-    const cards = [...(table?.deck ?? []), ...players.flatMap(({ timeline }) => timeline)];
-    if (table) cards.push(table.turn.card);
 
     const clockRunsOut = async (): Promise<boolean> => {
       const at = nextDeadline(await game());
@@ -245,7 +260,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
 
     const sim: Sim = {
       seats,
-      cards: new Set(cards.map(({ trackId }) => trackId)),
+      cards: cardsOf(await game()),
       invariants,
       game,
       read,
@@ -276,6 +291,9 @@ export type Sent = {
   changes?: (before: GameState, after: GameState) => void;
 };
 
+/** The game as the last move of a sim left it. */
+const lastSeen = new WeakMap<Sim, GameState>();
+
 /** The fast-check command of a simulator move. The model is empty: the stored game is the model. */
 export type SimCommand = fc.AsyncCommand<object, Sim>;
 
@@ -303,13 +321,23 @@ const count = (label: string, outcome: keyof MoveCount): void => {
  * game after a refusal, the change an accepted move promised, and every invariant.
  * @param label - What the failure report shows, e.g. `lockIn(gap=right, answer=wrong)`.
  * @param act - Sends the request (or nothing: null).
+ * @param quick - Tells the invariants to skip their costly part (many steps in a row check it at the last one).
  * @returns the command.
  */
-export const move = (label: string, act: (sim: Sim, state: GameState) => Promise<Sent | null>): SimCommand => ({
+export const move = (
+  label: string,
+  act: (sim: Sim, state: GameState) => Promise<Sent | null>,
+  quick = false,
+): SimCommand => ({
   check: () => true,
   run: async (_model, sim) => {
-    const before = await sim.game();
+    // Only moves change the game, so the game after the last move is the game before this one (one read less)
+    const before = lastSeen.get(sim) ?? (await sim.game());
+    lastSeen.delete(sim);
     const sent = await act(sim, before);
+    // The game after the move, read once: reading the stored game is the slowest part of a move
+    let after: GameState | undefined;
+    const readAfter = async (): Promise<GameState> => (after ??= await sim.game());
     if (sent) {
       const { res, expect, changes } = sent;
       const status = res?.status ?? 200;
@@ -317,10 +345,10 @@ export const move = (label: string, act: (sim: Sim, state: GameState) => Promise
       if (status >= HTTP_SERVER_ERROR) throw new Error(answer);
       const refused = status >= HTTP_BAD_REQUEST;
       if (refused !== (expect === 'refused')) throw new Error(`${answer}, expected: ${expect}`);
-      if (refused && !isDeepStrictEqual(await sim.game(), before)) throw new Error(`${answer}, but the game changed`);
+      if (refused && !isDeepStrictEqual(await readAfter(), before)) throw new Error(`${answer}, but the game changed`);
       if (!refused && changes) {
         try {
-          changes(before, await sim.game());
+          changes(before, await readAfter());
         } catch (error) {
           throw new Error(`${answer}, but ${error instanceof Error ? error.message : String(error)}`);
         }
@@ -331,8 +359,8 @@ export const move = (label: string, act: (sim: Sim, state: GameState) => Promise
       count(label, 'skipped');
       return;
     }
-    const after = await sim.game();
-    await checkInvariants(after, sim);
+    lastSeen.set(sim, await readAfter());
+    await checkInvariants(await readAfter(), sim, quick);
   },
   toString: () => label,
 });

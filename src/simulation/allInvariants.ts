@@ -1,0 +1,19 @@
+import { endsByTheRules, hostCanGoOn } from './endMoves';
+import type { Invariant } from './harness';
+// Every rule that the simulator checks after each move, in one list: the random games and the fair games use it.
+import { clocksFollowPause, clockFitsStep } from './hostMoves';
+import { basicInvariants } from './invariants';
+import { noSongBeforeReveal } from './leaks';
+import { oneThiefPerWindow } from './stealMoves';
+import { verdictRespectsCap } from './tokenRules';
+
+export const allInvariants: readonly Invariant[] = [
+  ...basicInvariants,
+  noSongBeforeReveal,
+  oneThiefPerWindow,
+  verdictRespectsCap,
+  clocksFollowPause,
+  clockFitsStep,
+  endsByTheRules,
+  hostCanGoOn,
+];

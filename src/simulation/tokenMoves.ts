@@ -5,9 +5,11 @@ import fc from 'fast-check';
 
 import type { GameState, Table } from '../server/game/state';
 import { turnIdOf } from '../server/game/views';
-import { MAX_TOKENS, SKIP_COST, TRADE_COST } from '../shared/game';
+import { SKIP_COST, TRADE_COST } from '../shared/game';
+import { withEndMoves } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
 import { revealGivesCardOnce } from './stealMoves';
+import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
 import { activeSeat, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendGap } from './turnMoves';
 
 /**
@@ -17,28 +19,6 @@ import { activeSeat, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendG
  */
 const runningTable = (state: GameState): Table | undefined =>
   state.phase === 'playing' && state.table && !state.table.paused ? state.table : undefined;
-
-/**
- * The tokens of a player.
- * @param state - The stored game.
- * @param playerId - Who.
- */
-const tokensOf = (state: GameState, playerId: string): number =>
-  state.players.find(({ id }) => id === playerId)?.tokens ?? NaN;
-
-/**
- * Throws when anybody but `who` has another number of tokens, or `who` has not `expected`.
- * @param before - The game before.
- * @param after - The game after.
- * @param who - The player whose tokens change.
- * @param expected - The tokens of `who` after.
- */
-const tokensChangedOnly = (before: GameState, after: GameState, who: string, expected: number): void => {
-  for (const { id } of before.players) {
-    const want = id === who ? expected : tokensOf(before, id);
-    if (tokensOf(after, id) !== want) throw new Error(`${id} has ${tokensOf(after, id)} tokens, not ${want}`);
-  }
-};
 
 /**
  * Picks a seat. `able`: one of the seats that pass `may`, so most moves are accepted; none: nothing is sent.
@@ -143,22 +123,6 @@ const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat,
 );
 
 /**
- * The host's verdict: the answer got the verdict asked for, and the active player got a token exactly when the host
- * accepted and they had less than `MAX_TOKENS`.
- * @param accepted - What the host pressed.
- */
-const verdictChange =
-  (accepted: boolean): NonNullable<Sent['changes']> =>
-  (before, after) => {
-    const turn = after.table?.turn;
-    const active = before.table?.turn.playerId ?? '';
-    const granted = accepted && tokensOf(before, active) < MAX_TOKENS;
-    if (turn?.answer?.verdict !== (accepted ? 'given' : 'none') || turn.answer.tokenGranted !== granted)
-      throw new Error(`the answer is ${JSON.stringify(turn?.answer)}, expected a token: ${granted}`);
-    tokensChangedOnly(before, after, active, tokensOf(before, active) + (granted ? 1 : 0));
-  };
-
-/**
  * The host presses "+1 żeton" or "Nie". It works once, on the answer of the revealed turn that waits for it, with the
  * id of that turn (`stale`: an old id, always refused). Not blocked by a pause: the host decides, as the code does.
  */
@@ -218,7 +182,8 @@ const playOnMove = fc
 
 // Tokens come with the answers and the host's verdicts (so some players reach the cap); players spend them rarely
 export const tokenMoves: fc.Arbitrary<SimCommand>[] = [
-  ...Array<fc.Arbitrary<SimCommand>>(2).fill(playOnMove),
+  playOnMove,
+  withEndMoves(playOnMove),
   verdictMove,
   fc.oneof(skipMove, skipMove, tradeMove),
 ];
