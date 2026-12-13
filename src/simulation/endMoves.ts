@@ -120,7 +120,8 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
   if ((state.phase === 'ended') !== (state.result !== null))
     throw new Error(`the phase is ${state.phase}, but the result is ${JSON.stringify(state.result)}`);
   const was = before?.phase === 'playing' ? before.table : null;
-  if (!before || !was || state.phase === 'lobby') return;
+  // An undo takes the game back (also from the end): it is not a "Następny"
+  if (sim.lastMove === 'undo' || !before || !was || state.phase === 'lobby') return;
   if (!was.tieBreak && state.table?.tieBreak) endCounts.tieBreakStarted += 1;
   const movedOn = state.phase === 'ended' || (state.table && state.table.turn.step !== 'revealed');
   if (was.turn.step !== 'revealed' || !movedOn) return;

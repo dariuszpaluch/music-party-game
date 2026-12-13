@@ -81,4 +81,19 @@ describe('noSongBeforeReveal', () => {
     phone = leakingPhone;
     await expect(noSongBeforeReveal(stateOf(other, 'revealed'), sim)).rejects.toThrow('phone p1: "Song 5"');
   });
+  it('hides a skipped song that an undo brings back, and lets it be revealed later', async () => {
+    let phone = '{}';
+    const sim = simWith(() => phone);
+    const step = { undo: [{} as GameState['undo'][number]] };
+    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
+    // The skip: another song comes, the first one left with no reveal
+    await noSongBeforeReveal({ ...stateOf(other, 'guessing'), ...step }, sim, stateOf(song.card, 'guessing'));
+    // The undo: the first song is in play again
+    sim.lastMove = 'undo';
+    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim, { ...stateOf(other, 'guessing'), ...step });
+    phone = leakingPhone;
+    await expect(noSongBeforeReveal(stateOf(song.card, 'guessing'), sim)).rejects.toThrow('phone p1: "Song 5"');
+    // Its reveal is a reveal: the song is not "gone"
+    await expect(noSongBeforeReveal(stateOf(song.card, 'revealed'), sim)).resolves.toBeUndefined();
+  });
 });

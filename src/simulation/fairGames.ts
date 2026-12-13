@@ -6,6 +6,7 @@ import { MAX_TARGET, MIN_TARGET } from '../shared/game';
 import { allInvariants } from './allInvariants';
 import { fairStep, playAgain, type Typist } from './endMoves';
 import { startSim, type GameSetup } from './harness';
+import { undoTheEnd } from './undoMoves';
 
 /** A fair game: how it starts and who types the right answer. */
 type FairGame = { setup: GameSetup; typist: Typist };
@@ -97,6 +98,8 @@ export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<F
         const end = await sim.game();
         if (end.phase !== 'ended' || turns !== bound)
           throw new Error(`game ${played}: phase ${end.phase} after ${turns} turns, it must end after ${bound}`);
+        // The end is taken back and comes again the same way
+        await undoTheEnd.run({}, sim);
         await playAgain.run({}, sim);
       }
     } finally {

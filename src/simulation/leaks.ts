@@ -3,16 +3,33 @@ import type { Card, GameState } from '../server/game/state';
 // every phone, the way the TV and the phones get them, and looks for the song in play and for every song that left the
 // game without a reveal (skipped, disabled, unplayable). Same rule as the party e2e tests (`e2e/partyTable.ts`).
 import { hostView } from '../server/game/views';
+import { UNDO_LIMIT } from '../shared/game';
 import type { Invariant, Sim } from './harness';
+import { recordedStep } from './undoRules';
 
 /** A song that must not be in any view, with its cover when the game stored one. */
 type Hidden = { card: Card; cover: string | null };
 
+/** What the rule remembers of one game at one time. */
+type Snapshot = { current: Hidden | null; revealed: Set<string>; gone: Hidden[] };
+
 /**
  * What the rule remembers of one game: the song in play and the songs that left without a reveal. It must be kept (the
- * game does not store a song that left): a move that takes a game back (undo, MPS 06) has to be handled here.
+ * game does not store a song that left). An undo takes the game back, so the memory goes back too: `history` holds the
+ * memory as it was before each move that the game can undo. A skipped song that an undo brings back is the song in play
+ * again (hidden as such), and a reveal that is undone hides its song again.
  */
-type Memory = { current: Hidden | null; revealed: Set<string>; gone: Hidden[] };
+type Memory = Snapshot & { history: Snapshot[] };
+
+/**
+ * A copy of what the rule remembers now.
+ * @param memory - The memory of the game.
+ */
+const snapshotOf = ({ current, revealed, gone }: Memory): Snapshot => ({
+  current,
+  revealed: new Set(revealed),
+  gone: [...gone],
+});
 
 const memories = new WeakMap<Sim, Memory>();
 
@@ -77,9 +94,16 @@ const shownCards = ({ players, table }: GameState): Card[] => [
 ];
 
 /** No view holds the song in play before its reveal, or a song that left the game without one. */
-export const noSongBeforeReveal: Invariant = async (state, sim, _before, quick) => {
-  const memory = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [] };
+export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) => {
+  const memory = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [], history: [] };
   memories.set(sim, memory);
+  if (sim.lastMove === 'undo') {
+    Object.assign(memory, memory.history.pop());
+  } else if (!state.undo.length) {
+    memory.history = [];
+  } else if (before && recordedStep(before, state)) {
+    memory.history = [...memory.history, snapshotOf(memory)].slice(-UNDO_LIMIT);
+  }
   follow(memory, state);
   const hidden = [...(memory.current ? [memory.current] : []), ...memory.gone];
   // A quick move only follows the game: the views are read at the next full check

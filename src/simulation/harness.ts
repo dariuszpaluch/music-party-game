@@ -131,6 +131,8 @@ export type Sim = {
   /** Track ids of every card of the game, read right after the start (a new game after "play again" sets them again). */
   cards: ReadonlySet<string>;
   invariants: readonly Invariant[];
+  /** The kind of the move that runs or ran last (its label before the first `(`): a rule may treat one kind of move apart. */
+  lastMove: string;
   /** The stored game, as the server keeps it. */
   game: () => Promise<GameState>;
   /** A GET of the API as a phone (with its token) or the host; returns the body text, the way a screen gets it. */
@@ -266,6 +268,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       seats,
       cards: cardsOf(await game()),
       invariants,
+      lastMove: '',
       game,
       read,
       send,
@@ -338,6 +341,7 @@ export const move = (
     // Only moves change the game, so the game after the last move is the game before this one (one read less)
     const before = lastSeen.get(sim) ?? (await sim.game());
     lastSeen.delete(sim);
+    sim.lastMove = label.split('(')[0];
     const sent = await act(sim, before);
     // The game after the move, read once: reading the stored game is the slowest part of a move
     let after: GameState | undefined;

@@ -18,6 +18,8 @@ import { stealMoves } from './stealMoves';
 import { tokenMoves } from './tokenMoves';
 import { capCounts } from './tokenRules';
 import { turnMoves } from './turnMoves';
+import { undoMoves, withUndo } from './undoMoves';
+import { resetUndoCounts, undoCounts } from './undoRules';
 
 // The ticket number was the first seed. A minimum of the random run (below) is only for a case that a move is built
 // to reach, so other seeds pass too (check 540 to 545 after a change of the moves). Rare cases that no move drives
@@ -25,6 +27,9 @@ import { turnMoves } from './turnMoves';
 const DEFAULT_SEED = 540;
 const DEFAULT_RUNS = 30;
 const MAX_MOVES = 150;
+/** Of 10 runs of a move, how many are followed by an undo: the usual moves, and the rare ones (skip, trade, repeat, disable). */
+const UNDO_SHARE = 2;
+const UNDO_SHARE_RARE = 6;
 const MS_PER_GAME = 2_000;
 const SHRINK_SHARE = 0.8;
 /** Games of each kind of fair games; the games are fast, but each has many steps. */
@@ -43,9 +48,12 @@ const games = { played: 0, ended: 0, deckRanOut: 0 };
 const BASIC_MOVES = ['select', 'pick', 'lock-in', 'next', 'clockRunsOut'];
 const STEAL_MOVES = ['claim', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
-const END_MOVES = ['fairStep', 'playAgain', 'startAgain'];
+const END_MOVES = ['fairStep'];
+// The fair games play every game to its end and then "play again" (the random games reach it by chance)
+const PLAY_AGAIN_MOVES = ['playAgain', 'startAgain'];
 // Not here: `resume` and `timePassesPaused`. They need a pause that lasts over other moves, which is rare on purpose;
 // `pauseBreak` and the fair steps resume a game and pass time in a paused game too.
+const UNDO_KINDS = ['undo'];
 const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'disableSong', 'stopAutoNext'];
 
 /** The names of the cases a run never met (the report shows which). */
@@ -56,7 +64,7 @@ const unseen = (counts: Record<string, number>): string[] =>
 
 /** A run whose moves are all refused or never played checks nothing: the rules about it must not go quiet. */
 const expectCoverage = (): void => {
-  const idle = [...BASIC_MOVES, ...STEAL_MOVES, ...TOKEN_MOVES, ...HOST_MOVES, ...END_MOVES].filter(
+  const idle = [...BASIC_MOVES, ...STEAL_MOVES, ...TOKEN_MOVES, ...HOST_MOVES, ...END_MOVES, ...UNDO_KINDS].filter(
     (kind) => !moveCounts.get(kind)?.accepted,
   );
   expect({ idle }).toEqual({ idle: [] });
@@ -67,6 +75,10 @@ const expectCoverage = (): void => {
   expect(unseen(resumeCounts)).toEqual([]);
   // A paused game refused every kind of phone move that a running game would accept
   expect(unseen(pausedRefusals)).toEqual([]);
+  // Every kind of move that the game can undo was undone and the game was as before; the game
+  // refused an undo with nothing to undo, with another step than the top one and in a paused game
+  expect(unseen(undoCounts.undone)).toEqual([]);
+  expect(unseen(undoCounts.refused)).toEqual([]);
 };
 
 describe('game simulator', () => {
@@ -80,6 +92,7 @@ describe('game simulator', () => {
     Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
     capCounts.given = 0;
     resetHostCounts();
+    resetUndoCounts();
     resetEndCounts();
     Object.assign(games, { played: 0, ended: 0, deckRanOut: 0 });
   });
@@ -90,11 +103,16 @@ describe('game simulator', () => {
       const property = fc.asyncProperty(
         // The moves first: fast-check shrinks them first, while the set-up is still the one that failed.
         // size 'max': the default size gives about 10 moves, too few for a small deck to run out
-        fc.commands([...turnMoves, ...stealMoves, ...tokenMoves, ...hostMoves], {
-          maxCommands: MAX_MOVES,
-          size: 'max',
-          replayPath,
-        }),
+        fc.commands(
+          [
+            ...withUndo([...turnMoves, ...stealMoves], UNDO_SHARE),
+            ...withUndo([...tokenMoves.slice(0, -1), ...hostMoves.slice(0, -1)], UNDO_SHARE),
+            // The last slot of each list: skip and trade, repeat and disable. Few are accepted, so a big share is undone
+            ...withUndo([tokenMoves[tokenMoves.length - 1], hostMoves[hostMoves.length - 1]], UNDO_SHARE_RARE),
+            ...undoMoves,
+          ],
+          { maxCommands: MAX_MOVES, size: 'max', replayPath },
+        ),
         gameSetupArb,
         async (moves, setup) => {
           const sim = await startSim(setup, decksDir, allInvariants);
@@ -121,7 +139,7 @@ describe('game simulator', () => {
       if (!details.failed) {
         const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
         console.log(
-          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}`,
+          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; undone: ${JSON.stringify(undoCounts)}`,
         );
         if (checksCoverage) expectCoverage();
         return;
@@ -156,6 +174,11 @@ describe('game simulator', () => {
       expect(unseen(endCounts)).toEqual([]);
       // A right answer at 5 tokens gave no token: the first seat of a `target` game wins 4 verdicts in a row
       expect(capCounts.given).toBeGreaterThan(0);
+      // "Play again" and the next start ran, and the restart of an ended game cleared the undo steps that were there
+      expect(PLAY_AGAIN_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted)).toEqual([]);
+      expect(undoCounts.cleared).toBeGreaterThan(0);
+      // The end of every fair game was taken back and came again with the same ranking
+      expect(undoCounts.endedAgain).toBeGreaterThan(0);
     },
     FAIR_TIMEOUT_MS,
   );

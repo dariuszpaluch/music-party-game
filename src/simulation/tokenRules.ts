@@ -9,9 +9,10 @@ import type { Invariant, Sent } from './harness';
 export const capCounts = { given: 0 };
 
 /** When a verdict gets set, the active player has one token more, but never above the max; nobody else pays or gets one. */
-export const verdictRespectsCap: Invariant = (state, _sim, before) => {
+export const verdictRespectsCap: Invariant = (state, sim, before) => {
   const [was, now] = [before?.table?.turn, state.table?.turn];
-  if (!before || !was || !now?.answer || was.card.trackId !== now.card.trackId) return;
+  // An undo takes the game back: the verdict it undoes is not given again
+  if (sim.lastMove === 'undo' || !before || !was || !now?.answer || was.card.trackId !== now.card.trackId) return;
   // Settled by this move: the answer had no verdict (or no answer yet) and has one now
   if (now.answer.verdict === 'pending' || (was.answer && was.answer.verdict !== 'pending')) return;
   const given = now.answer.verdict === 'given';

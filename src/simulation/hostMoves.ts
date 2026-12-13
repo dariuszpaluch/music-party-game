@@ -14,6 +14,7 @@ import { checkInvariants, move, type Invariant, type Sent, type Sim, type SimCom
 import { claim } from './stealMoves';
 import { tokensOf } from './tokenRules';
 import { activeSeat, gapChange, gapOf, mayChooseGap, sendGap } from './turnMoves';
+import { stackOf, undoCounts } from './undoRules';
 
 /** The steps a pause can find the turn in: the gap pick, the title, the steal window, a thief who picks, the reveal. */
 const PAUSE_STEPS = ['gapPick', 'title', 'window', 'thiefPick', 'reveal'] as const;
@@ -258,6 +259,20 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
 };
 
 /**
+ * Sends the host's undo to a paused game (with the step that is on top): refused, because the old song would resume
+ * instead of the new one starting. A game with nothing to undo has nothing to probe.
+ * @param sim - The game.
+ */
+const probePausedUndo = async (sim: Sim): Promise<void> => {
+  const top = stackOf(sim).at(-1);
+  if (!top) return;
+  const res = await sim.send('/host/game/undo', { move: top.move, depth: stackOf(sim).length });
+  const body = await res.text();
+  if (res.ok || !body.includes('paused')) throw new Error(`an undo of a paused game answered ${res.status} ${body}`);
+  undoCounts.refused.paused += 1;
+};
+
+/**
  * Sends a paused game every phone move that it would accept if it ran, and counts the refusals per kind. A kind that
  * a running game would refuse too is not sent: a refusal for another reason would not show that the pause refuses.
  * @param sim - The game.
@@ -274,6 +289,7 @@ const probePaused = async (sim: Sim, state: GameState): Promise<void> => {
       throw new Error(`${kind} of a phone was refused in a paused game, but not for the pause: ${body}`);
     pausedRefusals[kind] += 1;
   }
+  await probePausedUndo(sim);
   unchanged(state, await sim.game());
 };
 

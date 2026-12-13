@@ -6,6 +6,7 @@ import { basicInvariants } from './invariants';
 import { noSongBeforeReveal } from './leaks';
 import { oneThiefPerWindow } from './stealMoves';
 import { verdictRespectsCap } from './tokenRules';
+import { undoSteps } from './undoRules';
 
 export const allInvariants: readonly Invariant[] = [
   ...basicInvariants,
@@ -16,4 +17,5 @@ export const allInvariants: readonly Invariant[] = [
   clockFitsStep,
   endsByTheRules,
   hostCanGoOn,
+  undoSteps,
 ];
