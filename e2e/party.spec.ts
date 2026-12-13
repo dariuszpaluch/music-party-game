@@ -44,7 +44,7 @@ test(
     await host.getByTestId('players-close').click();
     await host.getByTestId('settings-close').click();
 
-    await expect(sleeper.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(sleeper.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
     const viewsBefore = received[third].length;
     await loseWifi(party, sleeper);
     await checkHidden();
@@ -56,7 +56,7 @@ test(
     await expect(sleeper.getByTestId('phone-result')).toContainText(first, RECONNECT);
     await expect(sleeper.getByTestId('name-input')).toHaveCount(0);
     await expect(sleeper.getByTestId('phone-game')).toBeVisible();
-    await expect(sleeper.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(sleeper.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
     await expect(sleeper.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(1);
     expect(received[third].length).toBeGreaterThan(viewsBefore);
 
@@ -105,7 +105,7 @@ test(
     await thief.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
     await thief.getByTestId('steal-confirm').click();
     await expect(thief.getByTestId('steal-done')).toBeVisible();
-    await expect(thief.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(thief.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
     await checkHidden();
     await party.endStealWindow();
     await expect(host.getByTestId('reveal')).toBeVisible();

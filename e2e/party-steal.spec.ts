@@ -42,7 +42,7 @@ test(
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expect(host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
     await expect(fool.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');
-    await expect(fool.getByTestId('tokens-value')).toHaveText('1 / 5');
+    await expect(fool.getByRole('img', { name: '1 z 5 żetonów' })).toBeVisible();
     await expect(p3.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
 
     // A reload of the host screen on the reveal keeps the reveal

@@ -1,0 +1,97 @@
+/* Phone - year cards as rows and a read-only timeline (docs/mockups/Phone-Turn.dc.html) */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mine .timeline {
+  gap: 6px;
+}
+
+.mineTitle {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  min-width: 0;
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
+  color: var(--bg);
+}
+
+/* The year colour sits behind the text of the card */
+.yearFill {
+  z-index: -1;
+}
+
+.fresh {
+  box-shadow: 0 0 0 3px var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fresh {
+    animation: land 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.2s both;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(1.06);
+  }
+}
+
+.year {
+  flex: none;
+  width: 62px;
+  font-family: var(--font-year);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: -0.5px;
+}
+
+.song {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+/* Two lines so the artist stays visible at 320 px: each line has its own ellipsis */
+.title,
+.artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-style: italic;
+}
+
+.artist {
+  font-size: 13px;
+  font-weight: 600;
+}

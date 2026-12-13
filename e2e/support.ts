@@ -1,5 +1,12 @@
 // Shared helpers of the e2e tests: an own game per test, the host screen in its own context, and a safety net.
-import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 import type { Seat } from '../src/shared/game';
 import { TENANT_COOKIE } from './constants';
@@ -202,6 +209,27 @@ export const test = base.extend<{
 export const startGame = async (host: Page): Promise<void> => {
   await host.getByTestId('start-game').click();
   await host.getByTestId('intro-skip').click();
+};
+
+/**
+ * My dock in someone else's turn: "Ty", my tokens and "N żetony · M kart". A tap opens my timeline.
+ * @param phone - A phone in someone else's turn.
+ * @returns the left part of the dock (one button).
+ */
+export const dockOf = (phone: Page): Locator => phone.getByRole('button', { name: 'Pokaż moją oś czasu' });
+
+/**
+ * Opens my timeline from the dock, reads the years of its cards and closes it again.
+ * @param phone - A phone in someone else's turn.
+ * @returns the years, in the order of the timeline.
+ */
+export const myTimelineYears = async (phone: Page): Promise<number[]> => {
+  await dockOf(phone).click();
+  const sheet = phone.getByTestId('my-timeline-sheet');
+  const years = await sheet.locator('[data-testid="phone-card"] > span:first-child').allTextContents();
+  await sheet.getByTestId('my-timeline-close').click();
+  await expect(sheet).toBeHidden();
+  return years.map(Number);
 };
 
 export { expect };

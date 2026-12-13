@@ -40,7 +40,13 @@ test(
     const { name, active, otherName, other } = await activePhones(host, phones);
     await expect(active.getByTestId('my-turn')).toContainText('TWOJA TURA');
     await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra: ${name}`);
-    await expect(other.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(1);
+    // My dock opens my timeline over the screen; Esc closes it and focus goes back to the dock
+    await expect(other.getByTestId('watch-status')).toHaveText('Nie twoja tura');
+    await other.getByRole('button', { name: 'Pokaż moją oś czasu' }).click();
+    await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
+    await other.keyboard.press('Escape');
+    await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
+    await expect(other.getByRole('button', { name: 'Pokaż moją oś czasu' })).toBeFocused();
 
     // The phone at 320 px: no sideways page scroll
     await active.setViewportSize({ width: 320, height: 700 });
@@ -249,6 +255,7 @@ test(
     await expect(host.getByTestId('pick-countdown')).toHaveCount(0);
     await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
     await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł i wykonawcę');
+    await expect(other.getByRole('img', { name: `Luka wybrana przez gracza ${name}` })).toBeVisible();
 
     await party.endClock();
 

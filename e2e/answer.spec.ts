@@ -23,10 +23,10 @@ test(
     await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
 
-    // My turn has no tiles: the turn bar and the skip button (2 tokens). The other phone shows its tiles. The TV shows every player's tokens
+    // My turn has no tiles: the turn bar and the skip button (2 tokens). The other phone shows its tokens in the dock. The TV shows every player's tokens
     await expect(active.getByTestId('phone-tiles')).toHaveCount(0);
     await expect(active.getByTestId('skip')).toBeEnabled();
-    await expect(other.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(other.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: /żetonów/ })).toHaveCount(2);
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
 
@@ -65,7 +65,7 @@ test(
     await expect(active.getByTestId('phone-token-won')).toBeVisible();
     await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
     await expect(other.getByTestId('phone-answer')).toHaveCount(0);
-    await expect(other.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(other.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
 
     // The next turn shows the tokens on the TV: the player who won keeps the token
     await host.getByTestId('next-turn').click();

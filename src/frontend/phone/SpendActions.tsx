@@ -11,32 +11,33 @@ const TOKEN_HEADER = 'X-Player-Token';
 
 type Action = 'skip' | 'trade';
 
-/**
- * "Pomiń" (my turn only) and "Wymień" (not on my turn): two ways to spend tokens. A tap asks "Tak / Nie" first, so a
- * mis-tap costs nothing (docs/mockups/Phone-Turn.dc.html). On my turn the skip sits in a 1:2 row with the main
- * action (`children`, "Zatwierdź") and there is no trade.
- * @param props - Texts, my seat token and tokens, whether the game is paused, whether a skip makes sense now
- * (my turn, guessing), what to do after a skip went through and the main action beside the skip.
- * @returns the buttons, or the question while one is asked.
- */
-export const SpendActions = ({
-  t,
-  token,
-  tokens,
-  paused,
-  canSkip,
-  onSkipped,
-  children,
-}: {
+type SpendOptions = {
   t: Dictionary;
   token: string;
   tokens: number;
   paused: boolean;
-  canSkip: boolean;
+  /** What to do after a skip went through. */
   onSkipped?: () => void;
-  /** The main action of my turn; the skip button and this one share the row. */
-  children?: ReactNode;
-}): ReactNode => {
+};
+
+/**
+ * The "Tak / Nie" question before a skip or a trade, so a mis-tap costs nothing (docs/mockups/Phone-Turn.dc.html).
+ * The screen puts `prompt` (the question and a refusal) where it fits and calls `ask` from its own button.
+ * @param options - Texts, my seat token and tokens, whether the game is paused and what to do after a skip.
+ * @returns which actions are possible, `ask`, the open question and its prompt.
+ */
+export const useSpend = ({
+  t,
+  token,
+  tokens,
+  paused,
+  onSkipped,
+}: SpendOptions): {
+  enabled: Record<Action, boolean>;
+  ask: (action: Action) => void;
+  question: Action | null;
+  prompt: ReactNode;
+} => {
   const [asking, setAsking] = useState<Action | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
@@ -66,14 +67,14 @@ export const SpendActions = ({
     });
   };
 
-  return (
-    <div className={styles.spendBox}>
+  const prompt = (
+    <>
       {problem && (
         <p className={styles.problem} role="alert" data-testid="spend-problem">
           {problem === 'deck-empty' ? t.spendDeckEmpty : t.gameErrors[problem]}
         </p>
       )}
-      {question ? (
+      {question && (
         <div
           className={styles.ask}
           role="alertdialog"
@@ -97,10 +98,37 @@ export const SpendActions = ({
             </Button>
           </div>
         </div>
-      ) : (
+      )}
+    </>
+  );
+  return { enabled, ask, question, prompt };
+};
+
+/**
+ * "Pomiń" (my turn only) and "Wymień" (my own turn after the lock-in): two ways to spend tokens, each asks "Tak / Nie"
+ * first (`useSpend`). On my turn the skip sits in a 1:2 row with the main action (`children`, "Zatwierdź") and there is
+ * no trade. Someone else's turn has "Wymień" in the dock (`PhoneWatch`).
+ * @param props - Texts, my seat token and tokens, whether the game is paused, whether a skip makes sense now
+ * (my turn, guessing), what to do after a skip went through and the main action beside the skip.
+ * @returns the buttons, or the question while one is asked.
+ */
+export const SpendActions = ({
+  canSkip,
+  children,
+  ...options
+}: SpendOptions & {
+  canSkip: boolean;
+  /** The main action of my turn; the skip button and this one share the row. */
+  children?: ReactNode;
+}): ReactNode => {
+  const { enabled, ask, question, prompt } = useSpend(options);
+  return (
+    <div className={styles.spendBox}>
+      {prompt}
+      {!question && (
         <div className={canSkip ? styles.two : styles.one}>
           {canSkip && (
-            <SkipButton lang={t.lang} data-testid="skip" disabled={!enabled.skip} onClick={() => ask('skip')} />
+            <SkipButton lang={options.t.lang} data-testid="skip" disabled={!enabled.skip} onClick={() => ask('skip')} />
           )}
           {canSkip ? (
             children
@@ -113,7 +141,7 @@ export const SpendActions = ({
               disabled={!enabled.trade}
               onClick={() => ask('trade')}
             >
-              {t.trade}
+              {options.t.trade}
             </Button>
           )}
         </div>

@@ -62,7 +62,7 @@ test(
     await table.stealer.getByTestId('steal-confirm').click();
 
     await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
-    await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
+    await expect(table.stealer.getByRole('img', { name: '1 z 5 żetonów' })).toBeVisible();
     // The steal clock runs on; nobody else can steal in this window
     await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
     await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
@@ -97,7 +97,7 @@ test('a thief who does not pick in time loses the token and the steal clock runs
 
   await expect(table.stealer.getByTestId('steal-timeout')).toBeVisible();
   await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);
-  await expect(table.stealer.getByTestId('tokens-value')).toHaveText('1 / 5');
+  await expect(table.stealer.getByRole('img', { name: '1 z 5 żetonów' })).toBeVisible();
   await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
   await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
   await expect(table.other.getByTestId('steal-button')).toBeDisabled();
