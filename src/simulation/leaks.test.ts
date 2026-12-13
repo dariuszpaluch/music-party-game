@@ -92,8 +92,24 @@ describe('noSongBeforeReveal', () => {
     // The turn moves to another song with no reveal of the first one (a skip); that one is revealed
     await noSongBeforeReveal(stateOf(other, 'revealed'), sim);
     phone = leakingPhone;
-    await expect(noSongBeforeReveal(stateOf(other, 'revealed'), sim)).rejects.toThrow('phone p1: "Song 5"');
+    // The views are read again only when the game changed (here: a pause)
+    const paused = stateOf(other, 'revealed');
+    if (paused.table) paused.table.paused = true;
+    await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: "Song 5"');
   });
+
+  it('reads the views again only when the turn, the pause or the seats changed', async () => {
+    const read = jest.fn(() => '{}');
+    const sim = simWith(read);
+    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
+    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
+    expect(read).toHaveBeenCalledTimes(1);
+    const paused = stateOf(song.card, 'guessing');
+    if (paused.table) paused.table.paused = true;
+    await noSongBeforeReveal(paused, sim);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it('hides a skipped song that an undo brings back, and lets it be revealed later', async () => {
     let phone = '{}';
     const sim = simWith(() => phone);
