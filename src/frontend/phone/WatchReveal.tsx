@@ -31,9 +31,8 @@ const BigCard = ({ card, lime }: { card: PublicCard; lime: boolean }): ReactNode
   </div>
 );
 
-type WatchRevealProps = {
+type WatchRevealArgs = {
   t: Dictionary;
-  token: string;
   me: PublicPlayer;
   /** Everyone at the table (the thief of the steal). */
   players: PublicPlayer[];
@@ -42,30 +41,23 @@ type WatchRevealProps = {
   /** The gap the active player locked in, or null when the turn ended without one. */
   lockedGap: number | null;
   reveal: RevealView;
-  round: number;
-  phaseChip: ReactNode;
-  paused: boolean;
+};
+
+/** The parts of the reveal stage that `PhoneWatch` puts in its frame. */
+export type WatchRevealParts = {
+  body: ReactNode;
+  panel: ReactNode;
+  win: boolean;
 };
 
 /**
- * Someone else's turn after the reveal (canvas `Phone-Watch`, stage `reveal`): the active player's result, the card and
+ * Body and panel of the reveal stage (canvas `Phone-Watch`, stage `reveal`): the active player's result, the card and
  * what the steals did to me. My steal that won puts the lime panel above the dock and the win outline on the dock. The
  * answer of the active player is not shown here.
- * @param props - Texts, my seat, the players, the reveal and the status row.
- * @returns the screen part under the header.
+ * @param args - Texts, my seat, the players and the reveal.
+ * @returns the body, the panel and the win flag of the dock.
  */
-export const WatchReveal = ({
-  t,
-  token,
-  me,
-  players,
-  active,
-  lockedGap,
-  reveal,
-  round,
-  phaseChip,
-  paused,
-}: WatchRevealProps): ReactNode => {
+export const watchRevealParts = ({ t, me, players, active, lockedGap, reveal }: WatchRevealArgs): WatchRevealParts => {
   const { outcome, card } = reveal;
   const right = outcome === 'right';
   const wrong = outcome === 'wrong';
@@ -151,18 +143,10 @@ export const WatchReveal = ({
     )
   );
 
-  return (
-    <PhoneWatch
-      t={t}
-      me={me}
-      token={token}
-      stage="reveal"
-      round={round}
-      phaseChip={phaseChip}
-      paused={paused}
-      panel={panel}
-      win={won}
-    >
+  return {
+    win: won,
+    panel,
+    body: (
       <div className={styles.body} data-testid="watch-reveal">
         {result}
         <div className={styles.cardBlock}>
@@ -177,6 +161,41 @@ export const WatchReveal = ({
           {stealLine}
         </div>
       </div>
+    ),
+  };
+};
+
+/**
+ * The reveal stage in its own `PhoneWatch` frame (what `PhoneGame` builds from `watchRevealParts`).
+ * @param props - The arguments of `watchRevealParts` plus the token, the round and the status row.
+ * @returns the screen part under the header.
+ */
+export const WatchReveal = ({
+  token,
+  round,
+  phaseChip,
+  paused,
+  ...args
+}: WatchRevealArgs & {
+  token: string;
+  round: number;
+  phaseChip: ReactNode;
+  paused: boolean;
+}): ReactNode => {
+  const { body, panel, win } = watchRevealParts(args);
+  return (
+    <PhoneWatch
+      t={args.t}
+      me={args.me}
+      token={token}
+      stage="reveal"
+      round={round}
+      phaseChip={phaseChip}
+      paused={paused}
+      panel={panel}
+      win={win}
+    >
+      {body}
     </PhoneWatch>
   );
 };

@@ -29,9 +29,9 @@ import { SpendActions } from './SpendActions';
 import { StealOthersBanner } from './Steal';
 import { CardRow, Timeline } from './Timeline';
 import { TitleSheet } from './TitleSheet';
-import { WatchReveal } from './WatchReveal';
+import { watchRevealParts } from './WatchReveal';
 import { isStealStage, watchStage } from './watchStage';
-import { WatchSteal } from './WatchSteal';
+import { useWatchSteal } from './WatchSteal';
 
 const TOKEN_HEADER = 'X-Player-Token';
 /** Font size of the TRAFIONE! and PUDŁO signs: the longest word fits the banner text at 320 px. */
@@ -42,7 +42,7 @@ export type PhoneGameView = PlayerView & { table: TableView };
 
 /**
  * My turn: the timeline with tappable gaps. A tap only selects a gap (the server keeps it for a reload and for the
- * timeout, the TV does not see it). "Zatwierdź miejsce" tells the server (the title step starts) and opens the sheet
+ * timeout, the TV does not see it). "Zatwierdź" tells the server (the title step starts) and opens the sheet
  * with the title and artist fields and "Zatwierdź" (`TitleSheet`). When the gap pick runs out with a gap selected, the
  * server confirms it and the sheet opens by itself. The picked gap and the title clock live on the server, so a reload
  * or an undo brings the sheet back.
@@ -92,7 +92,7 @@ const GapPicker = ({
   useEffect(() => {
     if (!selecting.current) setSelected(selectedGap);
   }, [selectedGap]);
-  // A gap the server confirmed (my "Zatwierdź miejsce", or the gap-pick timeout took my selection) opens the sheet
+  // A gap the server confirmed (my "Zatwierdź", or the gap-pick timeout took my selection) opens the sheet
   useEffect(() => {
     if (pickedGap !== null) setOpen(true);
   }, [pickedGap]);
@@ -116,7 +116,7 @@ const GapPicker = ({
       setProblem(refused);
     });
   };
-  /** "Zatwierdź miejsce": the sheet opens at once, the server starts the title step (or changes the gap). */
+  /** "Zatwierdź": the sheet opens at once, the server starts the title step (or changes the gap). */
   const confirm = (): void => {
     if (selected === null) return;
     setOpen(true);
@@ -349,6 +349,20 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const myTurnNow = mine && turn.step === 'guessing';
   const { steal } = turn;
   const late = table.pending.includes(me.id);
+  const stage = watchStage(turn, me.id);
+  // A hook: it runs on every render, so the pick state outlives a stage change (it ignores all but the steal stages)
+  const stealParts = useWatchSteal({
+    t,
+    token,
+    me,
+    players,
+    active,
+    lockedGap: turn.gap ?? 0,
+    steal: steal ?? undefined,
+    clock: turn.clock,
+    stage: !mine && isStealStage(stage) ? stage : undefined,
+    paused: table.paused,
+  });
   // On my own result the revealed card shows on my timeline, marked, and not twice
   const { reveal } = turn;
   const landed = reveal && mine && reveal.outcome === 'right';
@@ -392,7 +406,6 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   );
 
   if (!mine) {
-    const stage = watchStage(turn, me.id);
     /** The body of each stage of someone else's turn. */
     const body = (): ReactNode => {
       switch (stage) {
@@ -413,46 +426,19 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           return null;
       }
     };
-    if (reveal && active) {
-      return (
-        <section className={styles.game} data-testid="phone-game" data-led>
-          {pausedBanner}
-          <WatchReveal
-            t={t}
-            token={token}
-            me={me}
-            players={players}
-            active={active}
-            lockedGap={turn.gap}
-            reveal={reveal}
-            round={table.round}
-            phaseChip={phaseChip}
-            paused={table.paused}
-          />
-        </section>
-      );
-    }
-    if (steal && active && isStealStage(stage)) {
-      return (
-        <section className={styles.game} data-testid="phone-game" data-led>
-          {pausedBanner}
-          <WatchSteal
-            t={t}
-            token={token}
-            me={me}
-            players={players}
-            active={active}
-            lockedGap={turn.gap ?? 0}
-            steal={steal}
-            clock={turn.clock}
-            stage={stage}
-            round={table.round}
-            phaseChip={phaseChip}
-            paused={table.paused}
-          />
-        </section>
-      );
-    }
+    const revealParts =
+      reveal && active
+        ? watchRevealParts({
+            t,
+            me,
+            players,
+            active,
+            lockedGap: turn.gap,
+            reveal,
+          })
+        : null;
+    // One frame for every stage, so an open timeline sheet or a trade question survives a stage change
+    const parts = revealParts ?? stealParts;
     return (
       <section className={styles.game} data-testid="phone-game" data-led>
         {pausedBanner}
@@ -464,8 +450,10 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           round={table.round}
           phaseChip={phaseChip}
           paused={table.paused}
+          panel={parts?.panel}
+          win={revealParts?.win}
         >
-          {body()}
+          {parts ? parts.body : body()}
         </PhoneWatch>
       </section>
     );

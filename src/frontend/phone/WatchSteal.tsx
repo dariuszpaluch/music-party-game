@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { STEAL_COST, type ClockView, type PublicCard, type PublicPlayer, type StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
@@ -36,7 +36,68 @@ const CardRow = ({ card }: { card: PublicCard }): ReactNode => (
   </div>
 );
 
-type WatchStealProps = {
+type ThiefStageProps = {
+  t: Dictionary;
+  steal: StealWindow;
+  thief: NonNullable<StealWindow['thief']>;
+  /** The thief's seat; missing when they left the table. */
+  thiefPlayer: PublicPlayer | undefined;
+  activeName: string;
+  /** The thief's pick is in `steal.picks`. */
+  picked: boolean;
+};
+
+/**
+ * Another player is the thief: picking (the clock stands still), picked (the window runs again) or timed out without
+ * a pick (nobody stole, the window runs). Texts use no gendered verbs.
+ * @param props - Texts, the window, the thief and whether their pick came in.
+ * @returns the thief on stage with the clock line.
+ */
+const ThiefStage = ({ t, steal, thief, thiefPlayer, activeName, picked }: ThiefStageProps): ReactNode => {
+  const timedOut = !thief.picking && !picked;
+  const name = thiefPlayer?.name;
+  const title = timedOut && name ? t.stealThiefTimedOut(name) : name ? t.stealThiefName(name) : t.stealSomeone;
+  const lead = thief.picking ? t.stealOnTimeline(activeName) : picked ? t.stealThiefPicked : null;
+  return (
+    <>
+      <div className={styles.thief} style={{ '--player': thiefPlayer?.color } as CSSProperties}>
+        {thiefPlayer && (
+          <span className={styles.thiefAvatar}>
+            <Avatar
+              avatar={thiefPlayer.avatar}
+              name={thiefPlayer.name}
+              color={thiefPlayer.color}
+              size={104}
+              ring="player"
+              ringWidth={4}
+              gapWidth={4}
+            />
+          </span>
+        )}
+        {!timedOut && (
+          <span className={styles.tube}>
+            <NeonSign tone="steal" word="steals" mode="tube" lang={t.lang} size={TUBE_SIZE} />
+          </span>
+        )}
+        <h1 className={styles.thiefTitle}>{title}</h1>
+        {lead && <span className={styles.thiefLead}>{lead}</span>}
+      </div>
+      <div className={styles.still} data-testid={thief.picking ? 'steal-still' : 'steal-running'}>
+        {thief.picking ? <Icon name="pause" size={22} strokeWidth={2.2} /> : <Ring steal={steal} />}
+        <div className={styles.stillText}>
+          <span className={styles.stillTitle}>
+            {thief.picking ? t.stealClockStill : timedOut ? t.stealWindowRunning : t.stealReported}
+          </span>
+          <span className={styles.stillLead}>
+            {thief.picking ? t.stealThiefBusy : timedOut ? null : t.stealWindowRunning}
+          </span>
+        </div>
+      </div>
+    </>
+  );
+};
+
+type WatchStealArgs = {
   t: Dictionary;
   token: string;
   me: PublicPlayer;
@@ -50,39 +111,44 @@ type WatchStealProps = {
   /** The clock of the turn: `thiefPick` while the thief chooses a gap. */
   clock: ClockView | null;
   stage: StealStage;
-  round: number;
-  phaseChip: ReactNode;
   paused: boolean;
 };
 
+/** The parts of a steal stage that `PhoneWatch` puts in its frame. */
+export type WatchStealParts = { body: ReactNode; panel: ReactNode };
+
 /**
- * Someone else's turn while the steal window is open or used (canvas `Phone-Watch`, stages `stealopen`, `othersteals`,
- * `isteal` and `stealdone`). "Kradnę!" stops the clock and makes me the thief (the token is paid): then a tap on a free
- * gap of the active player's timeline selects it and "Zatwierdź miejsce" sends the pick. Only a sent pick counts: a gap
- * still selected when the time runs out is not a steal. The panel of the stage sits above my dock.
- * @param props - Texts, my seat, the active player, the locked gap, the window, the clock, the stage and the status row.
- * @returns the screen part under the header.
+ * Body and panel of the steal stages (canvas `Phone-Watch`, stages `stealopen`, `othersteals`, `isteal` and
+ * `stealdone`). "Kradnę!" stops the clock and makes me the thief (the token is paid): then a tap on a free gap of the
+ * active player's timeline selects it and "Zatwierdź" sends the pick. Only a sent pick counts: a gap still selected
+ * when the time runs out is not a steal. A hook, not a screen: `PhoneGame` keeps one `PhoneWatch` frame across stages,
+ * so an open sheet or a question survives a stage change. It must run on every render; the stage is null when this is
+ * not a steal stage.
+ * @param args - Texts, my seat, the active player, the locked gap, the window, the clock and the stage; null parts
+ * when there is no steal stage.
+ * @returns the body and the panel, or null.
  */
-export const WatchSteal = ({
-  t,
-  token,
-  me,
-  players,
-  active,
-  lockedGap,
-  steal,
-  clock,
-  stage,
-  round,
-  phaseChip,
-  paused,
-}: WatchStealProps): ReactNode => {
-  const left = useCountdown(steal);
+export const useWatchSteal = (
+  args: Partial<WatchStealArgs> & Pick<WatchStealArgs, 't' | 'token' | 'me' | 'players' | 'paused'>,
+): WatchStealParts | null => {
+  const { t, token, me, players, active, lockedGap = 0, steal, clock = null, stage, paused } = args;
+  const left = useCountdown(steal ?? null);
   const [gap, setGap] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
+  // A pick or a refusal belongs to one stage: a gap left selected must not carry over to the next turn
+  useEffect(() => {
+    setGap(null);
+    setProblem(null);
+  }, [stage]);
+  // "Kradnę!" removes the button that has the focus: move it to the first free gap
+  const frameRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (stage === 'isteal') frameRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+  }, [stage]);
+  if (!steal || !active || !stage) return null;
   const mine = steal.picks.find((pick) => pick.playerId === me.id);
   const { thief } = steal;
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
@@ -102,7 +168,9 @@ export const WatchSteal = ({
       setGap(null);
     });
   };
+  /** "Kradnę!": pays the token and makes me the thief. */
   const claim = (): void => send('/api/player/steal/claim', {});
+  /** "Zatwierdź": sends the selected gap. */
   const confirm = (): void => {
     if (gap !== null) send('/api/player/steal', { gap });
   };
@@ -154,6 +222,7 @@ export const WatchSteal = ({
   const frame = (
     <div
       role="group"
+      ref={frameRef}
       aria-label={stage === 'isteal' ? t.stealGroup(active.name) : t.stealFrameTitle(active.name)}
       className={styles.frame}
     >
@@ -201,35 +270,14 @@ export const WatchSteal = ({
 
   /** The thief on stage; without a known player a generic title stands in. The clock stands still only while the thief picks. */
   const thiefStage = thief && (
-    <>
-      <div className={styles.thief} style={{ '--player': thiefPlayer?.color } as CSSProperties}>
-        {thiefPlayer && (
-          <span className={styles.thiefAvatar}>
-            <Avatar
-              avatar={thiefPlayer.avatar}
-              name={thiefPlayer.name}
-              color={thiefPlayer.color}
-              size={104}
-              ring="player"
-              ringWidth={4}
-              gapWidth={4}
-            />
-          </span>
-        )}
-        <span className={styles.tube}>
-          <NeonSign tone="steal" word="steals" mode="tube" lang={t.lang} size={TUBE_SIZE} />
-        </span>
-        <h1 className={styles.thiefTitle}>{thiefPlayer ? t.stealThiefName(thiefPlayer.name) : t.stealSomeone}</h1>
-        <span className={styles.thiefLead}>{t.stealOnTimeline(active.name)}</span>
-      </div>
-      <div className={styles.still} data-testid={thief.picking ? 'steal-still' : 'steal-running'}>
-        {thief.picking ? <Icon name="pause" size={22} strokeWidth={2.2} /> : <Ring steal={steal} />}
-        <div className={styles.stillText}>
-          <span className={styles.stillTitle}>{thief.picking ? t.stealClockStill : t.stealReported}</span>
-          <span className={styles.stillLead}>{thief.picking ? t.stealThiefBusy : t.stealWindowRunning}</span>
-        </div>
-      </div>
-    </>
+    <ThiefStage
+      t={t}
+      steal={steal}
+      thief={thief}
+      thiefPlayer={thiefPlayer}
+      activeName={active.name}
+      picked={steal.picks.some((pick) => pick.playerId === thief.playerId)}
+    />
   );
 
   /** My steal is done: the paid pick, or the message of a pick that ran out of time. */
@@ -326,20 +374,39 @@ export const WatchSteal = ({
     stealdone: problemLine,
   };
 
-  return (
-    <PhoneWatch
-      t={t}
-      me={me}
-      token={token}
-      stage={stage}
-      round={round}
-      phaseChip={phaseChip}
-      paused={paused}
-      panel={panels[stage]}
-    >
+  return {
+    body: (
       <div className={styles.body} data-testid="steal-challenger">
         {bodies[stage]}
       </div>
+    ),
+    panel: panels[stage],
+  };
+};
+
+/**
+ * A steal stage in its own `PhoneWatch` frame (what `PhoneGame` builds from `useWatchSteal`).
+ * @param props - The arguments of the hook plus the round and the phase chip.
+ * @returns the screen part under the header.
+ */
+export const WatchSteal = ({
+  round,
+  phaseChip,
+  ...args
+}: WatchStealArgs & { round: number; phaseChip: ReactNode }): ReactNode => {
+  const parts = useWatchSteal(args);
+  return (
+    <PhoneWatch
+      t={args.t}
+      me={args.me}
+      token={args.token}
+      stage={args.stage}
+      round={round}
+      phaseChip={phaseChip}
+      paused={args.paused}
+      panel={parts?.panel}
+    >
+      {parts?.body}
     </PhoneWatch>
   );
 };

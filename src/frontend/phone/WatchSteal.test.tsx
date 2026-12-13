@@ -74,7 +74,7 @@ describe('WatchSteal', () => {
 
   it('othersteals: shows the thief and no steal button', () => {
     const host = render('othersteals', player('Ola', 3, []), {
-      thief: { playerId: 'Tomek', picking: false },
+      thief: { playerId: 'Tomek', picking: true },
     });
     expect(host.textContent).toContain(t.stealThiefName('Tomek'));
     expect(byId(host, 'steal-button')).toBeNull();
@@ -85,11 +85,25 @@ describe('WatchSteal', () => {
     expect(byId(picking, 'steal-still')?.textContent).toContain(t.stealClockStill);
     expect(byId(picking, 'steal-running')).toBeNull();
 
-    const sent = render('othersteals', player('Ola', 3, []), { thief: { playerId: 'Tomek', picking: false } });
+    const sent = render('othersteals', player('Ola', 3, []), {
+      thief: { playerId: 'Tomek', picking: false },
+      picks: [{ playerId: 'Tomek', gap: 3 }],
+    });
     expect(byId(sent, 'steal-still')).toBeNull();
     expect(byId(sent, 'steal-running')?.textContent).toContain(t.stealReported);
+    expect(sent.textContent).toContain(t.stealThiefPicked);
+    expect(sent.textContent).not.toContain(t.stealOnTimeline('Kasia'));
     expect(sent.textContent).not.toContain(t.stealClockStill);
     expect(byId(sent, 'steal-ring')).not.toBeNull();
+  });
+
+  it('othersteals: a thief who ran out of time without a pick is not shown as stealing', () => {
+    const host = render('othersteals', player('Ola', 3, []), { thief: { playerId: 'Tomek', picking: false } });
+    expect(host.textContent).toContain(t.stealThiefTimedOut('Tomek'));
+    expect(host.textContent).toContain(t.stealWindowRunning);
+    expect(host.textContent).not.toContain(t.stealThiefName('Tomek'));
+    expect(host.textContent).not.toContain(t.stealReported);
+    expect(host.textContent).not.toContain(t.stealOnTimeline('Kasia'));
   });
 
   it('othersteals: a thief missing from the players gets a generic title', () => {
