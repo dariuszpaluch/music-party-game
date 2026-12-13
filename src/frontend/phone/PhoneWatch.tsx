@@ -185,6 +185,10 @@ export const PhoneWatch = ({
   const [sheet, setSheet] = useState(false);
   const spend = useSpend({ t, token, tokens: me.tokens, paused });
   const status = STATUS[stage]?.(t) ?? null;
+  // The open sheet would cover "Kradnę!" or my steal pick, and the steal window is short.
+  useEffect(() => {
+    if (stage === 'stealopen' || stage === 'isteal') setSheet(false);
+  }, [stage]);
   return (
     <div className={styles.watch} data-testid="watch" data-stage={stage}>
       <div className={styles.status}>
