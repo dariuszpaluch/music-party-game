@@ -194,6 +194,7 @@
   background: var(--bg);
   color: var(--text);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sheet[open] {

@@ -125,8 +125,9 @@ export const SpendActions = ({
   return (
     <div className={styles.spendBox}>
       {prompt}
-      {!question && (
-        <div className={canSkip ? styles.two : styles.one}>
+      {(canSkip || !question) && (
+        // Zatwierdź stays in place while the question is open, so the layout does not jump; inert blocks its taps
+        <div className={canSkip ? styles.two : styles.one} inert={canSkip && question !== null}>
           {canSkip && (
             <SkipButton lang={options.t.lang} data-testid="skip" disabled={!enabled.skip} onClick={() => ask('skip')} />
           )}

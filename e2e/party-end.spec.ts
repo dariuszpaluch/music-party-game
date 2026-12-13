@@ -91,6 +91,11 @@ test(
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-lobby')).toBeVisible();
     await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
-    await expect(winner.getByTestId('phone-game')).toBeVisible();
+    // Everybody starts with one card: the phones that watch show it in their dock
+    await expect(host.getByTestId('active-player')).not.toHaveText('');
+    const playing = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
+    for (const [name, phone] of Object.entries(phones)) {
+      if (name !== playing) await expect(dockOf(phone)).toContainText('1 karta');
+    }
   },
 );

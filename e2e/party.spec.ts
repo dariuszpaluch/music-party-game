@@ -64,6 +64,7 @@ test(
     await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie luki (${first})?`);
     await host.getByTestId('confirm-yes').click();
     await expect(p1.getByTestId('my-turn')).toBeVisible();
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(3);
     await prepare(p1, gap1, card);
     await lockIn(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
@@ -80,6 +81,7 @@ test(
     const { cover: skippedCover, ...skipped } = await turnInfo(page);
     await p2.getByTestId('skip').click();
     await p2.getByTestId('spend-yes').click();
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     await expect.poll(async () => (await turnInfo(page)).trackId).not.toBe(skipped.trackId);
     card = await turnInfo(page);
     const gaps2 = await gapsFor(p2, card.year);

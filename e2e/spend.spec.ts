@@ -34,17 +34,13 @@ test(
     await active.getByTestId('spend-no').click();
     await expect(active.getByTestId('spend-ask')).toBeHidden();
     await expect(active.getByTestId('skip')).toBeEnabled();
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
     expect((await turnCard(page)).title).toBe(before.title);
 
     await active.getByTestId('skip').click();
     await active.getByTestId('spend-yes').click();
 
-    await expect(
-      host
-        .getByTestId('tv-player')
-        .getByRole('img', { name: /żetonów/ })
-        .first(),
-    ).toBeVisible();
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
@@ -58,6 +54,7 @@ test(
 
     await active.getByTestId('skip').click();
     await active.getByTestId('spend-yes').click();
+    await expect(host.getByTestId('tv-player').getByRole('img', { name: '0 z 5 żetonów' })).toHaveCount(1);
     await expect(active.getByTestId('skip')).toBeDisabled();
   },
 );

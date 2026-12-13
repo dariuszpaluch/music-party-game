@@ -94,6 +94,15 @@ test(
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await expect(active.getByTestId('answer-title')).toBeInViewport();
     await expect(active.getByTestId('lock-in')).toBeInViewport();
+
+    // Back on the gap: "Pomiń" and "Zatwierdź" are in reach, also while the skip question is open
+    await active.getByTestId('sheet-back').click();
+    await expect(active.getByTestId('skip')).toBeInViewport();
+    await expect(active.getByTestId('gap-confirm')).toBeInViewport();
+    await active.getByTestId('skip').click();
+    await expect(active.getByTestId('spend-ask')).toBeInViewport();
+    await expect(active.getByTestId('skip')).toBeInViewport();
+    await expect(active.getByTestId('gap-confirm')).toBeInViewport();
   },
 );
 
