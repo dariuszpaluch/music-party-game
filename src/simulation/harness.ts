@@ -20,6 +20,8 @@ import { MAX_TARGET, MIN_TARGET, type Seat } from '../shared/game';
 
 /** Longer than any run: the clock timer never fires by itself, only a "clock runs out" move ends a clock. */
 const CLOCK_MS = 60 * 60 * 1000;
+/** The steal window of a game that has one: also longer than any run, the window ends only by a move. */
+const STEAL_WINDOW_MS = 30 * 60 * 1000;
 const START_MS = Date.UTC(2026, 0, 1, 20);
 const SPEAKER = 'sonos-salon';
 const HTTP_BAD_REQUEST = 400;
@@ -34,8 +36,17 @@ const TEST_DECKS: { code: EditionCode; from: number; to: number }[] = [
 const BIG_DECKS: EditionCode[] = ['aaae0008', 'aaae0010'];
 const SMALL_DECKS: EditionCode[] = ['aaae0017'];
 
-/** How one game starts. `appSeed` drives the app's random: the deck order and the turn order. */
-export type GameSetup = { players: number; target: number; editions: EditionCode[]; appSeed: number };
+/**
+ * How one game starts. `stealWindow`: the lock-in opens a real steal window; without it the lock-in reveals at once.
+ * `appSeed` drives the app's random: the deck order and the turn order.
+ */
+export type GameSetup = {
+  players: number;
+  target: number;
+  editions: EditionCode[];
+  stealWindow: boolean;
+  appSeed: number;
+};
 
 /** 2-8 players with phones, a target of 5-15 cards; most games get a deck big enough for the whole run. */
 export const gameSetupArb: fc.Arbitrary<GameSetup> = fc.record({
@@ -45,6 +56,7 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc.record({
     { arbitrary: fc.subarray(BIG_DECKS, { minLength: 1 }), weight: 4 },
     { arbitrary: fc.constant(SMALL_DECKS), weight: 1 },
   ),
+  stealWindow: fc.oneof({ arbitrary: fc.constant(true), weight: 2 }, { arbitrary: fc.constant(false), weight: 1 }),
   // Not shrunk: another seed deals other cards, so the same moves would play another game
   appSeed: fc.noShrink(fc.integer()),
 });
@@ -139,7 +151,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     music: createFakeMusic(),
     decksDir,
     random: seededRandom(setup.appSeed),
-    stealMs: 0,
+    stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,
     clockMs: CLOCK_MS,
     now: () => new Date(nowMs),
     onClockTimer: (clockTimer) => {
@@ -294,7 +306,11 @@ export const move = (label: string, act: (sim: Sim, state: GameState) => Promise
         }
       }
       count(label, refused ? 'refused' : 'accepted');
-    } else count(label, 'skipped');
+    } else {
+      // Nothing was sent: the game is as the last move left it, and it was checked then
+      count(label, 'skipped');
+      return;
+    }
     const after = await sim.game();
     await checkInvariants(after, sim);
   },

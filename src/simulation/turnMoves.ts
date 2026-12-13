@@ -13,7 +13,8 @@ type GapAction = 'select' | 'pick' | 'lock-in';
 
 const gapArb: fc.Arbitrary<GapChoice> = fc.oneof(fc.constant('right' as const), fc.nat({ max: 20 }));
 const answerArb = fc.constantFrom<AnswerChoice>('right', 'wrong', 'empty');
-const actionArb = fc.constantFrom<GapAction>('select', 'pick', 'lock-in');
+// The lock-in twice: it opens the steal window, and the steal moves need that
+const actionArb = fc.constantFrom<GapAction>('select', 'pick', 'lock-in', 'lock-in');
 const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
 
 /**
@@ -79,8 +80,8 @@ const sendGap = (sim: Sim, action: GapAction, seat: Seat, body: object): Promise
   sim.send(`/player/${action}`, body, seat.token);
 
 /**
- * What an accepted gap move must change: select stores the selected gap, pick the gap, lock-in reveals the turn (the
- * simulator runs with a steal window of 0 ms) on the gap it was sent with.
+ * What an accepted gap move must change: select stores the selected gap, pick the gap, lock-in locks the gap in: the
+ * turn is revealed at once in a game with no steal window or when nobody can steal, else the steal window is open.
  * @param action - Which route.
  * @param gap - The gap that was sent.
  */
@@ -91,10 +92,9 @@ const gapChange =
     if (action === 'select' && turn?.selected !== gap) throw new Error(`selected is ${turn?.selected}, not ${gap}`);
     if (action === 'pick' && (turn?.gap !== gap || turn.step !== 'guessing'))
       throw new Error(`gap is ${turn?.gap} in step ${turn?.step}, not ${gap} in guessing`);
-    if (action === 'lock-in' && (turn?.step !== 'revealed' || turn.gap !== gap || !turn.outcome))
-      throw new Error(
-        `step is ${turn?.step} with gap ${turn?.gap} and outcome ${turn?.outcome}, not revealed on ${gap}`,
-      );
+    const opened = turn?.step === 'stealing' || (turn?.step === 'revealed' && !!turn.outcome);
+    if (action === 'lock-in' && (!opened || turn?.gap !== gap))
+      throw new Error(`step is ${turn?.step} with gap ${turn?.gap} and outcome ${turn?.outcome}, not locked on ${gap}`);
   };
 
 /** The active player selects, confirms or locks in a gap. */
@@ -151,9 +151,11 @@ const nextMove = fc.constant(
 const stepOf = ({ phase, table }: GameState): string =>
   `${phase}/${table?.turn.card.trackId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
-/** The running clock runs out: the gap pick, the title step or the auto-advance after the reveal. */
+/** The running clock runs out: the gap pick, the title step or the auto-advance after the reveal (not the steal window). */
 const clockMove = fc.constant(
   move('clockRunsOut', async (sim, state) => {
+    // The clocks of the steal window have their own moves (`stealMoves.ts`)
+    if (state.table?.turn.step === 'stealing') return null;
     if (!(await sim.clockRunsOut())) return null;
     return {
       expect: 'ok',
