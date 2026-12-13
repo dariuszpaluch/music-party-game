@@ -4,7 +4,7 @@ import { nextDeadline, settleClock } from './clock';
 import { disableSong, removePlayer, requireNoPhone, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
-import { lockIn, next, reveal, start } from './turn';
+import { judgeAnswer, lockIn, next, reveal, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
@@ -223,7 +223,9 @@ describe('removePlayer', () => {
 
   it('leaves no clock when the last player is removed, also from a paused game', () => {
     const NOW = 1_000;
-    const running = settleClock(playing('Kasia'), NOW);
+    // A revealed turn has the auto-advance clock: the old turn kept it, so `settleClock` did not touch it
+    const running = settleClock(judgeAnswer(reveal(lockIn(playing('Kasia'), 'p1', 0)), false), NOW);
+    expect(running.table?.turn.clock?.name).toBe('autoNext');
     const paused = setPaused(running, true, NOW);
 
     for (const state of [running, paused]) {

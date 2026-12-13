@@ -267,9 +267,6 @@ const clockMove = fc.constant(
   move('clockRunsOut', async (sim, state) => {
     // The clocks of the steal window have their own moves (`stealMoves.ts`)
     if (state.table?.turn.step === 'stealing') return null;
-    // A table with nobody at it keeps an auto-advance clock, but "Następny" has no player to deal to: the clock fails with
-    // `no-players` and the game waits for the host (noted in the report of MPS 07), so this move leaves it alone
-    if (state.table && !state.table.order.length) return null;
     if (!(await sim.clockRunsOut())) return null;
     return {
       expect: 'ok',
