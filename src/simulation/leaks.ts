@@ -1,0 +1,89 @@
+import type { Card, GameState } from '../server/game/state';
+// The rule that no screen knows a song before its reveal. After every move it reads the host view and the view of
+// every phone, the way the TV and the phones get them, and looks for the song in play and for every song that left the
+// game without a reveal (skipped, disabled, unplayable). Same rule as the party e2e tests (`e2e/partyTable.ts`).
+import { hostView } from '../server/game/views';
+import type { Invariant, Sim } from './harness';
+
+/** A song that must not be in any view, with its cover when the game stored one. */
+type Hidden = { card: Card; cover: string | null };
+
+/** What the rule remembers of one game: the song in play and the songs that left without a reveal. */
+type Memory = { current: Hidden | null; revealed: Set<string>; gone: Hidden[] };
+
+const memories = new WeakMap<Sim, Memory>();
+
+/**
+ * The texts that must not be in a view: the title, the track id and the cover; the artist and the year only when no
+ * card that a screen may show has the same one (a timeline card may share them).
+ * @param song - The song that must stay hidden.
+ * @param shown - The cards that a screen may show.
+ * @returns the texts, as they appear in JSON.
+ */
+export const secretsOf = ({ card, cover }: Hidden, shown: readonly Card[]): string[] => {
+  // A title is a whole JSON string: "Song 5" must not match inside "Song 50"
+  const secrets = [JSON.stringify(card.title), card.trackId];
+  if (cover) secrets.push(JSON.stringify(cover).slice(1, -1));
+  if (!shown.some(({ artist }) => artist === card.artist)) secrets.push(JSON.stringify(card.artist));
+  if (!shown.some(({ year }) => year === card.year)) secrets.push(`"year":${card.year}`);
+  return secrets;
+};
+
+/**
+ * Which views hold one of the secrets.
+ * @param secrets - Texts that must not appear.
+ * @param views - The JSON of each screen, by name.
+ * @returns "who got what" for each leak.
+ */
+export const leaksIn = (secrets: readonly string[], views: Record<string, string>): string[] =>
+  Object.entries(views).flatMap(([who, text]) =>
+    secrets.filter((secret) => text.includes(secret)).map((s) => `${who}: ${s}`),
+  );
+
+/**
+ * Updates what the rule remembers of the game after a move: the song in play, and a song that was in play, never
+ * revealed and is not in play any more (it was skipped, disabled or could not play).
+ * @param memory - The memory of the game.
+ * @param state - The stored game.
+ */
+const follow = (memory: Memory, { table }: GameState): void => {
+  if (!table) return;
+  const { card, step, cover } = table.turn;
+  const { current } = memory;
+  if (current && current.card.trackId !== card.trackId && !memory.revealed.has(current.card.trackId)) {
+    memory.gone.push(current);
+  }
+  if (step === 'revealed') memory.revealed.add(card.trackId);
+  memory.current = step === 'revealed' ? null : { card, cover };
+};
+
+/**
+ * The cards every screen may show now: the timelines, a revealed turn card and the last trade.
+ * @param state - The stored game.
+ */
+const shownCards = ({ players, table }: GameState): Card[] => [
+  ...players.flatMap(({ timeline }) => timeline),
+  ...(table?.turn.step === 'revealed' ? [table.turn.card] : []),
+  ...(table?.lastTrade ? [table.lastTrade.card] : []),
+];
+
+/** No view holds the song in play before its reveal, or a song that left the game without one. */
+export const noSongBeforeReveal: Invariant = async (state, sim) => {
+  const memory = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [] };
+  memories.set(sim, memory);
+  follow(memory, state);
+  const hidden = [...(memory.current ? [memory.current] : []), ...memory.gone];
+  if (!hidden.length) return;
+  const now = Date.now();
+  const views: Record<string, string> = { host: JSON.stringify(hostView(state, now)) };
+  await Promise.all(
+    sim.seats.map(async ({ playerId, token }) => {
+      views[`phone ${playerId}`] = await sim.read('/player/view', token);
+    }),
+  );
+  const shown = shownCards(state);
+  const leaks = hidden.flatMap((song) =>
+    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.card.trackId})`),
+  );
+  if (leaks.length) throw new Error(`a screen got a song before its reveal: ${leaks.join(' | ')}`);
+};

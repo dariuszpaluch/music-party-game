@@ -87,7 +87,16 @@ const seededRandom = (seed: number): (() => number) => {
 };
 
 /** A rule that must hold after every move. It throws with what is wrong. */
-export type Invariant = (state: GameState, sim: Sim) => void;
+export type Invariant = (state: GameState, sim: Sim) => void | Promise<void>;
+
+/**
+ * Runs every invariant of the game, one after the other.
+ * @param state - The stored game.
+ * @param sim - The game.
+ */
+const checkInvariants = async (state: GameState, sim: Sim): Promise<void> => {
+  for (const invariant of sim.invariants) await invariant(state, sim);
+};
 
 /** One running game and the ways to act on it. */
 export type Sim = {
@@ -98,6 +107,8 @@ export type Sim = {
   invariants: readonly Invariant[];
   /** The stored game, as the server keeps it. */
   game: () => Promise<GameState>;
+  /** A GET of the API as a phone (with its token) or the host; returns the body text, the way a screen gets it. */
+  read: (apiPath: string, token?: string) => Promise<string>;
   /** A POST to the API; with a token it is a phone's request, without one the host's. */
   send: (apiPath: string, body?: object, token?: string) => Promise<Response>;
   /**
@@ -153,6 +164,12 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Player-Token': token } : {}) },
       body: JSON.stringify(body),
     });
+  const read = async (apiPath: string, token?: string): Promise<string> => {
+    const res = await fetch(`${url}/api${apiPath}`, { headers: token ? { 'X-Player-Token': token } : {} });
+    const body = await res.text();
+    if (res.status >= HTTP_BAD_REQUEST) throw new Error(`GET ${apiPath} answered ${res.status} ${body}`);
+    return body;
+  };
   // A fresh document each time: the app's own document caches, this one reads what is stored
   const game = (): Promise<GameState> => createGameDocument(store).get();
   /** A set-up step must work; otherwise the simulator itself is broken. Returns the body text. */
@@ -196,15 +213,19 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       return true;
     };
 
-    return {
+    const sim: Sim = {
       seats,
       cards: new Set(cards.map(({ trackId }) => trackId)),
       invariants,
       game,
+      read,
       send,
       clockRunsOut,
       stop,
     };
+    // The start must hold the rules too (a rule that follows the turns sees the first song)
+    await checkInvariants(await game(), sim);
+    return sim;
   } catch (error) {
     await stop();
     throw error;
@@ -275,7 +296,7 @@ export const move = (label: string, act: (sim: Sim, state: GameState) => Promise
       count(label, refused ? 'refused' : 'accepted');
     } else count(label, 'skipped');
     const after = await sim.game();
-    sim.invariants.forEach((invariant) => invariant(after, sim));
+    await checkInvariants(after, sim);
   },
   toString: () => label,
 });

@@ -1,0 +1,84 @@
+import { newGame, tableSchema, type Card, type GameState } from '../server/game/state';
+import type { Sim } from './harness';
+import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
+
+const song = { card: { trackId: 'T001', title: 'Song 5', artist: 'Artist 5', year: 1990 }, cover: 'https://img/5.jpg' };
+const other = { trackId: 'T002', title: 'Song 7', artist: 'Artist 7', year: 1990 };
+
+describe('secretsOf', () => {
+  it('holds the title, the track id and the cover; the artist and the year too when no shown card shares them', () => {
+    expect(secretsOf(song, [])).toEqual(['"Song 5"', 'T001', 'https://img/5.jpg', '"Artist 5"', '"year":1990']);
+  });
+
+  it('leaves out the year or the artist that a shown card has', () => {
+    expect(secretsOf(song, [other])).not.toContain('"year":1990');
+    expect(secretsOf(song, [{ ...other, artist: 'Artist 5', year: 1 }])).not.toContain('"Artist 5"');
+  });
+});
+
+describe('leaksIn', () => {
+  it('finds a secret in a view and names the screen', () => {
+    const views = { host: '{"a":1}', 'phone p1': '{"x":"Song 5"}' };
+    expect(leaksIn(secretsOf(song, []), views)).toEqual(['phone p1: "Song 5"']);
+  });
+
+  it('does not take "Song 5" for a leak inside "Song 50"', () => {
+    expect(leaksIn(secretsOf(song, []), { host: '{"x":"Song 50"}' })).toEqual([]);
+  });
+});
+
+describe('noSongBeforeReveal', () => {
+  const stateOf = (card: Card, step: 'guessing' | 'revealed'): GameState => ({
+    ...newGame(),
+    phase: 'playing',
+    table: tableSchema.parse({
+      editions: [],
+      deck: [],
+      discard: [],
+      order: [],
+      turnIndex: 0,
+      round: 1,
+      turn: { playerId: 'p1', card, step, gap: null, outcome: null, cover: null, problem: null },
+    }),
+  });
+  const simWith = (phone: () => string): Sim =>
+    ({ seats: [{ playerId: 'p1', token: 't' }], read: async () => phone() }) as unknown as Sim;
+  const leakingPhone = '{"x":"Song 5"}';
+
+  it('passes while the screens hold nothing of the song', async () => {
+    await expect(
+      noSongBeforeReveal(
+        stateOf(song.card, 'guessing'),
+        simWith(() => '{}'),
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it('fails when a phone holds the title of the song in play', async () => {
+    await expect(
+      noSongBeforeReveal(
+        stateOf(song.card, 'guessing'),
+        simWith(() => leakingPhone),
+      ),
+    ).rejects.toThrow('phone p1: "Song 5"');
+  });
+
+  it('is off after the reveal', async () => {
+    await expect(
+      noSongBeforeReveal(
+        stateOf(song.card, 'revealed'),
+        simWith(() => leakingPhone),
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it('keeps a song that left without a reveal hidden, also after the next song is revealed', async () => {
+    let phone = '{}';
+    const sim = simWith(() => phone);
+    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
+    // The turn moves to another song with no reveal of the first one (a skip); that one is revealed
+    await noSongBeforeReveal(stateOf(other, 'revealed'), sim);
+    phone = leakingPhone;
+    await expect(noSongBeforeReveal(stateOf(other, 'revealed'), sim)).rejects.toThrow('phone p1: "Song 5"');
+  });
+});

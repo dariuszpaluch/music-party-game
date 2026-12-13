@@ -10,6 +10,7 @@ import { rm } from 'fs/promises';
 
 import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
 import { basicInvariants } from './invariants';
+import { noSongBeforeReveal } from './leaks';
 import { turnMoves } from './turnMoves';
 
 const DEFAULT_SEED = 538;
@@ -56,7 +57,7 @@ describe('game simulator', () => {
         fc.commands(turnMoves, { maxCommands: MAX_MOVES, size: 'max', replayPath }),
         gameSetupArb,
         async (moves, setup) => {
-          const sim = await startSim(setup, decksDir, basicInvariants);
+          const sim = await startSim(setup, decksDir, [...basicInvariants, noSongBeforeReveal]);
           try {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
             const { phase, table } = await sim.game();
