@@ -14,6 +14,7 @@ import {
   PLAYER_COLORS,
   START_TOKENS,
   STEAL_MS,
+  SONG_START_MAX_S,
   TIMER_MAX_S,
   TIMER_MIN_S,
   TURN_STEPS,
@@ -186,7 +187,9 @@ export type UndoEntry = z.infer<typeof undoEntrySchema>;
 
 /** One clock of the settings, in seconds. */
 export const timerSchema = z.number().int().min(TIMER_MIN_S).max(TIMER_MAX_S);
-const { times, answerMode } = DEFAULT_SETTINGS;
+const { times, answerMode, songStart } = DEFAULT_SETTINGS;
+/** The song start of the settings, in seconds. */
+export const songStartSchema = z.number().int().min(0).max(SONG_START_MAX_S);
 
 /** The host's settings; a field missing in an older saved game reads as its default. */
 export const settingsSchema = z.object({
@@ -200,6 +203,7 @@ export const settingsSchema = z.object({
     })
     .default(times),
   answerMode: z.enum(ANSWER_MODES).default(answerMode),
+  songStart: songStartSchema.default(songStart),
 }) satisfies z.ZodType<GameSettings>;
 
 /**

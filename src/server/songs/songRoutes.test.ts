@@ -168,6 +168,7 @@ describe('song list routes (host)', () => {
       action: 'play',
       deviceId: 'sonos-salon',
       trackUri: 'spotify:track:AAAAAAAAAAAAAAAAAAAAA1',
+      positionMs: 0,
     });
     await join(['Kasia', 'Ola']);
     await post('/decks', { picked: ['aaae0001', 'aaae0002'] });

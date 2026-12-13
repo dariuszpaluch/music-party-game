@@ -25,6 +25,7 @@ export const SongControls = ({
   setGuessVolume,
   paused,
   songId,
+  startMs,
   durationMs,
   revealed,
   canSeek,
@@ -43,8 +44,10 @@ export const SongControls = ({
   setGuessVolume: (percent: number) => Promise<void>;
   /** The game is paused: the record stands still and "Pauza" becomes "Wznów". */
   paused: boolean;
-  /** Names the song of the turn: a new song starts the time at 0:00. */
+  /** Names the song of the turn: a new song starts the time at `startMs`. */
   songId: string | null;
+  /** Where the speaker starts a song, in ms (the song start of the settings). */
+  startMs: number;
   /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
   durationMs: number | null;
   /** The song is revealed: the status starts with "odsłona". */
@@ -60,7 +63,7 @@ export const SongControls = ({
   onSkip: () => void;
 }): ReactNode => {
   // The time ticks here, not in the game screen: a render every second would redraw the whole TV
-  const song = useSongTime(songId, paused);
+  const song = useSongTime(songId, paused, startMs);
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const statusText = revealed ? `${t.songReveal} · ${time}` : time;
   const volume = (guessVolume ? status?.guessVolume : status?.volume) ?? 0;

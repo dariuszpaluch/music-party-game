@@ -1,7 +1,7 @@
 import { expect, test } from './support';
 
 test(
-  'the host sets the times, the answer mode and the target in the lobby settings, and they stay after a reload',
+  'the host sets the times, the song start, the answer mode and the target in the lobby settings, and they stay after a reload',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
@@ -11,6 +11,7 @@ test(
     await expect(dialog.getByTestId('time-gapPick')).toHaveValue('60');
     await expect(dialog.getByTestId('time-autoNext')).toHaveValue('20');
     await expect(dialog.getByRole('radio', { name: 'Wpisywany' })).toBeChecked();
+    await expect(dialog.getByTestId('song-start-value')).toHaveText('30 s');
 
     const timeSaved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/settings'));
     await dialog.getByTestId('time-gapPick').fill('90');
@@ -21,6 +22,9 @@ test(
     await expect(dialog.getByTestId('time-title')).toHaveValue('20');
     await dialog.getByRole('radio', { name: 'Na głos' }).click();
     await expect(dialog.getByRole('radio', { name: 'Na głos' })).toBeChecked();
+    const songStartSaved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/settings'));
+    await dialog.getByTestId('song-start').fill('0');
+    expect((await songStartSaved).status()).toBe(204);
     const targetSaved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));
     await dialog.getByTestId('target').fill('7');
     await targetSaved;
@@ -34,6 +38,7 @@ test(
     await expect(dialog.getByTestId('time-title')).toHaveValue('20');
     await expect(dialog.getByRole('radio', { name: 'Na głos' })).toBeChecked();
     await expect(dialog.getByTestId('target-value')).toHaveText('7 kart');
+    await expect(dialog.getByTestId('song-start-value')).toHaveText('0 s');
   },
 );
 
