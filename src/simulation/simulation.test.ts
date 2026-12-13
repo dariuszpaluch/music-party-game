@@ -1,0 +1,63 @@
+// The game simulator: many random games through the real API, the rules checked after every move (spec "Music Party
+// Game Simulation"). CI runs the same games every time (fixed seed).
+//
+// More or new games locally:  SIM_SEED=123 SIM_RUNS=500 pnpm exec jest apps/music-party/src/simulation
+// Replay a failure: the report prints the seed, the path and the replay path of the short move list; run
+//   SIM_SEED=<seed> SIM_PATH=<path> SIM_REPLAY=<replayPath> pnpm exec jest apps/music-party/src/simulation
+// It plays only that short game again.
+import fc from 'fast-check';
+import { rm } from 'fs/promises';
+
+import { gameSetupArb, startSim, writeTestDecks } from './harness';
+import { basicInvariants } from './invariants';
+import { turnMoves } from './turnMoves';
+
+const DEFAULT_SEED = 538;
+const DEFAULT_RUNS = 30;
+const MAX_MOVES = 80;
+const MS_PER_GAME = 2_000;
+
+const seed = Number(process.env.SIM_SEED ?? DEFAULT_SEED);
+const runs = Number(process.env.SIM_RUNS ?? DEFAULT_RUNS);
+const path = process.env.SIM_PATH;
+const replayPath = process.env.SIM_REPLAY;
+
+describe('game simulator', () => {
+  let decksDir: string;
+  beforeAll(async () => {
+    decksDir = await writeTestDecks();
+  });
+  afterAll(() => rm(decksDir, { recursive: true, force: true }));
+
+  it(
+    'keeps the rules after every move of random games',
+    async () => {
+      const property = fc.asyncProperty(
+        // The moves first: fast-check shrinks them first, while the set-up is still the one that failed.
+        // size 'max': the default size gives about 10 moves, too few for a small deck to run out
+        fc.commands(turnMoves, { maxCommands: MAX_MOVES, size: 'max', replayPath }),
+        gameSetupArb,
+        async (moves, setup) => {
+          const sim = await startSim(setup, decksDir, basicInvariants);
+          try {
+            await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
+          } finally {
+            await sim.stop();
+          }
+        },
+      );
+      const details = await fc.check(property, { seed, numRuns: runs, path, endOnFailure: path !== undefined });
+      if (!details.failed) return;
+      const report = fc.defaultReportMessage(details) ?? '';
+      const replay = /replayPath="([^"]+)"/.exec(report)?.[1] ?? '';
+      const { errorInstance } = details;
+      throw new Error(
+        `${report}\nGot error: ${errorInstance instanceof Error ? errorInstance.message : String(errorInstance)}` +
+          '\n\nReplay the short game:\n' +
+          `  SIM_SEED=${details.seed} SIM_PATH=${details.counterexamplePath} SIM_REPLAY=${replay} ` +
+          'pnpm exec jest apps/music-party/src/simulation',
+      );
+    },
+    runs * MS_PER_GAME,
+  );
+});
