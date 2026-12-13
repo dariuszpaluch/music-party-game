@@ -26,10 +26,11 @@ import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
 import { PhoneWatch, WatchHero } from './PhoneWatch';
 import { SpendActions } from './SpendActions';
-import { StealChallenger, StealOthersBanner } from './Steal';
+import { StealOthersBanner } from './Steal';
 import { CardRow, Timeline } from './Timeline';
 import { TitleSheet } from './TitleSheet';
-import { watchStage } from './watchStage';
+import { isStealStage, watchStage } from './watchStage';
+import { WatchSteal } from './WatchSteal';
 
 const TOKEN_HEADER = 'X-Player-Token';
 /** Font size of the TRAFIONE! and PUDŁO signs: the longest word fits the banner text at 320 px. */
@@ -429,24 +430,30 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
             </>
           );
         default:
-          return (
-            steal &&
-            active && (
-              <StealChallenger
-                t={t}
-                token={token}
-                me={me}
-                players={players}
-                active={active}
-                lockedGap={turn.gap ?? 0}
-                steal={steal}
-                clock={turn.clock}
-                paused={table.paused}
-              />
-            )
-          );
+          return null;
       }
     };
+    if (steal && active && isStealStage(stage)) {
+      return (
+        <section className={styles.game} data-testid="phone-game" data-led>
+          {pausedBanner}
+          <WatchSteal
+            t={t}
+            token={token}
+            me={me}
+            players={players}
+            active={active}
+            lockedGap={turn.gap ?? 0}
+            steal={steal}
+            clock={turn.clock}
+            stage={stage}
+            round={table.round}
+            phaseChip={phaseChip}
+            paused={table.paused}
+          />
+        </section>
+      );
+    }
     return (
       <section className={styles.game} data-testid="phone-game" data-led>
         {pausedBanner}

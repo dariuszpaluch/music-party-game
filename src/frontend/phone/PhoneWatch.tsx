@@ -136,6 +136,16 @@ const TimelineSheet = ({ t, me, onClose }: { t: Dictionary; me: PublicPlayer; on
   );
 };
 
+/** The status line of each stage: its text, the eye icon (not my turn and nothing to do) and the lime colour (I can act). */
+const STATUS: Partial<Record<WatchStage, (t: Dictionary) => { text: string; eye: boolean; lime: boolean }>> = {
+  picking: (t) => ({ text: t.watchStatus, eye: true, lime: false }),
+  typing: (t) => ({ text: t.watchStatus, eye: true, lime: false }),
+  othersteals: (t) => ({ text: t.watchStatus, eye: true, lime: false }),
+  stealopen: (t) => ({ text: t.watchCanSteal, eye: false, lime: true }),
+  isteal: (t) => ({ text: t.watchStealing, eye: false, lime: true }),
+  stealdone: (t) => ({ text: t.watchAwaitReveal, eye: false, lime: true }),
+};
+
 /**
  * Someone else's turn on my phone (canvas `Phone-Watch`): the status row (round, tie-break or last round, whether I
  * may act), the body of the stage and my dock at the bottom (not while I pick a steal gap). The dock opens my
@@ -152,6 +162,7 @@ export const PhoneWatch = ({
   round,
   phaseChip,
   paused,
+  panel,
   children,
 }: {
   t: Dictionary;
@@ -162,35 +173,45 @@ export const PhoneWatch = ({
   /** The tie-break or last-round chip, or nothing. */
   phaseChip: ReactNode;
   paused: boolean;
+  /** What must stay in reach above the dock (the lime steal panel, or the confirm button of my steal pick). */
+  panel?: ReactNode;
   /** The body of the stage. */
   children: ReactNode;
 }): ReactNode => {
   const [sheet, setSheet] = useState(false);
   const spend = useSpend({ t, token, tokens: me.tokens, paused });
-  const status = stage === 'picking' || stage === 'typing' ? t.watchStatus : null;
+  const status = STATUS[stage]?.(t) ?? null;
   return (
     <div className={styles.watch} data-testid="watch" data-stage={stage}>
       <div className={styles.status}>
         <Chip size="sm">{t.round(round)}</Chip>
         {phaseChip}
         {status && (
-          <span className={styles.statusText} data-testid="watch-status">
-            <Icon name="eye" size={18} />
-            {status}
+          <span
+            className={status.lime ? `${styles.statusText} ${styles.statusLime}` : styles.statusText}
+            data-testid="watch-status"
+          >
+            {status.eye && <Icon name="eye" size={18} />}
+            {status.text}
           </span>
         )}
       </div>
       {children}
-      {stage !== 'isteal' && (
+      {(panel || stage !== 'isteal') && (
         <div className={styles.actions}>
-          {spend.prompt}
-          <PlayerDock
-            player={me}
-            lang={t.lang}
-            onShowTimeline={() => setSheet(true)}
-            onTrade={() => spend.ask('trade')}
-            tradeDisabled={paused || spend.question !== null}
-          />
+          {panel}
+          {stage !== 'isteal' && (
+            <>
+              {spend.prompt}
+              <PlayerDock
+                player={me}
+                lang={t.lang}
+                onShowTimeline={() => setSheet(true)}
+                onTrade={() => spend.ask('trade')}
+                tradeDisabled={paused || spend.question !== null}
+              />
+            </>
+          )}
         </div>
       )}
       {sheet && <TimelineSheet t={t} me={me} onClose={() => setSheet(false)} />}

@@ -45,13 +45,14 @@ test(
     ).toHaveText('kradnie · wybiera lukę…');
     await expect(table.host.getByTestId('steal-countdown')).toBeHidden();
     await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie…`);
-    await expect(table.other.getByTestId('steal-button')).toBeDisabled();
+    // The others see the thief on stage with no button: nobody else can steal in this window
+    await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
     await expect(table.stealer.getByTestId('steal-ring')).toBeVisible();
-    // The thief's own clock runs: the title only says what to do, with no "time stands still" line
-    await expect(table.stealer.getByRole('heading', { name: 'Wybierz miejsce' })).toBeVisible();
+    // The thief's own clock runs: the bar only says what to do, with no "time stands still" line
+    await expect(table.stealer.getByTestId('steal-ring')).toContainText('Wybierz miejsce');
     // The gap the active player picked is taken; a tap on a free one selects it and "Zatwierdź miejsce" sends it
     await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
-    await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);
+    await expect(table.stealer.getByTestId('steal-confirm')).toBeDisabled();
     await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
     await expect(table.stealer.getByTestId(`steal-gap-${table.right}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(table.stealer.getByTestId('steal-done')).toBeHidden();
@@ -66,7 +67,7 @@ test(
     // The steal clock runs on; nobody else can steal in this window
     await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
     await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
-    await expect(table.other.getByTestId('steal-button')).toBeDisabled();
+    await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
     await expect(table.host.getByTestId('steal-gap')).toContainText(table.stealerName);
     await expect(table.host.getByTestId('steal-gap')).toContainText('−1 żeton');
     await expect(table.host.getByTestId('tv-steal-tag')).toContainText('kradnie');
@@ -92,7 +93,7 @@ test('a thief who does not pick in time loses the token and the steal clock runs
   await expect(table.host.getByTestId('thief-countdown')).toBeVisible();
   // A gap selected but not confirmed is not a steal when the time runs out
   await table.stealer.getByTestId(`steal-gap-${table.wrong === 0 ? 1 : 0}`).click();
-  await expect(table.stealer.getByTestId('steal-confirm')).toBeVisible();
+  await expect(table.stealer.getByTestId('steal-confirm')).toBeEnabled();
   await party.endClock();
 
   await expect(table.stealer.getByTestId('steal-timeout')).toBeVisible();
@@ -100,7 +101,7 @@ test('a thief who does not pick in time loses the token and the steal clock runs
   await expect(table.stealer.getByRole('img', { name: '1 z 5 żetonów' })).toBeVisible();
   await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
   await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
-  await expect(table.other.getByTestId('steal-button')).toBeDisabled();
+  await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
   await party.endStealWindow();
   await expect(table.host.getByTestId('reveal')).toBeVisible();
   await expect(table.host.getByTestId('steal-gap')).toHaveCount(0);

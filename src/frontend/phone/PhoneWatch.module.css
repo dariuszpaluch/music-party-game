@@ -26,6 +26,11 @@
   color: var(--text-3);
 }
 
+/* Lime: I can act (steal, my steal, waiting for my steal to be revealed) */
+.statusLime {
+  color: var(--steal);
+}
+
 /* The active player owns the screen: everything in their colour (`--player`) */
 .hero {
   display: flex;
