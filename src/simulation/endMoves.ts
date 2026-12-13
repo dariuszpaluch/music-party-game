@@ -9,7 +9,7 @@ import type { GameState, Player, Table } from '../server/game/state';
 import { hostView, turnIdOf } from '../server/game/views';
 import { START_TOKENS, type Standing } from '../shared/game';
 import { cardsOf, move, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
-import { revealGivesCardOnce } from './stealMoves';
+import { revealGivesCardOnce } from './reveals';
 import { verdictChange } from './tokenRules';
 import { activeSeat, gapChange, gapOf, nextChange, sendGap } from './turnMoves';
 
@@ -110,17 +110,13 @@ const sameRanking = (who: string, standings: Standing[] | null, expected: Record
     throw new Error(`${who} shows the places ${JSON.stringify(standings)}, not ${JSON.stringify(expected)}`);
 };
 
-const previous = new WeakMap<Sim, GameState>();
-
 /**
  * A game ends only by the rules, and always when they say so: after each "Następny" (a click or the auto-advance) the
  * game is `ended` exactly when the deck is used up, or the round is over with someone at the target (or in a tie-break)
  * and one player leading. The end screen then ranks the players by cards, then tokens, on the TV and on every phone.
  * Standings exist only in an ended game.
  */
-export const endsByTheRules: Invariant = async (state, sim) => {
-  const before = previous.get(sim);
-  previous.set(sim, state);
+export const endsByTheRules: Invariant = async (state, sim, before) => {
   if ((state.phase === 'ended') !== (state.result !== null))
     throw new Error(`the phase is ${state.phase}, but the result is ${JSON.stringify(state.result)}`);
   const was = before?.phase === 'playing' ? before.table : null;
@@ -236,6 +232,21 @@ const assertThat = (ok: boolean, message: string): void => {
  */
 export const fairStep = (typist: Typist, quick = false): SimCommand =>
   move(`fairStep(${typist})`, fairAct(typist), quick);
+
+const MAX_ADVANCE_STEPS = 5;
+
+/** Fair steps (the host or the player does what goes on) until the turn is at the gap pick. A paused game: nothing. */
+export const toGuessing: SimCommand = {
+  check: () => true,
+  run: async (model, sim) => {
+    for (let i = 0; i < MAX_ADVANCE_STEPS; i += 1) {
+      const { phase, table } = await sim.game();
+      if (phase !== 'playing' || !table || table.paused || table.turn.step === 'guessing') return;
+      await fairStep('none', true).run(model, sim);
+    }
+  },
+  toString: () => 'toGuessing',
+};
 
 const FULL_CHECK_EVERY = 4;
 const MAX_FAIR_STEPS = 30;

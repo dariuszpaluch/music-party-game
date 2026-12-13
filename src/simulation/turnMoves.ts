@@ -36,7 +36,7 @@ export const activeSeat = (sim: Sim, state: GameState): Seat => {
  * The timeline of the active player.
  * @param state - The stored game.
  */
-const activeTimeline = (state: GameState) =>
+export const activeTimeline = (state: GameState) =>
   state.players.find(({ id }) => id === state.table?.turn.playerId)?.timeline ?? [];
 
 /**

@@ -8,7 +8,10 @@ import type { Invariant, Sim } from './harness';
 /** A song that must not be in any view, with its cover when the game stored one. */
 type Hidden = { card: Card; cover: string | null };
 
-/** What the rule remembers of one game: the song in play and the songs that left without a reveal. */
+/**
+ * What the rule remembers of one game: the song in play and the songs that left without a reveal. It must be kept (the
+ * game does not store a song that left): a move that takes a game back (undo, MPS 06) has to be handled here.
+ */
 type Memory = { current: Hidden | null; revealed: Set<string>; gone: Hidden[] };
 
 const memories = new WeakMap<Sim, Memory>();
@@ -74,7 +77,7 @@ const shownCards = ({ players, table }: GameState): Card[] => [
 ];
 
 /** No view holds the song in play before its reveal, or a song that left the game without one. */
-export const noSongBeforeReveal: Invariant = async (state, sim, quick) => {
+export const noSongBeforeReveal: Invariant = async (state, sim, _before, quick) => {
   const memory = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [] };
   memories.set(sim, memory);
   follow(memory, state);

@@ -1,16 +1,19 @@
 // The host's controls: pause and resume, repeat the turn, disable the song, stop the auto-advance. Time passes in two
 // ways: while the game is paused (nothing may run out) and as a part of the time left (a pause then keeps a time that is
 // not the full one). The pause rules of the phone moves are in their own moves (the expected answer reads `paused`),
-// and `pausedPhone` sends the most valid-looking move of every kind to a paused game.
+// and a paused game gets every phone move that the game would accept if it ran (`probePaused`).
 import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 
 import { nextDeadline } from '../server/game/clock';
 import type { GameState, Table, Turn } from '../server/game/state';
 import { turnIdOf } from '../server/game/views';
-import { STEAL_COST } from '../shared/game';
-import { move, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
-import { activeSeat, gapOf, sendGap } from './turnMoves';
+import { SKIP_COST, STEAL_COST, TRADE_COST } from '../shared/game';
+import { toGuessing } from './endMoves';
+import { checkInvariants, move, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
+import { claim } from './stealMoves';
+import { tokensOf } from './tokenRules';
+import { activeSeat, gapChange, gapOf, mayChooseGap, sendGap } from './turnMoves';
 
 /** The steps a pause can find the turn in: the gap pick, the title, the steal window, a thief who picks, the reveal. */
 const PAUSE_STEPS = ['gapPick', 'title', 'window', 'thiefPick', 'reveal'] as const;
@@ -21,12 +24,21 @@ const stepCounts = (): Record<PauseStep, number> => ({ gapPick: 0, title: 0, win
 export const pauseCounts = stepCounts();
 export const resumeCounts = stepCounts();
 
+const PHONE_KINDS = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'] as const;
+type PhoneKind = (typeof PHONE_KINDS)[number];
+
+const refusalCounts = (): Record<PhoneKind, number> =>
+  Object.fromEntries(PHONE_KINDS.map((kind) => [kind, 0])) as Record<PhoneKind, number>;
+/** How often a phone move that the game would accept if it ran was refused in a paused game, per kind of move. The test reads it. */
+export const pausedRefusals = refusalCounts();
+
 /**
- * Resets the counts of the pauses and the resumes.
+ * Resets the counts of the pauses, the resumes and the refusals of a paused game.
  */
 export const resetHostCounts = (): void => {
   Object.assign(pauseCounts, stepCounts());
   Object.assign(resumeCounts, stepCounts());
+  Object.assign(pausedRefusals, refusalCounts());
 };
 
 /**
@@ -199,83 +211,164 @@ const timePassesMove = fc
     ),
   );
 
-const PHONE_KINDS = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'] as const;
-type PhoneKind = (typeof PHONE_KINDS)[number];
-
 /**
- * Sends a phone move that is right in every way but the pause: the right gap and answer, a challenger with tokens, a
- * thief who picks a free gap, a player with the tokens to spend.
+ * The request of a phone move that is right in every way but the pause: the right gap and answer, a challenger with
+ * tokens, a thief who picks a free gap, a player with the tokens to spend. The rules are read from the stored game
+ * (as the expected answers of the moves do) and written again here.
  * @param sim - The game.
  * @param state - The stored game (paused, with a table).
  * @param kind - Which move.
+ * @returns the request, or null when a running game would refuse this move too (the pause would prove nothing).
  */
-const sendPhoneMove = (sim: Sim, state: GameState, kind: PhoneKind): Promise<Response> => {
-  const turn = state.table?.turn;
-  if (!turn) throw new Error('simulator: no table');
+const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promise<Response>) | null => {
+  const table = playingTable(state);
+  if (!table) return null;
+  const { turn } = table;
   const active = activeSeat(sim, state);
-  const tokens = (playerId: string) => state.players.find(({ id }) => id === playerId)?.tokens ?? 0;
   const others = sim.seats.filter(({ playerId }) => playerId !== active.playerId);
-  const richest = [...sim.seats].sort((a, b) => tokens(b.playerId) - tokens(a.playerId))[0];
+  const guessing = turn.step === 'guessing';
   const gap = gapOf(state, 'right');
-  const thief = sim.seats.find(({ playerId }) => playerId === turn.thief?.playerId);
-  const challenger = others.find(({ playerId }) => tokens(playerId) >= STEAL_COST) ?? others[0];
   const answer = { title: turn.card.title, artist: turn.card.artist };
-  return {
-    select: () => sendGap(sim, 'select', active, { gap }),
-    pick: () => sendGap(sim, 'pick', active, { gap }),
-    'lock-in': () => sendGap(sim, 'lock-in', active, { gap, ...answer }),
-    claim: () => sim.send('/player/steal/claim', {}, challenger.token),
+  const challenger = others.find(({ playerId }) => tokensOf(state, playerId) >= STEAL_COST);
+  const thief = sim.seats.find(({ playerId }) => playerId === turn.thief?.playerId);
+  const trader = sim.seats.find(
+    ({ playerId }) =>
+      tokensOf(state, playerId) >= TRADE_COST && !(turn.step === 'stealing' && playerId === active.playerId),
+  );
+  const requests: Record<PhoneKind, (() => Promise<Response>) | false | undefined> = {
+    select: guessing && (() => sendGap(sim, 'select', active, { gap })),
+    pick: guessing && (() => sendGap(sim, 'pick', active, { gap })),
+    'lock-in': guessing && (() => sendGap(sim, 'lock-in', active, { gap, ...answer })),
+    claim:
+      turn.step === 'stealing' &&
+      !turn.thief &&
+      challenger &&
+      (() => sim.send('/player/steal/claim', {}, challenger.token)),
     // The gap next to the locked one: a thief may pick it
-    steal: () => sim.send('/player/steal', { gap: turn.gap === 0 ? 1 : 0 }, (thief ?? others[0]).token),
-    skip: () => sim.send('/player/skip', {}, active.token),
-    trade: () => sim.send('/player/trade', {}, richest.token),
-  }[kind]();
+    steal:
+      !!turn.thief?.picking && thief && (() => sim.send('/player/steal', { gap: turn.gap === 0 ? 1 : 0 }, thief.token)),
+    skip:
+      guessing &&
+      tokensOf(state, active.playerId) >= SKIP_COST &&
+      table.deck.length > 0 &&
+      (() => sim.send('/player/skip', {}, active.token)),
+    trade: table.deck.length > 0 && trader && (() => sim.send('/player/trade', {}, trader.token)),
+  };
+  return requests[kind] || null;
 };
 
-/** A phone sends a move to a paused game that lasts over other moves: always refused. */
-const pausedPhoneMove = fc.constantFrom(...PHONE_KINDS).map((kind) =>
-  move(`pausedPhone(${kind})`, async (sim, state) => {
+/**
+ * Sends a paused game every phone move that it would accept if it ran, and counts the refusals per kind. A kind that
+ * a running game would refuse too is not sent: a refusal for another reason would not show that the pause refuses.
+ * @param sim - The game.
+ * @param state - The stored game (paused, with a table).
+ */
+const probePaused = async (sim: Sim, state: GameState): Promise<void> => {
+  for (const kind of PHONE_KINDS) {
+    const request = phoneRequest(sim, state, kind);
+    if (!request) continue;
+    const res = await request();
+    const body = await res.text();
+    if (res.ok) throw new Error(`${kind} of a phone was accepted in a paused game`);
+    if (!body.includes('paused'))
+      throw new Error(`${kind} of a phone was refused in a paused game, but not for the pause: ${body}`);
+    pausedRefusals[kind] += 1;
+  }
+  unchanged(state, await sim.game());
+};
+
+/** A phone sends its moves to a paused game that lasts over other moves: always refused. */
+const pausedPhoneMove = fc.constant(
+  move('pausedPhone', async (sim, state) => {
     if (!playingTable(state)?.paused) return null;
-    return { res: await sendPhoneMove(sim, state, kind), expect: 'refused' } satisfies Sent;
+    await probePaused(sim, state);
+    return null;
   }),
 );
 
 /**
  * A short pause, all in one move: the host pauses (often after a part of the time has passed), time passes (up to an
- * hour: no clock runs out), a phone sends a move (refused), then the host resumes and the clocks go on with the time
- * left. A pause that lasts over other moves would take many moves of a run, and the games need them.
+ * hour: no clock runs out), the phones send their moves (all refused), then the host resumes and the clocks go on with
+ * the time left. A pause that lasts over other moves would take many moves of a run, and the games need them.
+ * @param quarters - How many quarters of the time left pass before the pause (0 to 3).
+ * @param seconds - How long the pause lasts.
  */
+const pauseBreak = (quarters: number, seconds: number): SimCommand =>
+  move(`pauseBreak${quarters ? 'Later' : ''}`, async (sim, state) => {
+    if (!playingTable(state) || playingTable(state)?.paused) return null;
+    if (quarters) await passPart(sim, state, quarters);
+    const pausedAt = sim.now();
+    const paused = await sim.send('/host/game/pause');
+    if (!paused.ok) throw new Error(`pause answered ${paused.status} ${await paused.text()}`);
+    const mid = await sim.game();
+    pauseChange(pausedAt)(state, mid);
+    // The rules of every move hold in the paused game too (a quick check: the views follow at the end of the move)
+    await checkInvariants(mid, sim, state, true);
+    await sim.passTime(seconds * 1000);
+    if (await sim.clockRunsOut()) throw new Error('a clock ran out in a paused game');
+    await probePaused(sim, mid);
+    const resumedAt = sim.now();
+    return {
+      res: await sim.send('/host/game/resume'),
+      expect: 'ok',
+      changes: (_before, after) => resumeChange(resumedAt)(mid, after),
+    } satisfies Sent;
+  });
+
 const pauseBreakMove = fc
+  .record({ quarters: fc.constantFrom(0, 1, 2, 3), seconds: fc.integer({ min: 1, max: 3600 }) })
+  .map(({ quarters, seconds }) => pauseBreak(quarters, seconds));
+
+/** The active player picks the right gap: the turn goes to the title step. A turn that is not at the gap pick: nothing. */
+const toTitle = move('toTitle', async (sim, state) => {
+  const gap = gapOf(state, 'right');
+  if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) return null;
+  return {
+    res: await sendGap(sim, 'pick', activeSeat(sim, state), { gap }),
+    expect: 'ok',
+    changes: gapChange('pick', gap),
+  } satisfies Sent;
+});
+
+/** The active player locks in the right gap: the steal window opens. A turn that is not guessing: nothing. */
+const toWindow = move('toWindow', async (sim, state) => {
+  const gap = gapOf(state, 'right');
+  if (!mayChooseGap(state, gap)) return null;
+  return {
+    res: await sendGap(sim, 'lock-in', activeSeat(sim, state), { gap }),
+    expect: 'ok',
+    changes: gapChange('lock-in', gap),
+  } satisfies Sent;
+});
+
+const PAUSE_AT_STEPS = ['title', 'window', 'thiefPick'] as const;
+
+/** What it takes to bring a turn to a step that random moves seldom stop at: the title step, a window, a thief who picks. */
+const PREPARE: Record<(typeof PAUSE_AT_STEPS)[number], SimCommand[]> = {
+  title: [toGuessing, toTitle],
+  window: [toGuessing, toWindow],
+  thiefPick: [toGuessing, toWindow, claim(0, true)],
+};
+
+/**
+ * A short pause in a step that random moves seldom stop at (the title step, a steal window, a thief who picks): the moves that bring the turn there, then a `pauseBreak`
+ * when the turn is there (a game with no steal window or with nobody who can steal never gets to a thief who picks).
+ */
+const pauseAtMove = fc
   .record({
+    step: fc.constantFrom(...PAUSE_AT_STEPS),
     quarters: fc.constantFrom(0, 1, 2, 3),
     seconds: fc.integer({ min: 1, max: 3600 }),
-    kind: fc.constantFrom(...PHONE_KINDS),
   })
-  .map(({ quarters, seconds, kind }) =>
-    move(`pauseBreak${quarters ? 'Later' : ''}`, async (sim, state) => {
-      if (!playingTable(state) || playingTable(state)?.paused) return null;
-      if (quarters) await passPart(sim, state, quarters);
-      const pausedAt = sim.now();
-      const paused = await sim.send('/host/game/pause');
-      if (!paused.ok) throw new Error(`pause answered ${paused.status} ${await paused.text()}`);
-      const mid = await sim.game();
-      pauseChange(pausedAt)(state, mid);
-      // The rules of every move hold in the paused game too
-      for (const invariant of sim.invariants) await invariant(mid, sim);
-      await sim.passTime(seconds * 1000);
-      if (await sim.clockRunsOut()) throw new Error('a clock ran out in a paused game');
-      const phone = await sendPhoneMove(sim, mid, kind);
-      if (phone.ok) throw new Error(`${kind} of a phone was accepted in a paused game`);
-      await phone.text();
-      unchanged(mid, await sim.game());
-      const resumedAt = sim.now();
-      return {
-        res: await sim.send('/host/game/resume'),
-        expect: 'ok',
-        changes: (_before, after) => resumeChange(resumedAt)(mid, after),
-      } satisfies Sent;
-    }),
-  );
+  .map(({ step, quarters, seconds }): SimCommand => ({
+    check: () => true,
+    run: async (model, sim) => {
+      for (const part of PREPARE[step]) await part.run(model, sim);
+      const table = playingTable(await sim.game());
+      if (table && !table.paused && stepOf(table.turn) === step) await pauseBreak(quarters, seconds).run(model, sim);
+    },
+    toString: () => `pauseAt(${step})`,
+  }));
 
 /** The id of the turn the host screen sends with its buttons: the right one, or an old one (`stale`). */
 const turnIdFor = (state: GameState, stale: boolean): string =>
@@ -313,20 +406,32 @@ const newSongChange =
  * @param disables - Whether the song goes to the list of disabled songs.
  */
 const newSongMove = (label: string, apiPath: string, disables: boolean) =>
-  fc.constantFrom(false, false, false, true).map((stale) =>
-    move(`${label}${stale ? '(stale)' : ''}`, async (sim, state) => {
-      const table = playingTable(state);
-      const disabled = async (): Promise<number> =>
-        (JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number }).count;
-      const [nowMs, before] = [sim.now(), await disabled()];
-      const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
-      const may = !!table && !table.paused && table.turn.step === 'guessing' && table.deck.length > 0 && !stale;
-      // The list of disabled songs grows by the song of the turn and only for a disable that was accepted
-      const want = before + (may && disables ? 1 : 0);
-      if ((await disabled()) !== want) throw new Error(`${label}: the disabled songs are not ${want}`);
-      return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;
-    }),
-  );
+  fc
+    .record({ stale: fc.constantFrom(false, false, false, true), ready: fc.boolean() })
+    .map(({ stale, ready }): SimCommand => {
+      const command = move(`${label}${stale ? '(stale)' : ''}`, async (sim, state) => {
+        const table = playingTable(state);
+        const disabled = async (): Promise<number> =>
+          (JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number }).count;
+        const [nowMs, before] = [sim.now(), await disabled()];
+        const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
+        const may = !!table && !table.paused && table.turn.step === 'guessing' && table.deck.length > 0 && !stale;
+        // The list of disabled songs grows by the song of the turn and only for a disable that was accepted
+        const want = before + (may && disables ? 1 : 0);
+        if ((await disabled()) !== want) throw new Error(`${label}: the disabled songs are not ${want}`);
+        return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;
+      });
+      // `ready`: first bring the turn to the gap pick, the only step where the move works
+      if (!ready) return command;
+      return {
+        check: () => true,
+        run: async (model, sim) => {
+          await toGuessing.run(model, sim);
+          await command.run(model, sim);
+        },
+        toString: () => `${command}(ready)`,
+      };
+    });
 
 /**
  * "Zatrzymaj": the auto-advance of the reveal stops, nothing else changes and no move to undo is recorded. An old turn
@@ -359,6 +464,7 @@ const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) 
 export const hostMoves: fc.Arbitrary<SimCommand>[] = [
   fc.oneof(
     { arbitrary: pauseBreakMove, weight: 4 },
+    { arbitrary: pauseAtMove, weight: 2 },
     { arbitrary: pauseMove, weight: 1 },
     { arbitrary: resumeMove, weight: 3 },
   ),

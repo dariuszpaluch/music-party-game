@@ -25,22 +25,25 @@ const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions']
   });
 
 /**
- * Two kinds of fair games: a big deck where the first seat or the first leader of a tie-break types the right answer
- * (the game ends by the target), and the small deck where nobody types and everybody stays level (it ends when the
- * deck is used up).
+ * The kinds of fair games: a big deck where the first seat types the right answer (the game ends by the target, and
+ * the first seat reaches the cap of tokens), a big deck where the first leader of a tie-break round types (a tie-break
+ * round decides), and the small deck where nobody types and everybody stays level (it ends when the deck is used up).
+ * Each kind has its own games, so the test can count on every case.
  */
-export const fairGameArb: fc.Arbitrary<FairGame> = fc.oneof(
-  ...(['first', 'tieBreaker'] as const).map((typist) =>
-    fc.record({
-      setup: setupArb(fc.integer({ min: 2, max: 3 }), ['aaae0008'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
-      typist: fc.constant<Typist>(typist),
-    }),
-  ),
-  fc.record({
+export const fairGameKinds: Record<string, fc.Arbitrary<FairGame>> = {
+  target: fc.record({
+    setup: setupArb(fc.integer({ min: 2, max: 3 }), ['aaae0008'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
+    typist: fc.constant<Typist>('first'),
+  }),
+  tieBreak: fc.record({
+    setup: setupArb(fc.integer({ min: 2, max: 3 }), ['aaae0008'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
+    typist: fc.constant<Typist>('tieBreaker'),
+  }),
+  deck: fc.record({
     setup: setupArb(fc.integer({ min: 2, max: 4 }), ['aaae0017'], fc.integer({ min: MIN_TARGET, max: MAX_TARGET })),
     typist: fc.constant<Typist>('none'),
   }),
-);
+};
 
 /**
  * The turns of a fair game, from the rules and not from the game's code. Everybody starts with 1 card and a right gap
@@ -81,9 +84,10 @@ const playToTheEnd = async (
 /**
  * The property: the game ends in exactly the turns the rules give; after "play again" the next game does the same.
  * @param decksDir - The folder of the test decks.
+ * @param games - The kind of fair games.
  */
-export const fairGamesEndInKnownTurns = (decksDir: string) =>
-  fc.asyncProperty(fairGameArb, async (game) => {
+export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<FairGame>) =>
+  fc.asyncProperty(games, async (game) => {
     const sim = await startSim(game.setup, decksDir, allInvariants);
     try {
       for (let played = 1; played <= (game.setup.stealWindow ? 2 : 1); played += 1) {

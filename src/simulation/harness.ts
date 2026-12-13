@@ -107,17 +107,21 @@ const seededRandom = (seed: number): (() => number) => {
   };
 };
 
-/** A rule that must hold after every move. It throws with what is wrong. */
-export type Invariant = (state: GameState, sim: Sim, quick?: boolean) => void | Promise<void>;
+/**
+ * A rule that must hold after every move. It throws with what is wrong. `before` is the stored game before the move
+ * (undefined at the start of a game): a rule about a change reads it, so no rule keeps a "last game" of its own.
+ */
+export type Invariant = (state: GameState, sim: Sim, before?: GameState, quick?: boolean) => void | Promise<void>;
 
 /**
  * Runs every invariant of the game, one after the other.
  * @param state - The stored game.
  * @param sim - The game.
+ * @param before - The stored game before the move.
  * @param quick - A quick move: an invariant may skip its costly part (a view of every phone), but must still follow the game.
  */
-const checkInvariants = async (state: GameState, sim: Sim, quick = false): Promise<void> => {
-  for (const invariant of sim.invariants) await invariant(state, sim, quick);
+export const checkInvariants = async (state: GameState, sim: Sim, before?: GameState, quick = false): Promise<void> => {
+  for (const invariant of sim.invariants) await invariant(state, sim, before, quick);
 };
 
 /** One running game and the ways to act on it. */
@@ -291,7 +295,7 @@ export type Sent = {
   changes?: (before: GameState, after: GameState) => void;
 };
 
-/** The game as the last move of a sim left it. */
+/** The game as the last move of a sim left it (it saves a read of the stored game: it is the "before" of the next move). */
 const lastSeen = new WeakMap<Sim, GameState>();
 
 /** The fast-check command of a simulator move. The model is empty: the stored game is the model. */
@@ -354,13 +358,18 @@ export const move = (
         }
       }
       count(label, refused ? 'refused' : 'accepted');
+      if (refused) {
+        // Proved unchanged above: the rules held for this game after the move before, so they are not run again
+        lastSeen.set(sim, before);
+        return;
+      }
     } else {
       // Nothing was sent: the game is as the last move left it, and it was checked then
       count(label, 'skipped');
       return;
     }
     lastSeen.set(sim, await readAfter());
-    await checkInvariants(await readAfter(), sim, quick);
+    await checkInvariants(await readAfter(), sim, before, quick);
   },
   toString: () => label,
 });

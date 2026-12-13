@@ -10,22 +10,26 @@ import { rm } from 'fs/promises';
 
 import { allInvariants } from './allInvariants';
 import { endCounts, resetEndCounts } from './endMoves';
-import { fairGamesEndInKnownTurns } from './fairGames';
+import { fairGameKinds, fairGamesEndInKnownTurns } from './fairGames';
 import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
-import { hostMoves, pauseCounts, resetHostCounts, resumeCounts } from './hostMoves';
-import { revealCounts, stealMoves } from './stealMoves';
+import { hostMoves, pauseCounts, pausedRefusals, resetHostCounts, resumeCounts } from './hostMoves';
+import { revealCounts } from './reveals';
+import { stealMoves } from './stealMoves';
 import { tokenMoves } from './tokenMoves';
 import { capCounts } from './tokenRules';
 import { turnMoves } from './turnMoves';
 
-// The ticket number was the first seed. Every new move changes which games the seed makes, and the coverage minimums
-// below need games with a rare event (a thief with a wrong gap, a pause at a thief pick): this one has them all
+// The ticket number was the first seed. A minimum of the random run (below) is only for a case that a move is built
+// to reach, so other seeds pass too (check 540 to 545 after a change of the moves). Rare cases that no move drives
+// are covered by the fair games, which play them on purpose.
 const DEFAULT_SEED = 540;
 const DEFAULT_RUNS = 30;
 const MAX_MOVES = 150;
 const MS_PER_GAME = 2_000;
 const SHRINK_SHARE = 0.8;
-const FAIR_RUNS = 6;
+/** Games of each kind of fair games; the games are fast, but each has many steps. */
+const FAIR_RUNS_PER_KIND = 2;
+const FAIR_TIMEOUT_MS = 30_000;
 
 const seed = Number(process.env.SIM_SEED ?? DEFAULT_SEED);
 const runs = Number(process.env.SIM_RUNS ?? DEFAULT_RUNS);
@@ -40,17 +44,9 @@ const BASIC_MOVES = ['select', 'pick', 'lock-in', 'next', 'clockRunsOut'];
 const STEAL_MOVES = ['claim', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 const END_MOVES = ['fairStep', 'playAgain', 'startAgain'];
-const HOST_MOVES = [
-  'pause',
-  'pauseLater',
-  'pauseBreak',
-  'resume',
-  'timePasses',
-  'timePassesPaused',
-  'repeatTurn',
-  'disableSong',
-  'stopAutoNext',
-];
+// Not here: `resume` and `timePassesPaused`. They need a pause that lasts over other moves, which is rare on purpose;
+// `pauseBreak` and the fair steps resume a game and pass time in a paused game too.
+const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'disableSong', 'stopAutoNext'];
 
 /** The names of the cases a run never met (the report shows which). */
 const unseen = (counts: Record<string, number>): string[] =>
@@ -66,16 +62,11 @@ const expectCoverage = (): void => {
   expect({ idle }).toEqual({ idle: [] });
   // The card went to the active player, to a thief and to the discard pile after a window, and a wrong thief got none
   expect(unseen(revealCounts)).toEqual([]);
-  // A right answer at 5 tokens gave no token
-  expect(capCounts.given).toBeGreaterThan(0);
-  // A pause and a resume changed the game in every step, and a paused game refused the phone moves sent to it
+  // A pause and a resume changed the game in every step (`pauseAt` brings a turn to the title step and to a thief)
   expect(unseen(pauseCounts)).toEqual([]);
   expect(unseen(resumeCounts)).toEqual([]);
-  expect(moveCounts.get('pausedPhone')?.refused).toBeGreaterThan(0);
-  expect(games.ended).toBeGreaterThan(0);
-  expect(games.deckRanOut).toBeGreaterThan(0);
-  // Games ended by the target, by the deck and after a tie-break round, and a tie-break round started
-  expect(unseen(endCounts)).toEqual([]);
+  // A paused game refused every kind of phone move that a running game would accept
+  expect(unseen(pausedRefusals)).toEqual([]);
 };
 
 describe('game simulator', () => {
@@ -130,24 +121,42 @@ describe('game simulator', () => {
       if (!details.failed) {
         const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
         console.log(
-          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; ends: ${JSON.stringify(endCounts)}; resumes: ${JSON.stringify(resumeCounts)}; given verdicts at the cap: ${capCounts.given}`,
+          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}`,
         );
-        // The fair games: they end in the turns the rules give (a tie-break among them too). They have their own seed
-        if (path === undefined && replayPath === undefined)
-          await fc.assert(fairGamesEndInKnownTurns(decksDir), { seed, numRuns: Math.min(runs, FAIR_RUNS) });
         if (checksCoverage) expectCoverage();
         return;
       }
+      // Stopped by the time limit before any game failed: there is nothing to replay
+      if (details.interrupted && details.counterexample === null)
+        throw new Error(
+          `The run took too long (over ${Math.round((runs * MS_PER_GAME * SHRINK_SHARE) / 1000)} s) and found no counterexample. ` +
+            'The machine may be slow: run it again, or with fewer SIM_RUNS.',
+        );
       const report = fc.defaultReportMessage(details) ?? '';
-      const replay = /replayPath="([^"]+)"/.exec(report)?.[1] ?? '';
+      const replay = /replayPath="([^"]+)"/.exec(report)?.[1];
       const { errorInstance } = details;
       throw new Error(
         `${report}\nGot error: ${errorInstance instanceof Error ? errorInstance.message : String(errorInstance)}` +
           '\n\nReplay the short game:\n' +
-          `  SIM_SEED=${details.seed} SIM_PATH=${details.counterexamplePath} SIM_REPLAY=${replay} ` +
+          `  SIM_SEED=${details.seed} SIM_PATH=${details.counterexamplePath}${replay ? ` SIM_REPLAY=${replay}` : ''} ` +
           'pnpm exec jest apps/music-party/src/simulation',
       );
     },
     runs * MS_PER_GAME,
+  );
+
+  // The fair games have their own test and time: a slow run of the random games must not leave them no time. A replay
+  // of one random game skips them.
+  (path === undefined && replayPath === undefined ? it : it.skip)(
+    'ends fair games in the turns the rules give, a tie-break and the cap of tokens among them',
+    async () => {
+      for (const games of Object.values(fairGameKinds))
+        await fc.assert(fairGamesEndInKnownTurns(decksDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
+      // Each kind of fair game drives its case, so these hold on every seed
+      expect(unseen(endCounts)).toEqual([]);
+      // A right answer at 5 tokens gave no token: the first seat of a `target` game wins 4 verdicts in a row
+      expect(capCounts.given).toBeGreaterThan(0);
+    },
+    FAIR_TIMEOUT_MS,
   );
 });

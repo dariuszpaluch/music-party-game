@@ -3,17 +3,13 @@
 // both, by comparing the game after each move with the game after the move before.
 import type { GameState } from '../server/game/state';
 import { MAX_TOKENS } from '../shared/game';
-import type { Invariant, Sent, Sim } from './harness';
+import type { Invariant, Sent } from './harness';
 
 /** How often a verdict was `given` to a player who already had `MAX_TOKENS` tokens (it gave no token). The test reads it. */
 export const capCounts = { given: 0 };
 
-const previous = new WeakMap<Sim, GameState>();
-
 /** When a verdict gets set, the active player has one token more, but never above the max; nobody else pays or gets one. */
-export const verdictRespectsCap: Invariant = (state, sim) => {
-  const before = previous.get(sim);
-  previous.set(sim, state);
+export const verdictRespectsCap: Invariant = (state, _sim, before) => {
   const [was, now] = [before?.table?.turn, state.table?.turn];
   if (!before || !was || !now?.answer || was.card.trackId !== now.card.trackId) return;
   // Settled by this move: the answer had no verdict (or no answer yet) and has one now

@@ -8,7 +8,7 @@ import { turnIdOf } from '../server/game/views';
 import { SKIP_COST, TRADE_COST } from '../shared/game';
 import { withEndMoves } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
-import { revealGivesCardOnce } from './stealMoves';
+import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
 import { activeSeat, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendGap } from './turnMoves';
 
