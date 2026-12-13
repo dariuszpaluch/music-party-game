@@ -9,10 +9,12 @@ import fc from 'fast-check';
 import { rm } from 'fs/promises';
 
 import { allInvariants } from './allInvariants';
-import { endCounts, resetEndCounts } from './endMoves';
+import { endCounts, resetEndCounts } from './endRules';
 import { fairGameKinds, fairGamesEndInKnownTurns } from './fairGames';
 import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
-import { hostMoves, pauseCounts, pausedRefusals, rareHostMoves, resetHostCounts, resumeCounts } from './hostMoves';
+import { hostMoves, rareHostMoves, resetHostCounts } from './hostMoves';
+import { pausedRefusals } from './pauseProbes';
+import { pauseCounts, resumeCounts } from './pauseRules';
 import { playerMoves } from './playerMoves';
 import { playerCounts, resetPlayerCounts } from './playerRules';
 import { revealCounts } from './reveals';

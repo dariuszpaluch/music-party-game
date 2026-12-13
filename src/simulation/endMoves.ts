@@ -1,48 +1,17 @@
-// The end of a game and "Zagraj jeszcze raz": the rules of when a game ends and who is first, "fair" turns that play
-// a game on quickly (the way to the end: random moves seldom get there), "play again" with a new game, and the rule that
-// the host can always go on. The end rules are written again here, not taken from the game (`game/ending.ts`).
+// The end of a game and "Zagraj jeszcze raz": "fair" turns that play a game on quickly (the way to the end: random
+// moves seldom get there) and "play again" with a new game. The rules of the end are in `endRules.ts`.
 import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 
-import { nextDeadline } from '../server/game/clock';
 import type { GameState, Player, Table } from '../server/game/state';
-import { hostView, turnIdOf } from '../server/game/views';
-import { START_TOKENS, type Standing } from '../shared/game';
-import {
-  cardsOf,
-  disabledCount,
-  latestGame,
-  move,
-  seatsInGame,
-  type Invariant,
-  type Sent,
-  type Sim,
-  type SimCommand,
-} from './harness';
+import { turnIdOf } from '../server/game/views';
+import { START_TOKENS } from '../shared/game';
+import { goOn } from './endRules';
+import { cardsOf, disabledCount, latestGame, move, type Sent, type Sim, type SimCommand } from './harness';
 import { guestName, joinChange } from './playerRules';
 import { revealGivesCardOnce } from './reveals';
 import { verdictChange } from './tokenRules';
 import { gapChange, gapOf, nextChange, sendGap } from './turnMoves';
-
-/** How the games of this run ended, and how many tie-break rounds started. The test reads it to check every case ran. */
-export const endCounts = {
-  target: 0,
-  deck: 0,
-  tieBreak: 0,
-  tieBreakStarted: 0,
-};
-
-/**
- * Resets the counts of the ends.
- */
-export const resetEndCounts = (): void => {
-  Object.assign(endCounts, {
-    target: 0,
-    deck: 0,
-    tieBreak: 0,
-    tieBreakStarted: 0,
-  });
-};
 
 /**
  * Who types the right answer in fair turns (the others say nothing and the host presses "Nie"):
@@ -50,155 +19,6 @@ export const resetEndCounts = (): void => {
  * `tieBreaker` - the first leader of a tie-break round, so the tie-break has a winner.
  */
 export type Typist = 'none' | 'first' | 'tieBreaker';
-
-/** The cards and the tokens of a player: what the ranking is about. */
-const scoreOf = ({ timeline, tokens }: Player): [number, number] => [timeline.length, tokens];
-
-/**
- * Whether a player is ahead of another: more cards, or the same cards and more tokens.
- * @param a - A player.
- * @param b - Another player.
- */
-const ahead = (a: Player, b: Player): boolean => {
-  const [[cardsA, tokensA], [cardsB, tokensB]] = [scoreOf(a), scoreOf(b)];
-  return cardsA > cardsB || (cardsA === cardsB && tokensA > tokensB);
-};
-
-/**
- * The places of a ranking: 1 and the number of players who are ahead. Equal players share a place (1, 1, 3).
- * @param players - The players that are ranked.
- * @param offset - Places taken by players ranked before them.
- * @returns the place of every player id.
- */
-const placesOf = (players: readonly Player[], offset = 0): Record<string, number> =>
-  Object.fromEntries(players.map((player) => [player.id, offset + 1 + players.filter((o) => ahead(o, player)).length]));
-
-/**
- * The players who play a turn after the one in play in this round (all of them, or the tied leaders in a tie-break).
- * @param table - The table.
- */
-const playersLeftInRound = ({ order, turnIndex, tieBreak }: Table): string[] =>
-  order.slice(turnIndex + 1).filter((id) => !tieBreak?.length || tieBreak.includes(id));
-
-/**
- * Whether "Następny" after this reveal ends the game: the deck is used up, or the round is over, someone has reached
- * the target (or it is a tie-break round) and one player leads alone.
- * @param players - The scores.
- * @param table - The table at the reveal.
- */
-const gameEndsAfter = (players: readonly Player[], table: Table): boolean => {
-  if (!table.deck.length) return true;
-  const reached = players.some(({ timeline }) => timeline.length >= table.target) || !!table.tieBreak;
-  const leaders = players.filter((player) => !players.some((other) => ahead(other, player)));
-  return playersLeftInRound(table).length === 0 && reached && leaders.length === 1;
-};
-
-/**
- * The places the end screen must show. The one exception, as the game documents it: when the deck runs out in a
- * tie-break round that is not over, the tied leaders share 1st place whatever their cards.
- * @param players - The scores at the end.
- * @param table - The table at the last reveal (before the end).
- */
-const expectedPlaces = (players: readonly Player[], table: Table): Record<string, number> => {
-  const shared = !table.deck.length && table.tieBreak && playersLeftInRound(table).length ? table.tieBreak : [];
-  if (!shared.length) return placesOf(players);
-  const rest = players.filter(({ id }) => !shared.includes(id));
-  return {
-    ...Object.fromEntries(shared.map((id) => [id, 1])),
-    ...placesOf(rest, shared.length),
-  };
-};
-
-/**
- * Throws when a ranking is not the expected one.
- * @param who - The screen.
- * @param standings - What it shows.
- * @param expected - The places.
- */
-const sameRanking = (who: string, standings: Standing[] | null, expected: Record<string, number>): void => {
-  const shown = Object.fromEntries((standings ?? []).map(({ playerId, place }) => [playerId, place]));
-  if (!isDeepStrictEqual(shown, expected) || standings?.length !== Object.keys(expected).length)
-    throw new Error(`${who} shows the places ${JSON.stringify(standings)}, not ${JSON.stringify(expected)}`);
-};
-
-/**
- * A game ends only by the rules, and always when they say so: after each "Następny" (a click or the auto-advance) the
- * game is `ended` exactly when the deck is used up, or the round is over with someone at the target (or in a tie-break)
- * and one player leading. The end screen then ranks the players by cards, then tokens, on the TV and on every phone.
- * Standings exist only in an ended game.
- */
-export const endsByTheRules: Invariant = async (state, sim, before) => {
-  if ((state.phase === 'ended') !== (state.result !== null))
-    throw new Error(`the phase is ${state.phase}, but the result is ${JSON.stringify(state.result)}`);
-  const was = before?.phase === 'playing' ? before.table : null;
-  // An undo takes the game back (also from the end): it is not a "Następny"
-  // A removal can end a game too, with the players left as they are: it is not a "Następny"
-  if (sim.lastMove === 'undo' || sim.lastMove === 'remove' || !before || !was || state.phase === 'lobby') return;
-  if (!was.tieBreak && state.table?.tieBreak) endCounts.tieBreakStarted += 1;
-  const movedOn = state.phase === 'ended' || (state.table && state.table.turn.step !== 'revealed');
-  if (was.turn.step !== 'revealed' || !movedOn) return;
-  const ends = gameEndsAfter(before.players, was);
-  if (ends !== (state.phase === 'ended'))
-    throw new Error(
-      `after the reveal the game ${state.phase === 'ended' ? 'ended' : 'went on'}, but it must ${ends ? 'end' : 'go on'}`,
-    );
-  if (!ends) return;
-  endCounts[!was.deck.length ? 'deck' : was.tieBreak ? 'tieBreak' : 'target'] += 1;
-  const expected = expectedPlaces(state.players, was);
-  sameRanking('the TV', hostView(state, sim.now()).standings, expected);
-  for (const { playerId, token } of seatsInGame(sim, state)) {
-    const view = JSON.parse(await sim.read('/player/view', token)) as {
-      standings: Standing[] | null;
-    };
-    sameRanking(`phone ${playerId}`, view.standings, expected);
-  }
-};
-
-/** What the host can do to go on in a state of the game. */
-type GoOn =
-  | 'start'
-  | 'playAgain'
-  | 'addPlayer'
-  | 'endGame'
-  | 'resume'
-  | 'lockIn'
-  | 'windowEnds'
-  | 'thiefClock'
-  | 'verdict'
-  | 'next';
-
-/**
- * The move that makes the game go on from this state, or null when there is none.
- * @param state - The stored game.
- */
-const goOn = (state: GameState): GoOn | null => {
-  // The lobby of a game the host ended with nobody left: a player has to be added first
-  if (state.phase === 'lobby') return state.players.length ? 'start' : 'addPlayer';
-  if (state.phase === 'ended') return 'playAgain';
-  const table = state.table;
-  if (!table) return null;
-  if (table.paused) return 'resume';
-  // The host removed everybody: the turn waits, and only a new player makes "Następny" work again. With no card left
-  // for a start card no player can join: the host ends the game ("Zakończ grę")
-  if (!table.order.length && !table.pending.length) return table.deck.length ? 'addPlayer' : 'endGame';
-  const { turn } = table;
-  // Every step has a move, and a window or a thief's pick has a clock that can run out
-  if (turn.step === 'guessing') return 'lockIn';
-  if (turn.step === 'stealing')
-    return nextDeadline(state) === null ? null : turn.thief?.picking ? 'thiefClock' : 'windowEnds';
-  return turn.answer?.verdict === 'pending' ? 'verdict' : 'next';
-};
-
-/**
- * A game never gets stuck. The real proof is the fair steps: they send the move that `goOn` names, and the game must
- * accept it. This rule alone only fails in a steal step with no deadline (nothing would end the window).
- */
-export const hostCanGoOn: Invariant = (state) => {
-  if (goOn(state) === null)
-    throw new Error(
-      `stuck: nothing goes on in phase ${state.phase}, step ${state.table?.turn.step}, paused ${state.table?.paused}`,
-    );
-};
 
 /**
  * Whether the active player types the right answer in this turn.

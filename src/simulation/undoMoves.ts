@@ -73,10 +73,6 @@ const undoRestores =
       throw new Error(`the steal window is ${turn.stealEndsAt}/${turn.stealRemaining}, not ${ends}/${left}`);
   };
 
-/** The number of disabled songs, as the host screen reads it. */
-const disabledCount = async (sim: Sim): Promise<number> =>
-  (JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number }).count;
-
 /**
  * Sends an undo with what the host screen would send, or something the game must refuse, and checks the answer.
  * @param sim - The game.
