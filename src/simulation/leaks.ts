@@ -1,7 +1,7 @@
-import type { Card, GameState } from '../server/game/state';
 // The rule that no screen knows a song before its reveal. After every move it reads the host view and the view of
 // every phone, the way the TV and the phones get them, and looks for the song in play and for every song that left the
 // game without a reveal (skipped, disabled, unplayable). Same rule as the party e2e tests (`e2e/partyTable.ts`).
+import type { Card, GameState } from '../server/game/state';
 import { hostView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
 import { seatsInGame, type Invariant, type Sim } from './harness';
@@ -101,7 +101,9 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   const memory = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [], history: [] };
   memories.set(sim, memory);
   if (sim.lastMove === 'undo') {
-    Object.assign(memory, memory.history.pop());
+    const back = memory.history.pop();
+    if (!back) throw new Error('simulator: an undo came with no memory of a game to go back to');
+    Object.assign(memory, back);
   } else if (!state.undo.length) {
     memory.history = [];
   } else if (before && recordedStep(before, state)) {
@@ -130,8 +132,7 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   // An undo always reads: it rebuilds the game from a stored copy
   if (sim.lastMove !== 'undo' && lastRead.get(sim) === fingerprint) return;
   lastRead.set(sim, fingerprint);
-  const now = Date.now();
-  const views: Record<string, string> = { host: JSON.stringify(hostView(state, now)) };
+  const views: Record<string, string> = { host: JSON.stringify(hostView(state, sim.now())) };
   await Promise.all(
     seatsInGame(sim, state).map(async ({ playerId, token }) => {
       views[`phone ${playerId}`] = await sim.read('/player/view', token);

@@ -55,7 +55,7 @@ describe('noSongBeforeReveal', () => {
     }),
   });
   const simWith = (phone: () => string): Sim =>
-    ({ seats: [{ playerId: 'p1', token: 't' }], read: async () => phone() }) as unknown as Sim;
+    ({ seats: [{ playerId: 'p1', token: 't' }], read: async () => phone(), now: () => 0 }) as unknown as Sim;
   const leakingPhone = '{"x":"Song 5"}';
 
   it('passes while the screens hold nothing of the song', async () => {
@@ -120,9 +120,20 @@ describe('noSongBeforeReveal', () => {
     // The undo: the first song is in play again
     sim.lastMove = 'undo';
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim, { ...stateOf(other, 'guessing'), ...step });
+    // A game that went on (a pause changes what the views show): the views are read again
+    sim.lastMove = 'pause';
+    const paused = stateOf(song.card, 'guessing');
+    if (paused.table) paused.table.paused = true;
     phone = leakingPhone;
-    await expect(noSongBeforeReveal(stateOf(song.card, 'guessing'), sim)).rejects.toThrow('phone p1: "Song 5"');
+    await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: "Song 5"');
     // Its reveal is a reveal: the song is not "gone"
     await expect(noSongBeforeReveal(stateOf(song.card, 'revealed'), sim)).resolves.toBeUndefined();
+  });
+
+  it('throws on an undo with nothing to go back to', async () => {
+    const sim = simWith(() => '{}');
+    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
+    sim.lastMove = 'undo';
+    await expect(noSongBeforeReveal(stateOf(song.card, 'guessing'), sim)).rejects.toThrow('undo');
   });
 });

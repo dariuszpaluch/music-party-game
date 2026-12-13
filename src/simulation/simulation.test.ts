@@ -12,12 +12,12 @@ import { allInvariants } from './allInvariants';
 import { endCounts, resetEndCounts } from './endMoves';
 import { fairGameKinds, fairGamesEndInKnownTurns } from './fairGames';
 import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
-import { hostMoves, pauseCounts, pausedRefusals, resetHostCounts, resumeCounts } from './hostMoves';
+import { hostMoves, pauseCounts, pausedRefusals, rareHostMoves, resetHostCounts, resumeCounts } from './hostMoves';
 import { playerMoves } from './playerMoves';
 import { playerCounts, resetPlayerCounts } from './playerRules';
 import { revealCounts } from './reveals';
 import { stealMoves } from './stealMoves';
-import { tokenMoves } from './tokenMoves';
+import { rareTokenMoves, tokenMoves } from './tokenMoves';
 import { capCounts } from './tokenRules';
 import { hostPlayCounts, resetHostPlayCounts, turnMoves } from './turnMoves';
 import { undoMoves, withUndo } from './undoMoves';
@@ -32,7 +32,7 @@ const MAX_MOVES = 150;
 /** Of 10 runs of a move, how many are followed by an undo: the usual moves, and the rare ones (skip, trade, repeat, disable). */
 const UNDO_SHARE = 2;
 const UNDO_SHARE_RARE = 6;
-const MS_PER_GAME = 2_000;
+const MS_PER_GAME = 4_000;
 const SHRINK_SHARE = 0.8;
 /** Games of each kind of fair games; the games are fast, but each has many steps. */
 const FAIR_RUNS_PER_KIND = 2;
@@ -53,8 +53,8 @@ const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 const END_MOVES = ['fairStep'];
 // The fair games play every game to its end and then "play again" (the random games reach it by chance)
 const PLAY_AGAIN_MOVES = ['playAgain', 'startAgain'];
-// Not here: `resume` and `timePassesPaused`. They need a pause that lasts over other moves, which is rare on purpose;
-// `pauseBreak` and the fair steps resume a game and pass time in a paused game too.
+// Not here: `resume`. It needs a pause that lasts over other moves, which is rare on purpose; `pauseBreak` and the
+// fair steps resume a game, pass time in a paused game and send it the phone moves too.
 const UNDO_KINDS = ['undo'];
 const PLAYER_MOVES = ['join', 'remove'];
 // Moves that only ever ask for a refusal: the host plays for a phone, a removed phone sends a move
@@ -125,9 +125,9 @@ describe('game simulator', () => {
         fc.commands(
           [
             ...withUndo([...turnMoves, ...stealMoves], UNDO_SHARE),
-            ...withUndo([...tokenMoves.slice(0, -1), ...hostMoves.slice(0, -1)], UNDO_SHARE),
-            // The last slot of each list: skip and trade, repeat and disable. Few are accepted, so a big share is undone
-            ...withUndo([tokenMoves[tokenMoves.length - 1], hostMoves[hostMoves.length - 1]], UNDO_SHARE_RARE),
+            ...withUndo([...tokenMoves, ...hostMoves], UNDO_SHARE),
+            // Skip and trade, repeat and disable: few are accepted, so a big share is undone
+            ...withUndo([...rareTokenMoves, ...rareHostMoves], UNDO_SHARE_RARE),
             ...playerMoves,
             ...undoMoves,
           ],

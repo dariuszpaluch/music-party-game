@@ -10,7 +10,7 @@ import type { GameState, Table, Turn } from '../server/game/state';
 import { turnIdOf } from '../server/game/views';
 import { SKIP_COST, STEAL_COST, TRADE_COST } from '../shared/game';
 import { toGuessing } from './endMoves';
-import { checkInvariants, move, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
+import { checkInvariants, disabledCount, move, type Invariant, type Sent, type Sim, type SimCommand } from './harness';
 import { claim } from './stealMoves';
 import { tokensOf } from './tokenRules';
 import {
@@ -30,6 +30,7 @@ import { stackOf, undoCounts } from './undoRules';
 const PAUSE_STEPS = ['gapPick', 'title', 'window', 'thiefPick', 'reveal'] as const;
 type PauseStep = (typeof PAUSE_STEPS)[number];
 
+/** A zero count for each step of a pause. */
 const stepCounts = (): Record<PauseStep, number> => ({ gapPick: 0, title: 0, window: 0, thiefPick: 0, reveal: 0 });
 /** How often a pause and a resume changed a game in each step. The test reads them to check that every step ran. */
 export const pauseCounts = stepCounts();
@@ -38,6 +39,7 @@ export const resumeCounts = stepCounts();
 const PHONE_KINDS = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'] as const satisfies PlayerRoute[];
 type PhoneKind = (typeof PHONE_KINDS)[number];
 
+/** A zero count for each kind of phone move. */
 const refusalCounts = (): Record<PhoneKind, number> =>
   Object.fromEntries(PHONE_KINDS.map((kind) => [kind, 0])) as Record<PhoneKind, number>;
 /** How often a phone move that the game would accept if it ran was refused in a paused game, per kind of move. The test reads it. */
@@ -202,17 +204,6 @@ const resumeMove = fc.constant(
   ),
 );
 
-/** Time passes in a paused game (up to an hour: more than any clock): no clock runs out and nothing changes. */
-const timePassesPausedMove = fc.integer({ min: 1, max: 3600 }).map((seconds) =>
-  move('timePassesPaused', async (sim, state) => {
-    if (!playingTable(state)?.paused) return null;
-    await sim.passTime(seconds * 1000);
-    // A clock that has run out is applied by the timer: the clock of a paused game must not have a deadline
-    if (await sim.clockRunsOut()) throw new Error('a clock ran out in a paused game');
-    return { expect: 'ok', changes: unchanged } satisfies Sent;
-  }),
-);
-
 /** A part (1/4 to 3/4) of the time to the next deadline passes: nothing runs out and nothing changes. */
 const timePassesMove = fc
   .constantFrom(1, 2, 3)
@@ -296,15 +287,6 @@ const probePaused = async (sim: Sim, state: GameState): Promise<void> => {
   await probePausedUndo(sim);
   unchanged(state, await sim.game());
 };
-
-/** A phone sends its moves to a paused game that lasts over other moves: always refused. */
-const pausedPhoneMove = fc.constant(
-  move('pausedPhone', async (sim, state) => {
-    if (!playingTable(state)?.paused) return null;
-    await probePaused(sim, state);
-    return null;
-  }),
-);
 
 /**
  * A short pause, all in one move: the host pauses (often after a part of the time has passed), time passes (up to an
@@ -431,14 +413,12 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
     .map(({ stale, ready }): SimCommand => {
       const command = move(`${label}${stale ? '(stale)' : ''}`, async (sim, state) => {
         const table = playingTable(state);
-        const disabled = async (): Promise<number> =>
-          (JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number }).count;
-        const [nowMs, before] = [sim.now(), await disabled()];
+        const [nowMs, before] = [sim.now(), await disabledCount(sim)];
         const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
         const may = !!table && !table.paused && table.turn.step === 'guessing' && table.deck.length > 0 && !stale;
         // The list of disabled songs grows by the song of the turn and only for a disable that was accepted
         const want = before + (may && disables ? 1 : 0);
-        if ((await disabled()) !== want) throw new Error(`${label}: the disabled songs are not ${want}`);
+        if ((await disabledCount(sim)) !== want) throw new Error(`${label}: the disabled songs are not ${want}`);
         return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;
       });
       // `ready`: first bring the turn to the gap pick, the only step where the move works
@@ -488,10 +468,11 @@ export const hostMoves: fc.Arbitrary<SimCommand>[] = [
     { arbitrary: pauseMove, weight: 1 },
     { arbitrary: resumeMove, weight: 3 },
   ),
+];
+/** Time that passes, repeat, disable and the stop of the auto-advance: few are accepted, so a big share is undone. */
+export const rareHostMoves: fc.Arbitrary<SimCommand>[] = [
   fc.oneof(
-    pausedPhoneMove,
     timePassesMove,
-    timePassesPausedMove,
     newSongMove('repeatTurn', '/host/game/repeat-turn', false),
     newSongMove('disableSong', '/host/game/disable-song', true),
     stopAutoNextMove,

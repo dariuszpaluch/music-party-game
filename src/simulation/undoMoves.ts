@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
 import { UNDO_MOVES } from '../shared/game';
-import { move, type Sent, type Sim, type SimCommand } from './harness';
+import { disabledCount, move, type Sent, type Sim, type SimCommand } from './harness';
 import { stackOf, undoCounts, type UndoMark } from './undoRules';
 
 /** Why the game refuses an undo, in the order its checks run. */

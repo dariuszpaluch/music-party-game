@@ -74,8 +74,6 @@ const NO_STEP = new Set([
   'pauseBreakLater',
   'resume',
   'timePasses',
-  'timePassesPaused',
-  'pausedPhone',
   'stopAutoNext',
 ]);
 
@@ -90,6 +88,7 @@ const STEP_OF: Record<string, UndoMove> = {
   verdict: 'answer',
   repeatTurn: 'repeat',
   disableSong: 'disable',
+  rightLockIn: 'lock-in',
   claim: 'steal',
   stealPick: 'steal',
   rightSteal: 'steal',
@@ -110,13 +109,19 @@ const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
 };
 
 /**
- * The undo step that a move must make: a step, none, or undefined when the kind may or may not make one.
+ * The undo step that a move must make: a step or none. A kind that is in neither list is an error of the simulator: a
+ * move that sends different routes names the one it sent (`Sent.kind`).
  * @param kind - The kind of move.
  * @param before - The game before the move.
  */
-const expectedStep = (kind: string, before: GameState): UndoMove | 'none' | undefined => {
+const expectedStep = (kind: string, before: GameState): UndoMove | 'none' => {
   if (NO_STEP.has(kind)) return 'none';
-  return kind === 'clockRunsOut' ? stepOfClock(before) : STEP_OF[kind];
+  const step = kind === 'clockRunsOut' ? stepOfClock(before) : STEP_OF[kind];
+  if (!step)
+    throw new Error(
+      `simulator: the undo rules do not know the move "${kind}" (clock ${before.table?.turn.clock?.name})`,
+    );
+  return step;
 };
 
 /**
@@ -159,7 +164,7 @@ export const undoSteps: Invariant = async (state, sim, before) => {
     const made = state.undo.at(-1)?.move;
     if (want === 'none' && !isDeepStrictEqual(state.undo, before.undo))
       throw new Error(`${kind} changed the undo steps`);
-    if (want && want !== 'none' && (!recorded || made !== want))
+    if (want !== 'none' && (!recorded || made !== want))
       throw new Error(`${kind} made the undo step ${recorded ? made : 'none'}, not ${want}`);
     if (recorded) stack.push({ before, move: made as UndoMove });
     if (stack.length > UNDO_LIMIT) stack.shift();

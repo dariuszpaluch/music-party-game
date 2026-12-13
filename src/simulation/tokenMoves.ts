@@ -180,26 +180,23 @@ const playOnMove = fc
         const gap = gapOf(state, choice);
         if (!mayChooseGap(state, gap)) return null;
         const res = await sendGap(sim, state, 'lock-in', { gap, ...answerOf(state, answer) });
-        return { res, expect: 'ok', changes: gapChange('lock-in', gap) } satisfies Sent;
+        return { res, expect: 'ok', kind: 'lock-in', changes: gapChange('lock-in', gap) } satisfies Sent;
       }
       if (turn.step === 'stealing') {
         if (turn.thief?.picking || !(await sim.clockRunsOut())) return null;
-        return { expect: 'ok', changes: revealGivesCardOnce } satisfies Sent;
+        return { expect: 'ok', kind: 'stealWindowEnds', changes: revealGivesCardOnce } satisfies Sent;
       }
       if (turn.answer?.verdict === 'pending') {
         const res = await sim.send('/host/game/answer', { accepted, turnId: turnIdOf(turn.card.trackId) });
-        return { res, expect: 'ok', changes: verdictChange(accepted) } satisfies Sent;
+        return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) } satisfies Sent;
       }
       // The host removed everybody: "Następny" waits for a new player (the move `next` sends it and expects the refusal)
       if (!table.order.length && !table.pending.length) return null;
-      return { res: await sim.send('/host/game/next'), expect: 'ok', changes: nextChange } satisfies Sent;
+      return { res: await sim.send('/host/game/next'), expect: 'ok', kind: 'next', changes: nextChange } satisfies Sent;
     }),
   );
 
 // Tokens come with the answers and the host's verdicts (so some players reach the cap); players spend them rarely
-export const tokenMoves: fc.Arbitrary<SimCommand>[] = [
-  playOnMove,
-  withEndMoves(playOnMove),
-  verdictMove,
-  fc.oneof(skipMove, skipMove, tradeMove),
-];
+export const tokenMoves: fc.Arbitrary<SimCommand>[] = [playOnMove, withEndMoves(playOnMove), verdictMove];
+/** Skip and trade: few are accepted, so the test undoes a big share of them. */
+export const rareTokenMoves: fc.Arbitrary<SimCommand>[] = [fc.oneof(skipMove, skipMove, tradeMove)];

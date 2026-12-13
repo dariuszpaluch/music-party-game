@@ -10,6 +10,7 @@ import { hostView, turnIdOf } from '../server/game/views';
 import { START_TOKENS, type Standing } from '../shared/game';
 import {
   cardsOf,
+  disabledCount,
   latestGame,
   move,
   seatsInGame,
@@ -144,7 +145,7 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
   if (!ends) return;
   endCounts[!was.deck.length ? 'deck' : was.tieBreak ? 'tieBreak' : 'target'] += 1;
   const expected = expectedPlaces(state.players, was);
-  sameRanking('the TV', hostView(state).standings, expected);
+  sameRanking('the TV', hostView(state, sim.now()).standings, expected);
   for (const { playerId, token } of seatsInGame(sim, state)) {
     const view = JSON.parse(await sim.read('/player/view', token)) as {
       standings: Standing[] | null;
@@ -188,7 +189,10 @@ const goOn = (state: GameState): GoOn | null => {
   return turn.answer?.verdict === 'pending' ? 'verdict' : 'next';
 };
 
-/** A game never gets stuck: every state has a move that goes on (the fair moves below send it and must be accepted). */
+/**
+ * A game never gets stuck. The real proof is the fair steps: they send the move that `goOn` names, and the game must
+ * accept it. This rule alone only fails in a steal step with no deadline (nothing would end the window).
+ */
 export const hostCanGoOn: Invariant = (state) => {
   if (goOn(state) === null)
     throw new Error(
@@ -220,31 +224,41 @@ const fairAct =
     if (!table || state.phase !== 'playing' || !kind) return null;
     if (kind === 'resume') {
       const res = await sim.send('/host/game/resume');
-      return { res, expect: 'ok', changes: (_b, { table: now }) => assertThat(!now?.paused, 'still paused') };
+      return {
+        res,
+        expect: 'ok',
+        kind: 'resume',
+        changes: (_b, { table: now }) => assertThat(!now?.paused, 'still paused'),
+      };
     }
-    if (kind === 'endGame') return { res: await sim.send('/host/game/restart'), expect: 'ok', changes: cleanLobby };
+    if (kind === 'endGame')
+      return { res: await sim.send('/host/game/restart'), expect: 'ok', kind: 'playAgain', changes: cleanLobby };
     if (kind === 'addPlayer') {
       const res = await sim.send('/host/players', { name: guestName(sim) });
-      return { res, expect: 'ok', changes: joinChange(false) };
+      return { res, expect: 'ok', kind: 'join', changes: joinChange(false) };
     }
     if (kind === 'lockIn') {
       const gap = gapOf(state, 'right');
       const answer = types(typist, sim, table) ? { title: table.turn.card.title, artist: table.turn.card.artist } : {};
       const res = await sendGap(sim, state, 'lock-in', { gap, ...answer });
-      return { res, expect: 'ok', changes: gapChange('lock-in', gap) };
+      return { res, expect: 'ok', kind: 'lock-in', changes: gapChange('lock-in', gap) };
     }
     if (kind === 'windowEnds' || kind === 'thiefClock') {
       if (!(await sim.clockRunsOut())) throw new Error('simulator: a clock must run in this step');
       const windowRunsOn: NonNullable<Sent['changes']> = (_b, { table: now }) =>
         assertThat(now?.turn.step === 'stealing' && !now.turn.thief?.picking, 'the window did not run on');
-      return { expect: 'ok', changes: kind === 'windowEnds' ? revealGivesCardOnce : windowRunsOn };
+      return {
+        expect: 'ok',
+        kind: kind === 'windowEnds' ? 'stealWindowEnds' : 'thiefClockRunsOut',
+        changes: kind === 'windowEnds' ? revealGivesCardOnce : windowRunsOn,
+      };
     }
     if (kind === 'verdict') {
       const accepted = types(typist, sim, table);
       const res = await sim.send('/host/game/answer', { accepted, turnId: turnIdOf(table.turn.card.trackId) });
-      return { res, expect: 'ok', changes: verdictChange(accepted) };
+      return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) };
     }
-    return { res: await sim.send('/host/game/next'), expect: 'ok', changes: nextChange };
+    return { res: await sim.send('/host/game/next'), expect: 'ok', kind: 'next', changes: nextChange };
   };
 
 /**
@@ -324,8 +338,7 @@ const playAgainPools = new WeakMap<Sim, number>();
 const hasSongsForAnotherGame = async (sim: Sim, players: number): Promise<boolean> => {
   const pool = playAgainPools.get(sim) ?? sim.cards.size;
   playAgainPools.set(sim, pool);
-  const { count } = JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number };
-  return pool - count > players;
+  return pool - (await disabledCount(sim)) > players;
 };
 
 /** "Zagraj jeszcze raz" on an ended game: back to a clean lobby with the same players. Any other game: nothing is sent. */

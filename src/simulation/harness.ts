@@ -329,7 +329,19 @@ export type Sent = {
   res?: Response;
   expect: 'ok' | 'refused';
   changes?: (before: GameState, after: GameState) => void;
+  /**
+   * The kind of move this really was, when the label hides it: a move that sends different routes (a fair step, a
+   * play-on) tells which one it sent, so the rules treat it as that kind.
+   */
+  kind?: string;
 };
+
+/**
+ * The number of disabled songs, as the host screen reads it.
+ * @param sim - The game.
+ */
+export const disabledCount = async (sim: Sim): Promise<number> =>
+  (JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number }).count;
 
 /** The game as the last move of a sim left it (it saves a read of the stored game: it is the "before" of the next move). */
 const lastSeen = new WeakMap<Sim, GameState>();
@@ -344,7 +356,7 @@ export const latestGame = async (sim: Sim): Promise<GameState> => lastSeen.get(s
 export type SimCommand = fc.AsyncCommand<object, Sim>;
 
 /** How often a kind of move (the label before its arguments) ran, and how it ended. */
-export type MoveCount = { accepted: number; refused: number; skipped: number };
+export type MoveCount = { accepted: number; refused: number };
 
 /** What the moves did so far, per kind of move. The test reads it to check that the run covered the moves. */
 export const moveCounts = new Map<string, MoveCount>();
@@ -356,7 +368,7 @@ export const moveCounts = new Map<string, MoveCount>();
  */
 const count = (label: string, outcome: keyof MoveCount): void => {
   const kind = label.split('(')[0];
-  const counts = moveCounts.get(kind) ?? { accepted: 0, refused: 0, skipped: 0 };
+  const counts = moveCounts.get(kind) ?? { accepted: 0, refused: 0 };
   counts[outcome] += 1;
   moveCounts.set(kind, counts);
 };
@@ -382,6 +394,7 @@ export const move = (
     lastSeen.delete(sim);
     sim.lastMove = label.split('(')[0];
     const sent = await act(sim, before);
+    if (sent?.kind) sim.lastMove = sent.kind;
     // The game after the move, read once: reading the stored game is the slowest part of a move
     let after: GameState | undefined;
     const readAfter = async (): Promise<GameState> => (after ??= await sim.game());
@@ -408,7 +421,6 @@ export const move = (
       }
     } else {
       // Nothing was sent: the game is as the last move left it, and it was checked then
-      count(label, 'skipped');
       return;
     }
     lastSeen.set(sim, await readAfter());

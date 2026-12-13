@@ -12,10 +12,17 @@ import { undoTheEnd } from './undoMoves';
 type FairGame = { setup: GameSetup; typist: Typist };
 
 const FAIR_TARGET = MIN_TARGET + 1;
+// Not the 4 of `fairRun` (endMoves.ts): these games are longer, so a full check of every 6th step is enough
 const FULL_CHECK_EVERY = 6;
 /** A turn takes 4 steps at most (lock-in, the window, a verdict, "Następny"); more means the game is stuck. */
 const MAX_STEPS_PER_TURN = 4;
 
+/**
+ * The set-up of a fair game: the players without a phone are none, the steal window comes by chance.
+ * @param players - How many players.
+ * @param editions - The decks.
+ * @param target - The target of cards.
+ */
 const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions'], target: fc.Arbitrary<number>) =>
   fc.record({
     players,
