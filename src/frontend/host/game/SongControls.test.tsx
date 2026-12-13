@@ -15,6 +15,7 @@ const base: Props = {
   setGuessVolume: async () => undefined,
   paused: false,
   songId: 'song-1',
+  startMs: 0,
   durationMs: null,
   revealed: false,
   canSeek: true,
@@ -59,6 +60,10 @@ describe('SongControls', () => {
 
   it('says "odsłona" at the reveal', () => {
     expect(byId(render({ revealed: true }), 'song-status')?.textContent).toBe('odsłona · 0:00');
+  });
+
+  it('starts the time at the song start of the settings', () => {
+    expect(byId(render({ startMs: 30_000, durationMs: 225_000 }), 'song-status')?.textContent).toBe('0:30 / 3:45');
   });
 
   it('shows the length of the song when the speaker reports it', () => {

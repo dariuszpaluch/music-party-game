@@ -4,6 +4,8 @@ import {
   ANSWER_MODES,
   MAX_TARGET,
   MIN_TARGET,
+  SONG_START_MAX_S,
+  SONG_START_STEP_S,
   TIMER_MAX_S,
   TIMER_MIN_S,
   TIMER_STEP_S,
@@ -172,8 +174,8 @@ type SettingsDialogProps = {
 } & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
 
 /**
- * The host's settings window (docs/mockups/Host-Settings.dc.html). Both variants have the times, the answer mode and
- * "Gracze" (opens the players window).
+ * The host's settings window (docs/mockups/Host-Settings.dc.html). Both variants have the times, the song start, the
+ * answer mode and "Gracze" (opens the players window).
  * In the lobby (Host-Settings-Lobby) it also has the target and the year check; in the game it has the speaker, the
  * song from the start and ending the game. The speaker picker of the lobby is in its side panel, next to Spotify, so
  * the lobby window has only the volumes; the game window has the picker too.
@@ -219,6 +221,16 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
               setGuessVolume={props.music.setGuessVolume}
             />
           )}
+          <RangeControl
+            id="song-start"
+            label={t.songStartLabel}
+            min={0}
+            max={SONG_START_MAX_S}
+            step={SONG_START_STEP_S}
+            unit={` ${t.timesUnit}`}
+            saved={settings.songStart}
+            onChange={(value) => void postAction(SETTINGS_URL, { songStart: value })}
+          />
           <AnswerModeSwitch settings={settings} />
           <Button
             variant="tonal"

@@ -14,7 +14,7 @@ import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import { disableSong, repeatTurn, requireNoPhone, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
-import { timerSchema, type Card, type GameState } from './state';
+import { songStartSchema, timerSchema, type Card, type GameState } from './state';
 import { claimSteal, endSteal, startSteal, steal } from './steal';
 import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, selectGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
@@ -42,6 +42,7 @@ const settingsSchema = z.object({
     .partial()
     .optional(),
   answerMode: z.enum(ANSWER_MODES).optional(),
+  songStart: songStartSchema.optional(),
 });
 const undoSchema = z.object({ move: z.enum(UNDO_MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
@@ -132,7 +133,7 @@ export const createGameRoutes = ({
     await changeGame((state) => setTarget(state, target));
     res.status(204).end();
   });
-  // The clocks and the default answer mode, at any time: a running clock keeps its time
+  // The clocks, the default answer mode and the song start, at any time: a running clock keeps its time
   host.post('/game/settings', async (req, res) => {
     const change = parseWith(settingsSchema, req.body);
     await changeGame((state) => setSettings(state, change));

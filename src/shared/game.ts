@@ -74,6 +74,9 @@ export type Timer = (typeof TIMERS)[number];
 export const TIMER_MIN_S = 5;
 export const TIMER_MAX_S = 180;
 export const TIMER_STEP_S = 5;
+/** Limits of the song start in the settings, in seconds. The max stays well under the length of any song in the decks. */
+export const SONG_START_MAX_S = 90;
+export const SONG_START_STEP_S = 5;
 /** How the active player gives the title: typed on the phone or said out loud. */
 export const ANSWER_MODES = ['type', 'voice'] as const;
 export type AnswerMode = (typeof ANSWER_MODES)[number];
@@ -83,12 +86,14 @@ export type Verdict = (typeof VERDICTS)[number];
 
 /**
  * The host's game settings. They stay between games. A clock reads its time when it starts, so a change applies from
- * the next clock. `answerMode`: the default of "Tytuł na telefonie".
+ * the next clock. `answerMode`: the default of "Tytuł na telefonie". `songStart`: the second a song starts at.
  */
-export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode };
+export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode; songStart: number };
 export const DEFAULT_SETTINGS: GameSettings = {
   times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
   answerMode: 'type',
+  // Many songs open with a slow intro: at 30 s most already have the vocals or the full band
+  songStart: 30,
 };
 const MS_PER_S = 1_000;
 /**
