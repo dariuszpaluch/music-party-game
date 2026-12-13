@@ -4,16 +4,16 @@ import type { Invariant } from './harness';
 
 /**
  * Every card of the game is in exactly one place: the deck, the discard pile, a timeline or the current turn. After the
- * reveal the turn only shows its card: the card is in a timeline or on the discard pile then.
+ * reveal the turn only shows its card: it counts as a place only while the card is not in a timeline or on the discard
+ * pile yet (so a revealed card that was placed nowhere is reported as lost, whatever made the step `revealed`).
  */
 export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
   if (!table) return;
-  const places = [
-    ...table.deck,
-    ...table.discard,
-    ...players.flatMap(({ timeline }) => timeline),
-    ...(table.turn.step === 'revealed' ? [] : [table.turn.card]),
-  ].map(({ trackId }) => trackId);
+  const placed = [...table.deck, ...table.discard, ...players.flatMap(({ timeline }) => timeline)];
+  const { card } = table.turn;
+  // A card that is guessed is only in the turn. A revealed card must already be placed: never count the turn for it
+  const open = table.turn.step === 'guessing' || table.turn.step === 'stealing';
+  const places = [...placed, ...(open ? [card] : [])].map(({ trackId }) => trackId);
   const seen = new Set<string>();
   const twice = places.filter((id) => {
     const again = seen.has(id);

@@ -155,21 +155,23 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     });
   // A fresh document each time: the app's own document caches, this one reads what is stored
   const game = (): Promise<GameState> => createGameDocument(store).get();
-  /** A set-up step must work; otherwise the simulator itself is broken. */
-  const ok = async (res: Promise<Response>): Promise<Response> => {
+  /** A set-up step must work; otherwise the simulator itself is broken. Returns the body text. */
+  const ok = async (res: Promise<Response>): Promise<string> => {
     const done = await res;
-    if (done.status >= HTTP_BAD_REQUEST)
-      throw new Error(`set-up failed: ${done.url} ${done.status} ${await done.text()}`);
-    return done;
+    // Read the body in every case: an unread undici body keeps its connection open
+    const body = await done.text();
+    if (done.status >= HTTP_BAD_REQUEST) throw new Error(`set-up failed: ${done.url} ${done.status} ${body}`);
+    return body;
   };
 
   try {
     const seats: Seat[] = [];
     for (let i = 0; i < setup.players; i += 1) {
-      seats.push((await (await ok(send('/join', { name: `Gracz ${i + 1}` }))).json()) as Seat);
+      seats.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as Seat);
     }
     // The fake login address leads straight to the callback
     const login = await fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' });
+    await login.text();
     const callback = new URL(login.headers.get('location') ?? '');
     await ok(fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' }));
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
@@ -182,7 +184,8 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
 
     const clockRunsOut = async (): Promise<boolean> => {
       const at = nextDeadline(await game());
-      if (at === null || !timer) return false;
+      if (at === null) return false;
+      if (!timer) throw new Error('simulator: the game has a deadline but the app armed no clock timer');
       nowMs = Math.max(nowMs, at);
       await timer.sync();
       // The timer fires on a 0 ms timeout and its work is all in memory: it is done before this later timeout
@@ -208,16 +211,43 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
   }
 };
 
-/** What a move sent and what the game must answer: `ok` (2xx) or `refused` (4xx, nothing stored). */
-export type Sent = { res: Response; expect: 'ok' | 'refused' };
+/**
+ * What a move sent and what the game must answer: `ok` (2xx) or `refused` (4xx, nothing stored). `changes` states what
+ * an accepted move must change: it throws when the stored game before and after does not show it. Without it an
+ * accepted move that stores nothing would pass.
+ */
+export type Sent = {
+  /** The answer to the request; none for a move that sends nothing (a clock that runs out), then `expect` is `ok`. */
+  res?: Response;
+  expect: 'ok' | 'refused';
+  changes?: (before: GameState, after: GameState) => void;
+};
 
 /** The fast-check command of a simulator move. The model is empty: the stored game is the model. */
 export type SimCommand = fc.AsyncCommand<object, Sim>;
 
+/** How often a kind of move (the label before its arguments) ran, and how it ended. */
+export type MoveCount = { accepted: number; refused: number; skipped: number };
+
+/** What the moves did so far, per kind of move. The test reads it to check that the run covered the moves. */
+export const moveCounts = new Map<string, MoveCount>();
+
+/**
+ * Counts one move.
+ * @param label - The label of the move; its kind is the text before the first `(`.
+ * @param outcome - What happened.
+ */
+const count = (label: string, outcome: keyof MoveCount): void => {
+  const kind = label.split('(')[0];
+  const counts = moveCounts.get(kind) ?? { accepted: 0, refused: 0, skipped: 0 };
+  counts[outcome] += 1;
+  moveCounts.set(kind, counts);
+};
+
 /**
  * A simulator move as a fast-check command. It always runs (any shrunk move list is a valid game): the move reads the
  * stored game and decides what to send and what answer to expect. After it: no 5xx, the expected answer, an unchanged
- * game after a refusal, and every invariant.
+ * game after a refusal, the change an accepted move promised, and every invariant.
  * @param label - What the failure report shows, e.g. `lockIn(gap=right, answer=wrong)`.
  * @param act - Sends the request (or nothing: null).
  * @returns the command.
@@ -228,14 +258,22 @@ export const move = (label: string, act: (sim: Sim, state: GameState) => Promise
     const before = await sim.game();
     const sent = await act(sim, before);
     if (sent) {
-      const { res, expect } = sent;
-      const body = await res.text();
-      const answer = `${label} answered ${res.status} ${body}`;
-      if (res.status >= HTTP_SERVER_ERROR) throw new Error(answer);
-      const refused = res.status >= HTTP_BAD_REQUEST;
+      const { res, expect, changes } = sent;
+      const status = res?.status ?? 200;
+      const answer = `${label} answered ${status} ${(await res?.text()) ?? ''}`;
+      if (status >= HTTP_SERVER_ERROR) throw new Error(answer);
+      const refused = status >= HTTP_BAD_REQUEST;
       if (refused !== (expect === 'refused')) throw new Error(`${answer}, expected: ${expect}`);
       if (refused && !isDeepStrictEqual(await sim.game(), before)) throw new Error(`${answer}, but the game changed`);
-    }
+      if (!refused && changes) {
+        try {
+          changes(before, await sim.game());
+        } catch (error) {
+          throw new Error(`${answer}, but ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      count(label, refused ? 'refused' : 'accepted');
+    } else count(label, 'skipped');
     const after = await sim.game();
     sim.invariants.forEach((invariant) => invariant(after, sim));
   },

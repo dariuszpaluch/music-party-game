@@ -78,6 +78,25 @@ const answerOf = (state: GameState, choice: AnswerChoice): { title?: string; art
 const sendGap = (sim: Sim, action: GapAction, seat: Seat, body: object): Promise<Response> =>
   sim.send(`/player/${action}`, body, seat.token);
 
+/**
+ * What an accepted gap move must change: select stores the selected gap, pick the gap, lock-in reveals the turn (the
+ * simulator runs with a steal window of 0 ms) on the gap it was sent with.
+ * @param action - Which route.
+ * @param gap - The gap that was sent.
+ */
+const gapChange =
+  (action: GapAction, gap: number): NonNullable<Sent['changes']> =>
+  (_before, { table }) => {
+    const turn = table?.turn;
+    if (action === 'select' && turn?.selected !== gap) throw new Error(`selected is ${turn?.selected}, not ${gap}`);
+    if (action === 'pick' && (turn?.gap !== gap || turn.step !== 'guessing'))
+      throw new Error(`gap is ${turn?.gap} in step ${turn?.step}, not ${gap} in guessing`);
+    if (action === 'lock-in' && (turn?.step !== 'revealed' || turn.gap !== gap || !turn.outcome))
+      throw new Error(
+        `step is ${turn?.step} with gap ${turn?.gap} and outcome ${turn?.outcome}, not revealed on ${gap}`,
+      );
+  };
+
 /** The active player selects, confirms or locks in a gap. */
 const gapMove = fc
   .record({ action: actionArb, gap: gapArb, answer: answerArb })
@@ -86,7 +105,11 @@ const gapMove = fc
       const gap = gapOf(state, choice);
       const body = action === 'lock-in' ? { gap, ...answerOf(state, answer) } : { gap };
       const res = await sendGap(sim, action, activeSeat(sim, state), body);
-      return { res, expect: mayChooseGap(state, gap) ? 'ok' : 'refused' } satisfies Sent;
+      return {
+        res,
+        expect: mayChooseGap(state, gap) ? 'ok' : 'refused',
+        changes: gapChange(action, gap),
+      } satisfies Sent;
     }),
   );
 
@@ -101,21 +124,45 @@ const outOfTurnMove = fc
     }),
   );
 
+/**
+ * "Następny" ends the game, or deals a new card (the next player, or the same one in a tie-break) to guess.
+ * @param before - The game before.
+ * @param after - The game after.
+ */
+const nextChange = (before: GameState, after: GameState): void => {
+  if (after.phase === 'ended') return;
+  const { turn } = after.table ?? {};
+  if (turn?.card.trackId === before.table?.turn.card.trackId || turn?.step !== 'guessing')
+    throw new Error(`the turn is still ${turn?.card.trackId} in step ${turn?.step}, not a new card to guess`);
+};
+
 /** The host presses "Następny": only after the reveal. */
 const nextMove = fc.constant(
   move('next', async (sim, state) => {
     const revealed = state.phase === 'playing' && !state.table?.paused && state.table?.turn.step === 'revealed';
-    return { res: await sim.send('/host/game/next'), expect: revealed ? 'ok' : 'refused' };
+    return { res: await sim.send('/host/game/next'), expect: revealed ? 'ok' : 'refused', changes: nextChange };
   }),
 );
+
+/**
+ * Where the game is: phase, turn card, step and the clock that runs. Each clock that runs out changes one of them.
+ * @param state - The stored game.
+ */
+const stepOf = ({ phase, table }: GameState): string =>
+  `${phase}/${table?.turn.card.trackId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
 /** The running clock runs out: the gap pick, the title step or the auto-advance after the reveal. */
 const clockMove = fc.constant(
-  move('clockRunsOut', async (sim) => {
-    await sim.clockRunsOut();
-    return null;
+  move('clockRunsOut', async (sim, state) => {
+    if (!(await sim.clockRunsOut())) return null;
+    return {
+      expect: 'ok',
+      changes: (_before, after) => {
+        if (stepOf(after) === stepOf(state)) throw new Error(`the clock ran out and nothing changed: ${stepOf(after)}`);
+      },
+    } satisfies Sent;
   }),
 );
 
-// The gap move twice: a turn needs a lock-in, so games move on
-export const turnMoves: fc.Arbitrary<SimCommand>[] = [gapMove, gapMove, outOfTurnMove, nextMove, clockMove];
+// The gap move 3 times: a turn needs a lock-in, so games move on; out of turn is a small share
+export const turnMoves: fc.Arbitrary<SimCommand>[] = [gapMove, gapMove, gapMove, outOfTurnMove, nextMove, clockMove];

@@ -8,7 +8,7 @@
 import fc from 'fast-check';
 import { rm } from 'fs/promises';
 
-import { gameSetupArb, startSim, writeTestDecks } from './harness';
+import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
 import { basicInvariants } from './invariants';
 import { turnMoves } from './turnMoves';
 
@@ -21,6 +21,20 @@ const seed = Number(process.env.SIM_SEED ?? DEFAULT_SEED);
 const runs = Number(process.env.SIM_RUNS ?? DEFAULT_RUNS);
 const path = process.env.SIM_PATH;
 const replayPath = process.env.SIM_REPLAY;
+// The coverage minimums need the default run: a replay of one game or a short run has to stay free of them
+const checksCoverage = path === undefined && replayPath === undefined && runs >= DEFAULT_RUNS;
+
+/** How the games of this run ended (the moves are counted in `moveCounts`). */
+const games = { played: 0, ended: 0, deckRanOut: 0 };
+const BASIC_MOVES = ['select', 'pick', 'lock-in', 'next', 'clockRunsOut'];
+
+/** A run whose moves are all refused or never played checks nothing: the rules about it must not go quiet. */
+const expectCoverage = (): void => {
+  const idle = BASIC_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted);
+  expect({ idle }).toEqual({ idle: [] });
+  expect(games.ended).toBeGreaterThan(0);
+  expect(games.deckRanOut).toBeGreaterThan(0);
+};
 
 describe('game simulator', () => {
   let decksDir: string;
@@ -28,6 +42,10 @@ describe('game simulator', () => {
     decksDir = await writeTestDecks();
   });
   afterAll(() => rm(decksDir, { recursive: true, force: true }));
+  beforeEach(() => {
+    moveCounts.clear();
+    Object.assign(games, { played: 0, ended: 0, deckRanOut: 0 });
+  });
 
   it(
     'keeps the rules after every move of random games',
@@ -41,13 +59,22 @@ describe('game simulator', () => {
           const sim = await startSim(setup, decksDir, basicInvariants);
           try {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
+            const { phase, table } = await sim.game();
+            games.played += 1;
+            if (phase === 'ended') games.ended += 1;
+            if (phase === 'ended' && table?.deck.length === 0) games.deckRanOut += 1;
           } finally {
             await sim.stop();
           }
         },
       );
       const details = await fc.check(property, { seed, numRuns: runs, path, endOnFailure: path !== undefined });
-      if (!details.failed) return;
+      if (!details.failed) {
+        const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
+        console.log(`moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}`);
+        if (checksCoverage) expectCoverage();
+        return;
+      }
       const report = fc.defaultReportMessage(details) ?? '';
       const replay = /replayPath="([^"]+)"/.exec(report)?.[1] ?? '';
       const { errorInstance } = details;
