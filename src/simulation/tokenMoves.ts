@@ -6,8 +6,9 @@ import fc from 'fast-check';
 import type { GameState, Table } from '../server/game/state';
 import { turnIdOf } from '../server/game/views';
 import { SKIP_COST, TRADE_COST } from '../shared/game';
-import { withEndMoves } from './endMoves';
-import { move, type Sent, type SimCommand } from './harness';
+import { clockCaseMove } from './clockMoves';
+import { fairStep, withEndMoves } from './endMoves';
+import { latestGame, move, type Sent, type SimCommand } from './harness';
 import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
 import { actorsOf, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendAs, sendGap } from './turnMoves';
@@ -104,7 +105,23 @@ export const tradeChange =
     if (after.table?.deck.length !== (before.table?.deck.length ?? 0) - 1)
       throw new Error('the deck did not lose one card');
     if (after.table?.turn.card.trackId !== before.table?.turn.card.trackId) throw new Error('a trade changed the song');
+    // A new card shifts the gaps: the active player who traded while guessing (also in the title step) must pick again,
+    // with the gap-pick clock. Any other trade leaves the turn as it was.
+    const [turnWas, turn] = [before.table?.turn, after.table?.turn];
+    if (turnWas?.playerId === playerId && turnWas.step === 'guessing') {
+      activeTradeCounts[turnWas.gap === null ? 'guessing' : 'title'] += 1;
+      if (turn?.gap !== null || turn?.clock?.name !== 'gapPick')
+        throw new Error(`the trade of the active player left the gap ${turn?.gap} and the clock ${turn?.clock?.name}`);
+    } else if (turn?.gap !== turnWas?.gap || turn?.step !== turnWas?.step) throw new Error('a trade changed the turn');
   };
+
+/** How the trades of the active player were seen: while they guessed, and in the title step (a gap picked). The test reads it. */
+export const activeTradeCounts = { guessing: 0, title: 0 };
+
+/** Sets the counts of the active player's trades back to zero. */
+export const resetActiveTradeCounts = (): void => {
+  Object.assign(activeTradeCounts, { guessing: 0, title: 0 });
+};
 
 /**
  * Whether a player may trade now: the game runs, the deck has a card, the player has 3 tokens, and is not the active player who locked in
@@ -135,6 +152,44 @@ const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat,
     } satisfies Sent;
   }),
 );
+
+const MAX_ACTIVE_TRADE_STEPS = 40;
+
+/**
+ * The active player trades while they guess: in the gap pick, or in the title step (`picked`: the right gap is confirmed
+ * first). The first seat types the right answers in fair steps until it has 3 tokens at its turn. Random moves seldom get a
+ * player with 3 tokens to a gap pick. Nothing is sent when the game does not come there.
+ * @param picked - Whether the player confirms a gap before the trade.
+ */
+const activeTrade = (picked: boolean): SimCommand => ({
+  check: () => true,
+  run: async (model, sim) => {
+    for (let i = 0; i < MAX_ACTIVE_TRADE_STEPS; i += 1) {
+      const state = await latestGame(sim);
+      const id = state.table?.turn.playerId ?? '';
+      if (state.table?.turn.step !== 'guessing' || !mayTrade(state, id)) {
+        if (state.phase !== 'playing') return;
+        await fairStep('first', true).run(model, sim);
+        continue;
+      }
+      if (picked && state.table.turn.gap === null) {
+        const gap = gapOf(state, 'right');
+        if (!mayChooseGap(state, gap)) return;
+        await move('pick(active)', async (s, now) => {
+          const res = await sendGap(s, now, 'pick', { gap });
+          return { res, expect: 'ok', changes: gapChange('pick', gap) } satisfies Sent;
+        }).run(model, sim);
+      }
+      await move('trade(active)', async (s, now) => {
+        if (!mayTrade(now, id)) return null;
+        const res = await sendAs(s, now, id, 'trade');
+        return { res, expect: 'ok', changes: tradeChange(id) } satisfies Sent;
+      }).run(model, sim);
+      return;
+    }
+  },
+  toString: () => `activeTrade(${picked ? 'title step' : 'gap pick'})`,
+});
 
 /**
  * The host presses "+1 żeton" or "Nie". It works once, on the answer of the revealed turn that waits for it, with the
@@ -199,4 +254,6 @@ const playOnMove = fc
 // Tokens come with the answers and the host's verdicts (so some players reach the cap); players spend them rarely
 export const tokenMoves: fc.Arbitrary<SimCommand>[] = [playOnMove, withEndMoves(playOnMove), verdictMove];
 /** Skip and trade: few are accepted, so the test undoes a big share of them. */
-export const rareTokenMoves: fc.Arbitrary<SimCommand>[] = [fc.oneof(skipMove, skipMove, tradeMove)];
+export const rareTokenMoves: fc.Arbitrary<SimCommand>[] = [
+  fc.oneof(skipMove, skipMove, tradeMove, fc.boolean().map(activeTrade), clockCaseMove),
+];

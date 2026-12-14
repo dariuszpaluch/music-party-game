@@ -177,8 +177,8 @@ export const sendGap = (sim: Sim, state: GameState, action: GapAction, body: obj
   sendAs(sim, state, activeId(state), action, body);
 
 /**
- * What an accepted gap move must change: select stores the selected gap, pick the gap, lock-in locks the gap in: the
- * turn is revealed at once in a game with no steal window or when nobody can steal, else the steal window is open.
+ * What an accepted gap move must change: select stores the selected gap, pick the gap, lock-in locks the gap in and the
+ * turn leaves the guessing (a steal window or a reveal; `stealWindowOpens` in `stealMoves.ts` checks which one).
  * @param action - Which route.
  * @param gap - The gap that was sent.
  */
@@ -262,20 +262,62 @@ const nextMove = fc.constant(
 const stepOf = ({ phase, table }: GameState): string =>
   `${phase}/${table?.turn.card.trackId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
+/** Which cases of a clock that ran out were seen (`clockMoves.ts` drives them). The test reads it. */
+export const clockCounts = { gapPickSelected: 0, gapPickEmpty: 0, titleOtherGap: 0 };
+
+/** Sets the counts of the clocks back to zero. */
+export const resetClockCounts = (): void => {
+  Object.assign(clockCounts, { gapPickSelected: 0, gapPickEmpty: 0, titleOtherGap: 0 });
+};
+
+/**
+ * What the game must do when the gap-pick clock or the title clock runs out, as the rules say (the other clocks only
+ * must change the step):
+ * - gap pick with a gap selected: that gap is confirmed (not gap 0) and the title step starts with its clock;
+ * - gap pick with nothing selected: the card drops, nobody gets it, and the turn is `revealed` with the outcome `timeout`;
+ * - title step: the gap that is selected at that moment is locked in (after "Wróć" it may differ from the picked one),
+ *   with no answer; `stealWindowOpens` in `stealMoves.ts` judges the window.
+ * @param before - The game before the clock ran out.
+ * @param after - The game after it.
+ */
+const clockRuleHolds = (before: GameState, after: GameState): void => {
+  const [was, now] = [before.table?.turn, after.table?.turn];
+  if (!was || !now) throw new Error('a clock ran out with no turn');
+  if (was.clock?.name === 'gapPick' && was.selected !== null) {
+    clockCounts.gapPickSelected += 1;
+    if (now.gap !== was.selected || now.step !== 'guessing' || now.clock?.name !== 'title')
+      throw new Error(
+        `the gap pick ran out with the gap ${was.selected} selected: gap ${now.gap}, step ${now.step}, clock ${now.clock?.name}`,
+      );
+  } else if (was.clock?.name === 'gapPick') {
+    clockCounts.gapPickEmpty += 1;
+    const dropped = after.table?.discard.length === (before.table?.discard.length ?? 0) + 1;
+    if (now.step !== 'revealed' || now.outcome !== 'timeout' || now.gap !== null || !dropped)
+      throw new Error(`the gap pick ran out with nothing selected: step ${now.step}, outcome ${now.outcome}`);
+  } else if (was.clock?.name === 'title') {
+    const locked = was.selected ?? was.gap;
+    if (locked !== was.gap) clockCounts.titleOtherGap += 1;
+    if (now.gap !== locked || now.answer?.title !== '' || now.answer.artist !== '')
+      throw new Error(
+        `the title step ran out with the gap ${locked}: locked ${now.gap}, answer ${JSON.stringify(now.answer)}`,
+      );
+  }
+};
+
 /** The running clock runs out: the gap pick, the title step or the auto-advance after the reveal (not the steal window). */
-const clockMove = fc.constant(
-  move('clockRunsOut', async (sim, state) => {
-    // The clocks of the steal window have their own moves (`stealMoves.ts`)
-    if (state.table?.turn.step === 'stealing') return null;
-    if (!(await sim.clockRunsOut())) return null;
-    return {
-      expect: 'ok',
-      changes: (_before, after) => {
-        if (stepOf(after) === stepOf(state)) throw new Error(`the clock ran out and nothing changed: ${stepOf(after)}`);
-      },
-    } satisfies Sent;
-  }),
-);
+export const clockRuns = move('clockRunsOut', async (sim, state) => {
+  // The clocks of the steal window have their own moves (`stealMoves.ts`)
+  if (state.table?.turn.step === 'stealing') return null;
+  if (!(await sim.clockRunsOut())) return null;
+  return {
+    expect: 'ok',
+    changes: (_before, after) => {
+      if (stepOf(after) === stepOf(state)) throw new Error(`the clock ran out and nothing changed: ${stepOf(after)}`);
+      clockRuleHolds(state, after);
+    },
+  } satisfies Sent;
+});
+const clockMove = fc.constant(clockRuns);
 
 // The gap move 3 times: a turn needs a lock-in, so games move on; out of turn is a small share
 export const turnMoves: fc.Arbitrary<SimCommand>[] = [gapMove, gapMove, gapMove, outOfTurnMove, nextMove, clockMove];

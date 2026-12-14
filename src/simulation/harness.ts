@@ -151,6 +151,8 @@ export type Sim = {
   /** Track ids of every card of the game, read right after the start (a new game after "play again" sets them again). */
   cards: ReadonlySet<string>;
   invariants: readonly Invariant[];
+  /** Whether the lock-in may open a steal window in this game (the set-up: a game with none reveals at once). */
+  stealWindow: boolean;
   /** The kind of the move that runs or ran last (its label before the first `(`): a rule may treat one kind of move apart. */
   lastMove: string;
   /** The stored game, as the server keeps it. */
@@ -303,6 +305,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       seats,
       cards: cardsOf(await game()),
       invariants,
+      stealWindow: setup.stealWindow,
       lastMove: '',
       game,
       read,

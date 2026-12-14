@@ -32,6 +32,24 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
 };
 
 /**
+ * After the lock-in (a lock-in or the end of the title step) the steal window opens only in a game that has one, and only
+ * when another player has a token to steal with; else the card is revealed at once.
+ */
+export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
+  const [was, turn] = [before?.phase === 'playing' ? before.table?.turn : undefined, table?.turn];
+  const locked = !!was && !!turn && was.card.trackId === turn.card.trackId && was.step === 'guessing';
+  // A removal ends the turn too (nobody left), a timeout of the gap pick drops the card: neither is a lock-in
+  if (!locked || sim.lastMove === 'undo' || sim.lastMove === 'remove' || turn.step === 'guessing') return;
+  if (turn.outcome === 'timeout') return;
+  const challenger = before.players.some(({ id, tokens }) => id !== was.playerId && tokens >= STEAL_COST);
+  const opens = sim.stealWindow && challenger;
+  if ((turn.step === 'stealing') !== opens)
+    throw new Error(
+      `after the lock-in the turn is ${turn.step}, but with ${sim.stealWindow ? 'a' : 'no'} steal window and ${challenger ? 'a' : 'no'} challenger with a token it must ${opens ? 'open a window' : 'reveal at once'}`,
+    );
+};
+
+/**
  * "Kradnę!" froze the window for the thief, who paid 1 token; nobody else paid.
  * @param thiefId - Who pressed.
  */

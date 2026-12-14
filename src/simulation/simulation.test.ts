@@ -19,9 +19,9 @@ import { playerMoves } from './playerMoves';
 import { playerCounts, resetPlayerCounts } from './playerRules';
 import { revealCounts } from './reveals';
 import { stealMoves } from './stealMoves';
-import { rareTokenMoves, tokenMoves } from './tokenMoves';
+import { activeTradeCounts, rareTokenMoves, resetActiveTradeCounts, tokenMoves } from './tokenMoves';
 import { capCounts } from './tokenRules';
-import { hostPlayCounts, resetHostPlayCounts, turnMoves } from './turnMoves';
+import { clockCounts, hostPlayCounts, resetClockCounts, resetHostPlayCounts, turnMoves } from './turnMoves';
 import { undoMoves, withUndo } from './undoMoves';
 import { resetUndoCounts, undoCounts } from './undoRules';
 
@@ -87,6 +87,10 @@ const expectCoverage = (): void => {
   // The cases the player moves drive: the thief got the token back, nobody was left and a player was added, a late
   // player joined the order at a new round
   expect(unseen(playerCounts)).toEqual([]);
+  // The gap-pick clock ran out with a gap selected and with none, and the title clock with another gap than the picked one
+  expect(unseen(clockCounts)).toEqual([]);
+  // The active player traded in the gap pick and in the title step
+  expect(unseen(activeTradeCounts)).toEqual([]);
   // The card went to the active player, to a thief and to the discard pile after a window, and a wrong thief got none
   expect(unseen(revealCounts)).toEqual([]);
   // A pause and a resume changed the game in every step (`pauseAt` brings a turn to the title step and to a thief)
@@ -115,6 +119,8 @@ describe('game simulator', () => {
     resetEndCounts();
     resetPlayerCounts();
     resetHostPlayCounts();
+    resetClockCounts();
+    resetActiveTradeCounts();
     Object.assign(games, { played: 0, ended: 0, deckRanOut: 0 });
   });
 
