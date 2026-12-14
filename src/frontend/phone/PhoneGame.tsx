@@ -395,6 +395,10 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   });
   const screen = gameScreen(view, spend.question);
   const [sheet, setSheet] = useState(false);
+  // The thief's selected gap lives here: a pause unmounts the task area, and the pick must survive it
+  const stealKey = `${table.round}-${turn.playerId}`;
+  const [stealPick, setStealPick] = useState<{ key: string; gap: number | null }>({ key: stealKey, gap: null });
+  const stealGap = stealPick.key === stealKey ? stealPick.gap : null;
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (URGENT.has(screen)) setSheet(false);
@@ -534,6 +538,8 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
               steal={steal}
               clock={turn.clock}
               paused={table.paused}
+              gap={stealGap}
+              onGap={(gap) => setStealPick({ key: stealKey, gap })}
             />
           )
         );
@@ -566,6 +572,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       <MeBar
         t={t}
         me={me}
+        disabled={URGENT.has(screen)}
         onOpen={(button) => {
           opener.current = button;
           setSheet(true);
@@ -594,7 +601,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           )}
         </div>
       )}
-      {sheet && (
+      {sheet && !URGENT.has(screen) && (
         <TimelineSheet
           t={t}
           me={me}

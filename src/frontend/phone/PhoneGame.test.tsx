@@ -193,6 +193,35 @@ describe('PhoneGame frame', () => {
     expect(byId('my-timeline-sheet')).toBeNull();
   });
 
+  describe('as the thief', () => {
+    const SPICK: TurnView = {
+      ...STEAL_OPEN,
+      steal: { ...STEAL_OPEN.steal!, thief: { playerId: 'Ola', picking: true } },
+    };
+
+    it('does not let "me" open the timeline over "Kradnę!" or my steal pick', () => {
+      for (const turn of [STEAL_OPEN, SPICK]) {
+        show(gameView(turn));
+        act(() => byId('me-bar')?.click());
+
+        expect(byId('my-timeline-sheet')).toBeNull();
+        expect(byId('me-bar')?.hasAttribute('disabled')).toBe(true);
+      }
+    });
+
+    it('keeps my selected gap across a pause', () => {
+      show(gameView(SPICK));
+      act(() => byId('steal-gap-0')?.click());
+      show(gameView(SPICK, 2, { paused: true }));
+      expect(byId('steal-gap-0')).toBeNull();
+
+      show(gameView(SPICK));
+
+      expect(byId('steal-gap-0')?.getAttribute('aria-pressed')).toBe('true');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(false);
+    });
+  });
+
   it('shows the late join and the last round as a line under "me"', () => {
     show(gameView(GAP_PICK, 2, { pending: ['Ola'], lastRound: true }));
 

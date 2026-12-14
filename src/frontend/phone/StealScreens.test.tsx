@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { PublicPlayer, StealWindow } from '../../shared/game';
@@ -78,9 +78,26 @@ describe('StealOffer', () => {
   });
 });
 
+/** Holds the selected gap like `PhoneGame` does. */
+const PickHolder = ({ paused = false }: { paused?: boolean }) => {
+  const [gap, setGap] = useState<number | null>(null);
+  return (
+    <StealPick
+      t={t}
+      token="x"
+      active={ACTIVE}
+      lockedGap={2}
+      steal={WINDOW}
+      clock={null}
+      paused={paused}
+      gap={gap}
+      onGap={setGap}
+    />
+  );
+};
+
 describe('StealPick', () => {
-  const pick = () =>
-    show(<StealPick t={t} token="x" active={ACTIVE} lockedGap={2} steal={WINDOW} clock={null} paused={false} />);
+  const pick = () => show(<PickHolder />);
 
   it('names the task, shows the thief ring, the locked gap with its text and no pick on it', () => {
     const host = pick();
@@ -99,7 +116,7 @@ describe('StealPick', () => {
   });
 
   it('keeps every control off while the game is paused', () => {
-    const host = show(<StealPick t={t} token="x" active={ACTIVE} lockedGap={2} steal={WINDOW} clock={null} paused />);
+    const host = show(<PickHolder paused />);
     expect((byId(host, 'steal-gap-3') as HTMLButtonElement).disabled).toBe(true);
     expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(true);
   });

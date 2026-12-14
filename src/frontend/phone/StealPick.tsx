@@ -39,6 +39,8 @@ export const StealPick = ({
   steal,
   clock,
   paused,
+  gap,
+  onGap,
 }: {
   t: Dictionary;
   token: string;
@@ -48,8 +50,10 @@ export const StealPick = ({
   /** The clock of the turn: `thiefPick` while I choose a gap. */
   clock: ClockView | null;
   paused: boolean;
+  /** The gap I selected, kept by the parent so a pause (which unmounts this screen) does not lose it. */
+  gap: number | null;
+  onGap: (gap: number | null) => void;
 }): ReactNode => {
-  const [gap, setGap] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // `sending` state lags a render behind: two taps in one tick would both pass it
@@ -57,7 +61,11 @@ export const StealPick = ({
   const listRef = useRef<HTMLDivElement>(null);
   const { timeline } = active;
   // "Kradnę!" removed the button that had the focus: move it to the first free gap
-  useEffect(() => listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus(), []);
+  // Not after a pause: the thief may have picked already, and focus must not jump away from it
+  useEffect(() => {
+    if (gap === null) listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+  }, []);
 
   /** "Zatwierdź": sends the selected gap. */
   const confirm = (): void => {
@@ -68,7 +76,7 @@ export const StealPick = ({
       setProblem(refused);
       inFlight.current = false;
       setSending(false);
-      setGap(null);
+      onGap(null);
     });
   };
 
@@ -92,7 +100,7 @@ export const StealPick = ({
         aria-label={t.gapLabel(bounds)}
         data-testid={`steal-gap-${index}`}
         disabled={sending || paused}
-        onClick={() => setGap(index)}
+        onClick={() => onGap(index)}
       >
         {picked ? t.gapPicked(bounds) : t.gapHere}
       </GapSlot>
