@@ -55,9 +55,11 @@ export const WatchHero = ({
       <span className={styles.cellYear}>{card.year}</span>
     </span>
   ));
-  if (typing && turn.pickedGap !== null) {
+  // A new tap after "Zmień miejsce" is where the TV shows the "?" too
+  const shownGap = turn.selectedGap ?? turn.pickedGap;
+  if (typing && shownGap !== null) {
     cells.splice(
-      turn.pickedGap,
+      shownGap,
       0,
       <span key="gap" role="img" aria-label={t.watchGapSlot(name)} className={styles.slot} data-testid="watch-gap">
         ?
