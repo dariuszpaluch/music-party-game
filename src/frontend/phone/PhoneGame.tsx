@@ -84,7 +84,6 @@ const GapPicker = ({
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
-  const [mode, setMode] = useState(answerMode);
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
 
@@ -133,16 +132,18 @@ const GapPicker = ({
     setSending(true);
     clearDraft();
     // On success the live view moves the phone to the result, so only a refusal needs handling here
-    void postAction('/api/player/lock-in', { gap: pickedGap, title, artist, mode }, { [TOKEN_HEADER]: token }).then(
-      (refused) => {
-        // "Not your turn" for a picker that still shows my turn means the live view is a moment behind: it moves on by itself
-        setProblem(refused === 'not-your-turn' ? null : refused);
-        // A refused lock-in leaves the turn open: the draft is still needed
-        if (refused) saveDraft(turnKey, { title, artist });
-        inFlight.current = false;
-        setSending(false);
-      },
-    );
+    void postAction(
+      '/api/player/lock-in',
+      { gap: pickedGap, title, artist, mode: answerMode },
+      { [TOKEN_HEADER]: token },
+    ).then((refused) => {
+      // "Not your turn" for a picker that still shows my turn means the live view is a moment behind: it moves on by itself
+      setProblem(refused === 'not-your-turn' ? null : refused);
+      // A refused lock-in leaves the turn open: the draft is still needed
+      if (refused) saveDraft(turnKey, { title, artist });
+      inFlight.current = false;
+      setSending(false);
+    });
   };
 
   /** One gap button: a dashed "Tutaj" slot, or the white "? Tutaj, po 1992" pill when selected. */
@@ -205,8 +206,7 @@ const GapPicker = ({
           name={me.name}
           color={me.color}
           tokens={tokens}
-          mode={mode}
-          onMode={setMode}
+          mode={answerMode}
           title={title}
           artist={artist}
           onTitle={setTitle}

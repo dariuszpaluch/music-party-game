@@ -196,7 +196,8 @@ export const settingsSchema = z.object({
   times: z
     .object({
       gapPick: timerSchema.default(times.gapPick),
-      title: timerSchema.default(times.title),
+      titleVoice: timerSchema.default(times.titleVoice),
+      titleType: timerSchema.default(times.titleType),
       steal: timerSchema.default(times.steal),
       thiefPick: timerSchema.default(times.thiefPick),
       autoNext: timerSchema.default(times.autoNext),

@@ -158,8 +158,20 @@ describe('the title clock', () => {
       frozen: false,
       durationMs: TITLE_MS,
     });
-    const slower = setSettings(guessing(), { times: { title: 30 } });
+    const slower = setSettings(guessing(), { times: { titleType: 30 } });
     expect(turnOf(settleClock(pickGap(slower, 'p2', 1), TAP)).clock?.ms).toBe(30_000);
+  });
+
+  it('takes the time of the answer mode: 10 s out loud, 20 s typed', () => {
+    const voice = setSettings(guessing(), { answerMode: 'voice' });
+    expect(turnOf(settleClock(pickGap(voice, 'p2', 1), TAP)).clock).toMatchObject({ endsAt: TAP + 10_000, ms: 10_000 });
+    const tuned = setSettings(voice, { times: { titleVoice: 15, titleType: 40 } });
+    expect(turnOf(settleClock(pickGap(tuned, 'p2', 1), TAP)).clock?.ms).toBe(15_000);
+  });
+
+  it('does not move a running title clock when the mode or a title time changes', () => {
+    const changed = setSettings(typing(), { answerMode: 'voice', times: { titleType: 60, titleVoice: 5 } });
+    expect(turnOf(settleClock(changed, TAP + 3_000)).clock).toMatchObject({ endsAt: TAP + TITLE_MS, ms: TITLE_MS });
   });
 
   it('keeps its deadline when the player taps another gap', () => {

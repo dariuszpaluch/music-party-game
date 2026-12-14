@@ -1,6 +1,6 @@
 // The host's game settings: the clocks, the default answer mode and the song start. Every clock reads its time with `timerMs` when it
 // starts and keeps it in the game, so a change applies from the next clock and never moves a running one.
-import type { GameSettings, Timer } from '../../shared/game';
+import type { ClockName, GameSettings, Timer } from '../../shared/game';
 import type { GameState } from './state';
 
 const MS_PER_S = 1_000;
@@ -15,6 +15,17 @@ export type SettingsChange = { times?: Partial<GameSettings['times']> } & Partia
  * @returns the time in ms.
  */
 export const timerMs = (state: GameState, timer: Timer): number => state.settings.times[timer] * MS_PER_S;
+
+/**
+ * The time of a turn clock. The title clock takes the time of the answer mode at its start.
+ * @param state - Current game.
+ * @param clock - Which clock.
+ * @returns the time in ms.
+ */
+export const clockMs = (state: GameState, clock: ClockName): number =>
+  clock === 'title'
+    ? timerMs(state, state.settings.answerMode === 'voice' ? 'titleVoice' : 'titleType')
+    : timerMs(state, clock);
 
 /**
  * Changes the settings, in the lobby or during a game. Running clocks keep their times.

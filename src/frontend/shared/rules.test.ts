@@ -23,7 +23,11 @@ describe('buildRules', () => {
   });
 
   it('reads the times and the target from the settings', () => {
-    const rules = buildRules('pl', { gapPick: 45, title: 15, steal: 8, thiefPick: 12, autoNext: 30 }, 7);
+    const rules = buildRules(
+      'pl',
+      { gapPick: 45, titleVoice: 8, titleType: 15, steal: 8, thiefPick: 12, autoNext: 30 },
+      7,
+    );
     expect(rules[0].text).toContain('Zbierz 7 kart');
     expect(rules[2].text).toContain('45 s');
     expect(rules[3].text).toContain('15 s');

@@ -5,7 +5,7 @@
 // timer; while a thief picks (`thiefPick` clock) the window is frozen (`stealEndsAt` null, `stealRemaining` set).
 import type { ClockName, ClockView, UndoMove } from '../../shared/game';
 import { refuse } from './gameStore';
-import { timerMs } from './settings';
+import { clockMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
 import { finishSteal, startSteal, thiefTimeout } from './steal';
 import { lockIn, next, tableOf, withTurn } from './turn';
@@ -82,7 +82,7 @@ export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): 
   const name = clockFor(turn);
   if ((turn.clock?.name ?? null) === name) return state;
   if (!name) return withTurn(state, { clock: null });
-  const ms = fixedMs ?? timerMs(state, name);
+  const ms = fixedMs ?? clockMs(state, name);
   // A turn that starts in a paused game waits with its full time until "Wznów"
   const clock: Clock = table.paused
     ? { name, endsAt: null, leftMs: ms, ms }

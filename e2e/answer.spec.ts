@@ -111,21 +111,17 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
-    // "Tytuł na telefonie" decides the tab the sheet opens on
+    // "Tytuł na telefonie" is the only mode: the sheet has no switch
     expect((await page.request.post('/api/host/game/settings', { data: { answerMode: 'voice' } })).status()).toBe(204);
     await startGame(host);
     const { active } = await activePhones(host, phones);
 
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
-    await expect(active.getByRole('radio', { name: 'Powiem na głos' })).toBeChecked();
+    await expect(active.getByRole('radio')).toHaveCount(0);
     await expect(active.getByTestId('voice-screen')).toBeVisible();
     await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();
     await expect(active.getByTestId('answer-title')).toHaveCount(0);
-    // Back to typing and to the microphone again
-    await active.getByRole('radio', { name: 'Wpiszę' }).click();
-    await expect(active.getByTestId('answer-title')).toBeVisible();
-    await active.getByRole('radio', { name: 'Powiem na głos' }).click();
     await active.getByTestId('lock-in').click();
 
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');

@@ -18,7 +18,7 @@ export type IntroScene = { id: SceneId; step: string; title: string; text: strin
 /**
  * The 8 rules of the rules screen.
  * @param lang - Language of the texts.
- * @param times - The five game times, in seconds.
+ * @param times - The game times, in seconds.
  * @param target - Cards that win the game.
  * @returns the rules in the order of the screen.
  */
@@ -47,7 +47,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Tytuł · +1 żeton',
-          text: `Po luce masz ${times.title} s: wpisz lub powiedz tytuł i wykonawcę. Żeton też przy złej luce. Dobry wpis = żeton od razu, resztę ocenia host.`,
+          text: `Po luce masz ${times.titleVoice} s (na głos) lub ${times.titleType} s (wpisywanie) - ustawia host: podaj tytuł i wykonawcę. Żeton też przy złej luce. Dobry wpis = żeton od razu, resztę ocenia host.`,
         },
         {
           icon: 'arrow-down',
@@ -97,7 +97,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Title · +1 token',
-          text: `After the gap you have ${times.title} s: type or say the title and the artist. You get the token even with a wrong gap. A correct typed answer gives the token at once, the host judges the rest.`,
+          text: `After the gap you have ${times.titleVoice} s (out loud) or ${times.titleType} s (typing), the host sets it: give the title and the artist. You get the token even with a wrong gap. A correct typed answer gives the token at once, the host judges the rest.`,
         },
         {
           icon: 'arrow-down',
@@ -128,7 +128,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
 /**
  * The 6 scenes of the intro animation.
  * @param lang - Language of the texts.
- * @param times - The five game times, in seconds.
+ * @param times - The game times, in seconds.
  * @param target - Cards that win the game.
  * @returns the scenes in the order they play.
  */
@@ -151,7 +151,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'title',
           step: 'Tytuł i wykonawca',
           title: 'Żeton za tytuł i wykonawcę',
-          text: `Masz ${times.title} s: wpisz tytuł i wykonawcę albo powiedz je na głos, żeby wszyscy słyszeli. Dobra odpowiedź to żeton (najwyżej ${MAX_TOKENS}), nawet przy złej luce.`,
+          text: `Masz ${times.titleVoice} s na głos albo ${times.titleType} s przy wpisywaniu (ustawia host): podaj tytuł i wykonawcę. Dobra odpowiedź to żeton (najwyżej ${MAX_TOKENS}), nawet przy złej luce.`,
         },
         {
           id: 'steal',
@@ -189,7 +189,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'title',
           step: 'Title and artist',
           title: 'A token for title and artist',
-          text: `You have ${times.title} s: type the title and the artist, or say them out loud so everyone hears. A good answer is a token (at most ${MAX_TOKENS}), even with a wrong gap.`,
+          text: `You have ${times.titleVoice} s out loud or ${times.titleType} s typing (the host sets it): give the title and the artist. A good answer is a token (at most ${MAX_TOKENS}), even with a wrong gap.`,
         },
         {
           id: 'steal',

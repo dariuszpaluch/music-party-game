@@ -1,14 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 import type { AvatarId } from '../../shared/avatars';
-import {
-  ANSWER_MAX_LENGTH,
-  ANSWER_MODES,
-  MAX_TOKENS,
-  type AnswerMode,
-  type ClockView,
-  type PublicCard,
-} from '../../shared/game';
+import { ANSWER_MAX_LENGTH, MAX_TOKENS, type AnswerMode, type ClockView, type PublicCard } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { gapBounds } from '../shared/timeline';
 import { Avatar } from '../ui/Avatar';
@@ -16,7 +9,6 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { Record } from '../ui/Record';
-import { Segmented } from '../ui/Segmented';
 import { YearFill } from '../ui/SongCard';
 import styles from './TitleSheet.module.css';
 import { TurnClock } from './TurnClock';
@@ -47,9 +39,8 @@ type TitleSheetProps = {
   /** My colour, for my picture when it has no ring. */
   color: string;
   tokens: number;
-  /** How I give the title: typed in the fields or said out loud (the microphone screen). */
+  /** How I give the title, set by the host: typed in the fields or said out loud (the microphone screen). */
   mode: AnswerMode;
-  onMode: (mode: AnswerMode) => void;
   title: string;
   artist: string;
   onTitle: (value: string) => void;
@@ -67,8 +58,8 @@ type TitleSheetProps = {
 /**
  * The full-screen sheet after a tap on a gap (docs/mockups/Phone-Turn-B-Sheet.dc.html): my pick between its neighbours,
  * the title and artist fields and the countdown. "Zatwierdź" locks in with or without an answer. A native `<dialog>`, so
- * focus stays inside and the back gesture or Esc is "Zmień miejsce". The switch "Wpiszę | Powiem na głos" picks the fields
- * or the microphone screen (a cue to say it out loud; the host judges what was said).
+ * focus stays inside and the back gesture or Esc is "Zmień miejsce". The host's answer mode picks the fields or the
+ * microphone screen (a cue to say it out loud; the host judges what was said).
  * @param props - See `TitleSheetProps`.
  * @returns the sheet.
  */
@@ -82,7 +73,6 @@ export const TitleSheet = ({
   color,
   tokens,
   mode,
-  onMode,
   title,
   artist,
   onTitle,
@@ -125,20 +115,6 @@ export const TitleSheet = ({
           <Neighbour card={timeline[gap]} edge={t.later} />
         </div>
       </div>
-      <Segmented
-        options={ANSWER_MODES.map((option) => ({
-          value: option,
-          label: t.sheetModes[option],
-          icon: option === 'type' ? 'keyboard' : 'mic',
-        }))}
-        value={mode}
-        onChange={onMode}
-        aria-label={t.answerModeGroup}
-        shape="rounded"
-        size="lg"
-        full
-        disabled={locked}
-      />
       {tokens < MAX_TOKENS && (
         <div className={styles.bonus}>
           <Record size={30} tone="gold" spin={false} />

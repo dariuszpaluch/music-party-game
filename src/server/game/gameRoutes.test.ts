@@ -890,7 +890,7 @@ describe('game routes (start, lock-in, next)', () => {
 
     it('saves the settings in the store, in the lobby and during a game, and refuses a time out of 5-180 s', async () => {
       expect((await hostView()).settings).toEqual({
-        times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+        times: { gapPick: 60, titleVoice: 10, titleType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
         answerMode: 'type',
         songStart: 30,
       });
@@ -902,14 +902,14 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await send('/api/host/game/settings', { times: { autoNext: 30 } })).status).toBe(204);
 
       const saved = {
-        times: { gapPick: 90, title: 20, steal: 10, thiefPick: 10, autoNext: 30 },
+        times: { gapPick: 90, titleVoice: 10, titleType: 20, steal: 10, thiefPick: 10, autoNext: 30 },
         answerMode: 'voice',
         songStart: 0,
       };
       expect((await hostView()).settings).toEqual(saved);
       expect((await createGameDocument(store).get()).settings).toEqual(saved);
-      expect((await send('/api/host/game/settings', { times: { title: 4 } })).status).toBe(400);
-      expect((await send('/api/host/game/settings', { times: { title: 181 } })).status).toBe(400);
+      expect((await send('/api/host/game/settings', { times: { titleType: 4 } })).status).toBe(400);
+      expect((await send('/api/host/game/settings', { times: { titleVoice: 181 } })).status).toBe(400);
       expect((await send('/api/host/game/settings', { answerMode: 'sing' })).status).toBe(400);
       expect((await send('/api/host/game/settings', { songStart: 91 })).status).toBe(400);
       expect((await hostView()).settings).toEqual(saved);
