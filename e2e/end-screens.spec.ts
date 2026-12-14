@@ -1,13 +1,13 @@
 // The end screens with made-up views: the TV winner card, record cards and hit list (2 players, a shared place, 8 and
 // 20 players, two TV sizes) and the phone hero cards by place. The stream of the screen is replaced by one `view` event, so no game has to be played to the end.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
 import type { HostView, PlayerView, PublicPlayer, TableView } from '../src/shared/game';
 import { DEFAULT_SETTINGS, MAX_TOKENS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
-const NAMES = ['Ola', 'Tomek', 'Marta', 'Kasia', 'Darek', 'Ania', 'Bartek', 'Zosia', 'Piotr', 'Ewa'];
+const NAMES = ['Ola', 'Tomek', 'Marta', 'Kasia', 'Darek', 'Małgorzata', 'Bartek', 'Zosia', 'Piotr', 'Ewa'];
 /** Cards per player; the first two are tied on cards and tokens (shared 1st place), the next one is 3rd. */
 const CARDS = [10, 10, 8, 7, 6, 5, 4, 3, 2, 2];
 
@@ -43,6 +43,7 @@ const table: TableView = {
     step: 'revealed',
     gap: 1,
     pickedGap: null,
+    selectedGap: null,
     steal: null,
     clock: null,
     reveal: {
@@ -158,14 +159,26 @@ for (const size of TV_SIZES) {
     await expect(runners).toContainText('Srebrna płyta');
     await expect(runners).toContainText('Tomek');
     await expect(runners).toContainText('10 kart');
-    // Both players are in the hit list with place, cards and "traf. · kradz. · żet."
+    // Both players are in the hit list with place, cards, right guesses, steals and tokens
     await expect(host.getByRole('region', { name: 'Lista przebojów' })).toBeVisible();
     await expect(host.getByRole('img', { name: 'LISTA PRZEBOJÓW' })).toBeVisible();
     const rows = host.getByTestId('end-row');
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(1)).toContainText('Tomek');
     await expect(rows.nth(1).getByTestId('end-cards')).toHaveText('10');
-    await expect(rows.nth(1)).toContainText('9 · 1 · 4');
+    await expect(host.getByTestId('end-chart')).toContainText(/Trafione\s*Kradzieże\s*Żetony/);
+    await expect(rows.nth(1).getByTestId('end-right')).toHaveText('9');
+    await expect(rows.nth(1).getByTestId('end-steals')).toHaveText('1');
+    await expect(rows.nth(1).getByTestId('end-tokens')).toHaveText('4');
+    // The last column stays inside the row, and its head fits its column
+    const right = async (target: Locator): Promise<number> => {
+      const box = await target.boundingBox();
+      return box ? box.x + box.width : Number.NaN;
+    };
+    expect(await right(rows.nth(1).getByTestId('end-tokens'))).toBeLessThanOrEqual(await right(rows.nth(1)));
+    expect(await right(host.getByTestId('end-chart').getByText('Żetony'))).toBeLessThanOrEqual(
+      await right(rows.nth(1)),
+    );
     await expect(rows.first().getByTestId('end-bars').locator('> span')).toHaveCount(10);
     await expect(host.getByTestId('end-last-song')).toHaveText('Ostatnia piosenka: Lady Pank · Mniej niż zero (1983)');
     await expectFitsScreen(host);
@@ -232,6 +245,14 @@ for (const size of TV_SIZES) {
       ),
     );
     expect(cut).toEqual([]);
+    // A long first name is whole, with no "…"
+    const longName = rows.nth(5).getByText('Małgorzata', { exact: true });
+    expect(await longName.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    // The sign has its own line above the heads, so it never runs into "Oś czasu"
+    const chartBox = host.getByTestId('end-chart');
+    const sign = (await chartBox.getByRole('img', { name: 'LISTA PRZEBOJÓW' }).boundingBox())!;
+    const head = (await chartBox.getByText('Oś czasu', { exact: true }).boundingBox())!;
+    expect(sign.y + sign.height).toBeLessThanOrEqual(head.y);
     await expectFitsScreen(host);
 
     // 20 players do not fit: the list scrolls inside, the page does not, and the last player can be reached

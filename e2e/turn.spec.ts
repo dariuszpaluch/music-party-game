@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { dockOf, expect, startGame, test } from './support';
+import { dockOf, expect, expectWholeRing, startGame, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
 /**
@@ -19,7 +19,7 @@ const lockInOnSafari = async (phone: Page): Promise<void> => {
 test(
   'the host starts, the active phone locks in, the TV reveals, and "Next" gives the other phone the turn',
   { tag: ['@phone-only', '@ios'] },
-  async ({ page, party }) => {
+  async ({ page, party, browserName }) => {
     const { host, phones } = await setUpTable(party, page);
     const answers = {
       host: collectAnswers(host),
@@ -45,8 +45,31 @@ test(
     // The language switch is for the join and lobby screens only, not in the game
     await expect(other.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
+    // A tap on the X: no focus ring on the dock. WebKit on Linux (CI) focuses a tapped button, and the dialog then draws
+    // the ring itself; Safari on an iPhone and on a Mac does not, so there a ring would come from our code. A plain
+    // button tells which engine this is: the dock itself would hide a `focus()` call in its own tap handler
+    await other.evaluate(() => {
+      const probe = document.createElement('button');
+      probe.dataset.testid = 'focus-probe';
+      probe.textContent = 'probe';
+      // Over everything, so nothing else takes the tap
+      probe.style.cssText = 'position: fixed; inset: 0 auto auto 0; z-index: 2147483647';
+      document.body.append(probe);
+    });
+    await other.getByTestId('focus-probe').click();
+    const tapFocuses = await other.getByTestId('focus-probe').evaluate((el) => {
+      const focused = document.activeElement === el;
+      el.remove();
+      return focused;
+    });
     await dockOf(other).click();
     await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
+    await other.getByTestId('my-timeline-close').click();
+    await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
+    if (browserName !== 'webkit' || !tapFocuses) {
+      expect(await dockOf(other).evaluate((el) => el.matches(':focus-visible'))).toBe(false);
+    }
+    await dockOf(other).click();
     await other.keyboard.press('Escape');
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
     await expect(dockOf(other)).toBeFocused();
@@ -118,6 +141,17 @@ test(
 );
 
 test(
+  'the ring of the active player on a watching phone is not inside a filter, or Safari paints the picture over its sides',
+  { tag: ['@phone-only', '@ios'] },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await startGame(host);
+    const { other } = await activePhones(host, phones);
+    await expectWholeRing(other.getByTestId('their-turn').locator('img').first());
+  },
+);
+
+test(
   'the TV shows the gap a phone points at, and a reload of the host screen and of the phones in the middle of a turn keeps the turn',
   { tag: '@phone-only' },
   async ({ page, party }) => {
@@ -127,6 +161,8 @@ test(
     const timeline = host.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('gap-1').click();
+    // A tap alone is shown on the TV too, before "Zatwierdź miejsce"
+    await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await active.getByTestId('gap-confirm').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
@@ -225,7 +261,7 @@ test(
     await expect(active.getByTestId('gap-confirm')).toBeVisible();
     await active.reload();
     await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-pressed', 'true');
-    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveCount(0);
+    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 
     await party.endClock();
 

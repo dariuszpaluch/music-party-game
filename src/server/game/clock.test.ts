@@ -63,9 +63,9 @@ describe('the gap-pick clock', () => {
 
   it('takes the selected gap as confirmed when it runs out: the title step starts with its full clock', () => {
     const selected = selectGap(guessing(), 'p2', 1, NOW + 1_000);
-    // A selection starts nothing: the gap-pick clock runs on and the TV sees no gap
+    // A selection starts nothing: the gap-pick clock runs on, the TV shows the gap only as a preview
     expect(turnOf(selected)).toMatchObject({ gap: null, selected: 1, clock: { name: 'gapPick' } });
-    expect(hostView(selected, NOW).table!.turn).toMatchObject({ gap: null, pickedGap: null });
+    expect(hostView(selected, NOW).table!.turn).toMatchObject({ gap: null, pickedGap: null, selectedGap: 1 });
     expect(playerView(selected, 'p2', NOW)).toMatchObject({ selectedGap: 1 });
     expect(playerView(selected, 'p1', NOW)).toMatchObject({ selectedGap: null });
 

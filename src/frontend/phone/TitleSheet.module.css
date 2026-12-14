@@ -65,7 +65,8 @@
   justify-content: center;
   gap: 8px;
   margin-top: 6px;
-  max-width: 100%;
+  /* A definite width: shrink-wrapped, the row ignores the 88 px of the cards and squeezes them to their text */
+  width: 100%;
 }
 
 .neighbour,
@@ -77,6 +78,7 @@
   justify-content: center;
   gap: 6px;
   min-width: 0;
+  container-type: inline-size;
   height: 112px;
   padding: 8px 4px;
   border-radius: 14px;
@@ -105,7 +107,8 @@
 
 .neighbourYear {
   font-family: var(--font-year);
-  font-size: 26px;
+  /* A 4-number year always fits the card, whatever its width */
+  font-size: min(26px, 32cqi);
   font-style: italic;
   font-weight: 900;
   line-height: 1;

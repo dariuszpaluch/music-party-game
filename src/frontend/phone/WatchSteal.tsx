@@ -62,17 +62,16 @@ const ThiefStage = ({ t, steal, thief, thiefPlayer, activeName, picked }: ThiefS
     <>
       <div className={styles.thief} style={{ '--player': thiefPlayer?.color } as CSSProperties}>
         {thiefPlayer && (
-          <span className={styles.thiefAvatar}>
-            <Avatar
-              avatar={thiefPlayer.avatar}
-              name={thiefPlayer.name}
-              color={thiefPlayer.color}
-              size={104}
-              ring="player"
-              ringWidth={4}
-              gapWidth={4}
-            />
-          </span>
+          <Avatar
+            avatar={thiefPlayer.avatar}
+            name={thiefPlayer.name}
+            color={thiefPlayer.color}
+            size={104}
+            ring="player"
+            ringWidth={4}
+            glow
+            gapWidth={4}
+          />
         )}
         {!timedOut && (
           <span className={styles.tube}>
@@ -249,18 +248,21 @@ export const useWatchSteal = (
 
   /** The compact "now playing" row of the open window. */
   const nowPlaying = (
-    <div className={styles.compact} style={{ '--player': active.color } as CSSProperties}>
-      <span className={styles.compactAvatar}>
-        <Avatar
-          avatar={active.avatar}
-          name={active.name}
-          color={active.color}
-          size={80}
-          ring="player"
-          ringWidth={4}
-          gapWidth={4}
-        />
-      </span>
+    <div
+      className={styles.compact}
+      style={{ '--player': active.color } as CSSProperties}
+      data-testid="steal-now-playing"
+    >
+      <Avatar
+        avatar={active.avatar}
+        name={active.name}
+        color={active.color}
+        size={80}
+        ring="player"
+        ringWidth={4}
+        glow
+        gapWidth={4}
+      />
       <div className={styles.compactText}>
         <span className={styles.compactTitle}>{t.theirTurn(active.name)}</span>
         <span className={styles.compactLead}>{t.stealOpenLead}</span>

@@ -55,9 +55,11 @@ export const WatchHero = ({
       <span className={styles.cellYear}>{card.year}</span>
     </span>
   ));
-  if (typing && turn.pickedGap !== null) {
+  // A new tap after "Zmień miejsce" is where the TV shows the "?" too
+  const shownGap = turn.selectedGap ?? turn.pickedGap;
+  if (typing && shownGap !== null) {
     cells.splice(
-      turn.pickedGap,
+      shownGap,
       0,
       <span key="gap" role="img" aria-label={t.watchGapSlot(name)} className={styles.slot} data-testid="watch-gap">
         ?
@@ -66,17 +68,16 @@ export const WatchHero = ({
   }
   return (
     <div className={styles.hero} style={{ '--player': active.color } as CSSProperties} data-testid="their-turn">
-      <span className={styles.heroAvatar}>
-        <Avatar
-          avatar={active.avatar}
-          name={name}
-          color={active.color}
-          size={112}
-          ring="player"
-          ringWidth={4}
-          gapWidth={4}
-        />
-      </span>
+      <Avatar
+        avatar={active.avatar}
+        name={name}
+        color={active.color}
+        size={112}
+        ring="player"
+        ringWidth={4}
+        glow
+        gapWidth={4}
+      />
       <h1 className={styles.heroTitle}>{t.theirTurn(name)}</h1>
       <span className={styles.doing}>{typing ? t.theirTurnTyping : t.watchPicking}</span>
       <span className={styles.heroLead}>{typing ? t.watchTypingLead : t.theirTurnLead}</span>
@@ -98,13 +99,22 @@ export const WatchHero = ({
 };
 
 /**
- * My timeline over the whole screen, read-only. A native `<dialog>`: focus goes in, Esc closes it and focus goes back
- * to the dock. Mount it to open it.
- * @param props - Texts, my cards and what to do once it is closed.
+ * My timeline over the whole screen, read-only. A native `<dialog>`: focus goes in, Esc closes it. Mount it to open it.
+ * @param props - Texts, my cards and what to do once it is closed (`byKey`: closed with Esc).
  * @returns the sheet.
  */
-const TimelineSheet = ({ t, me, onClose }: { t: Dictionary; me: PublicPlayer; onClose: () => void }): ReactNode => {
+const TimelineSheet = ({
+  t,
+  me,
+  onClose,
+}: {
+  t: Dictionary;
+  me: PublicPlayer;
+  onClose: (byKey: boolean) => void;
+}): ReactNode => {
   const ref = useRef<HTMLDialogElement>(null);
+  // Esc fires `cancel` before `close`
+  const byKey = useRef(false);
   useEffect(() => {
     // Strict mode runs effects twice: opening an open dialog throws
     if (ref.current && !ref.current.open) ref.current.showModal();
@@ -121,7 +131,10 @@ const TimelineSheet = ({ t, me, onClose }: { t: Dictionary; me: PublicPlayer; on
       className={styles.sheet}
       aria-labelledby="my-timeline-title"
       data-testid="my-timeline-sheet"
-      onClose={onClose}
+      onCancel={() => {
+        byKey.current = true;
+      }}
+      onClose={() => onClose(byKey.current)}
     >
       <div className={styles.sheetHead}>
         <h2 id="my-timeline-title" className={styles.sheetTitle}>
@@ -183,6 +196,7 @@ export const PhoneWatch = ({
   children: ReactNode;
 }): ReactNode => {
   const [sheet, setSheet] = useState(false);
+  const dock = useRef<HTMLButtonElement | null>(null);
   const spend = useSpend({ t, token, tokens: me.tokens, paused });
   const status = STATUS[stage]?.(t) ?? null;
   // The open sheet would cover "Kradnę!" or my steal pick, and the steal window is short.
@@ -215,7 +229,10 @@ export const PhoneWatch = ({
               <PlayerDock
                 player={me}
                 lang={t.lang}
-                onShowTimeline={() => setSheet(true)}
+                onShowTimeline={(opener) => {
+                  dock.current = opener;
+                  setSheet(true);
+                }}
                 onTrade={() => spend.ask('trade')}
                 tradeDisabled={paused || spend.question !== null}
                 win={win}
@@ -224,7 +241,18 @@ export const PhoneWatch = ({
           )}
         </div>
       )}
-      {sheet && <TimelineSheet t={t} me={me} onClose={() => setSheet(false)} />}
+      {sheet && (
+        <TimelineSheet
+          t={t}
+          me={me}
+          onClose={(byKey) => {
+            setSheet(false);
+            // Safari does not focus a tapped button, so the dialog gives the focus to the page. Only a keyboard user
+            // needs it back on the dock: after a tap a focus ring there would look like a bug
+            if (byKey) dock.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 };

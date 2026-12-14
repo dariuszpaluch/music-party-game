@@ -27,8 +27,8 @@ const IGNORED_CONSOLE = [
 ];
 // WebKit reports a fetch that a reload cancels, or that fails while the phone is offline, as a page error, although the
 // app catches it. Setup steps reload the host screen right after its first view, while the settings requests are in
-// flight.
-const CANCELLED_FETCH = /\/api\/(host|player)\/[\w-]+(\?.*)? due to access control checks\.$/;
+// flight. A test that ends right after the join leaves the phone's `/api/avatars` request open too.
+const CANCELLED_FETCH = /\/api\/((host|player)\/[\w-]+|avatars)(\?.*)? due to access control checks\.$/;
 
 export type Party = {
   /** Opens the host screen through the host link in its own 1440x810 browser context. */
@@ -230,6 +230,23 @@ export const myTimelineYears = async (phone: Page): Promise<number[]> => {
   await sheet.getByTestId('my-timeline-close').click();
   await expect(sheet).toBeHidden();
   return years.map(Number);
+};
+
+/**
+ * Checks that a glowing avatar ring is drawn whole in Safari: no `filter` on the picture or above it (WebKit then
+ * paints the square picture over the rounded ring, only its corners show), and the glow is a shadow of the ring.
+ * @param avatar - The `<img>` of a ringed avatar with `glow`.
+ */
+export const expectWholeRing = async (avatar: Locator): Promise<void> => {
+  await expect(avatar).toBeVisible();
+  const filters = await avatar.evaluate((img) => {
+    const found: string[] = [];
+    for (let el: Element | null = img; el; el = el.parentElement) found.push(getComputedStyle(el).filter);
+    return found;
+  });
+  expect(filters.every((filter) => filter === 'none')).toBe(true);
+  // The glow is the only shadow with a blur (after the colour: x, y, then a blur above 0); the gap and the ring are sharp
+  await expect(avatar).toHaveCSS('box-shadow', /\) -?\d+px -?\d+px [1-9]\d*px/);
 };
 
 export { expect };

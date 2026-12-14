@@ -4,7 +4,7 @@ import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { lockIn, reveal, start } from './turn';
+import { lockIn, reveal, selectGap, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b] into [b, a]. */
@@ -164,6 +164,11 @@ describe('trade', () => {
 
     expect(once.table!.lastTrade).toEqual({ id: 1, playerId: 'p1', card: card(4, 2018) });
     expect(twice.table!.lastTrade).toEqual({ id: 2, playerId: 'p1', card: card(5, 1990) });
+  });
+
+  it('drops the gap the active player selected: the new card shifts the gaps', () => {
+    const selected = selectGap(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 1);
+    expect(trade(selected, 'p2').table!.turn).toMatchObject({ gap: null, selected: null });
   });
 
   it('works for the active player while they guess, and after the reveal', () => {

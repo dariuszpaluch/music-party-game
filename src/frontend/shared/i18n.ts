@@ -213,7 +213,9 @@ const pl = {
   endColumns: {
     timeline: 'Oś czasu',
     cards: 'Karty',
-    score: 'Traf. · kradz. · żet.',
+    right: 'Trafione',
+    steals: 'Kradzieże',
+    tokens: 'Żetony',
   },
   endWaiting: 'Dołączył po starcie',
   endWinner: 'Zwycięzca i podium',
@@ -840,7 +842,9 @@ const en: Dictionary = {
   endColumns: {
     timeline: 'Timeline',
     cards: 'Cards',
-    score: 'Right · steals · tokens',
+    right: 'Right',
+    steals: 'Steals',
+    tokens: 'Tokens',
   },
   endWaiting: 'Joined after the start',
   endWinner: 'Winner and runners-up',

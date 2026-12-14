@@ -330,7 +330,7 @@ export const createGameRoutes = ({
   });
 
   const player = express.Router();
-  // The active player taps a gap: only a selection, the TV does not see it. The gap-pick timeout takes it as confirmed
+  // The active player taps a gap: only a selection, the TV shows it as a preview. The gap-pick timeout takes it as confirmed
   player.post('/player/select', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));

@@ -4,9 +4,9 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import type { PublicPlayer } from '../../shared/game';
+import type { PublicPlayer, TurnView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { PhoneWatch } from './PhoneWatch';
+import { PhoneWatch, WatchHero } from './PhoneWatch';
 import type { WatchStage } from './watchStage';
 
 const ME: PublicPlayer = {
@@ -72,5 +72,14 @@ describe('PhoneWatch', () => {
     render('typing');
 
     expect(sheet()).not.toBeNull();
+  });
+
+  it('puts the "?" of the title step where the TV shows it: a new tap after "Zmień miejsce" wins over the confirmed gap', () => {
+    const active = { ...ME, timeline: [1980, 1990, 2000].map((year) => ({ year, title: 'T', artist: 'A' })) };
+    const turn = { step: 'guessing', gap: null, pickedGap: 0, selectedGap: 2 } as TurnView;
+    act(() => root.render(<WatchHero t={DICTIONARY.pl} turn={turn} active={active} typing />));
+    const gap = host.querySelector('[data-testid="watch-gap"]');
+    // After 1980 and 1990, before 2000
+    expect([...gap!.parentElement!.children].indexOf(gap!)).toBe(2);
   });
 });

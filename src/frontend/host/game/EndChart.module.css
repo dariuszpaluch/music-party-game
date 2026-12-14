@@ -13,8 +13,11 @@
 /* Same columns in the head and in every row; the name keeps more room than the timeline on a narrow screen */
 .grid,
 .row {
+  --name: 1.3fr;
+  --stat: 80px;
+
   display: grid;
-  grid-template-columns: 52px minmax(130px, 1.3fr) minmax(60px, 1fr) 48px 100px;
+  grid-template-columns: 52px minmax(130px, var(--name)) minmax(60px, 1fr) 48px repeat(3, var(--stat));
   align-items: center;
   gap: 12px;
 }
@@ -29,24 +32,33 @@
   color: var(--text-3);
 }
 
+/* The sign has its own line: next to the heads it runs into "Oś czasu" on some screens */
 .title {
-  grid-column: 1 / 3;
-  margin: 0;
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+}
+
+.head > span:first-of-type {
+  grid-column: 3;
 }
 
 .right {
   text-align: right;
 }
 
-/* On a 1280 px screen the sign does not fit above the name column: it gets its own line */
+/* At 1280 px: narrower stat columns and a smaller head, and the name takes the room before the timeline does */
 @media (max-width: 1400px) {
-  .title {
-    grid-column: 1 / -1;
-    margin-bottom: 4px;
+  .grid,
+  .row {
+    --name: 2fr;
+    --stat: 60px;
+
+    gap: 10px;
   }
 
-  .head > span:first-of-type {
-    grid-column: 3;
+  .head {
+    font-size: 10px;
+    letter-spacing: 0;
   }
 }
 
@@ -171,14 +183,15 @@
   font-size: 26px;
 }
 
-.score {
+.stat {
   text-align: right;
-  font-size: 16px;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text-2);
-  white-space: nowrap;
 }
 
-.score b {
+.tokens {
   color: var(--yellow);
 }
 
