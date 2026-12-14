@@ -51,11 +51,6 @@
   text-align: center;
 }
 
-.thiefAvatar {
-  display: flex;
-  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--player) 50%, transparent));
-}
-
 .tube {
   display: flex;
   margin-top: 10px;

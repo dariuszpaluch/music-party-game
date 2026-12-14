@@ -62,17 +62,16 @@ const ThiefStage = ({ t, steal, thief, thiefPlayer, activeName, picked }: ThiefS
     <>
       <div className={styles.thief} style={{ '--player': thiefPlayer?.color } as CSSProperties}>
         {thiefPlayer && (
-          <span className={styles.thiefAvatar}>
-            <Avatar
-              avatar={thiefPlayer.avatar}
-              name={thiefPlayer.name}
-              color={thiefPlayer.color}
-              size={104}
-              ring="player"
-              ringWidth={4}
-              gapWidth={4}
-            />
-          </span>
+          <Avatar
+            avatar={thiefPlayer.avatar}
+            name={thiefPlayer.name}
+            color={thiefPlayer.color}
+            size={104}
+            ring="player"
+            ringWidth={4}
+            glow
+            gapWidth={4}
+          />
         )}
         {!timedOut && (
           <span className={styles.tube}>
