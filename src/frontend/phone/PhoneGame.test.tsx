@@ -174,6 +174,15 @@ describe('PhoneGame frame', () => {
     expect(byId('ask')).not.toBeNull();
   });
 
+  it('drops an open trade question when the turn moves on, so it does not pop up again on the next wait screen', () => {
+    show(gameView(GAP_PICK, 3));
+    act(() => byId('trade')?.click());
+    show(gameView(STEAL_OPEN, 3));
+    show(gameView({ ...GAP_PICK, step: 'revealed', gap: 1, clock: null }, 3));
+
+    expect(byId('ask')).toBeNull();
+  });
+
   it('opens my timeline from "me", and closes it when the steal window opens, so "Kradnę!" is not hidden', () => {
     show(gameView(GAP_PICK));
     act(() => byId('me-bar')?.click());

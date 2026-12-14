@@ -347,7 +347,13 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const active = players.find(({ id }) => id === turn.playerId);
   const mine = turn.playerId === me.id;
   const stage = watchStage(turn, me.id);
-  const spend = useSpend({ t, token, tokens: me.tokens, paused: table.paused });
+  const spend = useSpend({
+    t,
+    token,
+    tokens: me.tokens,
+    paused: table.paused,
+    turnKey: `${turn.playerId}:${turn.step}`,
+  });
   const screen = gameScreen(view, spend.question);
   const [sheet, setSheet] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);

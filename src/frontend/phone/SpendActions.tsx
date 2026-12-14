@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
@@ -17,6 +17,8 @@ type SpendOptions = {
   token: string;
   tokens: number;
   paused: boolean;
+  /** Names the turn and its step. The open question closes when it changes (a pause keeps it). */
+  turnKey?: string;
   /** What to do after a skip went through. */
   onSkipped?: () => void;
 };
@@ -25,7 +27,7 @@ type SpendOptions = {
  * The "Tak / Nie" question before a skip or a trade, so a mis-tap costs nothing (docs/mockups/Phone-Turn.dc.html).
  * The screen calls `ask` from its own button. It shows either `prompt` (the small question box and a refusal) or its
  * own question screen with `confirm` and `cancel`, and `problem` (the refusal) where it fits.
- * @param options - Texts, my seat token and tokens, whether the game is paused and what to do after a skip.
+ * @param options - Texts, my seat token and tokens, whether the game is paused, the turn key and what to do after a skip.
  * @returns which actions are possible, `ask`, the open question, its answers, whether one is on its way, the refusal
  * line and the prompt.
  */
@@ -34,6 +36,7 @@ export const useSpend = ({
   token,
   tokens,
   paused,
+  turnKey,
   onSkipped,
 }: SpendOptions): {
   enabled: Record<SpendAction, boolean>;
@@ -56,6 +59,8 @@ export const useSpend = ({
   };
   // The question goes away when the action stops being possible (a pause, or tokens spent elsewhere)
   const question = asking && enabled[asking] ? asking : null;
+  // A question about an old turn must not come back when `enabled` turns true again on a later one
+  useEffect(() => setAsking(null), [turnKey]);
 
   const ask = (action: SpendAction): void => {
     setProblem(null);
