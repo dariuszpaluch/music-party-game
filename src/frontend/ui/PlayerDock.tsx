@@ -11,8 +11,8 @@ import { Tokens } from './Tokens';
 export type PlayerDockProps = {
   /** My seat: avatar, tokens and cards. */
   player: PublicPlayer;
-  /** A tap on the left part: show my timeline. */
-  onShowTimeline: () => void;
+  /** A tap on the left part: show my timeline. Gets the button, to give it the focus back later. */
+  onShowTimeline: (opener: HTMLButtonElement) => void;
   /** A tap on "Wymień" (on from 3 tokens). */
   onTrade: () => void;
   /** Another reason to switch "Wymień" off, e.g. the game is paused or a request is on its way. */
@@ -51,11 +51,7 @@ export const PlayerDock = ({
         type="button"
         className={styles.me}
         aria-describedby={hintId}
-        onClick={(event) => {
-          // Safari does not focus a tapped button, so the closed sheet would give the focus back to the page, not here
-          event.currentTarget.focus();
-          onShowTimeline();
-        }}
+        onClick={(event) => onShowTimeline(event.currentTarget)}
       >
         <Avatar
           avatar={player.avatar}
