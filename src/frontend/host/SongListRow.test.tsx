@@ -31,6 +31,7 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
     root.render(
       <SongListRow
         song={{ ...SONG, ...song }}
+        deckName="Original 2nd edition"
         check={check}
         canPreview
         onToggle={jest.fn()}

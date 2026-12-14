@@ -41,15 +41,24 @@ describe('deck routes (host settings, fixture editions)', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  it('lists the 12 editions with counts; only the ones with a file can be picked', async () => {
+  it('lists the editions of the folder with counts; picks the first one until the host chooses', async () => {
     await start(FIXTURES);
     const status = (await (await host('GET')).json()) as DecksStatus;
     expect(status.folderFound).toBe(true);
-    expect(status.editions).toHaveLength(12);
-    expect(status.editions.slice(0, 3)).toEqual([
-      { code: 'aaae0001', available: true, broken: false, cards: 3, skipped: 2 },
-      { code: 'aaae0002', available: true, broken: false, cards: 2, skipped: 2 },
-      { code: 'aaae0004', available: true, broken: false, cards: 10, skipped: 0 },
+    expect(status.editions).toEqual([
+      ...[
+        { code: 'aaae0001', name: 'Original', color: '#FFD23F', icon: 'vinyl', printed: true, cards: 3, skipped: 2 },
+        {
+          code: 'aaae0002',
+          name: 'Original 2nd edition',
+          color: '#DBC8A6',
+          icon: 'vinyl',
+          printed: false,
+          cards: 2,
+          skipped: 2,
+        },
+        { code: 'aaae0004', name: 'Summer Party', color: '#FFA43A', icon: 'sun', printed: true, cards: 10, skipped: 0 },
+      ].map((edition) => ({ ...edition, available: true, broken: false })),
     ]);
     expect(status).toMatchObject({ picked: ['aaae0001'], deckSize: 3, skipped: 2 });
     expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);

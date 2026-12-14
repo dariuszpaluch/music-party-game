@@ -35,7 +35,7 @@ The app reads its variables in one place, `src/config.ts`, with the defaults bel
 | --- | --- |
 | `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | The Spotify app (developer.spotify.com/dashboard, Web API). Register the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback` there (https or `http://127.0.0.1:<port>`, exact match). Required in production. Empty elsewhere: a fake speaker with made-up devices, so dev and tests need no Spotify |
-| `DECKS_DIR` | Folder with the CSV song lists of the 12 Polish editions (`aaae0001-*.csv` ...). Default `/path/to/decks`. Docker: `docker-compose.yml` mounts the NAS folder read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder or file does not stop the app: the settings say so and the edition cannot be picked |
+| `DECKS_DIR` | Folder with the song lists: every `*.csv` file is one edition, described by the `.json` file of the same name (see [Deck files](#deck-files)). Default `/path/to/decks`. Docker: `docker-compose.yml` mounts the NAS folder read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`), e.g. an e-mail or a project URL. MusicBrainz asks for one. Empty: `MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )` |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly kv backups (core) |
@@ -50,5 +50,33 @@ The app reads its variables in one place, `src/config.ts`, with the defaults bel
 - `src/server/host/` - the host API (no access check). `src/server/player/` - join and the phone's stream.
 - `src/frontend/` - React. `app/app.ts` picks the screen by the address: `/admin` is the host screen, `/` the phone. All texts are in `shared/i18n.ts` (Polish and English).
 - `src/frontend/ui/` - the design system: `tokens.css` (the only place for colours, radii and fonts) and the shared components that every screen builds from (list and props: [`ui/README.md`](src/frontend/ui/README.md)). Icons are Lucide, generated into `shared/lucide.ts` from `lucide.json` with `pnpm icons:lucide`; only the 4 game icons and the logo are own SVG. The app icons (PWA and favicon) are drawn into `src/public/icons/` (with `icon-source.svg`) by `node apps/music-party/scripts/generate-icons.cjs`. Fonts (Bricolage Grotesque, Inter, Archivo, Monoton for the neon signs) load from Google Fonts in `src/views/index.ejs`.
-- `src/server/years/` - original years. Many editions have the Spotify year of a remaster or compilation. The host starts a check in the settings or in the song list (all songs, or one row); the tracks wait in a queue and the app searches MusicBrainz for each track without a printed year (all editions but `aaae0001` and `aaae0004`), one request at a time, at most 1 per second, and saves after each track in the kv key `years`. A year is `ok`, `unsure` (the host sees it on the "Niepewne" tab of the song list and fixes it in the edit dialog) or `fixed` (by hand; never asked again). The deck uses: fixed year, printed year, ok MusicBrainz year, CSV year. The rule is in `assess.ts`; title and artist cleaning is in `src/server/text/normalize.ts`.
+- `src/server/years/` - original years. Many editions have the Spotify year of a remaster or compilation. The host starts a check in the settings or in the song list (all songs, or one row); the tracks wait in a queue and the app searches MusicBrainz for each track without a printed year (editions where not every row has `year_source` `card`), one request at a time, at most 1 per second, and saves after each track in the kv key `years`. A year is `ok`, `unsure` (the host sees it on the "Niepewne" tab of the song list and fixes it in the edit dialog) or `fixed` (by hand; never asked again). The deck uses: fixed year, printed year, ok MusicBrainz year, CSV year. The rule is in `assess.ts`; title and artist cleaning is in `src/server/text/normalize.ts`.
 - `src/server/music/` - the speaker. `MusicBackend` = `MusicPlayer` (devices, play from the start, volume, pause, resume) + the Spotify login. `spotifyMusic.ts` is the real one (Web API over fetch; tokens in the kv key `spotify-auth`, refreshed before they expire and on a 401). `fakeMusic.ts` is used without `SPOTIFY_CLIENT_ID` and in all tests. The host's picked speaker and volume are in the kv key `music`. Phones get nothing about Spotify.
+
+## Deck files
+
+The app reads every `*.csv` file of `DECKS_DIR` as one edition. A new deck needs only new files in the folder, no code change.
+
+- The CSV has the columns `card,artist,title,year,year_source,spotify`.
+- The edition code is the file name up to the first `-` (`aaae0010-original-rock.csv` -> `aaae0010`). The saved pick and a running game use it, so do not rename the start of a file. When two files have the same code, the first by name is used.
+- The year of an edition counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
+
+The `.json` file with the same name as the CSV describes how the deck looks in the lobby:
+
+```json
+{
+  "name": "Rock 🇵🇱 🇬🇧",
+  "color": "#FB81B5",
+  "icon": "zap",
+  "order": 5
+}
+```
+
+| Field | Meaning | Without it |
+| --- | --- | --- |
+| `name` | Name on the tile, in the song list and on the TV | the file name without `.csv` |
+| `color` | Colour of the tile, `#RRGGBB` | grey `#B8B8C8` |
+| `icon` | An icon of the app: a name from `lucide.json` or `vinyl`, `disco-ball` | `disc`; an unknown name shows `vinyl` |
+| `order` | Place in the list, smallest first. The first edition is picked until the host chooses | after the decks with `order`, by file name |
+
+A missing or broken `.json` does not hide the deck: the server logs it and uses the defaults.

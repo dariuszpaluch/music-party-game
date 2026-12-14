@@ -2,7 +2,7 @@ import { HttpError, parseWith } from '@home/core';
 import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
-import { EDITIONS, type EditionCode } from '../../shared/decks';
+import type { EditionCode } from '../../shared/decks';
 import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE, type SongRow, type SongsPage } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type YearEntry, type YearsMap } from '../../shared/years';
 import { printedYears, resolveYear } from '../decks/buildDeck';
@@ -16,13 +16,13 @@ import type { SongEditsStore } from './songEdits';
 
 const HTTP_CONFLICT = 409;
 const HTTP_NOT_FOUND = 404;
-const CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]];
 const trackSchema = z.object({
   trackId: z.string().regex(/^[A-Za-z0-9]{1,40}$/),
 });
 const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
-  deck: z.enum(['picked', 'all', ...CODES]).default('picked'),
+  /** `picked`, `all` or an edition code; an unknown code shows no songs. */
+  deck: z.string().max(100).default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
   page: z.coerce.number().int().min(1).default(1),
 });
@@ -121,7 +121,7 @@ export const createSongRoutes = ({
       disabled: all.filter(({ enabled }) => !enabled).length,
       unsure: all.filter(({ unsure }) => unsure).length,
       picked,
-      available: editions.filter(({ available }) => available).map(({ code }) => code),
+      available: editions.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
     };
     res.json(body);
   });

@@ -37,6 +37,7 @@ export const insertSorted = <T extends { year: number }>(timeline: readonly T[],
 type StartInput = {
   /** The shuffled deck of the picked editions. */
   cards: readonly Card[];
+  /** The names of the picked editions, for the TV. */
   editions: Table['editions'];
   /** Random function for the turn order; tests inject one. */
   random: () => number;

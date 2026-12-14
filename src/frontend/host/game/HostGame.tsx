@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { EDITIONS } from '../../../shared/decks';
 import type { HostView, PublicPlayer, TableView, TradeView } from '../../../shared/game';
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
@@ -140,7 +139,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const music = useMusic();
   const fullscreen = useFullscreen();
   const { paused } = table;
-  const editions = table.editions.map((code) => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code);
 
   const judge = (accepted: boolean): void => {
     if (!turn.reveal) return;
@@ -191,7 +189,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         ) : (
           <div className={styles.pills}>
             <Chip data-testid="round">{t.round(table.round)}</Chip>
-            <Chip>{editions.join(' + ')}</Chip>
+            <Chip>{table.editions.join(' + ')}</Chip>
             {active && !active.phone && (
               <Chip tone="yellow" icon="user-check" data-testid="host-plays-for">
                 {t.hostPlaysFor(active.name)}

@@ -2,7 +2,6 @@ import { HttpError, KvDocument, parseWith, type Kv } from '@home/core';
 import express from 'express';
 import { z } from 'zod';
 
-import { PRINTED_EDITIONS } from '../../shared/decks';
 import { UNSURE_REASONS, type YearEntry, type YearsMap, type YearsStatus } from '../../shared/years';
 import { loadEditions } from '../decks/loadEditions';
 import { applyEdits, type SongEdits } from '../songs/songEdits';
@@ -69,10 +68,9 @@ export const createYears = ({
     const byId = new Map<string, Track>();
     editions
       .filter((edition) => edition.available)
-      .forEach(({ code, rows }) =>
+      .forEach(({ rows, printed }) =>
         rows.forEach(({ trackId, title, artist, year }) => {
           const known = byId.get(trackId);
-          const printed = (PRINTED_EDITIONS as readonly string[]).includes(code);
           if (known) known.printed ||= printed;
           // A printed year beats a Spotify year even when a Spotify edition comes first
           else byId.set(trackId, { trackId, title, artist, csvYear: year, printed });

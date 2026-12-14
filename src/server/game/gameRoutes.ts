@@ -2,7 +2,7 @@ import { parseWith } from '@home/core';
 import express from 'express';
 import { z } from 'zod';
 
-import type { DeckCard, EditionCode } from '../../shared/decks';
+import type { DeckCard } from '../../shared/decks';
 import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
 import { SEEK_STEP_MS } from '../../shared/music';
 import type { MusicBackend } from '../music/musicPlayer';
@@ -60,7 +60,7 @@ type GameRouteOptions = {
   music: MusicBackend;
   /** Whether the host has picked a speaker. */
   speakerPicked: () => Promise<boolean>;
-  buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; picked: EditionCode[] }>;
+  buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; names: string[] }>;
   /** The songs switched off for good: the host's "Pomiń piosenkę" adds one, its undo removes it again. */
   disabledSongs: DisabledSongs;
   effects: ReturnType<typeof createTurnEffects>;
@@ -122,8 +122,8 @@ export const createGameRoutes = ({
     if (!state.players.length) refuse('no-players');
     if (!(await music.connected())) refuse('not-connected');
     if (!(await speakerPicked())) refuse('no-speaker');
-    const { cards, picked } = await buildGameDeck(random);
-    await changeGame((current) => start(current, { cards: cards.map(toCard), editions: picked, random }));
+    const { cards, names } = await buildGameDeck(random);
+    await changeGame((current) => start(current, { cards: cards.map(toCard), editions: names, random }));
     await effects.playTurn();
     res.status(204).end();
   });
