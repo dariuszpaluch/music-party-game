@@ -96,7 +96,9 @@ export const writeTestDecks = async (): Promise<string> => {
       const rows = Array.from({ length: to - from }, (_, i) => {
         const n = from + i;
         const year = 1950 + ((n * 37) % 70);
-        return `${n},Artist ${n},Song ${n},${year},card,https://open.spotify.com/track/T${String(n).padStart(21, '0')}`;
+        // Padded: no title or artist is part of another one, so a leak check can search the bare text
+        const id = String(n).padStart(4, '0');
+        return `${n},Artist-${id},Song-${id},${year},card,https://open.spotify.com/track/T${String(n).padStart(21, '0')}`;
       });
       return writeFile(
         path.join(dir, `${code}-sim.csv`),

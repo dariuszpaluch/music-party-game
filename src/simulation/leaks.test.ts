@@ -4,28 +4,28 @@ import { PLAYER_COLORS } from '../shared/game';
 import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
 
-const song = { card: { trackId: 'T001', title: 'Song 5', artist: 'Artist 5', year: 1990 }, cover: 'https://img/5.jpg' };
-const other = { trackId: 'T002', title: 'Song 7', artist: 'Artist 7', year: 1990 };
+const song = { card: { trackId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 }, cover: 'https://img/5.jpg' };
+const other = { trackId: 'T002', title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
 
 describe('secretsOf', () => {
   it('holds the title, the track id and the cover; the artist and the year too when no shown card shares them', () => {
-    expect(secretsOf(song, [])).toEqual(['"Song 5"', 'T001', 'https://img/5.jpg', '"Artist 5"', '"year":1990']);
+    expect(secretsOf(song, [])).toEqual(['Song-0005', 'T001', 'https://img/5.jpg', 'Artist-0005', '"year":1990']);
   });
 
   it('leaves out the year or the artist that a shown card has', () => {
     expect(secretsOf(song, [other])).not.toContain('"year":1990');
-    expect(secretsOf(song, [{ ...other, artist: 'Artist 5', year: 1 }])).not.toContain('"Artist 5"');
+    expect(secretsOf(song, [{ ...other, artist: 'Artist-0005', year: 1 }])).not.toContain('Artist-0005');
   });
 });
 
 describe('leaksIn', () => {
   it('finds a secret in a view and names the screen', () => {
-    const views = { host: '{"a":1}', 'phone p1': '{"x":"Song 5"}' };
-    expect(leaksIn(secretsOf(song, []), views)).toEqual(['phone p1: "Song 5"']);
+    const views = { host: '{"a":1}', 'phone p1': '{"x":"Song-0005"}' };
+    expect(leaksIn(secretsOf(song, []), views)).toEqual(['phone p1: Song-0005']);
   });
 
-  it('does not take "Song 5" for a leak inside "Song 50"', () => {
-    expect(leaksIn(secretsOf(song, []), { host: '{"x":"Song 50"}' })).toEqual([]);
+  it('does not take Song-0005 for a leak inside Song-0050', () => {
+    expect(leaksIn(secretsOf(song, []), { host: '{"x":"Song-0050"}' })).toEqual([]);
   });
 });
 
@@ -56,7 +56,7 @@ describe('noSongBeforeReveal', () => {
   });
   const simWith = (phone: () => string): Sim =>
     ({ seats: [{ playerId: 'p1', token: 't' }], read: async () => phone(), now: () => 0 }) as unknown as Sim;
-  const leakingPhone = '{"x":"Song 5"}';
+  const leakingPhone = '{"x":"Song-0005"}';
 
   it('passes while the screens hold nothing of the song', async () => {
     await expect(
@@ -73,7 +73,7 @@ describe('noSongBeforeReveal', () => {
         stateOf(song.card, 'guessing'),
         simWith(() => leakingPhone),
       ),
-    ).rejects.toThrow('phone p1: "Song 5"');
+    ).rejects.toThrow('phone p1: Song-0005');
   });
 
   it('is off after the reveal', async () => {
@@ -95,7 +95,7 @@ describe('noSongBeforeReveal', () => {
     // The views are read again only when the game changed (here: a pause)
     const paused = stateOf(other, 'revealed');
     if (paused.table) paused.table.paused = true;
-    await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: "Song 5"');
+    await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
   });
 
   it('reads the views again only when the turn, the pause or the seats changed', async () => {
@@ -125,7 +125,7 @@ describe('noSongBeforeReveal', () => {
     const paused = stateOf(song.card, 'guessing');
     if (paused.table) paused.table.paused = true;
     phone = leakingPhone;
-    await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: "Song 5"');
+    await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
     // Its reveal is a reveal: the song is not "gone"
     await expect(noSongBeforeReveal(stateOf(song.card, 'revealed'), sim)).resolves.toBeUndefined();
   });

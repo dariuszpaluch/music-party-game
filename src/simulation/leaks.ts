@@ -1,6 +1,9 @@
 // The rule that no screen knows a song before its reveal. After every move it reads the host view and the view of
 // every phone, the way the TV and the phones get them, and looks for the song in play and for every song that left the
-// game without a reveal (skipped, disabled, unplayable). Same rule as the party e2e tests (`e2e/partyTable.ts`).
+// game without a reveal (skipped, disabled, unplayable). It searches the bare title, track id and cover as text, as the
+// party e2e tests do (`e2e/partyTable.ts`). The artist and the year are searched only when no shown card has the same
+// one. The test titles do not contain each other (`Song-0005`, `Song-0050`), so a bare search has no false hit. Not
+// checked: a leak that only the HTTP or SSE layer adds (the host view is built by `hostView`, not read from the route).
 import type { Card, GameState } from '../server/game/state';
 import { hostView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
@@ -41,13 +44,13 @@ const lastRead = new WeakMap<Sim, string>();
  * card that a screen may show has the same one (a timeline card may share them).
  * @param song - The song that must stay hidden.
  * @param shown - The cards that a screen may show.
- * @returns the texts, as they appear in JSON.
+ * @returns the bare texts, as they appear inside JSON (the year as `"year":N`).
  */
 export const secretsOf = ({ card, cover }: Hidden, shown: readonly Card[]): string[] => {
-  // A title is a whole JSON string: "Song 5" must not match inside "Song 50"
-  const secrets = [JSON.stringify(card.title), card.trackId];
-  if (cover) secrets.push(JSON.stringify(cover).slice(1, -1));
-  if (!shown.some(({ artist }) => artist === card.artist)) secrets.push(JSON.stringify(card.artist));
+  const inJson = (text: string): string => JSON.stringify(text).slice(1, -1);
+  const secrets = [inJson(card.title), card.trackId];
+  if (cover) secrets.push(inJson(cover));
+  if (!shown.some(({ artist }) => artist === card.artist)) secrets.push(inJson(card.artist));
   if (!shown.some(({ year }) => year === card.year)) secrets.push(`"year":${card.year}`);
   return secrets;
 };
