@@ -1,13 +1,23 @@
-// The moves for the gap-pick clock and the title clock that random moves seldom reach: a gap that is selected (and
-// another one after "Wróć" in the title step) when the clock runs out. The rules are in `clockRuleHolds` (`turnMoves.ts`).
+// The moves for the gap-pick clock, the ask clock and the title clock that random moves seldom reach: a gap that is
+// selected (and another one after "Wróć" in the title step) when the clock runs out. The rules are in `clockRuleHolds` (`turnMoves.ts`).
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
+import { toGuessing } from './endMoves';
 import { latestGame, move, type Sent, type SimCommand } from './harness';
-import { activeTimeline, canSendAs, activeId, clockRuns, gapChange, mayChooseGap, sendGap } from './turnMoves';
+import {
+  activeTimeline,
+  answerAsk,
+  canSendAs,
+  activeId,
+  clockRuns,
+  gapChange,
+  mayChooseGap,
+  sendGap,
+} from './turnMoves';
 
 /** What is on the phone of the active player when the clock runs out. */
-type Case = 'empty' | 'selected' | 'titleSame' | 'titleOther';
+type Case = 'empty' | 'selected' | 'ask' | 'titleSame' | 'titleOther';
 
 /**
  * The active player taps a gap, or confirms it. Nothing is sent when the move is not possible (the host has no tap for a
@@ -42,15 +52,20 @@ const clockCase = (kind: Case): SimCommand => ({
     const parts = {
       empty: [],
       selected: [gapStep('select', (_state, count) => count - 1)],
-      titleSame: [gapStep('pick', (_state, count) => count - 1)],
-      // The pick is the last gap, then "Wróć" and a tap on the first one
+      ask: [gapStep('pick', (_state, count) => count - 1)],
+      // A phone says TAK first (a seat without a phone is in the title step at once)
+      titleSame: [gapStep('pick', (_state, count) => count - 1), answerAsk(true, false, true)],
+      // The pick is the last gap, then TAK, "Wróć" and a tap on the first one
       titleOther: [
         gapStep('pick', (_state, count) => count - 1),
+        answerAsk(true, false, true),
         gapStep('select', (state) => (picked(state) + 1) % 2),
       ],
     }[kind];
-    // Not a turn that guesses: nothing is sent (fair steps to get there would cost more than the check)
-    if ((await latestGame(sim)).table?.turn.step !== 'guessing') return;
+    // Fair steps bring the turn to the guessing: the ask step made these cases too rare for random moves
+    await toGuessing.run(model, sim);
+    const { phase, table } = await latestGame(sim);
+    if (phase !== 'playing' || table?.paused || table?.turn.step !== 'guessing') return;
     for (const part of [...parts, clockRuns]) await part.run(model, sim);
   },
   toString: () => `clockCase(${kind})`,
@@ -58,5 +73,5 @@ const clockCase = (kind: Case): SimCommand => ({
 
 /** A clock runs out with a case on the phone. It is one of the rare moves (`tokenMoves.ts`): each case plays turns first. */
 export const clockCaseMove: fc.Arbitrary<SimCommand> = fc
-  .constantFrom<Case>('empty', 'selected', 'titleSame', 'titleOther', 'titleOther')
+  .constantFrom<Case>('empty', 'selected', 'ask', 'titleSame', 'titleOther', 'titleOther')
   .map(clockCase);

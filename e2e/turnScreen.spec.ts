@@ -78,6 +78,7 @@ const view = ({
       selectedGap: null,
       steal,
       clock,
+      ask: null,
       reveal: null,
     },
     trade: null,

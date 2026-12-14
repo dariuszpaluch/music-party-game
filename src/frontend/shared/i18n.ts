@@ -371,6 +371,8 @@ const pl = {
   undoQuestion: (move: UndoMove, player: string | null) => {
     const who = player ?? 'gracza';
     const moves: Record<UndoMove, string> = {
+      'ask-yes': `„TAK, znam tytuł” (${who})`,
+      'ask-no': `„NIE, nie znam tytułu” (${who})`,
       'lock-in': `zablokowanie luki (${who})`,
       reveal: 'odsłonięcie piosenki',
       answer: 'ocenę odpowiedzi',
@@ -978,6 +980,8 @@ const en: Dictionary = {
   undoQuestion: (move: UndoMove, player: string | null) => {
     const who = player ?? 'the player';
     const moves: Record<UndoMove, string> = {
+      'ask-yes': `the "yes, I know the title" of ${who}`,
+      'ask-no': `the "no, I don't know the title" of ${who}`,
       'lock-in': `the lock-in of ${who}`,
       reveal: 'the reveal',
       answer: 'the answer verdict',

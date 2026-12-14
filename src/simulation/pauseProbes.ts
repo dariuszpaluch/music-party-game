@@ -8,7 +8,16 @@ import { tokensOf } from './tokenRules';
 import { activeId, actorsOf, canSendAs, gapOf, sendAs, type PlayerRoute } from './turnMoves';
 import { stackOf, undoCounts } from './undoRules';
 
-const PHONE_KINDS = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'] as const satisfies PlayerRoute[];
+const PHONE_KINDS = [
+  'select',
+  'pick',
+  'ask',
+  'lock-in',
+  'claim',
+  'steal',
+  'skip',
+  'trade',
+] as const satisfies PlayerRoute[];
 type PhoneKind = (typeof PHONE_KINDS)[number];
 
 /** A zero count for each kind of phone move. */
@@ -52,6 +61,7 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   const requests: Record<PhoneKind, (() => Promise<Response>) | false | undefined> = {
     select: guessing && via(active, 'select', { gap }),
     pick: guessing && via(active, 'pick', { gap }),
+    ask: guessing && turn.ask === 'open' && via(active, 'ask', { knows: true }),
     'lock-in': guessing && via(active, 'lock-in', { gap, ...answer }),
     claim: turn.step === 'stealing' && !turn.thief && !!challenger && via(challenger.playerId, 'claim'),
     // The gap next to the locked one: a thief may pick it

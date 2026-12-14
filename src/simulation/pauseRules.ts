@@ -6,11 +6,18 @@ import type { GameState, Table, Turn } from '../server/game/state';
 import type { Invariant, Sent } from './harness';
 
 /** The steps a pause can find the turn in: the gap pick, the title, the steal window, a thief who picks, the reveal. */
-const PAUSE_STEPS = ['gapPick', 'title', 'window', 'thiefPick', 'reveal'] as const;
+const PAUSE_STEPS = ['gapPick', 'ask', 'title', 'window', 'thiefPick', 'reveal'] as const;
 type PauseStep = (typeof PAUSE_STEPS)[number];
 
 /** A zero count for each step of a pause. */
-const stepCounts = (): Record<PauseStep, number> => ({ gapPick: 0, title: 0, window: 0, thiefPick: 0, reveal: 0 });
+const stepCounts = (): Record<PauseStep, number> => ({
+  gapPick: 0,
+  ask: 0,
+  title: 0,
+  window: 0,
+  thiefPick: 0,
+  reveal: 0,
+});
 /** How often a pause and a resume changed a game in each step. The test reads them to check that every step ran. */
 export const pauseCounts = stepCounts();
 export const resumeCounts = stepCounts();
@@ -28,7 +35,16 @@ export const resetPauseCounts = (): void => {
 export const stepOf = (turn: Turn): PauseStep => {
   if (turn.step === 'revealed') return 'reveal';
   if (turn.step === 'stealing') return turn.thief?.picking ? 'thiefPick' : 'window';
-  return turn.gap === null ? 'gapPick' : 'title';
+  return guessingClock(turn);
+};
+
+/**
+ * The clock of the guessing step: the gap pick, the ask step of a phone, or the title step.
+ * @param turn - A turn that guesses.
+ */
+const guessingClock = (turn: Turn): 'gapPick' | 'ask' | 'title' => {
+  if (turn.gap === null) return 'gapPick';
+  return turn.ask === 'open' ? 'ask' : 'title';
 };
 
 /**
@@ -114,13 +130,13 @@ export const clocksFollowPause: Invariant = ({ phase, table }) => {
 };
 
 /**
- * The clock a step needs, written again here (not taken from the game): the gap pick and the title step have their
+ * The clock a step needs, written again here (not taken from the game): the gap pick, the ask and the title step have their
  * clocks, a thief who picks has one, a reveal has the auto-advance unless the host stopped it or a verdict waits.
  * @param turn - The turn.
  * @returns the clock name, or null.
  */
 const clockNeeded = (turn: Turn): string | null => {
-  if (turn.step === 'guessing') return turn.gap === null ? 'gapPick' : 'title';
+  if (turn.step === 'guessing') return guessingClock(turn);
   if (turn.step === 'stealing') return turn.thief?.picking ? 'thiefPick' : null;
   return turn.autoNextStopped || turn.answer?.verdict === 'pending' ? null : 'autoNext';
 };

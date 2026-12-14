@@ -25,9 +25,21 @@ export const stackOf = (sim: Sim): UndoMark[] => {
 /** How often each kind of move was undone (the test reads it), and how often a move cleared steps that were there. */
 export const undoCounts = {
   undone: Object.fromEntries(
-    (['lock-in', 'reveal', 'answer', 'skip', 'trade', 'steal', 'next', 'disable', 'repeat'] satisfies UndoMove[]).map(
-      (kind) => [kind, 0],
-    ),
+    (
+      [
+        'ask-yes',
+        'ask-no',
+        'lock-in',
+        'reveal',
+        'answer',
+        'skip',
+        'trade',
+        'steal',
+        'next',
+        'disable',
+        'repeat',
+      ] satisfies UndoMove[]
+    ).map((kind) => [kind, 0]),
   ) as Record<UndoMove, number>,
   cleared: 0,
   endedAgain: 0,
@@ -79,6 +91,8 @@ const NO_STEP = new Set([
 
 /** The step that an accepted move of this kind makes (written here, not taken from the game). */
 const STEP_OF: Record<string, UndoMove> = {
+  askYes: 'ask-yes',
+  askNo: 'ask-no',
   'lock-in': 'lock-in',
   toWindow: 'lock-in',
   wrongLock: 'lock-in',
@@ -99,13 +113,19 @@ const STEP_OF: Record<string, UndoMove> = {
 
 /**
  * What a clock that runs out does to the undo list: the gap pick drops the card (a reveal) unless a gap was selected
- * (then it is only a tap), the title step locks in, the auto-advance is a "next".
+ * (then it is only a tap), the ask step is NIE, the title step locks in, the auto-advance is a "next".
  * @param before - The game before the clock ran out.
  */
 const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
   const clock = before.table?.turn.clock?.name;
   if (clock === 'gapPick') return before.table?.turn.selected === null ? 'reveal' : 'none';
-  return clock === 'title' ? 'lock-in' : clock === 'autoNext' ? 'next' : clock === 'thiefPick' ? 'steal' : undefined;
+  const steps: Partial<Record<string, UndoMove>> = {
+    ask: 'ask-no',
+    title: 'lock-in',
+    autoNext: 'next',
+    thiefPick: 'steal',
+  };
+  return clock && steps[clock];
 };
 
 /**

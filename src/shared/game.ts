@@ -111,16 +111,26 @@ export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /**
  * The clocks of a turn besides the steal window: at most one runs at a time, and the step of the turn decides which
- * (`gapPick` while the active player picks a gap, `title` once a gap is picked and before the lock-in, `thiefPick` while the
- * thief of the steal window picks a gap; the steal window itself is frozen then; `autoNext` after the reveal and the host's
- * verdict, then the next turn starts).
+ * (`gapPick` while the active player picks a gap, `ask` while a phone answers "Znasz tytuł i wykonawcę?", `title` once a
+ * gap is picked (and TAK given) and before the lock-in, `thiefPick` while the thief of the steal window picks a gap; the
+ * steal window itself is frozen then; `autoNext` after the reveal and the host's verdict, then the next turn starts).
  */
-export const CLOCKS = ['gapPick', 'title', 'thiefPick', 'autoNext'] as const;
+export const CLOCKS = ['gapPick', 'ask', 'title', 'thiefPick', 'autoNext'] as const;
 export type ClockName = (typeof CLOCKS)[number];
+/** The time of the `ask` clock: fixed, no setting. */
+export const ASK_MS = 10_000;
 
 /**
- * Steps of a turn. `guessing` ends with the lock-in. In it the gap pick runs while `gap` is null and the title step (the
- * sheet on the phone) once a gap is picked. `stealing` is the countdown until the reveal. */
+ * The ask step "Znasz tytuł i wykonawcę?" of a phone's turn, after the gap is confirmed: `open` waits for NIE / TAK,
+ * `yes` (TAK) is the title step, `no` is NIE or no answer in time (the gap is locked in with no answer). A seat without
+ * a phone has no ask step (null), like a turn before its gap is confirmed.
+ */
+export const ASK_STEPS = ['open', 'yes', 'no'] as const;
+export type AskStep = (typeof ASK_STEPS)[number];
+
+/**
+ * Steps of a turn. `guessing` ends with the lock-in. In it the gap pick runs while `gap` is null; once a gap is picked a
+ * phone gets the ask step (`AskStep`), then the title step (a seat without a phone gets the title step at once). `stealing` is the countdown until the reveal. */
 export const TURN_STEPS = ['guessing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
@@ -201,8 +211,10 @@ export type TurnView = {
   selectedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
-  /** The clock of the step (the gap pick, then the title step while guessing), or null. */
+  /** The clock of the step (the gap pick, the ask step, then the title step while guessing), or null. */
   clock: ClockView | null;
+  /** The ask step of a phone's turn; it stays `no` after NIE or a timeout until the next turn (the TV says so). */
+  ask: AskStep | null;
   reveal: RevealView | null;
 };
 
@@ -230,6 +242,8 @@ export type TableView = {
 
 /** The moves the host can undo. */
 export const UNDO_MOVES = [
+  'ask-yes',
+  'ask-no',
   'lock-in',
   'reveal',
   'answer',

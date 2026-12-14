@@ -7,7 +7,7 @@ import type { GameState, Table } from '../server/game/state';
 import { turnIdOf } from '../server/game/views';
 import { SKIP_COST, TRADE_COST } from '../shared/game';
 import { clockCaseMove } from './clockMoves';
-import { fairStep, withEndMoves } from './endMoves';
+import { fairStep, toGuessing, withEndMoves } from './endMoves';
 import { latestGame, move, type Sent, type SimCommand } from './harness';
 import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
@@ -60,8 +60,29 @@ const skipChange =
       throw new Error(`the new turn is ${turn.playerId} in ${turn.step}, gap ${turn.gap}, answer ${!!turn.answer}`);
   };
 
-/** A player skips the song. `able`: the active player with a token, so most skips are accepted; the others are raw. */
-const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) =>
+/**
+ * A player skips the song. `able`: the active player with a token, so most skips are accepted (fair steps bring the
+ * turn to the guessing first); the others are raw.
+ */
+const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }): SimCommand => {
+  const once = skipOnce(seat, able);
+  return able
+    ? {
+        check: () => true,
+        run: async (model, sim) => {
+          for (const part of [toGuessing, once]) await part.run(model, sim);
+        },
+        toString: () => once.toString(),
+      }
+    : once;
+});
+
+/**
+ * One skip request.
+ * @param seat - Which seat (an index into the seats that are picked from).
+ * @param able - Pick only from the seats that may skip.
+ */
+const skipOnce = (seat: number, able: boolean): SimCommand =>
   move(`skip(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
     const table = runningTable(state);
     const may = ({ playerId }: { playerId: string }): boolean =>
@@ -75,8 +96,7 @@ const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, 
     if (!who) return null;
     const res = await sendAs(sim, state, who.playerId, 'skip');
     return { res, expect: may(who) ? 'ok' : 'refused', changes: skipChange(who.playerId) } satisfies Sent;
-  }),
-);
+  });
 
 /**
  * Trade: the player paid 3 tokens and got the top card of the deck on their timeline (still sorted: the invariant);

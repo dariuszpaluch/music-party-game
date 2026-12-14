@@ -92,6 +92,7 @@ const tableView = (
     selectedGap: turn.step === 'guessing' && turn.selected !== turn.gap ? turn.selected : null,
     steal: stealWindow(turn, paused, nowMs),
     clock: clockView(turn, nowMs),
+    ask: turn.ask,
     reveal:
       turn.step === 'revealed' && turn.outcome
         ? {

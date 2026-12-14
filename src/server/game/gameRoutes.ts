@@ -8,6 +8,7 @@ import { SEEK_STEP_MS } from '../../shared/music';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
+import { answerAsk } from './ask';
 import { stopAutoNext } from './clock';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
@@ -29,6 +30,7 @@ const lockInSchema = z.object({
   mode: z.enum(ANSWER_MODES).default('type'),
 });
 const gapSchema = z.object({ gap: z.number().int().min(0) });
+const askSchema = z.object({ knows: z.boolean() });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
 const settingsSchema = z.object({
   times: z
@@ -97,6 +99,8 @@ export const createGameRoutes = ({
   stealMs,
   random,
 }: GameRouteOptions) => {
+  /** The steal window a lock-in opens: the fixed or test length, or undefined for the setting. */
+  const windowMs = (): number | undefined => (typeof stealMs === 'function' ? stealMs() : stealMs);
   /** The lock-in with its undo step; the steal window opens, or the reveal follows at once when nobody can steal. */
   const lockInAndOpenWindow = (
     state: GameState,
@@ -105,16 +109,7 @@ export const createGameRoutes = ({
     answer: LockInAnswer,
     nowMs?: number,
   ): GameState =>
-    recordUndo(
-      state,
-      'lock-in',
-      playerId,
-      startSteal(
-        lockIn(state, playerId, gap, answer, nowMs),
-        now(),
-        typeof stealMs === 'function' ? stealMs() : stealMs,
-      ),
-    );
+    recordUndo(state, 'lock-in', playerId, startSteal(lockIn(state, playerId, gap, answer, nowMs), now(), windowMs()));
 
   const host = express.Router();
   host.post('/game/start', async (_req, res) => {
@@ -343,6 +338,17 @@ export const createGameRoutes = ({
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
     await changeGame((state) => pickGap(state, id, gap, now()));
+    res.status(204).end();
+  });
+  // "Znasz tytuł i wykonawcę?": TAK starts the title step; NIE locks the gap in with no answer and opens the steal
+  // window (with nobody able to steal the reveal follows at once)
+  player.post('/player/ask', async (req, res) => {
+    const { knows } = parseWith(askSchema, req.body);
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const after = await changeGame((state) =>
+      recordUndo(state, knows ? 'ask-yes' : 'ask-no', id, answerAsk(state, id, knows, now(), windowMs())),
+    );
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
   // The lock-in opens the steal window; with nobody able to steal the reveal follows at once

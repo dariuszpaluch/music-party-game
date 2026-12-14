@@ -145,6 +145,7 @@ describe('views', () => {
         selectedGap: null,
         steal: null,
         clock: null,
+        ask: null,
         reveal: null,
       },
     });

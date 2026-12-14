@@ -15,6 +15,7 @@ const GUESSING: TurnView = {
     frozen: false,
     durationMs: 60_000,
   },
+  ask: null,
   reveal: null,
 };
 const WINDOW: StealWindow = {

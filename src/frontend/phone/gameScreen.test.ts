@@ -19,6 +19,7 @@ const GAP_PICK: TurnView = {
   selectedGap: null,
   steal: null,
   clock: { name: 'gapPick', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
+  ask: null,
   reveal: null,
 };
 const TITLE_STEP: TurnView = {

@@ -46,6 +46,7 @@ const table: TableView = {
     selectedGap: null,
     steal: null,
     clock: null,
+    ask: null,
     reveal: {
       turnId: 'x',
       card: { title: 'Mniej niż zero', artist: 'Lady Pank', year: 1983 },

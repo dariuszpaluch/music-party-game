@@ -4,6 +4,7 @@ import { AVATARS, isAvatarId } from '../../shared/avatars';
 import { EDITIONS, type EditionCode } from '../../shared/decks';
 import {
   ANSWER_MODES,
+  ASK_STEPS,
   VERDICTS,
   CLOCKS,
   DEFAULT_SETTINGS,
@@ -137,6 +138,8 @@ export const turnSchema = z.object({
   stolenBy: z.string().nullable().default(null),
   /** The host stopped the auto-advance of this reveal: no `autoNext` clock runs, "Następny" goes on by hand. */
   autoNextStopped: z.boolean().default(false),
+  /** The ask step of a phone's turn (`ASK_STEPS`); null before the gap is confirmed and for a seat without a phone. */
+  ask: z.enum(ASK_STEPS).nullable().default(null),
   /** The clock of the step; null in a step without one (and in a game saved before the clocks: the next change starts it). */
   clock: clockSchema.nullable().default(null),
 });

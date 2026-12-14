@@ -49,7 +49,7 @@ const checksCoverage = path === undefined && replayPath === undefined && runs >=
 
 /** How the games of this run ended (the moves are counted in `moveCounts`). */
 const games = { played: 0, ended: 0, deckRanOut: 0 };
-const BASIC_MOVES = ['select', 'pick', 'lock-in', 'next', 'clockRunsOut'];
+const BASIC_MOVES = ['select', 'pick', 'askYes', 'askNo', 'lock-in', 'next', 'clockRunsOut'];
 const STEAL_MOVES = ['claim', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 const END_MOVES = ['fairStep'];
@@ -87,7 +87,8 @@ const expectCoverage = (): void => {
   // The cases the player moves drive: the thief got the token back, nobody was left and a player was added, a late
   // player joined the order at a new round
   expect(unseen(playerCounts)).toEqual([]);
-  // The gap-pick clock ran out with a gap selected and with none, and the title clock with another gap than the picked one
+  // The gap-pick clock ran out with a gap selected and with none, the ask clock ran out, and the title clock with another
+  // gap than the picked one
   expect(unseen(clockCounts)).toEqual([]);
   // The active player traded in the gap pick and in the title step
   expect(unseen(activeTradeCounts)).toEqual([]);

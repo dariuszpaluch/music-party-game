@@ -13,7 +13,7 @@ import { checkInvariants, disabledCount, move, type Sent, type Sim, type SimComm
 import { probePaused, resetRefusalCounts } from './pauseProbes';
 import { pauseChange, playingTable, resetPauseCounts, resumeChange, stepOf, unchanged } from './pauseRules';
 import { claim } from './stealMoves';
-import { gapChange, gapOf, mayChooseGap, sendGap } from './turnMoves';
+import { answerAsk, gapChange, gapOf, mayChooseGap, sendGap } from './turnMoves';
 
 /**
  * Resets the counts of the pauses, the resumes and the refusals of a paused game.
@@ -103,7 +103,10 @@ const pauseBreakMove = fc
   .record({ quarters: fc.constantFrom(0, 1, 2, 3), seconds: fc.integer({ min: 1, max: 3600 }) })
   .map(({ quarters, seconds }) => pauseBreak(quarters, seconds));
 
-/** The active player picks the right gap: the turn goes to the title step. A turn that is not at the gap pick: nothing. */
+/**
+ * The active player picks the right gap: the turn goes to the ask step (a phone) or the title step (a seat without one).
+ * A turn that is not at the gap pick: nothing.
+ */
 const toTitle = move('toTitle', async (sim, state) => {
   const gap = gapOf(state, 'right');
   if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) return null;
@@ -125,11 +128,15 @@ const toWindow = move('toWindow', async (sim, state) => {
   } satisfies Sent;
 });
 
-const PAUSE_AT_STEPS = ['title', 'window', 'thiefPick'] as const;
+const PAUSE_AT_STEPS = ['ask', 'title', 'window', 'thiefPick'] as const;
 
-/** What it takes to bring a turn to a step that random moves seldom stop at: the title step, a window, a thief who picks. */
+/**
+ * What it takes to bring a turn to a step that random moves seldom stop at: the ask step, the title step, a window, a
+ * thief who picks.
+ */
 const PREPARE: Record<(typeof PAUSE_AT_STEPS)[number], SimCommand[]> = {
-  title: [toGuessing, toTitle],
+  ask: [toGuessing, toTitle],
+  title: [toGuessing, toTitle, answerAsk(true, false, true)],
   window: [toGuessing, toWindow],
   thiefPick: [toGuessing, toWindow, claim(0, true)],
 };

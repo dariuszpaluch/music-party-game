@@ -66,6 +66,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   thief: null,
   stolenBy: null,
   autoNextStopped: false,
+  ask: null,
   clock: null,
 });
 
@@ -179,8 +180,22 @@ export const selectGap = (state: GameState, playerId: string, gap: number, nowMs
 };
 
 /**
- * The active player confirms a gap ("Zatwierdź miejsce"): the gap is recorded and the turn moves into the title step (the phone opens its sheet,
- * the title clock starts, the TV shows the card there). Confirming another gap changes it and keeps the title clock.
+ * Records the confirmed gap of the active player. The first one starts the ask step for a phone ("Znasz tytuł i
+ * wykonawcę?"), and the title step for a seat without a phone. Another gap later keeps the step and its clock.
+ * @param state - Game while the active player guesses.
+ * @param gap - The gap.
+ * @returns the state with the gap.
+ */
+export const confirmGap = (state: GameState, gap: number): GameState => {
+  const { turn } = tableOf(state);
+  const phone = state.players.find(({ id }) => id === turn.playerId)?.phone ?? false;
+  return withTurn(state, { gap, selected: gap, ...(turn.gap === null && phone ? { ask: 'open' as const } : {}) });
+};
+
+/**
+ * The active player confirms a gap ("Zatwierdź miejsce"): the gap is recorded and the turn moves into the ask step
+ * (a phone) or the title step (a seat without a phone); the TV shows the card there. Confirming another gap changes it
+ * and keeps the clock.
  * @param state - Current game.
  * @param playerId - Who picks.
  * @param gap - The gap.
@@ -190,14 +205,15 @@ export const selectGap = (state: GameState, playerId: string, gap: number, nowMs
  */
 export const pickGap = (state: GameState, playerId: string, gap: number, nowMs?: number): GameState => {
   checkGapChoice(state, playerId, gap, nowMs);
-  return withTurn(state, { gap, selected: gap });
+  return confirmGap(state, gap);
 };
 
 /** What a lock-in carries: the typed title and artist, or `mode: 'voice'` (the player said it out loud: no text). */
 export type LockInAnswer = Answer & { mode?: AnswerMode };
 
 /**
- * The active player locks in a gap of their timeline, in the title step or straight from the gap pick.
+ * The active player locks in a gap of their timeline, in the title step or straight from the gap pick. Sent in the
+ * open ask step, it counts as TAK with the answer.
  * @param state - Current game.
  * @param playerId - Who sends the lock-in.
  * @param gap - 0 = before the first card, timeline length = after the last.
@@ -218,7 +234,12 @@ export const lockIn = (
   // A spoken answer has no text; the host hears it
   const title = mode === 'voice' ? '' : typed.title.trim();
   const artist = mode === 'voice' ? '' : typed.artist.trim();
-  return withTurn(state, { gap, answer: { title, artist, mode, verdict: 'pending', tokenGranted: false } });
+  const { ask } = tableOf(state).turn;
+  return withTurn(state, {
+    gap,
+    ask: ask === 'open' ? 'yes' : ask,
+    answer: { title, artist, mode, verdict: 'pending', tokenGranted: false },
+  });
 };
 
 /**
