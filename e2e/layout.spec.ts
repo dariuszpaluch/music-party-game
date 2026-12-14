@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
+import { expect, startGame, test } from './support';
+import { activePhones, setUpTable } from './table';
+import { prepare } from './partyTable';
 
 const WIDTHS = [320, 393];
 
@@ -49,6 +51,33 @@ for (const width of WIDTHS) {
       await expect(page.getByTestId('phone-lobby')).toBeVisible();
       await expect(page.getByRole('radio', { name: 'EN', exact: true })).toBeVisible();
       expect(await layoutProblems(page), 'lobby').toEqual([]);
+    },
+  );
+}
+
+for (const width of WIDTHS) {
+  test(
+    `the neighbour card in the title sheet keeps its year and artist inside on a ${width} px phone`,
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const { host, phones } = await setUpTable(party, page);
+      await startGame(host);
+      const { active } = await activePhones(host, phones);
+      await active.setViewportSize({ width, height: 700 });
+      await prepare(active, 1);
+
+      const card = active.getByTestId('sheet-neighbour');
+      const cardBox = await card.boundingBox();
+      // The row must not shrink the card to its text: the design size is 88 px, 84 at 320 px
+      expect(cardBox!.width, 'card width').toBeGreaterThanOrEqual(80);
+      for (const part of ['neighbourYear', 'neighbourArtist']) {
+        const text = card.locator(`[class*="${part}"]`);
+        const box = await text.boundingBox();
+        expect(box!.x, `${part} left`).toBeGreaterThanOrEqual(cardBox!.x);
+        expect(box!.x + box!.width, `${part} right`).toBeLessThanOrEqual(cardBox!.x + cardBox!.width + 0.5);
+        // The text itself (an italic overhang included) is not wider than its box
+        expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth), `${part} is cut`).toBe(true);
+      }
     },
   );
 }
