@@ -47,7 +47,16 @@ export const PlayerDock = ({
       <span id={hintId} hidden>
         {t.dockTimeline}
       </span>
-      <button type="button" className={styles.me} aria-describedby={hintId} onClick={onShowTimeline}>
+      <button
+        type="button"
+        className={styles.me}
+        aria-describedby={hintId}
+        onClick={(event) => {
+          // Safari does not focus a tapped button, so the closed sheet would give the focus back to the page, not here
+          event.currentTarget.focus();
+          onShowTimeline();
+        }}
+      >
         <Avatar
           avatar={player.avatar}
           name={player.name}
