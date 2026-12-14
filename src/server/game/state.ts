@@ -134,6 +134,8 @@ export const turnSchema = z.object({
    * runs and the steal window is frozen; false once the thief has picked or ran out of time.
    */
   thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
+  /** Players who pressed "Nie kradnę" in this window; the pass is final. */
+  passed: z.array(z.string()).default([]),
   /** The challenger who got the card at the reveal. */
   stolenBy: z.string().nullable().default(null),
   /** The host stopped the auto-advance of this reveal: no `autoNext` clock runs, "Następny" goes on by hand. */

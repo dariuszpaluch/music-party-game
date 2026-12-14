@@ -6,8 +6,8 @@ import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { claimSteal, endSteal, finishSteal, startSteal, steal as pickAt } from './steal';
-import { lockIn, start } from './turn';
+import { allPassed, claimSteal, endSteal, finishSteal, passSteal, startSteal, steal as pickAt } from './steal';
+import { lockIn, start, withTurn } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { hostView, playerView } from './views';
 
@@ -240,6 +240,7 @@ describe('the window and other changes', () => {
       durationMs: 10_000,
       picks: [{ playerId: 'p3', gap: 1 }],
       thief: { playerId: 'p3', picking: false },
+      passed: [],
     });
     for (const shown of [hostView(open), view]) {
       expect(JSON.stringify(shown)).not.toContain('track-4');
@@ -374,5 +375,90 @@ describe('endSteal', () => {
     expect(turnOf(endSteal(open)).step).toBe('revealed');
     expect(() => endSteal(playing())).toThrow(HttpError);
     expect(() => endSteal(claimSteal(open, 'p1', NOW))).toThrow(HttpError);
+  });
+});
+
+describe('passSteal ("Nie kradnę")', () => {
+  /** The pass of a player with the undo step the route records. */
+  const pass = (state: GameState, playerId: string, at = NOW + 1_000): GameState =>
+    recordUndo(state, 'pass', playerId, passSteal(state, playerId, at));
+
+  it('records the pass in the window and the views show it', () => {
+    const passed = pass(window(1), 'p3');
+
+    expect(turnOf(passed).passed).toEqual(['p3']);
+    expect(turnOf(passed).step).toBe('stealing');
+    expect(hostView(passed).table?.turn.steal?.passed).toEqual(['p3']);
+    expect(playerView(passed, 'p1').table?.turn.steal?.passed).toEqual(['p3']);
+  });
+
+  it('is refused outside the window, for the active player, twice, after a claim and while paused', () => {
+    const open = window(1);
+
+    expect(refusal(() => passSteal(playing(), 'p3', NOW))).toBe('not-stealing');
+    expect(refusal(() => passSteal(open, 'p3', NOW + STEAL_MS))).toBe('not-stealing');
+    expect(refusal(() => passSteal(open, 'p2', NOW))).toBe('own-turn');
+    expect(refusal(() => passSteal(open, 'zz', NOW))).toBe('no-player');
+    expect(refusal(() => passSteal(passSteal(open, 'p3', NOW), 'p3', NOW))).toBe('already-passed');
+    expect(refusal(() => passSteal(claimSteal(open, 'p3', NOW), 'p3', NOW))).toBe('already-stole');
+    expect(refusal(() => passSteal(setPaused(open, true, NOW), 'p3', NOW))).toBe('paused');
+    expect(refusal(() => passSteal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', NOW))).toBe('no-tokens');
+  });
+
+  it('is final: a later "Kradnę!" of the same player is refused', () => {
+    const passed = passSteal(window(1), 'p3', NOW);
+
+    expect(refusal(() => claimSteal(passed, 'p3', NOW + 1))).toBe('already-passed');
+    // Another player still may
+    expect(turnOf(claimSteal(passed, 'p1', NOW + 1)).thief?.playerId).toBe('p1');
+  });
+
+  it('ends the window at once when every other player passed or has no token', () => {
+    const open = window(1);
+    const one = passSteal(open, 'p3', NOW);
+
+    expect(allPassed(one)).toBe(false);
+    expect(allPassed(passSteal(one, 'p1', NOW))).toBe(true);
+    // A player with 0 tokens counts as passed
+    expect(allPassed(passSteal(withPlayer(open, 'p1', { tokens: 0 }), 'p3', NOW))).toBe(true);
+  });
+
+  it('runs the full time while a seat without a phone has a token', () => {
+    const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
+    const phonesPassed = passSteal(open, 'p3', NOW);
+
+    expect(allPassed(phonesPassed)).toBe(false);
+    // The seat without a phone and no token does not hold the window
+    expect(allPassed(passSteal(withPlayer(open, 'p1', { phone: false, tokens: 0 }), 'p3', NOW))).toBe(true);
+  });
+
+  it('does not end the window while a thief picks, but ends it after the pick', () => {
+    const claimed = claim(window(1), 'p3');
+    const passed = passSteal(claimed, 'p1', NOW + 2_000);
+
+    expect(allPassed(passed)).toBe(false);
+    expect(allPassed(withTurn(passed, { thief: { playerId: 'p3', picking: false } }))).toBe(true);
+  });
+
+  it('ends the window with the same reveal as the normal end', () => {
+    const passed = passSteal(passSteal(window(1), 'p3', NOW), 'p1', NOW);
+
+    expect(turnOf(endSteal(passed))).toMatchObject({ step: 'revealed', outcome: 'right', stealEndsAt: null });
+  });
+
+  it('undo of the pass that ended the window brings the window back, not yet passed by that player', () => {
+    const one = passSteal(window(1), 'p3', NOW);
+    const ended = recordUndo(one, 'pass', 'p1', endSteal(passSteal(one, 'p1', NOW)));
+    const back = undoLast(ended, NOW + 2_000);
+
+    expect(turnOf(back)).toMatchObject({ step: 'stealing', passed: ['p3'], stealEndsAt: NOW + 2_000 + STEAL_MS });
+  });
+
+  it('is undone by "Cofnij ruch"', () => {
+    const open = window(1);
+    const back = undoLast(pass(open, 'p3'), NOW + 2_000);
+
+    expect(turnOf(back).passed).toEqual([]);
+    expect(turnOf(back).step).toBe('stealing');
   });
 });

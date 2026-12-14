@@ -14,6 +14,7 @@ const PHONE_KINDS = [
   'ask',
   'lock-in',
   'claim',
+  'pass',
   'steal',
   'skip',
   'trade',
@@ -64,6 +65,7 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     ask: guessing && turn.ask === 'open' && via(active, 'ask', { knows: true }),
     'lock-in': guessing && via(active, 'lock-in', { gap, ...answer }),
     claim: turn.step === 'stealing' && !turn.thief && !!challenger && via(challenger.playerId, 'claim'),
+    pass: turn.step === 'stealing' && !!challenger && via(challenger.playerId, 'pass'),
     // The gap next to the locked one: a thief may pick it
     steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { gap: turn.gap === 0 ? 1 : 0 }),
     skip: guessing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),

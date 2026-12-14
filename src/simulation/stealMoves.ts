@@ -74,7 +74,7 @@ export const claim = (seat: number, able: boolean): SimCommand =>
   move(`claim(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
     const open = windowOf(state);
     const mayClaim = ({ playerId }: { playerId: string }): boolean =>
-      !!open && playerId !== open.playerId && !open.thief && tokensOf(state, playerId) >= STEAL_COST;
+      !!open && playerId !== open.playerId && !open.thief && !open.passed.includes(playerId) && tokensOf(state, playerId) >= STEAL_COST;
     const actors = actorsOf(sim, state);
     const ableSeats = actors.filter(mayClaim);
     // An `able` press waits for a window with a challenger: nothing is sent before
@@ -84,6 +84,63 @@ export const claim = (seat: number, able: boolean): SimCommand =>
     return { res, expect: mayClaim(who) ? 'ok' : 'refused', changes: claimChange(who.playerId) } satisfies Sent;
   });
 const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => claim(seat, able));
+
+/** How often a pass ended the window at once. The test reads it. */
+export const passCounts = { early: 0 };
+
+/**
+ * "Nie kradnę" of a phone seat: accepted for a challenger with a token who did not pass and is not the thief; the active
+ * player, a second pass, the thief, a player with no token and a removed phone are refused. The pass that leaves
+ * nobody who can still steal (and no thief picking) reveals at once; a seat without a phone with a token keeps the window.
+ * @param seat - Which phone seat presses.
+ * @param able - The move looks for a seat who may pass, so most presses are accepted.
+ */
+export const pass = (seat: number, able: boolean): SimCommand =>
+  move(`pass(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
+    const open = windowOf(state);
+    const mayPass = (playerId: string): boolean =>
+      !!open &&
+      state.players.some(({ id }) => id === playerId) &&
+      playerId !== open.playerId &&
+      open.thief?.playerId !== playerId &&
+      !open.passed.includes(playerId) &&
+      tokensOf(state, playerId) >= STEAL_COST;
+    const ableSeats = sim.seats.filter(({ playerId }) => mayPass(playerId));
+    if (!sim.seats.length || (able && !ableSeats.length)) return null;
+    const who = (able ? ableSeats : sim.seats)[seat % (able ? ableSeats : sim.seats).length];
+    const accepted = mayPass(who.playerId);
+    // Everybody but the active player has passed, is the thief or has no token; nobody is picking
+    const ends =
+      accepted &&
+      !open?.thief?.picking &&
+      state.players.every(
+        ({ id }) =>
+          id === open?.playerId ||
+          id === who.playerId ||
+          open?.passed.includes(id) ||
+          open?.thief?.playerId === id ||
+          tokensOf(state, id) < STEAL_COST,
+      );
+    const res = await sendAs(sim, state, who.playerId, 'pass');
+    return {
+      res,
+      expect: accepted ? 'ok' : 'refused',
+      changes: (before, after) => {
+        const now = after.table?.turn;
+        if (ends) {
+          passCounts.early += 1;
+          if (now?.step !== 'revealed') throw new Error(`everybody passed, but the turn is ${now?.step}`);
+          revealGivesCardOnce(before, after);
+          return;
+        }
+        if (now?.step !== 'stealing' || !now.passed.includes(who.playerId))
+          throw new Error(`the pass of ${who.playerId} is not in the open window (${now?.step})`);
+        if (before.players.some(({ id }) => tokensOf(before, id) !== tokensOf(after, id)))
+          throw new Error('a pass changed tokens');
+      },
+    } satisfies Sent;
+  });
+const passMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => pass(seat, able));
 
 /**
  * The thief (or someone else) confirms a gap of the active player's timeline. `right`: a gap the card fits. `valid`:
@@ -213,6 +270,15 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
     toString: () => (right ? 'rightThiefRun' : 'wrongThiefRun'),
   });
 
+/** A whole window in which every phone passes one after the other: the last pass reveals at once. */
+const passRun = fc.constant({
+  check: () => true,
+  run: async (model, sim) => {
+    for (const part of [toGuessing, wrongLock(1), ...sim.seats.map(() => pass(0, true))]) await part.run(model, sim);
+  },
+  toString: () => 'passRun',
+} satisfies SimCommand);
+
 /** The thief-pick clock runs out: the thief keeps the loss of the token and the window runs on. */
 const thiefClockMove = fc.constant(
   move('thiefClockRunsOut', async (sim, state) => {
@@ -238,12 +304,14 @@ const thiefClockMove = fc.constant(
 export const stealMoves: fc.Arbitrary<SimCommand>[] = [
   claimMove,
   claimMove,
+  passMove,
   stealPickMove,
   stealPickMove,
   fc.oneof(
     { arbitrary: windowEndsMove, weight: 3 },
     { arbitrary: thiefRun(false), weight: 1 },
     { arbitrary: thiefRun(true), weight: 1 },
+    { arbitrary: passRun, weight: 1 },
   ),
   thiefClockMove,
 ];

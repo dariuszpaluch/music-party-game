@@ -23,7 +23,7 @@ const actionArb = fc.constantFrom<GapAction>('select', 'pick', 'lock-in', 'lock-
 const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
 
 /** The moves a player sends from a phone, and that the host sends for a player without one. */
-export type PlayerRoute = 'select' | 'pick' | 'lock-in' | 'ask' | 'claim' | 'steal' | 'skip' | 'trade';
+export type PlayerRoute = 'select' | 'pick' | 'lock-in' | 'ask' | 'claim' | 'pass' | 'steal' | 'skip' | 'trade';
 
 const PHONE_ROUTES: Record<PlayerRoute, string> = {
   select: '/player/select',
@@ -31,13 +31,14 @@ const PHONE_ROUTES: Record<PlayerRoute, string> = {
   'lock-in': '/player/lock-in',
   ask: '/player/ask',
   claim: '/player/steal/claim',
+  pass: '/player/steal/pass',
   steal: '/player/steal',
   skip: '/player/skip',
   trade: '/player/trade',
 };
 /**
- * The host's route for each move of a seat without a phone. The host has none for a selection (a tap), a skip and the
- * ask step (a seat without a phone has none).
+ * The host's route for each move of a seat without a phone. The host has none for a selection (a tap), a skip, a pass
+ * and the ask step (a seat without a phone has none).
  */
 const HOST_ROUTES: Partial<Record<PlayerRoute, string>> = {
   pick: '/host/game/host-play/pick',

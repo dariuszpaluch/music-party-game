@@ -114,6 +114,26 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect(stealer.timeline).toHaveLength(2);
   });
 
+  it('reveals at once when every phone passed, and a pass is final', async () => {
+    const { active, others, wrong } = await started();
+    await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+
+    expect((await send('/api/player/steal/pass', {}, as(others[0]))).status).toBe(204);
+    expect(await errorOf(await send('/api/player/steal/pass', {}, as(others[0])))).toEqual([400, 'already-passed']);
+    expect(await errorOf(await send('/api/player/steal/claim', {}, as(others[0])))).toEqual([400, 'already-passed']);
+    expect(await errorOf(await send('/api/player/steal/pass', {}, as(active)))).toEqual([400, 'own-turn']);
+    const waiting = await phoneView(others[1]);
+    expect(waiting.table!.turn).toMatchObject({
+      step: 'stealing',
+      steal: { passed: [others[0].playerId] },
+    });
+
+    expect((await send('/api/player/steal/pass', {}, as(others[1]))).status).toBe(204);
+    // No waiting for the 400 ms window
+    expect((await phoneView(others[1])).table!.turn).toMatchObject({ step: 'revealed' });
+    expect(await errorOf(await send('/api/player/steal/pass', {}, as(others[1])))).toEqual([400, 'not-stealing']);
+  });
+
   it('refuses a steal outside the window and a trade by the active player inside it', async () => {
     const { active, others, wrong } = await started();
     expect(await errorOf(await send('/api/player/steal', { gap: 0 }, as(others[0])))).toEqual([400, 'not-stealing']);

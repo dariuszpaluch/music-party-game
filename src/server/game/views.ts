@@ -62,6 +62,7 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
         durationMs: turn.stealMs,
         picks: turn.steals,
         thief: turn.thief,
+        passed: turn.passed,
       }
     : null;
 

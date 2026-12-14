@@ -144,6 +144,7 @@ describe('start', () => {
       stealRemaining: null,
       stealMs: 10_000,
       thief: null,
+      passed: [],
       stolenBy: null,
       autoNextStopped: false,
       ask: null,

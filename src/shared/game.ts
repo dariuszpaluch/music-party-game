@@ -175,6 +175,8 @@ export type StealWindow = {
   picks: StealPick[];
   /** The one thief of the window (null until someone presses "Kradnę!"). `picking`: the thief picks and the window waits. */
   thief: { playerId: string; picking: boolean } | null;
+  /** Players who pressed "Nie kradnę" (final); the TV dims them. */
+  passed: string[];
 };
 
 /** The running clock of the turn, read like the steal window: `remainingMs` when the view was made, still while `frozen`. */
@@ -250,6 +252,7 @@ export const UNDO_MOVES = [
   'skip',
   'trade',
   'steal',
+  'pass',
   'next',
   'disable',
   'repeat',
@@ -327,6 +330,7 @@ export const GAME_ERRORS = [
   'own-turn',
   'gap-taken',
   'already-stole',
+  'already-passed',
   'steal-taken',
   'not-thief',
   'locked-in',

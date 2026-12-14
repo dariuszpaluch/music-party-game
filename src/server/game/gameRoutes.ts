@@ -16,7 +16,7 @@ import { disableSong, repeatTurn, requireNoPhone, setPaused } from './hostAction
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { songStartSchema, timerSchema, type Card, type GameState } from './state';
-import { claimSteal, endSteal, startSteal, steal } from './steal';
+import { allPassed, claimSteal, endSteal, passSteal, startSteal, steal } from './steal';
 import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, selectGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
@@ -363,6 +363,17 @@ export const createGameRoutes = ({
   player.post('/player/steal/claim', async (req, res) => {
     const { id } = requireSeat(await game.get(), tokenOf(req));
     await changeGame((state) => recordUndo(state, 'steal', id, claimSteal(state, id, now())));
+    res.status(204).end();
+  });
+  // "Nie kradnę": final. When nobody can steal any more the reveal comes at once, as at the end of the window
+  player.post('/player/steal/pass', async (req, res) => {
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    // One undo step for the pass and the reveal it causes: undone, the last player can still steal
+    const after = await changeGame((state) => {
+      const passed = passSteal(state, id, now());
+      return recordUndo(state, 'pass', id, allPassed(passed) ? endSteal(passed) : passed);
+    });
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
   // The thief picks another gap of the active player's timeline

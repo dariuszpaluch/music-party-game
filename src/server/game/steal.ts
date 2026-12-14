@@ -61,6 +61,7 @@ const checkWindow = (state: GameState, playerId: string, nowMs: number): Player 
 export const claimSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
   const me = checkWindow(state, playerId, nowMs);
   const { turn } = tableOf(state);
+  if (turn.passed.includes(playerId)) return refuse('already-passed');
   if (turn.thief) return refuse('steal-taken');
   if (me.tokens < STEAL_COST) return refuse('no-tokens');
   const paid: GameState = {
@@ -74,6 +75,42 @@ export const claimSteal = (state: GameState, playerId: string, nowMs: number): G
     stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs),
     stealEndsAt: null,
   });
+};
+
+/**
+ * "Nie kradnę": the player gives up stealing in this window for good. The window runs on (`allPassed` tells when the
+ * route may end it early).
+ * @param state - Game in the steal window.
+ * @param playerId - Who passes.
+ * @param nowMs - The time now (ms since 1970).
+ * @returns the state with the pass.
+ * @throws HttpError 400 `paused`, `not-stealing`, `own-turn`, `no-player`, `already-stole`, `already-passed` or `no-tokens`
+ * (a player with no token has passed already).
+ */
+export const passSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
+  const me = checkWindow(state, playerId, nowMs);
+  const { turn } = tableOf(state);
+  if (turn.thief?.playerId === playerId) return refuse('already-stole');
+  if (turn.passed.includes(playerId)) return refuse('already-passed');
+  if (me.tokens < STEAL_COST) return refuse('no-tokens');
+  return withTurn(state, { passed: [...turn.passed, playerId] });
+};
+
+/**
+ * Whether the window may end now: no thief is picking, and every player except the active one has passed, is the
+ * thief, or has no token. A seat without a phone that has a token and did not pass keeps the window open: only the host
+ * can steal for it. Late (pending) players count like the others.
+ * @param state - Current game.
+ * @returns true in an open steal window that nobody can use any more.
+ */
+export const allPassed = (state: GameState): boolean => {
+  const table = state.table;
+  if (!table || table.turn.step !== 'stealing' || table.turn.thief?.picking) return false;
+  const { turn } = table;
+  return state.players.every(
+    (player) =>
+      !canSteal(player, turn.playerId) || turn.passed.includes(player.id) || turn.thief?.playerId === player.id,
+  );
 };
 
 /** The steal clock runs on with the time it had when the thief pressed. */

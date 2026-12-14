@@ -18,7 +18,7 @@ import { pauseCounts, resumeCounts } from './pauseRules';
 import { playerMoves } from './playerMoves';
 import { playerCounts, resetPlayerCounts } from './playerRules';
 import { revealCounts } from './reveals';
-import { stealMoves } from './stealMoves';
+import { passCounts, stealMoves } from './stealMoves';
 import { activeTradeCounts, rareTokenMoves, resetActiveTradeCounts, tokenMoves } from './tokenMoves';
 import { capCounts } from './tokenRules';
 import { clockCounts, hostPlayCounts, resetClockCounts, resetHostPlayCounts, turnMoves } from './turnMoves';
@@ -50,7 +50,7 @@ const checksCoverage = path === undefined && replayPath === undefined && runs >=
 /** How the games of this run ended (the moves are counted in `moveCounts`). */
 const games = { played: 0, ended: 0, deckRanOut: 0 };
 const BASIC_MOVES = ['select', 'pick', 'askYes', 'askNo', 'lock-in', 'next', 'clockRunsOut'];
-const STEAL_MOVES = ['claim', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
+const STEAL_MOVES = ['claim', 'pass', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 const END_MOVES = ['fairStep'];
 // The fair games play every game to its end and then "play again" (the random games reach it by chance)
@@ -82,6 +82,8 @@ const expectCoverage = (): void => {
   ].filter((kind) => !moveCounts.get(kind)?.accepted);
   expect({ idle }).toEqual({ idle: [] });
   expect({ idle: REFUSED_MOVES.filter((kind) => !moveCounts.get(kind)?.refused) }).toEqual({ idle: [] });
+  // A pass ended the steal window at once
+  expect(passCounts.early).toBeGreaterThan(0);
   // The host played the turn, a steal and a trade for players without a phone
   expect(unseen(hostPlayCounts)).toEqual([]);
   // The cases the player moves drive: the thief got the token back, nobody was left and a player was added, a late
@@ -115,6 +117,7 @@ describe('game simulator', () => {
     moveCounts.clear();
     Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
     capCounts.given = 0;
+    passCounts.early = 0;
     resetHostCounts();
     resetUndoCounts();
     resetEndCounts();

@@ -64,6 +64,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   stealRemaining: null,
   stealMs: STEAL_MS,
   thief: null,
+  passed: [],
   stolenBy: null,
   autoNextStopped: false,
   ask: null,
