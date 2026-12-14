@@ -138,7 +138,9 @@ const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): 
   };
   const ends = table.turn.playerId === gone.id && state.players.length > 0 && gameEndsAfter(state.players, rest);
   if (ends !== (state.phase === 'ended'))
-    throw new Error(`after the removal the game ${state.phase === 'ended' ? 'ended' : 'went on'}, but it must ${ends ? 'end' : 'go on'}`);
+    throw new Error(
+      `after the removal the game ${state.phase === 'ended' ? 'ended' : 'went on'}, but it must ${ends ? 'end' : 'go on'}`,
+    );
   if (ends) await expectRanking(state, sim, rest);
 };
 

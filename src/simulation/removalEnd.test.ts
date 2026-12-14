@@ -53,7 +53,14 @@ describe('a removal of the active player that ends the game', () => {
   it('ends it at the target when the round is over and one player leads, and ranks the players', async () => {
     const results: (GameState | undefined)[] = [];
     for (const appSeed of SEEDS) {
-      const setup = { players: 3, phoneless: 0, target: MIN_TARGET, editions: ['aaae0008' as const], stealWindow: false, appSeed };
+      const setup = {
+        players: 3,
+        phoneless: 0,
+        target: MIN_TARGET,
+        editions: ['aaae0008' as const],
+        stealWindow: false,
+        appSeed,
+      };
       results.push(
         await removeWhen(decksDir, setup, 'first', ({ table, players }) => {
           const last = table?.order.at(-1) === table?.turn.playerId;
@@ -69,7 +76,14 @@ describe('a removal of the active player that ends the game', () => {
   it('ends it when the deck is used up, and ranks the players', async () => {
     const results: (GameState | undefined)[] = [];
     for (const appSeed of SEEDS) {
-      const setup = { players: 3, phoneless: 0, target: MAX_TARGET, editions: ['aaae0017' as const], stealWindow: false, appSeed };
+      const setup = {
+        players: 3,
+        phoneless: 0,
+        target: MAX_TARGET,
+        editions: ['aaae0017' as const],
+        stealWindow: false,
+        appSeed,
+      };
       results.push(await removeWhen(decksDir, setup, 'none', ({ table }) => table?.deck.length === 0));
     }
     expect(results.map((state) => state?.phase)).toEqual(SEEDS.map(() => 'ended'));

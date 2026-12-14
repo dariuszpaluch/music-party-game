@@ -4,7 +4,10 @@ import { PLAYER_COLORS } from '../shared/game';
 import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
 
-const song = { card: { trackId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 }, cover: 'https://img/5.jpg' };
+const song = {
+  card: { trackId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 },
+  cover: 'https://img/5.jpg',
+};
 const other = { trackId: 'T002', title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
 
 describe('secretsOf', () => {
