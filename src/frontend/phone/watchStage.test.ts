@@ -7,6 +7,7 @@ const GUESSING: TurnView = {
   step: 'guessing',
   gap: null,
   pickedGap: null,
+  selectedGap: null,
   steal: null,
   clock: {
     name: 'gapPick',

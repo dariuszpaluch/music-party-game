@@ -43,6 +43,7 @@ const table: TableView = {
     step: 'revealed',
     gap: 1,
     pickedGap: null,
+    selectedGap: null,
     steal: null,
     clock: null,
     reveal: {

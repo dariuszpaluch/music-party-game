@@ -107,8 +107,8 @@ export const turnSchema = z.object({
   step: z.enum(TURN_STEPS),
   gap: z.number().int().nullable(),
   /**
-   * The gap the active player tapped in the gap pick but has not confirmed ("Zatwierdź miejsce"). It starts nothing and
-   * the TV does not see it. When the gap-pick clock runs out, the server takes it as confirmed.
+   * The gap the active player tapped in the gap pick but has not confirmed ("Zatwierdź miejsce"). It starts nothing;
+   * the TV shows it as a preview. When the gap-pick clock runs out, the server takes it as confirmed.
    */
   selected: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
