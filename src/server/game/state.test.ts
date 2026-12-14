@@ -51,7 +51,6 @@ describe('gameSchema', () => {
       step: 'revealed',
       gap: 0,
       pickedGap: null,
-      selectedGap: null,
       outcome: 'right',
       cover: null,
       problem: null,

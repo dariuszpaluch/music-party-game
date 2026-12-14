@@ -178,6 +178,10 @@ describe('views', () => {
     const picked = pickGap(selected, 'p2', 1);
     expect(hostView(picked).table?.turn).toMatchObject({ pickedGap: 1, selectedGap: null });
 
+    // "Zmień miejsce" and a tap on another gap: the TV shows the new one, as the title timeout locks it
+    const moved = selectGap(picked, 'p2', 0);
+    expect(hostView(moved).table?.turn).toMatchObject({ pickedGap: 1, selectedGap: 0 });
+
     const revealed = withTurn(lockIn(selected, 'p2', 1), { step: 'stealing' });
     expect(hostView(revealed).table?.turn).toMatchObject({ gap: 1, selectedGap: null });
   });

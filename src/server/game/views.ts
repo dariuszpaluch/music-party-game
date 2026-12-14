@@ -88,7 +88,8 @@ const tableView = (
     // A gap of the title step is not locked yet: the TV shows it as the one the phone points at
     gap: turn.step === 'guessing' ? null : turn.gap,
     pickedGap: turn.step === 'guessing' ? turn.gap : null,
-    selectedGap: turn.step === 'guessing' && turn.gap === null ? turn.selected : null,
+    // A new tap after "Zmień miejsce" differs from the confirmed gap, and the title timeout locks it
+    selectedGap: turn.step === 'guessing' && turn.selected !== turn.gap ? turn.selected : null,
     steal: stealWindow(turn, paused, nowMs),
     clock: clockView(turn, nowMs),
     reveal:

@@ -72,7 +72,7 @@ export const TurnMain = ({
   const thiefHostPicks =
     step === 'steal' && thief?.picking && players.find(({ id }) => id === thief.playerId)?.phone === false;
   // Where the "?" card stands on the timeline: the locked gap, else the one the phone (or the host) points at
-  const shownGap = gap ?? pickedGap ?? selectedGap ?? (turnStep === 'place' ? selected : null);
+  const shownGap = gap ?? selectedGap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
   const mysteryGap = hostPicks ? null : shownGap;
   const pointed = gap === null && mysteryGap !== null;
   /** A click on a gap of the timeline, in the steps where the host picks one. */
