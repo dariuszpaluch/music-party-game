@@ -7,7 +7,7 @@ import type { HostView, PlayerView, PublicPlayer, TableView } from '../src/share
 import { DEFAULT_SETTINGS, MAX_TOKENS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
-const NAMES = ['Ola', 'Tomek', 'Marta', 'Kasia', 'Darek', 'Ania', 'Bartek', 'Zosia', 'Piotr', 'Ewa'];
+const NAMES = ['Ola', 'Tomek', 'Marta', 'Kasia', 'Darek', 'Małgorzata', 'Bartek', 'Zosia', 'Piotr', 'Ewa'];
 /** Cards per player; the first two are tied on cards and tokens (shared 1st place), the next one is 3rd. */
 const CARDS = [10, 10, 8, 7, 6, 5, 4, 3, 2, 2];
 
@@ -245,6 +245,14 @@ for (const size of TV_SIZES) {
       ),
     );
     expect(cut).toEqual([]);
+    // A long first name is whole, with no "…"
+    const longName = rows.nth(5).getByText('Małgorzata', { exact: true });
+    expect(await longName.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    // The sign has its own line above the heads, so it never runs into "Oś czasu"
+    const chartBox = host.getByTestId('end-chart');
+    const sign = (await chartBox.getByRole('img', { name: 'LISTA PRZEBOJÓW' }).boundingBox())!;
+    const head = (await chartBox.getByText('Oś czasu', { exact: true }).boundingBox())!;
+    expect(sign.y + sign.height).toBeLessThanOrEqual(head.y);
     await expectFitsScreen(host);
 
     // 20 players do not fit: the list scrolls inside, the page does not, and the last player can be reached
