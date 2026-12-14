@@ -1,6 +1,6 @@
 // The end screens with made-up views: the TV winner card, record cards and hit list (2 players, a shared place, 8 and
 // 20 players, two TV sizes) and the phone hero cards by place. The stream of the screen is replaced by one `view` event, so no game has to be played to the end.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
 import type { HostView, PlayerView, PublicPlayer, TableView } from '../src/shared/game';
@@ -159,14 +159,26 @@ for (const size of TV_SIZES) {
     await expect(runners).toContainText('Srebrna płyta');
     await expect(runners).toContainText('Tomek');
     await expect(runners).toContainText('10 kart');
-    // Both players are in the hit list with place, cards and "traf. · kradz. · żet."
+    // Both players are in the hit list with place, cards, right guesses, steals and tokens
     await expect(host.getByRole('region', { name: 'Lista przebojów' })).toBeVisible();
     await expect(host.getByRole('img', { name: 'LISTA PRZEBOJÓW' })).toBeVisible();
     const rows = host.getByTestId('end-row');
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(1)).toContainText('Tomek');
     await expect(rows.nth(1).getByTestId('end-cards')).toHaveText('10');
-    await expect(rows.nth(1)).toContainText('9 · 1 · 4');
+    await expect(host.getByTestId('end-chart')).toContainText(/Trafione\s*Kradzieże\s*Żetony/);
+    await expect(rows.nth(1).getByTestId('end-right')).toHaveText('9');
+    await expect(rows.nth(1).getByTestId('end-steals')).toHaveText('1');
+    await expect(rows.nth(1).getByTestId('end-tokens')).toHaveText('4');
+    // The last column stays inside the row, and its head fits its column
+    const right = async (target: Locator): Promise<number> => {
+      const box = await target.boundingBox();
+      return box ? box.x + box.width : Number.NaN;
+    };
+    expect(await right(rows.nth(1).getByTestId('end-tokens'))).toBeLessThanOrEqual(await right(rows.nth(1)));
+    expect(await right(host.getByTestId('end-chart').getByText('Żetony'))).toBeLessThanOrEqual(
+      await right(rows.nth(1)),
+    );
     await expect(rows.first().getByTestId('end-bars').locator('> span')).toHaveCount(10);
     await expect(host.getByTestId('end-last-song')).toHaveText('Ostatnia piosenka: Lady Pank · Mniej niż zero (1983)');
     await expectFitsScreen(host);

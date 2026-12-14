@@ -14,7 +14,9 @@
 .grid,
 .row {
   display: grid;
-  grid-template-columns: 52px minmax(130px, 1.3fr) minmax(60px, 1fr) 48px 100px;
+  --stat: 80px;
+
+  grid-template-columns: 52px minmax(130px, 1.3fr) minmax(60px, 1fr) 48px repeat(3, var(--stat));
   align-items: center;
   gap: 12px;
 }
@@ -47,6 +49,19 @@
 
   .head > span:first-of-type {
     grid-column: 3;
+  }
+
+  /* Narrower stat columns and a smaller head, so "Kradzieże" and the tokens still fit at 1280 px */
+  .grid,
+  .row {
+    --stat: 64px;
+
+    gap: 10px;
+  }
+
+  .head {
+    font-size: 10px;
+    letter-spacing: 0.5px;
   }
 }
 
@@ -171,14 +186,15 @@
   font-size: 26px;
 }
 
-.score {
+.stat {
   text-align: right;
-  font-size: 16px;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text-2);
-  white-space: nowrap;
 }
 
-.score b {
+.tokens {
   color: var(--yellow);
 }
 

@@ -18,7 +18,7 @@ const BAR_STEP_S = 0.17;
 
 /**
  * One row of the chart: place chip (in the medal colour for the first three real places), avatar, name, an equalizer
- * bar per card coloured by its year, the card count and "traf. · kradz. · żet.".
+ * bar per card coloured by its year, the card count, the right guesses, the steals and the tokens.
  * @param props - The row, its index (for the entry delay) and whether the player joined after the start.
  * @returns the list item.
  */
@@ -55,8 +55,14 @@ const ChartRow = ({ player, place, index, late }: Row & { index: number; late: b
       <span className={styles.cards} data-testid="end-cards">
         {player.timeline.length}
       </span>
-      <span className={styles.score}>
-        {player.stats.right} · {player.stats.steals} · <b>{player.tokens}</b>
+      <span className={styles.stat} data-testid="end-right">
+        {player.stats.right}
+      </span>
+      <span className={styles.stat} data-testid="end-steals">
+        {player.stats.steals}
+      </span>
+      <span className={`${styles.stat} ${styles.tokens}`} data-testid="end-tokens">
+        {player.tokens}
       </span>
     </li>
   );
@@ -76,7 +82,9 @@ export const EndChart = ({ rows, pending }: { rows: Row[]; pending: string[] }):
       </h2>
       <span>{t.endColumns.timeline}</span>
       <span className={styles.right}>{t.endColumns.cards}</span>
-      <span className={styles.right}>{t.endColumns.score}</span>
+      <span className={styles.right}>{t.endColumns.right}</span>
+      <span className={styles.right}>{t.endColumns.steals}</span>
+      <span className={styles.right}>{t.endColumns.tokens}</span>
     </div>
     <ol className={styles.list} data-testid="end-list">
       {rows.map((row, index) => (
