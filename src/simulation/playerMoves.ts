@@ -42,7 +42,7 @@ const joinMove = fc.boolean().map(joining);
  * @param label - What the failure report shows.
  * @param pick - Which id to send for this game (it may be an id that is no player).
  */
-const removal = (label: string, pick: (state: GameState) => string): SimCommand =>
+export const removal = (label: string, pick: (state: GameState) => string): SimCommand =>
   move(label, async (sim, state) => {
     const id = pick(state);
     const res = await sim.send(`/host/players/${id}`, {}, undefined, 'DELETE');

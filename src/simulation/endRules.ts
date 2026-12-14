@@ -7,7 +7,7 @@ import { nextDeadline } from '../server/game/clock';
 import type { GameState, Player, Table } from '../server/game/state';
 import { hostView } from '../server/game/views';
 import type { Standing } from '../shared/game';
-import { seatsInGame, type Invariant } from './harness';
+import { seatsInGame, type Invariant, type Sim } from './harness';
 
 /** How the games of this run ended, and how many tie-break rounds started. The test reads it to check every case ran. */
 export const endCounts = {
@@ -100,18 +100,61 @@ const sameRanking = (who: string, standings: Standing[] | null, expected: Record
 };
 
 /**
+ * Throws when the end screen of an ended game does not rank the players as expected, on the TV and on every phone.
+ * @param state - The ended game.
+ * @param sim - The game.
+ * @param table - The table at the last turn before the end (it decides who shares 1st place).
+ */
+const expectRanking = async (state: GameState, sim: Sim, table: Table): Promise<void> => {
+  const expected = expectedPlaces(state.players, table);
+  sameRanking('the TV', hostView(state, sim.now()).standings, expected);
+  for (const { playerId, token } of seatsInGame(sim, state)) {
+    const view = JSON.parse(await sim.read('/player/view', token)) as {
+      standings: Standing[] | null;
+    };
+    sameRanking(`phone ${playerId}`, view.standings, expected);
+  }
+};
+
+/**
+ * The host removes a player. Only the removal of the active player can end the game, and it uses the end rule of
+ * "Następny": the round is over after the player who went, so the rest of the table decides. With nobody left the game
+ * waits for a new player. The table to rank is the old one without the removed player.
+ * @param before - The game before the removal.
+ * @param state - The game after it.
+ * @param sim - The game.
+ */
+const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): Promise<void> => {
+  const table = before.phase === 'playing' ? before.table : null;
+  const gone = before.players.find(({ id }) => !state.players.some((player) => player.id === id));
+  if (!table || !gone) return;
+  const without = (ids: readonly string[]): string[] => ids.filter((id) => id !== gone.id);
+  // The pointer is one before the player who goes on: `playersLeftInRound` starts after it
+  const rest: Table = {
+    ...table,
+    order: without(table.order),
+    tieBreak: table.tieBreak && without(table.tieBreak),
+    turnIndex: table.turnIndex - 1,
+  };
+  const ends = table.turn.playerId === gone.id && state.players.length > 0 && gameEndsAfter(state.players, rest);
+  if (ends !== (state.phase === 'ended'))
+    throw new Error(`after the removal the game ${state.phase === 'ended' ? 'ended' : 'went on'}, but it must ${ends ? 'end' : 'go on'}`);
+  if (ends) await expectRanking(state, sim, rest);
+};
+
+/**
  * A game ends only by the rules, and always when they say so: after each "Następny" (a click or the auto-advance) the
  * game is `ended` exactly when the deck is used up, or the round is over with someone at the target (or in a tie-break)
  * and one player leading. The end screen then ranks the players by cards, then tokens, on the TV and on every phone.
- * Standings exist only in an ended game.
+ * Standings exist only in an ended game. The removal of the active player ends the game by the same rule.
  */
 export const endsByTheRules: Invariant = async (state, sim, before) => {
   if ((state.phase === 'ended') !== (state.result !== null))
     throw new Error(`the phase is ${state.phase}, but the result is ${JSON.stringify(state.result)}`);
+  if (sim.lastMove === 'remove' && before) return endsAfterRemoval(before, state, sim);
   const was = before?.phase === 'playing' ? before.table : null;
   // An undo takes the game back (also from the end): it is not a "Następny"
-  // A removal can end a game too, with the players left as they are: it is not a "Następny"
-  if (sim.lastMove === 'undo' || sim.lastMove === 'remove' || !before || !was || state.phase === 'lobby') return;
+  if (sim.lastMove === 'undo' || !before || !was || state.phase === 'lobby') return;
   if (!was.tieBreak && state.table?.tieBreak) endCounts.tieBreakStarted += 1;
   const movedOn = state.phase === 'ended' || (state.table && state.table.turn.step !== 'revealed');
   if (was.turn.step !== 'revealed' || !movedOn) return;
@@ -122,14 +165,7 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
     );
   if (!ends) return;
   endCounts[!was.deck.length ? 'deck' : was.tieBreak ? 'tieBreak' : 'target'] += 1;
-  const expected = expectedPlaces(state.players, was);
-  sameRanking('the TV', hostView(state, sim.now()).standings, expected);
-  for (const { playerId, token } of seatsInGame(sim, state)) {
-    const view = JSON.parse(await sim.read('/player/view', token)) as {
-      standings: Standing[] | null;
-    };
-    sameRanking(`phone ${playerId}`, view.standings, expected);
-  }
+  await expectRanking(state, sim, was);
 };
 
 /** What the host can do to go on in a state of the game. */
