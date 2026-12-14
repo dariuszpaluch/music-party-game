@@ -127,6 +127,8 @@ test(
     const timeline = host.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('gap-1').click();
+    // A tap alone is shown on the TV too, before "Zatwierdź miejsce"
+    await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await active.getByTestId('gap-confirm').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
@@ -225,7 +227,7 @@ test(
     await expect(active.getByTestId('gap-confirm')).toBeVisible();
     await active.reload();
     await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-pressed', 'true');
-    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveCount(0);
+    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 
     await party.endClock();
 

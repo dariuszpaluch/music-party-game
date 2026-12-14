@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/g
 import { endGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
-import { lockIn, pickGap, reveal, setCover, setDuration, setProblem, start, withTurn } from './turn';
+import { lockIn, pickGap, reveal, selectGap, setCover, setDuration, setProblem, start, withTurn } from './turn';
 import { recordUndo } from './undo';
 import { hostView, playerView, turnIdOf } from './views';
 
@@ -137,7 +137,7 @@ describe('views', () => {
       tieBreak: null,
       order: ['p2', 'p1'],
       editions: ['aaae0001'],
-      turn: { playerId: 'p2', step: 'guessing', gap: null, pickedGap: null, steal: null, clock: null, reveal: null },
+      turn: { playerId: 'p2', step: 'guessing', gap: null, pickedGap: null, selectedGap: null, steal: null, clock: null, reveal: null },
     });
     expect(view.players.map(({ timeline }) => timeline)).toEqual([
       [{ title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 }],
@@ -159,6 +159,18 @@ describe('views', () => {
     expect(hostView(locked).table?.turn).toMatchObject({ step: 'stealing', gap: 0, pickedGap: null });
     expectNoSecret(hostView(locked));
     expectNoSecret(playerView(locked, 'p1'));
+  });
+
+  it('shows a selected gap that is not confirmed yet, and drops it after the confirm and in other steps', () => {
+    const selected = selectGap(playing, 'p2', 1);
+    expect(hostView(selected).table?.turn).toMatchObject({ gap: null, pickedGap: null, selectedGap: 1 });
+    expectNoSecret(hostView(selected));
+
+    const picked = pickGap(selected, 'p2', 1);
+    expect(hostView(picked).table?.turn).toMatchObject({ pickedGap: 1, selectedGap: null });
+
+    const revealed = withTurn(lockIn(selected, 'p2', 1), { step: 'stealing' });
+    expect(hostView(revealed).table?.turn).toMatchObject({ gap: 1, selectedGap: null });
   });
 
   it('gives only the host a name for the song of the turn, also before the reveal', () => {

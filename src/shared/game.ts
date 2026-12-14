@@ -196,6 +196,8 @@ export type TurnView = {
   gap: number | null;
   /** The gap the active player has confirmed but not locked in yet (the title step), or null. */
   pickedGap: number | null;
+  /** The gap the active player tapped in the gap pick but has not confirmed; the TV shows it as a preview. Null otherwise. */
+  selectedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
   /** The clock of the step (the gap pick, then the title step while guessing), or null. */

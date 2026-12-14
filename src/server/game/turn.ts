@@ -164,7 +164,7 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
 };
 
 /**
- * The active player taps a gap in the gap pick: only a selection. It starts no step and the TV does not see it, but the
+ * The active player taps a gap in the gap pick: only a selection. It starts no step. The TV shows it as a preview, the
  * phone gets it back after a reload, and the gap-pick timeout takes it as confirmed (`clock.ts`).
  * @param state - Current game.
  * @param playerId - Who selects.

@@ -42,7 +42,7 @@ export type PhoneGameView = PlayerView & { table: TableView };
 
 /**
  * My turn: the timeline with tappable gaps. A tap only selects a gap (the server keeps it for a reload and for the
- * timeout, the TV does not see it). "Zatwierdź" tells the server (the title step starts) and opens the sheet
+ * timeout; the TV shows it as a dashed preview). "Zatwierdź" tells the server (the title step starts) and opens the sheet
  * with the title and artist fields and "Zatwierdź" (`TitleSheet`). When the gap pick runs out with a gap selected, the
  * server confirms it and the sheet opens by itself. The picked gap and the title clock live on the server, so a reload
  * or an undo brings the sheet back.

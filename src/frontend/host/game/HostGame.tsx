@@ -304,6 +304,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             table={table}
             gap={turn.gap}
             pickedGap={turn.pickedGap}
+            selectedGap={turn.selectedGap}
             steal={turn.steal}
             clock={turn.clock}
             hostPlay={hostPlay}

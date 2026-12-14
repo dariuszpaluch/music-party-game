@@ -75,6 +75,7 @@ const view = ({
       step: steal ? 'stealing' : 'guessing',
       gap: steal ? 2 : null,
       pickedGap,
+      selectedGap: null,
       steal,
       clock,
       reveal: null,
