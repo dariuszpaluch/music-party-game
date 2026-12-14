@@ -18,14 +18,3 @@ export const watchStage = (turn: TurnView, meId: string): WatchStage => {
   if (steal.thief.playerId !== meId) return 'othersteals';
   return steal.thief.picking ? 'isteal' : 'stealdone';
 };
-
-/** The stages where the steal window is open or used. */
-export type StealStage = Extract<WatchStage, 'stealopen' | 'othersteals' | 'isteal' | 'stealdone'>;
-
-/**
- * Whether a stage is one of the steal stages.
- * @param stage - A stage of someone else's turn.
- * @returns true for `stealopen`, `othersteals`, `isteal` and `stealdone`.
- */
-export const isStealStage = (stage: WatchStage): stage is StealStage =>
-  stage === 'stealopen' || stage === 'othersteals' || stage === 'isteal' || stage === 'stealdone';

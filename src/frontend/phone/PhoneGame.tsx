@@ -14,20 +14,20 @@ import { TimerRing } from '../ui/TimerRing';
 import { Tokens } from '../ui/Tokens';
 import { AskScreen } from './AskScreen';
 import { clearDraft, loadDraft, saveDraft } from './draft';
-import { canTrade, gameScreen, type GameView } from './gameScreen';
+import { canTrade, gameScreen, type GameScreen, type GameView } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
 import { useSpend } from './SpendActions';
-import { StealOthersBanner } from './Steal';
+import { StealDone, OtherSteals, OwnSteal } from './StealInfo';
+import { StealOffer } from './StealOffer';
+import { StealPick } from './StealPick';
 import { CardRow, Timeline } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
 import { TitleSheet } from './TitleSheet';
 import { WaitScreen } from './WaitScreen';
 import { watchRevealParts } from './WatchReveal';
-import { isStealStage, watchStage, type WatchStage } from './watchStage';
-import { useWatchSteal } from './WatchSteal';
 
 const TOKEN_HEADER = 'X-Player-Token';
 /** Font size of the TRAFIONE! and PUDŁO signs: the longest word fits the banner text at 320 px. */
@@ -368,8 +368,8 @@ export const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView 
   );
 };
 
-/** A steal stage where the open sheet would cover what I must tap in time ("Kradnę!", my steal pick). */
-const URGENT = new Set<WatchStage>(['stealopen', 'isteal']);
+/** The screens where the open sheet would cover what I must tap in time ("Kradnę!", my steal pick). */
+const URGENT = new Set<GameScreen>(['steal', 'spick']);
 
 /**
  * The phone during the game, "Jedno zadanie" (docs/mockups/Phone-Mini.dc.html): "me" on top (a tap opens my timeline),
@@ -384,7 +384,6 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const { steal, reveal } = turn;
   const active = players.find(({ id }) => id === turn.playerId);
   const mine = turn.playerId === me.id;
-  const stage = watchStage(turn, me.id);
   const spend = useSpend({
     t,
     token,
@@ -398,21 +397,8 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const [sheet, setSheet] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    if (!mine && URGENT.has(stage)) setSheet(false);
-  }, [mine, stage]);
-  // A hook: it runs on every render, so the pick state outlives a stage change (it ignores all but the steal stages)
-  const stealParts = useWatchSteal({
-    t,
-    token,
-    me,
-    players,
-    active,
-    lockedGap: turn.gap ?? 0,
-    steal: steal ?? undefined,
-    clock: turn.clock,
-    stage: !mine && isStealStage(stage) ? stage : undefined,
-    paused: table.paused,
-  });
+    if (URGENT.has(screen)) setSheet(false);
+  }, [screen]);
   // On my own result the revealed card shows on my timeline, marked, and not twice
   const landed = reveal && mine && reveal.outcome === 'right';
   const landedAt = landed
@@ -518,21 +504,62 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
                 {reveal.answer && <AnswerResult t={t} answer={reveal.answer} />}
                 <StealNote t={t} reveal={reveal} players={players} />
               </>
-            ) : (
-              steal && <StealOthersBanner t={t} steal={steal} />
-            )}
+            ) : null}
             <Timeline title={t.myTimeline} cards={me.timeline} fresh={freshCard} />
           </>
         );
-      case 'legacySteal':
-        return stealParts?.body;
+      case 'steal':
+        return (
+          active &&
+          steal && (
+            <StealOffer
+              t={t}
+              token={token}
+              tokens={me.tokens}
+              active={active}
+              lockedGap={turn.gap ?? 0}
+              steal={steal}
+            />
+          )
+        );
+      case 'spick':
+        return (
+          active &&
+          steal && (
+            <StealPick
+              t={t}
+              token={token}
+              active={active}
+              lockedGap={turn.gap ?? 0}
+              steal={steal}
+              clock={turn.clock}
+              paused={table.paused}
+            />
+          )
+        );
+      case 'sdone':
+        return (
+          active && (
+            <StealDone
+              t={t}
+              pick={steal?.picks.find(({ playerId }) => playerId === me.id)?.gap ?? null}
+              active={active}
+            />
+          )
+        );
+      case 'osteal':
+        return (
+          steal && <OtherSteals t={t} steal={steal} thief={players.find(({ id }) => id === steal.thief?.playerId)} />
+        );
+      case 'ownsteal':
+        return <OwnSteal t={t} me={me} lockedGap={turn.gap ?? 0} />;
       case 'legacyReveal':
         return revealParts?.body;
     }
   };
 
-  // The panel of a legacy steal or reveal screen, kept in reach at the bottom
-  const bottom = screen === 'legacySteal' ? stealParts?.panel : revealParts?.panel;
+  // The panel of a legacy reveal screen, kept in reach at the bottom
+  const bottom = revealParts?.panel;
   const trade = canTrade(view) && screen !== 'exch';
   return (
     <section className={styles.game} data-testid="phone-game" data-screen={screen} data-led>

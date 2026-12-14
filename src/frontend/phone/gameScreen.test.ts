@@ -86,7 +86,7 @@ describe('gameScreen', () => {
 
   it('drops the trade question when the trade is not possible any more', () => {
     expect(gameScreen(view(GAP_PICK, 2), 'trade')).toBe('wait');
-    expect(gameScreen(view(STEALING, 3), 'trade')).toBe('legacySteal');
+    expect(gameScreen(view(STEALING, 3), 'trade')).toBe('steal');
     expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('pick');
   });
 
@@ -101,12 +101,43 @@ describe('gameScreen', () => {
     expect(gameScreen(view(MY_TURN, 2, { paused: true }), 'skip')).toBe('paused');
   });
 
-  it('keeps the screens of today for the title step, my result, the steal window and the reveal', () => {
+  it('keeps the screens of today for the title step, my result and the reveal', () => {
     expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }))).toBe('legacyMyTurn');
-    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }))).toBe('legacyMine');
     expect(gameScreen(view({ ...REVEALED, playerId: 'Ola' }))).toBe('legacyMine');
-    expect(gameScreen(view(STEALING))).toBe('legacySteal');
     expect(gameScreen(view(REVEALED))).toBe('legacyReveal');
+  });
+});
+
+describe('gameScreen in the steal window', () => {
+  const thief = (playerId: string, picking: boolean): TurnView => ({
+    ...STEALING,
+    steal: { ...WINDOW, thief: { playerId, picking } },
+  });
+
+  it('is steal while the window is open and nobody steals yet, with or without a token', () => {
+    expect(gameScreen(view(STEALING))).toBe('steal');
+    expect(gameScreen(view(STEALING, 0))).toBe('steal');
+  });
+
+  it('is spick while I pick as the thief, and sdone once my pick is sent or ran out', () => {
+    expect(gameScreen(view(thief('Ola', true)))).toBe('spick');
+    expect(gameScreen(view(thief('Ola', false)))).toBe('sdone');
+  });
+
+  it('is osteal while someone else is the thief, in any state of their pick', () => {
+    expect(gameScreen(view(thief('Tomek', true)))).toBe('osteal');
+    expect(gameScreen(view(thief('Tomek', false)))).toBe('osteal');
+  });
+
+  it('is ownsteal on the active phone while nobody steals, and osteal once someone does', () => {
+    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }))).toBe('ownsteal');
+    expect(gameScreen(view({ ...thief('Tomek', true), playerId: 'Ola' }))).toBe('osteal');
+  });
+
+  it('is paused in every steal state while the host paused the game', () => {
+    for (const turn of [STEALING, thief('Ola', true), thief('Tomek', true), { ...STEALING, playerId: 'Ola' }]) {
+      expect(gameScreen(view(turn, 2, { paused: true }))).toBe('paused');
+    }
   });
 });
 

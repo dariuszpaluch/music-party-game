@@ -36,6 +36,11 @@ test(
     await expect(table.stealer.getByTestId('steal-button')).toBeEnabled();
     await expect(table.host.getByTestId('reveal')).toBeHidden();
     await expectWholeRing(table.stealer.getByTestId('steal-now-playing').locator('img'));
+    await expect(table.stealer.getByTestId('steal-button')).toHaveAccessibleName(/^Kradnę za 1 żeton, zostało \d+ s$/);
+    // The offer fits the short phone: "Kradnę!" stays on screen
+    const offer = await table.stealer.getByTestId('steal-button').boundingBox();
+    expect(offer).not.toBeNull();
+    expect(offer!.y + offer!.height).toBeLessThanOrEqual(small.height);
 
     await table.stealer.getByTestId('steal-button').click();
     // "Kradnę!" stops the clock: the TV says who steals, the other phone waits with a disabled button
@@ -45,7 +50,7 @@ test(
       table.host.getByTestId('tv-player').filter({ hasText: table.stealerName }).getByTestId('tv-steal-tag'),
     ).toHaveText('kradnie · wybiera lukę…');
     await expect(table.host.getByTestId('steal-countdown')).toBeHidden();
-    await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie…`);
+    await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie`);
     // The others see the thief on stage with no button: nobody else can steal in this window
     await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
     await expectWholeRing(table.other.getByTestId('steal-challenger').locator('img').first());
