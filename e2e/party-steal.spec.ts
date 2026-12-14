@@ -2,7 +2,7 @@
 // See `party.spec.ts` for the whole picture. The first two turns end by the host so the test comes to the third fast.
 
 import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, turnInfo } from './partyTable';
-import { expect, expectTokens, OPEN_STEAL_MS, test } from './support';
+import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: OPEN_STEAL_MS });
 
@@ -43,7 +43,7 @@ test(
     await expect(host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
     await expect(fool.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');
     await expectTokens(fool, 1);
-    await expect(p3.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
+    expect(await myTimelineYears(p3)).toHaveLength(2);
 
     // A reload of the host screen on the reveal keeps the reveal
     await host.reload();

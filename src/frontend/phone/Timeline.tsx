@@ -32,23 +32,3 @@ export const TimelineCards = ({ cards, fresh }: { cards: PublicCard[]; fresh?: n
     ))}
   </div>
 );
-
-/**
- * A read-only timeline with its title.
- * @param props - Title, the cards and the index of a card that just landed.
- * @returns the section.
- */
-export const Timeline = ({
-  title,
-  cards,
-  fresh,
-}: {
-  title: string;
-  cards: PublicCard[];
-  fresh?: number;
-}): ReactNode => (
-  <section className={styles.mine} aria-label={title}>
-    <h2 className={styles.mineTitle}>{title}</h2>
-    <TimelineCards cards={cards} fresh={fresh} />
-  </section>
-);

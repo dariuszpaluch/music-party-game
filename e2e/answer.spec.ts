@@ -65,10 +65,9 @@ test(
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
     await expect(host.getByTestId('verdict-give')).toHaveCount(0);
     await expect(host.getByTestId('verdict-no')).toHaveCount(0);
-    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-correct', 'true');
-    await expect(active.getByTestId('phone-token-won')).toBeVisible();
-    await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
-    await expect(other.getByTestId('phone-answer')).toHaveCount(0);
+    await expect(active.getByTestId('phone-token-won')).toHaveText('+1 żeton');
+    await expectTokens(active, 3);
+    await expect(other.getByTestId('phone-token-won')).toHaveCount(0);
     await expectTokens(other, 2);
 
     // The next turn shows the tokens on the TV: the player who won keeps the token
@@ -142,22 +141,23 @@ test(
 
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-mode', 'voice');
-    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-verdict', 'pending');
-    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expect(active.getByTestId('phone-result')).toBeVisible();
+    await expect(active.getByTestId('phone-token-won')).toHaveCount(0);
+    await expectTokens(active, 2);
 
     await host.getByTestId('verdict-give').click();
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
     await expect(host.getByTestId('verdict-give')).toHaveCount(0);
-    await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
+    await expectTokens(active, 3);
 
     // The verdict is a move of its own: "Cofnij ruch" opens it again
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');
-    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expectTokens(active, 2);
 
     await host.getByTestId('verdict-no').click();
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
-    await expect(active.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expectTokens(active, 2);
   },
 );

@@ -6,25 +6,6 @@
   min-width: 0;
 }
 
-.mine {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.mine .timeline {
-  gap: 6px;
-}
-
-.mineTitle {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-
 .card {
   position: relative;
   isolation: isolate;

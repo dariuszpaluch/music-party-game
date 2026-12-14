@@ -42,10 +42,8 @@ test.describe('with motion', () => {
     await expect(table.host.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'miss');
     await expect(table.host.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
     await expect(table.host.getByRole('img', { name: 'KRADZIEŻ!' })).toHaveCount(0);
-    // The phone shows the year of the song and where it belonged
-    await expect(table.active.getByTestId('phone-year-hint')).toContainText(
-      /^Ta piosenka jest z \d{4} - miejsce było /,
-    );
+    // The phone shows where the song belonged
+    await expect(table.active.getByTestId('result-lead')).toContainText(/^Dobre miejsce: .+\. Karta odpada\.$/);
     await table.host.getByTestId('reveal-skip').click();
     await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'wrong');
   });

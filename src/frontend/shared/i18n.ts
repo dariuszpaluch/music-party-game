@@ -328,24 +328,6 @@ const pl = {
   myTimelineClose: 'Zamknij',
   meBar: (cards: number, tokens: number, max: number) =>
     `Masz ${cards} ${plPlural(cards, ['kartę', 'karty', 'kart'])} i ${tokens} z ${max} żetonów`,
-  revealMissLine: (name: string, gap: string) => `${name}: luka ${gap} była zła.`,
-  revealHitLine: (name: string, gap: string) => `${name}: luka ${gap} była dobra.`,
-  revealRightGap: (gap: string) => `Dobra luka: ${gap}`,
-  revealCardFlies: 'Karta leci na twoją oś',
-  myResult: {
-    right: 'Dobra luka!',
-    wrong: 'Zła luka',
-    timeout: 'Czas minął',
-    ended: 'Tura zakończona',
-  },
-  myResultLead: {
-    right: 'Karta zostaje na twojej osi.',
-    wrong: 'Karta odpada.',
-    timeout: 'Nie zdążyłeś wskazać luki. Karta odpada, bez żetonu.',
-    ended: 'Host zakończył twoją turę. Karta odpada.',
-  },
-  theirResult: (name: string, outcome: string) => `${name}: ${outcome}`,
-  waitNext: 'Za chwilę następna tura.',
   tokensTile: 'Żetony',
   cardsTile: 'Karty',
   tokensOf: (n: number, max: number) => `${n} z ${max} żetonów`,
@@ -353,11 +335,7 @@ const pl = {
   titleLabel: 'Tytuł',
   artistLabel: 'Wykonawca',
   optional: 'opcjonalnie',
-  myAnswer: 'Twoja odpowiedź',
-  answerCorrect: 'Tytuł i wykonawca pasują',
-  answerWrong: 'Tytuł albo wykonawca nie pasują',
   answerTokenWon: '+1 żeton',
-  answerTokenFull: 'żetony pełne (maks.)',
   answerRowLabel: 'Tytuł i wykonawca',
   answerNone: 'bez odpowiedzi',
   answerGive: '+1 żeton',
@@ -366,8 +344,6 @@ const pl = {
   answerSpokenAsk: 'Tytuł i wykonawca zgadzają się?',
   verdictGiven: 'Żeton przyznany: +1',
   verdictNone: 'Bez żetonu',
-  answerSpoken: 'Powiedziane na głos',
-  answerPending: 'Host zdecyduje o żetonie',
   answerFull: 'bez żetonu (maks.)',
   undo: 'Cofnij ruch',
   undoQuestion: (move: UndoMove, player: string | null) => {
@@ -611,11 +587,6 @@ const pl = {
   stealOwnTitle: 'Czy ktoś ukradnie?',
   stealOwnLead: (gap: string) => `Twoja luka: ${gap}. Zaraz odsłona.`,
   confirmGapShort: 'Zatwierdź',
-  stealWon: 'Kradzież udana!',
-  stealWonLead: 'Karta jest na twojej osi.',
-  stealLost: 'Kradzież nieudana',
-  stealLostLead: 'Żeton przepadł.',
-  stealCardGoesTo: (name: string) => `Karta trafia do gracza ${name}.`,
   stealTv: 'Kradnę!',
   thiefTvCall: 'Czas stoi…',
   gapPickTv: 'Wybiera lukę',
@@ -639,17 +610,17 @@ const pl = {
   oneTokenLost: '−1 żeton',
   revealHitTitle: (name: string) => `${name}: dobra luka!`,
   revealMissTitle: (name: string) => `${name}: zła luka`,
+  resultGoodLead: 'Karta jest na twojej osi.',
+  resultBadLead: (gap: string) => `Dobre miejsce: ${gap}. Karta odpada.`,
+  resultBadStolenLead: (gap: string, name: string) => `Dobre miejsce: ${gap}. Kartę zabiera ${name}.`,
+  resultTimeoutLead: 'Czas minął. Karta odpada.',
+  resultEndedLead: 'Host zakończył turę. Karta odpada.',
+  resultStealWonLead: 'Ta karta jest teraz na twojej osi.',
+  resultStealLostLead: 'Kradzież nieudana. Karta nie trafia na twoją oś, a żeton za kradzież przepada.',
+  resultKept: (name: string) => `${name}: karta zostaje.`,
+  resultDropped: (name: string) => `${name}: karta odpada.`,
+  resultTaken: (name: string) => `Kartę zabiera ${name}.`,
   revealPlusCard: '+1 karta',
-  yearHint: (year: number, { before, after }: GapBounds) =>
-    `Ta piosenka jest z ${year} - miejsce było ${
-      before !== null && after !== null
-        ? `między ${before} a ${after}`
-        : before !== null
-          ? `po ${before}`
-          : after !== null
-            ? `przed ${after}`
-            : 'na pustej osi'
-    }.`,
   stealRevealSentence: (gap: string, name: string) => `Dobra luka ${gap}. Karta leci na oś gracza ${name}.`,
   stealNobodyTitle: 'Nikt nie trafił',
   stealFailedTitle: 'Kradzież nie wyszła',
@@ -657,6 +628,7 @@ const pl = {
     hit: 'TRAFIONE!',
     miss: 'PUDŁO',
     stolen: 'KRADZIEŻ!',
+    stolenCard: 'UKRADZIONE!',
     steal: 'KRADNIESZ!',
     steals: 'KRADNIE!',
     yourTurn: 'TWOJA TURA',
@@ -952,24 +924,6 @@ const en: Dictionary = {
   myTimelineClose: 'Close',
   meBar: (cards: number, tokens: number, max: number) =>
     `You have ${cards} ${cards === 1 ? 'card' : 'cards'} and ${tokens} of ${max} tokens`,
-  revealMissLine: (name: string, gap: string) => `${name}: the gap ${gap} was wrong.`,
-  revealHitLine: (name: string, gap: string) => `${name}: the gap ${gap} was right.`,
-  revealRightGap: (gap: string) => `Right gap: ${gap}`,
-  revealCardFlies: 'The card goes to your timeline',
-  myResult: {
-    right: 'Right gap!',
-    wrong: 'Wrong gap',
-    timeout: 'Time is up',
-    ended: 'Turn ended',
-  },
-  myResultLead: {
-    right: 'The card stays on your timeline.',
-    wrong: 'The card is out.',
-    timeout: 'You did not pick a gap in time. The card is out, no token.',
-    ended: 'The host ended your turn. The card is out.',
-  },
-  theirResult: (name: string, outcome: string) => `${name}: ${outcome}`,
-  waitNext: 'The next turn starts soon.',
   tokensTile: 'Tokens',
   cardsTile: 'Cards',
   tokensOf: (n: number, max: number) => `${n} of ${max} tokens`,
@@ -977,11 +931,7 @@ const en: Dictionary = {
   titleLabel: 'Title',
   artistLabel: 'Artist',
   optional: 'optional',
-  myAnswer: 'Your answer',
-  answerCorrect: 'Title and artist match',
-  answerWrong: 'The title or the artist does not match',
   answerTokenWon: '+1 token',
-  answerTokenFull: 'tokens full (max)',
   answerRowLabel: 'Title and artist',
   answerNone: 'no answer',
   answerGive: '+1 token',
@@ -990,8 +940,6 @@ const en: Dictionary = {
   answerSpokenAsk: 'Do the title and artist match?',
   verdictGiven: 'Token given: +1',
   verdictNone: 'No token',
-  answerSpoken: 'Said out loud',
-  answerPending: 'The host decides on the token',
   answerFull: 'no token (max)',
   undo: 'Undo move',
   undoQuestion: (move: UndoMove, player: string | null) => {
@@ -1234,11 +1182,6 @@ const en: Dictionary = {
   stealOwnTitle: 'Will anyone steal?',
   stealOwnLead: (gap: string) => `Your gap: ${gap}. The reveal is next.`,
   confirmGapShort: 'Confirm',
-  stealWon: 'Steal worked!',
-  stealWonLead: 'The card is on your timeline.',
-  stealLost: 'Steal failed',
-  stealLostLead: 'The token is gone.',
-  stealCardGoesTo: (name: string) => `The card goes to ${name}.`,
   stealTv: 'Steal!',
   thiefTvCall: 'Time stands still…',
   gapPickTv: 'Picking a gap',
@@ -1262,17 +1205,17 @@ const en: Dictionary = {
   oneTokenLost: '−1 token',
   revealHitTitle: (name: string) => `${name}: right gap!`,
   revealMissTitle: (name: string) => `${name}: wrong gap`,
+  resultGoodLead: 'The card is on your timeline.',
+  resultBadLead: (gap: string) => `Right place: ${gap}. The card is out.`,
+  resultBadStolenLead: (gap: string, name: string) => `Right place: ${gap}. ${name} takes the card.`,
+  resultTimeoutLead: 'Time is up. The card is out.',
+  resultEndedLead: 'The host ended the turn. The card is out.',
+  resultStealWonLead: 'The card is on your timeline now.',
+  resultStealLostLead: 'Steal failed. The card does not go to your timeline, and the steal token is gone.',
+  resultKept: (name: string) => `${name}: the card stays.`,
+  resultDropped: (name: string) => `${name}: the card is out.`,
+  resultTaken: (name: string) => `${name} takes the card.`,
   revealPlusCard: '+1 card',
-  yearHint: (year: number, { before, after }: GapBounds) =>
-    `This song is from ${year} - the right place was ${
-      before !== null && after !== null
-        ? `between ${before} and ${after}`
-        : before !== null
-          ? `after ${before}`
-          : after !== null
-            ? `before ${after}`
-            : 'on an empty timeline'
-    }.`,
   stealRevealSentence: (gap: string, name: string) => `Right gap ${gap}. The card flies to ${name}'s timeline.`,
   stealNobodyTitle: 'Nobody got it',
   stealFailedTitle: 'The steal failed',
@@ -1280,6 +1223,7 @@ const en: Dictionary = {
     hit: 'HIT!',
     miss: 'MISS',
     stolen: 'STOLEN!',
+    stolenCard: 'STOLEN!',
     steal: 'STEAL!',
     steals: 'STEALS!',
     yourTurn: 'YOUR TURN',

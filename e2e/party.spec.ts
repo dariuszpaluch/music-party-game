@@ -50,7 +50,7 @@ test(
     await checkHidden();
     await lockIn(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(p1.getByTestId('tokens-value')).toHaveText('3 / 5');
+    await expectTokens(p1, 3);
     await sleeper.context().setOffline(false);
     // The phone that was offline catches up: its seat, tokens and timeline are the same, and the result is there
     await expect(sleeper.getByTestId('phone-result')).toContainText(first, RECONNECT);
@@ -68,8 +68,8 @@ test(
     await prepare(p1, gap1, card);
     await lockIn(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(p1.getByTestId('tokens-value')).toHaveText('3 / 5');
-    await expect(p1.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
+    await expectTokens(p1, 3);
+    expect(await myTimelineYears(p1)).toHaveLength(2);
     await next(card);
     // The check bites: the song of turn 1 is on every screen now, so the same check must fail for it
     expect(() => expectHidden(card, `/__e2e/cover/${card.trackId}.jpg`, [], received)).toThrow();
@@ -113,11 +113,11 @@ test(
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
     await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
-    await expect(thief.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
+    await expect(thief.getByTestId('phone-steal-result')).toHaveAttribute('data-won', 'true');
     expect(await myTimelineYears(thief)).toHaveLength(3);
     await expect(host.getByTestId('verdict-give')).toHaveText('+1 żeton');
     await host.getByTestId('verdict-give').click();
-    await expect(p2.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expectTokens(p2, 2);
     await next(card);
     // The skipped song was never played for anyone: it is on no screen even now
     const everything = Object.values(received).flat().join('\n');

@@ -101,7 +101,8 @@ test(
     await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(table.stealerName);
     await expect(table.host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(table.host.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
-    await expect(table.stealer.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
+    await expect(table.stealer.getByTestId('phone-steal-result')).toHaveAttribute('data-won', 'true');
+    await expect(table.stealer.getByRole('img', { name: 'UKRADZIONE!' })).toBeVisible();
     expect(await myTimelineYears(table.stealer)).toHaveLength(2);
     await expect(table.other.getByTestId('phone-steal-result')).toContainText(table.stealerName);
   },

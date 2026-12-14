@@ -4,56 +4,11 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import type { AnswerView, PublicPlayer, TableView, TurnView } from '../../shared/game';
+import type { PublicPlayer, RevealView, TableView, TurnView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { ICONS } from '../shared/lucide';
-import { AnswerResult, PhoneGame, type PhoneGameView } from './PhoneGame';
+import { PhoneGame, type PhoneGameView } from './PhoneGame';
 
 const t = DICTIONARY.pl;
-const EMPTY: AnswerView = { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false };
-
-/** Renders the answer row and returns the container. */
-const render = (answer: Partial<AnswerView>): HTMLElement => {
-  const host = document.createElement('div');
-  act(() => createRoot(host).render(<AnswerResult t={t} answer={{ ...EMPTY, ...answer }} />));
-  return host;
-};
-const row = (host: HTMLElement) => host.querySelector('[data-testid="phone-answer"]');
-/** The inner markup of the row's icon, to tell the Lucide icon apart. */
-const icon = (host: HTMLElement) => row(host)?.querySelector('svg')?.innerHTML;
-/** A Lucide icon as the DOM writes it back (`<path></path>`, not `<path />`). */
-const markup = (name: keyof typeof ICONS): string => {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.innerHTML = ICONS[name];
-  return svg.innerHTML;
-};
-
-describe('AnswerResult', () => {
-  it('hides an empty typed answer while the host decides and after a "Nie"', () => {
-    expect(row(render({}))).toBeNull();
-    expect(row(render({ verdict: 'none' }))).toBeNull();
-  });
-
-  it('shows an empty answer once the host gives the token, with the token won', () => {
-    const host = render({ verdict: 'given', tokenGranted: true });
-
-    expect(row(host)?.getAttribute('data-verdict')).toBe('given');
-    expect(icon(host)).toBe(markup('check'));
-    expect(host.querySelector('[data-testid="phone-token-won"]')?.textContent).toContain(t.answerTokenWon);
-  });
-
-  it('shows a spoken answer and a typed one while the host decides, with an hourglass, not a red X', () => {
-    for (const answer of [{ mode: 'voice' as const }, { title: 'Wonderwall' }]) {
-      const host = render(answer);
-      expect(row(host)?.textContent).toContain(t.answerPending);
-      expect(icon(host)).toBe(markup('hourglass'));
-    }
-  });
-
-  it('shows a typed answer the host refused with the red X', () => {
-    expect(icon(render({ title: 'Wonderwall', verdict: 'none' }))).toBe(markup('x'));
-  });
-});
 
 const player = (id: string, tokens = 2): PublicPlayer => ({
   id,
@@ -222,6 +177,23 @@ describe('PhoneGame frame', () => {
       expect(byId('steal-gap-0')?.getAttribute('aria-pressed')).toBe('true');
       expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(false);
     });
+  });
+
+  it('shows one result screen after the reveal and no trade under it', () => {
+    const reveal: RevealView = {
+      turnId: 'x',
+      card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
+      cover: null,
+      outcome: 'right',
+      answer: null,
+      steals: [],
+      stolenBy: null,
+    };
+    show(gameView({ ...GAP_PICK, step: 'revealed', gap: 1, clock: null, reveal }, 3));
+
+    expect(host.querySelector('[data-screen="reveal"]')).not.toBeNull();
+    expect(byId('phone-result')?.textContent).toContain(t.resultKept('Kasia'));
+    expect(byId('phone-card')?.textContent).toContain('Baśka');
   });
 
   it('shows the late join and the last round as a line under "me"', () => {

@@ -118,10 +118,37 @@ describe('gameScreen', () => {
     expect(gameScreen(view({ ...GAP_PICK, pickedGap: 1, ask: 'open' }))).toBe('wait');
   });
 
-  it('keeps the screens of today for the title step, my result and the reveal', () => {
+  it("keeps today's screen for the title step", () => {
     expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }))).toBe('legacyMyTurn');
-    expect(gameScreen(view({ ...REVEALED, playerId: 'Ola' }))).toBe('legacyMine');
-    expect(gameScreen(view(REVEALED))).toBe('legacyReveal');
+  });
+
+  describe('after the reveal', () => {
+    const revealed = (reveal: Partial<RevealView>, playerId = 'Kasia'): GameView =>
+      view({ ...REVEALED, playerId, reveal: { ...REVEAL, ...reveal } });
+    const MINE_STEAL = { playerId: 'Ola', gap: 0 };
+    const OTHER_STEAL = { playerId: 'Kasia', gap: 0 };
+
+    it('is good when I was right and bad on every other outcome of my turn', () => {
+      expect(gameScreen(revealed({ outcome: 'right' }, 'Ola'))).toBe('good');
+      for (const outcome of ['wrong', 'timeout', 'ended'] as const) {
+        expect(gameScreen(revealed({ outcome }, 'Ola'))).toBe('bad');
+      }
+    });
+
+    it('is bad on my turn when another player stole the card', () => {
+      expect(gameScreen(revealed({ stolenBy: 'Kasia', steals: [OTHER_STEAL] }, 'Ola'))).toBe('bad');
+    });
+
+    it('is swin when my steal won and sbad when I stole and lost', () => {
+      expect(gameScreen(revealed({ stolenBy: 'Ola', steals: [MINE_STEAL] }))).toBe('swin');
+      expect(gameScreen(revealed({ stolenBy: null, steals: [MINE_STEAL] }))).toBe('sbad');
+      expect(gameScreen(revealed({ outcome: 'right', stolenBy: null, steals: [MINE_STEAL] }))).toBe('sbad');
+    });
+
+    it('is reveal for a player who did not steal, also when someone else stole', () => {
+      expect(gameScreen(revealed({}))).toBe('reveal');
+      expect(gameScreen(revealed({ stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', gap: 0 }] }))).toBe('reveal');
+    });
   });
 });
 

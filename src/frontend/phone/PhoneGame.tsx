@@ -1,38 +1,32 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { AnswerMode, AnswerView, ClockView, PublicPlayer, RevealView } from '../../shared/game';
+import type { AnswerMode, ClockView, PublicPlayer } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { rightGapBounds } from '../shared/reveal';
 import { gapBounds } from '../shared/timeline';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
 import { GapSlot } from '../ui/GapSlot';
 import { Icon } from '../ui/Icon';
-import { NeonSign } from '../ui/NeonSign';
 import { TimerRing } from '../ui/TimerRing';
-import { Tokens } from '../ui/Tokens';
 import { AskScreen } from './AskScreen';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import { canTrade, gameScreen, type GameScreen, type GameView } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
-import { PhoneTiles } from './PhoneTiles';
+import { ResultScreen } from './ResultScreen';
 import { useSpend } from './SpendActions';
 import { StealDone, OtherSteals, OwnSteal, StealPassed } from './StealInfo';
 import { StealOffer } from './StealOffer';
 import { StealPick } from './StealPick';
-import { CardRow, Timeline } from './Timeline';
+import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
 import { TitleAsk } from './TitleAsk';
 import { TitleSheet } from './TitleSheet';
 import { WaitScreen } from './WaitScreen';
-import { watchRevealParts } from './WatchReveal';
 
 const TOKEN_HEADER = 'X-Player-Token';
-/** Font size of the TRAFIONE! and PUDŁO signs: the longest word fits the banner text at 320 px. */
-const SIGN_SIZE = 24;
 
 /** A player view of a running game. */
 export type PhoneGameView = GameView;
@@ -256,119 +250,6 @@ const GapPicker = ({
   );
 };
 
-/**
- * My own result after the reveal (I was the active player): the sign or heading and the lead. Another player's result
- * is `WatchReveal`.
- * @param props - Texts, the reveal and the active player (me).
- * @returns the banner.
- */
-const ResultBanner = ({
-  t,
-  reveal,
-  active,
-}: {
-  t: Dictionary;
-  reveal: RevealView;
-  active: PublicPlayer;
-}): ReactNode => {
-  const { outcome } = reveal;
-  const right = outcome === 'right';
-  const sign = right || outcome === 'wrong';
-  return (
-    <div className={styles.banner} data-testid="phone-result" data-outcome={outcome}>
-      <span className={right ? styles.right : styles.wrong}>
-        <Icon name={right ? 'check' : 'x'} size={20} strokeWidth={2.5} />
-      </span>
-      <div className={styles.bannerText}>
-        {sign ? (
-          <h1 className={styles.sign}>
-            <NeonSign
-              tone={right ? 'hit' : 'miss'}
-              word={right ? 'hit' : 'miss'}
-              mode={right ? 'normal' : 'faulty'}
-              lang={t.lang}
-              size={SIGN_SIZE}
-            />
-          </h1>
-        ) : (
-          <h1 className={styles.bannerTitle}>{t.myResult[outcome]}</h1>
-        )}
-        <span className={styles.lead}>{t.myResultLead[outcome]}</span>
-        {outcome === 'wrong' && (
-          <span className={styles.lead} data-testid="phone-year-hint">
-            {t.yearHint(reveal.card.year, rightGapBounds(active.timeline, reveal.card.year))}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-};
-
-/**
- * Where the card went when another player stole it, on the active player's result.
- * @param props - Texts, the reveal and everyone at the table.
- * @returns the row, or nothing when no steal won.
- */
-const StealNote = ({
-  t,
-  reveal,
-  players,
-}: {
-  t: Dictionary;
-  reveal: RevealView;
-  players: PublicPlayer[];
-}): ReactNode => {
-  const stealer = players.find(({ id }) => id === reveal.stolenBy);
-  if (!stealer) return null;
-  return (
-    <div className={styles.answerResult} data-testid="phone-steal-result" data-won="false">
-      <span className={styles.wrong}>
-        <Icon name="x" size={20} strokeWidth={2.5} />
-      </span>
-      <div className={styles.bannerText}>
-        <span className={styles.answerTyped}>{t.stealCardGoesTo(stealer.name)}</span>
-      </div>
-    </div>
-  );
-};
-
-/**
- * What my answer scored: the words I typed (or that I said it out loud), whether it counts and the token won. While
- * the host has not decided yet it says so, with an hourglass. An empty typed answer shows nothing, unless the host
- * gives the token anyway.
- * @param props - Texts and my answer.
- * @returns the row, or nothing.
- */
-export const AnswerResult = ({ t, answer }: { t: Dictionary; answer: AnswerView }): ReactNode => {
-  const { verdict } = answer;
-  const given = verdict === 'given';
-  const typed = [answer.title, answer.artist].filter(Boolean).join(' · ');
-  if (!typed && answer.mode !== 'voice' && !given) return null;
-  const pending = verdict === 'pending';
-  return (
-    <div className={styles.answerResult} data-testid="phone-answer" data-correct={given} data-verdict={verdict}>
-      <span className={given ? styles.right : pending ? styles.pending : styles.wrong}>
-        <Icon name={given ? 'check' : pending ? 'hourglass' : 'x'} size={20} strokeWidth={2.5} />
-      </span>
-      <div className={styles.bannerText}>
-        <span className={styles.answerLabel}>{t.myAnswer}</span>
-        <span className={styles.answerTyped}>{answer.mode === 'voice' ? t.answerSpoken : typed || t.answerNone}</span>
-        <span className={styles.lead}>
-          {verdict === 'pending' ? t.answerPending : given ? t.answerCorrect : t.answerWrong}
-        </span>
-      </div>
-      {answer.tokenGranted ? (
-        <span className={styles.won} data-testid="phone-token-won">
-          <Tokens count={1} max={1} size="md" lang={t.lang} />
-          {t.answerTokenWon}
-        </span>
-      ) : (
-        given && <span className={styles.lead}>{t.answerTokenFull}</span>
-      )}
-    </div>
-  );
-};
-
 /** The screens where the open sheet would cover what I must tap in time ("Kradnę!", my steal pick). */
 const URGENT = new Set<GameScreen>(['steal', 'spick']);
 
@@ -384,7 +265,6 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const { turn } = table;
   const { steal, reveal } = turn;
   const active = players.find(({ id }) => id === turn.playerId);
-  const mine = turn.playerId === me.id;
   const spend = useSpend({
     t,
     token,
@@ -404,15 +284,6 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   useEffect(() => {
     if (URGENT.has(screen)) setSheet(false);
   }, [screen]);
-  // On my own result the revealed card shows on my timeline, marked, and not twice
-  const landed = reveal && mine && reveal.outcome === 'right';
-  const landedAt = landed
-    ? me.timeline.findIndex(
-        (c) => c.year === reveal.card.year && c.title === reveal.card.title && c.artist === reveal.card.artist,
-      )
-    : -1;
-  const freshCard = landedAt >= 0 ? landedAt : undefined;
-
   const notices = [
     table.pending.includes(me.id) && (
       <span key="late" data-testid="late-banner">
@@ -431,11 +302,6 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       )
     ),
   ].filter(Boolean);
-
-  const revealParts =
-    screen === 'legacyReveal' && reveal && active
-      ? watchRevealParts({ t, me, players, active, lockedGap: turn.gap, reveal })
-      : null;
 
   /** The task of the screen. */
   const task = (): ReactNode => {
@@ -500,20 +366,13 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
             skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
           />
         );
-      case 'legacyMine':
+      case 'good':
+      case 'bad':
+      case 'swin':
+      case 'sbad':
+      case 'reveal':
         return (
-          <>
-            <PhoneTiles t={t} me={me} target={table.target} />
-            {reveal && active ? (
-              <>
-                <ResultBanner t={t} reveal={reveal} active={active} />
-                {freshCard === undefined && <CardRow card={reveal.card} />}
-                {reveal.answer && <AnswerResult t={t} answer={reveal.answer} />}
-                <StealNote t={t} reveal={reveal} players={players} />
-              </>
-            ) : null}
-            <Timeline title={t.myTimeline} cards={me.timeline} fresh={freshCard} />
-          </>
+          reveal && active && <ResultScreen t={t} screen={screen} reveal={reveal} active={active} players={players} />
         );
       case 'steal':
         return (
@@ -564,13 +423,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         );
       case 'ownsteal':
         return <OwnSteal t={t} me={me} lockedGap={turn.gap ?? 0} />;
-      case 'legacyReveal':
-        return revealParts?.body;
     }
   };
 
-  // The panel of a legacy reveal screen, kept in reach at the bottom
-  const bottom = revealParts?.panel;
   const trade = canTrade(view) && screen !== 'exch';
   return (
     <section className={styles.game} data-testid="phone-game" data-screen={screen} data-led>
@@ -585,25 +440,20 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       />
       {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
       {task()}
-      {(bottom || trade) && (
+      {trade && (
         <div className={styles.actions}>
-          {bottom}
-          {trade && (
-            <>
-              {spend.problem}
-              <Button
-                variant="gold"
-                size="xl"
-                icon="arrow-right-left"
-                full
-                className={styles.trade}
-                data-testid="trade"
-                onClick={() => spend.ask('trade')}
-              >
-                {t.rowTradeTitle}
-              </Button>
-            </>
-          )}
+          {spend.problem}
+          <Button
+            variant="gold"
+            size="xl"
+            icon="arrow-right-left"
+            full
+            className={styles.trade}
+            data-testid="trade"
+            onClick={() => spend.ask('trade')}
+          >
+            {t.rowTradeTitle}
+          </Button>
         </div>
       )}
       {sheet && !URGENT.has(screen) && (

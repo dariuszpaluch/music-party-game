@@ -1,0 +1,89 @@
+/* Result screens (docs/mockups/Phone-Mini.dc.html, parts `good`, `bad`, `swin`, `sbad`; layout `info`) */
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 76px;
+  min-width: 0;
+  padding: 10px 16px;
+  border-radius: 16px;
+  color: var(--bg);
+  text-align: left;
+}
+
+.teal {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--teal),
+    0 0 22px color-mix(in srgb, var(--teal) 50%, transparent);
+}
+
+.lime {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--steal),
+    0 0 22px color-mix(in srgb, var(--steal) 50%, transparent);
+}
+
+.grey {
+  filter: grayscale(0.6) brightness(0.8);
+}
+
+.yearFill {
+  z-index: -1;
+}
+
+.year {
+  flex: none;
+  font-family: var(--font-year);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 38px;
+  letter-spacing: -0.5px;
+  line-height: 1;
+}
+
+.song {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.title,
+.artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-style: italic;
+}
+
+.artist {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chips:empty {
+  display: none;
+}
+
+@media (max-width: 360px) {
+  .year {
+    font-size: 32px;
+  }
+}

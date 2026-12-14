@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { DICTIONARY, LANGS } from '../shared/i18n';
 import { NeonSign, type NeonWord } from './NeonSign';
 
-const WORDS: NeonWord[] = ['hit', 'miss', 'stolen', 'steal', 'steals', 'yourTurn'];
+const WORDS: NeonWord[] = ['hit', 'miss', 'stolen', 'stolenCard', 'steal', 'steals', 'yourTurn'];
 let container: HTMLDivElement;
 let root: Root;
 

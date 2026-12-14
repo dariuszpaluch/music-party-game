@@ -116,20 +116,18 @@ test(
     // Locked in without a typed answer: it says so and the host decides on the token
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
     await expect(host.getByTestId('verdict-give')).toBeVisible();
-    // The phone shows no empty answer while the host decides
-    await expect(active.getByTestId('phone-answer')).toHaveCount(0);
+    // The phone shows no token while the host decides
+    await expect(active.getByTestId('phone-token-won')).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', outcome ?? '');
     await expect(other.getByTestId('phone-result')).toContainText(name);
-    // The song shows once on each phone: on the active timeline when the gap was right, else as its own row
+    // The song shows once on each phone, as the card of the result
     const songRows = (phone: typeof active) => phone.getByTestId('phone-card').filter({ hasText: title });
     await expect(songRows(active)).toHaveCount(1);
     await expect(songRows(other)).toHaveCount(1);
-    if (outcome === 'right') await expect(active.getByTestId('my-timeline').getByText(title)).toBeVisible();
     await expect(host.getByTestId('next-turn')).toContainText(`Następny: ${otherName}`);
-    // The host gives the token anyway: now the row shows it
+    // The host gives the token anyway: now the chip shows it
     await host.getByTestId('verdict-give').click();
-    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-verdict', 'given');
-    await expect(active.getByTestId('phone-token-won')).toBeVisible();
+    await expect(active.getByTestId('phone-token-won')).toHaveText('+1 żeton');
 
     await host.getByTestId('next-turn').click();
 
