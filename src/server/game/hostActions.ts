@@ -124,7 +124,17 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
   const moved = moveTo({ ...discarded, paused: false }, index);
   const playerAfter = moved.order[moved.turnIndex];
   if (!playerAfter) {
-    const ended: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' };
+    // Nobody can play: no clock (an old one would stay frozen, a new auto-advance would fail with "no-players").
+    // The game waits for the host to add a player, then "Następny" goes on.
+    const ended: Turn = {
+      ...turn,
+      step: 'revealed',
+      gap: null,
+      answer: null,
+      outcome: 'ended',
+      autoNextStopped: true,
+      clock: null,
+    };
     return { ...left, table: { ...discarded, paused: false, turn: ended } };
   }
   const drawn = drawCard(moved.deck);

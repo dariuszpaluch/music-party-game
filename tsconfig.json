@@ -6,7 +6,7 @@
     "tsBuildInfoFile": "build/.tsbuildinfo"
   },
   "include": ["src"],
-  "exclude": ["src/public", "src/frontend", "src/**/*.test.ts", "src/dev.ts"],
+  "exclude": ["src/public", "src/frontend", "src/simulation", "src/**/*.test.ts", "src/dev.ts"],
   "references": [
     {
       "path": "../../packages/core"

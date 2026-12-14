@@ -1,9 +1,10 @@
 import { HttpError } from '@home/core';
 
+import { nextDeadline, settleClock } from './clock';
 import { disableSong, removePlayer, requireNoPhone, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
-import { lockIn, next, reveal, start } from './turn';
+import { judgeAnswer, lockIn, next, reveal, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
@@ -218,6 +219,23 @@ describe('removePlayer', () => {
     expect(after.table).toMatchObject({ order: [] });
     expect(after.table?.turn).toMatchObject({ step: 'revealed', outcome: 'ended' });
     expect(refusal(() => next(after))).toBe('no-players');
+  });
+
+  it('leaves no clock when the last player is removed, also from a paused game', () => {
+    const NOW = 1_000;
+    // A revealed turn has the auto-advance clock: the old turn kept it, so `settleClock` did not touch it
+    const running = settleClock(judgeAnswer(reveal(lockIn(playing('Kasia'), 'p1', 0)), false), NOW);
+    expect(running.table?.turn.clock?.name).toBe('autoNext');
+    const paused = setPaused(running, true, NOW);
+
+    for (const state of [running, paused]) {
+      const after = settleClock(removePlayer(state, 'p1'), NOW);
+
+      expect(after.table).toMatchObject({ paused: false });
+      // Nobody can play: no auto-advance runs into "no-players", and no clock stays frozen in an unpaused game
+      expect(after.table?.turn.clock).toBeNull();
+      expect(nextDeadline(after)).toBeNull();
+    }
   });
 
   it('lets "Next" go on with a late player after the last player was removed', () => {
