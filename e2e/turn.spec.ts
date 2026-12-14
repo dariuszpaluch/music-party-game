@@ -46,13 +46,23 @@ test(
     await expect(other.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     // A tap on the X: no focus ring on the dock. WebKit on Linux (CI) focuses a tapped button, and the dialog then draws
-    // the ring itself; Safari on an iPhone and on a Mac does not, so there a ring would come from our code. The tap opens
-    // the sheet at once, so the focus of the tap is caught as it happens
-    await dockOf(other).evaluate((el) =>
-      el.addEventListener('focus', () => el.setAttribute('data-tap-focus', ''), { once: true }),
-    );
+    // the ring itself; Safari on an iPhone and on a Mac does not, so there a ring would come from our code. A plain
+    // button tells which engine this is: the dock itself would hide a `focus()` call in its own tap handler
+    await other.evaluate(() => {
+      const probe = document.createElement('button');
+      probe.dataset.testid = 'focus-probe';
+      probe.textContent = 'probe';
+      // Over everything, so nothing else takes the tap
+      probe.style.cssText = 'position: fixed; inset: 0 auto auto 0; z-index: 2147483647';
+      document.body.append(probe);
+    });
+    await other.getByTestId('focus-probe').click();
+    const tapFocuses = await other.getByTestId('focus-probe').evaluate((el) => {
+      const focused = document.activeElement === el;
+      el.remove();
+      return focused;
+    });
     await dockOf(other).click();
-    const tapFocuses = await dockOf(other).evaluate((el) => el.hasAttribute('data-tap-focus'));
     await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
     await other.getByTestId('my-timeline-close').click();
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
