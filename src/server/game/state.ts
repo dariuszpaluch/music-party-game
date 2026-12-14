@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import { AVATARS, isAvatarId } from '../../shared/avatars';
-import { EDITIONS, type EditionCode } from '../../shared/decks';
 import {
   ANSWER_MODES,
   VERDICTS,
@@ -22,8 +21,6 @@ import {
   type GameSettings,
 } from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
-
-const EDITION_CODES = EDITIONS.map(({ code }) => code) as [EditionCode, ...EditionCode[]];
 
 /** A song card of the game: the deck card without its editions. */
 export const cardSchema = z.object({
@@ -148,7 +145,7 @@ export const tableSchema = z.object({
   paused: z.boolean().default(false),
   /** Late players (ids). They hold a card and tokens but join `order` when the next round starts. */
   pending: z.array(z.string()).default([]),
-  editions: z.array(z.enum(EDITION_CODES)),
+  editions: z.array(z.string()),
   deck: z.array(cardSchema),
   discard: z.array(cardSchema),
   order: z.array(z.string()),

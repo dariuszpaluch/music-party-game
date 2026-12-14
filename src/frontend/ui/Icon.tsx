@@ -20,6 +20,12 @@ const ALL_ICONS = { ...ICONS, ...GAME_ICONS };
 export type IconName = keyof typeof ALL_ICONS;
 
 /**
+ * Whether a name from outside the code (a deck's `.json`) is an icon the app has.
+ * @param name - Any icon name.
+ */
+export const isIconName = (name: string): name is IconName => Object.hasOwn(ALL_ICONS, name);
+
+/**
  * Decorative inline SVG icon (`aria-hidden`), outline in `currentColor`.
  * @param props - Icon name, size in px (default 20) and stroke width.
  * @returns the `<svg>` element.

@@ -11,10 +11,10 @@ const YEAR = /^\d{4}$/;
  * A row without a Spotify track link, a four-digit year, a title or an artist is left out and counted.
  * A track repeated in the file counts once (the first row wins).
  * @param text - Content of the CSV file.
- * @returns the usable rows and the number of rows left out.
+ * @returns the usable rows, the number of rows left out and whether every row has the year printed on the card.
  * @throws when the CSV is malformed (the caller decides what that means).
  */
-export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: number } => {
+export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: number; printed: boolean } => {
   const records = parse(text, {
     columns: true,
     skip_empty_lines: true,
@@ -35,5 +35,9 @@ export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: numbe
     seen.add(trackId);
     rows.push({ trackId, title, artist, year: Number(year) });
   });
-  return { rows, skipped: records.length - rows.length - repeated };
+  return {
+    rows,
+    skipped: records.length - rows.length - repeated,
+    printed: records.length > 0 && records.every(({ year_source }) => year_source === 'card'),
+  };
 };

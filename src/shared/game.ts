@@ -1,6 +1,5 @@
 // Game types and rules that both the server and the browser read.
 import type { AvatarId } from './avatars';
-import type { EditionCode } from './decks';
 import type { MusicProblem } from './music';
 
 /** Phases of a game. `ended`: the target was reached (or the deck ran out) and the end screen shows the result. */
@@ -209,8 +208,8 @@ export type TurnView = {
 export type TradeView = { id: number; playerId: string; card: PublicCard };
 
 /**
- * The running game: round, turn order (player ids), the picked editions and the turn. `paused`: the host paused the
- * game. `pending`: late players (ids) who join the order when the next round starts.
+ * The running game: round, turn order (player ids), the names of the picked editions and the turn. `paused`: the host
+ * paused the game. `pending`: late players (ids) who join the order when the next round starts.
  */
 export type TableView = {
   paused: boolean;
@@ -218,7 +217,7 @@ export type TableView = {
   round: number;
   target: number;
   order: string[];
-  editions: EditionCode[];
+  editions: string[];
   turn: TurnView;
   trade: TradeView | null;
   /** Someone has reached the target: the round that runs is the last one. */

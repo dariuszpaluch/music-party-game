@@ -27,7 +27,14 @@ describe('parseEditionCsv', () => {
   it('skips a link that is not a Spotify track and a year that is not a number', () => {
     const csv =
       'card,artist,title,year,year_source,spotify\n1,A,B,abc,x,https://open.spotify.com/track/T1\n2,A,B,2000,x,https://example.com/x\n';
-    expect(parseEditionCsv(csv)).toEqual({ rows: [], skipped: 2 });
+    expect(parseEditionCsv(csv)).toEqual({ rows: [], skipped: 2, printed: false });
+  });
+
+  it('marks a file as printed only when every row has the year from the card', () => {
+    const head = 'card,artist,title,year,year_source,spotify\n';
+    const row = (source: string) => `1,A,B,2000,${source},https://open.spotify.com/track/T1\n`;
+    expect(parseEditionCsv(head + row('card') + row('card')).printed).toBe(true);
+    expect(parseEditionCsv(head + row('card') + row('spotify')).printed).toBe(false);
   });
 });
 
@@ -44,7 +51,7 @@ describe('parseEditionCsv edge cases', () => {
 
   it('counts a track repeated in one file once', () => {
     const csv = `${HEAD}1,A,B,2000,x,${link('T1')}\n2,A,B,2000,x,${link('T1')}\n`;
-    expect(parseEditionCsv(csv)).toEqual({
+    expect(parseEditionCsv(csv)).toMatchObject({
       rows: [{ trackId: 'T1', title: 'B', artist: 'A', year: 2000 }],
       skipped: 0,
     });
@@ -74,21 +81,46 @@ describe('loadEditions', () => {
     }
   });
 
-  it('finds the files by the aaaeNNNN prefix and marks the other editions as missing', async () => {
+  it('reads every CSV of the folder with the name, colour, icon and order of its .json', async () => {
     const { folderFound, editions } = await loadEditions(FIXTURES);
     expect(folderFound).toBe(true);
-    expect(editions).toHaveLength(12);
-    expect(editions.filter((e) => e.available).map((e) => [e.code, e.rows.length, e.skipped])).toEqual([
-      ['aaae0001', 3, 2],
-      ['aaae0002', 2, 2],
-      ['aaae0004', 10, 0],
+    expect(editions.map((e) => [e.code, e.name, e.color, e.icon, e.printed, e.rows.length, e.skipped])).toEqual([
+      ['aaae0001', 'Original', '#FFD23F', 'vinyl', true, 3, 2],
+      ['aaae0002', 'Original 2nd edition', '#DBC8A6', 'vinyl', false, 2, 2],
+      ['aaae0004', 'Summer Party', '#FFA43A', 'sun', true, 10, 0],
     ]);
+  });
+
+  it('falls back to the file name for a missing or bad .json, sorts by order and skips a taken code', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const csv = readFileSync(path.join(FIXTURES, 'aaae0002-fixture-second.csv'));
+    try {
+      writeFileSync(path.join(dir, 'a1-plain.csv'), csv);
+      writeFileSync(path.join(dir, 'b2-bad.csv'), csv);
+      writeFileSync(path.join(dir, 'b2-bad.json'), '{ "name": "Bad", "color": "red" }');
+      writeFileSync(path.join(dir, 'c3-first.csv'), csv);
+      writeFileSync(path.join(dir, 'c3-first.json'), '{ "name": "First 🇵🇱 🇬🇧", "order": 1 }');
+      writeFileSync(path.join(dir, 'c3-later.csv'), csv);
+      writeFileSync(path.join(dir, 'notes.txt'), 'not a deck');
+      const { editions } = await loadEditions(dir);
+      expect(editions.map((e) => [e.code, e.name, e.color, e.icon])).toEqual([
+        ['c3', 'First 🇵🇱 🇬🇧', '#B8B8C8', 'disc'],
+        ['a1', 'a1-plain', '#B8B8C8', 'disc'],
+        ['b2', 'b2-bad', '#B8B8C8', 'disc'],
+      ]);
+      // The bad .json, and c3-later.csv: c3-first.csv comes first by name and keeps the code
+      expect(error).toHaveBeenCalledTimes(2);
+    } finally {
+      error.mockRestore();
+      rmSync(dir, { recursive: true });
+    }
   });
 
   it('reports a missing folder without throwing', async () => {
     const { folderFound, editions } = await loadEditions(path.join(FIXTURES, 'nope'));
     expect(folderFound).toBe(false);
-    expect(editions.every((e) => !e.available)).toBe(true);
+    expect(editions).toEqual([]);
   });
 });
 

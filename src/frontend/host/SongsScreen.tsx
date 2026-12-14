@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { SONG_TABS, SONGS_PAGE_SIZE, type SongDeckFilter, type SongRow, type SongTab } from '../../shared/songs';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
@@ -19,12 +18,6 @@ import { YearsBand } from './YearsBand';
 const t = DICTIONARY.pl;
 /** A typed search is sent this long after the last key. */
 const SEARCH_DEBOUNCE_MS = 250;
-
-/**
- * The name of an edition.
- * @param code - Edition code.
- */
-const editionName = (code: EditionCode): string => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code;
 
 type SongsScreenProps = {
   /** False in a running game (the speaker plays the turn). */
@@ -102,9 +95,9 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
           }}
         >
           <option value="picked">{t.songsDeckPicked(data?.picked.length ?? 0)}</option>
-          {(data?.available ?? []).map((code) => (
+          {(data?.available ?? []).map(({ code, name }) => (
             <option key={code} value={code}>
-              {editionName(code)}
+              {name}
             </option>
           ))}
           <option value="all">{t.songsDeckAll}</option>
@@ -152,6 +145,7 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
           <SongListRow
             key={song.trackId}
             song={song}
+            deckName={data.available.find(({ code }) => code === song.editions[0])?.name ?? song.editions[0]}
             check={checkOf(song.trackId)}
             canPreview={canPreview}
             onToggle={(row) => void toggle(row)}

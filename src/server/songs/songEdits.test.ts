@@ -5,6 +5,10 @@ import { applyEdits, createSongEdits } from './songEdits';
 
 const edition: LoadedEdition = {
   code: 'aaae0001',
+  name: 'Original',
+  color: '#FFD23F',
+  icon: 'vinyl',
+  printed: true,
   available: true,
   broken: false,
   skipped: 0,
