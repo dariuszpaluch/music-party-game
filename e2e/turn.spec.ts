@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { dockOf, expect, expectWholeRing, startGame, test } from './support';
+import { expect, expectWholeRing, meBar, startGame, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
 /**
@@ -39,15 +39,17 @@ test(
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     const { name, active, otherName, other } = await activePhones(host, phones);
     await expect(active.getByTestId('my-turn')).toContainText('TWOJA TURA');
-    await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra: ${name}`);
-    // My dock opens my timeline over the screen; Esc closes it and focus goes back to the dock
-    await expect(other.getByTestId('watch-status')).toHaveText('Nie twoja tura');
-    // The language switch is for the join and lobby screens only, not in the game
+    await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra ${name}`);
+    await expect(other.getByTestId('their-turn')).toContainText('Wybiera miejsce dla piosenki.');
+    // The game has no header: no language switch, no rules button
     await expect(other.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
-    // A tap on the X: no focus ring on the dock. WebKit on Linux (CI) focuses a tapped button, and the dialog then draws
+    await expect(other.getByTestId('rules-open')).toHaveCount(0);
+    await expect(active.getByTestId('rules-open')).toHaveCount(0);
+    // "Me" opens my timeline over the screen; Esc closes it and focus goes back to "me".
+    // A tap on the X: no focus ring on "me". WebKit on Linux (CI) focuses a tapped button, and the dialog then draws
     // the ring itself; Safari on an iPhone and on a Mac does not, so there a ring would come from our code. A plain
-    // button tells which engine this is: the dock itself would hide a `focus()` call in its own tap handler
+    // button tells which engine this is: "me" itself would hide a `focus()` call in its own tap handler
     await other.evaluate(() => {
       const probe = document.createElement('button');
       probe.dataset.testid = 'focus-probe';
@@ -62,17 +64,17 @@ test(
       el.remove();
       return focused;
     });
-    await dockOf(other).click();
+    await meBar(other).click();
     await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
     await other.getByTestId('my-timeline-close').click();
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
     if (browserName !== 'webkit' || !tapFocuses) {
-      expect(await dockOf(other).evaluate((el) => el.matches(':focus-visible'))).toBe(false);
+      expect(await meBar(other).evaluate((el) => el.matches(':focus-visible'))).toBe(false);
     }
-    await dockOf(other).click();
+    await meBar(other).click();
     await other.keyboard.press('Escape');
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
-    await expect(dockOf(other)).toBeFocused();
+    await expect(meBar(other)).toBeFocused();
 
     // The phone at 320 px: no sideways page scroll
     await active.setViewportSize({ width: 320, height: 700 });
@@ -131,7 +133,7 @@ test(
 
     await expect(host.getByTestId('active-player')).toHaveText(otherName);
     await expect(other.getByTestId('my-turn')).toBeVisible();
-    await expect(active.getByTestId('their-turn')).toContainText(`Teraz gra: ${otherName}`);
+    await expect(active.getByTestId('their-turn')).toContainText(`Teraz gra ${otherName}`);
     // The list follows the turn order, which starts anywhere: read each count from the row of its player
     const countOf = (player: string) =>
       host.getByTestId('tv-player').filter({ hasText: player }).getByTestId('tv-card-count');
@@ -236,7 +238,13 @@ test.describe('with motion', () => {
       await host.setViewportSize({ width: 1300, height: 810 });
       // The resize observer reports at the next frame
       await host.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-      expect((await host.request.post('/api/host/players', { data: { name: 'Zosia' } })).status()).toBe(204);
+      expect(
+        (
+          await host.request.post('/api/host/players', {
+            data: { name: 'Zosia' },
+          })
+        ).status(),
+      ).toBe(204);
       await expect(host.getByTestId('tv-player')).toHaveCount(3);
       expect(await slides()).toBe(0);
 
@@ -294,7 +302,6 @@ test(
     await expect(host.getByTestId('pick-countdown')).toHaveCount(0);
     await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
     await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł i wykonawcę');
-    await expect(other.getByRole('img', { name: `Luka wybrana przez gracza ${name}` })).toBeVisible();
 
     await party.endClock();
 

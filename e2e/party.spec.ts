@@ -15,7 +15,7 @@ import {
   RECONNECT,
   turnInfo,
 } from './partyTable';
-import { expect, myTimelineYears, OPEN_STEAL_MS, test } from './support';
+import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
@@ -44,7 +44,7 @@ test(
     await host.getByTestId('players-close').click();
     await host.getByTestId('settings-close').click();
 
-    await expect(sleeper.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
+    await expectTokens(sleeper, 2);
     const viewsBefore = received[third].length;
     await loseWifi(party, sleeper);
     await checkHidden();
@@ -56,7 +56,7 @@ test(
     await expect(sleeper.getByTestId('phone-result')).toContainText(first, RECONNECT);
     await expect(sleeper.getByTestId('name-input')).toHaveCount(0);
     await expect(sleeper.getByTestId('phone-game')).toBeVisible();
-    await expect(sleeper.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
+    await expectTokens(sleeper, 2);
     expect(await myTimelineYears(sleeper)).toHaveLength(1);
     expect(received[third].length).toBeGreaterThan(viewsBefore);
 
@@ -108,7 +108,7 @@ test(
     await thief.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
     await thief.getByTestId('steal-confirm').click();
     await expect(thief.getByTestId('steal-done')).toBeVisible();
-    await expect(thief.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
+    await expectTokens(thief, 2);
     await checkHidden();
     await party.endStealWindow();
     await expect(host.getByTestId('reveal')).toBeVisible();

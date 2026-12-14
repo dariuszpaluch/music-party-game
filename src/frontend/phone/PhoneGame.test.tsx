@@ -2,12 +2,12 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 
-import type { AnswerView } from '../../shared/game';
+import type { AnswerView, PublicPlayer, TableView, TurnView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { ICONS } from '../shared/lucide';
-import { AnswerResult } from './PhoneGame';
+import { AnswerResult, PhoneGame, type PhoneGameView } from './PhoneGame';
 
 const t = DICTIONARY.pl;
 const EMPTY: AnswerView = { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false };
@@ -52,5 +52,143 @@ describe('AnswerResult', () => {
 
   it('shows a typed answer the host refused with the red X', () => {
     expect(icon(render({ title: 'Wonderwall', verdict: 'none' }))).toBe(markup('x'));
+  });
+});
+
+const player = (id: string, tokens = 2): PublicPlayer => ({
+  id,
+  name: id,
+  color: '#33c0e4',
+  avatar: 'kasia',
+  phone: true,
+  tokens,
+  timeline: [{ year: 1990, title: 'T', artist: 'A' }],
+  stats: { steals: 0, right: 0 },
+});
+const GAP_PICK: TurnView = {
+  playerId: 'Kasia',
+  step: 'guessing',
+  gap: null,
+  pickedGap: null,
+  selectedGap: null,
+  steal: null,
+  clock: { name: 'gapPick', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
+  reveal: null,
+};
+const STEAL_OPEN: TurnView = {
+  ...GAP_PICK,
+  step: 'stealing',
+  gap: 1,
+  clock: null,
+  steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, picks: [], thief: null },
+};
+
+/** Ola's view of Kasia's turn. */
+const gameView = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): PhoneGameView => {
+  const me = player('Ola', tokens);
+  return {
+    phase: 'playing',
+    answerMode: 'voice',
+    me,
+    players: [player('Kasia'), me],
+    standings: null,
+    selectedGap: null,
+    table: {
+      paused: false,
+      pending: [],
+      round: 1,
+      target: 10,
+      order: ['Kasia', 'Ola'],
+      editions: [],
+      turn,
+      trade: null,
+      lastRound: false,
+      tieBreak: null,
+      ...table,
+    },
+  };
+};
+
+describe('PhoneGame frame', () => {
+  let host: HTMLElement;
+  let root: Root;
+  const byId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  const show = (view: PhoneGameView): void => act(() => root.render(<PhoneGame t={t} view={view} token="x" />));
+
+  beforeAll(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    // jsdom has no modal dialogs; the sheet only needs the call to exist
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+  });
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it('shows "me" on top and the wait screen on another turn, with no trade below 3 tokens', () => {
+    show(gameView(GAP_PICK));
+
+    expect(byId('me-bar')).not.toBeNull();
+    expect(byId('their-turn')?.textContent).toContain('Teraz gra Kasia');
+    expect(byId('trade')).toBeNull();
+  });
+
+  it('asks NIE / TAK before a trade, and NIE goes back to the wait screen', () => {
+    show(gameView(GAP_PICK, 3));
+    act(() => byId('trade')?.click());
+
+    expect(byId('ask')?.textContent).toContain(t.tradeAsk);
+    expect(byId('their-turn')).toBeNull();
+    expect(byId('trade')).toBeNull();
+
+    act(() => byId('ask-no')?.click());
+
+    expect(byId('ask')).toBeNull();
+    expect(byId('their-turn')).not.toBeNull();
+  });
+
+  it('has no trade in the steal window', () => {
+    show(gameView(STEAL_OPEN, 3));
+
+    expect(byId('trade')).toBeNull();
+  });
+
+  it('a pause shows one screen under "me" with nothing to tap, and the trade question comes back after it', () => {
+    show(gameView(GAP_PICK, 3));
+    act(() => byId('trade')?.click());
+    show(gameView(GAP_PICK, 3, { paused: true }));
+
+    expect(byId('phone-paused')?.textContent).toContain('Gra wstrzymana');
+    expect(byId('phone-paused')?.textContent).toContain('Host wstrzymał grę.');
+    expect([...host.querySelectorAll('button')].map((b) => b.dataset.testid)).toEqual(['me-bar']);
+
+    show(gameView(GAP_PICK, 3));
+
+    expect(byId('ask')).not.toBeNull();
+  });
+
+  it('opens my timeline from "me", and closes it when the steal window opens, so "Kradnę!" is not hidden', () => {
+    show(gameView(GAP_PICK));
+    act(() => byId('me-bar')?.click());
+    expect(byId('my-timeline-sheet')).not.toBeNull();
+
+    show(gameView(STEAL_OPEN));
+
+    expect(byId('my-timeline-sheet')).toBeNull();
+  });
+
+  it('shows the late join and the last round as a line under "me"', () => {
+    show(gameView(GAP_PICK, 2, { pending: ['Ola'], lastRound: true }));
+
+    expect(byId('late-banner')?.textContent).toBe(t.lateTitle);
+    expect(byId('phone-last-round')?.textContent).toBe(t.lastRound);
+    expect(byId('their-turn')).not.toBeNull();
   });
 });

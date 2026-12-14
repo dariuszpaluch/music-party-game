@@ -9,7 +9,6 @@ import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { NeonSign } from '../ui/NeonSign';
 import { YearFill } from '../ui/SongCard';
-import { PhoneWatch } from './PhoneWatch';
 import styles from './WatchReveal.module.css';
 
 /** Font size of the PUDŁO and TRAFIONE! signs: the longest word fits next to the 56 px avatar at 320 px. */
@@ -43,19 +42,18 @@ type WatchRevealArgs = {
   reveal: RevealView;
 };
 
-/** The parts of the reveal stage that `PhoneWatch` puts in its frame. */
+/** The parts of the reveal stage that `PhoneGame` puts in its frame. */
 export type WatchRevealParts = {
   body: ReactNode;
   panel: ReactNode;
-  win: boolean;
 };
 
 /**
  * Body and panel of the reveal stage (canvas `Phone-Watch`, stage `reveal`): the active player's result, the card and
- * what the steals did to me. My steal that won puts the lime panel above the dock and the win outline on the dock. The
+ * what the steals did to me. My steal that won puts the lime panel at the bottom. The
  * answer of the active player is not shown here.
  * @param args - Texts, my seat, the players and the reveal.
- * @returns the body, the panel and the win flag of the dock.
+ * @returns the body and the panel.
  */
 export const watchRevealParts = ({ t, me, players, active, lockedGap, reveal }: WatchRevealArgs): WatchRevealParts => {
   const { outcome, card } = reveal;
@@ -115,7 +113,7 @@ export const watchRevealParts = ({ t, me, players, active, lockedGap, reveal }: 
     </p>
   );
 
-  /** My steal above the dock: the lime win, or the neutral loss (the canvas has no loss screen; the text stays as before). */
+  /** My steal at the bottom: the lime win, or the neutral loss (the canvas has no loss screen; the text stays as before). */
   const panel = won ? (
     <div className={styles.win} data-testid="phone-steal-result" data-won="true">
       <span className={styles.winCheck}>
@@ -144,7 +142,6 @@ export const watchRevealParts = ({ t, me, players, active, lockedGap, reveal }: 
   );
 
   return {
-    win: won,
     panel,
     body: (
       <div className={styles.body} data-testid="watch-reveal">
@@ -166,36 +163,16 @@ export const watchRevealParts = ({ t, me, players, active, lockedGap, reveal }: 
 };
 
 /**
- * The reveal stage in its own `PhoneWatch` frame (what `PhoneGame` builds from `watchRevealParts`).
- * @param props - The arguments of `watchRevealParts` plus the token, the round and the status row.
- * @returns the screen part under the header.
+ * The reveal stage on its own: the body and the panel of `watchRevealParts` (`PhoneGame` puts them in its frame).
+ * @param props - The arguments of `watchRevealParts`.
+ * @returns the body and the panel.
  */
-export const WatchReveal = ({
-  token,
-  round,
-  phaseChip,
-  paused,
-  ...args
-}: WatchRevealArgs & {
-  token: string;
-  round: number;
-  phaseChip: ReactNode;
-  paused: boolean;
-}): ReactNode => {
-  const { body, panel, win } = watchRevealParts(args);
+export const WatchReveal = (args: WatchRevealArgs): ReactNode => {
+  const { body, panel } = watchRevealParts(args);
   return (
-    <PhoneWatch
-      t={args.t}
-      me={args.me}
-      token={token}
-      stage="reveal"
-      round={round}
-      phaseChip={phaseChip}
-      paused={paused}
-      panel={panel}
-      win={win}
-    >
+    <>
       {body}
-    </PhoneWatch>
+      {panel}
+    </>
   );
 };

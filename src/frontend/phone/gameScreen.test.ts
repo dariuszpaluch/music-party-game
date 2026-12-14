@@ -1,0 +1,112 @@
+import type { PublicPlayer, RevealView, StealWindow, TableView, TurnView } from '../../shared/game';
+import { canTrade, gameScreen, type GameView } from './gameScreen';
+
+const player = (id: string, tokens = 2): PublicPlayer => ({
+  id,
+  name: id,
+  color: '#33c0e4',
+  avatar: 'kasia',
+  phone: true,
+  tokens,
+  timeline: [{ year: 1990, title: 'T', artist: 'A' }],
+  stats: { steals: 0, right: 0 },
+});
+const GAP_PICK: TurnView = {
+  playerId: 'Kasia',
+  step: 'guessing',
+  gap: null,
+  pickedGap: null,
+  selectedGap: null,
+  steal: null,
+  clock: { name: 'gapPick', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
+  reveal: null,
+};
+const TITLE_STEP: TurnView = {
+  ...GAP_PICK,
+  pickedGap: 1,
+  clock: { name: 'title', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
+};
+const WINDOW: StealWindow = { remainingMs: 8_000, frozen: false, durationMs: 10_000, picks: [], thief: null };
+const STEALING: TurnView = { ...GAP_PICK, step: 'stealing', gap: 1, clock: null, steal: WINDOW };
+const REVEAL: RevealView = {
+  turnId: 'x',
+  card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
+  cover: null,
+  outcome: 'wrong',
+  answer: null,
+  steals: [],
+  stolenBy: null,
+};
+const REVEALED: TurnView = { ...STEALING, step: 'revealed', steal: null, reveal: REVEAL };
+
+/** The view of Ola's phone with the given turn, tokens and table flags. */
+const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameView => {
+  const me = player('Ola', tokens);
+  return {
+    phase: 'playing',
+    answerMode: 'voice',
+    me,
+    players: [player('Kasia'), me],
+    standings: null,
+    selectedGap: null,
+    table: {
+      paused: false,
+      pending: [],
+      round: 1,
+      target: 10,
+      order: ['Kasia', 'Ola'],
+      editions: [],
+      turn,
+      trade: null,
+      lastRound: false,
+      tieBreak: null,
+      ...table,
+    },
+  };
+};
+const MY_TURN: TurnView = { ...GAP_PICK, playerId: 'Ola' };
+
+describe('gameScreen', () => {
+  it('is wait while another player picks a gap or gives the title', () => {
+    expect(gameScreen(view(GAP_PICK))).toBe('wait');
+    expect(gameScreen(view(TITLE_STEP))).toBe('wait');
+  });
+
+  it('is paused while the host paused the game, on any turn, and the same screen comes back after the resume', () => {
+    for (const turn of [GAP_PICK, MY_TURN, STEALING, REVEALED]) {
+      expect(gameScreen(view(turn, 3, { paused: true }), 'trade')).toBe('paused');
+    }
+    expect(gameScreen(view(TITLE_STEP, 3, { paused: false }), 'trade')).toBe('exch');
+  });
+
+  it('is exch while I ask to trade on another turn with 3 tokens', () => {
+    expect(gameScreen(view(GAP_PICK, 3), 'trade')).toBe('exch');
+    expect(gameScreen(view(REVEALED, 3), 'trade')).toBe('exch');
+  });
+
+  it('drops the trade question when the trade is not possible any more', () => {
+    expect(gameScreen(view(GAP_PICK, 2), 'trade')).toBe('wait');
+    expect(gameScreen(view(STEALING, 3), 'trade')).toBe('legacySteal');
+    expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('legacyMyTurn');
+  });
+
+  it('keeps the screens of today for my turn, the steal window and the reveal', () => {
+    expect(gameScreen(view(MY_TURN))).toBe('legacyMyTurn');
+    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }))).toBe('legacyMine');
+    expect(gameScreen(view({ ...REVEALED, playerId: 'Ola' }))).toBe('legacyMine');
+    expect(gameScreen(view(STEALING))).toBe('legacySteal');
+    expect(gameScreen(view(REVEALED))).toBe('legacyReveal');
+  });
+});
+
+describe('canTrade', () => {
+  it('is true only on another turn, outside the steal window, from 3 tokens and not paused', () => {
+    expect(canTrade(view(GAP_PICK, 3))).toBe(true);
+    expect(canTrade(view(TITLE_STEP, 3))).toBe(true);
+    expect(canTrade(view(REVEALED, 3))).toBe(true);
+    expect(canTrade(view(GAP_PICK, 2))).toBe(false);
+    expect(canTrade(view(STEALING, 3))).toBe(false);
+    expect(canTrade(view(MY_TURN, 3))).toBe(false);
+    expect(canTrade(view(GAP_PICK, 3, { paused: true }))).toBe(false);
+  });
+});

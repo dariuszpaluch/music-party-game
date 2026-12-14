@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, startGame, test } from './support';
+import { expect, expectTokens, startGame, test } from './support';
 import { activePhones, collectAnswers, receivedBy, setUpTable } from './table';
 
 /**
@@ -8,7 +8,10 @@ import { activePhones, collectAnswers, receivedBy, setUpTable } from './table';
  * @param page - Any page of the test: it has the tenant cookie.
  */
 const turnCard = async (page: Page): Promise<{ title: string; artist: string }> =>
-  (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string };
+  (await (await page.request.get('/__e2e/turn-card')).json()) as {
+    title: string;
+    artist: string;
+  };
 
 test(
   'a right typed answer wins the token by itself, with no verdict for the host',
@@ -23,10 +26,10 @@ test(
     await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
 
-    // My turn has no tiles: the turn bar and the skip button (2 tokens). The other phone shows its tokens in the dock. The TV shows every player's tokens
+    // My turn has no tiles: the turn bar and the skip button (2 tokens). The other phone shows its tokens in "me". The TV shows every player's tokens
     await expect(active.getByTestId('phone-tiles')).toHaveCount(0);
     await expect(active.getByTestId('skip')).toBeEnabled();
-    await expect(other.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
+    await expectTokens(other, 2);
     await expect(host.getByTestId('tv-player').getByRole('img', { name: /żetonów/ })).toHaveCount(2);
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
 
@@ -65,7 +68,7 @@ test(
     await expect(active.getByTestId('phone-token-won')).toBeVisible();
     await expect(active.getByTestId('tokens-value')).toHaveText('3 / 5');
     await expect(other.getByTestId('phone-answer')).toHaveCount(0);
-    await expect(other.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
+    await expectTokens(other, 2);
 
     // The next turn shows the tokens on the TV: the player who won keeps the token
     await host.getByTestId('next-turn').click();
@@ -112,7 +115,13 @@ test(
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
     // "Tytuł na telefonie" is the only mode: the sheet has no switch
-    expect((await page.request.post('/api/host/game/settings', { data: { answerMode: 'voice' } })).status()).toBe(204);
+    expect(
+      (
+        await page.request.post('/api/host/game/settings', {
+          data: { answerMode: 'voice' },
+        })
+      ).status(),
+    ).toBe(204);
     await startGame(host);
     const { active } = await activePhones(host, phones);
 

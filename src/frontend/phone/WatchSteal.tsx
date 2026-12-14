@@ -12,7 +12,6 @@ import { Icon } from '../ui/Icon';
 import { NeonSign } from '../ui/NeonSign';
 import { YearFill } from '../ui/SongCard';
 import { TurnBar } from '../ui/TurnBar';
-import { PhoneWatch } from './PhoneWatch';
 import { Ring } from './Steal';
 import type { StealStage } from './watchStage';
 import styles from './WatchSteal.module.css';
@@ -113,15 +112,15 @@ type WatchStealArgs = {
   paused: boolean;
 };
 
-/** The parts of a steal stage that `PhoneWatch` puts in its frame. */
+/** The parts of a steal stage that `PhoneGame` puts in its frame. */
 export type WatchStealParts = { body: ReactNode; panel: ReactNode };
 
 /**
  * Body and panel of the steal stages (canvas `Phone-Watch`, stages `stealopen`, `othersteals`, `isteal` and
  * `stealdone`). "Kradnę!" stops the clock and makes me the thief (the token is paid): then a tap on a free gap of the
  * active player's timeline selects it and "Zatwierdź" sends the pick. Only a sent pick counts: a gap still selected
- * when the time runs out is not a steal. A hook, not a screen: `PhoneGame` keeps one `PhoneWatch` frame across stages,
- * so an open sheet or a question survives a stage change. It must run on every render; the stage is null when this is
+ * when the time runs out is not a steal. A hook, not a screen: `PhoneGame` keeps one frame across stages, so an open
+ * sheet or a question survives a stage change. It must run on every render; the stage is null when this is
  * not a steal stage.
  * @param args - Texts, my seat, the active player, the locked gap, the window, the clock and the stage; null parts
  * when there is no steal stage.
@@ -387,28 +386,16 @@ export const useWatchSteal = (
 };
 
 /**
- * A steal stage in its own `PhoneWatch` frame (what `PhoneGame` builds from `useWatchSteal`).
- * @param props - The arguments of the hook plus the round and the phase chip.
- * @returns the screen part under the header.
+ * A steal stage on its own: the body and the panel of `useWatchSteal` (`PhoneGame` puts them in its frame).
+ * @param props - The arguments of the hook.
+ * @returns the body and the panel.
  */
-export const WatchSteal = ({
-  round,
-  phaseChip,
-  ...args
-}: WatchStealArgs & { round: number; phaseChip: ReactNode }): ReactNode => {
+export const WatchSteal = (args: WatchStealArgs): ReactNode => {
   const parts = useWatchSteal(args);
   return (
-    <PhoneWatch
-      t={args.t}
-      me={args.me}
-      token={args.token}
-      stage={args.stage}
-      round={round}
-      phaseChip={phaseChip}
-      paused={args.paused}
-      panel={parts?.panel}
-    >
+    <>
       {parts?.body}
-    </PhoneWatch>
+      {parts?.panel}
+    </>
   );
 };

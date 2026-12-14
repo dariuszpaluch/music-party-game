@@ -1,0 +1,45 @@
+import { TRADE_COST, type PlayerView, type TableView } from '../../shared/game';
+import type { SpendAction } from './SpendActions';
+import { watchStage } from './watchStage';
+
+/** A player view of a running game. */
+export type GameView = PlayerView & { table: TableView };
+
+/**
+ * The screens of the phone during the game (canvas `Phone-Mini`, one `part` per screen). The `legacy*` screens are the
+ * ones of today: my own turn (`Phone-Turn`), my turn after the lock-in, the steal window and the reveal of another turn.
+ * Later tickets replace them with their own screens.
+ */
+export type GameScreen = 'paused' | 'wait' | 'exch' | 'legacyMyTurn' | 'legacyMine' | 'legacySteal' | 'legacyReveal';
+
+/**
+ * Whether I may trade 3 tokens for a card now: only on another player's turn, outside the steal window, from 3 tokens
+ * and not while the game is paused.
+ * @param view - The live view of my phone.
+ * @returns true when "Wymień 3 żetony na kartę" shows.
+ */
+export const canTrade = ({ me, table }: GameView): boolean =>
+  !table.paused && table.turn.playerId !== me.id && table.turn.step !== 'stealing' && me.tokens >= TRADE_COST;
+
+/**
+ * Which screen my phone shows, from the live view (my seat is `view.me`) and the question I opened on the phone.
+ * @param view - The live view of my phone.
+ * @param asking - The question I opened before I spend tokens (`useSpend`), or null.
+ * @returns the screen.
+ */
+export const gameScreen = (view: GameView, asking: SpendAction | null = null): GameScreen => {
+  const { me, table } = view;
+  const { turn } = table;
+  if (table.paused) return 'paused';
+  if (turn.playerId === me.id) return turn.step === 'guessing' ? 'legacyMyTurn' : 'legacyMine';
+  if (asking === 'trade' && canTrade(view)) return 'exch';
+  switch (watchStage(turn, me.id)) {
+    case 'picking':
+    case 'typing':
+      return 'wait';
+    case 'reveal':
+      return 'legacyReveal';
+    default:
+      return 'legacySteal';
+  }
+};

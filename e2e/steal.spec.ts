@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { lockIn as lockInPhone } from './partyTable';
-import { expect, expectWholeRing, myTimelineYears, OPEN_STEAL_MS, test } from './support';
+import { expect, expectTokens, expectWholeRing, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
@@ -65,7 +65,7 @@ test(
     await table.stealer.getByTestId('steal-confirm').click();
 
     await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
-    await expect(table.stealer.getByRole('img', { name: '1 z 5 żetonów' })).toBeVisible();
+    await expectTokens(table.stealer, 1);
     // The steal clock runs on; nobody else can steal in this window
     await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
     await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
@@ -100,7 +100,7 @@ test('a thief who does not pick in time loses the token and the steal clock runs
 
   await expect(table.stealer.getByTestId('steal-timeout')).toBeVisible();
   await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);
-  await expect(table.stealer.getByRole('img', { name: '1 z 5 żetonów' })).toBeVisible();
+  await expectTokens(table.stealer, 1);
   await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
   await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
   await expect(table.other.getByTestId('steal-button')).toHaveCount(0);

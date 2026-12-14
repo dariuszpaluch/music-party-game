@@ -51,8 +51,6 @@ const render = (stage: StealStage, me: PublicPlayer, steal: Partial<StealWindow>
         steal={{ ...WINDOW, ...steal }}
         clock={null}
         stage={stage}
-        round={1}
-        phaseChip={null}
         paused={paused}
       />,
     ),

@@ -1,0 +1,68 @@
+/* A question with NIE / TAK (docs/mockups/Phone-Mini.dc.html, layout `askA`). Fits 320 px wide without a scroll. */
+.ask {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.chip {
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  max-width: 300px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Two classes: the big answer wins over the size of the shared button */
+.answers .answer {
+  --btn-h: 104px;
+  --btn-r: 20px;
+  --btn-fs: 40px;
+  --btn-px: 12px;
+
+  width: 100%;
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+@media (max-width: 360px) {
+  .title {
+    font-size: 28px;
+  }
+
+  .answers .answer {
+    --btn-h: 88px;
+    --btn-fs: 34px;
+  }
+}

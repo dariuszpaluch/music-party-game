@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, myTimelineYears, startGame, test } from './support';
+import { expect, expectTokens, myTimelineYears, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -8,7 +8,10 @@ import { activePhones, setUpTable } from './table';
  * @param page - Any page of the test: it has the tenant cookie.
  */
 const turnCard = async (page: Page): Promise<{ title: string; artist: string }> =>
-  (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string };
+  (await (await page.request.get('/__e2e/turn-card')).json()) as {
+    title: string;
+    artist: string;
+  };
 
 test(
   'skip asks first, costs 1 token and gives a new song while the TV still shows "?"',
@@ -24,9 +27,9 @@ test(
     // The sheet covers "Pomiń": "Zmień miejsce" closes it, the clock and the gap stay
     await active.getByTestId('sheet-back').click();
 
-    // Skip is for my turn only; trade is off below 3 tokens and not on my turn
+    // Skip is for my turn only; trade is not there below 3 tokens and not on my turn
     await expect(other.getByTestId('skip')).toHaveCount(0);
-    await expect(other.getByTestId('trade')).toBeDisabled();
+    await expect(other.getByTestId('trade')).toHaveCount(0);
     await expect(active.getByTestId('trade')).toHaveCount(0);
 
     await active.getByTestId('skip').click();
@@ -81,16 +84,19 @@ test(
 
     await expect(trader.getByTestId('trade')).toBeEnabled();
     await trader.getByTestId('trade').click();
-    await expect(trader.getByTestId('spend-ask')).toContainText('Wymienić 3 żetony na kartę?');
-    await trader.getByTestId('spend-no').click();
-    await expect(trader.getByRole('img', { name: '3 z 5 żetonów' })).toBeVisible();
+    await expect(trader.getByTestId('ask')).toContainText('Wymienić 3 żetony na kartę?');
+    await expect(trader.getByTestId('their-turn')).toHaveCount(0);
+    await trader.getByTestId('ask-no').click();
+    await expect(trader.getByTestId('their-turn')).toBeVisible();
+    await expectTokens(trader, 3);
     expect(await myTimelineYears(trader)).toHaveLength(cards);
 
     await trader.getByTestId('trade').click();
-    await trader.getByTestId('spend-yes').click();
+    await trader.getByTestId('ask-yes').click();
 
-    await expect(trader.getByRole('img', { name: '0 z 5 żetonów' })).toBeVisible();
-    await expect(trader.getByTestId('trade')).toBeDisabled();
+    await expectTokens(trader, 0);
+    await expect(trader.getByTestId('trade')).toHaveCount(0);
+    await expect(trader.getByTestId('their-turn')).toBeVisible();
     await expect(host.getByTestId('trade-notice')).toContainText(`${first.name} wymienia 3 żetony na kartę: `);
     // The card is in the right place: years never go down along the timeline
     const years = await myTimelineYears(trader);
@@ -104,6 +110,6 @@ test(
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('trade-notice')).toBeHidden();
-    await expect(trader.getByRole('img', { name: '3 z 5 żetonów' })).toBeVisible();
+    await expectTokens(trader, 3);
   },
 );

@@ -45,22 +45,16 @@ const render = (reveal: Partial<RevealView>, me: PublicPlayer = ME, lockedGap: n
     createRoot(host).render(
       <WatchReveal
         t={t}
-        token="x"
         me={me}
         players={[ACTIVE, THIEF, me]}
         active={ACTIVE}
         lockedGap={lockedGap}
         reveal={{ ...REVEAL, ...reveal }}
-        round={1}
-        phaseChip={null}
-        paused={false}
       />,
     ),
   );
   return host;
 };
-/** Whether my dock (the one with the trade button) wears the win outline. */
-const dockWins = (host: HTMLElement): boolean => /win/.test(byId(host, 'trade')?.parentElement?.className ?? '');
 const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="${id}"]`);
 
 describe('WatchReveal', () => {
@@ -86,7 +80,7 @@ describe('WatchReveal', () => {
     expect(byId(host, 'phone-result')?.textContent).toContain(t.theirResult('Kasia', t.outcome[outcome]));
   });
 
-  it('my steal won: the card flies to my timeline, the lime panel and the win dock', () => {
+  it('my steal won: the card flies to my timeline and the lime panel', () => {
     const host = render({
       stolenBy: ME.id,
       steals: [{ playerId: ME.id, gap: 3 }],
@@ -96,15 +90,13 @@ describe('WatchReveal', () => {
     expect(panel?.getAttribute('data-won')).toBe('true');
     expect(panel?.textContent).toContain(t.stealWon);
     expect(panel?.textContent).toContain(t.revealPlusCard);
-    expect(dockWins(host)).toBe(true);
   });
 
-  it('my steal lost: the neutral line, no win dock', () => {
+  it('my steal lost: the neutral line', () => {
     const host = render({ steals: [{ playerId: ME.id, gap: 3 }] });
     const panel = byId(host, 'phone-steal-result');
     expect(panel?.getAttribute('data-won')).toBe('false');
     expect(panel?.textContent).toContain(t.stealLost);
-    expect(dockWins(host)).toBe(false);
   });
 
   it("someone else's steal won: one line says who gets the card", () => {
@@ -116,9 +108,8 @@ describe('WatchReveal', () => {
     expect(host.textContent).not.toContain(t.revealCardFlies);
   });
 
-  it('the status row says "Odsłona" and the page keeps no inline timeline', () => {
+  it('keeps no inline timeline', () => {
     const host = render({});
-    expect(byId(host, 'watch-status')?.textContent).toBe(t.watchReveal);
     expect(byId(host, 'my-timeline')).toBeNull();
   });
 });

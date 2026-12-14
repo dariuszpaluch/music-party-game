@@ -1,18 +1,13 @@
-/* "Pomiń" and "Wymień" (docs/mockups/Phone-Turn.dc.html): gold buttons under the main action */
+/* "Pomiń" (docs/mockups/Phone-Turn.dc.html): a gold button beside the main action */
 .spendBox {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.two,
-.one {
-  display: grid;
-  gap: 10px;
-}
-
 /* Skip and the main action, 1:2. The skip badge overhangs 9 px above the row. */
 .two {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 8px;
   padding-top: 10px;

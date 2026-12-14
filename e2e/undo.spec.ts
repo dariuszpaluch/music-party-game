@@ -33,7 +33,7 @@ test(
     await expect(first.active.getByTestId('title-sheet')).toBeVisible();
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
     await expect(first.active.getByTestId('my-turn')).toBeVisible();
-    await expect(first.other.getByTestId('their-turn')).toContainText(`Teraz gra: ${first.name}`);
+    await expect(first.other.getByTestId('their-turn')).toContainText(`Teraz gra ${first.name}`);
     await expect(host.getByTestId('undo')).toBeDisabled();
 
     // Lock in, reveal, "Next", then undo "Next": the same reveal is back
