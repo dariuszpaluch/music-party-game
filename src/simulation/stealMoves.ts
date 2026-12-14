@@ -37,7 +37,7 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
   const [was, turn] = [before?.phase === 'playing' ? before.table?.turn : undefined, table?.turn];
-  const locked = !!was && !!turn && was.card.trackId === turn.card.trackId && was.step === 'guessing';
+  const locked = !!before && !!was && !!turn && was.card.trackId === turn.card.trackId && was.step === 'guessing';
   // A removal ends the turn too (nobody left), a timeout of the gap pick drops the card: neither is a lock-in
   if (!locked || sim.lastMove === 'undo' || sim.lastMove === 'remove' || turn.step === 'guessing') return;
   if (turn.outcome === 'timeout') return;
