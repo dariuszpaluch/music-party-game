@@ -159,7 +159,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'steal',
           step: 'Kradzież',
           title: 'Kradzież',
-          text: `Myślisz, że gracz się myli? Masz ${times.steal} s: kliknij „Kradnę!” pierwszy, potem w ${times.thiefPick} s wskaż lukę i zapłać ${STEAL_COST} żeton. Nie zdążysz? Żeton przepada. Masz rację? Karta jest Twoja.`,
+          text: `Myślisz, że gracz się myli? Masz ${times.steal} s: kliknij „Kradnę!” pierwszy, potem w ${times.thiefPick} s wskaż lukę i zapłać ${STEAL_COST} żeton. Nie zdążysz? Żeton przepada. Masz rację? Karta jest Twoja. „Nie kradnę” kończy Twoją szansę w tej turze. Gdy nikt już nie może kraść, odsłona przychodzi od razu.`,
         },
         {
           id: 'trade',
@@ -197,7 +197,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'steal',
           step: 'Steal',
           title: 'Steal',
-          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then pick a gap in ${times.thiefPick} s and pay ${STEAL_COST} token. Too slow? The token is gone. Right? The card is yours.`,
+          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then pick a gap in ${times.thiefPick} s and pay ${STEAL_COST} token. Too slow? The token is gone. Right? The card is yours. "I do not steal" ends your chance in this turn. When nobody can steal any more, the reveal comes at once.`,
         },
         {
           id: 'trade',

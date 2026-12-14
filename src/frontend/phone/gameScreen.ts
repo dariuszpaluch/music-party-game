@@ -8,7 +8,7 @@ export type GameView = PlayerView & { table: TableView };
 /**
  * The screens of the phone during the game (canvas `Phone-Mini`, one `part` per screen). The `legacy*` screens are the
  * ones of today: my title step (`Phone-Turn`), my turn after the lock-in and the reveal of another turn. Later tickets
- * replace them with their own screens. `ask` is "Znasz tytuł i wykonawcę?" after I confirm my gap. The steal window has `steal` (the offer), `spick` (my gap pick as the thief),
+ * replace them with their own screens. `ask` is "Znasz tytuł i wykonawcę?" after I confirm my gap. The steal window has `steal` (the offer), `passed` (I pressed "Nie kradnę"), `spick` (my gap pick as the thief),
  * `sdone` (my steal waits), `osteal` (someone else steals) and `ownsteal` (my answer is locked, the others may steal).
  */
 export type GameScreen =
@@ -21,6 +21,7 @@ export type GameScreen =
   | 'legacyMyTurn'
   | 'legacyMine'
   | 'steal'
+  | 'passed'
   | 'spick'
   | 'sdone'
   | 'osteal'
@@ -62,7 +63,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
     case 'reveal':
       return 'legacyReveal';
     case 'stealopen':
-      return 'steal';
+      return turn.steal?.passed.includes(me.id) ? 'passed' : 'steal';
     case 'othersteals':
       return 'osteal';
     case 'isteal':

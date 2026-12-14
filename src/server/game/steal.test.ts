@@ -1,6 +1,6 @@
 import { HttpError } from '@home/core';
 
-import { STEAL_MS } from '../../shared/game';
+import { STEAL_MS, type PlayerView } from '../../shared/game';
 import { finishClocks, settleClock } from './clock';
 import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
@@ -389,7 +389,7 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(turnOf(passed).passed).toEqual(['p3']);
     expect(turnOf(passed).step).toBe('stealing');
     expect(hostView(passed).table?.turn.steal?.passed).toEqual(['p3']);
-    expect(playerView(passed, 'p1').table?.turn.steal?.passed).toEqual(['p3']);
+    expect((playerView(passed, 'p1') as PlayerView).table?.turn.steal?.passed).toEqual(['p3']);
   });
 
   it('is refused outside the window, for the active player, twice, after a claim and while paused', () => {

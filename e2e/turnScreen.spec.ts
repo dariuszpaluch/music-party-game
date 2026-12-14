@@ -124,6 +124,7 @@ const stealOf = (picks: StealWindow['picks'], picking = false): StealWindow => (
   durationMs: 10_000,
   picks,
   thief: { playerId: 'tomek', picking },
+  passed: [],
 });
 
 test(

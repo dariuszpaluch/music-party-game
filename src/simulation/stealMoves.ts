@@ -74,7 +74,11 @@ export const claim = (seat: number, able: boolean): SimCommand =>
   move(`claim(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
     const open = windowOf(state);
     const mayClaim = ({ playerId }: { playerId: string }): boolean =>
-      !!open && playerId !== open.playerId && !open.thief && !open.passed.includes(playerId) && tokensOf(state, playerId) >= STEAL_COST;
+      !!open &&
+      playerId !== open.playerId &&
+      !open.thief &&
+      !open.passed.includes(playerId) &&
+      tokensOf(state, playerId) >= STEAL_COST;
     const actors = actorsOf(sim, state);
     const ableSeats = actors.filter(mayClaim);
     // An `able` press waits for a window with a challenger: nothing is sent before

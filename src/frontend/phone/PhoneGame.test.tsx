@@ -81,7 +81,7 @@ const STEAL_OPEN: TurnView = {
   step: 'stealing',
   gap: 1,
   clock: null,
-  steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, picks: [], thief: null },
+  steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, picks: [], thief: null, passed: [] },
 };
 
 /** Ola's view of Kasia's turn. */

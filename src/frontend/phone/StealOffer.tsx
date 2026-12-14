@@ -6,6 +6,7 @@ import { postAction } from '../shared/postAction';
 import { gapBounds } from '../shared/timeline';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
 import { Tokens } from '../ui/Tokens';
 import styles from './StealOffer.module.css';
 
@@ -63,7 +64,7 @@ const DrainButton = ({
 /**
  * The steal offer (canvas `Phone-Mini-A-steal`): the active player's avatar with a ring in their colour, "X stawia na"
  * and the gap they locked in, "Myślisz, że źle?" and the big "Kradnę!" button. Without a token the button gives way to
- * a grey line. The room under the button is for "Nie kradnę".
+ * a grey line. Under it "Nie kradnę" passes for good.
  * @param props - Texts, my seat token and tokens, the active player, the locked gap and the window.
  * @returns the screen.
  */
@@ -86,12 +87,15 @@ export const StealOffer = ({
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
-  /** "Kradnę!": pays the token and makes me the thief. */
-  const claim = (): void => {
+  /**
+   * "Kradnę!" (claim: pays the token and makes me the thief) or "Nie kradnę" (pass: final).
+   * @param path - The route.
+   */
+  const send = (path: string): void => {
     if (inFlight.current) return;
     inFlight.current = true;
     setSending(true);
-    void postAction('/api/player/steal/claim', {}, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction(path, {}, { [TOKEN_HEADER]: token }).then((refused) => {
       setProblem(refused);
       inFlight.current = false;
       setSending(false);
@@ -121,14 +125,24 @@ export const StealOffer = ({
           </p>
         )}
         {tokens >= STEAL_COST ? (
-          <DrainButton t={t} steal={steal} disabled={sending} onClick={claim} />
+          <DrainButton t={t} steal={steal} disabled={sending} onClick={() => send('/api/player/steal/claim')} />
         ) : (
           <p className={styles.noToken} data-testid="steal-no-token">
             {t.stealNoTokens}
           </p>
         )}
-        {/* Room for "Nie kradnę" (SP 07) */}
-        <div className={styles.spare} />
+        {tokens >= STEAL_COST && (
+          <Button
+            variant="ghost"
+            size="lg"
+            full
+            disabled={sending}
+            data-testid="steal-pass"
+            onClick={() => send('/api/player/steal/pass')}
+          >
+            {t.stealPass}
+          </Button>
+        )}
       </div>
     </div>
   );

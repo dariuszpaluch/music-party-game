@@ -46,11 +46,6 @@
   gap: 12px;
 }
 
-/* The place of "Nie kradnę" (48 px) */
-.spare {
-  min-height: 48px;
-}
-
 /* The lime layer shrinks from the right and the lit frame fades as the time runs out; --share is the time left, 1 to 0 */
 .button {
   position: relative;

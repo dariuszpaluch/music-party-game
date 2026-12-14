@@ -24,6 +24,7 @@ const WINDOW: StealWindow = {
   durationMs: 10_000,
   picks: [],
   thief: null,
+  passed: [],
 };
 const REVEAL: RevealView = {
   turnId: 'x',

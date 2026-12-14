@@ -20,7 +20,7 @@ import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
 import { useSpend } from './SpendActions';
-import { StealDone, OtherSteals, OwnSteal } from './StealInfo';
+import { StealDone, OtherSteals, OwnSteal, StealPassed } from './StealInfo';
 import { StealOffer } from './StealOffer';
 import { StealPick } from './StealPick';
 import { CardRow, Timeline } from './Timeline';
@@ -529,6 +529,8 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
             />
           )
         );
+      case 'passed':
+        return active && <StealPassed t={t} active={active} />;
       case 'spick':
         return (
           active &&

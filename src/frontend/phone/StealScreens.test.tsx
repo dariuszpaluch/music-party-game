@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 
 import type { PublicPlayer, StealWindow } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { OtherSteals, OwnSteal, StealDone } from './StealInfo';
+import { OtherSteals, OwnSteal, StealDone, StealPassed } from './StealInfo';
 import { StealOffer } from './StealOffer';
 import { StealPick } from './StealPick';
 
@@ -22,7 +22,14 @@ const player = (id: string, tokens: number, years: number[]): PublicPlayer => ({
   stats: { steals: 0, right: 0 },
 });
 const ACTIVE = player('Kasia', 3, [1977, 1983, 1992]);
-const WINDOW: StealWindow = { remainingMs: 5_000, frozen: false, durationMs: 10_000, picks: [], thief: null };
+const WINDOW: StealWindow = {
+  remainingMs: 5_000,
+  frozen: false,
+  durationMs: 10_000,
+  picks: [],
+  thief: null,
+  passed: [],
+};
 const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="${id}"]`);
 
 /** Renders a node in a fresh container. */
@@ -75,6 +82,23 @@ describe('StealOffer', () => {
     const host = offer(0);
     expect(byId(host, 'steal-button')).toBeNull();
     expect(byId(host, 'steal-no-token')?.textContent).toBe(t.stealNoTokens);
+    expect(byId(host, 'steal-pass')).toBeNull();
+  });
+
+  it('has "Nie kradnę" under the steal button, with a token', () => {
+    const host = offer(1);
+    const pass = byId(host, 'steal-pass') as HTMLButtonElement;
+    expect(pass.textContent).toBe(t.stealPass);
+    expect(byId(host, 'steal-button')?.compareDocumentPosition(pass)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
+describe('StealPassed', () => {
+  it('shows the active player, the wait for the reveal and no button', () => {
+    const host = show(<StealPassed t={t} active={ACTIVE} />);
+    expect(host.textContent).toContain(t.stealPassedTitle);
+    expect(host.textContent).toContain(t.stealPassedLead);
+    expect(host.querySelector('button')).toBeNull();
   });
 });
 

@@ -37,6 +37,7 @@ export const PlayerList = ({
   const places = placesOf(players);
   const nextId = nextPlayerOf(table, players)?.id;
   const thief = turn.steal?.thief;
+  const passed = turn.steal?.passed ?? [];
   /** The "kradnie <years>" tag of a player whose steal gap is confirmed, or the wait for the gap. */
   const stealTagOf = (id: string): string | undefined => {
     const pick = turn.steal?.picks.find(({ playerId }) => playerId === id);
@@ -57,8 +58,15 @@ export const PlayerList = ({
         {turnOrderOf(table.order, players).map((player, i) => (
           <li
             key={player.id}
-            className={player.id === active.id ? `${styles.item} ${styles.active}` : styles.item}
+            className={[
+              styles.item,
+              player.id === active.id && styles.active,
+              passed.includes(player.id) && styles.passed,
+            ]
+              .filter(Boolean)
+              .join(' ')}
             data-testid="tv-player"
+            data-passed={passed.includes(player.id)}
             data-player-id={player.id}
             data-pending={pending.includes(player.id)}
             data-place={places.get(player.id)}
@@ -74,6 +82,7 @@ export const PlayerList = ({
               pending={pending.includes(player.id)}
               {...rowActions?.(player)}
             />
+            {passed.includes(player.id) && <span className={styles.hint}>{t.stealPassed(player.name)}</span>}
           </li>
         ))}
       </ol>

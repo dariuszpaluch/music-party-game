@@ -27,7 +27,14 @@ const TITLE_STEP: TurnView = {
   pickedGap: 1,
   clock: { name: 'title', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
 };
-const WINDOW: StealWindow = { remainingMs: 8_000, frozen: false, durationMs: 10_000, picks: [], thief: null };
+const WINDOW: StealWindow = {
+  remainingMs: 8_000,
+  frozen: false,
+  durationMs: 10_000,
+  picks: [],
+  thief: null,
+  passed: [],
+};
 const STEALING: TurnView = { ...GAP_PICK, step: 'stealing', gap: 1, clock: null, steal: WINDOW };
 const REVEAL: RevealView = {
   turnId: 'x',
@@ -127,6 +134,18 @@ describe('gameScreen in the steal window', () => {
   it('is steal while the window is open and nobody steals yet, with or without a token', () => {
     expect(gameScreen(view(STEALING))).toBe('steal');
     expect(gameScreen(view(STEALING, 0))).toBe('steal');
+  });
+
+  it('is passed after my "Nie kradnę", until someone steals', () => {
+    const passed = { ...STEALING, steal: { ...WINDOW, passed: ['Ola'] } };
+
+    expect(gameScreen(view(passed))).toBe('passed');
+    // Another player passed: I still see the offer
+    expect(gameScreen(view({ ...STEALING, steal: { ...WINDOW, passed: ['Tomek'] } }))).toBe('steal');
+    // Another player steals: I see who, as everybody
+    expect(
+      gameScreen(view({ ...passed, steal: { ...passed.steal, thief: { playerId: 'Tomek', picking: true } } })),
+    ).toBe('osteal');
   });
 
   it('is spick while I pick as the thief, and sdone once my pick is sent or ran out', () => {

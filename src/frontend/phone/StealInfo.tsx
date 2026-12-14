@@ -52,6 +52,32 @@ export const OtherSteals = ({
 };
 
 /**
+ * After "Nie kradnę" (canvas `Phone-Mini`, layout `info`): the active player's avatar and the wait for the reveal. There
+ * is no way back: the pass is final.
+ * @param props - Texts and the active player.
+ * @returns the screen.
+ */
+export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer }): ReactNode => (
+  <InfoScreen
+    data-testid="steal-passed"
+    art={
+      <Avatar
+        avatar={active.avatar}
+        name={active.name}
+        color={active.color}
+        size={112}
+        ring="player"
+        ringWidth={4}
+        glow
+        gapWidth={4}
+      />
+    }
+    title={t.stealPassedTitle}
+    sub={t.stealPassedLead}
+  />
+);
+
+/**
  * My steal is paid and waits (canvas `Phone-Mini-A-sdone`): a check icon, "Kradzież zapisana", my place and the chip
  * "-1 żeton". A thief whose time ran out without a pick gets its own message and no check.
  * @param props - Texts, my pick (null when the time ran out) and the active player (the gap names come from their timeline).
