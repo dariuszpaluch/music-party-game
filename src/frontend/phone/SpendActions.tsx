@@ -3,8 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { Button } from '../ui/Button';
-import { SkipButton } from '../ui/SkipButton';
 import styles from './SpendActions.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';
@@ -24,12 +22,12 @@ type SpendOptions = {
 };
 
 /**
- * The "Tak / Nie" question before a skip or a trade, so a mis-tap costs nothing (docs/mockups/Phone-Turn.dc.html).
- * The screen calls `ask` from its own button. It shows either `prompt` (the small question box and a refusal) or its
- * own question screen with `confirm` and `cancel`, and `problem` (the refusal) where it fits.
+ * The "Tak / Nie" question before a skip or a trade, so a mis-tap costs nothing. The screen calls `ask` from its own
+ * button and shows its own question screen (`AskScreen`) with `confirm` and `cancel`, and `problem` (the refusal)
+ * where it fits.
  * @param options - Texts, my seat token and tokens, whether the game is paused, the turn key and what to do after a skip.
- * @returns which actions are possible, `ask`, the open question, its answers, whether one is on its way, the refusal
- * line and the prompt.
+ * @returns which actions are possible, `ask`, the open question, its answers, whether one is on its way and the refusal
+ * line.
  */
 export const useSpend = ({
   t,
@@ -46,7 +44,6 @@ export const useSpend = ({
   cancel: () => void;
   sending: boolean;
   problem: ReactNode;
-  prompt: ReactNode;
 } => {
   const [asking, setAsking] = useState<SpendAction | null>(null);
   const [sending, setSending] = useState(false);
@@ -86,62 +83,13 @@ export const useSpend = ({
   );
   const cancel = (): void => setAsking(null);
 
-  const prompt = (
-    <>
-      {problemLine}
-      {question && (
-        <div
-          className={styles.ask}
-          role="alertdialog"
-          aria-label={question === 'skip' ? t.skipAsk : t.tradeAsk}
-          data-testid="spend-ask"
-        >
-          <p className={styles.askText}>{question === 'skip' ? t.skipAsk : t.tradeAsk}</p>
-          {question === 'trade' && <p className={styles.askLead}>{t.tradeAskLead}</p>}
-          <div className={styles.askButtons}>
-            <Button
-              variant="gold"
-              size="lg"
-              data-testid="spend-yes"
-              disabled={sending}
-              onClick={() => confirm(question)}
-            >
-              {t.confirmYes}
-            </Button>
-            <Button size="lg" data-testid="spend-no" disabled={sending} onClick={cancel}>
-              {t.spendNo}
-            </Button>
-          </div>
-        </div>
-      )}
-    </>
-  );
-  return { enabled, ask, question, confirm, cancel, sending, problem: problemLine, prompt };
-};
-
-/**
- * "Pomiń" on my turn: it asks "Tak / Nie" first (`useSpend`) and sits in a 1:2 row with the main action (`children`,
- * "Zatwierdź"). The trade is on someone else's turn, in the game frame (`PhoneGame`).
- * @param props - Texts, my seat token and tokens, whether the game is paused, what to do after a skip went through and
- * the main action beside the skip.
- * @returns the buttons and the question while one is asked.
- */
-export const SpendActions = ({
-  children,
-  ...options
-}: SpendOptions & {
-  /** The main action of my turn; the skip button and this one share the row. */
-  children?: ReactNode;
-}): ReactNode => {
-  const { enabled, ask, question, prompt } = useSpend(options);
-  return (
-    <div className={styles.spendBox}>
-      {prompt}
-      {/* Zatwierdź stays in place while the question is open, so the layout does not jump; inert blocks its taps */}
-      <div className={styles.two} inert={question !== null}>
-        <SkipButton lang={options.t.lang} data-testid="skip" disabled={!enabled.skip} onClick={() => ask('skip')} />
-        {children}
-      </div>
-    </div>
-  );
+  return {
+    enabled,
+    ask,
+    question,
+    confirm,
+    cancel,
+    sending,
+    problem: problemLine,
+  };
 };

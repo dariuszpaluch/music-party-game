@@ -80,7 +80,7 @@ test(
     const p2 = await waitFor(second);
     const { cover: skippedCover, ...skipped } = await turnInfo(page);
     await p2.getByTestId('skip').click();
-    await p2.getByTestId('spend-yes').click();
+    await p2.getByTestId('ask-yes').click();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     await expect.poll(async () => (await turnInfo(page)).trackId).not.toBe(skipped.trackId);
     card = await turnInfo(page);
@@ -93,7 +93,6 @@ test(
     await p2.context().setOffline(false);
     await p2.reload();
     await expect(p2.getByTestId('my-turn')).toBeVisible(RECONNECT);
-    await expect(p2.getByTestId('skip')).toBeEnabled();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     await expect(p2.getByTestId(`gap-${gaps2.wrong[0]}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(p2.getByTestId('answer-title')).toHaveValue('Nie wiem');

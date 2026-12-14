@@ -1,4 +1,4 @@
-import { TRADE_COST, type PlayerView, type TableView } from '../../shared/game';
+import { SKIP_COST, TRADE_COST, type PlayerView, type TableView } from '../../shared/game';
 import type { SpendAction } from './SpendActions';
 import { watchStage } from './watchStage';
 
@@ -7,10 +7,19 @@ export type GameView = PlayerView & { table: TableView };
 
 /**
  * The screens of the phone during the game (canvas `Phone-Mini`, one `part` per screen). The `legacy*` screens are the
- * ones of today: my own turn (`Phone-Turn`), my turn after the lock-in, the steal window and the reveal of another turn.
+ * ones of today: my title step (`Phone-Turn`), my turn after the lock-in, the steal window and the reveal of another turn.
  * Later tickets replace them with their own screens.
  */
-export type GameScreen = 'paused' | 'wait' | 'exch' | 'legacyMyTurn' | 'legacyMine' | 'legacySteal' | 'legacyReveal';
+export type GameScreen =
+  | 'paused'
+  | 'wait'
+  | 'exch'
+  | 'pick'
+  | 'skip'
+  | 'legacyMyTurn'
+  | 'legacyMine'
+  | 'legacySteal'
+  | 'legacyReveal';
 
 /**
  * Whether I may trade 3 tokens for a card now: only on another player's turn, outside the steal window, from 3 tokens
@@ -31,7 +40,12 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
   const { me, table } = view;
   const { turn } = table;
   if (table.paused) return 'paused';
-  if (turn.playerId === me.id) return turn.step === 'guessing' ? 'legacyMyTurn' : 'legacyMine';
+  if (turn.playerId === me.id) {
+    if (turn.step !== 'guessing') return 'legacyMine';
+    // The skip question exists only on the gap pick, and only while I can pay for it
+    if (turn.pickedGap !== null) return 'legacyMyTurn';
+    return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'pick';
+  }
   if (asking === 'trade' && canTrade(view)) return 'exch';
   switch (watchStage(turn, me.id)) {
     case 'picking':

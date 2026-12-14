@@ -212,7 +212,7 @@ export const openParty = async (party: Party, page: Page) => {
     skipTurn: async (card: Card): Promise<void> => {
       const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
       await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
-      await expect(phones[name].getByTestId('gap-clock')).toContainText('Gdzie pasuje piosenka?');
+      await expect(phones[name].getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
       await party.endClock();
       await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'timeout');
       await expect(phones[name].getByTestId('phone-result')).toContainText('Czas minął');

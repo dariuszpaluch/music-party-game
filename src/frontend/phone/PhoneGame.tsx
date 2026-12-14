@@ -5,12 +5,13 @@ import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { rightGapBounds } from '../shared/reveal';
 import { gapBounds } from '../shared/timeline';
+import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
 import { GapSlot } from '../ui/GapSlot';
 import { Icon } from '../ui/Icon';
 import { NeonSign } from '../ui/NeonSign';
+import { TimerRing } from '../ui/TimerRing';
 import { Tokens } from '../ui/Tokens';
-import { TurnBar } from '../ui/TurnBar';
 import { AskScreen } from './AskScreen';
 import { clearDraft, loadDraft, saveDraft } from './draft';
 import { canTrade, gameScreen, type GameView } from './gameScreen';
@@ -18,7 +19,7 @@ import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
 import { PhoneTiles } from './PhoneTiles';
-import { SpendActions, useSpend } from './SpendActions';
+import { useSpend } from './SpendActions';
 import { StealOthersBanner } from './Steal';
 import { CardRow, Timeline } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
@@ -36,12 +37,49 @@ const SIGN_SIZE = 24;
 export type PhoneGameView = GameView;
 
 /**
- * My turn: the timeline with tappable gaps. A tap only selects a gap (the server keeps it for a reload and for the
- * timeout; the TV shows it as a dashed preview). "Zatwierdź" tells the server (the title step starts) and opens the sheet
+ * The top of my turn: the question, a line under it and a 52 px ring of the running clock (the gap pick, yellow; the
+ * title step, blue, when the sheet is closed). The ring counts down by itself, so only it re-renders.
+ * @param props - Texts and the clock of my turn.
+ * @returns the head.
+ */
+const PickHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => {
+  const title = clock?.name === 'title';
+  return (
+    <div className={styles.pickHead} data-testid="my-turn">
+      <div className={styles.pickText}>
+        <h1 className={styles.pickTitle}>{t.whereFitsSong}</h1>
+        <span className={styles.pickSub}>{title ? t.titleTime : t.pickGapSub}</span>
+      </div>
+      {clock && <PickRing clock={clock} tone={title ? 'title' : 'turn'} />}
+    </div>
+  );
+};
+
+/**
+ * The ring of `PickHead`; a component of its own so the countdown re-renders only the ring.
+ * @param props - The clock and the ring colour.
+ * @returns the 52 px ring.
+ */
+const PickRing = ({ clock, tone }: { clock: ClockView; tone: 'turn' | 'title' }): ReactNode => (
+  <TimerRing
+    size="sm"
+    tone={tone}
+    leftMs={useCountdown(clock)}
+    totalMs={clock.durationMs}
+    data-testid={tone === 'title' ? 'title-clock' : 'gap-clock'}
+    data-frozen={clock.frozen}
+  />
+);
+
+/**
+ * My turn, the gap pick (canvas `Phone-Mini-A-pick`): the question with the clock ring, the timeline with tappable
+ * gaps, "Zatwierdź" and under it the quiet "Pomiń piosenkę · 1 żeton". A tap only selects a gap (the server keeps it
+ * for a reload and for the timeout; the TV shows it as a dashed preview). "Zatwierdź" tells the server (the title step starts) and opens the sheet
  * with the title and artist fields and "Zatwierdź" (`TitleSheet`). When the gap pick runs out with a gap selected, the
  * server confirms it and the sheet opens by itself. The picked gap and the title clock live on the server, so a reload
  * or an undo brings the sheet back.
- * @param props - Texts, my seat and timeline, the gaps the server has for me, the clock and whether the host paused.
+ * @param props - Texts, my seat and timeline, the gaps the server has for me, the clock, whether the host paused and
+ * the skip (`useSpend`).
  * @returns the picker and the sheet.
  */
 const GapPicker = ({
@@ -54,6 +92,7 @@ const GapPicker = ({
   selectedGap,
   clock,
   answerMode,
+  skip,
 }: {
   t: Dictionary;
   me: PublicPlayer;
@@ -68,6 +107,8 @@ const GapPicker = ({
   clock: ClockView | null;
   /** The host's default of "Tytuł na telefonie": the tab the sheet opens on. */
   answerMode: AnswerMode;
+  /** The skip line: whether I can pay, what a tap does and the refusal of the last skip. */
+  skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
   const { timeline, tokens } = me;
   const [draft] = useState(() => loadDraft(turnKey));
@@ -90,15 +131,6 @@ const GapPicker = ({
   useEffect(() => {
     if (pickedGap !== null) setOpen(true);
   }, [pickedGap]);
-
-  /** A skip brings a new song: the typed answer belonged to the old one. */
-  const skipped = (): void => {
-    clearDraft();
-    setOpen(false);
-    setTitle('');
-    setArtist('');
-    setProblem(null);
-  };
 
   /** The tap: only a selection. The server keeps it for a reload and for the timeout. */
   const select = (next: number): void => {
@@ -162,6 +194,7 @@ const GapPicker = ({
 
   return (
     <>
+      <PickHead t={t} clock={clock} />
       <div role="group" aria-label={t.pickGapGroup} className={styles.timeline} data-testid="gap-picker">
         {timeline.map((card, i) => (
           // The list only grows by one card per turn; the index is a stable enough key
@@ -178,18 +211,23 @@ const GapPicker = ({
             {t.gameErrors[problem]}
           </p>
         )}
-        <SpendActions t={t} token={token} tokens={tokens} paused={paused} onSkipped={skipped}>
-          <Button
-            variant="primary"
-            size="xl"
-            full
-            data-testid="gap-confirm"
-            disabled={paused || selected === null}
-            onClick={confirm}
-          >
-            {t.confirmGapShort}
+        {skip.problem}
+        <Button
+          variant="primary"
+          size="xl"
+          full
+          data-testid="gap-confirm"
+          disabled={paused || selected === null}
+          onClick={confirm}
+        >
+          {t.confirmGapShort}
+        </Button>
+        {/* No skip once the gap is confirmed: the title step has none */}
+        {pickedGap === null && (
+          <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
+            {t.skip}
           </Button>
-        </SpendActions>
+        )}
       </div>
       {open && pickedGap !== null && (
         <TitleSheet
@@ -352,7 +390,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
     token,
     tokens: me.tokens,
     paused: table.paused,
-    turnKey: `${turn.playerId}:${turn.step}`,
+    // The skip question lives on the gap pick only: it closes when the gap is confirmed
+    turnKey: `${turn.playerId}:${turn.step}:${turn.pickedGap !== null}`,
+    onSkipped: clearDraft,
   });
   const screen = gameScreen(view, spend.question);
   const [sheet, setSheet] = useState(false);
@@ -437,33 +477,35 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         );
       case 'wait':
         return active && <WaitScreen t={t} turn={turn} active={active} />;
-      case 'legacyMyTurn':
+      case 'skip':
         return (
-          <>
-            <div data-testid="my-turn">
-              <TurnBar
-                tone="yellow"
-                lang={t.lang}
-                sub={turn.clock?.name === 'title' ? t.titleTime : t.whereFitsSong}
-                clock={turn.clock}
-                data-testid={turn.clock?.name === 'title' ? 'title-clock' : 'gap-clock'}
-                data-frozen={turn.clock?.frozen}
-              />
-            </div>
-            {/* A new turn of mine starts with no gap picked */}
-            <GapPicker
-              key={`${table.round}-${turn.playerId}`}
-              turnKey={`${table.round}-${turn.playerId}`}
-              t={t}
-              me={me}
-              token={token}
-              paused={table.paused}
-              pickedGap={turn.pickedGap}
-              selectedGap={view.selectedGap}
-              clock={turn.clock}
-              answerMode={view.answerMode}
-            />
-          </>
+          <AskScreen
+            t={t}
+            chip={t.skipChip}
+            title={t.skipAsk}
+            busy={spend.sending}
+            onNo={spend.cancel}
+            onYes={() => spend.confirm('skip')}
+          />
+        );
+      case 'pick':
+      case 'legacyMyTurn':
+        // One component for the gap pick and the title step, so the open sheet and the typed answer survive the switch
+        return (
+          // A new turn of mine starts with no gap picked
+          <GapPicker
+            key={`${table.round}-${turn.playerId}`}
+            turnKey={`${table.round}-${turn.playerId}`}
+            t={t}
+            me={me}
+            token={token}
+            paused={table.paused}
+            pickedGap={turn.pickedGap}
+            selectedGap={view.selectedGap}
+            clock={turn.clock}
+            answerMode={view.answerMode}
+            skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
+          />
         );
       case 'legacyMine':
         return (

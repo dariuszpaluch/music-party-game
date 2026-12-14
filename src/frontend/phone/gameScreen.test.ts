@@ -87,11 +87,22 @@ describe('gameScreen', () => {
   it('drops the trade question when the trade is not possible any more', () => {
     expect(gameScreen(view(GAP_PICK, 2), 'trade')).toBe('wait');
     expect(gameScreen(view(STEALING, 3), 'trade')).toBe('legacySteal');
-    expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('legacyMyTurn');
+    expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('pick');
   });
 
-  it('keeps the screens of today for my turn, the steal window and the reveal', () => {
-    expect(gameScreen(view(MY_TURN))).toBe('legacyMyTurn');
+  it('is pick on my gap pick, and skip while I ask to skip the song', () => {
+    expect(gameScreen(view(MY_TURN))).toBe('pick');
+    expect(gameScreen(view(MY_TURN), 'skip')).toBe('skip');
+  });
+
+  it('drops the skip question without a token, in the title step and during a pause', () => {
+    expect(gameScreen(view(MY_TURN, 0), 'skip')).toBe('pick');
+    expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }), 'skip')).toBe('legacyMyTurn');
+    expect(gameScreen(view(MY_TURN, 2, { paused: true }), 'skip')).toBe('paused');
+  });
+
+  it('keeps the screens of today for the title step, my result, the steal window and the reveal', () => {
+    expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }))).toBe('legacyMyTurn');
     expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }))).toBe('legacyMine');
     expect(gameScreen(view({ ...REVEALED, playerId: 'Ola' }))).toBe('legacyMine');
     expect(gameScreen(view(STEALING))).toBe('legacySteal');

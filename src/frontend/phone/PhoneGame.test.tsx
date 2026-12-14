@@ -200,4 +200,48 @@ describe('PhoneGame frame', () => {
     expect(byId('phone-last-round')?.textContent).toBe(t.lastRound);
     expect(byId('their-turn')).not.toBeNull();
   });
+
+  describe('my gap pick', () => {
+    const mine: TurnView = { ...GAP_PICK, playerId: 'Ola' };
+
+    it('shows the question with its ring, the gaps, "Zatwierdź" off until a gap is picked, and the skip line', () => {
+      show(gameView(mine));
+
+      expect(byId('my-turn')?.textContent).toContain(t.whereFitsSong);
+      expect(byId('my-turn')?.textContent).toContain(t.pickGapSub);
+      expect(byId('gap-clock')).not.toBeNull();
+      expect(byId('gap-0')).not.toBeNull();
+      expect(byId('gap-1')?.textContent).toBe(t.gapHere);
+      expect(byId('gap-confirm')?.hasAttribute('disabled')).toBe(true);
+      expect(byId('skip')?.textContent).toBe(t.skip);
+      expect(byId('skip')?.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('has the skip line off without a token', () => {
+      show(gameView(mine, 0));
+
+      expect(byId('skip')?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('asks NIE / TAK before a skip, and NIE goes back to the gap pick with the picked gap kept', () => {
+      show({ ...gameView(mine), selectedGap: 1 });
+      act(() => byId('skip')?.click());
+
+      expect(byId('ask')?.textContent).toContain(t.skipAsk);
+      expect(byId('ask')?.textContent).toContain(t.skipChip);
+      expect(byId('gap-picker')).toBeNull();
+
+      act(() => byId('ask-no')?.click());
+
+      expect(byId('ask')).toBeNull();
+      expect(byId('gap-1')?.getAttribute('aria-pressed')).toBe('true');
+      expect(byId('gap-confirm')?.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('has no skip in the title step', () => {
+      show(gameView({ ...mine, pickedGap: 1 }));
+
+      expect(byId('skip')).toBeNull();
+    });
+  });
 });

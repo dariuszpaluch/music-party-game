@@ -191,3 +191,33 @@
     --btn-fs: 16px;
   }
 }
+
+/* The top of the gap pick: the question, a line under it and a 52 px ring (canvas Phone-Mini, part pick) */
+.pickHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pickText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pickTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 27px;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.pickSub {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--text-2);
+}

@@ -21,44 +21,41 @@ test(
     await startGame(host);
     const { active, other } = await activePhones(host, phones);
     const before = await turnCard(page);
-    await active.getByTestId('gap-0').click();
-    await active.getByTestId('gap-confirm').click();
-    await active.getByTestId('answer-title').fill('Coś');
-    // The sheet covers "Pomiń": "Zmień miejsce" closes it, the clock and the gap stay
-    await active.getByTestId('sheet-back').click();
-
-    // Skip is for my turn only; trade is not there below 3 tokens and not on my turn
+    // Skip is on the gap pick of my turn only; trade is not there below 3 tokens and not on my turn
     await expect(other.getByTestId('skip')).toHaveCount(0);
     await expect(other.getByTestId('trade')).toHaveCount(0);
     await expect(active.getByTestId('trade')).toHaveCount(0);
 
+    await active.getByTestId('gap-0').click();
     await active.getByTestId('skip').click();
-    await expect(active.getByTestId('spend-ask')).toContainText('Pominąć piosenkę za 1 żeton?');
-    await active.getByTestId('spend-no').click();
-    await expect(active.getByTestId('spend-ask')).toBeHidden();
+    await expect(active.getByTestId('ask')).toContainText('Pominąć piosenkę?');
+    await expect(active.getByTestId('ask')).toContainText('-1 żeton');
+    await active.getByTestId('ask-no').click();
+    await expect(active.getByTestId('ask')).toBeHidden();
+    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
     await expect(active.getByTestId('skip')).toBeEnabled();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
     expect((await turnCard(page)).title).toBe(before.title);
 
     await active.getByTestId('skip').click();
-    await active.getByTestId('spend-yes').click();
+    await active.getByTestId('ask-yes').click();
 
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
-    // The gap and the typed answer belonged to the old song
+    // The gap belonged to the old song
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'false');
-    await active.getByTestId('gap-0').click();
-    await active.getByTestId('gap-confirm').click();
-    await expect(active.getByTestId('answer-title')).toHaveValue('');
-    await active.getByTestId('sheet-back').click();
     await expect(active.getByTestId('skip')).toBeEnabled();
 
     await active.getByTestId('skip').click();
-    await active.getByTestId('spend-yes').click();
+    await active.getByTestId('ask-yes').click();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '0 z 5 żetonów' })).toHaveCount(1);
     await expect(active.getByTestId('skip')).toBeDisabled();
+    // The title step has no skip
+    await active.getByTestId('gap-0').click();
+    await active.getByTestId('gap-confirm').click();
+    await expect(active.getByTestId('skip')).toHaveCount(0);
   },
 );
 
