@@ -113,18 +113,24 @@ const removeWho = (label: string, pick: (state: GameState) => string | undefined
  * a thief (a wrong lock-in, a challenger who presses, a pick or not). The removal of the active player gives the thief
  * the token back; the removal of the thief takes its player away with the steal.
  * @param who - Whom the host removes.
- * @param picked - Whether the thief has picked a gap before the removal.
+ * @param pick - The pick of the thief before the removal: none, a wrong gap or a right gap. (The random games use the
+ * first two; a right pick is for the test of a thief who is removed with a right pick.)
  */
-const windowRemoval = (who: 'active' | 'thief', picked: boolean): SimCommand => ({
+export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 'right'): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toGuessing, wrongLock(picked ? 2 : 1), claim(0, true), ...(picked ? [thiefPicks(false)] : [])])
+    for (const part of [
+      toGuessing,
+      wrongLock(pick === 'wrong' ? 2 : 1),
+      claim(0, true),
+      ...(pick === 'none' ? [] : [thiefPicks(pick === 'right')]),
+    ])
       await part.run(model, sim);
     await removeWho(`remove(${who} in the window)`, (state) =>
       who === 'active' ? activeId(state) : state.table?.turn.thief?.playerId,
     ).run(model, sim);
   },
-  toString: () => `removeInWindow(${who}${picked ? ', picked' : ''})`,
+  toString: () => `removeInWindow(${who}${pick === 'none' ? '' : ', picked'})`,
 });
 
 /**
@@ -233,10 +239,10 @@ export const playerMoves: fc.Arbitrary<SimCommand>[] = [
     { arbitrary: fc.constant(hostTrade), weight: 1 },
     {
       arbitrary: fc.constantFrom(
-        windowRemoval('active', false),
-        windowRemoval('active', true),
-        windowRemoval('thief', false),
-        windowRemoval('thief', true),
+        windowRemoval('active', 'none'),
+        windowRemoval('active', 'wrong'),
+        windowRemoval('thief', 'none'),
+        windowRemoval('thief', 'wrong'),
       ),
       weight: 2,
     },

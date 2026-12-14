@@ -19,7 +19,8 @@ export const revealCounts = { active: 0, thief: 0, discard: 0, wrongThief: 0 };
 
 /**
  * What the reveal after a steal window must do with the card, as the game rules say: the active player when their gap is
- * right, else the thief when their gap is right, else the discard pile; never two of them.
+ * right, else the thief when their gap is right and the thief is still at the table (the host may have removed them),
+ * else the discard pile; never two of them.
  * @param before - The game in the steal window.
  * @param after - The game after the reveal.
  */
@@ -28,7 +29,7 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   const next = after.table;
   if (!turn || !next || turn.gap === null) throw new Error('the window had no locked gap');
   const timeline = activeTimeline(before);
-  const pick = turn.steals[0];
+  const pick = turn.steals.find(({ playerId }) => before.players.some(({ id }) => id === playerId));
   const activeRight = fits(timeline, turn.gap, turn.card.year);
   const thiefRight = !activeRight && !!pick && fits(timeline, pick.gap, turn.card.year);
   const receiver = activeRight ? turn.playerId : thiefRight ? pick.playerId : null;

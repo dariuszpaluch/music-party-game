@@ -124,7 +124,7 @@ const stealPickMove = fc
   );
 
 /** The steal window ends (no thief is picking): the clock moves to its deadline and the card is revealed. */
-const windowEnds = move('stealWindowEnds', async (sim, state) => {
+export const windowEnds = move('stealWindowEnds', async (sim, state) => {
   const turn = windowOf(state);
   if (!turn || turn.thief?.picking || !(await sim.clockRunsOut())) return null;
   return { expect: 'ok', changes: revealGivesCardOnce } satisfies Sent;
