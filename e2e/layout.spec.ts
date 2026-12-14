@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 
+import { prepare } from './partyTable';
 import { expect, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
-import { prepare } from './partyTable';
 
 const WIDTHS = [320, 393];
 
