@@ -45,11 +45,14 @@ test(
     // The language switch is for the join and lobby screens only, not in the game
     await expect(other.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
-    // A tap on the X: no focus ring on the dock
+    // A tap on the X: no focus ring on the dock. WebKit on Linux (CI) focuses a tapped button, and the dialog then draws
+    // the ring itself; Safari on an iPhone and on a Mac does not, so there a ring would come from our code. The tap opens
+    // the sheet at once, so the focus of the tap is caught as it happens
+    await dockOf(other).evaluate((el) =>
+      el.addEventListener('focus', () => el.setAttribute('data-tap-focus', ''), { once: true }),
+    );
     await dockOf(other).click();
-    // WebKit on Linux (CI) focuses a tapped button, and the dialog then draws the ring itself; Safari on an iPhone and on
-    // a Mac does not, so there a ring would come from our code
-    const tapFocuses = await dockOf(other).evaluate((el) => document.activeElement === el);
+    const tapFocuses = await dockOf(other).evaluate((el) => el.hasAttribute('data-tap-focus'));
     await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
     await other.getByTestId('my-timeline-close').click();
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);

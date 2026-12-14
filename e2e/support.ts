@@ -27,8 +27,8 @@ const IGNORED_CONSOLE = [
 ];
 // WebKit reports a fetch that a reload cancels, or that fails while the phone is offline, as a page error, although the
 // app catches it. Setup steps reload the host screen right after its first view, while the settings requests are in
-// flight.
-const CANCELLED_FETCH = /\/api\/(host|player)\/[\w-]+(\?.*)? due to access control checks\.$/;
+// flight. A test that ends right after the join leaves the phone's `/api/avatars` request open too.
+const CANCELLED_FETCH = /\/api\/((host|player)\/[\w-]+|avatars)(\?.*)? due to access control checks\.$/;
 
 export type Party = {
   /** Opens the host screen through the host link in its own 1440x810 browser context. */
