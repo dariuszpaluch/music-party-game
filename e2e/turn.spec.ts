@@ -118,6 +118,26 @@ test(
 );
 
 test(
+  'the ring of the active player on a watching phone is not inside a filter, or Safari paints the picture over its sides',
+  { tag: ['@phone-only', '@ios'] },
+  async ({ page, party }) => {
+    const { host, phones } = await setUpTable(party, page);
+    await startGame(host);
+    const { other } = await activePhones(host, phones);
+    const avatar = other.getByTestId('their-turn').locator('img').first();
+    await expect(avatar).toBeVisible();
+    // A `filter` on a parent makes WebKit paint the square picture over the rounded ring: only the corners show
+    const filters = await avatar.evaluate((img) => {
+      const found: string[] = [];
+      for (let el: Element | null = img; el; el = el.parentElement) found.push(getComputedStyle(el).filter);
+      return found;
+    });
+    expect(filters.every((filter) => filter === 'none')).toBe(true);
+    await expect(avatar).toHaveCSS('box-shadow', /rgb/);
+  },
+);
+
+test(
   'the TV shows the gap a phone points at, and a reload of the host screen and of the phones in the middle of a turn keeps the turn',
   { tag: '@phone-only' },
   async ({ page, party }) => {

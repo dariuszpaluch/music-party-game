@@ -43,11 +43,6 @@
   text-align: center;
 }
 
-.heroAvatar {
-  display: flex;
-  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--player) 55%, transparent));
-}
-
 .heroTitle {
   margin: 8px 0 0;
   font-family: var(--font-display);

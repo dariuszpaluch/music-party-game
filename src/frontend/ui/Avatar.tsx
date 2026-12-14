@@ -33,6 +33,8 @@ export type AvatarProps = {
   /** The colour between the picture and the ring: the background behind the avatar (default `var(--bg)`). */
   ringGap?: string;
   ringWidth?: number;
+  /** A soft glow in the ring colour; needs `ring`. */
+  glow?: boolean;
   gapWidth?: number;
   /** `round` sits on the label of a record. */
   shape?: 'squircle' | 'round';
@@ -55,6 +57,7 @@ export const Avatar = ({
   ring,
   ringGap = 'var(--bg)',
   ringWidth,
+  glow = false,
   gapWidth,
   shape = 'squircle',
   dim = false,
@@ -73,7 +76,14 @@ export const Avatar = ({
       '--gap-w': `${gapWidth ?? thin}px`,
     }),
   } as CSSProperties;
-  const classes = [styles.avatar, styles[shape], ring && styles.ringed, dim && styles.dim, className]
+  const classes = [
+    styles.avatar,
+    styles[shape],
+    ring && styles.ringed,
+    ring && glow && styles.glow,
+    dim && styles.dim,
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
   return avatar ? (

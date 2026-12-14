@@ -66,17 +66,16 @@ export const WatchHero = ({
   }
   return (
     <div className={styles.hero} style={{ '--player': active.color } as CSSProperties} data-testid="their-turn">
-      <span className={styles.heroAvatar}>
-        <Avatar
-          avatar={active.avatar}
-          name={name}
-          color={active.color}
-          size={112}
-          ring="player"
-          ringWidth={4}
-          gapWidth={4}
-        />
-      </span>
+      <Avatar
+        avatar={active.avatar}
+        name={name}
+        color={active.color}
+        size={112}
+        ring="player"
+        ringWidth={4}
+        glow
+        gapWidth={4}
+      />
       <h1 className={styles.heroTitle}>{t.theirTurn(name)}</h1>
       <span className={styles.doing}>{typing ? t.theirTurnTyping : t.watchPicking}</span>
       <span className={styles.heroLead}>{typing ? t.watchTypingLead : t.theirTurnLead}</span>
