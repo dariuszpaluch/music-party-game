@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, expectTokens, startGame, test } from './support';
+import { expect, expectTokens, knowTitle, startGame, test, titleAsk } from './support';
 import { activePhones, collectAnswers, receivedBy, setUpTable } from './table';
 
 /**
@@ -38,6 +38,7 @@ test(
     const typedArtist = card.artist.toLowerCase();
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
+    await knowTitle(active);
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
     // "Zmień miejsce" closes the sheet and keeps the turn open: the title clock runs on and the typed words stay
@@ -95,6 +96,11 @@ test(
     await expect(active.getByTestId('gap-confirm')).toBeInViewport();
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
+    // The question fits too: NIE and TAK in reach, no sideways scroll
+    await expect(titleAsk(active).getByTestId('ask-no')).toBeInViewport();
+    await expect(titleAsk(active).getByTestId('ask-yes')).toBeInViewport();
+    expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await knowTitle(active);
     await active.getByTestId('answer-title').fill('abc');
 
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -126,6 +132,8 @@ test(
 
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
+    await expect(titleAsk(active)).toContainText('Tak: masz 10 s, żeby powiedzieć na głos.');
+    await knowTitle(active);
     await expect(active.getByRole('radio')).toHaveCount(0);
     await expect(active.getByTestId('voice-screen')).toBeVisible();
     await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();

@@ -8,12 +8,14 @@ import styles from './AskScreen.module.css';
 
 /**
  * A question with two big answers (canvas `Phone-Mini`, layout `askA`): a yellow chip with a token (what it costs or
- * wins), the question, a lead, and NIE / TAK. The token trade uses it; later the title step and the skip.
- * @param props - Texts, the chip, question and lead, whether an answer is on its way, and the two answers.
+ * wins), the question, a lead, and NIE / TAK. The token trade, the skip and the ask step of the title use it.
+ * @param props - Texts, something small over the chip (a clock), the chip, question and lead, whether an answer is on
+ * its way, and the two answers.
  * @returns the question, centred in the task area.
  */
 export const AskScreen = ({
   t,
+  top,
   chip,
   title,
   lead,
@@ -22,6 +24,7 @@ export const AskScreen = ({
   onYes,
 }: {
   t: Dictionary;
+  top?: ReactNode;
   chip: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
@@ -34,6 +37,7 @@ export const AskScreen = ({
   return (
     <div className={styles.ask} role="alertdialog" aria-labelledby={titleId} data-testid="ask">
       <div className={styles.head}>
+        {top}
         <Chip tone="yellow" className={styles.chip}>
           <span aria-hidden="true">
             <Tokens count={1} max={1} size="md" />

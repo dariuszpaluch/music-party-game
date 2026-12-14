@@ -292,6 +292,8 @@ export type PlayerView = {
   phase: Phase;
   /** The host's "Tytuł na telefonie": how every player gives the title (the phone has no switch). */
   answerMode: AnswerMode;
+  /** How long the title step of this answer mode lasts now, in ms (the ask step says it before TAK). */
+  titleMs: number;
   me: PublicPlayer;
   players: PublicPlayer[];
   table: TableView | null;

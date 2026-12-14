@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, meBar, startGame, test } from './support';
+import { expect, knowTitle, meBar, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -69,6 +69,7 @@ test(
     const { active, other } = await activePhones(host, phones);
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
+    await knowTitle(active);
 
     await host.getByTestId('pause-toggle').click();
 

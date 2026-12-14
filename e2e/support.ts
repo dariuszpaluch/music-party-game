@@ -259,3 +259,20 @@ export const expectWholeRing = async (avatar: Locator): Promise<void> => {
 };
 
 export { expect };
+
+/**
+ * The ask step of my turn, "Znasz tytuł i wykonawcę?" (after "Zatwierdź").
+ * @param phone - The active phone.
+ * @returns the screen.
+ */
+export const titleAsk = (phone: Page): Locator => phone.locator('[data-screen="ask"]');
+
+/**
+ * Answers TAK to "Znasz tytuł i wykonawcę?": the title step starts and its sheet opens.
+ * @param phone - The active phone, on the ask step.
+ */
+export const knowTitle = async (phone: Page): Promise<void> => {
+  await expect(titleAsk(phone)).toContainText('Znasz tytuł i wykonawcę?');
+  await titleAsk(phone).getByTestId('ask-yes').click();
+  await expect(phone.getByTestId('title-sheet')).toBeVisible();
+};

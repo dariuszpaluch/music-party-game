@@ -1,7 +1,7 @@
 // The show of the reveal on the TV: a hit, a miss and a steal each play their own animation, "Dalej" skips it and
 // reduced motion shows it still.
 import { lockIn } from './partyTable';
-import { expect, OPEN_STEAL_MS, test } from './support';
+import { expect, knowTitle, OPEN_STEAL_MS, test } from './support';
 import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
@@ -13,6 +13,7 @@ test.describe('with motion', () => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`gap-${table.right}`).click();
     await table.active.getByTestId('gap-confirm').click();
+    await knowTitle(table.active);
     await lockIn(table.active);
     await party.endStealWindow();
 
@@ -34,6 +35,7 @@ test.describe('with motion', () => {
     test.skip(table.same, 'both gaps are right when the years are equal');
     await table.active.getByTestId(`gap-${table.wrong}`).click();
     await table.active.getByTestId('gap-confirm').click();
+    await knowTitle(table.active);
     await lockIn(table.active);
     await party.endStealWindow();
 
@@ -53,6 +55,7 @@ test.describe('with motion', () => {
     test.skip(table.same, 'both gaps are right when the years are equal');
     await table.active.getByTestId(`gap-${table.wrong}`).click();
     await table.active.getByTestId('gap-confirm').click();
+    await knowTitle(table.active);
     await lockIn(table.active);
     await table.stealer.getByTestId('steal-button').click();
     await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
@@ -74,6 +77,7 @@ test.describe('with motion', () => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`gap-${table.right}`).click();
     await table.active.getByTestId('gap-confirm').click();
+    await knowTitle(table.active);
     await lockIn(table.active);
     await party.endStealWindow();
     await expect(table.host.getByTestId('reveal-animation')).toBeVisible();
@@ -91,6 +95,7 @@ test.describe('with reduced motion', () => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`gap-${table.right}`).click();
     await table.active.getByTestId('gap-confirm').click();
+    await knowTitle(table.active);
     await lockIn(table.active);
     await party.endStealWindow();
 

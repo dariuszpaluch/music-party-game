@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, expectTokens, myTimelineYears, startGame, test } from './support';
+import { expect, expectTokens, knowTitle, myTimelineYears, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -55,6 +55,7 @@ test(
     // The title step has no skip
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
+    await knowTitle(active);
     await expect(active.getByTestId('skip')).toHaveCount(0);
   },
 );
@@ -70,6 +71,7 @@ test(
     const { title, artist } = await turnCard(page);
     await first.active.getByTestId('gap-0').click();
     await first.active.getByTestId('gap-confirm').click();
+    await knowTitle(first.active);
     await first.active.getByTestId('answer-title').fill(title);
     await first.active.getByTestId('answer-artist').fill(artist);
     await first.active.getByTestId('lock-in').click();

@@ -11,18 +11,26 @@ import styles from './TurnClock.module.css';
 
 const t = DICTIONARY.pl;
 
-/** What the big clock counts: the gap pick, the title step, the steal window, the thief's pick. */
-export type ClockKind = 'pick' | 'title' | 'steal' | 'thief';
+/** What the big clock counts: the gap pick, the ask step, the title step, the steal window, the thief's pick. */
+export type ClockKind = 'pick' | 'ask' | 'title' | 'steal' | 'thief';
 
-const RING_TONES: Record<ClockKind, TimerTone> = { pick: 'turn', title: 'title', steal: 'steal', thief: 'steal' };
+const RING_TONES: Record<ClockKind, TimerTone> = {
+  pick: 'turn',
+  ask: 'title',
+  title: 'title',
+  steal: 'steal',
+  thief: 'steal',
+};
 const CALL_COLORS: Record<ClockKind, string> = {
   pick: styles.turn,
+  ask: styles.title,
   title: styles.title,
   steal: styles.steal,
   thief: styles.steal,
 };
 const CALLS: Record<ClockKind, string> = {
   pick: t.gapPickTv,
+  ask: t.askTvCall,
   title: t.typingTv,
   steal: t.stealTv,
   thief: t.thiefTvCall,

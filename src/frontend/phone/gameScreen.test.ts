@@ -46,6 +46,7 @@ const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameV
   return {
     phase: 'playing',
     answerMode: 'voice',
+    titleMs: 10_000,
     me,
     players: [player('Kasia'), me],
     standings: null,
@@ -100,6 +101,14 @@ describe('gameScreen', () => {
     expect(gameScreen(view(MY_TURN, 0), 'skip')).toBe('pick');
     expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }), 'skip')).toBe('legacyMyTurn');
     expect(gameScreen(view(MY_TURN, 2, { paused: true }), 'skip')).toBe('paused');
+  });
+
+  it('is ask while my confirmed gap waits for "Znasz tytuł i wykonawcę?", with no skip question', () => {
+    const asking: TurnView = { ...MY_TURN, pickedGap: 1, ask: 'open' };
+    expect(gameScreen(view(asking))).toBe('ask');
+    expect(gameScreen(view(asking), 'skip')).toBe('ask');
+    expect(gameScreen(view({ ...asking, ask: 'yes' }))).toBe('legacyMyTurn');
+    expect(gameScreen(view({ ...GAP_PICK, pickedGap: 1, ask: 'open' }))).toBe('wait');
   });
 
   it('keeps the screens of today for the title step, my result and the reveal', () => {

@@ -8,7 +8,7 @@ export type GameView = PlayerView & { table: TableView };
 /**
  * The screens of the phone during the game (canvas `Phone-Mini`, one `part` per screen). The `legacy*` screens are the
  * ones of today: my title step (`Phone-Turn`), my turn after the lock-in and the reveal of another turn. Later tickets
- * replace them with their own screens. The steal window has `steal` (the offer), `spick` (my gap pick as the thief),
+ * replace them with their own screens. `ask` is "Znasz tytuł i wykonawcę?" after I confirm my gap. The steal window has `steal` (the offer), `spick` (my gap pick as the thief),
  * `sdone` (my steal waits), `osteal` (someone else steals) and `ownsteal` (my answer is locked, the others may steal).
  */
 export type GameScreen =
@@ -17,6 +17,7 @@ export type GameScreen =
   | 'exch'
   | 'pick'
   | 'skip'
+  | 'ask'
   | 'legacyMyTurn'
   | 'legacyMine'
   | 'steal'
@@ -49,6 +50,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
     if (turn.step === 'stealing') return turn.steal?.thief ? 'osteal' : 'ownsteal';
     if (turn.step !== 'guessing') return 'legacyMine';
     // The skip question exists only on the gap pick, and only while I can pay for it
+    if (turn.ask === 'open') return 'ask';
     if (turn.pickedGap !== null) return 'legacyMyTurn';
     return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'pick';
   }

@@ -25,6 +25,7 @@ import { StealOffer } from './StealOffer';
 import { StealPick } from './StealPick';
 import { CardRow, Timeline } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
+import { TitleAsk } from './TitleAsk';
 import { TitleSheet } from './TitleSheet';
 import { WaitScreen } from './WaitScreen';
 import { watchRevealParts } from './WatchReveal';
@@ -478,6 +479,8 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
             onYes={() => spend.confirm('skip')}
           />
         );
+      case 'ask':
+        return <TitleAsk t={t} token={token} mode={view.answerMode} titleMs={view.titleMs} clock={turn.clock} />;
       case 'pick':
       case 'legacyMyTurn':
         // One component for the gap pick and the title step, so the open sheet and the typed answer survive the switch

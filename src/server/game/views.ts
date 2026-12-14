@@ -13,6 +13,7 @@ import type {
 } from '../../shared/game';
 import { clockView } from './clock';
 import { targetReached } from './ending';
+import { clockMs } from './settings';
 import type { Card, GameState, Player, Table, Turn } from './state';
 import { nextUndo } from './undo';
 
@@ -157,6 +158,7 @@ export const playerView = (
   return {
     phase: state.phase,
     answerMode: state.settings.answerMode,
+    titleMs: clockMs(state, 'title'),
     me: publicPlayer(me),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),

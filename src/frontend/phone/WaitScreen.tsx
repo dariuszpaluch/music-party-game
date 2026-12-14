@@ -24,7 +24,7 @@ const Ring = ({ clock, color }: { clock: ClockView; color: string }): ReactNode 
 );
 
 /**
- * Another player's turn while they pick a gap or give the title (canvas `Phone-Mini-A-wait`): their big avatar with a
+ * Another player's turn while they pick a gap, think whether they know the title or give it (canvas `Phone-Mini-A-wait`): their big avatar with a
  * ring and glow in their colour, "Teraz gra Kasia", what they do now and their clock.
  * @param props - Texts, the turn and the active player.
  * @returns the screen.
@@ -47,7 +47,7 @@ export const WaitScreen = ({ t, turn, active }: { t: Dictionary; turn: TurnView;
         />
       }
       title={t.theirTurn(active.name)}
-      sub={titleStep ? t.theirTurnTyping : t.waitPicking}
+      sub={turn.ask === 'open' ? t.waitAsking : titleStep ? t.theirTurnTyping : t.waitPicking}
     >
       {turn.clock && (
         <div className={styles.clock} data-testid="watch-clock" data-frozen={turn.clock.frozen}>

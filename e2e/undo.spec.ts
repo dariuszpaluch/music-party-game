@@ -1,4 +1,4 @@
-import { expect, startGame, test } from './support';
+import { expect, knowTitle, startGame, test, titleAsk } from './support';
 import { activePhones, setUpTable } from './table';
 
 test(
@@ -13,6 +13,7 @@ test(
 
     await first.active.getByTestId('gap-0').click();
     await first.active.getByTestId('gap-confirm').click();
+    await knowTitle(first.active);
     await first.active.getByTestId('lock-in').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('undo')).toBeEnabled();
@@ -34,7 +35,10 @@ test(
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
     await expect(first.active.getByTestId('my-turn')).toBeVisible();
     await expect(first.other.getByTestId('their-turn')).toContainText(`Teraz gra ${first.name}`);
-    await expect(host.getByTestId('undo')).toBeDisabled();
+    // The move before the lock-in is TAK to "Znasz tytuł i wykonawcę?"
+    await host.getByTestId('undo').click();
+    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: „TAK, znam tytuł” (${first.name})?`);
+    await host.getByTestId('confirm-no').click();
 
     // Lock in, reveal, "Next", then undo "Next": the same reveal is back
     await first.active.getByTestId('lock-in').click();
@@ -52,10 +56,13 @@ test(
     await expect(first.other.getByTestId('their-turn')).toBeHidden();
     await expect(first.other.getByTestId('phone-result')).toContainText(first.name);
 
-    // Several undos in a row: one more goes back to the open turn
+    // Several undos in a row: one more goes back to the open turn, the next one back to the question
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('mystery-card')).toBeVisible();
+    await host.getByTestId('undo').click();
+    await host.getByTestId('confirm-yes').click();
+    await expect(titleAsk(first.active)).toBeVisible();
     await expect(host.getByTestId('undo')).toBeDisabled();
   },
 );

@@ -47,6 +47,12 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     expect(hostView(guessing(), NOW).table!.turn.ask).toBeNull();
   });
 
+  it('tells the phone how long TAK gives for the title in the host mode', () => {
+    expect(playerView(asking(), 'p2', NOW)).toMatchObject({ answerMode: 'type', titleMs: 20_000 });
+    const voice = setSettings(asking(), { answerMode: 'voice', times: { titleVoice: 15 } });
+    expect(playerView(voice, 'p2', NOW)).toMatchObject({ answerMode: 'voice', titleMs: 15_000 });
+  });
+
   it('is skipped for a seat without a phone: the title step starts as today', () => {
     const state = guessing();
     const noPhone = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };

@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 
 import { lockIn as lockInPhone } from './partyTable';
-import { expect, expectTokens, expectWholeRing, myTimelineYears, OPEN_STEAL_MS, test } from './support';
+import {
+  expect,
+  expectTokens,
+  expectWholeRing,
+  knowTitle,
+  myTimelineYears,
+  OPEN_STEAL_MS,
+  test,
+  titleAsk,
+} from './support';
 import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
@@ -14,6 +23,7 @@ test.use({ stealMs: OPEN_STEAL_MS });
 const lockIn = async (active: Page, gap: number): Promise<void> => {
   await active.getByTestId(`gap-${gap}`).click();
   await active.getByTestId('gap-confirm').click();
+  await knowTitle(active);
   await lockInPhone(active);
 };
 
@@ -112,4 +122,26 @@ test('a thief who does not pick in time loses the token and the steal clock runs
   await party.endStealWindow();
   await expect(table.host.getByTestId('reveal')).toBeVisible();
   await expect(table.host.getByTestId('steal-gap')).toHaveCount(0);
+});
+
+test('NIE to "Znasz tytuł i wykonawcę?" opens the steal window at once, with no answer and no token', async ({
+  page,
+  party,
+}) => {
+  const table = await startThree(page, party);
+  await table.active.getByTestId(`gap-${table.wrong}`).click();
+  await table.active.getByTestId('gap-confirm').click();
+  await titleAsk(table.active).getByTestId('ask-no').click();
+
+  await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
+  await expect(table.host.getByTestId('turn-state')).toHaveText(`${table.name} nie zna tytułu`);
+  await expect(table.active.getByTestId('title-sheet')).toHaveCount(0);
+  await expect(table.stealer.getByTestId('steal-button')).toBeVisible();
+  await expectTokens(table.active, 2);
+
+  await party.endStealWindow();
+  await expect(table.host.getByTestId('reveal')).toBeVisible();
+  await expect(table.host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
+  await expect(table.host.getByTestId('verdict-give')).toHaveCount(0);
+  await expectTokens(table.active, 2);
 });

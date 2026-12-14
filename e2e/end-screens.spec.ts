@@ -368,6 +368,7 @@ const openEnded = async (page: Page, mine: number, places: number[]): Promise<vo
   await streamOnly(page, '**/api/player/events**', {
     phase: 'ended',
     answerMode: 'type',
+    titleMs: 20_000,
     me: players[mine],
     players,
     table,

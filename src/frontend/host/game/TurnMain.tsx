@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type { ClockView, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
+import type { AskStep, ClockView, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds } from '../../shared/timeline';
@@ -21,7 +21,8 @@ const MS_PER_S = 1_000;
 
 /**
  * The turn on the TV: who plays, the clock of the step, their timeline (the "?" card at the gap the phone points at,
- * then at the locked gap) and the players.
+ * then at the locked gap) and the players. A line under the name says what the host does (a turn without a phone) or
+ * the ask step of a phone ("Ola: zna tytuł?", then "Ola nie zna tytułu" until the reveal).
  * @param props - Active player, everyone at the table, the table, the locked gap (null while guessing) and the
  * gap the phone points at (the picked gap of the title step too).
  * @returns the main part of the screen.
@@ -35,6 +36,7 @@ export const TurnMain = ({
   selectedGap,
   steal,
   clock,
+  ask = null,
   hostPlay,
   hostTurn = false,
   rowActions,
@@ -52,6 +54,8 @@ export const TurnMain = ({
   steal: StealWindow | null;
   /** The clock of the step (the gap pick), or null. */
   clock: ClockView | null;
+  /** The ask step of a phone's turn ("Znasz tytuł i wykonawcę?"), or null. */
+  ask?: AskStep | null;
   /** The host's actions: the steps of a turn without a phone, and the gap pick of a thief without a phone. */
   hostPlay?: HostPlay;
   /** True when the active player has no phone: the host plays the turn in 4 steps on this screen. */
@@ -66,6 +70,7 @@ export const TurnMain = ({
   const low = useMediaQuery(LOW_SCREEN);
   const step = hostPlay && hostStepOf(pickedGap, steal);
   const turnStep = hostTurn ? step : undefined;
+  const askState = ask === 'open' ? t.askTv(active.name) : ask === 'no' ? t.noTitleTv(active.name) : null;
   // The host picks the gap on the timeline: the picked gap shows as a slot with the player's name, not as the "?" card
   const hostPicks = turnStep === 'place' || turnStep === 'title';
   const thief = steal?.thief;
@@ -137,7 +142,7 @@ export const TurnMain = ({
       return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={ring} />;
     }
     if (steal) return <TurnClock kind="steal" clock={steal} size={ring} />;
-    const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick' };
+    const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick', ask: 'ask' };
     const kind = clock && kinds[clock.name];
     return clock && kind && <TurnClock kind={kind} clock={clock} size={ring} />;
   };
@@ -153,7 +158,7 @@ export const TurnMain = ({
                 {active.name}
               </h1>
             </div>
-            {turnStep && (
+            {(turnStep || askState) && (
               <div className={styles.state}>
                 <Icon name="audio-lines" size={22} />
                 <span data-testid="turn-state">
@@ -161,7 +166,9 @@ export const TurnMain = ({
                     ? t.hostStatus.place(active.name)
                     : turnStep === 'title'
                       ? t.hostStatus.title
-                      : t.hostStatus.steal}
+                      : turnStep === 'steal'
+                        ? t.hostStatus.steal
+                        : askState}
                 </span>
               </div>
             )}

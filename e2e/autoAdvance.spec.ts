@@ -1,4 +1,4 @@
-import { expect, startGame, test } from './support';
+import { expect, knowTitle, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 test(
@@ -12,6 +12,7 @@ test(
     // A lock-in with no answer waits for the host: no countdown yet
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
+    await knowTitle(active);
     await active.getByTestId('lock-in').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('verdict-no')).toBeVisible();
@@ -35,6 +36,7 @@ test(
     ({ active } = await activePhones(host, phones));
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
+    await knowTitle(active);
     await active.getByTestId('lock-in').click();
     await host.getByTestId('verdict-no').click();
     await expect(host.getByTestId('next-countdown')).toBeVisible();

@@ -1,10 +1,12 @@
 // The rules of the game as texts: the rules screen (TV and phone) and the intro animation read them from here, so the
 // times follow the game settings. They describe the target game (docs/mockups/Host-Rules.dc.html, Host-Intro.dc.html).
-import { MAX_TOKENS, START_TOKENS, STEAL_COST, TRADE_COST, type GameSettings } from '../../shared/game';
+import { ASK_MS, MAX_TOKENS, START_TOKENS, STEAL_COST, TRADE_COST, type GameSettings } from '../../shared/game';
 import type { Lang } from './i18n';
 import type { IconName } from './lucide';
 
 type Times = GameSettings['times'];
+/** The fixed time of the ask step, in seconds. */
+const ASK_S = ASK_MS / 1_000;
 
 /** One rule of the rules screen: an icon, an accent colour, a title and the text. */
 export type Rule = { icon: IconName; color: string; title: string; text: string };
@@ -47,7 +49,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Tytuł · +1 żeton',
-          text: `Po luce masz ${times.titleVoice} s (na głos) lub ${times.titleType} s (wpisywanie) - ustawia host: podaj tytuł i wykonawcę. Żeton też przy złej luce. Dobry wpis = żeton od razu, resztę ocenia host.`,
+          text: `Po luce telefon pyta: „Znasz tytuł i wykonawcę?” (${ASK_S} s). TAK: masz ${times.titleVoice} s (na głos) lub ${times.titleType} s (wpisywanie) - ustawia host. NIE albo brak odpowiedzi: bez żetonu, od razu kradzież. Żeton też przy złej luce. Dobry wpis = żeton od razu, resztę ocenia host.`,
         },
         {
           icon: 'arrow-down',
@@ -97,7 +99,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Title · +1 token',
-          text: `After the gap you have ${times.titleVoice} s (out loud) or ${times.titleType} s (typing), the host sets it: give the title and the artist. You get the token even with a wrong gap. A correct typed answer gives the token at once, the host judges the rest.`,
+          text: `After the gap the phone asks: "Do you know the title and the artist?" (${ASK_S} s). Yes: you have ${times.titleVoice} s (out loud) or ${times.titleType} s (typing), the host sets it. No, or no answer: no token, the steal starts at once. You get the token even with a wrong gap. A correct typed answer gives the token at once, the host judges the rest.`,
         },
         {
           icon: 'arrow-down',

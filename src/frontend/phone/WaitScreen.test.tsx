@@ -69,6 +69,19 @@ describe('WaitScreen', () => {
     expect(host.querySelector('[data-testid="watch-clock"]')?.getAttribute('data-frozen')).toBe('true');
   });
 
+  it('shows the sub of the ask step while they think whether they know the title', () => {
+    const asking: TurnView = {
+      ...GAP_PICK,
+      pickedGap: 1,
+      ask: 'open',
+      clock: { name: 'ask', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
+    };
+    act(() => root.render(<WaitScreen t={t} turn={asking} active={KASIA} />));
+
+    expect(screen()?.textContent).toContain('Myśli, czy zna tytuł.');
+    expect(host.querySelector('[data-testid="watch-clock"]')).not.toBeNull();
+  });
+
   it('has no ring when the turn has no clock', () => {
     act(() => root.render(<WaitScreen t={t} turn={{ ...GAP_PICK, clock: null }} active={KASIA} />));
 

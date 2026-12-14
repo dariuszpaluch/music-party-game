@@ -90,6 +90,7 @@ const gameView = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): P
   return {
     phase: 'playing',
     answerMode: 'voice',
+    titleMs: 10_000,
     me,
     players: [player('Kasia'), me],
     standings: null,
@@ -266,6 +267,23 @@ describe('PhoneGame frame', () => {
       expect(byId('ask')).toBeNull();
       expect(byId('gap-1')?.getAttribute('aria-pressed')).toBe('true');
       expect(byId('gap-confirm')?.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('asks "Znasz tytuł i wykonawcę?" once my gap is confirmed, with the ask clock and no sheet', () => {
+      const asking: TurnView = {
+        ...mine,
+        pickedGap: 1,
+        ask: 'open',
+        clock: { name: 'ask', remainingMs: 9_000, frozen: false, durationMs: 10_000 },
+      };
+      show(gameView(asking));
+
+      expect(host.querySelector('[data-screen="ask"]')).not.toBeNull();
+      expect(byId('ask')?.textContent).toContain(t.titleAsk);
+      expect(byId('ask')?.textContent).toContain(t.titleAskLead('voice', 10));
+      expect(byId('ask-clock')).not.toBeNull();
+      expect(byId('gap-picker')).toBeNull();
+      expect(byId('title-sheet')).toBeNull();
     });
 
     it('has no skip in the title step', () => {
