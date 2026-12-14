@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { lockIn as lockInPhone } from './partyTable';
-import { expect, myTimelineYears, OPEN_STEAL_MS, test } from './support';
+import { expect, expectWholeRing, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
@@ -35,6 +35,7 @@ test(
     await expect(table.active.getByTestId('steal-others')).toBeVisible();
     await expect(table.stealer.getByTestId('steal-button')).toBeEnabled();
     await expect(table.host.getByTestId('reveal')).toBeHidden();
+    await expectWholeRing(table.stealer.getByTestId('steal-now-playing').locator('img'));
 
     await table.stealer.getByTestId('steal-button').click();
     // "Kradnę!" stops the clock: the TV says who steals, the other phone waits with a disabled button
@@ -47,6 +48,7 @@ test(
     await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie…`);
     // The others see the thief on stage with no button: nobody else can steal in this window
     await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
+    await expectWholeRing(table.other.getByTestId('steal-challenger').locator('img').first());
     await expect(table.stealer.getByTestId('steal-ring')).toBeVisible();
     // The thief's own clock runs: the bar only says what to do, with no "time stands still" line
     await expect(table.stealer.getByTestId('steal-ring')).toContainText('Wybierz miejsce');

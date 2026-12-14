@@ -17,15 +17,13 @@
 .ringed {
   box-shadow:
     0 0 0 var(--gap-w) var(--ring-gap),
-    0 0 0 calc(var(--gap-w) + var(--ring-w)) var(--ring);
+    0 0 0 calc(var(--gap-w) + var(--ring-w)) var(--ring),
+    var(--glow, 0 0 transparent);
 }
 
 /* The soft glow outside the ring. Not a `filter: drop-shadow` on a wrapper: WebKit then paints the image square over the ring and only the corners of the ring show. */
 .glow {
-  box-shadow:
-    0 0 0 var(--gap-w) var(--ring-gap),
-    0 0 0 calc(var(--gap-w) + var(--ring-w)) var(--ring),
-    0 0 16px calc(var(--gap-w) + var(--ring-w)) color-mix(in srgb, var(--ring) 50%, transparent);
+  --glow: 0 0 16px calc(var(--gap-w) + var(--ring-w)) color-mix(in srgb, var(--ring) 50%, transparent);
 }
 
 .dim {

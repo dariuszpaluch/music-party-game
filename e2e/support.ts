@@ -232,4 +232,21 @@ export const myTimelineYears = async (phone: Page): Promise<number[]> => {
   return years.map(Number);
 };
 
+/**
+ * Checks that a glowing avatar ring is drawn whole in Safari: no `filter` on the picture or above it (WebKit then
+ * paints the square picture over the rounded ring, only its corners show), and the glow is a shadow of the ring.
+ * @param avatar - The `<img>` of a ringed avatar with `glow`.
+ */
+export const expectWholeRing = async (avatar: Locator): Promise<void> => {
+  await expect(avatar).toBeVisible();
+  const filters = await avatar.evaluate((img) => {
+    const found: string[] = [];
+    for (let el: Element | null = img; el; el = el.parentElement) found.push(getComputedStyle(el).filter);
+    return found;
+  });
+  expect(filters.every((filter) => filter === 'none')).toBe(true);
+  // The glow is the only shadow with a blur (after the colour: x, y, then a blur above 0); the gap and the ring are sharp
+  await expect(avatar).toHaveCSS('box-shadow', /\) -?\d+px -?\d+px [1-9]\d*px/);
+};
+
 export { expect };

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { dockOf, expect, startGame, test } from './support';
+import { dockOf, expect, expectWholeRing, startGame, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
 /**
@@ -124,16 +124,7 @@ test(
     const { host, phones } = await setUpTable(party, page);
     await startGame(host);
     const { other } = await activePhones(host, phones);
-    const avatar = other.getByTestId('their-turn').locator('img').first();
-    await expect(avatar).toBeVisible();
-    // A `filter` on a parent makes WebKit paint the square picture over the rounded ring: only the corners show
-    const filters = await avatar.evaluate((img) => {
-      const found: string[] = [];
-      for (let el: Element | null = img; el; el = el.parentElement) found.push(getComputedStyle(el).filter);
-      return found;
-    });
-    expect(filters.every((filter) => filter === 'none')).toBe(true);
-    await expect(avatar).toHaveCSS('box-shadow', /rgb/);
+    await expectWholeRing(other.getByTestId('their-turn').locator('img').first());
   },
 );
 
