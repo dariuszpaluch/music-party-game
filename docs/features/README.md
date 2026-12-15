@@ -1,6 +1,6 @@
 # Music Party feature docs
 
-One file per feature. The map of the code, the invariants and the shared parts: [../architecture.md](../architecture.md). Update the file in the same commit as the behaviour. Design: the canvas (see the app `README.md`).
+One file per feature, with the sections What it does, Design, Code (1-3 entry points) and Decisions and limits. No test lists: the tests name themselves. The map of the code, the invariants and the shared parts: [../architecture.md](../architecture.md). Update the file in the same commit as the behaviour. Design: the canvas (see the app `README.md`).
 
 - [lobby-and-join.md](lobby-and-join.md) - host lobby, joining from a phone, avatars, names, late players.
 - [decks-and-songs.md](decks-and-songs.md) - editions, the song list, switching songs off, song edits.
