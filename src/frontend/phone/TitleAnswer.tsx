@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { ANSWER_MAX_LENGTH, type AnswerMode, type ClockView } from '../../shared/game';
+import { ANSWER_MAX_LENGTH, MAX_TOKENS, type AnswerMode, type ClockView } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
@@ -23,6 +23,10 @@ type AnswerProps = {
   turnKey: string;
   /** The title clock, or null. */
   clock: ClockView | null;
+};
+type TypeProps = AnswerProps & {
+  /** My tokens: at the cap a good answer wins none, so the bonus line is hidden. */
+  tokens: number;
 };
 
 /**
@@ -138,14 +142,18 @@ export const SayScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): React
 /**
  * The title step when the host chose typing (canvas `Phone-Mini-A-type`): the question, a 52 px blue ring, the
  * fields "Tytuł" and "Wykonawca" and "Wyślij". What I typed is kept for a reload and is not sent when the time runs out.
- * @param props - Texts, my seat token, the gap, the turn key and the title clock.
+ * @param props - Texts, my seat token, the gap, the turn key, the title clock and my tokens.
  * @returns the screen.
  */
-export const TypeScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): ReactNode => {
+export const TypeScreen = ({ t, token, gap, turnKey, clock, tokens }: TypeProps): ReactNode => {
   const [draft] = useState(() => loadDraft(turnKey));
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
   const { sending, problem, send } = useLockIn(token, gap, 'type', turnKey);
+  const titleField = useRef<HTMLInputElement>(null);
+
+  // `autoFocus` scrolls the page; the focus must not move the view
+  useEffect(() => titleField.current?.focus({ preventScroll: true }), []);
 
   useEffect(() => saveDraft(turnKey, { title, artist }), [turnKey, title, artist]);
 
@@ -154,12 +162,13 @@ export const TypeScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): Reac
       <div className={styles.head} data-testid="type-screen">
         <div className={styles.headText}>
           <h1 className={styles.headTitle}>{t.typeHead}</h1>
-          <span className={styles.headSub}>{t.typeSub}</span>
+          {tokens < MAX_TOKENS && <span className={styles.headSub}>{t.typeSub}</span>}
         </div>
         {clock && <TitleRing clock={clock} />}
       </div>
       <div className={styles.fields}>
         <Input
+          ref={titleField}
           data-testid="answer-title"
           label={t.titleLabel}
           size="lg"
@@ -169,7 +178,6 @@ export const TypeScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): Reac
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          autoFocus
           disabled={sending}
           enterKeyHint="next"
           onChange={(event) => setTitle(event.target.value)}

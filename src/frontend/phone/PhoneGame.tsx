@@ -288,7 +288,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         // `say` and `type` exist only while a gap is confirmed
         if (turn.pickedGap === null) return null;
         const props = { t, token, gap: turn.pickedGap, turnKey: `${table.round}-${turn.playerId}`, clock: turn.clock };
-        return screen === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} />;
+        return screen === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} tokens={me.tokens} />;
       }
       case 'good':
       case 'bad':

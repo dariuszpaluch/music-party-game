@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type { AnswerMode } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { secondsLeft, useCountdown, type Running } from '../../shared/useCountdown';
 import { Chip } from '../../ui/Chip';
@@ -28,6 +29,9 @@ const CALL_COLORS: Record<ClockKind, string> = {
   steal: styles.steal,
   thief: styles.steal,
 };
+/** The call of each clock; the title call follows the answer mode. */
+const callOf = (kind: ClockKind, answerMode: AnswerMode): string =>
+  kind === 'title' && answerMode === 'voice' ? t.sayingTvCall : CALLS[kind];
 const CALLS: Record<ClockKind, string> = {
   pick: t.gapPickTv,
   ask: t.askTvCall,
@@ -46,6 +50,7 @@ export const TurnClock = ({
   clock,
   stealWindow,
   size = 'lg',
+  answerMode = 'type',
 }: {
   kind: ClockKind;
   clock: Running & { durationMs: number };
@@ -53,12 +58,14 @@ export const TurnClock = ({
   size?: 'md' | 'lg';
   /** The steal window that waits while the thief picks (kind `thief`). */
   stealWindow?: Running;
+  /** The answer mode of the host: the title call says "Mówi" for voice. */
+  answerMode?: AnswerMode;
 }): ReactNode => {
   const left = useCountdown(clock);
   return (
     <div className={styles.clock} data-testid={`${kind}-countdown`} data-kind={kind} data-frozen={clock.frozen}>
       <div className={styles.text}>
-        <span className={`${styles.call} ${CALL_COLORS[kind]}`}>{CALLS[kind]}</span>
+        <span className={`${styles.call} ${CALL_COLORS[kind]}`}>{callOf(kind, answerMode)}</span>
         {kind === 'thief' && stealWindow && (
           <Chip tone="steal" size="sm" icon="pause" className={styles.blink} data-testid="steal-stands">
             {t.stealClockStands(secondsLeft(stealWindow.remainingMs))}

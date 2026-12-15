@@ -156,7 +156,7 @@ export const TurnMain = ({
     if (steal) return <TurnClock kind="steal" clock={steal} size={ring} />;
     const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick', ask: 'ask' };
     const kind = clock && kinds[clock.name];
-    return clock && kind && <TurnClock kind={kind} clock={clock} size={ring} />;
+    return clock && kind && <TurnClock kind={kind} clock={clock} size={ring} answerMode={answerMode} />;
   };
   return (
     <main className={styles.main}>
