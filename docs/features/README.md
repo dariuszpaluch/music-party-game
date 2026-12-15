@@ -10,10 +10,10 @@ One file per feature, with the sections What it does, Design, Code (1-3 entry po
 - [steal.md](steal.md) - the steal window, the thief, passing.
 - [game-end.md](game-end.md) - target, last round, tie-break, ranking, end screens.
 - [undo.md](undo.md) - "Cofnij ruch".
-- [host-controls.md](host-controls.md) - footer, music bar, settings window, players window.
+- [host-controls.md](host-controls.md) - footer, music bar, settings window, players window, full screen.
 - [music.md](music.md) - Spotify login, speaker, volume, covers.
 - [no-phone-mode.md](no-phone-mode.md) - players without a phone, the host plays for them.
-- [intro-and-rules.md](intro-and-rules.md) - the intro, the rules screens, full screen.
+- [intro-and-rules.md](intro-and-rules.md) - the intro and the rules screens.
 - [ui.md](ui.md) - design system: tokens, colour roles, shared components.
 - [realtime-and-state.md](realtime-and-state.md) - saved game, SSE views, what screens may see, logs.
 - [simulation.md](simulation.md) - the game simulator and the party e2e tests.

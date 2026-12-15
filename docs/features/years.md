@@ -23,8 +23,7 @@ Differences from the canvas: the band numbers count all editions, whatever the d
 ## Code
 
 - `src/server/years/assess.ts` (`assessYear`) - the pure unsure rule. `saveYear.ts` - the pure rule of a hand save.
-- `src/server/years/musicBrainz.ts` - the real client. `fakeMusicBrainz.ts` - tests and e2e.
-- `src/server/years/yearRoutes.ts` - `createYears`: the queue (one worker) and the host routes.
+- `src/server/years/yearRoutes.ts` - `createYears`: the queue (one worker) and the host routes. The MusicBrainz client and its fake are in the same folder.
 
 ## Decisions and limits
 

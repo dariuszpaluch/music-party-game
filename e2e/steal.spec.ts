@@ -94,6 +94,7 @@ test('a thief who does not pick in time loses the token and the reveal comes at 
 
   await table.stealer.getByTestId('steal-button').click();
   await expect(table.host.getByTestId('thief-countdown')).toBeVisible();
+  // A gap selected but not confirmed is not a steal when the thief's time runs out (the gap pick of the active player counts)
   await table.stealer.getByTestId(`steal-gap-${table.wrong === 0 ? 1 : 0}`).click();
   await expect(table.stealer.getByTestId('steal-confirm')).toBeEnabled();
   await party.endClock();

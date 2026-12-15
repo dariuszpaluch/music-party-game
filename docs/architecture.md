@@ -6,7 +6,7 @@ A map of the code, the rules it must keep and the parts every feature shares. It
 
 - `src/main.ts`, `src/config.ts` - start-up and the one place that reads the environment (`config`). `src/dev.ts` - dev only (click log, `dev-logs/dev.log`).
 - `src/server/app.ts` - `createApp`: wires everything; `changeGame` is the one way to change the game. `actionLog.ts` - `requestLog`, one line per action.
-- `src/server/game/` - the rules, pure functions on `GameState` (`state.ts`): `lobby.ts`, `turn.ts`, `ask.ts`, `answer.ts` (`checkAnswer`), `steal.ts`, `spend.ts`, `ending.ts`, `hostActions.ts`, `settings.ts`, `undo.ts`, `clock.ts`. Around them: `gameRoutes.ts`, `gameStore.ts`, `views.ts`, `turnEffects.ts` (music), `clockTimer.ts`, `gameLog.ts`.
+- `src/server/game/` - the rules, pure functions on `GameState` (`state.ts`). Search for `changeGame`, `settleClock`, `checkAnswer`, `recordUndo`. Around them: the routes and the store (`gameRoutes.ts`, `gameStore.ts`), the views (`views.ts`), the music effects (`turnEffects.ts`) and the clock timer (`clockTimer.ts`).
 - `src/server/realtime/hub.ts` - `createHub`: the SSE streams. `host/hostRoutes.ts`, `player/playerRoutes.ts` - the streams, the join link, the seat token (`requireSeat`).
 - `src/server/decks/` - `loadEditions`, `buildDeck`, `deckRoutes`. `songs/` - `createDisabledSongs`, `createSongEdits`. `years/` - `assessYear`, `saveYear`, `createMusicBrainz`. `text/normalize.ts` - title and artist matching.
 - `src/server/music/` - `MusicBackend` (`musicPlayer.ts`): `createSpotifyMusic`, `createFakeMusic`; `createCoverLookup`; `musicRoutes`. `web/pageAssets.ts` - the built page.

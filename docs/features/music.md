@@ -19,7 +19,7 @@ The speaker picker and the test icon follow the canvas, with one difference: the
 
 ## Code
 
-- `src/server/music/musicPlayer.ts` - `MusicBackend`. `spotifyMusic.ts` - the real adapter (Authorization Code flow, `fetch`, no SDK). `fakeMusic.ts` - the fake.
+- `src/server/music/musicPlayer.ts` - `MusicBackend`. The real adapter (Authorization Code flow, `fetch`, no SDK) and the fake are in the same folder.
 - `src/server/game/turnEffects.ts` - the music around a turn.
 
 ## Decisions and limits

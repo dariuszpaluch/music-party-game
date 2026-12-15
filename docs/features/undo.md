@@ -14,7 +14,7 @@
 - A restored turn after a lock-in goes back to the title step with the full time. An undone "Następny" brings the reveal back with a full auto-advance countdown.
 - Undoing "Pomiń piosenkę" removes the song from the disabled list.
 - Music after an undo: the restored song plays from the start (guess volume while guessing or stealing, host volume when revealed). A revealed turn of the song that already plays only runs the reveal effect.
-- The host sends `depth` with the move. A changed stack (a phone or the timer moved on) is refused (`stale-undo`).
+- The host sends `depth` with the move (guard: `../architecture.md`, Invariants).
 
 ## Design
 
@@ -22,10 +22,10 @@ Board: `UI-SongControls`.
 
 ## Code
 
-- `src/server/game/undo.ts` - `recordUndo`, `undoLast`. A move that changed nothing adds no step.
+- `src/server/game/undo.ts` - `recordUndo`, `undoLast`.
 
 ## Decisions and limits
 
-- The stack is in the kv document `game`, so a restart keeps it. A snapshot holds the game just before the move, without the deck. `drawn` holds the cards the move took from the top of the deck, so an undo puts them back and the document stays small.
+- The stack is in the kv document `game`, so a restart keeps it. A snapshot leaves out the deck. It holds only the cards the move drew, so the document stays small.
 - A song that Spotify could not play and the game swapped after the move is not put back in the deck by an undo.
 - After an undo of a lock-in, every screen already knows the song. The turn opens again with the same song.

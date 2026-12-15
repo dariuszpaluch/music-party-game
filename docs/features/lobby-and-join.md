@@ -4,6 +4,7 @@
 
 - The host opens `/admin` on the TV: a QR code and the join address, the players, the deck tiles, the speaker and "Start gry".
 - A guest scans the code, types a name, picks one of 12 avatars ("Wylosuj" picks a free one) and joins. The phone then waits in the lobby.
+- Players pick PL / EN on the join and lobby screens (kept in localStorage). The TV is always Polish.
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
 - An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start pick that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a player the host added, an old client) the server gives the first free one.
 - The host can add a player without a phone ("Dodaj gracza bez telefonu") and remove any player (with a confirmation).
@@ -30,5 +31,5 @@ Differences from the canvas:
 - Player colours (`PLAYER_COLORS`) are for accents only. A saved game with the old palette is read with the new colour of the same index (`OLD_PLAYER_COLORS`).
 - An old saved game without avatars gets free ones when it is read, and its undo steps are cleared.
 - The QR address is `MUSIC_PARTY_PUBLIC_URL`. When it is empty, the phones get the LAN address of the machine (dev) or the address the host screen uses.
-- The host screen has no password: the game runs only at home. Anyone on the network can open `/admin` and call `/api/host/*`.
+- The host screen has no password (see Invariants in `../architecture.md`).
 - In dev, `localhost` redirects to `127.0.0.1`: the Spotify return address must be a loopback IP.

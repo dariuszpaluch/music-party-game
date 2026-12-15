@@ -9,6 +9,7 @@ The host screen (`/admin`, on the TV). How to run a party: [`../party.md`](../pa
 - "Pauza" stops the music, all clocks and the phones (a banner on the phones). "Następny" is refused while paused. Removing the last player pauses the speaker.
 - "Powtórz turę": the active player gets a new song for free. The old song stays enabled. Only while the player guesses and the game runs.
 - "Pomiń piosenkę": the song is bad (wrong year, does not play). It is disabled for good and the player gets a new card for free. Only while the player guesses.
+- Full screen: a button in the header of the TV and of the phones. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
 
 **Settings window** ("Ustawienia", lobby and game)
 - The same window in both. The target, the two volume sliders and the year check ("Lata ze Spotify") are lobby only, because decks and target make the deck.

@@ -22,7 +22,6 @@ Answer rules:
 - Every other answer (spoken, empty, wrong) waits for the host: "+1 żeton" or "Nie" on the TV. The host decides once. "Cofnij ruch" opens the verdict again.
 - Gap pick timeout, NIE, and a player who left have no answer and no verdict.
 - At the token cap a right answer shows "bez żetonu (maks.)", and the host may still reject it.
-- The typed answer is in no view before the reveal.
 
 Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 - Gap pick ends: the selected gap counts as confirmed. With no selection the card drops (outcome `timeout`, no token, no steal window).
@@ -46,12 +45,10 @@ Differences from the canvas:
 
 ## Code
 
-- `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `answer.ts` - the answer check. `clock.ts` - `settleClock` (see `../architecture.md`).
-- `src/frontend/phone/gameScreen.ts` - picks the phone screen from the live view.
+- `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
 
 ## Decisions and limits
 
-- `settleClock` runs after every change, so no rule that makes a new step needs clock code.
 - The phone does not show which part of the answer failed.
 - The picked gap and the typed answer survive a reload: they are kept in `sessionStorage` (one slot, keyed by round and active player) and cleared at the lock-in.
 - The player's skip works in the gap pick on the phone. The server also allows it in the title step.

@@ -10,7 +10,7 @@ How to run the simulator: [docs/e2e-testing.md](../../../../docs/e2e-testing.md#
 
 ## Decisions and limits
 
-- The game clock moves only by a simulator move. No real timer fires: `CLOCK_MS` and the steal window are far longer than any run.
+- The clock moves only by a simulator move (`../architecture.md`). No real timer fires: `CLOCK_MS` and the steal window are far longer than any run.
 - A failure of the random games prints `SIM_SEED`, `SIM_PATH` and `SIM_REPLAY`. A failure of the fair games prints the `fast-check` report, with no replay path.
 
 ## Party tests (e2e)
@@ -23,5 +23,5 @@ How to run the simulator: [docs/e2e-testing.md](../../../../docs/e2e-testing.md#
 
 ## Code
 
-- `src/simulation/harness.ts` - `Sim`, one per game. `allInvariants.ts` - the checks. `leaks.ts` - the leak rule.
+- `src/simulation/harness.ts` - `Sim`, one per game. `allInvariants.ts` - the checks.
 - `e2e/partyTable.ts` - the lobby set-up of the party specs.

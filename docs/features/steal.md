@@ -26,7 +26,7 @@ Differences from the canvas:
 
 ## Code
 
-- `src/server/game/steal.ts` - `startSteal`, `claimSteal`, `passSteal`, `steal` (the pick), `finishSteal`.
+- `src/server/game/steal.ts` - `claimSteal`, `steal` (the pick), `allPassed` (when the window may end early).
 
 ## Decisions and limits
 

@@ -31,7 +31,6 @@ Differences from the canvas:
 ## Code
 
 - `src/server/game/ending.ts` - the end check, the ranking, `restart`. `src/shared/ranking.ts` - the one ranking rule (also used by the TV list).
-- `src/frontend/host/game/HostEnd.tsx`, `src/frontend/phone/PhoneEnd.tsx`.
 
 ## Decisions and limits
 

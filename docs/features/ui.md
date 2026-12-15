@@ -20,7 +20,7 @@ Rules:
 - Yellow: the own turn, tokens, the main button. Teal: hit, confirmed. Lime (`--steal`): steals only. Red: miss and error. Orange: warning (conflict, no connection). Blue: information, links, the chosen gap, the pause banner. Purple: token actions and rules. `--green` and `--pink`: only a year, a player and a record or logo, never a state.
 - The "Ostatnia runda" chip is teal. The pause banner is blue on both screens.
 - Allowed colour literals outside `tokens.css`: the brand SVG of `Logo.tsx`, `PLAYER_COLORS` and `OLD_PLAYER_COLORS` (`shared/game.ts`), `YEAR_COLORS` (`frontend/shared/timeline.ts`), the PWA background and QR colours on the server. The `primary` and `gold` buttons are the yellow call-to-action exception.
-- Gold, silver and bronze are medal colours (`medalOf(place)` in `shared/medal.ts`: real place, so 1, 1, 3 gives gold, gold, bronze). Decorative lists (equalizer tubes, reveal rays, floating notes, rules icons) use the canvas palette, including pink and green.
+- Gold, silver and bronze are medal colours (`medalOf(place)` in `src/frontend/shared/medal.ts`: real place, so 1, 1, 3 gives gold, gold, bronze). Decorative lists (equalizer tubes, reveal rays, floating notes, rules icons) use the canvas palette, including pink and green.
 - Year colours: ten colours by the last digit of the year (`yearColor`).
 - Fonts load from Google Fonts in `src/views/index.ejs`. Monoton (the neon signs) has its own `display=block` link, and `NeonSign` stays hidden until it is loaded, because the fallback font has another width.
 
