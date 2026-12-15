@@ -29,6 +29,11 @@ describe('buildRules', () => {
     expect(en).toContain('"Do you know the title and the artist?" (10 s)');
   });
 
+  it('tells about "Nie kradnę" and the early reveal in the steal rule', () => {
+    expect(buildRules('pl', times, 10)[4].text).toContain('„Nie kradnę”');
+    expect(buildRules('en', times, 10)[4].text).toContain('"I do not steal"');
+  });
+
   it('reads the times and the target from the settings', () => {
     const rules = buildRules(
       'pl',

@@ -174,8 +174,8 @@ const GapPicker = ({
   );
 };
 
-/** The screens where the open timeline sheet would cover what I must tap in time ("Kradnę!", my steal pick). */
-const URGENT = new Set<GameScreen>(['steal', 'spick']);
+/** The screens where the open timeline sheet would cover what I must do in time ("Kradnę!", my steal pick, the ask and the title). */
+const URGENT = new Set<GameScreen>(['steal', 'spick', 'ask', 'say', 'type']);
 
 /**
  * The phone during the game, "Jedno zadanie" (docs/mockups/Phone-Mini.dc.html): "me" on top (a tap opens my timeline),

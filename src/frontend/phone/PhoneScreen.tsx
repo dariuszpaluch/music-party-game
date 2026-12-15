@@ -47,6 +47,11 @@ export const PhoneScreen = (): ReactNode => {
   }, [phase]);
   // During the game the phone has no header: "me" is on top of the game screens
   const inGame = !!view && !('removed' in view) && !!view.table && view.phase !== 'ended';
+  const removed = !!view && 'removed' in view;
+  // The rules of the lobby must not come back over the end or the removed screen
+  useEffect(() => {
+    if (inGame || removed) setRules(false);
+  }, [inGame, removed]);
   const joined = (next: Seat): void => {
     saveSeat(next);
     setSeat(next);

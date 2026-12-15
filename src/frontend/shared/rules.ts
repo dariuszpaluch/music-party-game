@@ -55,7 +55,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'arrow-down',
           color: 'var(--steal)',
           title: `Kradzież · ${STEAL_COST} żeton`,
-          text: `Inni mają ${times.steal} s. Pierwszy, kto kliknie „Kradnę!”, zatrzymuje zegar i ma ${times.thiefPick} s na lukę. Nie zdąży? Traci żeton, zegar rusza dalej.`,
+          text: `Inni mają ${times.steal} s. Pierwszy, kto kliknie „Kradnę!”, zatrzymuje zegar i ma ${times.thiefPick} s na lukę. Nie zdąży? Traci żeton, zegar rusza dalej. „Nie kradnę” kończy szansę w tej turze. Gdy nikt już nie może kraść, odsłona przychodzi od razu.`,
         },
         {
           icon: 'rotate-ccw',
@@ -105,7 +105,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'arrow-down',
           color: 'var(--steal)',
           title: `Steal · ${STEAL_COST} token`,
-          text: `The others have ${times.steal} s. The first one to press "Steal!" stops the clock and has ${times.thiefPick} s to pick a gap. Too slow? They lose the token and the clock runs on.`,
+          text: `The others have ${times.steal} s. The first one to press "Steal!" stops the clock and has ${times.thiefPick} s to pick a gap. Too slow? They lose the token and the clock runs on. "I do not steal" ends your chance this turn. When nobody can steal any more, the reveal comes at once.`,
         },
         {
           icon: 'rotate-ccw',

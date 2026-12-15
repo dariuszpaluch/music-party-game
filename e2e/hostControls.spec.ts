@@ -52,7 +52,7 @@ const openPlayers = async (host: Page): Promise<void> => {
 const removeByHost = async (host: Page, name: string): Promise<void> => {
   await openPlayers(host);
   await host.getByTestId('dialog-player').filter({ hasText: name }).getByTestId('remove-player').click();
-  await expect(host.getByTestId('confirm-dialog')).toContainText(`Usunąć gracza ${name}?`);
+  await expect(host.getByTestId('confirm-dialog')).toContainText(`Usunąć: ${name}?`);
   await host.getByTestId('confirm-yes').click();
   // A removal that went through closes the "Gracze" window too
   await expect(host.getByTestId('confirm-dialog')).toBeHidden();

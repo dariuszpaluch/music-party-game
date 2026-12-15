@@ -257,6 +257,24 @@ describe('PhoneGame frame', () => {
       expect(byId('gap-picker')).toBeNull();
     });
 
+    it('closes the timeline sheet when the ask and the title steps start, so the 10 s ask clock is not hidden', () => {
+      show(gameView(mine));
+      act(() => byId('me-bar')?.click());
+      expect(byId('my-timeline-sheet')).not.toBeNull();
+
+      const clock = { name: 'ask', remainingMs: 9_000, frozen: false, durationMs: 10_000 } as const;
+      for (const turn of [
+        { ...mine, pickedGap: 1, ask: 'open', clock },
+        { ...mine, pickedGap: 1, ask: 'yes', clock: { ...clock, name: 'title' } },
+      ] satisfies TurnView[]) {
+        show(gameView(turn));
+        act(() => byId('me-bar')?.click());
+
+        expect(byId('my-timeline-sheet')).toBeNull();
+        expect(byId('me-bar')?.hasAttribute('disabled')).toBe(true);
+      }
+    });
+
     it('has no skip in the title step', () => {
       show(gameView({ ...mine, pickedGap: 1, ask: 'yes' }));
 
