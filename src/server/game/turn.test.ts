@@ -144,8 +144,10 @@ describe('start', () => {
       stealRemaining: null,
       stealMs: 10_000,
       thief: null,
+      passed: [],
       stolenBy: null,
       autoNextStopped: false,
+      ask: null,
       clock: null,
     });
     expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);

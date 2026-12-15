@@ -75,7 +75,7 @@ export const trade = (state: GameState, playerId: string): GameState => {
       // again (with a new gap-pick clock)
       turn:
         table.turn.playerId === playerId && table.turn.step === 'guessing'
-          ? { ...table.turn, gap: null, selected: null }
+          ? { ...table.turn, gap: null, selected: null, ask: null }
           : table.turn,
     },
   };

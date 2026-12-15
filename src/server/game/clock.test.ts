@@ -1,3 +1,4 @@
+import { answerAsk } from './ask';
 import { finishClocks, nextDeadline, settleClock, stopAutoNext } from './clock';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
@@ -61,7 +62,7 @@ describe('the gap-pick clock', () => {
     expect(turnOf(next(done.state)).step).toBe('guessing');
   });
 
-  it('takes the selected gap as confirmed when it runs out: the title step starts with its full clock', () => {
+  it('takes the selected gap as confirmed when it runs out: the ask step starts with its full clock', () => {
     const selected = selectGap(guessing(), 'p2', 1, NOW + 1_000);
     // A selection starts nothing: the gap-pick clock runs on, the TV shows the gap only as a preview
     expect(turnOf(selected)).toMatchObject({ gap: null, selected: 1, clock: { name: 'gapPick' } });
@@ -72,12 +73,12 @@ describe('the gap-pick clock', () => {
     const done = finishClocks(selected, NOW + GAP_PICK_MS)!;
     expect(done.move).toBeNull();
     const title = settleClock(done.state, NOW + GAP_PICK_MS);
-    expect(turnOf(title)).toMatchObject({ step: 'guessing', gap: 1, outcome: null });
+    expect(turnOf(title)).toMatchObject({ step: 'guessing', gap: 1, outcome: null, ask: 'open' });
     expect(turnOf(title).clock).toEqual({
-      name: 'title',
-      endsAt: NOW + GAP_PICK_MS + 20_000,
+      name: 'ask',
+      endsAt: NOW + GAP_PICK_MS + 10_000,
       leftMs: null,
-      ms: 20_000,
+      ms: 10_000,
     });
     expect(title.table!.discard).toEqual([]);
   });
@@ -143,10 +144,12 @@ describe('the gap-pick clock', () => {
 describe('the title clock', () => {
   const TAP = NOW + 10_000;
   const TITLE_MS = 20_000;
-  /** Ola taps gap 1 at `TAP`: the title step. */
-  const typing = (): GameState => settleClock(pickGap(guessing(), 'p2', 1), TAP);
+  /** Ola confirms gap 1 and says TAK at `TAP`: the title step. */
+  const toTitle = (state: GameState): GameState =>
+    settleClock(answerAsk(settleClock(pickGap(state, 'p2', 1), TAP), 'p2', true, TAP), TAP);
+  const typing = (): GameState => toTitle(guessing());
 
-  it('starts at the tap of a gap, with the "title" setting (20 s by default), and replaces the gap-pick clock', () => {
+  it('starts at TAK, with the "title" setting (20 s by default), and replaces the ask clock', () => {
     expect(turnOf(typing())).toMatchObject({
       step: 'guessing',
       gap: 1,
@@ -158,8 +161,20 @@ describe('the title clock', () => {
       frozen: false,
       durationMs: TITLE_MS,
     });
-    const slower = setSettings(guessing(), { times: { title: 30 } });
-    expect(turnOf(settleClock(pickGap(slower, 'p2', 1), TAP)).clock?.ms).toBe(30_000);
+    const slower = setSettings(guessing(), { times: { titleType: 30 } });
+    expect(turnOf(toTitle(slower)).clock?.ms).toBe(30_000);
+  });
+
+  it('takes the time of the answer mode: 10 s out loud, 20 s typed', () => {
+    const voice = setSettings(guessing(), { answerMode: 'voice' });
+    expect(turnOf(toTitle(voice)).clock).toMatchObject({ endsAt: TAP + 10_000, ms: 10_000 });
+    const tuned = setSettings(voice, { times: { titleVoice: 15, titleType: 40 } });
+    expect(turnOf(toTitle(tuned)).clock?.ms).toBe(15_000);
+  });
+
+  it('does not move a running title clock when the mode or a title time changes', () => {
+    const changed = setSettings(typing(), { answerMode: 'voice', times: { titleType: 60, titleVoice: 5 } });
+    expect(turnOf(settleClock(changed, TAP + 3_000)).clock).toMatchObject({ endsAt: TAP + TITLE_MS, ms: TITLE_MS });
   });
 
   it('keeps its deadline when the player taps another gap', () => {
@@ -242,7 +257,7 @@ describe('the auto-advance clock', () => {
   const revealed = (): GameState => settleClock(finishClocks(guessing(), END)!.state, END);
   /** The title ran out: the reveal waits for the host's verdict. */
   const pending = (): GameState => {
-    const typing = settleClock(pickGap(guessing(), 'p2', 1), NOW);
+    const typing = settleClock(answerAsk(settleClock(pickGap(guessing(), 'p2', 1), NOW), 'p2', true, NOW), NOW);
     return settleClock(finishClocks(typing, NOW + 20_000, 0)!.state, NOW + 20_000);
   };
 

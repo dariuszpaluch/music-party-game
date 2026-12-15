@@ -132,6 +132,7 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
       gap: null,
       answer: null,
       outcome: 'ended',
+      ask: null,
       autoNextStopped: true,
       clock: null,
     };
@@ -141,7 +142,7 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
   // Same end rule as "Next" (target, tie-break, empty deck)
   const after = drawn && nextTable(left, { ...discarded, paused: false }, index);
   if (!drawn || !after) {
-    const over: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended' };
+    const over: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended', ask: null, clock: null };
     return endGame(
       { ...left, table: { ...discarded, paused: false, turn: over } },
       drawn ? undefined : tieShare(discarded, index),

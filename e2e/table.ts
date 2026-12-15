@@ -132,6 +132,7 @@ export const startThree = async (page: Page, party: Party) => {
     stealer: all[others[0]],
     stealerName: others[0],
     other: all[others[1]],
+    otherName: others[1],
     right,
     wrong,
     same: year === startYear,

@@ -64,10 +64,11 @@ export const JOIN_ERRORS = [
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
 /**
- * The game clocks the host sets in the settings, in seconds: the gap pick, the title step, the steal window, the
- * thief's gap pick and the auto-advance after the reveal.
+ * The game clocks the host sets in the settings, in seconds: the gap pick, the title step out loud and typed (the
+ * title step takes the one of the answer mode), the steal window, the thief's gap pick and the auto-advance after
+ * the reveal.
  */
-export const TIMERS = ['gapPick', 'title', 'steal', 'thiefPick', 'autoNext'] as const;
+export const TIMERS = ['gapPick', 'titleVoice', 'titleType', 'steal', 'thiefPick', 'autoNext'] as const;
 export type Timer = (typeof TIMERS)[number];
 /** Limits of a clock in the settings, in seconds. */
 export const TIMER_MIN_S = 5;
@@ -76,7 +77,7 @@ export const TIMER_STEP_S = 5;
 /** Limits of the song start in the settings, in seconds. The max stays well under the length of any song in the decks. */
 export const SONG_START_MAX_S = 90;
 export const SONG_START_STEP_S = 5;
-/** How the active player gives the title: typed on the phone or said out loud. */
+/** How the active player gives the title: typed on the phone or said out loud. The host chooses. */
 export const ANSWER_MODES = ['type', 'voice'] as const;
 export type AnswerMode = (typeof ANSWER_MODES)[number];
 /** The token decision of an answer: `pending` waits for the host, `given` is +1 token, `none` is no token. */
@@ -89,7 +90,7 @@ export type Verdict = (typeof VERDICTS)[number];
  */
 export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode; songStart: number };
 export const DEFAULT_SETTINGS: GameSettings = {
-  times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+  times: { gapPick: 60, titleVoice: 10, titleType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
   answerMode: 'type',
   // Many songs open with a slow intro: at 30 s most already have the vocals or the full band
   songStart: 30,
@@ -109,16 +110,26 @@ export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /**
  * The clocks of a turn besides the steal window: at most one runs at a time, and the step of the turn decides which
- * (`gapPick` while the active player picks a gap, `title` once a gap is picked and before the lock-in, `thiefPick` while the
- * thief of the steal window picks a gap; the steal window itself is frozen then; `autoNext` after the reveal and the host's
- * verdict, then the next turn starts).
+ * (`gapPick` while the active player picks a gap, `ask` while a phone answers "Znasz tytuł i wykonawcę?", `title` once a
+ * gap is picked (and TAK given) and before the lock-in, `thiefPick` while the thief of the steal window picks a gap; the
+ * steal window itself is frozen then; `autoNext` after the reveal and the host's verdict, then the next turn starts).
  */
-export const CLOCKS = ['gapPick', 'title', 'thiefPick', 'autoNext'] as const satisfies readonly Timer[];
+export const CLOCKS = ['gapPick', 'ask', 'title', 'thiefPick', 'autoNext'] as const;
 export type ClockName = (typeof CLOCKS)[number];
+/** The time of the `ask` clock: fixed, no setting. */
+export const ASK_MS = 10_000;
 
 /**
- * Steps of a turn. `guessing` ends with the lock-in. In it the gap pick runs while `gap` is null and the title step (the
- * sheet on the phone) once a gap is picked. `stealing` is the countdown until the reveal. */
+ * The ask step "Znasz tytuł i wykonawcę?" of a phone's turn, after the gap is confirmed: `open` waits for NIE / TAK,
+ * `yes` (TAK) is the title step, `no` is NIE or no answer in time (the gap is locked in with no answer). A seat without
+ * a phone has no ask step (null), like a turn before its gap is confirmed.
+ */
+export const ASK_STEPS = ['open', 'yes', 'no'] as const;
+export type AskStep = (typeof ASK_STEPS)[number];
+
+/**
+ * Steps of a turn. `guessing` ends with the lock-in. In it the gap pick runs while `gap` is null; once a gap is picked a
+ * phone gets the ask step (`AskStep`), then the title step (a seat without a phone gets the title step at once). `stealing` is the countdown until the reveal. */
 export const TURN_STEPS = ['guessing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
@@ -163,6 +174,8 @@ export type StealWindow = {
   picks: StealPick[];
   /** The one thief of the window (null until someone presses "Kradnę!"). `picking`: the thief picks and the window waits. */
   thief: { playerId: string; picking: boolean } | null;
+  /** Players who pressed "Nie kradnę" (final); the TV dims them. */
+  passed: string[];
 };
 
 /** The running clock of the turn, read like the steal window: `remainingMs` when the view was made, still while `frozen`. */
@@ -199,8 +212,10 @@ export type TurnView = {
   selectedGap: number | null;
   /** Set while the step is `stealing`. */
   steal: StealWindow | null;
-  /** The clock of the step (the gap pick, then the title step while guessing), or null. */
+  /** The clock of the step (the gap pick, the ask step, then the title step while guessing), or null. */
   clock: ClockView | null;
+  /** The ask step of a phone's turn; it stays `no` after NIE or a timeout until the next turn (the TV says so). */
+  ask: AskStep | null;
   reveal: RevealView | null;
 };
 
@@ -228,12 +243,15 @@ export type TableView = {
 
 /** The moves the host can undo. */
 export const UNDO_MOVES = [
+  'ask-yes',
+  'ask-no',
   'lock-in',
   'reveal',
   'answer',
   'skip',
   'trade',
   'steal',
+  'pass',
   'next',
   'disable',
   'repeat',
@@ -274,8 +292,10 @@ export type HostView = {
 /** What one phone gets on its stream: the game plus its own seat. */
 export type PlayerView = {
   phase: Phase;
-  /** The host's default of "Tytuł na telefonie": the tab the title sheet opens on. */
+  /** The host's "Tytuł na telefonie": how every player gives the title (the phone has no switch). */
   answerMode: AnswerMode;
+  /** How long the title step of this answer mode lasts now, in ms (the ask step says it before TAK). */
+  titleMs: number;
   me: PublicPlayer;
   players: PublicPlayer[];
   table: TableView | null;
@@ -309,6 +329,7 @@ export const GAME_ERRORS = [
   'own-turn',
   'gap-taken',
   'already-stole',
+  'already-passed',
   'steal-taken',
   'not-thief',
   'locked-in',

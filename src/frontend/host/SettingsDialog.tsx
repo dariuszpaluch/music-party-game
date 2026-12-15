@@ -106,7 +106,7 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
 };
 
 /**
- * "Tytuł na telefonie": the answer mode a player starts with (the player can switch it in the turn).
+ * "Tytuł na telefonie": the answer mode of every player.
  * @param props - The saved mode and the title time for the hint.
  * @returns the switch.
  */
@@ -127,7 +127,9 @@ const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode =
       value={settings.answerMode}
       onChange={(answerMode) => void postAction(SETTINGS_URL, { answerMode })}
     />
-    <span className={styles.hint}>{t.answerModeHint(settings.times.title)}</span>
+    <span className={styles.hint}>
+      {t.answerModeHint(settings.times[settings.answerMode === 'voice' ? 'titleVoice' : 'titleType'])}
+    </span>
   </fieldset>
 );
 

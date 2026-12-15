@@ -78,6 +78,7 @@ const view = ({
       selectedGap: null,
       steal,
       clock,
+      ask: null,
       reveal: null,
     },
     trade: null,
@@ -123,6 +124,7 @@ const stealOf = (picks: StealWindow['picks'], picking = false): StealWindow => (
   durationMs: 10_000,
   picks,
   thief: { playerId: 'tomek', picking },
+  passed: [],
 });
 
 test(

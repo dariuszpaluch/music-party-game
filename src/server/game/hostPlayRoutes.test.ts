@@ -85,7 +85,7 @@ describe('host-play routes (a turn of a player without a phone)', () => {
   };
 
   it('plays the four steps: gap, answer, steal for a player and the reveal, with an undo for each', async () => {
-    const { activeId, card, right, otherId } = await started(['Babcia', 'Dziadek']);
+    const { activeId, card, right, otherId } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
 
     // Step 1: the gap. A stale turn id is refused.
@@ -138,7 +138,7 @@ describe('host-play routes (a turn of a player without a phone)', () => {
   });
 
   it('trades 3 tokens for a card for a player without a phone, and undoes it', async () => {
-    const { activeId, card, right } = await started(['Babcia', 'Dziadek']);
+    const { activeId, card, right } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
     expect(await errorOf(await send('/api/host/game/host-play/trade', { playerId: activeId }))).toEqual([
       400,

@@ -1,10 +1,12 @@
 // The rules of the game as texts: the rules screen (TV and phone) and the intro animation read them from here, so the
 // times follow the game settings. They describe the target game (docs/mockups/Host-Rules.dc.html, Host-Intro.dc.html).
-import { MAX_TOKENS, START_TOKENS, STEAL_COST, TRADE_COST, type GameSettings } from '../../shared/game';
+import { ASK_MS, MAX_TOKENS, START_TOKENS, STEAL_COST, TRADE_COST, type GameSettings } from '../../shared/game';
 import type { Lang } from './i18n';
 import type { IconName } from './lucide';
 
 type Times = GameSettings['times'];
+/** The fixed time of the ask step, in seconds. */
+const ASK_S = ASK_MS / 1_000;
 
 /** One rule of the rules screen: an icon, an accent colour, a title and the text. */
 export type Rule = { icon: IconName; color: string; title: string; text: string };
@@ -18,7 +20,7 @@ export type IntroScene = { id: SceneId; step: string; title: string; text: strin
 /**
  * The 8 rules of the rules screen.
  * @param lang - Language of the texts.
- * @param times - The five game times, in seconds.
+ * @param times - The game times, in seconds.
  * @param target - Cards that win the game.
  * @returns the rules in the order of the screen.
  */
@@ -47,13 +49,13 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Tytuł · +1 żeton',
-          text: `Po luce masz ${times.title} s: wpisz lub powiedz tytuł i wykonawcę. Żeton też przy złej luce. Dobry wpis = żeton od razu, resztę ocenia host.`,
+          text: `Po luce telefon pyta: „Znasz tytuł i wykonawcę?” (${ASK_S} s). TAK: masz ${times.titleVoice} s (na głos) lub ${times.titleType} s (wpisywanie) - ustawia host. NIE albo brak odpowiedzi: bez żetonu, od razu kradzież. Żeton też przy złej luce. Dobry wpis = żeton od razu, resztę ocenia host.`,
         },
         {
           icon: 'arrow-down',
           color: 'var(--steal)',
           title: `Kradzież · ${STEAL_COST} żeton`,
-          text: `Inni mają ${times.steal} s. Pierwszy, kto kliknie „Kradnę!”, zatrzymuje zegar i ma ${times.thiefPick} s na lukę. Nie zdąży? Traci żeton, zegar rusza dalej.`,
+          text: `Inni mają ${times.steal} s. Pierwszy, kto kliknie „Kradnę!”, zatrzymuje zegar i ma ${times.thiefPick} s na lukę. Nie zdąży? Traci żeton, zegar rusza dalej. „Nie kradnę” kończy szansę w tej turze. Gdy każdy ma telefon i nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu.`,
         },
         {
           icon: 'rotate-ccw',
@@ -97,13 +99,13 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Title · +1 token',
-          text: `After the gap you have ${times.title} s: type or say the title and the artist. You get the token even with a wrong gap. A correct typed answer gives the token at once, the host judges the rest.`,
+          text: `After the gap the phone asks: "Do you know the title and the artist?" (${ASK_S} s). Yes: you have ${times.titleVoice} s (out loud) or ${times.titleType} s (typing), the host sets it. No, or no answer: no token, the steal starts at once. You get the token even with a wrong gap. A correct typed answer gives the token at once, the host judges the rest.`,
         },
         {
           icon: 'arrow-down',
           color: 'var(--steal)',
           title: `Steal · ${STEAL_COST} token`,
-          text: `The others have ${times.steal} s. The first one to press "Steal!" stops the clock and has ${times.thiefPick} s to pick a gap. Too slow? They lose the token and the clock runs on.`,
+          text: `The others have ${times.steal} s. The first one to press "Steal!" stops the clock and has ${times.thiefPick} s to pick a gap. Too slow? They lose the token and the clock runs on. "I do not steal" ends your chance this turn. When everybody has a phone and nobody can steal any more (everyone pressed "I do not steal" or has no token, or somebody already stole), the reveal comes at once.`,
         },
         {
           icon: 'rotate-ccw',
@@ -128,7 +130,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
 /**
  * The 6 scenes of the intro animation.
  * @param lang - Language of the texts.
- * @param times - The five game times, in seconds.
+ * @param times - The game times, in seconds.
  * @param target - Cards that win the game.
  * @returns the scenes in the order they play.
  */
@@ -151,13 +153,13 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'title',
           step: 'Tytuł i wykonawca',
           title: 'Żeton za tytuł i wykonawcę',
-          text: `Masz ${times.title} s: wpisz tytuł i wykonawcę albo powiedz je na głos, żeby wszyscy słyszeli. Dobra odpowiedź to żeton (najwyżej ${MAX_TOKENS}), nawet przy złej luce.`,
+          text: `Masz ${times.titleVoice} s na głos albo ${times.titleType} s przy wpisywaniu (ustawia host): podaj tytuł i wykonawcę. Dobra odpowiedź to żeton (najwyżej ${MAX_TOKENS}), nawet przy złej luce.`,
         },
         {
           id: 'steal',
           step: 'Kradzież',
           title: 'Kradzież',
-          text: `Myślisz, że gracz się myli? Masz ${times.steal} s: kliknij „Kradnę!” pierwszy, potem w ${times.thiefPick} s wskaż lukę i zapłać ${STEAL_COST} żeton. Nie zdążysz? Żeton przepada. Masz rację? Karta jest Twoja.`,
+          text: `Myślisz, że gracz się myli? Masz ${times.steal} s: kliknij „Kradnę!” pierwszy, potem w ${times.thiefPick} s wskaż lukę i zapłać ${STEAL_COST} żeton. Nie zdążysz? Żeton przepada. Masz rację? Karta jest Twoja. „Nie kradnę” kończy Twoją szansę w tej turze. Gdy każdy ma telefon i nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu.`,
         },
         {
           id: 'trade',
@@ -189,13 +191,13 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'title',
           step: 'Title and artist',
           title: 'A token for title and artist',
-          text: `You have ${times.title} s: type the title and the artist, or say them out loud so everyone hears. A good answer is a token (at most ${MAX_TOKENS}), even with a wrong gap.`,
+          text: `You have ${times.titleVoice} s out loud or ${times.titleType} s typing (the host sets it): give the title and the artist. A good answer is a token (at most ${MAX_TOKENS}), even with a wrong gap.`,
         },
         {
           id: 'steal',
           step: 'Steal',
           title: 'Steal',
-          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then pick a gap in ${times.thiefPick} s and pay ${STEAL_COST} token. Too slow? The token is gone. Right? The card is yours.`,
+          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then pick a gap in ${times.thiefPick} s and pay ${STEAL_COST} token. Too slow? The token is gone. Right? The card is yours. "I do not steal" ends your chance in this turn. When everybody has a phone and nobody can steal any more (everyone pressed "I do not steal" or has no token, or somebody already stole), the reveal comes at once.`,
         },
         {
           id: 'trade',

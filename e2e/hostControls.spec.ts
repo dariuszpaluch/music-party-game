@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { dockOf, expect, startGame, test } from './support';
+import { expect, knowTitle, meBar, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 /**
@@ -13,7 +13,10 @@ const forceLockIn = (phone: Page): Promise<[number, string]> =>
     const seat = JSON.parse(localStorage.getItem('music-party-seat') ?? '{}') as { token: string };
     const res = await fetch('/api/player/lock-in', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Player-Token': seat.token },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Player-Token': seat.token,
+      },
       body: JSON.stringify({ gap: 0 }),
     });
     const body = (await res.json().catch(() => ({}))) as { error?: string };
@@ -49,7 +52,7 @@ const openPlayers = async (host: Page): Promise<void> => {
 const removeByHost = async (host: Page, name: string): Promise<void> => {
   await openPlayers(host);
   await host.getByTestId('dialog-player').filter({ hasText: name }).getByTestId('remove-player').click();
-  await expect(host.getByTestId('confirm-dialog')).toContainText(`Usunąć gracza ${name}?`);
+  await expect(host.getByTestId('confirm-dialog')).toContainText(`Usunąć: ${name}?`);
   await host.getByTestId('confirm-yes').click();
   // A removal that went through closes the "Gracze" window too
   await expect(host.getByTestId('confirm-dialog')).toBeHidden();
@@ -66,16 +69,18 @@ test(
     const { active, other } = await activePhones(host, phones);
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
+    await knowTitle(active);
 
     await host.getByTestId('pause-toggle').click();
 
     await expect(host.getByTestId('paused-banner')).toContainText('Pauza');
     await expect(active.getByTestId('phone-paused')).toBeVisible();
     await expect(other.getByTestId('phone-paused')).toBeVisible();
-    await expect(active.getByTestId('lock-in')).toBeDisabled();
-    await expect(active.getByTestId('gap-1')).toBeDisabled();
-    await expect(active.getByTestId('answer-title')).toBeDisabled();
-    await expect(active.getByTestId('answer-artist')).toBeDisabled();
+    // One screen in place of the task: nothing to tap but "me"
+    await expect(active.getByTestId('phone-paused')).toContainText('Host wstrzymał grę.');
+    await expect(active.getByTestId('me-bar')).toBeVisible();
+    await expect(active.getByTestId('lock-in')).toHaveCount(0);
+    await expect(active.getByTestId('gap-1')).toHaveCount(0);
     await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     // A phone that sends the lock-in anyway is refused by the server
@@ -118,7 +123,7 @@ test(
 
     // A new join during the game is a late player: card and 2 tokens at once, the first turn comes next round
     await expect(active.getByTestId('late-banner')).toContainText('Gramy od następnej rundy');
-    await expect(dockOf(active)).toContainText('2 żetony · 1 karta');
+    await expect(meBar(active)).toHaveAccessibleName(/Masz 1 kartę i 2 z 5 żetonów/);
     await expect(active.getByTestId('lock-in')).toBeHidden();
     await expect(host.getByTestId('tv-player')).toHaveCount(2);
     await expect(host.getByTestId('tv-pending')).toHaveText('od następnej rundy');

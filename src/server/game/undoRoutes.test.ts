@@ -59,8 +59,9 @@ describe('undo routes (a real window of 400 ms)', () => {
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   /** Three players, started. Returns the seats and which one is active. */
-  const started = async () => {
+  const started = async (noPhone: string[] = []) => {
     const seats = [await join('Kasia'), await join('Ola'), await join('Tomek')];
+    for (const name of noPhone) await send('/api/host/players', { name });
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
@@ -104,7 +105,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   });
 
   it('lock-in, steal and the reveal by the timer: four undos go back to the start', async () => {
-    const { active, others, wrong } = await started();
+    const { active, others, wrong } = await started(['Babcia']);
     const start = await snapshotOf();
 
     await send('/api/player/lock-in', { gap: wrong }, as(active));
@@ -216,7 +217,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   });
 
   it('undo of a steal keeps the same song playing: no new play call, no volume change', async () => {
-    const { active, others, wrong } = await started();
+    const { active, others, wrong } = await started(['Babcia']);
     await send('/api/player/lock-in', { gap: wrong }, as(active));
     await send('/api/player/steal/claim', {}, as(others[0]));
     await send('/api/player/steal', { gap: wrong === 0 ? 1 : 0 }, as(others[0]));

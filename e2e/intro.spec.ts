@@ -61,7 +61,7 @@ test('the rules open on the TV from the info icon, with the animation and back t
   const rules = host.getByTestId('rules-screen');
   await expect(rules).toContainText('Zasady gry');
   await expect(rules).toContainText('Masz 60 s na wskazanie luki');
-  await expect(rules).toContainText('Po luce masz 20 s');
+  await expect(rules).toContainText('TAK: masz 10 s (na głos) lub 20 s (wpisywanie)');
   await expect(rules).toContainText('Wymiana');
 
   await host.getByTestId('rules-animation').click();

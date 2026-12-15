@@ -46,6 +46,7 @@ const table: TableView = {
     selectedGap: null,
     steal: null,
     clock: null,
+    ask: null,
     reveal: {
       turnId: 'x',
       card: { title: 'Mniej niż zero', artist: 'Lady Pank', year: 1983 },
@@ -367,6 +368,7 @@ const openEnded = async (page: Page, mine: number, places: number[]): Promise<vo
   await streamOnly(page, '**/api/player/events**', {
     phase: 'ended',
     answerMode: 'type',
+    titleMs: 20_000,
     me: players[mine],
     players,
     table,

@@ -3,7 +3,7 @@
 // `party.spec.ts` for the whole picture.
 
 import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, TARGET, turnInfo } from './partyTable';
-import { dockOf, expect, OPEN_STEAL_MS, startGame, test } from './support';
+import { expect, expectTokens, meBar, OPEN_STEAL_MS, startGame, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
@@ -30,7 +30,7 @@ test(
     // Round 1: the first player is right (3 tokens). The second player picks a wrong gap, the first one steals the
     // right gap and wins the card. The host ends the turn of the third player.
     await rightTurn();
-    await expect(winner.getByRole('img', { name: '3 z 5 żetonów' })).toBeVisible();
+    await expectTokens(winner, 3);
     await party.setStealMs(OPEN_STEAL_MS);
     const p2 = await waitFor(second);
     const card2 = await turnInfo(page);
@@ -41,12 +41,9 @@ test(
     await winner.getByTestId('steal-button').click();
     await winner.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
     await winner.getByTestId('steal-confirm').click();
-    await expect(winner.getByTestId('steal-done')).toBeVisible();
-    await checkHidden();
-    await party.endStealWindow();
     await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
     await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
-    await expect(dockOf(winner)).toContainText('3 karty');
+    await expect(meBar(winner)).toHaveAccessibleName(/Masz 3 karty /);
     await party.setStealMs(0);
     await next(card2);
     await waitFor(third);
@@ -55,12 +52,12 @@ test(
     // Round 2: the 4th card. The host ends the other turns. In the turn of the second player the first one trades 3
     // tokens for the 5th card: the last round starts.
     await rightTurn();
-    await expect(dockOf(winner)).toContainText('4 karty');
+    await expect(meBar(winner)).toHaveAccessibleName(/Masz 4 karty /);
     await waitFor(second);
     await winner.getByTestId('trade').click();
-    await winner.getByTestId('spend-yes').click();
-    await expect(dockOf(winner)).toContainText('5 kart');
-    await expect(winner.getByRole('img', { name: '0 z 5 żetonów' })).toBeVisible();
+    await winner.getByTestId('ask-yes').click();
+    await expect(meBar(winner)).toHaveAccessibleName(/Masz 5 kart /);
+    await expectTokens(winner, 0);
     await expect(host.getByTestId('trade-notice')).toContainText(`${first} wymienia 3 żetony na kartę: `);
     await expect(host.getByTestId('last-round')).toHaveText('Ostatnia runda');
     await checkHidden();
@@ -91,11 +88,11 @@ test(
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-lobby')).toBeVisible();
     await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
-    // Everybody starts with one card: the phones that watch show it in their dock
+    // Everybody starts with one card: "me" on the phones that watch says so
     await expect(host.getByTestId('active-player')).not.toHaveText('');
     const playing = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
     for (const [name, phone] of Object.entries(phones)) {
-      if (name !== playing) await expect(dockOf(phone)).toContainText('1 karta');
+      if (name !== playing) await expect(meBar(phone)).toHaveAccessibleName(/Masz 1 kartę /);
     }
   },
 );

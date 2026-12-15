@@ -1,0 +1,199 @@
+/**
+ * @jest-environment jsdom
+ */
+import { act, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import type { PublicPlayer, StealWindow } from '../../shared/game';
+import { DICTIONARY } from '../shared/i18n';
+import { OtherSteals, OwnSteal, StealDone, StealPassed } from './StealInfo';
+import { StealOffer } from './StealOffer';
+import { StealPick } from './StealPick';
+
+const t = DICTIONARY.pl;
+const player = (id: string, tokens: number, years: number[]): PublicPlayer => ({
+  id,
+  name: id,
+  color: '#33c0e4',
+  avatar: 'kasia',
+  phone: true,
+  tokens,
+  timeline: years.map((year) => ({ year, title: `T${year}`, artist: `A${year}` })),
+  stats: { steals: 0, right: 0 },
+});
+const ACTIVE = player('Kasia', 3, [1977, 1983, 1992]);
+const WINDOW: StealWindow = {
+  remainingMs: 5_000,
+  frozen: false,
+  durationMs: 10_000,
+  picks: [],
+  thief: null,
+  passed: [],
+};
+const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="${id}"]`);
+
+/** Renders a node in a fresh container. */
+const show = (node: React.ReactNode): HTMLElement => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  act(() => createRoot(host).render(node));
+  return host;
+};
+
+describe('StealOffer', () => {
+  const offer = (tokens: number, steal: Partial<StealWindow> = {}) =>
+    show(<StealOffer t={t} token="x" tokens={tokens} active={ACTIVE} lockedGap={2} steal={{ ...WINDOW, ...steal }} />);
+
+  it('shows who bets on which gap and the "Kradnę!" button with its cost and the seconds', () => {
+    const host = offer(1);
+    expect(host.textContent).toContain(t.stealPlacesOn('Kasia'));
+    expect(host.textContent).toContain('1983 - 1992');
+    expect(host.textContent).toContain(t.stealThink);
+    const button = byId(host, 'steal-button') as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toContain(t.stealButton);
+    expect(button.textContent).toContain(t.stealCost);
+    expect(byId(host, 'steal-seconds')?.textContent).toContain('5');
+  });
+
+  it('names the button with the cost and the time left', () => {
+    expect(byId(offer(1), 'steal-button')?.getAttribute('aria-label')).toBe(t.stealButtonLabel(5));
+  });
+
+  it('drains by the time left in the window, not by a fixed loop', () => {
+    const half = byId(offer(1), 'steal-button') as HTMLElement;
+    expect(half.style.getPropertyValue('--share')).toBe('0.5');
+    const full = byId(offer(1, { remainingMs: 10_000 }), 'steal-button') as HTMLElement;
+    expect(full.style.getPropertyValue('--share')).toBe('1');
+  });
+
+  it('stands still while the window is frozen', () => {
+    jest.useFakeTimers();
+    try {
+      const host = offer(1, { frozen: true });
+      act(() => jest.advanceTimersByTime(3_000));
+      expect((byId(host, 'steal-button') as HTMLElement).style.getPropertyValue('--share')).toBe('0.5');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('has no button without a token, only the grey line', () => {
+    const host = offer(0);
+    expect(byId(host, 'steal-button')).toBeNull();
+    expect(byId(host, 'steal-no-token')?.textContent).toBe(t.stealNoTokens);
+    expect(byId(host, 'steal-pass')).toBeNull();
+  });
+
+  it('has "Nie kradnę" under the steal button, with a token', () => {
+    const host = offer(1);
+    const pass = byId(host, 'steal-pass') as HTMLButtonElement;
+    expect(pass.textContent).toBe(t.stealPass);
+    expect(byId(host, 'steal-button')?.compareDocumentPosition(pass)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
+describe('StealPassed', () => {
+  it('shows the active player, the wait for the reveal and no button', () => {
+    const host = show(<StealPassed t={t} active={ACTIVE} />);
+    expect(host.textContent).toContain(t.stealPassedTitle);
+    expect(host.textContent).toContain(t.stealPassedLead);
+    expect(host.querySelector('button')).toBeNull();
+  });
+});
+
+/** Holds the selected gap like `PhoneGame` does. */
+const PickHolder = ({ paused = false }: { paused?: boolean }) => {
+  const [gap, setGap] = useState<number | null>(null);
+  return (
+    <StealPick
+      t={t}
+      token="x"
+      active={ACTIVE}
+      lockedGap={2}
+      steal={WINDOW}
+      clock={null}
+      paused={paused}
+      gap={gap}
+      onGap={setGap}
+    />
+  );
+};
+
+describe('StealPick', () => {
+  const pick = () => show(<PickHolder />);
+
+  it('names the task, shows the thief ring, the locked gap with its text and no pick on it', () => {
+    const host = pick();
+    expect(byId(host, 'steal-ring')?.textContent).toContain(t.stealPickTitle);
+    expect(byId(host, 'steal-clock')).not.toBeNull();
+    expect(byId(host, 'steal-gap-locked')?.textContent).toBe(t.stealLockedGap('1983 - 1992'));
+    expect(byId(host, 'steal-gap-2')).toBeNull();
+  });
+
+  it('keeps "Zatwierdź" off until a free gap is selected', () => {
+    const host = pick();
+    expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(true);
+    act(() => (byId(host, 'steal-gap-3') as HTMLButtonElement).click());
+    expect(byId(host, 'steal-gap-3')?.getAttribute('aria-pressed')).toBe('true');
+    expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('keeps every control off while the game is paused', () => {
+    const host = show(<PickHolder paused />);
+    expect((byId(host, 'steal-gap-3') as HTMLButtonElement).disabled).toBe(true);
+    expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('StealDone', () => {
+  it('shows the saved steal with my place and the lost token', () => {
+    const host = show(<StealDone t={t} pick={3} active={ACTIVE} />);
+    expect(byId(host, 'steal-done')?.textContent).toContain(t.stealSaved);
+    expect(host.textContent).toContain(t.stealSavedLead('po 1992'));
+    expect(host.textContent).toContain(t.oneTokenLost);
+  });
+
+  it('shows its own message when the time ran out without a pick', () => {
+    const host = show(<StealDone t={t} pick={null} active={ACTIVE} />);
+    expect(byId(host, 'steal-timeout')?.textContent).toContain(t.stealTimeout);
+    expect(byId(host, 'steal-done')).toBeNull();
+  });
+});
+
+describe('OtherSteals', () => {
+  const thief = player('Tomek', 1, []);
+  const screen = (steal: Partial<StealWindow>, who: PublicPlayer | null = thief) =>
+    show(<OtherSteals t={t} steal={{ ...WINDOW, ...steal }} thief={who ?? undefined} />);
+
+  it('says who steals and that the time stands still while they pick', () => {
+    const host = screen({ thief: { playerId: 'Tomek', picking: true } });
+    expect(byId(host, 'steal-challenger')?.textContent).toContain(t.stealingName('Tomek'));
+    expect(host.textContent).toContain(t.stealStill);
+  });
+
+  it('says the reveal is next once their pick is sent', () => {
+    const host = screen({ thief: { playerId: 'Tomek', picking: false }, picks: [{ playerId: 'Tomek', gap: 3 }] });
+    expect(host.textContent).toContain(t.stealingName('Tomek'));
+    expect(host.textContent).toContain(t.stealSoon);
+    expect(host.textContent).not.toContain(t.stealStill);
+  });
+
+  it('does not show a thief who ran out of time as stealing', () => {
+    const host = screen({ thief: { playerId: 'Tomek', picking: false } });
+    expect(host.textContent).toContain(t.stealThiefTimedOut('Tomek'));
+    expect(host.textContent).not.toContain(t.stealingName('Tomek'));
+  });
+
+  it('gives a generic title when the thief left the table', () => {
+    expect(screen({ thief: { playerId: 'Nobody', picking: true } }, null).textContent).toContain(t.stealSomeone);
+  });
+});
+
+describe('OwnSteal', () => {
+  it('asks if anyone steals and names my locked gap', () => {
+    const host = show(<OwnSteal t={t} me={ACTIVE} lockedGap={2} />);
+    expect(byId(host, 'steal-others')?.textContent).toContain(t.stealOwnTitle);
+    expect(host.textContent).toContain(t.stealOwnLead('1983 - 1992'));
+  });
+});

@@ -126,6 +126,7 @@ describe('game routes (start, lock-in, next)', () => {
       selectedGap: null,
       steal: null,
       clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
+      ask: null,
       reveal: null,
     });
     expect(started.players.map(({ timeline }) => timeline.length)).toEqual([1, 1]);
@@ -173,6 +174,7 @@ describe('game routes (start, lock-in, next)', () => {
       selectedGap: null,
       steal: null,
       clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
+      ask: null,
       reveal: null,
     });
     expect(music.calls.at(-1)).toMatchObject({ action: 'play' });
@@ -540,10 +542,15 @@ describe('game routes (start, lock-in, next)', () => {
       const pick = (seat: Seat, gap: number) => send('/api/player/pick', { gap }, { 'X-Player-Token': seat.token });
 
       expect((await pick(active, 1)).status).toBe(204);
-      // The tap starts the title step: the TV shows the card at the gap and the title clock runs
-      expect((await hostView()).table!.turn).toMatchObject({ gap: null, pickedGap: 1, clock: { name: 'title' } });
+      // The tap starts the ask step: the TV shows the card at the gap and the ask clock runs
+      expect((await hostView()).table!.turn).toMatchObject({
+        gap: null,
+        pickedGap: 1,
+        ask: 'open',
+        clock: { name: 'ask' },
+      });
       expect((await pick(active, 0)).status).toBe(204);
-      expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 0, clock: { name: 'title' } });
+      expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 0, clock: { name: 'ask' } });
       expect(await errorOf(await pick(other, 0))).toEqual([400, 'not-your-turn']);
       expect(await errorOf(await pick(active, 5))).toEqual([400, 'bad-gap']);
 
@@ -565,9 +572,39 @@ describe('game routes (start, lock-in, next)', () => {
       expect(await errorOf(await select(other, 0))).toEqual([400, 'not-your-turn']);
       expect(await errorOf(await select(active, 5))).toEqual([400, 'bad-gap']);
 
-      // "Zatwierdź miejsce" starts the title step
+      // "Zatwierdź miejsce" starts the ask step
       await send('/api/player/pick', { gap: 1 }, { 'X-Player-Token': active.token });
-      expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 1, clock: { name: 'title' } });
+      expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 1, clock: { name: 'ask' } });
+    });
+
+    it('answers "Znasz tytuł i wykonawcę?": TAK starts the title step, NIE reveals with no answer, both undoable', async () => {
+      const { kasia, ola } = await ready();
+      await send('/api/host/game/start');
+      const active = (await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola;
+      const other = active === kasia ? ola : kasia;
+      const ask = (seat: Seat, knows: unknown) => send('/api/player/ask', { knows }, { 'X-Player-Token': seat.token });
+
+      expect(await errorOf(await ask(active, true))).toEqual([400, 'not-your-turn']);
+      await send('/api/player/pick', { gap: 1 }, { 'X-Player-Token': active.token });
+      expect(await errorOf(await ask(other, true))).toEqual([400, 'not-your-turn']);
+      expect((await ask(active, 'tak')).status).toBe(400);
+
+      expect((await ask(active, true)).status).toBe(204);
+      expect((await hostView()).table!.turn).toMatchObject({ ask: 'yes', clock: { name: 'title' } });
+      expect((await hostView()).undo).toMatchObject({ move: 'ask-yes' });
+      await send('/api/host/game/undo', { move: 'ask-yes', depth: 1 });
+      expect((await hostView()).table!.turn).toMatchObject({ ask: 'open', clock: { name: 'ask' } });
+
+      const before = music.calls.length;
+      expect((await ask(active, false)).status).toBe(204);
+      // No steal window in these tests: the reveal comes at once, with its music
+      expect((await hostView()).table!.turn).toMatchObject({
+        step: 'revealed',
+        ask: 'no',
+        reveal: { answer: { title: '', verdict: 'none' } },
+      });
+      expect(music.calls.slice(before)).toContainEqual({ action: 'setVolume', ...SALON, percent: 50 });
+      expect((await hostView()).undo).toMatchObject({ move: 'ask-no' });
     });
 
     it('refuses "Zagraj od nowa" during a pause', async () => {
@@ -648,6 +685,7 @@ describe('game routes (start, lock-in, next)', () => {
         selectedGap: null,
         steal: null,
         clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
+        ask: null,
         reveal: null,
       });
       const second = await secretCard();
@@ -890,7 +928,7 @@ describe('game routes (start, lock-in, next)', () => {
 
     it('saves the settings in the store, in the lobby and during a game, and refuses a time out of 5-180 s', async () => {
       expect((await hostView()).settings).toEqual({
-        times: { gapPick: 60, title: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+        times: { gapPick: 60, titleVoice: 10, titleType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
         answerMode: 'type',
         songStart: 30,
       });
@@ -902,14 +940,14 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await send('/api/host/game/settings', { times: { autoNext: 30 } })).status).toBe(204);
 
       const saved = {
-        times: { gapPick: 90, title: 20, steal: 10, thiefPick: 10, autoNext: 30 },
+        times: { gapPick: 90, titleVoice: 10, titleType: 20, steal: 10, thiefPick: 10, autoNext: 30 },
         answerMode: 'voice',
         songStart: 0,
       };
       expect((await hostView()).settings).toEqual(saved);
       expect((await createGameDocument(store).get()).settings).toEqual(saved);
-      expect((await send('/api/host/game/settings', { times: { title: 4 } })).status).toBe(400);
-      expect((await send('/api/host/game/settings', { times: { title: 181 } })).status).toBe(400);
+      expect((await send('/api/host/game/settings', { times: { titleType: 4 } })).status).toBe(400);
+      expect((await send('/api/host/game/settings', { times: { titleVoice: 181 } })).status).toBe(400);
       expect((await send('/api/host/game/settings', { answerMode: 'sing' })).status).toBe(400);
       expect((await send('/api/host/game/settings', { songStart: 91 })).status).toBe(400);
       expect((await hostView()).settings).toEqual(saved);

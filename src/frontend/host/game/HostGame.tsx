@@ -305,6 +305,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             selectedGap={turn.selectedGap}
             steal={turn.steal}
             clock={turn.clock}
+            ask={turn.ask}
+            answerMode={view.settings.answerMode}
             hostPlay={hostPlay}
             hostTurn={!active.phone}
             rowActions={rowActions}

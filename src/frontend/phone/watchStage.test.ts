@@ -1,5 +1,5 @@
 import type { RevealView, StealWindow, TurnView } from '../../shared/game';
-import { isStealStage, watchStage, type WatchStage } from './watchStage';
+import { watchStage } from './watchStage';
 
 const ME = 'me';
 const GUESSING: TurnView = {
@@ -15,6 +15,7 @@ const GUESSING: TurnView = {
     frozen: false,
     durationMs: 60_000,
   },
+  ask: null,
   reveal: null,
 };
 const WINDOW: StealWindow = {
@@ -23,6 +24,7 @@ const WINDOW: StealWindow = {
   durationMs: 10_000,
   picks: [],
   thief: null,
+  passed: [],
 };
 const REVEAL: RevealView = {
   turnId: 'x',
@@ -98,12 +100,5 @@ describe('watchStage', () => {
 
   it('is reveal once the song is shown', () => {
     expect(watchStage({ ...GUESSING, step: 'revealed', gap: 2, clock: null, reveal: REVEAL }, ME)).toBe('reveal');
-  });
-});
-
-describe('isStealStage', () => {
-  it('is true for the four steal stages only', () => {
-    const stages: WatchStage[] = ['picking', 'typing', 'stealopen', 'othersteals', 'isteal', 'stealdone', 'reveal'];
-    expect(stages.filter(isStealStage)).toEqual(['stealopen', 'othersteals', 'isteal', 'stealdone']);
   });
 });

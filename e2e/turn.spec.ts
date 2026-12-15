@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { dockOf, expect, expectWholeRing, startGame, test } from './support';
+import { expect, expectWholeRing, knowTitle, meBar, startGame, test, titleAsk, titleStep } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
 /**
@@ -38,16 +38,18 @@ test(
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     const { name, active, otherName, other } = await activePhones(host, phones);
-    await expect(active.getByTestId('my-turn')).toContainText('TWOJA TURA');
-    await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra: ${name}`);
-    // My dock opens my timeline over the screen; Esc closes it and focus goes back to the dock
-    await expect(other.getByTestId('watch-status')).toHaveText('Nie twoja tura');
-    // The language switch is for the join and lobby screens only, not in the game
+    await expect(active.getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
+    await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra ${name}`);
+    await expect(other.getByTestId('their-turn')).toContainText('Wybiera miejsce dla piosenki.');
+    // The game has no header: no language switch, no rules button
     await expect(other.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
-    // A tap on the X: no focus ring on the dock. WebKit on Linux (CI) focuses a tapped button, and the dialog then draws
+    await expect(other.getByTestId('rules-open')).toHaveCount(0);
+    await expect(active.getByTestId('rules-open')).toHaveCount(0);
+    // "Me" opens my timeline over the screen; Esc closes it and focus goes back to "me".
+    // A tap on the X: no focus ring on "me". WebKit on Linux (CI) focuses a tapped button, and the dialog then draws
     // the ring itself; Safari on an iPhone and on a Mac does not, so there a ring would come from our code. A plain
-    // button tells which engine this is: the dock itself would hide a `focus()` call in its own tap handler
+    // button tells which engine this is: "me" itself would hide a `focus()` call in its own tap handler
     await other.evaluate(() => {
       const probe = document.createElement('button');
       probe.dataset.testid = 'focus-probe';
@@ -62,30 +64,32 @@ test(
       el.remove();
       return focused;
     });
-    await dockOf(other).click();
+    await meBar(other).click();
     await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
     await other.getByTestId('my-timeline-close').click();
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
     if (browserName !== 'webkit' || !tapFocuses) {
-      expect(await dockOf(other).evaluate((el) => el.matches(':focus-visible'))).toBe(false);
+      expect(await meBar(other).evaluate((el) => el.matches(':focus-visible'))).toBe(false);
     }
-    await dockOf(other).click();
+    await meBar(other).click();
     await other.keyboard.press('Escape');
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
-    await expect(dockOf(other)).toBeFocused();
+    await expect(meBar(other)).toBeFocused();
 
     // The phone at 320 px: no sideways page scroll
     await active.setViewportSize({ width: 320, height: 700 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-    // A tap only selects the gap: no sheet, the TV still waits. "Zatwierdź miejsce" opens the sheet with "Zatwierdź"
+    // A tap only selects the gap: no title screen, the TV still waits. "Zatwierdź" starts the ask step
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await active.getByTestId('gap-0').click();
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
-    await expect(active.getByTestId('title-sheet')).toBeHidden();
+    await expect(titleStep(active)).toBeHidden();
     await expect(host.getByTestId('pick-countdown')).toBeVisible();
     await active.getByTestId('gap-confirm').click();
-    await expect(active.getByTestId('title-sheet')).toBeVisible();
+    // "Znasz tytuł i wykonawcę?" first; TAK opens the title screen
+    await expect(titleStep(active)).toBeHidden();
+    await knowTitle(active);
 
     // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the title clock runs and WebKit on a busy
     // runner needs longer for these reads
@@ -112,26 +116,24 @@ test(
     // Locked in without a typed answer: it says so and the host decides on the token
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
     await expect(host.getByTestId('verdict-give')).toBeVisible();
-    // The phone shows no empty answer while the host decides
-    await expect(active.getByTestId('phone-answer')).toHaveCount(0);
+    // The phone shows no token while the host decides
+    await expect(active.getByTestId('phone-token-won')).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', outcome ?? '');
     await expect(other.getByTestId('phone-result')).toContainText(name);
-    // The song shows once on each phone: on the active timeline when the gap was right, else as its own row
+    // The song shows once on each phone, as the card of the result
     const songRows = (phone: typeof active) => phone.getByTestId('phone-card').filter({ hasText: title });
     await expect(songRows(active)).toHaveCount(1);
     await expect(songRows(other)).toHaveCount(1);
-    if (outcome === 'right') await expect(active.getByTestId('my-timeline').getByText(title)).toBeVisible();
     await expect(host.getByTestId('next-turn')).toContainText(`Następny: ${otherName}`);
-    // The host gives the token anyway: now the row shows it
+    // The host gives the token anyway: now the chip shows it
     await host.getByTestId('verdict-give').click();
-    await expect(active.getByTestId('phone-answer')).toHaveAttribute('data-verdict', 'given');
-    await expect(active.getByTestId('phone-token-won')).toBeVisible();
+    await expect(active.getByTestId('phone-token-won')).toHaveText('+1 żeton');
 
     await host.getByTestId('next-turn').click();
 
     await expect(host.getByTestId('active-player')).toHaveText(otherName);
     await expect(other.getByTestId('my-turn')).toBeVisible();
-    await expect(active.getByTestId('their-turn')).toContainText(`Teraz gra: ${otherName}`);
+    await expect(active.getByTestId('their-turn')).toContainText(`Teraz gra ${otherName}`);
     // The list follows the turn order, which starts anywhere: read each count from the row of its player
     const countOf = (player: string) =>
       host.getByTestId('tv-player').filter({ hasText: player }).getByTestId('tv-card-count');
@@ -166,6 +168,7 @@ test(
     await active.getByTestId('gap-confirm').click();
     // The TV shows the gap the phone points at, before the lock-in
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await knowTitle(active);
     await expect(host.getByTestId('title-countdown')).toBeVisible();
     await active.getByTestId('answer-title').fill('Moja piosenka');
     await active.getByTestId('answer-artist').fill('Ktoś');
@@ -174,15 +177,13 @@ test(
     await active.reload();
     await other.reload();
 
-    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
     await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
     await expect(host.getByTestId('active-player')).toHaveText(name);
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
     await expect(other.getByTestId('their-turn')).toContainText(name);
-    await expect(active.getByTestId('my-turn')).toBeVisible();
-    // The server keeps the picked gap: the sheet is open again after the reload
-    await expect(active.getByTestId('title-sheet')).toBeVisible();
+    // The server keeps the picked gap: the typing screen is open again after the reload
+    await expect(titleStep(active)).toBeVisible();
     await active.getByTestId('lock-in').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
 
@@ -236,7 +237,13 @@ test.describe('with motion', () => {
       await host.setViewportSize({ width: 1300, height: 810 });
       // The resize observer reports at the next frame
       await host.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-      expect((await host.request.post('/api/host/players', { data: { name: 'Zosia' } })).status()).toBe(204);
+      expect(
+        (
+          await host.request.post('/api/host/players', {
+            data: { name: 'Zosia' },
+          })
+        ).status(),
+      ).toBe(204);
       await expect(host.getByTestId('tv-player')).toHaveCount(3);
       expect(await slides()).toBe(0);
 
@@ -249,7 +256,7 @@ test.describe('with motion', () => {
 });
 
 test(
-  'a selected gap counts when the gap pick runs out: it survives a reload and the sheet opens with the title clock',
+  'a selected gap counts when the gap pick runs out: it survives a reload and the ask step opens; its timeout is NIE',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -265,14 +272,21 @@ test(
 
     await party.endClock();
 
-    await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toBeVisible();
-    await expect(host.getByTestId('title-countdown')).toBeVisible();
+    await expect(titleAsk(active).getByTestId('ask-clock')).toBeVisible();
+    await expect(host.getByTestId('ask-countdown')).toBeVisible();
     await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+
+    // No answer in time is NIE: locked in with no answer and no token, nothing for the host to judge
+    await party.endClock();
+    await expect(host.getByTestId('reveal')).toBeVisible();
+    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
+    await expect(host.getByTestId('verdict-give')).toHaveCount(0);
+    await expect(active.getByTestId('phone-result')).toBeVisible();
   },
 );
 
 test(
-  'a confirmed gap opens the sheet and the title clock; when it runs out the gap is locked with no answer',
+  'a confirmed gap asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the title clock; when it runs out the gap is locked with no answer',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -283,25 +297,34 @@ test(
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
 
-    // The sheet: my pick between its neighbours, the "?" card, the fields and the title clock
-    await expect(active.getByTestId('title-sheet')).toBeVisible();
-    await expect(active.getByTestId('title-sheet').getByTestId('title-clock')).toContainText('Czas na odpowiedź');
-    await expect(active.getByTestId('sheet-gap')).toContainText('przed ');
+    // "Znasz tytuł i wykonawcę?": the phone asks with its own clock; the TV and the other phone say so
+    await expect(titleAsk(active)).toContainText('Tak: masz 20 s, żeby wpisać.');
+    await expect(titleAsk(active).getByTestId('ask-clock')).toBeVisible();
+    await expect(host.getByTestId('turn-state')).toHaveText(`${name}: zna tytuł?`);
+    await expect(host.getByTestId('ask-countdown')).toBeVisible();
+    await expect(other.getByTestId('their-turn')).toContainText('Myśli, czy zna tytuł.');
+    await knowTitle(active);
+
+    // The typing screen: the question, the title clock, the fields and "Wyślij"
+    await expect(titleStep(active)).toContainText('Wpisz tytuł i wykonawcę');
+    await expect(titleStep(active)).toContainText('Za dobrą odpowiedź: 1 żeton.');
+    await expect(active.getByTestId('title-clock')).toBeVisible();
+    await expect(active.getByTestId('lock-in')).toHaveText('Wyślij');
     await active.getByTestId('answer-title').fill('abc');
     // The TV and the other phone say who is typing; the steal window waits for the lock-in
     await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
     await expect(host.getByTestId('active-player')).toHaveText(name);
     await expect(host.getByTestId('pick-countdown')).toHaveCount(0);
+    await expect(host.getByTestId('turn-state')).toHaveText(`${name} wpisuje tytuł`);
     await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
-    await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł i wykonawcę');
-    await expect(other.getByRole('img', { name: `Luka wybrana przez gracza ${name}` })).toBeVisible();
+    await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł.');
 
     await party.endClock();
 
     // Time is up: locked in with no answer, whatever was typed
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
-    await expect(active.getByTestId('title-sheet')).toHaveCount(0);
+    await expect(titleStep(active)).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toBeVisible();
   },
 );

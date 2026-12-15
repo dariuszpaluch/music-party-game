@@ -15,7 +15,7 @@ import {
   RECONNECT,
   turnInfo,
 } from './partyTable';
-import { expect, myTimelineYears, OPEN_STEAL_MS, test } from './support';
+import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test, titleStep } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
@@ -44,32 +44,32 @@ test(
     await host.getByTestId('players-close').click();
     await host.getByTestId('settings-close').click();
 
-    await expect(sleeper.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
+    await expectTokens(sleeper, 2);
     const viewsBefore = received[third].length;
     await loseWifi(party, sleeper);
     await checkHidden();
     await lockIn(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(p1.getByTestId('tokens-value')).toHaveText('3 / 5');
+    await expectTokens(p1, 3);
     await sleeper.context().setOffline(false);
     // The phone that was offline catches up: its seat, tokens and timeline are the same, and the result is there
     await expect(sleeper.getByTestId('phone-result')).toContainText(first, RECONNECT);
     await expect(sleeper.getByTestId('name-input')).toHaveCount(0);
     await expect(sleeper.getByTestId('phone-game')).toBeVisible();
-    await expect(sleeper.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
+    await expectTokens(sleeper, 2);
     expect(await myTimelineYears(sleeper)).toHaveLength(1);
     expect(received[third].length).toBeGreaterThan(viewsBefore);
 
     await host.getByTestId('undo').click();
     await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie luki (${first})?`);
     await host.getByTestId('confirm-yes').click();
-    await expect(p1.getByTestId('my-turn')).toBeVisible();
+    await expect(titleStep(p1)).toBeVisible();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(3);
     await prepare(p1, gap1, card);
     await lockIn(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(p1.getByTestId('tokens-value')).toHaveText('3 / 5');
-    await expect(p1.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
+    await expectTokens(p1, 3);
+    expect(await myTimelineYears(p1)).toHaveLength(2);
     await next(card);
     // The check bites: the song of turn 1 is on every screen now, so the same check must fail for it
     expect(() => expectHidden(card, `/__e2e/cover/${card.trackId}.jpg`, [], received)).toThrow();
@@ -80,7 +80,7 @@ test(
     const p2 = await waitFor(second);
     const { cover: skippedCover, ...skipped } = await turnInfo(page);
     await p2.getByTestId('skip').click();
-    await p2.getByTestId('spend-yes').click();
+    await p2.getByTestId('ask-yes').click();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     await expect.poll(async () => (await turnInfo(page)).trackId).not.toBe(skipped.trackId);
     card = await turnInfo(page);
@@ -92,10 +92,8 @@ test(
     await loseWifi(party, p2);
     await p2.context().setOffline(false);
     await p2.reload();
-    await expect(p2.getByTestId('my-turn')).toBeVisible(RECONNECT);
-    await expect(p2.getByTestId('skip')).toBeEnabled();
+    await expect(titleStep(p2)).toBeVisible(RECONNECT);
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
-    await expect(p2.getByTestId(`gap-${gaps2.wrong[0]}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(p2.getByTestId('answer-title')).toHaveValue('Nie wiem');
     await expect(host.getByTestId('active-player')).toHaveText(second);
     await checkHidden();
@@ -107,18 +105,15 @@ test(
     await thief.getByTestId('steal-button').click();
     await thief.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
     await thief.getByTestId('steal-confirm').click();
-    await expect(thief.getByTestId('steal-done')).toBeVisible();
-    await expect(thief.getByRole('img', { name: '2 z 5 żetonów' })).toBeVisible();
-    await checkHidden();
-    await party.endStealWindow();
+    await expectTokens(thief, 2);
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
     await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
-    await expect(thief.getByTestId('phone-steal-result')).toContainText('Kradzież udana!');
+    await expect(thief.getByTestId('phone-steal-result')).toHaveAttribute('data-won', 'true');
     expect(await myTimelineYears(thief)).toHaveLength(3);
     await expect(host.getByTestId('verdict-give')).toHaveText('+1 żeton');
     await host.getByTestId('verdict-give').click();
-    await expect(p2.getByTestId('tokens-value')).toHaveText('2 / 5');
+    await expectTokens(p2, 2);
     await next(card);
     // The skipped song was never played for anyone: it is on no screen even now
     const everything = Object.values(received).flat().join('\n');

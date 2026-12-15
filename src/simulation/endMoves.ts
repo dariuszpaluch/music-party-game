@@ -9,7 +9,7 @@ import { START_TOKENS } from '../shared/game';
 import { goOn } from './endRules';
 import { cardsOf, disabledCount, latestGame, move, type Sent, type Sim, type SimCommand } from './harness';
 import { guestName, joinChange } from './playerRules';
-import { revealGivesCardOnce } from './reveals';
+import { noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { verdictChange } from './tokenRules';
 import { gapChange, gapOf, nextChange, sendGap } from './turnMoves';
 
@@ -65,8 +65,11 @@ const fairAct =
     }
     if (kind === 'windowEnds' || kind === 'thiefClock') {
       if (!(await sim.clockRunsOut())) throw new Error('simulator: a clock must run in this step');
-      const windowRunsOn: NonNullable<Sent['changes']> = (_b, { table: now }) =>
-        assertThat(now?.turn.step === 'stealing' && !now.turn.thief?.picking, 'the window did not run on');
+      // A thief clock that ends the last chance to steal reveals at once
+      const windowRunsOn: NonNullable<Sent['changes']> = ({ table: was }, { table: now }) =>
+        now?.turn.step === 'revealed' && was
+          ? assertThat(noOneLeftAfterThief(state, was.turn), 'the window ended with a challenger left')
+          : assertThat(now?.turn.step === 'stealing' && !now.turn.thief?.picking, 'the window did not run on');
       return {
         expect: 'ok',
         kind: kind === 'windowEnds' ? 'stealWindowEnds' : 'thiefClockRunsOut',

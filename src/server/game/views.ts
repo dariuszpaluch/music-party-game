@@ -13,6 +13,7 @@ import type {
 } from '../../shared/game';
 import { clockView } from './clock';
 import { targetReached } from './ending';
+import { clockMs } from './settings';
 import type { Card, GameState, Player, Table, Turn } from './state';
 import { nextUndo } from './undo';
 
@@ -61,6 +62,7 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
         durationMs: turn.stealMs,
         picks: turn.steals,
         thief: turn.thief,
+        passed: turn.passed,
       }
     : null;
 
@@ -92,6 +94,7 @@ const tableView = (
     selectedGap: turn.step === 'guessing' && turn.selected !== turn.gap ? turn.selected : null,
     steal: stealWindow(turn, paused, nowMs),
     clock: clockView(turn, nowMs),
+    ask: turn.ask,
     reveal:
       turn.step === 'revealed' && turn.outcome
         ? {
@@ -156,6 +159,7 @@ export const playerView = (
   return {
     phase: state.phase,
     answerMode: state.settings.answerMode,
+    titleMs: clockMs(state, 'title'),
     me: publicPlayer(me),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),

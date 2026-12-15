@@ -1,8 +1,9 @@
 import { KvStore } from '@home/core';
 
-import { STEAL_MS } from '../../shared/game';
+import { ASK_MS, STEAL_MS } from '../../shared/game';
 import { createFakeMusic } from '../music/fakeMusic';
 import { createHub } from '../realtime/hub';
+import { answerAsk } from './ask';
 import { settleClock } from './clock';
 import { createClockTimer } from './clockTimer';
 import { createChangeGame, createGameDocument, type ChangeGame, type GameDocument } from './gameStore';
@@ -122,6 +123,11 @@ describe('clock timer: the steal window', () => {
   });
 
   it('a thief who does not pick in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
+    // A third player with tokens and no phone: the window runs its full time after the thief
+    await game.update((state) => ({
+      ...state,
+      players: [...state.players, { ...state.players[0], id: 'p3', token: 't3', name: 'Tomek', phone: false }],
+    }));
     await advance(4_000);
     await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
     // A restart: the new timer arms the thief clock, not the frozen steal window
@@ -139,6 +145,16 @@ describe('clock timer: the steal window', () => {
     expect(await step()).toBe('stealing');
     await advance(1);
     expect(await step()).toBe('revealed');
+  });
+
+  it('a thief who does not pick in 10 s ends the window early when nobody else can steal, with the reveal music', async () => {
+    await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
+    await timerOf().sync();
+
+    await advance(10_000);
+
+    expect(await step()).toBe('revealed');
+    expect(revealCalls).toBe(1);
   });
 
   it('does nothing for a turn that is not in the window', async () => {
@@ -214,7 +230,7 @@ describe('clock timer: the steal window', () => {
       expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
     });
 
-    it('takes a selected gap as confirmed when the gap pick runs out: the title step gets its own clock, no undo step', async () => {
+    it('takes a selected gap as confirmed when the gap pick runs out: the ask step gets its own clock, no undo step', async () => {
       await game.update((state) => selectGap(state, 'p2', 1));
       const undoBefore = (await game.get()).undo.length;
       await timerOf().sync();
@@ -223,17 +239,20 @@ describe('clock timer: the steal window', () => {
       expect(await turn()).toMatchObject({
         step: 'guessing',
         gap: 1,
-        clock: { name: 'title', endsAt: clock + TITLE_MS },
+        ask: 'open',
+        clock: { name: 'ask', endsAt: clock + ASK_MS },
       });
       expect(revealCalls).toBe(0);
       expect((await game.get()).undo).toHaveLength(undoBefore);
 
-      await advance(TITLE_MS);
-      expect(await turn()).toMatchObject({ step: 'stealing', gap: 1 });
+      // No answer in time is NIE: the steal window opens, and the host can undo it
+      await advance(ASK_MS);
+      expect(await turn()).toMatchObject({ step: 'stealing', gap: 1, ask: 'no', answer: { verdict: 'none' } });
+      expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'ask-no', player: 'Ola' });
     });
 
     it('locks the picked gap in with no answer when the title time is up, then the steal window runs', async () => {
-      await game.update((state) => settleClock(pickGap(state, 'p2', 1), clock));
+      await game.update((state) => settleClock(answerAsk(pickGap(state, 'p2', 1), 'p2', true, clock), clock));
       await timerOf().sync();
 
       await advance(TITLE_MS - 1);

@@ -45,6 +45,13 @@ export const PhoneScreen = (): ReactNode => {
   useEffect(() => {
     if (phase && phase !== 'playing') clearDraft();
   }, [phase]);
+  // During the game the phone has no header: "me" is on top of the game screens
+  const inGame = !!view && !('removed' in view) && !!view.table && view.phase !== 'ended';
+  const removed = !!view && 'removed' in view;
+  // The rules of the lobby must not come back over the end or the removed screen
+  useEffect(() => {
+    if (inGame || removed) setRules(false);
+  }, [inGame, removed]);
   const joined = (next: Seat): void => {
     saveSeat(next);
     setSeat(next);
@@ -52,15 +59,17 @@ export const PhoneScreen = (): ReactNode => {
 
   return (
     <div className={styles.phone}>
-      <PhoneHeader
-        lang={lang}
-        onLangChange={setLang}
-        compact={!seat}
-        // Only the join form and the lobby; the game, end and removed screens and the rules keep the chosen language
-        langSwitch={!rules && (!seat || (!!view && !('removed' in view) && !view.table))}
-        onInfo={seat && view && !('removed' in view) ? () => setRules(true) : undefined}
-      />
-      {rules ? (
+      {!inGame && (
+        <PhoneHeader
+          lang={lang}
+          onLangChange={setLang}
+          compact={!seat}
+          // Only the join form and the lobby; the end and removed screens and the rules keep the chosen language
+          langSwitch={!rules && (!seat || (!!view && !('removed' in view) && !view.table))}
+          onInfo={seat && view && !('removed' in view) ? () => setRules(true) : undefined}
+        />
+      )}
+      {rules && !inGame ? (
         // The phone gets neither the times nor the target of the lobby: the defaults, and the real target once the game runs
         <PhoneRules
           lang={lang}

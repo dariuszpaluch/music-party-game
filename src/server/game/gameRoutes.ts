@@ -8,6 +8,7 @@ import { SEEK_STEP_MS } from '../../shared/music';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
+import { answerAsk } from './ask';
 import { stopAutoNext } from './clock';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
@@ -15,7 +16,7 @@ import { disableSong, repeatTurn, requireNoPhone, setPaused } from './hostAction
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { songStartSchema, timerSchema, type Card, type GameState } from './state';
-import { claimSteal, endSteal, startSteal, steal } from './steal';
+import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
 import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, selectGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
@@ -29,12 +30,14 @@ const lockInSchema = z.object({
   mode: z.enum(ANSWER_MODES).default('type'),
 });
 const gapSchema = z.object({ gap: z.number().int().min(0) });
+const askSchema = z.object({ knows: z.boolean() });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
 const settingsSchema = z.object({
   times: z
     .object({
       gapPick: timerSchema,
-      title: timerSchema,
+      titleVoice: timerSchema,
+      titleType: timerSchema,
       steal: timerSchema,
       thiefPick: timerSchema,
       autoNext: timerSchema,
@@ -96,6 +99,8 @@ export const createGameRoutes = ({
   stealMs,
   random,
 }: GameRouteOptions) => {
+  /** The steal window a lock-in opens: the fixed or test length, or undefined for the setting. */
+  const windowMs = (): number | undefined => (typeof stealMs === 'function' ? stealMs() : stealMs);
   /** The lock-in with its undo step; the steal window opens, or the reveal follows at once when nobody can steal. */
   const lockInAndOpenWindow = (
     state: GameState,
@@ -104,16 +109,7 @@ export const createGameRoutes = ({
     answer: LockInAnswer,
     nowMs?: number,
   ): GameState =>
-    recordUndo(
-      state,
-      'lock-in',
-      playerId,
-      startSteal(
-        lockIn(state, playerId, gap, answer, nowMs),
-        now(),
-        typeof stealMs === 'function' ? stealMs() : stealMs,
-      ),
-    );
+    recordUndo(state, 'lock-in', playerId, startSteal(lockIn(state, playerId, gap, answer, nowMs), now(), windowMs()));
 
   const host = express.Router();
   host.post('/game/start', async (_req, res) => {
@@ -261,11 +257,12 @@ export const createGameRoutes = ({
   });
   host.post('/game/host-play/steal', async (req, res) => {
     const { turnId, playerId, gap } = parseWith(hostStealSchema, req.body);
-    await changeGame((state) => {
+    const after = await changeGame((state) => {
       checkTurnId(state, turnId);
       requireNoPhone(state, playerId);
       return recordUndo(state, 'steal', playerId, steal(state, playerId, gap, now()));
     });
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
   // "Nikt nie kradnie" / "Odsłoń": the steal window ends now
@@ -344,6 +341,17 @@ export const createGameRoutes = ({
     await changeGame((state) => pickGap(state, id, gap, now()));
     res.status(204).end();
   });
+  // "Znasz tytuł i wykonawcę?": TAK starts the title step; NIE locks the gap in with no answer and opens the steal
+  // window (with nobody able to steal the reveal follows at once)
+  player.post('/player/ask', async (req, res) => {
+    const { knows } = parseWith(askSchema, req.body);
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const after = await changeGame((state) =>
+      recordUndo(state, knows ? 'ask-yes' : 'ask-no', id, answerAsk(state, id, knows, now(), windowMs())),
+    );
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    res.status(204).end();
+  });
   // The lock-in opens the steal window; with nobody able to steal the reveal follows at once
   player.post('/player/lock-in', async (req, res) => {
     const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
@@ -358,11 +366,24 @@ export const createGameRoutes = ({
     await changeGame((state) => recordUndo(state, 'steal', id, claimSteal(state, id, now())));
     res.status(204).end();
   });
+  // "Nie kradnę": final. When nobody can steal any more the reveal comes at once, as at the end of the window
+  player.post('/player/steal/pass', async (req, res) => {
+    const { id } = requireSeat(await game.get(), tokenOf(req));
+    // One undo step for the pass and the reveal it causes: undone, the last player can still steal
+    const after = await changeGame((state) => {
+      const passed = passSteal(state, id, now());
+      return recordUndo(state, 'pass', id, endIfAllPassed(passed));
+    });
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    res.status(204).end();
+  });
   // The thief picks another gap of the active player's timeline
   player.post('/player/steal', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, gap, now())));
+    const after = await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, gap, now())));
+    // The last pick can end the window early
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
   // Skip my song for 1 token: a new card plays from the start

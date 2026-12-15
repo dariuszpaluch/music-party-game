@@ -2,7 +2,7 @@
 // See `party.spec.ts` for the whole picture. The first two turns end by the host so the test comes to the third fast.
 
 import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, turnInfo } from './partyTable';
-import { expect, OPEN_STEAL_MS, test } from './support';
+import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: OPEN_STEAL_MS });
 
@@ -35,15 +35,12 @@ test(
     await fool.getByTestId('steal-button').click();
     await fool.getByTestId(`steal-gap-${gaps.right[0] === 0 ? 1 : 0}`).click();
     await fool.getByTestId('steal-confirm').click();
-    await expect(fool.getByTestId('steal-done')).toBeVisible();
-    await checkHidden();
-    await party.endStealWindow();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expect(host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
     await expect(fool.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');
-    await expect(fool.getByRole('img', { name: '1 z 5 żetonów' })).toBeVisible();
-    await expect(p3.getByTestId('my-timeline').getByTestId('phone-card')).toHaveCount(2);
+    await expectTokens(fool, 1);
+    expect(await myTimelineYears(p3)).toHaveLength(2);
 
     // A reload of the host screen on the reveal keeps the reveal
     await host.reload();

@@ -1,4 +1,4 @@
-/* Phone - game (docs/mockups/Phone-Turn.dc.html and Phone-Steal.dc.html). Works from 320 px wide. */
+/* Phone - game, "Jedno zadanie" (docs/mockups/Phone-Mini.dc.html; the legacy screens Phone-Turn and Phone-Steal). Works from 320 px wide. */
 .game {
   display: flex;
   flex: 1;
@@ -7,191 +7,11 @@
   min-width: 0;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.me {
-  min-width: 0;
-  font-size: 17px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.round {
-  flex: none;
-  margin-left: auto;
-  font-size: 14px;
-  color: var(--text-3);
-}
-
-.banner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.banner > svg {
-  flex: none;
-  color: var(--text-2);
-}
-
-/* My turn: the turn bar, with the chip of the tie-break or last round above it */
-.myTurn {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.phase {
-  display: flex;
-}
-
-.clock {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.clock[data-frozen='true'] {
-  opacity: 0.55;
-}
-
-.clockLabel {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-3);
-  white-space: nowrap;
-}
-
-.bannerText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.bannerTitle {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-
-.lead {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--text-2);
-}
-
-.right,
-.wrong,
-.pending {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-}
-
-/* The ring of a result: a dark disc with a neon rim in the colour of its role */
-.right,
-.wrong,
-.pending {
-  background: var(--bg);
-}
-
-/* The host has not decided on the token yet */
-.pending {
-  color: var(--text-2);
-  box-shadow: inset 0 0 0 2px var(--line-strong);
-}
-
-.right {
-  color: var(--teal);
-  box-shadow:
-    inset 0 0 0 2px var(--teal),
-    0 0 10px color-mix(in srgb, var(--teal) 60%, transparent);
-}
-
-.wrong {
-  color: var(--red);
-  box-shadow:
-    inset 0 0 0 2px var(--red),
-    0 0 10px color-mix(in srgb, var(--red) 60%, transparent);
-}
-
-/* The neon sign is the heading of a right or wrong gap; the sign never wraps */
-.sign {
-  display: flex;
-  min-width: 0;
-  margin: 0;
-  font-size: 0;
-  line-height: 1;
-}
-
 .timeline {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-
-.answerResult {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.answerLabel {
-  font-size: 13px;
-  color: var(--text-3);
-}
-
-.answerTyped {
-  font-size: 16px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.won {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--yellow);
-}
-
-/* On a narrow phone the chip goes under the text, so a long answer keeps the full width */
-@media (max-width: 360px) {
-  .answerResult {
-    flex-wrap: wrap;
-  }
-
-  .answerResult .bannerText {
-    flex: 1 1 calc(100% - 56px);
-  }
-
-  .answerResult > .won,
-  .answerResult > .lead {
-    margin-left: 52px;
-  }
 }
 
 .actions {
@@ -211,18 +31,63 @@
   color: var(--red);
 }
 
+/* Late join, tie-break and last round: one small line under "me" */
+.notices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
 /* The host paused: information, so blue (yellow is only my turn and my tokens) */
-.paused {
+.pauseArt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--blue-label);
+  box-shadow: inset 0 0 0 3px var(--blue);
+  color: var(--blue);
+}
+
+/* "Wymień 3 żetony na kartę" stays on one line on a 320 px phone (two classes: wins over the button size) */
+@media (max-width: 360px) {
+  .actions .trade {
+    --btn-fs: 16px;
+  }
+}
+
+/* The top of the gap pick: the question, a line under it and a 52 px ring (canvas Phone-Mini, part pick) */
+.pickHead {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 16px;
-  border: 2px solid var(--blue-outline);
-  border-radius: var(--radius-lg);
-  background: var(--blue-label);
 }
 
-.paused > svg {
-  flex: none;
-  color: var(--blue);
+.pickText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pickTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 27px;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.pickSub {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--text-2);
 }

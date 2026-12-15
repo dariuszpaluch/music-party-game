@@ -203,28 +203,39 @@ export const test = base.extend<{
 });
 
 /**
- * Presses "Start gry" and skips the intro that plays first; the start request goes out when the intro closes.
+ * Presses "Start gry" and skips the intro that plays first; the start request goes out when the intro closes. Returns
+ * when the game screen shows, so the game and its first clock exist on the server.
  * @param host - Host page.
  */
 export const startGame = async (host: Page): Promise<void> => {
   await host.getByTestId('start-game').click();
   await host.getByTestId('intro-skip').click();
+  await expect(host.getByTestId('host-game')).toBeVisible();
 };
 
 /**
- * My dock in someone else's turn: "Ty", my tokens and "N żetony · M kart". A tap opens my timeline.
- * @param phone - A phone in someone else's turn.
- * @returns the left part of the dock (one button).
+ * "Me" on top of every game screen: avatar, name, cards and tokens in one button. A tap opens my timeline. Its name says
+ * "Masz 4 karty i 2 z 5 żetonów".
+ * @param phone - A phone in the game.
+ * @returns the button.
  */
-export const dockOf = (phone: Page): Locator => phone.getByRole('button', { name: /^Ty\b.*·/ });
+export const meBar = (phone: Page): Locator => phone.getByTestId('me-bar');
 
 /**
- * Opens my timeline from the dock, reads the years of its cards and closes it again.
+ * Checks my tokens in the name of "me" (the bar hides its token LEDs from screen readers and says them in words).
+ * @param phone - A phone in the game.
+ * @param tokens - The tokens I should have.
+ */
+export const expectTokens = async (phone: Page, tokens: number): Promise<void> =>
+  expect(meBar(phone)).toHaveAccessibleName(new RegExp(` ${tokens} z 5 żetonów`));
+
+/**
+ * Opens my timeline from "me", reads the years of its cards and closes it again.
  * @param phone - A phone in someone else's turn.
  * @returns the years, in the order of the timeline.
  */
 export const myTimelineYears = async (phone: Page): Promise<number[]> => {
-  await dockOf(phone).click();
+  await meBar(phone).click();
   const sheet = phone.getByTestId('my-timeline-sheet');
   const years = await sheet.locator('[data-testid="phone-card"] > span:first-child').allTextContents();
   await sheet.getByTestId('my-timeline-close').click();
@@ -250,3 +261,27 @@ export const expectWholeRing = async (avatar: Locator): Promise<void> => {
 };
 
 export { expect };
+
+/**
+ * The ask step of my turn, "Znasz tytuł i wykonawcę?" (after "Zatwierdź").
+ * @param phone - The active phone.
+ * @returns the screen.
+ */
+export const titleAsk = (phone: Page): Locator => phone.locator('[data-screen="ask"]');
+
+/**
+ * The title step of my turn: the voice screen (`say`) or the typing screen (`type`), by the host's answer mode.
+ * @param phone - The active phone.
+ * @returns the screen.
+ */
+export const titleStep = (phone: Page): Locator => phone.locator('[data-screen="say"], [data-screen="type"]');
+
+/**
+ * Answers TAK to "Znasz tytuł i wykonawcę?": the title step starts and its screen opens.
+ * @param phone - The active phone, on the ask step.
+ */
+export const knowTitle = async (phone: Page): Promise<void> => {
+  await expect(titleAsk(phone)).toContainText('Znasz tytuł i wykonawcę?');
+  await titleAsk(phone).getByTestId('ask-yes').click();
+  await expect(titleStep(phone)).toBeVisible();
+};

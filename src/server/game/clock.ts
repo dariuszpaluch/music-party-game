@@ -4,11 +4,12 @@
 // out, `finishClocks` applies its rule. The steal window keeps its own fields (`stealEndsAt`), but runs on the same
 // timer; while a thief picks (`thiefPick` clock) the window is frozen (`stealEndsAt` null, `stealRemaining` set).
 import type { ClockName, ClockView, UndoMove } from '../../shared/game';
+import { giveUp } from './ask';
 import { refuse } from './gameStore';
-import { timerMs } from './settings';
+import { clockMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
 import { finishSteal, startSteal, thiefTimeout } from './steal';
-import { lockIn, next, tableOf, withTurn } from './turn';
+import { confirmGap, lockIn, next, tableOf, withTurn } from './turn';
 
 /**
  * The clock the step of a turn needs.
@@ -20,7 +21,8 @@ const clockFor = (turn: Turn): ClockName | null => {
   if (turn.step === 'revealed') return turn.answer?.verdict === 'pending' || turn.autoNextStopped ? null : 'autoNext';
   if (turn.step === 'stealing') return turn.thief?.picking ? 'thiefPick' : null;
   if (turn.step !== 'guessing') return null;
-  return turn.gap === null ? 'gapPick' : 'title';
+  if (turn.gap === null) return 'gapPick';
+  return turn.ask === 'open' ? 'ask' : 'title';
 };
 
 /**
@@ -61,6 +63,8 @@ const CLOCK_ENDS: Record<
   { move: UndoMove; end: (state: GameState, nowMs: number, stealMs?: number) => GameState }
 > = {
   gapPick: { move: 'reveal', end: dropCard },
+  // No answer in time is NIE
+  ask: { move: 'ask-no', end: giveUp },
   title: { move: 'lock-in', end: lockInWithoutAnswer },
   thiefPick: { move: 'steal', end: thiefTimeout },
   // The same as the host's "Następny" (it may also end the game or start a tie-break)
@@ -82,7 +86,7 @@ export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): 
   const name = clockFor(turn);
   if ((turn.clock?.name ?? null) === name) return state;
   if (!name) return withTurn(state, { clock: null });
-  const ms = fixedMs ?? timerMs(state, name);
+  const ms = fixedMs ?? clockMs(state, name);
   // A turn that starts in a paused game waits with its full time until "Wznów"
   const clock: Clock = table.paused
     ? { name, endsAt: null, leftMs: ms, ms }
@@ -129,8 +133,8 @@ export const nextDeadline = (state: GameState): number | null => {
 
 /**
  * Applies the rule of a clock that has run out: the steal window reveals, the gap pick takes the selected gap as
- * confirmed (the title step opens with its own clock) or drops the card when nothing is selected, the title step
- * locks the gap in with no answer, the thief pick takes the thief's chance (the token is gone).
+ * confirmed (the ask step or the title step opens with its own clock) or drops the card when nothing is selected, the
+ * ask step is NIE, the title step locks the gap in with no answer, the thief pick takes the thief's chance (the token is gone).
  * @param state - Current game.
  * @param nowMs - The time now (ms since 1970).
  * @param stealMs - Length of the steal window a title timeout opens, instead of the setting (tests, e2e).
@@ -149,7 +153,7 @@ export const finishClocks = (
   if (!table || table.paused || clock?.endsAt == null || clock.endsAt > nowMs) return null;
   const { selected } = table.turn;
   // Like a tap on "Zatwierdź miejsce", which is not a move to undo either
-  if (clock.name === 'gapPick' && selected !== null) return { state: withTurn(state, { gap: selected }), move: null };
+  if (clock.name === 'gapPick' && selected !== null) return { state: confirmGap(state, selected), move: null };
   const { move, end } = CLOCK_ENDS[clock.name];
   return { state: end(state, nowMs, stealMs), move };
 };

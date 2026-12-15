@@ -1,6 +1,6 @@
 // The rule of a reveal after a steal window: who gets the card. Written here, not taken from the game (the rule must
 // not be checked with itself); the moves of the window and of the end of a turn use it as the `changes` of a reveal.
-import type { GameState } from '../server/game/state';
+import type { GameState, Turn } from '../server/game/state';
 import { tokensOf } from './tokenRules';
 import { activeTimeline } from './turnMoves';
 
@@ -52,3 +52,13 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   if (next.turn.stolenBy !== stolenBy) throw new Error(`stolenBy is ${next.turn.stolenBy}, not ${stolenBy}`);
   if (next.turn.outcome !== (activeRight ? 'right' : 'wrong')) throw new Error(`outcome is ${next.turn.outcome}`);
 };
+
+/**
+ * Whether nobody can steal any more once the thief of `turn` is done (picked or timed out): one thief per window, so
+ * the others cannot press. Every other player must have a phone; with a seat without a phone the window runs its full
+ * time.
+ * @param state - The stored game, with the thief still picking.
+ * @param turn - The turn of the window.
+ */
+export const noOneLeftAfterThief = (state: GameState, turn: Turn): boolean =>
+  state.players.every(({ id, phone }) => id === turn.playerId || phone);
