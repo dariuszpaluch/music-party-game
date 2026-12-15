@@ -128,7 +128,6 @@ for (const size of TV_SIZES) {
     await expect(host.getByTestId('end-winner-name')).toHaveText('OLA');
     await expect(host.getByTestId('end-winner')).toContainText('Złota płyta');
     await expect(host.getByTestId('end-winner')).toContainText('wygrywa · 10 kart · 9 trafień · 0 kradzieży');
-    // One small card (row 2, silver), as wide as the whole column
     const runners = host.getByTestId('end-runner');
     await expect(runners).toHaveCount(1);
     await expect(runners).toHaveAttribute('data-medal', 'silver');
@@ -145,7 +144,6 @@ for (const size of TV_SIZES) {
     await expect(rows.nth(1).getByTestId('end-right')).toHaveText('9');
     await expect(rows.nth(1).getByTestId('end-steals')).toHaveText('1');
     await expect(rows.nth(1).getByTestId('end-tokens')).toHaveText('4');
-    // The last column stays inside the row, and its head fits its column
     const right = async (target: Locator): Promise<number> => {
       const box = await target.boundingBox();
       return box ? box.x + box.width : Number.NaN;
@@ -194,7 +192,6 @@ for (const size of TV_SIZES) {
     await expect(host.getByTestId('end-row')).toHaveCount(8);
     const rows = host.getByTestId('end-row');
     await expect(rows.nth(3)).toHaveAttribute('data-place', '4');
-    // One bar per card, coloured by its year (1970, 1973, ...) and taller for newer songs
     const bars = rows.nth(3).getByTestId('end-bars').locator('> span');
     await expect(bars).toHaveCount(7);
     const looks = await bars.evaluateAll((all) =>
@@ -210,7 +207,6 @@ for (const size of TV_SIZES) {
     expect(chart.x + chart.width).toBeLessThanOrEqual(size.width);
     const lastRow = (await rows.last().boundingBox())!;
     expect(lastRow.y + lastRow.height).toBeLessThanOrEqual(chart.y + chart.height);
-    // Names and numbers of a row are not cut off by the next column
     const cut = await rows.evaluateAll((all) =>
       all.flatMap((row) =>
         [...row.querySelectorAll('span')]
@@ -219,7 +215,6 @@ for (const size of TV_SIZES) {
       ),
     );
     expect(cut).toEqual([]);
-    // A long first name is whole, with no "…"
     const longName = rows.nth(5).getByText('Małgorzata', { exact: true });
     expect(await longName.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     // The sign has its own line above the heads, so it never runs into "Oś czasu"

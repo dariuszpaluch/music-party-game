@@ -58,7 +58,6 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
 export const start = (state: GameState, { cards, editions, random }: StartInput): GameState => {
   if (state.phase !== 'lobby') return refuse('already-started');
   if (!state.players.length) return refuse('no-players');
-  // Each player needs a starting card, and the first turn one more
   if (!deckIsEnough(cards.length, state.players.length)) return refuse('deck-empty');
   const order = shuffle(
     state.players.map(({ id }) => id),
@@ -169,13 +168,11 @@ export const lockIn = (
   });
 };
 
-/** Tokens stay between 0 and `MAX_TOKENS`. */
 const addToken = (player: Player, by: 1 | -1): Player => ({
   ...player,
   tokens: Math.min(MAX_TOKENS, Math.max(0, player.tokens + by)),
 });
 
-/** A token is given only below the cap. */
 const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): GameState => {
   const { turn } = tableOf(state);
   const { answer } = turn;

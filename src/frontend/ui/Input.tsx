@@ -11,7 +11,6 @@ export type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
   error?: string;
   /** Orange frame, e.g. a year in conflict. */
   warn?: boolean;
-  /** Height: sm 40 (numbers in settings), md 48, lg 56 (the name on the phone). */
   size?: 'sm' | 'md' | 'lg';
   /** page: a field on the screen background; panel: a darker field inside a panel. */
   tone?: 'page' | 'panel';

@@ -10,7 +10,6 @@ type ChipOwnProps = {
   tone?: ChipTone;
   /** Full colour with dark text, for important captions; otherwise the dark label colour with a thin outline. */
   solid?: boolean;
-  /** sm 13 px (over a card), md 15 px (a header). */
   size?: 'sm' | 'md';
   icon?: IconName;
   iconRight?: IconName;

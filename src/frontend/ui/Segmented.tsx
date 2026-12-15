@@ -19,7 +19,6 @@ export type SegmentedProps<V extends string> = {
   /** light: white pick (language, mode); accent: yellow glowing pick (tabs). */
   tone?: 'light' | 'accent';
   shape?: 'pill' | 'rounded';
-  /** Height: sm 36, md 40, lg 44 px. */
   size?: 'sm' | 'md' | 'lg';
   full?: boolean;
   /** dark: on the screen background; raised: inside a panel. */

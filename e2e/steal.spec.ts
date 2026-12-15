@@ -42,7 +42,6 @@ test(
     await expect(table.host.getByTestId('reveal')).toBeHidden();
     await expectWholeRing(table.stealer.getByTestId('steal-now-playing').locator('img'));
     await expect(table.stealer.getByTestId('steal-button')).toHaveAccessibleName(/^Kradnę za 1 żeton, zostało \d+ s$/);
-    // The offer fits the short phone: "Kradnę!" stays on screen
     const offer = await table.stealer.getByTestId('steal-button').boundingBox();
     expect(offer).not.toBeNull();
     expect(offer!.y + offer!.height).toBeLessThanOrEqual(small.height);
@@ -95,7 +94,6 @@ test('a thief who does not pick in time loses the token and the reveal comes at 
 
   await table.stealer.getByTestId('steal-button').click();
   await expect(table.host.getByTestId('thief-countdown')).toBeVisible();
-  // A gap selected but not confirmed is not a steal when the time runs out
   await table.stealer.getByTestId(`steal-gap-${table.wrong === 0 ? 1 : 0}`).click();
   await expect(table.stealer.getByTestId('steal-confirm')).toBeEnabled();
   await party.endClock();

@@ -26,7 +26,6 @@ const SIZES = {
   xl: { icon: 22, stroke: 2.5 },
 } as const;
 
-/** Height of a button: sm 40, md 44, lg 48, xl 56 px. */
 export type ButtonSize = keyof typeof SIZES;
 
 export type BadgeTone = 'neutral' | 'teal' | 'blue' | 'orange' | 'yellow';

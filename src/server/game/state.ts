@@ -41,7 +41,6 @@ export const playerSchema = z.object({
   joinedAt: z.string(),
   /** False for a player the host added by hand: nobody holds the token. */
   phone: z.boolean().default(true),
-  /** Tokens, 0 to `MAX_TOKENS`. */
   tokens: z.number().int().default(START_TOKENS),
   /** Face-up cards, sorted by year. Empty in the lobby. */
   timeline: z.array(cardSchema).default([]),
