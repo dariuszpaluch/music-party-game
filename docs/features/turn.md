@@ -62,7 +62,7 @@ Phone: one task per screen. On top only "me" (avatar, name, cards, tokens, `MeBa
 
 Differences from the canvas:
 - TV reveal is in the layout of the turn (not the canvas layout): song panel (160 px cover, year, title) and result on top, timeline full width, player list on the right. A stolen card shows the stealer's timeline.
-- The TV timeline wraps into rows and scrolls down when very long. Card size shrinks by place count (`turnLayout.ts`; `dense` from 12 places, `tight` from 16). 15 cards plus "?" fit two rows at 1440x810 and 1920x1080.
+- The TV timeline wraps into rows and scrolls down when very long. Card size depends on the number of places, the screen height (`tall`, `mid`, `low`) and whether the turn has the host slots of a no-phone turn (`cardSizeOf` and `LIMITS` in `turnLayout.ts`). 15 cards plus "?" fit two rows at 1440x810 and 1920x1080.
 - No progress pills on the TV turn clock (the call and the ring are enough).
 - Year colours follow the last digit of the year (10 colours, `yearColor`), so neighbouring years differ. Cards 10 years apart share a colour.
 - Texts avoid gendered verbs and names in the genitive ("tura: Kasia", "dobra luka!"). Do not decline a player name in code.
@@ -84,7 +84,7 @@ Differences from the canvas:
 - `src/server/game/gameRoutes.ts` - host routes (`/api/host/game/*`). `src/server/player/playerRoutes.ts` - phone routes (`/api/player/select`, `pick`, `ask`, `lock-in`, `steal/*`, `skip`, `trade`).
 - `src/frontend/host/game/` - `HostGame.tsx`, `TurnMain.tsx`, `TurnClock.tsx`, `TimelineMarks.tsx`, `RevealMain.tsx`, `RevealAnimation.tsx`, `PlayerList.tsx`, `turnLayout.ts`, `useFlip.ts`.
 - `src/frontend/phone/` - `PhoneGame.tsx`, `gameScreen.ts`, `MeBar.tsx`, `AskScreen.tsx`/`TitleAsk.tsx`, `TitleAnswer.tsx`, `ResultScreen.tsx`, `draft.ts` (the picked gap and typed answer survive a reload).
-- `src/shared/rules.ts` - rules and intro texts. `src/shared/game.ts` - game types, limits and error codes.
+- `src/frontend/shared/rules.ts` - rules and intro texts. `src/shared/game.ts` - game types, limits and error codes.
 
 ## Decisions and limits
 
@@ -100,5 +100,5 @@ Differences from the canvas:
 
 ## Tests
 
-- Jest: `server/game/turn.test.ts`, `ask.test.ts`, `answer.test.ts`, `clock.test.ts`, `clockTimer.test.ts`, `settings.test.ts`, `views.test.ts`, `gameRoutes.test.ts`, `turnEffects.test.ts`, `frontend/phone/gameScreen.test.ts`, `AskScreen.test.tsx`, `TitleAnswer.test.tsx`, `ResultScreen.test.tsx`, `host/game/revealTiming.test.ts`, `turnLayout.test.ts`, `shared/reveal.test.ts`, `rules.test.ts`, `turnList.test.ts`.
+- Jest: `server/game/turn.test.ts`, `ask.test.ts`, `answer.test.ts`, `clock.test.ts`, `clockTimer.test.ts`, `settings.test.ts`, `views.test.ts`, `gameRoutes.test.ts`, `turnEffects.test.ts`, `frontend/phone/gameScreen.test.ts`, `AskScreen.test.tsx`, `TitleAnswer.test.tsx`, `ResultScreen.test.tsx`, `WaitScreen.test.tsx`, `watchStage.test.ts`, `host/game/revealTiming.test.ts`, `turnLayout.test.ts`, `frontend/shared/reveal.test.ts`, `rules.test.ts`, `turnList.test.ts`.
 - e2e: `turn.spec.ts`, `answer.spec.ts`, `turnScreen.spec.ts`, `revealAnimation.spec.ts`, `autoAdvance.spec.ts`, `party.spec.ts`.

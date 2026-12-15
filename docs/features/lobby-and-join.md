@@ -23,7 +23,7 @@ Differences from the canvas:
 - "Wylosuj" is 44 px high (canvas 40 px): the layout rule is 44 px touch targets.
 - The lobby has the speaker picker in its side panel. The canvas has none. The speaker test is the icon next to "Spotify".
 - The "Brakuje" alert is amber like the canvas.
-- The name limit counts characters, not UTF-16 units.
+- The server counts the name limit in characters. The input fields use HTML `maxLength`, which counts UTF-16 units, so an emoji takes two places there.
 - The lobby page does not scroll. Deck tiles and player cards scroll inside their lists on a low screen (1440x810).
 - The canvas has "Zagraj za gracza" in the players window. It was removed (see `host-controls.md`, no-phone mode).
 
