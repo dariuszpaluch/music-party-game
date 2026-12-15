@@ -15,7 +15,9 @@ Reveal rules:
 - A wrong gap gives the card to the first thief whose pick is right, or discards it. The phone then hints: "Ta piosenka jest z 1988 - miejsce było między 1983 a 1992."
 
 Answer rules:
-- A typed answer is checked by the app (`checkAnswer`): title and artist must both match, small typos pass, one artist in common is enough. The cleaning is in `text/normalize.ts`.
+- A typed answer is checked by the app (`checkAnswer`): title and artist must both match, small typos pass (none below 4 characters, so very short texts must match exactly). The cleaning is in `text/normalize.ts`.
+- A title "A / B" matches as a whole or as one half. A title also matches without its bracket text, and "and" / "i" are dropped.
+- Several artists split on `&`, `x`, `with`, `feat.` and more. One artist in common is enough.
 - A right typed answer gives +1 token at once, also on a wrong gap.
 - Every other answer (spoken, empty, wrong) waits for the host: "+1 żeton" or "Nie" on the TV. The host decides once. "Cofnij ruch" opens the verdict again.
 - Gap pick timeout, NIE, and a player who left have no answer and no verdict.
@@ -39,6 +41,7 @@ Differences from the canvas:
 - The TV reveal uses the layout of the turn: song panel and result on top, timeline full width, player list on the right. A stolen card shows the stealer's timeline.
 - No progress pills on the TV turn clock. The title clock is blue (canvas: yellow).
 - Texts avoid gendered verbs and genitive names ("tura: Kasia"). Do not decline a player name in code.
+- After the reveal show, a card that landed on my timeline is marked there and not shown as a separate row on my phone. Other phones see the song as a row.
 - The reveal show does not replay on a repeated turn (same turn id). It and the intro do not pause the game. It ends within 7 s (`MAX_SHOW_S`), because the room waits for the summary.
 
 ## Code
@@ -49,6 +52,7 @@ Differences from the canvas:
 ## Decisions and limits
 
 - `settleClock` runs after every change, so no rule that makes a new step needs clock code.
+- The phone does not show which part of the answer failed.
 - The picked gap and the typed answer survive a reload: they are kept in `sessionStorage` (one slot, keyed by round and active player) and cleared at the lock-in.
 - The player's skip works in the gap pick on the phone. The server also allows it in the title step.
 - "Powtórz turę" and "Pomiń piosenkę" work while the player guesses (also in the title step), not after the lock-in.

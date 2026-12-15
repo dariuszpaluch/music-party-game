@@ -29,6 +29,8 @@ Differences from the canvas: the band numbers count all editions, whatever the d
 ## Decisions and limits
 
 - A year is fixed only through `PUT /api/host/songs/:trackId`. It saves the year in the kv key `years` and the title and artist in `songEdits`. An unresolved conflict is refused with 409 `year-conflict`.
+- The look-up searches with the CSV title and artist, not the host's edited text.
+- The first "Zapisz" is blocked while MusicBrainz and the deck disagree on an unsure year. The host picks the MusicBrainz year or ticks "Potwierdź dane", then saves.
 - An empty cleaned query or a refused (4xx) query is "no match" for that track and the queue goes on. A timeout (15 s), a network error, 5xx, or 429/503 after the retries stops the queue.
 - The TV polls `GET /years` every 1.5 s while a check runs.
 - A full check of all editions takes hours (1 track per second). Run it days before a party.

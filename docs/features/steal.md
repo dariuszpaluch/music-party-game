@@ -22,6 +22,7 @@ Boards: `Host-Steal`, `Host-Flow-Steal`, `Host-Reveal-Anim-Stolen`, `Host-Turn-S
 
 Differences from the canvas:
 - The steal button is lime (`steal` variant), not gold: lime is only for steals.
+- The steal pick has no "Wróć" button: a thief cannot back out, the clock runs.
 
 ## Code
 

@@ -10,7 +10,7 @@
 
 ## Ranking and tie-break
 
-- Ranking: most cards, then more tokens. Equal on both share a place (1, 1, 3), and the medal follows the real place. Removed players are not listed. Late players who never played get a "Dołączył po starcie" tag.
+- Ranking: most cards, then more tokens. Equal on both share a place (1, 1, 3), and the medal follows the real place. Removed players are not listed. On the TV end chart, a late player who is still waiting gets the tag "Dołączenie po starcie".
 - Tie-break ("Dogrywka"): at the end of a round with the target reached, the leaders are compared (cards, then tokens). One leader ends the game. Two or more equal leaders: only they take turns. After each tie-break round the check runs again, and a player who fell behind drops out. Steals and token spending work as before.
 - During a tie-break the screens say "Dogrywka" instead of "Ostatnia runda", and "Pokaż wyniki" is not shown.
 - Empty deck in the middle of a tie-break round: the tied leaders share 1st place. Ties below 1st place keep the shared place, with no extra turns.
@@ -37,3 +37,5 @@ Differences from the canvas:
 
 - The phase `ended` keeps `table` for the end screen. `state.result` holds the standings.
 - `stats.right` counts own turns with a right gap.
+- A failed save of the target slider is silent.
+- "Następny" that ends the game pauses the speaker. "Cofnij ruch" on the end screen can undo it.
