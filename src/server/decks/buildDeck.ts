@@ -1,4 +1,4 @@
-import { PRINTED_EDITIONS, type DeckCard, type EditionCode } from '../../shared/decks';
+import type { DeckCard, EditionCode } from '../../shared/decks';
 import type { SongSource } from '../../shared/songs';
 import type { YearsMap } from '../../shared/years';
 import type { LoadedEdition } from './loadEditions';
@@ -26,7 +26,7 @@ export const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
 export const printedYears = (editions: readonly LoadedEdition[]): Map<string, number> => {
   const printed = new Map<string, number>();
   editions
-    .filter(({ code }) => (PRINTED_EDITIONS as readonly string[]).includes(code))
+    .filter(({ printed }) => printed)
     .forEach(({ rows }) => rows.forEach(({ trackId, year }) => printed.has(trackId) || printed.set(trackId, year)));
   return printed;
 };

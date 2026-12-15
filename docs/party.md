@@ -8,7 +8,7 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
    - `MUSIC_PARTY_PUBLIC_URL` - the address phones open, for example `https://music-party.example.com`. It goes into the QR code and into the Spotify login.
    - `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` - from your Spotify app (developer.spotify.com/dashboard, Web API).
    - `MUSICBRAINZ_CONTACT` - an e-mail or a project URL. MusicBrainz asks for one when we check the years.
-2. Mount the song lists. The folder with the CSV files of the Polish editions (`aaae0001-*.csv` ...) goes read-only to `/decks` (`DECKS_DIR=/decks`). `docker-compose.yml` does it for `/path/to/decks`. A missing folder does not stop the app, but then no deck can be picked.
+2. Mount the song lists. The folder with the CSV files and their `.json` descriptions (README "Deck files") goes read-only to `/decks` (`DECKS_DIR=/decks`). `docker-compose.yml` does it for `/path/to/decks`. A missing folder does not stop the app, but then no deck can be picked.
 3. In the Spotify app, add the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback`. It must match exactly.
 4. You need a Spotify Premium account. The app cannot control the speaker without it.
 5. Optional: open "Ustawienia" in the lobby and press "Sprawdź lata w MusicBrainz". It looks up the original year of each song without a printed year. It takes a while (about one song per second) and keeps its progress, so do it days before the party. Songs marked "niepewne" are on the "Niepewne" tab of the song list ("Pokaż na liście piosenek" in the settings).

@@ -116,7 +116,7 @@ describe('game routes (start, lock-in, next)', () => {
     expect(started.table).toMatchObject({
       round: 1,
       order: [ola.playerId, kasia.playerId],
-      editions: ['aaae0001', 'aaae0002'],
+      editions: ['Original', 'Original 2nd edition'],
     });
     expect(started.table!.turn).toEqual({
       playerId: ola.playerId,

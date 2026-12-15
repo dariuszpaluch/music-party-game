@@ -16,8 +16,8 @@ export const MAX_SONG_TEXT = 200;
 /** Rows per page: the list is paged on the server, so all editions stay fast. */
 export const SONGS_PAGE_SIZE = 50;
 
-/** The deck filter: the picked editions, all of them, or one edition. */
-export type SongDeckFilter = 'picked' | 'all' | EditionCode;
+/** The deck filter: the picked editions (`picked`), all of them (`all`), or one edition code. */
+export type SongDeckFilter = string;
 
 /**
  * One song of the list. `year` is the one a game would use. A `spotify` year is either not checked yet (`unsure` false)
@@ -56,7 +56,7 @@ export type SongsPage = {
   disabled: number;
   unsure: number;
   picked: EditionCode[];
-  available: EditionCode[];
+  available: { code: EditionCode; name: string }[];
 };
 
 /**

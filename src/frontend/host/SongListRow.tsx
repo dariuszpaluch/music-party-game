@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { EDITIONS, type EditionCode } from '../../shared/decks';
 import { isChecked, type SongRow } from '../../shared/songs';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
@@ -13,17 +12,13 @@ import styles from './SongListRow.module.css';
 
 const t = DICTIONARY.pl;
 
-/**
- * The name of an edition.
- * @param code - Edition code.
- */
-const editionName = (code: EditionCode): string => EDITIONS.find((edition) => edition.code === code)?.name.pl ?? code;
-
 /** Where the year check is for one song. */
 export type CheckState = 'idle' | 'checking' | 'queued';
 
 type SongListRowProps = {
   song: SongRow;
+  /** The name of the first deck that holds the song. */
+  deckName: string;
   check: CheckState;
   /** False in a running game: the speaker plays the turn. */
   canPreview: boolean;
@@ -111,6 +106,7 @@ const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'ch
  */
 export const SongListRow = ({
   song,
+  deckName,
   check,
   canPreview,
   onToggle,
@@ -134,7 +130,7 @@ export const SongListRow = ({
     <span className={styles.title}>{song.title}</span>
     <span className={styles.sub}>{song.artist}</span>
     <span className={styles.deck}>
-      {editionName(song.editions[0])}
+      {deckName}
       {song.editions.length > 1 && ` +${song.editions.length - 1}`}
     </span>
     <span className={styles.source}>
