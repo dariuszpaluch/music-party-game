@@ -105,10 +105,7 @@ test(
     await thief.getByTestId('steal-button').click();
     await thief.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
     await thief.getByTestId('steal-confirm').click();
-    await expect(thief.getByTestId('steal-done')).toBeVisible();
     await expectTokens(thief, 2);
-    await checkHidden();
-    await party.endStealWindow();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
     await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();

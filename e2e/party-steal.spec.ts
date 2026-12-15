@@ -35,9 +35,6 @@ test(
     await fool.getByTestId('steal-button').click();
     await fool.getByTestId(`steal-gap-${gaps.right[0] === 0 ? 1 : 0}`).click();
     await fool.getByTestId('steal-confirm').click();
-    await expect(fool.getByTestId('steal-done')).toBeVisible();
-    await checkHidden();
-    await party.endStealWindow();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expect(host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');

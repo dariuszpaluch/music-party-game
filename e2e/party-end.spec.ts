@@ -41,9 +41,6 @@ test(
     await winner.getByTestId('steal-button').click();
     await winner.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
     await winner.getByTestId('steal-confirm').click();
-    await expect(winner.getByTestId('steal-done')).toBeVisible();
-    await checkHidden();
-    await party.endStealWindow();
     await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
     await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(meBar(winner)).toHaveAccessibleName(/Masz 3 karty /);

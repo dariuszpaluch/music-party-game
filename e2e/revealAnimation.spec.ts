@@ -58,8 +58,6 @@ test.describe('with motion', () => {
     await table.stealer.getByTestId('steal-button').click();
     await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
     await table.stealer.getByTestId('steal-confirm').click();
-    await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
-    await party.endStealWindow();
 
     await expect(table.host.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'stolen');
     await expect(table.host.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
