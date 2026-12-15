@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { ClockView, PublicPlayer, TurnView } from '../../shared/game';
+import type { AnswerMode, ClockView, PublicPlayer, TurnView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { useCountdown } from '../shared/useCountdown';
 import { Avatar } from '../ui/Avatar';
@@ -24,13 +24,25 @@ const Ring = ({ clock, color }: { clock: ClockView; color: string }): ReactNode 
 );
 
 /**
- * Another player's turn while they pick a gap, think whether they know the title or give it (canvas `Phone-Mini-A-wait`): their big avatar with a
+ * Another player's turn while they pick a gap, think whether they know the title or say or type it (canvas `Phone-Mini-A-wait`): their big avatar with a
  * ring and glow in their colour, "Teraz gra Kasia", what they do now and their clock.
  * @param props - Texts, the turn and the active player.
  * @returns the screen.
  */
-export const WaitScreen = ({ t, turn, active }: { t: Dictionary; turn: TurnView; active: PublicPlayer }): ReactNode => {
+export const WaitScreen = ({
+  t,
+  turn,
+  active,
+  mode,
+}: {
+  t: Dictionary;
+  turn: TurnView;
+  active: PublicPlayer;
+  /** The host's answer mode: what they do in the title step. */
+  mode: AnswerMode;
+}): ReactNode => {
   const titleStep = turn.pickedGap !== null;
+  const titleSub = mode === 'voice' ? t.waitSaying : t.waitTyping;
   return (
     <InfoScreen
       data-testid="their-turn"
@@ -47,7 +59,7 @@ export const WaitScreen = ({ t, turn, active }: { t: Dictionary; turn: TurnView;
         />
       }
       title={t.theirTurn(active.name)}
-      sub={turn.ask === 'open' ? t.waitAsking : titleStep ? t.theirTurnTyping : t.waitPicking}
+      sub={turn.ask === 'open' ? t.waitAsking : titleStep ? titleSub : t.waitPicking}
     >
       {turn.clock && (
         <div className={styles.clock} data-testid="watch-clock" data-frozen={turn.clock.frozen}>

@@ -10,6 +10,7 @@ import {
   OPEN_STEAL_MS,
   test,
   titleAsk,
+  titleStep,
 } from './support';
 import { startThree } from './table';
 
@@ -141,7 +142,7 @@ test('NIE to "Znasz tytuł i wykonawcę?" opens the steal window at once, with n
 
   await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
   await expect(table.host.getByTestId('turn-state')).toHaveText(`${table.name} nie zna tytułu`);
-  await expect(table.active.getByTestId('title-sheet')).toHaveCount(0);
+  await expect(titleStep(table.active)).toHaveCount(0);
   await expect(table.stealer.getByTestId('steal-button')).toBeVisible();
   await expectTokens(table.active, 2);
 

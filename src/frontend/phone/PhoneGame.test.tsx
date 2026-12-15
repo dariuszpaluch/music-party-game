@@ -255,13 +255,74 @@ describe('PhoneGame frame', () => {
       expect(byId('ask')?.textContent).toContain(t.titleAskLead('voice', 10));
       expect(byId('ask-clock')).not.toBeNull();
       expect(byId('gap-picker')).toBeNull();
-      expect(byId('title-sheet')).toBeNull();
     });
 
     it('has no skip in the title step', () => {
-      show(gameView({ ...mine, pickedGap: 1 }));
+      show(gameView({ ...mine, pickedGap: 1, ask: 'yes' }));
 
       expect(byId('skip')).toBeNull();
+    });
+  });
+
+  describe('my title step', () => {
+    const answering: TurnView = {
+      ...GAP_PICK,
+      playerId: 'Ola',
+      pickedGap: 1,
+      ask: 'yes',
+      clock: { name: 'title', remainingMs: 7_200, frozen: false, durationMs: 10_000 },
+    };
+    const typing = (view: PhoneGameView): PhoneGameView => ({ ...view, answerMode: 'type' });
+
+    beforeEach(() => sessionStorage.clear());
+
+    it('says it out loud with a big countdown, "Gotowe" and no sheet when the host chose voice', () => {
+      show(gameView(answering));
+
+      expect(host.querySelector('[data-screen="say"]')).not.toBeNull();
+      expect(byId('title-clock')?.textContent).toBe('8');
+      expect(byId('title-clock')?.getAttribute('aria-label')).toBe(t.sayLeft(8));
+      expect(byId('voice-screen')?.textContent).toContain(t.sayNow);
+      expect(byId('voice-screen')?.textContent).toContain(t.sayHead);
+      expect(byId('lock-in')?.textContent).toBe(t.sayDone);
+      expect(byId('answer-title')).toBeNull();
+    });
+
+    it('sends the voice lock-in with no text when I press "Gotowe"', () => {
+      const fetched = jest.fn(() => Promise.resolve({ ok: true }));
+      Object.assign(globalThis, { fetch: fetched });
+      show(gameView(answering));
+      act(() => byId('lock-in')?.click());
+
+      const [url, init] = fetched.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe('/api/player/lock-in');
+      expect(JSON.parse(String(init.body))).toEqual({ gap: 1, title: '', artist: '', mode: 'voice' });
+    });
+
+    it('shows two fields, the ring and "Wyślij" when the host chose typing', () => {
+      show(typing(gameView(answering)));
+
+      expect(host.querySelector('[data-screen="type"]')).not.toBeNull();
+      expect(byId('type-screen')?.textContent).toContain(t.typeHead);
+      expect(byId('type-screen')?.textContent).toContain(t.typeSub);
+      expect(byId('title-clock')).not.toBeNull();
+      expect(byId('answer-title')).not.toBeNull();
+      expect(byId('answer-artist')).not.toBeNull();
+      expect(byId('lock-in')?.textContent).toBe(t.typeSend);
+    });
+
+    it('keeps what I typed across a reload', () => {
+      show(typing(gameView(answering)));
+      const field = byId('answer-title') as HTMLInputElement;
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'Baśka');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      act(() => root.unmount());
+      root = createRoot(host);
+      show(typing(gameView(answering)));
+
+      expect((byId('answer-title') as HTMLInputElement).value).toBe('Baśka');
     });
   });
 });

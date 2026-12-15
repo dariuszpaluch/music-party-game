@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type { AskStep, ClockView, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
+import type { AnswerMode, AskStep, ClockView, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { gapBounds } from '../../shared/timeline';
@@ -22,7 +22,7 @@ const MS_PER_S = 1_000;
 /**
  * The turn on the TV: who plays, the clock of the step, their timeline (the "?" card at the gap the phone points at,
  * then at the locked gap) and the players. A line under the name says what the host does (a turn without a phone) or
- * the ask step of a phone ("Ola: zna tytuł?", then "Ola nie zna tytułu" until the reveal).
+ * the ask step of a phone ("Ola: zna tytuł?", then "Ola mówi tytuł" / "Ola wpisuje tytuł", or "Ola nie zna tytułu" until the reveal).
  * @param props - Active player, everyone at the table, the table, the locked gap (null while guessing) and the
  * gap the phone points at (the picked gap of the title step too).
  * @returns the main part of the screen.
@@ -37,6 +37,7 @@ export const TurnMain = ({
   steal,
   clock,
   ask = null,
+  answerMode = 'type',
   hostPlay,
   hostTurn = false,
   rowActions,
@@ -56,6 +57,8 @@ export const TurnMain = ({
   clock: ClockView | null;
   /** The ask step of a phone's turn ("Znasz tytuł i wykonawcę?"), or null. */
   ask?: AskStep | null;
+  /** The host's answer mode: what a phone player does in the title step (say or type). */
+  answerMode?: AnswerMode;
   /** The host's actions: the steps of a turn without a phone, and the gap pick of a thief without a phone. */
   hostPlay?: HostPlay;
   /** True when the active player has no phone: the host plays the turn in 4 steps on this screen. */
@@ -70,7 +73,16 @@ export const TurnMain = ({
   const low = useMediaQuery(LOW_SCREEN);
   const step = hostPlay && hostStepOf(pickedGap, steal);
   const turnStep = hostTurn ? step : undefined;
-  const askState = ask === 'open' ? t.askTv(active.name) : ask === 'no' ? t.noTitleTv(active.name) : null;
+  const answering = answerMode === 'voice' ? t.sayingTv(active.name) : t.typingTitleTv(active.name);
+  // TAK shows the title step; once the steal window opens, the line goes
+  const askState =
+    ask === 'open'
+      ? t.askTv(active.name)
+      : ask === 'no'
+        ? t.noTitleTv(active.name)
+        : ask === 'yes' && !steal
+          ? answering
+          : null;
   // The host picks the gap on the timeline: the picked gap shows as a slot with the player's name, not as the "?" card
   const hostPicks = turnStep === 'place' || turnStep === 'title';
   const thief = steal?.thief;

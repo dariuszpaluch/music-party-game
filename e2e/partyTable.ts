@@ -2,7 +2,7 @@
 // screen receives, and the check that no screen has the song of a running turn.
 import type { Page } from '@playwright/test';
 
-import { expect, knowTitle, type Party, startGame, titleAsk } from './support';
+import { expect, knowTitle, type Party, startGame, titleAsk, titleStep } from './support';
 import { joinAs } from './table';
 
 /** The seed of every party spec: with it the deck, the turn order and the start cards are the same in each run. */
@@ -99,14 +99,14 @@ export const gapsFor = async (phone: Page, year: number): Promise<{ right: numbe
 };
 
 /**
- * Taps a gap on the active phone, confirms it and says TAK (its sheet opens), and types an answer. A sheet or a question that is open
+ * Taps a gap on the active phone, confirms it and says TAK (the typing screen opens), and types an answer. A title screen or a question that is open
  * already (the server kept the gap, e.g. after an undo) is used as it is.
  * @param phone - The active phone.
  * @param gap - Gap to pick.
  * @param answer - Title and artist to type; none leaves the fields empty.
  */
 export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'title' | 'artist'>): Promise<void> => {
-  if (!(await phone.getByTestId('title-sheet').isVisible())) {
+  if (!(await titleStep(phone).isVisible())) {
     if (!(await titleAsk(phone).isVisible())) {
       await phone.getByTestId(`gap-${gap}`).click();
       await phone.getByTestId('gap-confirm').click();
@@ -119,7 +119,7 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
 };
 
 /**
- * The lock-in: "Zatwierdź" in the sheet.
+ * The lock-in: "Wyślij" on the typing screen.
  * @param phone - The active phone.
  */
 export const lockIn = async (phone: Page): Promise<void> => {

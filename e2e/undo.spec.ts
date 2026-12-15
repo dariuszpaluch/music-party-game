@@ -1,4 +1,4 @@
-import { expect, knowTitle, startGame, test, titleAsk } from './support';
+import { expect, knowTitle, startGame, test, titleAsk, titleStep } from './support';
 import { activePhones, setUpTable } from './table';
 
 test(
@@ -28,12 +28,11 @@ test(
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
 
-    // The turn is open again, in the title step: the song is hidden on the TV, the sheet is open on the phone
+    // The turn is open again, in the title step: the song is hidden on the TV, the typing screen is open on the phone
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
-    await expect(first.active.getByTestId('title-sheet')).toBeVisible();
+    await expect(titleStep(first.active)).toBeVisible();
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
-    await expect(first.active.getByTestId('my-turn')).toBeVisible();
     await expect(first.other.getByTestId('their-turn')).toContainText(`Teraz gra ${first.name}`);
     // The move before the lock-in is TAK to "Znasz tytuł i wykonawcę?"
     await host.getByTestId('undo').click();

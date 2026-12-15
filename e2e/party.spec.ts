@@ -15,7 +15,7 @@ import {
   RECONNECT,
   turnInfo,
 } from './partyTable';
-import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test } from './support';
+import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test, titleStep } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
@@ -63,7 +63,7 @@ test(
     await host.getByTestId('undo').click();
     await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie luki (${first})?`);
     await host.getByTestId('confirm-yes').click();
-    await expect(p1.getByTestId('my-turn')).toBeVisible();
+    await expect(titleStep(p1)).toBeVisible();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(3);
     await prepare(p1, gap1, card);
     await lockIn(p1);
@@ -92,9 +92,8 @@ test(
     await loseWifi(party, p2);
     await p2.context().setOffline(false);
     await p2.reload();
-    await expect(p2.getByTestId('my-turn')).toBeVisible(RECONNECT);
+    await expect(titleStep(p2)).toBeVisible(RECONNECT);
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
-    await expect(p2.getByTestId(`gap-${gaps2.wrong[0]}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(p2.getByTestId('answer-title')).toHaveValue('Nie wiem');
     await expect(host.getByTestId('active-player')).toHaveText(second);
     await checkHidden();

@@ -6,8 +6,8 @@ import { watchStage } from './watchStage';
 export type GameView = PlayerView & { table: TableView };
 
 /**
- * The screens of the phone during the game (canvas `Phone-Mini`, one `part` per screen). `legacyMyTurn` is the title step of
- * today (`Phone-Turn`); a later ticket replaces it. After the reveal: `good` / `bad` (my result), `swin` / `sbad` (my
+ * The screens of the phone during the game (canvas `Phone-Mini`, one `part` per screen). `say` and `type` are the title step
+ * (the host's answer mode). After the reveal: `good` / `bad` (my result), `swin` / `sbad` (my
  * steal) and `reveal` (everyone else). `ask` is "Znasz tytuł i wykonawcę?" after I confirm my gap. The steal window has `steal` (the offer), `passed` (I pressed "Nie kradnę"), `spick` (my gap pick as the thief),
  * `sdone` (my steal waits), `osteal` (someone else steals) and `ownsteal` (my answer is locked, the others may steal).
  */
@@ -18,7 +18,8 @@ export type GameScreen =
   | 'pick'
   | 'skip'
   | 'ask'
-  | 'legacyMyTurn'
+  | 'say'
+  | 'type'
   | 'good'
   | 'bad'
   | 'steal'
@@ -66,7 +67,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
     if (turn.step !== 'guessing') return turn.reveal?.outcome === 'right' ? 'good' : 'bad';
     // The skip question exists only on the gap pick, and only while I can pay for it
     if (turn.ask === 'open') return 'ask';
-    if (turn.pickedGap !== null) return 'legacyMyTurn';
+    if (turn.pickedGap !== null) return view.answerMode === 'voice' ? 'say' : 'type';
     return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'pick';
   }
   if (asking === 'trade' && canTrade(view)) return 'exch';

@@ -106,7 +106,7 @@ describe('gameScreen', () => {
 
   it('drops the skip question without a token, in the title step and during a pause', () => {
     expect(gameScreen(view(MY_TURN, 0), 'skip')).toBe('pick');
-    expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }), 'skip')).toBe('legacyMyTurn');
+    expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }), 'skip')).toBe('say');
     expect(gameScreen(view(MY_TURN, 2, { paused: true }), 'skip')).toBe('paused');
   });
 
@@ -114,12 +114,14 @@ describe('gameScreen', () => {
     const asking: TurnView = { ...MY_TURN, pickedGap: 1, ask: 'open' };
     expect(gameScreen(view(asking))).toBe('ask');
     expect(gameScreen(view(asking), 'skip')).toBe('ask');
-    expect(gameScreen(view({ ...asking, ask: 'yes' }))).toBe('legacyMyTurn');
+    expect(gameScreen(view({ ...asking, ask: 'yes' }))).toBe('say');
     expect(gameScreen(view({ ...GAP_PICK, pickedGap: 1, ask: 'open' }))).toBe('wait');
   });
 
-  it("keeps today's screen for the title step", () => {
-    expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }))).toBe('legacyMyTurn');
+  it('is say in the title step when the host chose voice, and type when the host chose typing', () => {
+    const titleStep: TurnView = { ...MY_TURN, pickedGap: 1, ask: 'yes' };
+    expect(gameScreen({ ...view(titleStep), answerMode: 'voice' })).toBe('say');
+    expect(gameScreen({ ...view(titleStep), answerMode: 'type' })).toBe('type');
   });
 
   describe('after the reveal', () => {
