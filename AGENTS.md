@@ -3,7 +3,6 @@
 ## Docs
 
 - Docs live in `docs/features/<feature>.md` (index: `docs/features/README.md`).
-- There is no build log (`docs/tasks.md`). Do not create one. History stays in git.
 - `docs/party.md` is a how-to for the host at a party.
 
 ## Design
