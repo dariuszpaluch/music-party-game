@@ -5,7 +5,7 @@ import path from 'path';
 
 import type { HostView, PlayerView, Seat } from '../../shared/game';
 import { createApp, stopApp } from '../app';
-import { createFakeMusic } from '../music/fakeMusic';
+import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
 
@@ -19,10 +19,11 @@ describe('steal routes (a real window of 400 ms)', () => {
   let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
+  let music: FakeMusic;
 
   beforeEach(async () => {
     store = new KvStore(':memory:');
-    const music = createFakeMusic();
+    music = createFakeMusic();
     app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
@@ -142,11 +143,14 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect((await send('/api/player/steal/pass', {}, as(others[1]))).status).toBe(204);
     // The thief is still picking: the window stays
     expect((await phoneView(others[1])).table!.turn.step).toBe('stealing');
+    const calls = music.calls.length;
     expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
 
     const revealed = (await phoneView(others[1])).table!.turn;
     expect(revealed).toMatchObject({ step: 'revealed' });
     expect(revealed.reveal).toMatchObject({ stolenBy: others[0].playerId });
+    // The early end runs the reveal effects like the normal end: the volume goes up
+    expect(music.calls.slice(calls).some(({ action }) => action === 'setVolume')).toBe(true);
   });
 
   it('refuses a steal outside the window and a trade by the active player inside it', async () => {

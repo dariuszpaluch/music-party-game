@@ -147,6 +147,16 @@ describe('clock timer: the steal window', () => {
     expect(await step()).toBe('revealed');
   });
 
+  it('a thief who does not pick in 10 s ends the window early when nobody else can steal, with the reveal music', async () => {
+    await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
+    await timerOf().sync();
+
+    await advance(10_000);
+
+    expect(await step()).toBe('revealed');
+    expect(revealCalls).toBe(1);
+  });
+
   it('does nothing for a turn that is not in the window', async () => {
     await game.update((state) => ({
       ...state,

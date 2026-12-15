@@ -381,7 +381,9 @@ export const createGameRoutes = ({
   player.post('/player/steal', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
-    await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, gap, now())));
+    const after = await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, gap, now())));
+    // The last pick can end the window early
+    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
   // Skip my song for 1 token: a new card plays from the start
