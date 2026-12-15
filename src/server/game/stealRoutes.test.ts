@@ -134,6 +134,21 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect(await errorOf(await send('/api/player/steal/pass', {}, as(others[1])))).toEqual([400, 'not-stealing']);
   });
 
+  it('reveals at once when the thief picks after the others passed during the pick', async () => {
+    const { active, others, right, wrong } = await started();
+    await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+
+    await send('/api/player/steal/claim', {}, as(others[0]));
+    expect((await send('/api/player/steal/pass', {}, as(others[1]))).status).toBe(204);
+    // The thief is still picking: the window stays
+    expect((await phoneView(others[1])).table!.turn.step).toBe('stealing');
+    expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
+
+    const revealed = (await phoneView(others[1])).table!.turn;
+    expect(revealed).toMatchObject({ step: 'revealed' });
+    expect(revealed.reveal).toMatchObject({ stolenBy: others[0].playerId });
+  });
+
   it('refuses a steal outside the window and a trade by the active player inside it', async () => {
     const { active, others, wrong } = await started();
     expect(await errorOf(await send('/api/player/steal', { gap: 0 }, as(others[0])))).toEqual([400, 'not-stealing']);

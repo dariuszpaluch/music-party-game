@@ -81,6 +81,27 @@ describe('ResultScreen', () => {
     expect(byId(host, 'phone-token-won')?.textContent).toBe(t.answerTokenWon);
   });
 
+  it.each([
+    ['pending, typed', { ...ANSWER, verdict: 'pending', tokenGranted: false }, t.answerJudging],
+    [
+      'pending, said out loud',
+      { ...ANSWER, title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
+      t.answerJudging,
+    ],
+    ['given but the token cap', { ...ANSWER, tokenGranted: false }, t.answerTokensFull],
+    ['given with the token', ANSWER, undefined],
+    ['none (after a Nie)', { ...ANSWER, verdict: 'none', tokenGranted: false }, undefined],
+    [
+      'pending, empty typed answer',
+      { ...ANSWER, title: '', artist: '', verdict: 'pending', tokenGranted: false },
+      undefined,
+    ],
+  ] as [string, AnswerView, string | undefined][])('good, answer %s: the grey line', (_name, answer, line) => {
+    const host = render('good', { outcome: 'right', answer }, ME);
+
+    expect(byId(host, 'answer-note')?.textContent).toBe(line);
+  });
+
   it('bad: PUDŁO, the right place from the timeline and no chip', () => {
     const host = render('bad', {}, KASIA);
 

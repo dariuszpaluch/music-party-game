@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { PublicCard, PublicPlayer, RevealView } from '../../shared/game';
+import type { AnswerView, PublicCard, PublicPlayer, RevealView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { rightGapBounds } from '../shared/reveal';
 import { Chip } from '../ui/Chip';
@@ -54,6 +54,20 @@ const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief:
 };
 
 /**
+ * The small grey line about my answer: the host has not decided yet, or the token cap stopped the token. Nothing for
+ * no answer, a "Nie" or a granted token.
+ * @param t - Texts.
+ * @param answer - My answer of the turn, when there is one.
+ * @returns the line, or null.
+ */
+const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => {
+  if (!answer) return null;
+  if (answer.verdict === 'given') return answer.tokenGranted ? null : t.answerTokensFull;
+  const said = answer.mode === 'voice' || answer.title !== '' || answer.artist !== '';
+  return answer.verdict === 'pending' && said ? t.answerJudging : null;
+};
+
+/**
  * What every phone shows after the reveal (canvas `Phone-Mini`, layout `info`, parts `good`, `bad`, `swin`, `sbad`):
  * my result, my steal result, or for the others the card and one line about the active player.
  * @param props - Texts, the screen, the reveal, the active player and everyone at the table.
@@ -100,6 +114,7 @@ export const ResultScreen = ({
   }[screen];
   // The token for the title shows only once it is granted: not while the host's verdict is open
   const tokenWon = !steal && reveal.answer?.tokenGranted;
+  const note = steal ? null : answerNote(t, reveal.answer);
   return (
     <InfoScreen
       data-testid={steal ? 'phone-steal-result' : 'phone-result'}
@@ -119,6 +134,11 @@ export const ResultScreen = ({
           </Chip>
         )}
       </div>
+      {note && (
+        <p className={styles.note} data-testid="answer-note">
+          {note}
+        </p>
+      )}
     </InfoScreen>
   );
 };

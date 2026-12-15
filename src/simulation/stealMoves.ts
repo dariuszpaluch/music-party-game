@@ -7,7 +7,7 @@ import type { GameState, Turn } from '../server/game/state';
 import { STEAL_COST } from '../shared/game';
 import { toGuessing } from './endMoves';
 import { move, type Invariant, type Sent, type SimCommand } from './harness';
-import { fits, revealGivesCardOnce } from './reveals';
+import { fits, noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { tokensOf } from './tokenRules';
 import { activeTimeline, actorsOf, gapChange, mayChooseGap, sendAs, sendGap } from './turnMoves';
 
@@ -20,6 +20,17 @@ const windowOf = (state: GameState): Turn | undefined => {
   const table = state.phase === 'playing' ? state.table : null;
   return table && !table.paused && table.turn.step === 'stealing' ? table.turn : undefined;
 };
+
+/**
+ * The game as `revealGivesCardOnce` needs it for a reveal that the pick itself causes: the window with the pick in it.
+ * @param state - The game before the pick.
+ * @param playerId - Who picks.
+ * @param gap - The picked gap.
+ */
+const withPick = (state: GameState, playerId: string, gap: number): GameState =>
+  state.table
+    ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, gap }] } } }
+    : state;
 
 /** At most one thief per window: a pick belongs to the thief, and the thief is not the active player. */
 export const oneThiefPerWindow: Invariant = ({ table }) => {
@@ -90,7 +101,7 @@ export const claim = (seat: number, able: boolean): SimCommand =>
 const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => claim(seat, able));
 
 /** How often a pass ended the window at once. The test reads it. */
-export const passCounts = { early: 0 };
+export const passCounts = { early: 0, afterThief: 0 };
 
 /**
  * "Nie kradnę" of a phone seat: accepted for a challenger with a token who did not pass and is not the thief; the active
@@ -184,12 +195,20 @@ const stealPickMove = fc
           turn.thief.picking &&
           gap <= timeline.length &&
           gap !== turn.gap;
+        const ends = may && noOneLeftAfterThief(state, turn);
         const res = await sendAs(sim, state, who, 'steal', { gap });
         return {
           res,
           expect: may ? 'ok' : 'refused',
           changes: (before, after) => {
             const now = after.table?.turn;
+            // Everybody else passed during the pick: nobody can act any more, so the card is revealed at once
+            if (ends) {
+              passCounts.afterThief += 1;
+              if (now?.step !== 'revealed') throw new Error(`the last thief picked, but the turn is ${now?.step}`);
+              revealGivesCardOnce(withPick(before, who, gap), after);
+              return;
+            }
             if (now?.steals.length !== 1 || now.steals[0].gap !== gap || now.steals[0].playerId !== who)
               throw new Error(`the steals are ${JSON.stringify(now?.steals)}, not ${who} on ${gap}`);
             if (now.thief?.picking !== false || now.stealEndsAt === null || now.step !== 'stealing')
@@ -283,15 +302,32 @@ const passRun = fc.constant({
   toString: () => 'passRun',
 } satisfies SimCommand);
 
+/** A window in which a challenger steals and another passes during the pick: the pick reveals at once. */
+const passDuringPickRun = fc.constant({
+  check: () => true,
+  run: async (model, sim) => {
+    for (const part of [toGuessing, wrongLock(2), claim(0, true), pass(0, true), thiefPicks(false)])
+      await part.run(model, sim);
+  },
+  toString: () => 'passDuringPickRun',
+} satisfies SimCommand);
+
 /** The thief-pick clock runs out: the thief keeps the loss of the token and the window runs on. */
 const thiefClockMove = fc.constant(
   move('thiefClockRunsOut', async (sim, state) => {
     const turn = windowOf(state);
     if (!turn?.thief?.picking || !(await sim.clockRunsOut())) return null;
+    const ends = noOneLeftAfterThief(state, turn);
     return {
       expect: 'ok',
       changes: (before, after) => {
         const now = after.table?.turn;
+        if (ends) {
+          passCounts.afterThief += 1;
+          if (now?.step !== 'revealed') throw new Error(`the last thief timed out, but the turn is ${now?.step}`);
+          revealGivesCardOnce(before, after);
+          return;
+        }
         if (now?.step !== 'stealing' || now.thief?.picking !== false || now.stealEndsAt === null)
           throw new Error(`the window did not run on: step ${now?.step}, picking ${now?.thief?.picking}`);
         if (now.steals.length) throw new Error('a thief who ran out of time got a pick');
@@ -316,6 +352,7 @@ export const stealMoves: fc.Arbitrary<SimCommand>[] = [
     { arbitrary: thiefRun(false), weight: 1 },
     { arbitrary: thiefRun(true), weight: 1 },
     { arbitrary: passRun, weight: 1 },
+    { arbitrary: passDuringPickRun, weight: 1 },
   ),
   thiefClockMove,
 ];

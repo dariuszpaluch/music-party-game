@@ -87,3 +87,10 @@
     font-size: 32px;
   }
 }
+
+.note {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 14px;
+  text-align: center;
+}

@@ -345,6 +345,8 @@ const pl = {
   verdictGiven: 'Żeton przyznany: +1',
   verdictNone: 'Bez żetonu',
   answerFull: 'bez żetonu (maks.)',
+  answerJudging: 'Host ocenia odpowiedź.',
+  answerTokensFull: 'Masz już komplet żetonów.',
   undo: 'Cofnij ruch',
   undoQuestion: (move: UndoMove, player: string | null) => {
     const who = player ?? 'gracza';
@@ -941,6 +943,8 @@ const en: Dictionary = {
   verdictGiven: 'Token given: +1',
   verdictNone: 'No token',
   answerFull: 'no token (max)',
+  answerJudging: 'The host is judging your answer.',
+  answerTokensFull: 'Your tokens are already full.',
   undo: 'Undo move',
   undoQuestion: (move: UndoMove, player: string | null) => {
     const who = player ?? 'the player';

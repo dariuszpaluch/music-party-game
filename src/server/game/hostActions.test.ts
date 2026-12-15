@@ -4,7 +4,7 @@ import { nextDeadline, settleClock } from './clock';
 import { disableSong, removePlayer, requireNoPhone, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
-import { judgeAnswer, lockIn, next, reveal, start } from './turn';
+import { judgeAnswer, lockIn, next, reveal, start, withTurn } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
@@ -209,6 +209,13 @@ describe('removePlayer', () => {
     const after = removePlayer(revealed, 'p2');
 
     expect(after.table?.discard).toEqual([DECK[0], DECK[3]]);
+  });
+
+  it('closes the ask step when the active player is removed and nobody can play', () => {
+    const asking = withTurn(playing('Kasia'), { ask: 'open' });
+    const after = removePlayer(asking, 'p1');
+
+    expect(after.table?.turn).toMatchObject({ step: 'revealed', outcome: 'ended', ask: null, clock: null });
   });
 
   it('keeps the game with no active turn when the last player is removed', () => {

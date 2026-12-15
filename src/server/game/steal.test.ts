@@ -6,7 +6,16 @@ import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { allPassed, claimSteal, endSteal, finishSteal, passSteal, startSteal, steal as pickAt } from './steal';
+import {
+  allPassed,
+  claimSteal,
+  endSteal,
+  finishSteal,
+  passSteal,
+  startSteal,
+  steal as pickAt,
+  thiefTimeout,
+} from './steal';
 import { lockIn, start, withTurn } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { hostView, playerView } from './views';
@@ -438,6 +447,36 @@ describe('passSteal ("Nie kradnę")', () => {
 
     expect(allPassed(passed)).toBe(false);
     expect(allPassed(withTurn(passed, { thief: { playerId: 'p3', picking: false } }))).toBe(true);
+  });
+
+  it('reveals at once when the thief picks and everybody else passed meanwhile', () => {
+    const claimed = claim(window(1), 'p3');
+    const passed = passSteal(claimed, 'p1', NOW + 2_000);
+
+    expect(turnOf(pickAt(passed, 'p3', 0, NOW + 3_000))).toMatchObject({ step: 'revealed', stealEndsAt: null });
+  });
+
+  it('reveals at once when the thief time runs out and everybody else passed meanwhile', () => {
+    const passed = passSteal(claim(window(1), 'p3'), 'p1', NOW + 2_000);
+
+    expect(turnOf(thiefTimeout(passed, NOW + 3_000)).step).toBe('revealed');
+  });
+
+  it('reveals at once when the thief clock ends and everybody else passed (one undo step)', () => {
+    const passed = passSteal(claim(window(1), 'p3'), 'p1', NOW + 2_000);
+    const endsAt = turnOf(passed).clock!.endsAt!;
+    const done = finishClocks(passed, endsAt)!;
+
+    expect(done).toMatchObject({ move: 'steal' });
+    expect(turnOf(done.state).step).toBe('revealed');
+  });
+
+  it('keeps the window open after the thief pick while a seat without a phone has a token', () => {
+    const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
+    const picked = pickAt(claim(open, 'p3'), 'p3', 0, NOW + 3_000);
+
+    expect(turnOf(picked)).toMatchObject({ step: 'stealing', stealEndsAt: NOW + 3_000 + STEAL_MS - 1_000 });
+    expect(turnOf(thiefTimeout(claim(open, 'p3'), NOW + 3_000)).step).toBe('stealing');
   });
 
   it('ends the window with the same reveal as the normal end', () => {

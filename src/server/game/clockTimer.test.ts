@@ -123,6 +123,11 @@ describe('clock timer: the steal window', () => {
   });
 
   it('a thief who does not pick in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
+    // A third player with tokens, so the window has a challenger left after the thief
+    await game.update((state) => ({
+      ...state,
+      players: [...state.players, { ...state.players[0], id: 'p3', token: 't3', name: 'Tomek' }],
+    }));
     await advance(4_000);
     await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
     // A restart: the new timer arms the thief clock, not the frozen steal window

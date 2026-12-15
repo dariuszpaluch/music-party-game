@@ -113,6 +113,14 @@ export const allPassed = (state: GameState): boolean => {
   );
 };
 
+/**
+ * Ends the window at once when nobody can steal any more (see `allPassed`); the same state otherwise. For the moments
+ * that can make the last player unable to act: a pass, the end of a thief's pick.
+ * @param state - Game after the change.
+ * @returns the revealed state, or the same object.
+ */
+export const endIfAllPassed = (state: GameState): GameState => (allPassed(state) ? endSteal(state) : state);
+
 /** The steal clock runs on with the time it had when the thief pressed. */
 const resumeWindow = (state: GameState, nowMs: number): GameState =>
   withTurn(state, {
@@ -142,7 +150,7 @@ export const steal = (state: GameState, playerId: string, gap: number, nowMs: nu
   const length = state.players.find(({ id }) => id === turn.playerId)?.timeline.length ?? 0;
   if (!Number.isInteger(gap) || gap < 0 || gap > length) return refuse('bad-gap');
   if (gap === turn.gap) return refuse('gap-taken');
-  return resumeWindow(withTurn(state, { steals: [...turn.steals, { playerId, gap }] }), nowMs);
+  return endIfAllPassed(resumeWindow(withTurn(state, { steals: [...turn.steals, { playerId, gap }] }), nowMs));
 };
 
 /**
@@ -151,7 +159,7 @@ export const steal = (state: GameState, playerId: string, gap: number, nowMs: nu
  * @param nowMs - The time now (ms since 1970).
  * @returns the state with the window running again.
  */
-export const thiefTimeout = (state: GameState, nowMs: number): GameState => resumeWindow(state, nowMs);
+export const thiefTimeout = (state: GameState, nowMs: number): GameState => endIfAllPassed(resumeWindow(state, nowMs));
 
 /**
  * The window ends: reveals when the deadline has passed. Does nothing before it, while paused or outside the window.

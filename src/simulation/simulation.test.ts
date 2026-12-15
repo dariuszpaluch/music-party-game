@@ -84,6 +84,8 @@ const expectCoverage = (): void => {
   expect({ idle: REFUSED_MOVES.filter((kind) => !moveCounts.get(kind)?.refused) }).toEqual({ idle: [] });
   // A pass ended the steal window at once
   expect(passCounts.early).toBeGreaterThan(0);
+  // The last thief pick (or its time-out) ended the window at once
+  expect(passCounts.afterThief).toBeGreaterThan(0);
   // The host played the turn, a steal and a trade for players without a phone
   expect(unseen(hostPlayCounts)).toEqual([]);
   // The cases the player moves drive: the thief got the token back, nobody was left and a player was added, a late
@@ -118,6 +120,7 @@ describe('game simulator', () => {
     Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
     capCounts.given = 0;
     passCounts.early = 0;
+    passCounts.afterThief = 0;
     resetHostCounts();
     resetUndoCounts();
     resetEndCounts();
