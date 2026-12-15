@@ -2,20 +2,11 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './support';
 
-/**
- * Types a name on the phone and taps "Dołącz do gry".
- * @param phone - The guest's page, on `/`.
- * @param name - Name to type.
- */
 const joinAs = async (phone: Page, name: string): Promise<void> => {
   await phone.getByTestId('name-input').fill(name);
   await phone.getByTestId('join-button').click();
 };
 
-/**
- * The player chips on a screen.
- * @param screen - Host or phone page.
- */
 const chips = (screen: Page) => screen.getByTestId('player-chip');
 
 test(
@@ -172,7 +163,6 @@ test(
   },
 );
 
-// `party` gives the test its own game
 test(
   'the phone switches between Polish and English and remembers it',
   { tag: '@phone-only' },

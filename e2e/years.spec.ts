@@ -36,7 +36,6 @@ test(
     );
     await expect(songs.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
 
-    // "Wróć" goes back to the settings; a year fixed by hand leaves the Niepewne tab and is saved
     await songs.getByTestId('songs-close').click();
     await expect(host.getByTestId('lobby-settings')).toBeVisible();
     const fixed = { title: 'Słodkiego miłego życia', artist: 'Kombi', year: 1983, confirmed: true };

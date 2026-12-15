@@ -33,14 +33,9 @@ const NOTES: Record<Medal, { count: number; seconds: number; shapes: NoteShape[]
   },
   bronze: { count: 6, seconds: 6, shapes: ['note'], colors: ['var(--orange)', 'var(--orange-outline)'] },
 };
-/** The notes rise over the whole screen. */
 const NOTE_RISE_PX = 900;
 
-/**
- * A title whose letters strike on one by one like a neon sign (the heading carries the accessible name).
- * @param props - The title.
- * @returns the letters.
- */
+/** The heading carries the accessible name. */
 const Letters = ({ text }: { text: string }): ReactNode => (
   <span aria-hidden="true">
     {Array.from(text, (ch, i) => (
@@ -55,12 +50,7 @@ const Letters = ({ text }: { text: string }): ReactNode => (
   </span>
 );
 
-/**
- * My place: a neon card with the LED record, the tag of the record, the title and the sub-line (canvas `Phone-End`).
- * The colour follows the real place, so a shared place gets the same record.
- * @param props - Texts, my row and the number of the title.
- * @returns the card.
- */
+/** The colour follows the real place, so a shared place gets the same record. */
 const Hero = ({ t, player, place }: { t: Dictionary; player: Row['player']; place: number }): ReactNode => {
   const medal = medalOf(place);
   const sub = place === 1 ? t.endHero.winner.sub : medal ? t.endHero.top3.sub : t.endHero.other.sub;
@@ -87,12 +77,7 @@ const Hero = ({ t, player, place }: { t: Dictionary; player: Row['player']; plac
   );
 };
 
-/**
- * The phone after the last round (canvas `Phone-End`): my record by my real place, my cards and tokens, the
- * "Lista przebojów" with every player and floating notes by place. A player who joined after the end has no place.
- * @param props - Texts, my view, the table (for the target) and the ranking.
- * @returns the screen.
- */
+/** A player who joined after the end has no place. */
 export const PhoneEnd = ({
   t,
   view,

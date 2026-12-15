@@ -14,7 +14,6 @@ const HTTP_CLIENT_ERROR_MAX = 499;
 /** One search hit: `year` is the year of `first-release-date`, when the hit has one. */
 export type MbRecording = { title: string; artist: string; score: number; year: number | undefined };
 
-/** The part of MusicBrainz the app uses. Tests and e2e use a fake. */
 export type MusicBrainzClient = { searchRecordings: (title: string, artist: string) => Promise<MbRecording[]> };
 
 type RawRecording = {
@@ -24,19 +23,10 @@ type RawRecording = {
   'artist-credit'?: { name?: string; joinphrase?: string }[];
 };
 
-/**
- * The User-Agent MusicBrainz asks for: app name and a way to contact. The contact is optional and never in the code.
- * @param contact - Value of `MUSICBRAINZ_CONTACT`.
- * @returns the header value.
- */
+/** The User-Agent MusicBrainz asks for: app name and a way to contact. The contact is optional and never in the code. */
 export const userAgentOf = (contact: string | undefined): string =>
   `MusicParty/1.0 ( ${contact?.trim() || 'https://github.com/dariuszpaluch/music-party-game'} )`;
 
-/**
- * Converts one raw hit.
- * @param raw - A hit of the search answer.
- * @returns the hit.
- */
 const toRecording = (raw: RawRecording): MbRecording => {
   const year = Number(raw['first-release-date']?.slice(0, 4));
   return {
@@ -48,7 +38,6 @@ const toRecording = (raw: RawRecording): MbRecording => {
 };
 
 type Options = {
-  /** Value of `MUSICBRAINZ_CONTACT`. */
   contact: string | undefined;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   sleep?: (ms: number) => Promise<void>;
@@ -57,10 +46,8 @@ type Options = {
 };
 
 /**
- * The real MusicBrainz search. One request at a time, at least 1.1 s apart; a 429 or 503 answer waits and retries.
+ * One request at a time, at least 1.1 s apart; a 429 or 503 answer waits and retries.
  * A refused query (empty text, other 4xx) gives no hits; a timeout, a network failure or a 5xx throws.
- * @param options - Contact for the User-Agent; fetch, sleep and clock are injected for tests.
- * @returns the client.
  */
 export const createMusicBrainz = ({
   contact,

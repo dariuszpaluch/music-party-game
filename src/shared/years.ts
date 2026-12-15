@@ -1,6 +1,3 @@
-// Original-year types that both the server and the host screen read. Phones never get any of this.
-
-/** Why a year is marked unsure. */
 export const UNSURE_REASONS = [
   'no-match',
   'later-than-csv',
@@ -16,10 +13,8 @@ export type YearStatus = 'ok' | 'unsure' | 'fixed';
 /** What is known about the year of one track. `year` is the one the deck uses. */
 export type YearEntry = { csvYear: number; mbYear?: number; year: number; status: YearStatus; reason?: UnsureReason };
 
-/** Year entries by Spotify track id. */
 export type YearsMap = Record<string, YearEntry>;
 
-/** The song the check is looking up right now. */
 export type YearsCurrent = { trackId: string; title: string; artist: string };
 
 /**

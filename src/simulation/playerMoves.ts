@@ -1,6 +1,3 @@
-// The moves about who sits at the table (MPS 07): a player joins during the game (with a phone, or added by the host
-// for the TV), the host removes a player (also the active one, in the steal window, or everybody), a removed phone
-// sends its moves, and the host tries to play for a player who has a phone. The rules are in `playerRules.ts`.
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
@@ -37,11 +34,6 @@ const joining = (phone: boolean): SimCommand =>
   });
 const joinMove = fc.boolean().map(joining);
 
-/**
- * The host removes a player: by id. The game accepts it for any player of a game that has not ended.
- * @param label - What the failure report shows.
- * @param pick - Which id to send for this game (it may be an id that is no player).
- */
 export const removal = (label: string, pick: (state: GameState) => string): SimCommand =>
   move(label, async (sim, state) => {
     const id = pick(state);
@@ -66,7 +58,6 @@ const removeMove = fc
 
 const REMOVED_ROUTES: PlayerRoute[] = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'];
 
-/** The phone of a removed player sends a move (any kind, the right gap or not): refused as an unknown seat, nothing changes. */
 const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
   move(`removedPhone(${route})`, async (sim, state) => {
     const gone = sim.seats.filter(({ playerId }) => !state.players.some(({ id }) => id === playerId));
@@ -104,7 +95,6 @@ const hostForPhoneMove = fc
     }),
   );
 
-/** A removal of the player that `pick` names, in the middle of a compound move. */
 const removeWho = (label: string, pick: (state: GameState) => string | undefined): SimCommand =>
   removal(label, (state) => pick(state) ?? 'nobody');
 
@@ -112,9 +102,6 @@ const removeWho = (label: string, pick: (state: GameState) => string | undefined
  * The host removes the active player, or the thief, in an open steal window: random moves seldom make a window with
  * a thief (a wrong lock-in, a challenger who presses, a pick or not). The removal of the active player gives the thief
  * the token back; the removal of the thief takes its player away with the steal.
- * @param who - Whom the host removes.
- * @param pick - The pick of the thief before the removal: none, a wrong gap or a right gap. (The random games use the
- * first two; a right pick is for the test of a thief who is removed with a right pick.)
  */
 export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 'right'): SimCommand => ({
   check: () => true,
@@ -160,7 +147,6 @@ const everybodyLeaves: SimCommand = {
 
 const MAX_TRADE_STEPS = 60;
 
-/** The active player locks in the right gap with the right answer: it gives a token (at the reveal). */
 const rightLockIn = move('rightLockIn', async (sim, state) => {
   const gap = gapOf(state, 'right');
   if (!mayChooseGap(state, gap)) return null;
@@ -168,7 +154,6 @@ const rightLockIn = move('rightLockIn', async (sim, state) => {
   return { res, expect: 'ok', changes: gapChange('lock-in', gap) } satisfies Sent;
 });
 
-/** The host confirms the right gap for the active player without a phone (the title step starts). */
 const rightPick = move('pick(host)', async (sim, state) => {
   const gap = gapOf(state, 'right');
   if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) return null;
@@ -209,10 +194,7 @@ const hostTrade: SimCommand = {
 
 const MAX_ROUND_STEPS = 60;
 
-/**
- * A player joins during the game, and the game plays on until the next round starts: the new player is at the end of the order then (`seatingRules`).
- * @param phone - Whether the player joins with a phone.
- */
+/** A player joins during the game, and the game plays on until the next round starts: the new player is at the end of the order then (`seatingRules`). */
 const lateJoinRound = (phone: boolean): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
@@ -229,7 +211,6 @@ const lateJoinRound = (phone: boolean): SimCommand => ({
   toString: () => `lateJoinRound(${phone ? 'phone' : 'host'})`,
 });
 
-/** The slot of the move list for the table: joins, removals and the cases that random moves seldom reach. */
 export const playerMoves: fc.Arbitrary<SimCommand>[] = [
   fc.oneof(
     { arbitrary: joinMove, weight: 2 },

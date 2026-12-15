@@ -17,10 +17,6 @@ describe('app', () => {
   let url: string;
   const streams: Stream[] = [];
 
-  /**
-   * Starts the app over the test store (again after a "restart").
-   * @param publicUrl - Optional MUSIC_PARTY_PUBLIC_URL.
-   */
   const start = async (publicUrl?: string): Promise<void> => {
     // src/ holds views/ like build/ does; the bundle URLs are fixed, so no Vite build is needed
     app = createApp({
@@ -66,11 +62,6 @@ describe('app', () => {
     return (await res.json()) as Seat;
   };
 
-  /**
-   * Opens an SSE stream and reads its `view` events one by one.
-   * @param path - Stream URL.
-   * @param headers - Request headers (the host cookie).
-   */
   const openStream = async (path: string, headers: Record<string, string> = {}): Promise<Stream> => {
     const abort = new AbortController();
     const res = await fetch(`${url}${path}`, { headers, signal: abort.signal });

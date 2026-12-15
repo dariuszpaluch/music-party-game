@@ -22,7 +22,6 @@ const LOGIN_STATE_BYTES = 16;
 const LOGIN_STATE_TTL_MS = 10 * 60 * 1000;
 const CALLBACK_PATH = 'api/spotify/callback';
 
-/** The host's choices, saved in the kv key `music`. */
 const settingsSchema = z.object({
   speaker: z.object({ id: z.string(), name: z.string() }).nullable(),
   volume: z.number().int().min(0).max(VOLUME_MAX),
@@ -43,13 +42,6 @@ type MusicRouteOptions = {
   now?: () => number;
 };
 
-/**
- * The host's music API: status, speaker, volume, test and the Spotify login.
- * @param options - Backend, kv store, MUSIC_PARTY_PUBLIC_URL, the origin of the login's redirect address and the clock.
- * @returns `host` (mount under `/api/host`), `callback` (the Spotify redirect) and, for the
- * game, `speaker` (the picked speaker if it can be used now), `speakerPicked`, `volume` and `guessVolume` (the host's
- * settings).
- */
 export const createMusicRoutes = ({
   music,
   store,
@@ -67,7 +59,6 @@ export const createMusicRoutes = ({
   const pendingStates = new Map<string, number>();
   const redirectUriOf = (req: Request): string => new URL(CALLBACK_PATH, joinUrlOf(req, loginOrigin)).href;
 
-  /** The picked speaker as Spotify lists it now. */
   const usableSpeaker = async (needsVolume: boolean): Promise<SpeakerDevice> => {
     if (!(await music.connected())) throw new MusicError('not-connected');
     const { speaker } = await settings.get();
@@ -106,10 +97,6 @@ export const createMusicRoutes = ({
     res.json(await status());
   });
 
-  /**
-   * Saves one of the two volumes, and sets it on the speaker when it is the one that plays now.
-   * The value is saved first: the slider keeps its place even when the speaker refuses the command.
-   */
   const volumeRoute =
     (key: 'volume' | 'guessVolume'): RequestHandler =>
     async (req, res) => {

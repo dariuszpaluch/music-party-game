@@ -75,10 +75,7 @@ const STARTERS = [
 // Order p2, p1 (random 0); p1 gets 1977... dealt in turn order: p2 Baśka, p1 Kolorowe jarmarki
 const playing = start(STATE, { cards: [...STARTERS, SECRET], editions: ['aaae0001'], random: () => 0 });
 
-/**
- * Fails when any field of the secret song is in the JSON of a view.
- * @param view - Any view.
- */
+/** Fails when any field of the secret song is in the JSON of a view. */
 const expectNoSecret = (view: unknown): void => {
   const json = JSON.stringify(view);
   [SECRET.trackId, SECRET.title, SECRET.artist, String(SECRET.year), COVER].forEach((secret) =>

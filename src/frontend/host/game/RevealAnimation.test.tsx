@@ -31,11 +31,6 @@ const player: PublicPlayer = {
 
 const thief: PublicPlayer = { ...player, id: 'p2', name: 'Tomek' };
 
-/**
- * Renders the show and returns the accessible names of its signs.
- * @param kind - The kind of show.
- * @returns the names of the `role="img"` signs in the show.
- */
 const signsOf = (kind: RevealKind): string[] => {
   const host = document.createElement('div');
   const root = createRoot(host);
@@ -102,12 +97,6 @@ describe('RevealAnimation', () => {
   });
 
   describe('with reduced motion', () => {
-    /**
-     * Renders the show under `prefers-reduced-motion: reduce`.
-     * @param kind - The kind of show.
-     * @param onDone - Called when the show closes itself.
-     * @returns the host element and a function that unmounts it.
-     */
     const renderStill = (kind: RevealKind, onDone: () => void = () => undefined) => {
       window.matchMedia = ((query: string) => ({
         matches: true,

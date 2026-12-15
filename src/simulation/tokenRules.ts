@@ -1,14 +1,11 @@
-// The token rule of a verdict: the active player gets a token for a given verdict only below `MAX_TOKENS`. A verdict
-// is set in two ways (the app accepts a typed answer at the reveal, or the host presses "+1 żeton"); this rule watches
-// both, by comparing the game after each move with the game after the move before.
+// A verdict is set in two ways (a typed answer at the reveal, or the host's "+1 żeton"); this rule watches both, by
+// comparing the game after each move with the game after the move before.
 import type { GameState } from '../server/game/state';
 import { MAX_TOKENS } from '../shared/game';
 import type { Invariant, Sent } from './harness';
 
-/** How often a verdict was `given` to a player who already had `MAX_TOKENS` tokens (it gave no token). The test reads it. */
 export const capCounts = { given: 0 };
 
-/** When a verdict gets set, the active player has one token more, but never above the max; nobody else pays or gets one. */
 export const verdictRespectsCap: Invariant = (state, sim, before) => {
   const [was, now] = [before?.table?.turn, state.table?.turn];
   // An undo takes the game back: the verdict it undoes is not given again
@@ -27,21 +24,9 @@ export const verdictRespectsCap: Invariant = (state, sim, before) => {
   }
 };
 
-/**
- * The tokens of a player.
- * @param state - The stored game.
- * @param playerId - Who.
- */
 export const tokensOf = (state: GameState, playerId: string): number =>
   state.players.find(({ id }) => id === playerId)?.tokens ?? NaN;
 
-/**
- * Throws when anybody but `who` has another number of tokens, or `who` has not `expected`.
- * @param before - The game before.
- * @param after - The game after.
- * @param who - The player whose tokens change.
- * @param expected - The tokens of `who` after.
- */
 export const tokensChangedOnly = (before: GameState, after: GameState, who: string, expected: number): void => {
   for (const { id } of before.players) {
     const want = id === who ? expected : tokensOf(before, id);
@@ -52,7 +37,6 @@ export const tokensChangedOnly = (before: GameState, after: GameState, who: stri
 /**
  * The host's verdict: the answer got the verdict asked for, and the active player got a token exactly when the host
  * accepted and they had less than `MAX_TOKENS`.
- * @param accepted - What the host pressed.
  */
 export const verdictChange =
   (accepted: boolean): NonNullable<Sent['changes']> =>

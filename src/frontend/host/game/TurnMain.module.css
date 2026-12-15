@@ -1,4 +1,4 @@
-/* Host - the turn (canvas Main, Host-Turn-*). The reveal screen shares the grid and the timeline box. */
+/* The reveal screen shares the grid and the timeline box. */
 .main {
   display: grid;
   flex: 1;
@@ -144,7 +144,7 @@
   width: 28px;
 }
 
-/* The turn timeline: the gap between two cards is 16 px; with smaller cards 8 px (canvas Host-Turn-MaxCards) */
+/* The turn timeline: the gap between two cards is 16 px; with smaller cards 8 px */
 .spacer {
   flex: none;
   width: 16px;
@@ -160,7 +160,7 @@
   margin: 0 14px;
 }
 
-/* Smaller cards sit as single items that wrap one by one with an 8 px gap (canvas Host-Turn-MaxCards), so two rows
+/* Smaller cards sit as single items that wrap one by one with an 8 px gap, so two rows
    hold 16 places; a slot button of a turn without a phone is narrow, and the name stays on the chip above it */
 .timeline[data-size='sm'],
 .timeline[data-size='xs'],

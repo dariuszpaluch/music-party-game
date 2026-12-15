@@ -12,16 +12,8 @@ const t = DICTIONARY.pl;
 /** Same sizes as `SongCard`: md 132x150, sm 92x118, xs 80x96, xxs 60x64. */
 export type MarkSize = 'md' | 'sm' | 'xs' | 'xxs';
 
-/** The seven LED bars of the "?" card: colour of the palette, each starts a little later than the one before. */
 const BAR_COLORS = ['purple', 'orange', 'pink', 'teal', 'yellow', 'blue', 'green'] as const;
 
-/**
- * The neon "?" card of the song that plays now: a yellow pulsing glow, seven bouncing LED bars and a glowing "?".
- * @param props - The active player (a blue chip with the name floats above the card when it stands in the timeline),
- * the size, `pointed` while the player only points at the gap on the phone (not locked in yet) and a class for the
- * place in the timeline.
- * @returns the card.
- */
 export const MysteryCard = ({
   player,
   size = 'md',
@@ -58,11 +50,6 @@ export const MysteryCard = ({
   </div>
 );
 
-/**
- * The card of a confirmed steal in the gap it takes: the lime "Kradzież" chip, the thief and the token it cost.
- * @param props - The thief, the size and a class for the place in the timeline.
- * @returns the card.
- */
 export const StealCard = ({
   thief,
   size = 'md',

@@ -52,7 +52,6 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     });
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   const state = () => createGameDocument(store).get();
-  /** What the host screen sees: the first view of the live stream. */
   const hostView = async (): Promise<HostView> => {
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });

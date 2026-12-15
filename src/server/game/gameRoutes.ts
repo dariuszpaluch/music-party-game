@@ -61,32 +61,20 @@ type GameRouteOptions = {
   game: GameDocument;
   changeGame: ChangeGame;
   music: MusicBackend;
-  /** Whether the host has picked a speaker. */
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; names: string[] }>;
   /** The songs switched off for good: the host's "Pomiń piosenkę" adds one, its undo removes it again. */
   disabledSongs: DisabledSongs;
   effects: ReturnType<typeof createTurnEffects>;
-  /** Clock in ms since 1970. */
   now: () => number;
   /** Fixed length of the steal window in ms, or a function that gives it at each lock-in (tests, e2e). Default: the setting. */
   stealMs?: number | (() => number);
   random: () => number;
 };
 
-/**
- * A deck card as the game keeps it.
- * @param card - Deck card.
- * @returns the card without its editions.
- */
 const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
 
-/**
- * The game moves: target, settings, start, "Next", restart, pause, a new song, the host's moves for a player without a phone, the answer verdict, the lock-in, skip and trade for a phone. Each answers 204 after the state
- * is saved and the music is done; a music failure shows in the host view, never as an error answer.
- * @param options - Game, music, deck builder, effects and the random function.
- * @returns `host` (mount under `/api/host`) and `player` (mount under `/api`).
- */
+/** Each move answers 204 after the state is saved and the music is done; a music failure shows in the host view, never as an error answer. */
 export const createGameRoutes = ({
   game,
   changeGame,
@@ -99,9 +87,7 @@ export const createGameRoutes = ({
   stealMs,
   random,
 }: GameRouteOptions) => {
-  /** The steal window a lock-in opens: the fixed or test length, or undefined for the setting. */
   const windowMs = (): number | undefined => (typeof stealMs === 'function' ? stealMs() : stealMs);
-  /** The lock-in with its undo step; the steal window opens, or the reveal follows at once when nobody can steal. */
   const lockInAndOpenWindow = (
     state: GameState,
     playerId: string,
@@ -123,13 +109,11 @@ export const createGameRoutes = ({
     await effects.playTurn();
     res.status(204).end();
   });
-  // The target cards of the next game (lobby only)
   host.post('/game/target', async (req, res) => {
     const { target } = parseWith(targetSchema, req.body);
     await changeGame((state) => setTarget(state, target));
     res.status(204).end();
   });
-  // The clocks, the default answer mode and the song start, at any time: a running clock keeps its time
   host.post('/game/settings', async (req, res) => {
     const change = parseWith(settingsSchema, req.body);
     await changeGame((state) => setSettings(state, change));
@@ -158,7 +142,6 @@ export const createGameRoutes = ({
     );
     res.status(204).end();
   });
-  // "Zagraj jeszcze raz" and "Zakończ grę": back to the lobby with the same players, the music stops
   host.post('/game/restart', async (_req, res) => {
     // Before the change: the pause needs the turn, and the lobby has none
     if ((await game.get()).phase === 'playing') await effects.pauseTurn();
@@ -200,7 +183,6 @@ export const createGameRoutes = ({
     await effects.playTurn();
     res.status(204).end();
   });
-  // "Powtórz turę": a new song for the active player, free; the old one stays enabled
   host.post('/game/repeat-turn', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
     await changeGame((state) => {
@@ -210,7 +192,6 @@ export const createGameRoutes = ({
     await effects.playTurn();
     res.status(204).end();
   });
-  // "+15 s": the song of the turn jumps forward
   host.post('/game/seek', async (_req, res) => {
     if ((await game.get()).table?.paused) refuse('paused');
     await effects.seekTurn(SEEK_STEP_MS);
@@ -245,7 +226,6 @@ export const createGameRoutes = ({
     if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
-  // "Kradnij za <name>": the same claim and gap pick as the phone's "Kradnę!", for a player without a phone
   host.post('/game/host-play/steal/claim', async (req, res) => {
     const { turnId, playerId } = parseWith(hostThiefSchema, req.body);
     await changeGame((state) => {
@@ -265,7 +245,6 @@ export const createGameRoutes = ({
     if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
-  // "Nikt nie kradnie" / "Odsłoń": the steal window ends now
   host.post('/game/host-play/end-steal', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
     await changeGame((state) => {
@@ -275,7 +254,6 @@ export const createGameRoutes = ({
     await effects.revealTurn();
     res.status(204).end();
   });
-  // "3 → karta" on the row of a player without a phone
   host.post('/game/host-play/trade', async (req, res) => {
     const { playerId } = parseWith(tradeSchema, req.body);
     await changeGame((state) => {
@@ -316,7 +294,6 @@ export const createGameRoutes = ({
     await effects.replayTurn();
     res.status(204).end();
   });
-  // The host fixed the speaker (or Spotify): play the song of the turn again
   host.post('/game/retry', async (_req, res) => {
     // Retry would start the music again
     if ((await game.get()).table?.paused) refuse('paused');
@@ -327,7 +304,6 @@ export const createGameRoutes = ({
   });
 
   const player = express.Router();
-  // The active player taps a gap: only a selection, the TV shows it as a preview. The gap-pick timeout takes it as confirmed
   player.post('/player/select', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
@@ -341,8 +317,6 @@ export const createGameRoutes = ({
     await changeGame((state) => pickGap(state, id, gap, now()));
     res.status(204).end();
   });
-  // "Znasz tytuł i wykonawcę?": TAK starts the title step; NIE locks the gap in with no answer and opens the steal
-  // window (with nobody able to steal the reveal follows at once)
   player.post('/player/ask', async (req, res) => {
     const { knows } = parseWith(askSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
@@ -352,7 +326,6 @@ export const createGameRoutes = ({
     if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
-  // The lock-in opens the steal window; with nobody able to steal the reveal follows at once
   player.post('/player/lock-in', async (req, res) => {
     const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
@@ -360,13 +333,11 @@ export const createGameRoutes = ({
     if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
-  // "Kradnę!": the first challenger becomes the thief, the steal clock stops and the thief picks a gap in time
   player.post('/player/steal/claim', async (req, res) => {
     const { id } = requireSeat(await game.get(), tokenOf(req));
     await changeGame((state) => recordUndo(state, 'steal', id, claimSteal(state, id, now())));
     res.status(204).end();
   });
-  // "Nie kradnę": final. When nobody can steal any more the reveal comes at once, as at the end of the window
   player.post('/player/steal/pass', async (req, res) => {
     const { id } = requireSeat(await game.get(), tokenOf(req));
     // One undo step for the pass and the reveal it causes: undone, the last player can still steal
@@ -377,7 +348,6 @@ export const createGameRoutes = ({
     if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
-  // The thief picks another gap of the active player's timeline
   player.post('/player/steal', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
@@ -386,14 +356,12 @@ export const createGameRoutes = ({
     if (after.table?.turn.step === 'revealed') await effects.revealTurn();
     res.status(204).end();
   });
-  // Skip my song for 1 token: a new card plays from the start
   player.post('/player/skip', async (req, res) => {
     const { id } = requireSeat(await game.get(), tokenOf(req));
     await changeGame((state) => recordUndo(state, 'skip', id, skip(state, id)));
     await effects.playTurn();
     res.status(204).end();
   });
-  // Trade 3 tokens for a card, on any turn: no music changes
   player.post('/player/trade', async (req, res) => {
     const { id } = requireSeat(await game.get(), tokenOf(req));
     await changeGame((state) => recordUndo(state, 'trade', id, trade(state, id)));

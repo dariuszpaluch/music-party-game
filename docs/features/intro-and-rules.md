@@ -1,0 +1,25 @@
+# Intro and rules
+
+## What it does
+
+- "Start gry" opens the intro on the TV: 6 scenes in a 30 s loop. A click on a step bar shows that scene. "Pomiń" or "Zaczynamy" closes it, and then the start request goes out. Nothing plays and no clock runs before.
+- "Zasady" in the TV header, the lobby and the phone header opens the rules screen: the same texts, with "Pokaż animację" and "Wróć do gry".
+- Texts are built from settings: times from `HostView.settings`, target from `table.target`. The phone view has no settings, so the phone shows the default times.
+
+## Design
+
+Boards: `Host-Intro`, `Host-Rules`, `Phone-Rules`.
+
+Differences from the canvas:
+- The rules and the intro do not pause the game. Use "Pauza" first to explain.
+- The phone rules screen has no step bars or loop.
+- The intro is client state, not a game phase: the server starts the first song and the gap clock at once at the start request, so the intro must come before the request. A reload or a server restart in a game never shows it. The cost: a refusal of the server (no players, no speaker) shows after the intro.
+
+## Code
+
+- `src/frontend/host/Intro.tsx`, `RulesScreen.tsx`; `src/frontend/shared/rules.ts` - `buildRules`, `buildIntroScenes`.
+
+## Decisions and limits
+
+- Intro and animations use CSS keyframes only, no library. Every animation is off with `prefers-reduced-motion`.
+- The e2e host context asks for reduced motion by default, so specs reach the summary at once. The `motion` option in `support.ts` turns it off. All e2e specs start with `startGame(host)` (`support.ts`), which skips the intro.

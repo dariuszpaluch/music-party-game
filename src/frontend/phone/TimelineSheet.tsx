@@ -6,11 +6,7 @@ import { Button } from '../ui/Button';
 import { TimelineCards } from './Timeline';
 import styles from './TimelineSheet.module.css';
 
-/**
- * My timeline over the whole screen, read-only. A native `<dialog>`: focus goes in, Esc closes it. Mount it to open it.
- * @param props - Texts, my cards and what to do once it is closed (`byKey`: closed with Esc).
- * @returns the sheet.
- */
+/** A native `<dialog>`: focus goes in, Esc closes it. Mount it to open it. */
 export const TimelineSheet = ({
   t,
   me,

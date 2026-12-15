@@ -18,10 +18,7 @@ let container: HTMLDivElement;
 let root: Root;
 const onChange = jest.fn<void, [Lang]>();
 
-/**
- * A screen that keeps the value, like the real ones do.
- * @returns the control.
- */
+/** A screen that keeps the value, like the real ones do. */
 const Screen = (): ReactNode => {
   const [lang, setLang] = useState<Lang>('pl');
   return (
@@ -37,16 +34,8 @@ const Screen = (): ReactNode => {
   );
 };
 
-/**
- * The option buttons in order.
- * @returns the radios.
- */
 const radios = (): HTMLButtonElement[] => [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
 
-/**
- * Presses a key on the focused element.
- * @param key - Key name, e.g. `ArrowRight`.
- */
 const press = (key: string): void => {
   act(() => {
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));

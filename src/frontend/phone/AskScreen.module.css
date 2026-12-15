@@ -1,4 +1,4 @@
-/* A question with NIE / TAK (docs/mockups/Phone-Mini.dc.html, layout `askA`). Fits 320 px wide without a scroll. */
+/* Fits 320 px wide without a scroll. */
 .ask {
   display: flex;
   flex: 1;

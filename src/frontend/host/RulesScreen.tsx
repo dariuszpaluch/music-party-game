@@ -10,12 +10,6 @@ import styles from './RulesScreen.module.css';
 
 const t = DICTIONARY.pl;
 
-/**
- * The rules on the TV (docs/mockups/Host-Rules.dc.html): 8 cards, with "Pokaż animację" and "Wróć do gry". The times
- * in the texts are the ones of the game settings.
- * @param props - The game settings, the target cards and what the two buttons do.
- * @returns the full-screen rules.
- */
 export const RulesScreen = ({
   settings,
   target,

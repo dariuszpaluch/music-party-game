@@ -1,0 +1,34 @@
+# Steal
+
+## What it does
+
+- After the lock-in, the other players get a steal window (default 10 s, setting "Okno kradzieży"). A player with a token presses "Kradnę!".
+- The first player who presses is the thief of this window. There is one thief per window, no queue (a second press is `steal-taken`). The token is paid at once and stays paid.
+- The steal clock stops for everyone while the thief picks a gap (the clock "Złodziej na wybór luki", 10 s). The TV says "Czas stoi...". When the thief picks, the steal clock runs on with the time it had left.
+- The thief picks a free gap of the active player's timeline and confirms it ("Zatwierdź miejsce"). The active player's gap counts as taken. A tap alone is not a pick.
+- A thief who runs out of time has no pick. The token is lost and the window runs on.
+- "Nie kradnę" is a final pass in this window. A player with 0 tokens counts as passed.
+- The window ends early (reveal at once) when nobody can steal any more: a thief has finished, or every other player has passed or has no token. A thief who is still picking keeps the window open. When any other seat has no phone, the window always runs its full time (the host steals for that seat; the host has no pass button).
+- With nobody who can steal, the window does not open: the reveal comes at once.
+- Reveal: when the active gap is wrong, the card goes to the thief if the thief's gap is right (same-year rule). The card is inserted into the thief's timeline and counts as a steal. Otherwise it is discarded.
+- The active player can change nothing in the window. A trade by them is refused (`locked-in`). Other players may trade.
+- Late (pending) players may steal. Players without a phone steal through the host (`no-phone-mode.md`).
+- "Cofnij ruch" takes back "Kradnę!", the pick, the timeout and a pass.
+- Removing the active player in the window discards the card and gives the tokens of the steals back. Removing a thief who is still picking refunds that token.
+
+## Design
+
+Boards: `Host-Steal`, `Host-Flow-Steal`, `Host-Reveal-Anim-Stolen`, `Host-Turn-StealPause`, `Phone-Steal`, `Phone-Mini-A-steal`, `-spick`, `-sdone`, `-osteal`, `-swin`, `-sbad`.
+
+Differences from the canvas:
+- The steal button is lime (`steal` variant), not gold: lime is only for steals.
+- The steal pick has no "Wróć" button: a thief cannot back out, the clock runs.
+
+## Code
+
+- `src/server/game/steal.ts` - `claimSteal`, `steal` (the pick), `allPassed` (when the window may end early).
+
+## Decisions and limits
+
+- Undo into the steal window gives it a full length again, not the time left at the snapshot.
+- `stats.steals` counts only cards taken from another player's turn. A wrong steal costs a token and counts nothing.

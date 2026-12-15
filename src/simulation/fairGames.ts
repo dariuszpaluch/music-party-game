@@ -1,5 +1,5 @@
-// Fair games: every player picks the right gap and the host presses "Następny" after each reveal. Such a game must end
-// in a number of turns that follows from the rules, and "play again" must give a second game that does the same.
+// A fair game must end in a number of turns that follows from the rules, and "play again" must give a second game that
+// does the same.
 import fc from 'fast-check';
 
 import { MAX_TARGET, MIN_TARGET } from '../shared/game';
@@ -8,7 +8,6 @@ import { fairStep, playAgain, type Typist } from './endMoves';
 import { latestGame, startSim, type GameSetup } from './harness';
 import { undoTheEnd } from './undoMoves';
 
-/** A fair game: how it starts and who types the right answer. */
 type FairGame = { setup: GameSetup; typist: Typist };
 
 const FAIR_TARGET = MIN_TARGET + 1;
@@ -17,12 +16,7 @@ const FULL_CHECK_EVERY = 6;
 /** A turn takes 4 steps at most (lock-in, the window, a verdict, "Następny"); more means the game is stuck. */
 const MAX_STEPS_PER_TURN = 4;
 
-/**
- * The set-up of a fair game: the players without a phone are none, the steal window comes by chance.
- * @param players - How many players.
- * @param editions - The decks.
- * @param target - The target of cards.
- */
+/** The set-up of a fair game: the players without a phone are none, the steal window comes by chance. */
 const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions'], target: fc.Arbitrary<number>) =>
   fc.record({
     players,
@@ -60,20 +54,10 @@ export const fairGameKinds: Record<string, fc.Arbitrary<FairGame>> = {
  * - `first`: that player has more tokens, leads alone, and the game ends after that round.
  * - `tieBreaker`: nobody leads, a tie-break round of every player follows, and its first player wins on tokens.
  * - `none`: everybody stays level, so only the deck ends the game: its cards, and the first card of the turn.
- * @param game - The fair game.
- * @param deck - The cards in the deck after the start.
- * @returns the number of turns.
  */
 export const turnsOfFairGame = ({ setup: { players, target }, typist }: FairGame, deck: number): number =>
   typist === 'first' ? players * (target - 1) : typist === 'tieBreaker' ? players * target : deck + 1;
 
-/**
- * Plays a fair game to its end and counts the turns.
- * @param sim - The game.
- * @param typist - Who types the right answer.
- * @param bound - The turns it must take.
- * @returns the turns played.
- */
 const playToTheEnd = async (
   sim: Awaited<ReturnType<typeof startSim>>,
   typist: Typist,
@@ -90,11 +74,6 @@ const playToTheEnd = async (
   return turns;
 };
 
-/**
- * The property: the game ends in exactly the turns the rules give; after "play again" the next game does the same.
- * @param decksDir - The folder of the test decks.
- * @param games - The kind of fair games.
- */
 export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<FairGame>) =>
   fc.asyncProperty(games, async (game) => {
     const sim = await startSim(game.setup, decksDir, allInvariants);

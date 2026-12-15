@@ -4,24 +4,15 @@ import styles from './Modal.module.css';
 
 type ModalProps = {
   title: string;
-  /** Called when the dialog closes (Esc or the close button of the content). */
   onClose: () => void;
   testId: string;
-  /** Small box for a question; the default is wide enough for a list. */
   small?: boolean;
-  /** Extra class of the dialog box, e.g. a wider box. */
   className?: string;
-  /** Next to the title, e.g. a `Chip` that says "przed startem gry". */
   titleExtra?: ReactNode;
   children: ReactNode;
 };
 
-/**
- * The window frame of the host screen: a surface panel with the title (canvas `Host-Settings`). It is a native
- * `<dialog>` opened with `showModal`, so focus stays inside and Esc closes it. Mount it to open it, unmount it to close it.
- * @param props - Title, close callback, test id, size and content.
- * @returns the dialog.
- */
+/** A native `<dialog>` opened with `showModal`, so focus stays inside and Esc closes it. Mount it to open it, unmount it to close it. */
 export const Modal = ({
   title,
   onClose,

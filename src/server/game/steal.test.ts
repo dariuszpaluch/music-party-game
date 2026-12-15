@@ -25,11 +25,6 @@ const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
 const NOW = 1_000_000;
 
-/**
- * A song card.
- * @param n - Number for the id and title.
- * @param year - Year.
- */
 const card = (n: number, year: number): Card => ({
   trackId: `track-${n}`,
   title: `Song ${n}`,
@@ -52,7 +47,6 @@ const playing = (): GameState => {
   return start(lobby, { cards: DECK, editions: [], random: FIRST });
 };
 
-/** The window after the lock-in of `gap`. */
 const window = (gap: number, state = playing(), typed?: { title: string; artist: string }): GameState =>
   startSteal(lockIn(state, 'p2', gap, typed), NOW);
 
@@ -66,7 +60,6 @@ const withPlayer = (state: GameState, id: string, change: Partial<Player>): Game
 const playerOf = (state: GameState, id: string): Player => state.players.find((player) => player.id === id)!;
 const turnOf = (state: GameState) => state.table!.turn;
 
-/** Runs a rule and returns the code it refused with. */
 const refusal = (rule: () => unknown): string => {
   try {
     rule();
@@ -85,7 +78,6 @@ const claim = (state: GameState, playerId: string, at = NOW + 1_000): GameState 
 const steal = (state: GameState, playerId: string, gap: number, at = NOW + 1_000): GameState =>
   settleClock(pickAt(claim(state, playerId, at), playerId, gap, at), at);
 
-/** The window ends: the reveal. */
 const end = (state: GameState): GameState => finishSteal(state, NOW + STEAL_MS);
 
 describe('the steal window', () => {

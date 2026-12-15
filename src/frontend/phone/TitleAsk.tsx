@@ -11,11 +11,7 @@ import styles from './TitleAsk.module.css';
 const TOKEN_HEADER = 'X-Player-Token';
 const MS_PER_S = 1_000;
 
-/**
- * The 52 px ring of the ask clock; a component of its own so the countdown re-renders only the ring.
- * @param props - Texts and the clock.
- * @returns the ring.
- */
+/** The 52 px ring of the ask clock; a component of its own so the countdown re-renders only the ring. */
 const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
   const left = useCountdown(clock);
   return (
@@ -30,13 +26,7 @@ const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode =
   );
 };
 
-/**
- * My turn after I confirmed the gap (canvas `Phone-Mini-A-ask`): "Znasz tytuł i wykonawcę?" with the token chip, the
- * title time of the host's mode and NIE / TAK. The small ring over the chip is the 10 s of the question. TAK starts the
- * title step; NIE locks my gap in with no answer, and the steal window opens.
- * @param props - Texts, my seat token, the host's answer mode, the length of the title step and the ask clock.
- * @returns the question.
- */
+/** TAK starts the title step; NIE locks my gap in with no answer, and the steal window opens. The small ring over the chip is the 10 s of the question. */
 export const TitleAsk = ({
   t,
   token,

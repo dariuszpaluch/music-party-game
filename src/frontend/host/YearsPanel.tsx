@@ -8,12 +8,6 @@ import { YearsBar } from './YearsBar';
 
 const t = DICTIONARY.pl;
 
-/**
- * The original-year part of the settings (canvas `Host-Settings`): the MusicBrainz check with its progress, and the
- * way to the unsure years, which the song list shows on its "Niepewne" tab.
- * @param props - `onShowUnsure` opens the song list on that tab.
- * @returns the section.
- */
 export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): ReactNode => {
   const { status, failed, start } = useYears();
   if (!status) return failed ? <p className={styles.problem}>{t.yearsFailed}</p> : null;

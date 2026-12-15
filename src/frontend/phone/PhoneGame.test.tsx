@@ -39,7 +39,6 @@ const STEAL_OPEN: TurnView = {
   steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, picks: [], thief: null, passed: [] },
 };
 
-/** Ola's view of Kasia's turn. */
 const gameView = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): PhoneGameView => {
   const me = player('Ola', tokens);
   return {

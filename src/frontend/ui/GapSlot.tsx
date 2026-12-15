@@ -20,12 +20,7 @@ export type GapSlotProps = ComponentProps<'button'> & {
   tagTone?: ChipTone;
 };
 
-/**
- * A gap between two cards on a timeline, where the song can go (canvas `UI-GapSlot`, `DS-GapSlots`). A button:
- * `aria-pressed` when picked or stolen. Children are its text ("Tutaj", a name, the years). Native button props pass.
- * @param props - Direction, state, colour, fill, the tag and native button props.
- * @returns the `<button>`.
- */
+/** `aria-pressed` when picked or stolen. */
 export const GapSlot = ({
   dir = 'v',
   state = 'idle',

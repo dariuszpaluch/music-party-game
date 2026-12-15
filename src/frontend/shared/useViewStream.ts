@@ -5,14 +5,7 @@ import { VIEW_EVENT } from '../../shared/game';
 /** Wait before a stream the server closed is opened again. */
 const REOPEN_MS = 2_000;
 
-/**
- * The live view from an SSE stream of the server.
- * A dropped network (Wi-Fi loss, server restart) is reconnected by the browser itself. A stream the server refused
- * (an error status) is closed for good by the browser, so this hook calls `onRefused` and opens it again later.
- * @param url - Stream URL, or null for no stream.
- * @param onRefused - Called when the server refused the stream, e.g. to check that the seat still exists.
- * @returns the latest view (undefined until the first one) and whether the stream is open now.
- */
+/** A dropped network is reconnected by the browser itself. A stream the server refused (an error status) is closed for good by the browser, so this hook calls `onRefused` and opens it again later. */
 export const useViewStream = <T>(
   url: string | null,
   onRefused?: () => void,

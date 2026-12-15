@@ -13,11 +13,6 @@ import styles from './JoinForm.module.css';
 
 type JoinFormProps = { t: Dictionary; onJoined: (seat: Seat) => void };
 
-/**
- * Phone - join (docs/mockups/Phone-Join.dc.html): type a name, pick an avatar, get a seat. The server checks both.
- * @param props - Texts and what to do with the new seat.
- * @returns the form.
- */
 export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>();
@@ -27,10 +22,6 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
   const [problem, setProblem] = useState<JoinProblem>();
   const [busy, setBusy] = useState(false);
 
-  /**
-   * Reads who holds which avatar and moves the pick off a taken one.
-   * @returns the taken avatars and the avatar to join with.
-   */
   const refreshTaken = (): Promise<{ now: AvatarId[]; pick?: AvatarId }> =>
     fetchTakenAvatars().then((now) => {
       const pick = avatar && !now.includes(avatar) ? avatar : rollAvatar(now, undefined);
@@ -40,7 +31,6 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
     });
   useEffect(() => {
     void refreshTaken();
-    // Once, when the form opens
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

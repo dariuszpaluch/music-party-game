@@ -35,30 +35,21 @@ const editSchema = z.object({
 });
 
 type SongRouteOptions = {
-  /** The loaded editions and the editions the host picked. */
   catalog: () => Promise<{ editions: LoadedEdition[]; picked: EditionCode[] }>;
   years: () => Promise<YearsMap>;
   disabledSongs: DisabledSongs;
   game: GameDocument;
   changeGame: ChangeGame;
-  /** Plays a song on the picked speaker. Throws `MusicError`. */
   preview: (trackId: string) => Promise<void>;
-  /** Stops the preview on the picked speaker. Throws `MusicError`. */
   stopPreview: () => Promise<void>;
   songEdits: SongEditsStore;
-  /** Decides and saves the year entry of a song in one write (the kv key `years`). See `createYears().save`. */
   saveYearEntry: (
     trackId: string,
     decide: (entry: YearEntry | undefined) => YearEntry | 'conflict' | undefined,
   ) => Promise<YearEntry | 'conflict' | undefined>;
 };
 
-/**
- * The song list of the host: one page of the songs of the chosen decks with search and tabs, the on/off switch and a
- * preview. A switch applies at once: the song leaves the deck of a running game too.
- * @param options - Editions, years, the disabled songs, the game and the speaker.
- * @returns `host` (mount under `/api/host`).
- */
+/** A switch applies at once: the song leaves the deck of a running game too. */
 export const createSongRoutes = ({
   catalog,
   years,

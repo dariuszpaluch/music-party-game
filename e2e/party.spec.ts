@@ -1,8 +1,5 @@
-// The simulated party, part 1: three phones and a host play the start of a game - the join link, the lobby, a right
-// answer, an undo, a skip, a steal and a phone that loses Wi-Fi. Parts 2 and 3 are `party-steal.spec.ts` and
-// `party-end.spec.ts`; together they are one whole party (one test would run too long). The deck and the
-// turn order are fixed by a seed, so the script knows who plays when. The real-device party (Sonos, Spotify, real
-// phones) is the owner's check; these tests prove the flow and that no screen gets the song before the reveal.
+// Part 1 of one party; parts 2 and 3 are `party-steal.spec.ts` and `party-end.spec.ts` (one test would run too long). The
+// real-device party (Sonos, Spotify, real phones) is the owner's check.
 
 import {
   expectHidden,
@@ -26,8 +23,6 @@ test(
     const { host, phones, received, order, shown, checkHidden, waitFor, next } = await openParty(party, page);
     const [first, second, third] = order;
 
-    // Turn 1 - the first player: the host pauses and resumes, looks at the players; a phone loses Wi-Fi; the right
-    // answer wins a token; the host takes the lock-in back and the player locks in again
     const p1 = await waitFor(first);
     const sleeper = phones[third];
     let card = await turnInfo(page);
@@ -52,7 +47,6 @@ test(
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expectTokens(p1, 3);
     await sleeper.context().setOffline(false);
-    // The phone that was offline catches up: its seat, tokens and timeline are the same, and the result is there
     await expect(sleeper.getByTestId('phone-result')).toContainText(first, RECONNECT);
     await expect(sleeper.getByTestId('name-input')).toHaveCount(0);
     await expect(sleeper.getByTestId('phone-game')).toBeVisible();
@@ -74,8 +68,6 @@ test(
     // The check bites: the song of turn 1 is on every screen now, so the same check must fail for it
     expect(() => expectHidden(card, `/__e2e/cover/${card.trackId}.jpg`, [], received)).toThrow();
 
-    // Turn 2 - the second player: skip, a phone that loses Wi-Fi on its own turn and reloads, a wrong gap with a wrong
-    // answer; the first player steals the right gap; the host accepts the answer
     await party.setStealMs(OPEN_STEAL_MS);
     const p2 = await waitFor(second);
     const { cover: skippedCover, ...skipped } = await turnInfo(page);

@@ -1,0 +1,26 @@
+# Realtime and state
+
+How the game is saved, how views reach the screens and the invariants: [../architecture.md](../architecture.md).
+
+## What it does
+
+- The whole game lives on the server. A reload of any screen, or a restart of the server, loses nothing. Every screen reconnects by itself.
+- A phone that lost Wi-Fi keeps its seat, cards and tokens and catches up when the network is back.
+- Every byte a browser gets about the game goes through `views.ts`. What a view may hold: Invariants in [../architecture.md](../architecture.md). The typed answer is in no view before the reveal, the steal window and the host view included.
+- Old saved games read with defaults: missing settings, timers, avatars (a free one is given and the undo steps are cleared), new player colours, old answer `correct` flag (`true` = verdict `given`, `false` = `none`).
+- A server restart arms the clock timer again from the saved deadline. A game saved before clocks gets its clock at the first change.
+
+## Design
+
+No canvas boards.
+
+## Code
+
+- `src/server/realtime/hub.ts` - the SSE hub (heartbeat 25 s, retry 2 s, `no-transform` so the gzip middleware sends each event at once).
+- `src/server/game/views.ts` - what each screen may see.
+- `src/server/actionLog.ts` - the logs. The format is in the app `README.md` ("Logs"). Fields named like `token`, `secret`, `password` or `code` are left out of the action log.
+
+## Decisions and limits
+
+- Picked speaker and volume reach the host screen through `GET /api/host/music`, not the SSE view.
+- Access: see Invariants in `../architecture.md`.

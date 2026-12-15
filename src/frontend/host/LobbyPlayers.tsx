@@ -14,11 +14,6 @@ import styles from './LobbyPlayers.module.css';
 
 const t = DICTIONARY.pl;
 
-/**
- * "Dodaj gracza bez telefonu": a name field in the lobby. Enter (or "Dodaj") adds the player, same name rules as a
- * phone join; a refusal shows under the field.
- * @returns the form.
- */
 const QuickAdd = (): ReactNode => {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -57,11 +52,6 @@ const QuickAdd = (): ReactNode => {
   );
 };
 
-/**
- * One player of the lobby: avatar, name and where they play from (a phone, or the host for a player without one).
- * @param props - The player.
- * @returns the card.
- */
 const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolean }): ReactNode => (
   <li
     className={styles.card}
@@ -85,12 +75,6 @@ const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolea
   </li>
 );
 
-/**
- * "Przy stole" of the lobby: the count, "Gracze", the quick add field and the player cards. The cards scroll inside
- * their own list when there are more than the screen holds.
- * @param props - The players and what opens the "Gracze" window.
- * @returns the section.
- */
 export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; onManage: () => void }): ReactNode => {
   // A TV lower than the 1080 px of the design: smaller cards, so two rows still fit
   const compact = useMediaQuery('(max-height: 900px)');

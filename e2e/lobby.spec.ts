@@ -2,10 +2,6 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './support';
 
-/**
- * Whether the page scrolls (the lobby must fit the screen), and whether a Start button is in view.
- * @param host - Host page.
- */
 const overflow = (host: Page): Promise<{ page: number; startInView: boolean }> =>
   host.evaluate(() => {
     const root = document.documentElement;
@@ -20,7 +16,6 @@ test(
     const host = await party.openHost();
     const missing = host.getByTestId('start-missing');
     await expect(host.getByTestId('start-game')).toBeDisabled();
-    // The default deck is picked; Spotify and the players are missing
     await expect(missing).toHaveText('Brakuje: połączenia ze Spotify, graczy przy stole');
     await expect(host.getByTestId('spotify-alert')).toContainText(
       'Spotify nie jest połączone. Bez tego piosenki nie zagrają.',
@@ -58,7 +53,6 @@ test(
     await expect(babcia).toHaveAttribute('data-device', 'host');
     await expect(babcia).toHaveText('host');
     await expect(host.getByTestId('quick-add-name')).toHaveValue('');
-    // The same name twice is refused with its reason
     await host.getByTestId('quick-add-name').fill('Babcia');
     await host.getByTestId('quick-add').click();
     await expect(host.getByTestId('quick-add-name')).toHaveAttribute('aria-invalid', 'true');

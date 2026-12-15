@@ -1,5 +1,3 @@
-// The rules of the game as texts: the rules screen (TV and phone) and the intro animation read them from here, so the
-// times follow the game settings. They describe the target game (docs/mockups/Host-Rules.dc.html, Host-Intro.dc.html).
 import { ASK_MS, MAX_TOKENS, START_TOKENS, STEAL_COST, TRADE_COST, type GameSettings } from '../../shared/game';
 import type { Lang } from './i18n';
 import type { IconName } from './lucide';
@@ -8,22 +6,12 @@ type Times = GameSettings['times'];
 /** The fixed time of the ask step, in seconds. */
 const ASK_S = ASK_MS / 1_000;
 
-/** One rule of the rules screen: an icon, an accent colour, a title and the text. */
 export type Rule = { icon: IconName; color: string; title: string; text: string };
 
-/** The scenes of the intro, in the order they play. */
 export const SCENE_IDS = ['listen', 'timeline', 'title', 'steal', 'trade', 'win'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
-/** One scene of the intro: a short name for the progress bar, a headline and the sentence under the animation. */
 export type IntroScene = { id: SceneId; step: string; title: string; text: string };
 
-/**
- * The 8 rules of the rules screen.
- * @param lang - Language of the texts.
- * @param times - The game times, in seconds.
- * @param target - Cards that win the game.
- * @returns the rules in the order of the screen.
- */
 export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
   lang === 'pl'
     ? [
@@ -127,13 +115,6 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
         },
       ];
 
-/**
- * The 6 scenes of the intro animation.
- * @param lang - Language of the texts.
- * @param times - The game times, in seconds.
- * @param target - Cards that win the game.
- * @returns the scenes in the order they play.
- */
 export const buildIntroScenes = (lang: Lang, times: Times, target: number): IntroScene[] =>
   lang === 'pl'
     ? [

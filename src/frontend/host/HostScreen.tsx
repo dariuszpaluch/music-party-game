@@ -23,10 +23,6 @@ const t = DICTIONARY.pl;
 /** Wait before the join link is asked for again after a failure (the server may still be starting). */
 const RETRY_MS = 2_000;
 
-/**
- * The address and QR code of the join page. Asked again every 2 s until it arrives.
- * @returns the link, undefined while it loads.
- */
 const useJoinLink = (): JoinLink | undefined => {
   const [link, setLink] = useState<JoinLink>();
   useEffect(() => {
@@ -49,10 +45,6 @@ const useJoinLink = (): JoinLink | undefined => {
   return link;
 };
 
-/**
- * The host screen on the TV: the lobby until the start, then the game.
- * @returns the screen.
- */
 export const HostScreen = (): ReactNode => {
   const { view } = useViewStream<HostView>('/api/host/events');
   if (view?.phase === 'ended' && view.table && view.standings) {
@@ -71,13 +63,6 @@ export const HostScreen = (): ReactNode => {
   return <HostLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;
 };
 
-/**
- * The lobby (docs/mockups/Host-Lobby.dc.html): the QR code to join and the players at the table on the left, "Wybierz
- * piosenki" with the Start buttons on the right. The header has "Zasady" and "Pełny ekran" (not on a browser without
- * the Fullscreen API). Updated live.
- * @param props - Players at the table, the saved target cards and settings (undefined until the first view).
- * @returns the lobby.
- */
 const HostLobby = ({
   players,
   target,
@@ -92,7 +77,6 @@ const HostLobby = ({
   const decks = useDecks();
   const fullscreen = useFullscreen();
   const [managing, setManaging] = useState(false);
-  // The rules open over the lobby; from there the animation, like in the game
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
 
   return (

@@ -24,10 +24,6 @@ describe('turn effects (fake speaker)', () => {
   let speaker: () => Promise<typeof SALON>;
   let covers: string[];
 
-  /**
-   * Starts a game of Kasia alone with the given deck, and the effects over it.
-   * @param cards - Deck (the first card is Kasia's starting card).
-   */
   const setUp = async (cards: Card[]) => {
     const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', token: 't1', joinedAt: AT });
     if (!joined.ok) throw new Error(joined.error);

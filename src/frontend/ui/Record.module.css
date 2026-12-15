@@ -1,4 +1,3 @@
-/* The LED record, variant A "Rurka" (canvas UI-Record): dark disc, neon rim and label tube, a turning highlight */
 .record {
   --tone: var(--yellow);
   --glow: drop-shadow(0 0 2px var(--tone)) drop-shadow(0 0 6px var(--tone));

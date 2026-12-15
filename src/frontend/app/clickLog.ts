@@ -5,10 +5,6 @@ const NAME_MAX = 80;
 /** The parts a person clicks on purpose. A click elsewhere names the element itself. */
 const CLICKABLE = 'button, a, input, select, textarea, label, summary, [role], [data-testid]';
 
-/**
- * The name of a clicked element: its `aria-label`, else its visible text, else its `data-testid`.
- * @param element - The element.
- */
 const nameOf = (element: Element): string =>
   (
     element.getAttribute('aria-label') ||
@@ -17,10 +13,6 @@ const nameOf = (element: Element): string =>
     ''
   ).slice(0, NAME_MAX);
 
-/**
- * Where the click was: the outermost `data-testid` above it (the screen, e.g. `phone-game`) and the open dialog, if any.
- * @param element - The clicked element.
- */
 const viewOf = (element: Element): string => {
   let outer = '';
   for (let node: Element | null = element; node; node = node.parentElement) {
@@ -31,10 +23,7 @@ const viewOf = (element: Element): string => {
   return [outer, dialogName].filter(Boolean).join(' > ');
 };
 
-/**
- * Sends every click (capture phase, so a click that a handler stops is still seen) to `POST /api/dev/click`.
- * @param screen - `host` or `phone`.
- */
+/** Capture phase, so a click that a handler stops is still seen. */
 export const installClickLog = (screen: 'host' | 'phone'): void => {
   document.addEventListener(
     'click',

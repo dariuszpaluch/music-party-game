@@ -14,12 +14,6 @@ import styles from './PlayersDialog.module.css';
 
 const t = DICTIONARY.pl;
 
-/**
- * The "Gracze" window of the host: everyone at the table with a remove button, a form that adds a player without a
- * phone. Removing asks first.
- * @param props - Players, the table (null in the lobby) and what to do when closed.
- * @returns the dialog.
- */
 export const PlayersDialog = ({
   players,
   table,

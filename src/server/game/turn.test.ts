@@ -21,11 +21,6 @@ const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
 const FIRST = () => 0;
 
-/**
- * A song card.
- * @param n - Number for the id and title.
- * @param year - Year.
- */
 const card = (n: number, year: number): Card => ({
   trackId: `track-${n}`,
   title: `Song ${n}`,
@@ -34,10 +29,6 @@ const card = (n: number, year: number): Card => ({
 });
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
 
-/**
- * A lobby with players p1, p2, ... in join order.
- * @param names - Player names.
- */
 const lobby = (...names: string[]): GameState =>
   names.reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
@@ -45,10 +36,6 @@ const lobby = (...names: string[]): GameState =>
     return result.state;
   }, newGame());
 
-/**
- * Runs a rule and returns the code it refused with.
- * @param rule - The call.
- */
 const refusal = (rule: () => unknown): string => {
   try {
     rule();

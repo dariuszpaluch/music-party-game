@@ -10,11 +10,6 @@ const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
 const FIRST = () => 0;
 
-/**
- * A song card.
- * @param n - Number for the id and title.
- * @param year - Year.
- */
 const card = (n: number, year: number): Card => ({
   trackId: `track-${n}`,
   title: `Song ${n}`,
@@ -32,10 +27,6 @@ const DECK = [
   card(8, 1969),
 ];
 
-/**
- * A lobby with players p1, p2, ... in join order.
- * @param names - Player names.
- */
 const lobby = (...names: string[]): GameState =>
   names.reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
@@ -43,31 +34,18 @@ const lobby = (...names: string[]): GameState =>
     return result.state;
   }, newGame());
 
-/**
- * A running game. With `FIRST` the order is p2, p3, ..., p1; p2 plays first with card 4 (2018).
- * @param names - Player names (two or three).
- */
+/** A running game. With `FIRST` the order is p2, p3, ..., p1; p2 plays first with card 4 (2018). */
 const playing = (...names: string[]): GameState => {
   const started = start(lobby(...names), { cards: DECK, editions: [], random: FIRST });
   return started;
 };
 
-/**
- * A late join of a player.
- * @param state - Running game.
- * @param name - Name.
- * @param id - Player id.
- */
 const joinLate = (state: GameState, name: string, id: string): GameState => {
   const result = joinLobby(state, { name, id, token: `t-${id}`, joinedAt: AT });
   if (!result.ok) throw new Error(result.error);
   return result.state;
 };
 
-/**
- * Runs a rule and returns the code it refused with.
- * @param rule - The call.
- */
 const refusal = (rule: () => unknown): string => {
   try {
     rule();

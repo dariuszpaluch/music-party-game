@@ -25,7 +25,6 @@ let root: Root;
 const onCheck = jest.fn();
 const onEdit = jest.fn();
 
-/** Renders one row. */
 const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
   act(() =>
     root.render(

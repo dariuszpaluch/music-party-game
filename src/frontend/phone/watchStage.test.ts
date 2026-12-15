@@ -36,7 +36,6 @@ const REVEAL: RevealView = {
   stolenBy: null,
 };
 
-/** A turn in the steal step with the given window. */
 const stealing = (steal: Partial<StealWindow>): TurnView => ({
   ...GUESSING,
   step: 'stealing',

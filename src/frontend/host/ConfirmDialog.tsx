@@ -7,11 +7,6 @@ import { Modal } from './Modal';
 
 const t = DICTIONARY.pl;
 
-/**
- * "Are you sure?" for a host action: names the action and the player, "Tak" runs it, "Anuluj" closes it.
- * @param props - The question, one line of detail, what "Tak" does and what closes the dialog.
- * @returns the dialog.
- */
 export const ConfirmDialog = ({
   title,
   lead,

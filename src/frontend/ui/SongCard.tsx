@@ -11,7 +11,6 @@ export type SongCardSize = 'xxs' | 'xs' | 'sm' | 'md' | 'lg';
 
 export type SongCardProps = Omit<ComponentProps<'div'>, 'title'> & {
   size?: SongCardSize;
-  /** A neon frame in the card's own colour (just placed, stolen, picked). */
   glow?: boolean;
 } & ({ card: PublicCard; hidden?: false } | { card?: undefined; hidden: true });
 
@@ -22,13 +21,7 @@ const NOTES = [
   ['purple', '37%', 0.16, 1.8, 6],
 ] as const;
 
-/**
- * A song on a timeline (canvas `UI-SongCard`, `DS-SongCards`): artist, year and title on the colour of the year.
- * `hidden` shows the back before the reveal: a glowing "?" with notes floating up. Native div props (`data-testid`,
- * `data-flip`) and children (extra marks over the card) pass through.
- * @param props - The card (or `hidden`), size, glow and native div props.
- * @returns the card.
- */
+/** `hidden` shows the back before the reveal: a glowing "?" with notes floating up. */
 export const SongCard = ({
   card,
   hidden = false,
@@ -82,19 +75,12 @@ export type YearFillProps = {
   year: number | null;
   /** Corner radius in px (default 4). */
   radius?: number;
-  /** A soft glow in the year colour. */
   halo?: boolean;
-  /** The neon frame of a card (the big cards of the intro). */
   glow?: boolean;
   className?: string;
 };
 
-/**
- * Only the colour of a year, no text (canvas `UI-SongCard shape="fill"`): a layer that fills its nearest positioned
- * parent. For year tags, timeline rows and the card bars, so the year colours live in one place.
- * @param props - Year, radius, halo and glow.
- * @returns the layer.
- */
+/** Only the colour of a year, no text: a layer that fills its nearest positioned parent, so the year colours live in one place. */
 export const YearFill = ({ year, radius = 4, halo = false, glow = false, className }: YearFillProps): ReactNode => (
   <span
     className={[styles.fill, year !== null && halo && styles.halo, glow && styles.glow, className]

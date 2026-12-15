@@ -17,12 +17,7 @@ const wasLeft = (): boolean => {
   }
 };
 
-/**
- * Whether the guest has left full screen once in this session: then the offer does not come back. Call it where the
- * phone screen is always mounted, so a leave on any screen counts.
- * @param active - Whether the page is full screen now.
- * @returns true after the first leave.
- */
+/** Call it where the phone screen is always mounted, so a leave on any screen counts. */
 export const useFullscreenLeft = (active: boolean): boolean => {
   const [left, setLeft] = useState(wasLeft);
   const wasActive = useRef(active);
@@ -40,12 +35,7 @@ export const useFullscreenLeft = (active: boolean): boolean => {
   return left;
 };
 
-/**
- * The offer to play in full screen on the join screen (docs/mockups/Phone-Join.dc.html). It has no close button: the
- * phone screen hides it in full screen and, after the guest leaves full screen once, for the rest of the session.
- * @param props - The text dictionary and the full screen toggle.
- * @returns the card.
- */
+/** No close button: the phone screen hides it in full screen and, after the guest leaves full screen once, for the rest of the session. */
 export const FullscreenCard = ({
   texts,
   onEnable,

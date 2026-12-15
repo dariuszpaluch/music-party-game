@@ -1,5 +1,3 @@
-// The one timer of the game clocks: the steal window and the clock of the turn (see `clock.ts`). The deadlines are
-// saved in the game, so a restart arms the timer again, and the pure rule `finishClocks` decides what is due.
 import { finishClocks, nextDeadline } from './clock';
 import type { ChangeGame, GameDocument } from './gameStore';
 import type { createTurnEffects } from './turnEffects';
@@ -15,12 +13,7 @@ type ClockTimerOptions = {
   stealMs?: () => number | undefined;
 };
 
-/**
- * Creates the clock timer.
- * @param options - Game, change function, music effects, clock and the steal window length a title timeout uses.
- * @returns `sync`: arms one timer for the next saved deadline (none while paused). The app calls it after every change
- * and once at startup. `stop`: clears the timer for good.
- */
+/** `sync` arms one timer for the next saved deadline (none while paused). The app calls it after every change and at startup. */
 export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: ClockTimerOptions) => {
   let timer: NodeJS.Timeout | undefined;
   let stopped = false;
@@ -56,7 +49,6 @@ export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: Cl
     timer = setTimeout(() => void fire(), Math.max(0, at - now())).unref();
   };
 
-  /** Clears the timer for good (shutdown, end of a test): later `sync` calls arm nothing. */
   const stop = (): void => {
     stopped = true;
     clearTimeout(timer);

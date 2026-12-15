@@ -1,4 +1,4 @@
-/* Floating notes (canvas mp-notes). With reduced motion nothing animates and the pieces stay hidden (opacity 0). */
+/* With reduced motion nothing animates and the pieces stay hidden (opacity 0). */
 .notes {
   position: absolute;
   inset: 0;

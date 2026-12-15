@@ -22,19 +22,10 @@ const SEARCH_DEBOUNCE_MS = 250;
 type SongsScreenProps = {
   /** False in a running game (the speaker plays the turn). */
   canPreview: boolean;
-  /** Back to the window that opened the list. */
   onClose: () => void;
-  /** The tab the list opens on (the settings open it on "Niepewne"). */
   initialTab?: SongTab;
 };
 
-/**
- * The song list of the host (docs/mockups/Host-Songs-Years.dc.html): search, deck filter, tabs with the unsure count,
- * the "Lata z MusicBrainz" band, and one page of rows with the on/off switch, a preview and the year check per song.
- * Paged on the server, so all editions stay fast.
- * @param props - Preview switch, close callback and the first tab.
- * @returns the dialog.
- */
 export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsScreenProps): ReactNode => {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');

@@ -14,23 +14,12 @@ import { CardRow } from './Timeline';
 
 const TOKEN_HEADER = 'X-Player-Token';
 
-/**
- * The lime ring of the thief clock; a component of its own so the countdown re-renders only the ring.
- * @param props - The thief clock, or the steal window when the view has no thief clock.
- * @returns the 52 px ring.
- */
+/** The lime ring of the thief clock; a component of its own so the countdown re-renders only the ring. */
 const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' | 'durationMs'> }): ReactNode => (
   <TimerRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
 );
 
-/**
- * My gap pick as the thief (canvas `Phone-Mini-A-spick`): "Kradniesz! Wybierz miejsce" with a lime ring of the thief
- * clock, the timeline of the active player with steal gap rows and the locked gap as a row with a lock, and "Zatwierdź"
- * in the steal tone. A tap on a free gap selects it and "Zatwierdź" sends it. Only a sent pick counts: a gap still
- * selected when the time runs out is not a steal (the token is paid at "Kradnę!").
- * @param props - Texts, my seat token, the active player, the locked gap, the window and the thief clock.
- * @returns the screen.
- */
+/** Only a sent pick counts: a gap still selected when the time runs out is not a steal (the token is paid at "Kradnę!"). */
 export const StealPick = ({
   t,
   token,
@@ -47,7 +36,6 @@ export const StealPick = ({
   active: PublicPlayer;
   lockedGap: number;
   steal: StealWindow;
-  /** The clock of the turn: `thiefPick` while I choose a gap. */
   clock: ClockView | null;
   paused: boolean;
   /** The gap I selected, kept by the parent so a pause (which unmounts this screen) does not lose it. */
@@ -67,7 +55,6 @@ export const StealPick = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, []);
 
-  /** "Zatwierdź": sends the selected gap. */
   const confirm = (): void => {
     if (gap === null || inFlight.current) return;
     inFlight.current = true;
@@ -80,7 +67,6 @@ export const StealPick = ({
     });
   };
 
-  /** What sits at a gap: the locked gap with a lock, or a free gap I may pick. */
   const gapRow = (index: number): ReactNode => {
     const bounds = gapBounds(timeline, index);
     if (index === lockedGap) {

@@ -1,4 +1,4 @@
-/* A screen the player only watches (docs/mockups/Phone-Mini.dc.html, layout `info`). Fits 320 px without a scroll. */
+/* Fits 320 px without a scroll. */
 .info {
   display: flex;
   flex: 1;

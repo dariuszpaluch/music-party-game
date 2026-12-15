@@ -1,4 +1,3 @@
-/* A player's picture (canvas UI-Avatar): squircle, or round on a record label; a ring with a gap of the background */
 .avatar {
   display: block;
   flex: none;

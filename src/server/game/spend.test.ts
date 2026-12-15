@@ -10,11 +10,6 @@ const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b] into [b, a]. */
 const FIRST = () => 0;
 
-/**
- * A song card.
- * @param n - Number for the id and title.
- * @param year - Year.
- */
 const card = (n: number, year: number): Card => ({
   trackId: `track-${n}`,
   title: `Song ${n}`,
@@ -26,7 +21,6 @@ const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5
 /**
  * Kasia (p1) and Ola (p2). Ola plays first with card 3 (1992). Ola holds card 1 (1977), Kasia card 2 (1983).
  * The deck is [4 (2018), 5 (1990), 6 (1975)].
- * @param cards - Deck to start with.
  */
 const playing = (cards: Card[] = DECK): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
@@ -37,22 +31,12 @@ const playing = (cards: Card[] = DECK): GameState => {
   return start(lobby, { cards, editions: [], random: FIRST });
 };
 
-/**
- * A copy of the game with a change to one player.
- * @param state - The game.
- * @param id - Player id.
- * @param change - New fields.
- */
 const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({
   ...state,
   players: state.players.map((player) => (player.id === id ? { ...player, ...change } : player)),
 });
 const playerOf = (state: GameState, id: string): Player => state.players.find((player) => player.id === id)!;
 
-/**
- * Runs a rule and returns the code it refused with.
- * @param rule - The call.
- */
 const refusal = (rule: () => unknown): string => {
   try {
     rule();

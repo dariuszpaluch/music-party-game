@@ -3,10 +3,6 @@ import type { Page } from '@playwright/test';
 import { expect, expectTokens, knowTitle, startGame, test, titleAsk } from './support';
 import { activePhones, collectAnswers, receivedBy, setUpTable } from './table';
 
-/**
- * The song of the current turn, from the e2e server (no browser gets it before the reveal).
- * @param page - Any page of the test: it has the tenant cookie.
- */
 const turnCard = async (page: Page): Promise<{ title: string; artist: string }> =>
   (await (await page.request.get('/__e2e/turn-card')).json()) as {
     title: string;
@@ -26,7 +22,6 @@ test(
     await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
 
-    // My turn has no tiles: the turn bar and the skip button (2 tokens). The other phone shows its tokens in "me". The TV shows every player's tokens
     await expect(active.getByTestId('phone-tiles')).toHaveCount(0);
     await expect(active.getByTestId('skip')).toBeEnabled();
     await expectTokens(other, 2);
@@ -44,7 +39,6 @@ test(
     // The title clock runs on the screen and the turn stays open until "Wyślij"
     await expect(active.getByTestId('title-clock')).toBeVisible();
     await expect(host.getByTestId('reveal')).toBeHidden();
-    // Nothing of the song or the typed answer has reached any screen yet
     for (const received of [
       await receivedBy(host, answers.host),
       await receivedBy(phones.Kasia, answers.Kasia),
@@ -56,7 +50,6 @@ test(
 
     await expect(host.getByTestId('reveal-answer-text')).toHaveText(`„${typedTitle}” · „${typedArtist}”`);
     await expect(host.getByTestId('reveal-token-won')).toBeVisible();
-    // The app accepted it: nothing is left for the host to decide
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
     await expect(host.getByTestId('verdict-give')).toHaveCount(0);
     await expect(host.getByTestId('verdict-no')).toHaveCount(0);
@@ -65,7 +58,6 @@ test(
     await expect(other.getByTestId('phone-token-won')).toHaveCount(0);
     await expectTokens(other, 2);
 
-    // The next turn shows the tokens on the TV: the player who won keeps the token
     await host.getByTestId('next-turn').click();
     await expect(
       host
@@ -82,12 +74,10 @@ test('the phone keeps the fields and "Wyślij" in reach at 320 px', { tag: '@pho
   const { active } = await activePhones(host, phones);
   await active.setViewportSize({ width: 320, height: 504 });
 
-  // The gap pick: "Zatwierdź" and the skip line are in reach
   await expect(active.getByTestId('skip')).toBeInViewport();
   await expect(active.getByTestId('gap-confirm')).toBeInViewport();
   await active.getByTestId('gap-0').click();
   await active.getByTestId('gap-confirm').click();
-  // The question fits too: NIE and TAK in reach, no sideways scroll
   await expect(titleAsk(active).getByTestId('ask-no')).toBeInViewport();
   await expect(titleAsk(active).getByTestId('ask-yes')).toBeInViewport();
   expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -150,7 +140,6 @@ test(
     await expect(host.getByTestId('verdict-give')).toHaveCount(0);
     await expectTokens(active, 3);
 
-    // The verdict is a move of its own: "Cofnij ruch" opens it again
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');

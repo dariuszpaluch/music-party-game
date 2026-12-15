@@ -9,15 +9,8 @@ import styles from './PlayerList.module.css';
 
 const t = DICTIONARY.pl;
 
-/** The host's buttons on the row of a player without a phone. */
 export type RowActionProps = Pick<PlayerRowProps, 'stealAction' | 'onSteal' | 'onSwap' | 'busy'>;
 
-/**
- * The players at the table in turn order: the turn number, the place in the ranking, who plays next, who steals, the
- * tokens and the card count. The active one is outlined in their colour and stays in view when the list scrolls.
- * @param props - Active player, everyone at the table and the table (turn order, target, steal window).
- * @returns the side panel.
- */
 export const PlayerList = ({
   active,
   players,
@@ -28,9 +21,8 @@ export const PlayerList = ({
   active: PublicPlayer;
   players: PublicPlayer[];
   table: TableView;
-  /** The host's steal and trade buttons for a player without a phone. */
   rowActions?: (player: PublicPlayer) => RowActionProps;
-  /** The player who got a card in the reveal and how (hit or steal): their count ticks up with a "+1". */
+  /** Their count ticks up with a "+1". */
   gained?: { id: string; tone: 'hit' | 'steal' };
 }): ReactNode => {
   const { pending, turn } = table;
@@ -38,7 +30,6 @@ export const PlayerList = ({
   const nextId = nextPlayerOf(table, players)?.id;
   const thief = turn.steal?.thief;
   const passed = turn.steal?.passed ?? [];
-  /** The "kradnie <years>" tag of a player whose steal gap is confirmed, or the wait for the gap. */
   const stealTagOf = (id: string): string | undefined => {
     const pick = turn.steal?.picks.find(({ playerId }) => playerId === id);
     if (pick) return t.stealTag(t.gapRange(gapBounds(active.timeline, pick.gap)));

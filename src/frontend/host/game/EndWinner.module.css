@@ -1,4 +1,3 @@
-/* Host end screen, left column (canvas Host-End): the winner's card and the cards of rows 2 and 3 */
 .winner {
   position: relative;
   display: flex;

@@ -1,4 +1,4 @@
-/* Host - lobby (docs/mockups/Host-Lobby.dc.html): a 1440x1080 board. On a lower screen only the lists scroll. */
+/* A 1440x1080 board. On a lower screen only the lists scroll. */
 .board {
   display: flex;
   flex-direction: column;

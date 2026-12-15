@@ -1,10 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/**
- * Follows a CSS media query, for a size that CSS cannot change (a component that takes its size as a number).
- * @param query - The media query, e.g. `(max-height: 900px)`.
- * @returns whether it matches now. A browser without `matchMedia` (a test) counts as no match.
- */
+/** Follows a CSS media query, for a size that CSS cannot change (a component that takes its size as a number). */
 export const useMediaQuery = (query: string): boolean => {
   // A stable function per query: React subscribes again when it changes
   const subscribe = useCallback(

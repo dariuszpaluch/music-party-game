@@ -11,13 +11,7 @@ const t = DICTIONARY.pl;
 /** One press of "Ciszej" / "Głośniej" in percent points. */
 export const VOLUME_STEP = 10;
 
-/**
- * The music bar of the host footer (canvas `UI-SongControls`): the LED record that turns while the music plays, "Gra
- * teraz" or "Pauza" with the status, volume down and up with the value, "Pauza / Wznów", "+15 s", "Pomiń piosenkę" and
- * "Powtórz turę". The volume is the one that plays now: the guess volume while players guess, the maximum one otherwise.
- * @param props - Music status and its volume action, the state of the game, what it allows, and the actions.
- * @returns the bar.
- */
+/** The volume is the one that plays now: the guess volume while players guess, the maximum one otherwise. */
 export const SongControls = ({
   status,
   guessVolume,
@@ -42,7 +36,6 @@ export const SongControls = ({
   guessVolume: boolean;
   setVolume: (percent: number) => Promise<void>;
   setGuessVolume: (percent: number) => Promise<void>;
-  /** The game is paused: the record stands still and "Pauza" becomes "Wznów". */
   paused: boolean;
   /** Names the song of the turn: a new song starts the time at `startMs`. */
   songId: string | null;
@@ -50,7 +43,6 @@ export const SongControls = ({
   startMs: number;
   /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
   durationMs: number | null;
-  /** The song is revealed: the status starts with "odsłona". */
   revealed: boolean;
   canSeek: boolean;
   canRepeat: boolean;

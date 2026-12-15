@@ -16,13 +16,9 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   player: PublicPlayer;
   /** The real ranking place (1, 1, 3 when two share 1st); 1st to 3rd get the medal colour. */
   place: number;
-  /** The place in the turn order, shown first when given. */
   turn?: number;
-  /** `tv` (default) or the smaller `phone` row. */
   size?: 'tv' | 'phone';
-  /** Plays now: the row in the player's colour. */
   active?: boolean;
-  /** Plays next: the "następny" tag. */
   next?: boolean;
   /** The text of the lime steal tag, e.g. "kradnie 1983–1992". */
   steal?: ReactNode;
@@ -31,7 +27,6 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   gained?: 'hit' | 'steal';
   /** Joined late: plays from the next round. */
   pending?: boolean;
-  /** Tokens being paid now (see `Tokens`). */
   spend?: number;
   spendClassName?: string;
   stealAction?: RowStealAction;
@@ -44,14 +39,7 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   lang?: Lang;
 };
 
-/**
- * One row of the players list (canvas `UI-PlayerRow`, `DS-PlayerRows`): turn number, avatar, name with the ranking
- * place, the next and steal tags, tokens, the host's buttons and the card count. Native div props pass through.
- * Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-pending`, `tv-card-count`, `tv-card-gain`,
- * `row-steal`, `row-trade`.
- * @param props - The player, place, look and the host's actions.
- * @returns the row.
- */
+/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-pending`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
 export const PlayerRow = ({
   player,
   place,

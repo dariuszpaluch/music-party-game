@@ -18,11 +18,6 @@ const idle: YearsJobStatus = {
   queued: [],
 };
 
-/**
- * Renders the band.
- * @param job - The job status.
- * @returns the host element and an unmount function.
- */
 const render = (job: YearsJobStatus) => {
   const host = document.createElement('div');
   const root = createRoot(host);

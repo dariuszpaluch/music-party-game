@@ -17,7 +17,6 @@
   text-align: center;
 }
 
-/* After the join the avatar lands on the label of the record */
 .land {
   animation: land 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both;
 }
@@ -177,13 +176,11 @@
   padding: 14px 4px 12px;
   border-radius: var(--radius-lg);
   background: var(--surface);
-  /* Every seat glows softly in its player's colour */
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--player) 40%, transparent),
     0 0 8px color-mix(in srgb, var(--player) 18%, transparent);
 }
 
-/* Your own seat is fully lit */
 .mine {
   background: var(--raised);
   box-shadow:

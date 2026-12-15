@@ -16,24 +16,15 @@ type RangeControlProps = {
   label: string;
   min: number;
   max: number;
-  /** Default 1. */
   step?: number;
-  /** Written after the value, e.g. "%". */
   unit?: string;
   saved: number;
   disabled?: boolean;
-  /** Shows min, middle and max under the bar. */
   ticks?: boolean;
   onChange: (value: number) => void;
 };
 
-/**
- * State of a slider: shows the value at once, tells the server after a short pause or on release. Follows a saved
- * value changed by another slider of the same setting.
- * @param saved - The value the server has.
- * @param onChange - Saves a value.
- * @returns the shown value and the props of the `<input type="range">`.
- */
+/** Shows the value at once, tells the server after a short pause or on release. Follows a saved value changed by another slider of the same setting. */
 export const useSlider = (saved: number, onChange: (value: number) => void) => {
   const [value, setValue] = useState(saved);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -64,11 +55,6 @@ export const useSlider = (saved: number, onChange: (value: number) => void) => {
   };
 };
 
-/**
- * A slider with its label and value.
- * @param props - The saved value, the limits and the save function.
- * @returns the control.
- */
 export const RangeControl = ({
   id,
   label,
@@ -99,13 +85,6 @@ export const RangeControl = ({
   );
 };
 
-/**
- * The speaker part of the settings: the picker and the volumes. `parts` picks one half: the lobby shows the
- * picker in its side panel (the label is for screen readers only, the first option says it) and the volumes in the
- * settings window.
- * @param props - Status and actions of `useMusic`; `parts`: what to show (default all).
- * @returns the controls.
- */
 export const SpeakerControls = ({
   status,
   pickSpeaker,

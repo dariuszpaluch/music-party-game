@@ -1,5 +1,3 @@
-// Deck types that both the server and the host screen read. Phones never get any of this.
-
 /** The edition code: the CSV file name up to the first `-` (`aaae0010-original-rock.csv` -> `aaae0010`). */
 export type EditionCode = string;
 

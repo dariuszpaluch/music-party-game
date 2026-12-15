@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { ICONS } from '../shared/lucide';
 
-/** The 4 game icons Lucide has no good match for, drawn like the canvas `UI-Icon` (24x24, outline). */
+/** The 4 game icons Lucide has no good match for (24x24, outline). */
 const GAME_ICONS = {
   'disco-ball':
     '<path d="M12 5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15" /><path d="M4.5 12.5h15M12 5v15M6 8.5h12M6 16.5h12M12 1v4" />',
@@ -16,20 +16,12 @@ const GAME_ICONS = {
 
 const ALL_ICONS = { ...ICONS, ...GAME_ICONS };
 
-/** Every icon name: the Lucide icons of `lucide.json` and the 4 game icons. */
 export type IconName = keyof typeof ALL_ICONS;
 
-/**
- * Whether a name from outside the code (a deck's `.json`) is an icon the app has.
- * @param name - Any icon name.
- */
+/** Whether a name from outside the code (a deck's `.json`) is an icon the app has. */
 export const isIconName = (name: string): name is IconName => Object.hasOwn(ALL_ICONS, name);
 
-/**
- * Decorative inline SVG icon (`aria-hidden`), outline in `currentColor`.
- * @param props - Icon name, size in px (default 20) and stroke width.
- * @returns the `<svg>` element.
- */
+/** Decorative (`aria-hidden`), outline in `currentColor`. */
 export const Icon = ({
   name,
   size = 20,

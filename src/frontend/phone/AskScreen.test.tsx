@@ -22,7 +22,6 @@ afterEach(() => {
   host.remove();
 });
 
-/** Renders the question with spies on both answers. */
 const render = (busy = false): { onNo: jest.Mock; onYes: jest.Mock } => {
   const onNo = jest.fn();
   const onYes = jest.fn();

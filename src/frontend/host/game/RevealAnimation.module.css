@@ -1,4 +1,4 @@
-/* The full-screen show of the reveal. Under reduced motion it has the class `still`: the last rules of the file show
+/* Under reduced motion the overlay has the class `still`: the last rules of the file show
    the end of every animation at once. The seconds of the steal scenes come from revealTiming.ts as custom properties (--scene-out, --thief-at ...). */
 .overlay {
   position: fixed;

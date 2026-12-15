@@ -32,7 +32,6 @@ const WINDOW: StealWindow = {
 };
 const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="${id}"]`);
 
-/** Renders a node in a fresh container. */
 const show = (node: React.ReactNode): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);
@@ -102,7 +101,6 @@ describe('StealPassed', () => {
   });
 });
 
-/** Holds the selected gap like `PhoneGame` does. */
 const PickHolder = ({ paused = false }: { paused?: boolean }) => {
   const [gap, setGap] = useState<number | null>(null);
   return (

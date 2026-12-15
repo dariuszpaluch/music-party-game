@@ -12,36 +12,17 @@ import { Switch } from './Switch';
 let container: HTMLDivElement;
 let root: Root;
 
-/**
- * Renders a node into the fresh container.
- * @param node - What to render.
- */
 const render = (node: ReactNode): void => act(() => root.render(node));
 
-/**
- * Finds an element by its id.
- * @param id - The element id.
- * @returns the element.
- */
 const byId = (id: string): HTMLElement => {
   const element = document.getElementById(id);
   if (!element) throw new Error(`no element ${id}`);
   return element;
 };
 
-/**
- * The accessible name of a form control: its `aria-label` or the text of the `<label for>` that points at it.
- * @param control - The input or select.
- * @returns the name.
- */
 const nameOf = (control: HTMLElement): string =>
   control.getAttribute('aria-label') ?? container.querySelector(`label[for="${control.id}"]`)?.textContent ?? '';
 
-/**
- * The text of the elements an `aria-describedby` points at.
- * @param control - The control.
- * @returns the joined text.
- */
 const descriptionOf = (control: HTMLElement): string =>
   (control.getAttribute('aria-describedby') ?? '')
     .split(' ')

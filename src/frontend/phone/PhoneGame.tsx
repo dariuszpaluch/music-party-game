@@ -28,15 +28,9 @@ import { WaitScreen } from './WaitScreen';
 
 const TOKEN_HEADER = 'X-Player-Token';
 
-/** A player view of a running game. */
 export type PhoneGameView = GameView;
 
-/**
- * The top of the gap pick: the question, a line under it and a 52 px yellow ring of the running clock. The ring counts
- * down by itself, so only it re-renders.
- * @param props - Texts and the clock of my turn.
- * @returns the head.
- */
+/** The ring counts down by itself, so only it re-renders. */
 const PickHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
   <div className={styles.pickHead} data-testid="my-turn">
     <div className={styles.pickText}>
@@ -47,11 +41,7 @@ const PickHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): Rea
   </div>
 );
 
-/**
- * The ring of `PickHead`; a component of its own so the countdown re-renders only the ring.
- * @param props - The clock.
- * @returns the 52 px ring.
- */
+/** The ring of `PickHead`; a component of its own so the countdown re-renders only the ring. */
 const PickRing = ({ clock }: { clock: ClockView }): ReactNode => (
   <TimerRing
     size="sm"
@@ -62,15 +52,8 @@ const PickRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-/**
- * My turn, the gap pick (canvas `Phone-Mini-A-pick`): the question with the clock ring, the timeline with tappable
- * gaps, "Zatwierdź" and under it the quiet "Pomiń piosenkę · 1 żeton". A tap only selects a gap (the server keeps it
- * for a reload and for the timeout; the TV shows it as a dashed preview). "Zatwierdź" tells the server, and the ask step
- * starts. When the gap pick runs out with a gap selected, the server confirms it.
- * @param props - Texts, my seat and timeline, the gaps the server has for me, the clock, whether the host paused and
- * the skip (`useSpend`).
- * @returns the picker.
- */
+/** A tap only selects a gap (the server keeps it for a reload and for the timeout; the TV shows it as a dashed preview).
+ * "Zatwierdź" starts the ask step. When the gap pick runs out with a gap selected, the server confirms it. */
 const GapPicker = ({
   t,
   me,
@@ -84,10 +67,8 @@ const GapPicker = ({
   me: PublicPlayer;
   token: string;
   paused: boolean;
-  /** The gap I selected but have not confirmed, or null. */
   selectedGap: number | null;
   clock: ClockView | null;
-  /** The skip line: whether I can pay, what a tap does and the refusal of the last skip. */
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
   const { timeline } = me;
@@ -100,7 +81,6 @@ const GapPicker = ({
     if (!selecting.current) setSelected(selectedGap);
   }, [selectedGap]);
 
-  /** The tap: only a selection. The server keeps it for a reload and for the timeout. */
   const select = (next: number): void => {
     setSelected(next);
     setProblem(null);
@@ -110,14 +90,12 @@ const GapPicker = ({
       setProblem(refused);
     });
   };
-  /** "Zatwierdź": the server starts the ask step; on success the live view moves the phone on. */
   const confirm = (): void => {
     if (selected === null) return;
     setProblem(null);
     void postAction('/api/player/pick', { gap: selected }, { [TOKEN_HEADER]: token }).then(setProblem);
   };
 
-  /** One gap button: a dashed "Tutaj" slot, or the white "? Tutaj, po 1992" pill when selected. */
   const gapButton = (index: number): ReactNode => {
     const bounds = gapBounds(timeline, index);
     const picked = selected === index;
@@ -177,13 +155,6 @@ const GapPicker = ({
 /** The screens where the open timeline sheet would cover what I must do in time ("Kradnę!", my steal pick, the ask and the title). */
 const URGENT = new Set<GameScreen>(['steal', 'spick', 'ask', 'say', 'type']);
 
-/**
- * The phone during the game, "Jedno zadanie" (docs/mockups/Phone-Mini.dc.html): "me" on top (a tap opens my timeline),
- * a line of notices (late join, tie-break, last round) and one task below. `gameScreen` picks the task; one case
- * below draws it. "Wymień 3 żetony na kartę" sits at the bottom whenever `canTrade` allows it.
- * @param props - Texts, the player view of a running game and my seat token.
- * @returns the screen.
- */
 export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameView; token: string }): ReactNode => {
   const { me, players, table } = view;
   const { turn } = table;
@@ -227,7 +198,6 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
     ),
   ].filter(Boolean);
 
-  /** The task of the screen. */
   const task = (): ReactNode => {
     switch (screen) {
       case 'paused':

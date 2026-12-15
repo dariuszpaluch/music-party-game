@@ -7,12 +7,6 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import styles from './PhoneRules.module.css';
 
-/**
- * The rules on the phone (docs/mockups/Phone-Rules.dc.html): a list of neon tiles under a header with a back arrow.
- * @param props - Language, the game times and target (the defaults while the phone does not know them), the label of
- * the back arrow and the heading, and what the arrow does.
- * @returns the rules page.
- */
 export const PhoneRules = ({
   lang,
   times,

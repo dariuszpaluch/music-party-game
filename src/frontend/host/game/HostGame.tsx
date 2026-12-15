@@ -31,18 +31,11 @@ import { TurnMain } from './TurnMain';
 const t = DICTIONARY.pl;
 const MS_PER_S = 1_000;
 
-/** A host view of a running game. */
 export type GameView = HostView & { table: TableView };
 
-/** How long the notice of a trade stays on the TV. */
 const TRADE_NOTICE_MS = 7_000;
 
-/**
- * A short notice when a player trades tokens for a card. A trade that was already there when the screen opened is not
- * announced again.
- * @param props - The last trade of the game and everyone at the table.
- * @returns the notice, or nothing.
- */
+/** A trade that was already there when the screen opened is not announced again. */
 const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: PublicPlayer[] }): ReactNode => {
   const [shown, setShown] = useState<TradeView | null>(null);
   const seen = useRef(trade?.id ?? 0);
@@ -71,12 +64,6 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
   );
 };
 
-/**
- * The speaker and the volume (the most it plays, at the reveal) in the header, the same slider as in the settings.
- * While the players guess the speaker plays the guess volume (quieter icon, set in the settings).
- * @param props - The music status and its volume action, and whether the song is revealed.
- * @returns the speaker line, or nothing while the status loads.
- */
 const SpeakerStatus = ({
   status,
   setVolume,
@@ -109,22 +96,14 @@ const SpeakerStatus = ({
   );
 };
 
-/**
- * The host screen during the game (docs/mockups/Main.dc.html and Host-Reveal.dc.html, without steal):
- * header, the turn or the reveal, and the host controls with "Next".
- * @param props - The host view of a running game.
- * @returns the screen.
- */
 export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const { table, players } = view;
   const { turn } = table;
   const revealed = turn.reveal !== null;
   const active = players.find(({ id }) => id === turn.playerId);
   const nextPlayer = nextPlayerOf(table, players);
-  // The last turn of the last round: "Next" shows the results
   const finalTurn = table.lastRound && !table.tieBreak && table.order.at(-1) === turn.playerId;
   const [sending, setSending] = useState(false);
-  // The countdown of "Następny" after the reveal; the button fills while it runs
   const autoNext = turn.clock?.name === 'autoNext' ? turn.clock : null;
   const autoNextLeft = useCountdown(autoNext);
   // The show of a reveal plays once per turn. A screen that opens on a reveal already there (a reload) skips it.
@@ -133,7 +112,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const showReveal = turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId;
   const waitingForVerdict = turn.reveal?.answer?.verdict === 'pending';
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  // The rules (and from there the intro again) cover the screen; the game runs on under them
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();

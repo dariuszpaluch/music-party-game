@@ -4,11 +4,6 @@ import type { PublicCard } from '../../shared/game';
 import { YearFill } from '../ui/SongCard';
 import styles from './Timeline.module.css';
 
-/**
- * One year card as a row (docs/mockups/Phone-Turn.dc.html).
- * @param props - The card; `fresh` marks the card that just landed.
- * @returns the row.
- */
 export const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean }): ReactNode => (
   <div className={fresh ? `${styles.card} ${styles.fresh}` : styles.card} data-testid="phone-card">
     <span className={styles.year}>{card.year}</span>
@@ -20,11 +15,6 @@ export const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boo
   </div>
 );
 
-/**
- * The cards of my timeline, read-only (`data-testid="my-timeline"`).
- * @param props - The cards and the index of a card that just landed.
- * @returns the list.
- */
 export const TimelineCards = ({ cards, fresh }: { cards: PublicCard[]; fresh?: number }): ReactNode => (
   <div className={styles.timeline} data-testid="my-timeline">
     {cards.map((card, i) => (

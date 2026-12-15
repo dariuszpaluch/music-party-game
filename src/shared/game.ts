@@ -1,4 +1,3 @@
-// Game types and rules that both the server and the browser read.
 import type { AvatarId } from './avatars';
 import type { MusicProblem } from './music';
 
@@ -20,7 +19,7 @@ export const PLAYER_COLORS = [
   '#D9B8FF',
 ] as const;
 
-/** The player colours before the v3 design, in the same order: a saved game gets the new colour of the same index. */
+/** The old player colours, in the same order: a saved game gets the new colour of the same index. */
 export const OLD_PLAYER_COLORS = [
   '#5CC8FF',
   '#FF9F43',
@@ -47,7 +46,6 @@ export const TRADE_COST = 3;
 export const DEFAULT_TARGET = 10;
 export const MIN_TARGET = 5;
 export const MAX_TARGET = 15;
-/** Longest typed title or artist. */
 export const ANSWER_MAX_LENGTH = 80;
 
 /** Why the server refused a join. The phone shows the text of the code in its language. */
@@ -70,7 +68,6 @@ export type JoinError = (typeof JOIN_ERRORS)[number];
  */
 export const TIMERS = ['gapPick', 'titleVoice', 'titleType', 'steal', 'thiefPick', 'autoNext'] as const;
 export type Timer = (typeof TIMERS)[number];
-/** Limits of a clock in the settings, in seconds. */
 export const TIMER_MIN_S = 5;
 export const TIMER_MAX_S = 180;
 export const TIMER_STEP_S = 5;
@@ -96,17 +93,11 @@ export const DEFAULT_SETTINGS: GameSettings = {
   songStart: 30,
 };
 const MS_PER_S = 1_000;
-/**
- * Whether a deck can start a game: each player gets a starting card and the first turn needs one more. The server
- * refuses `deck-empty` by this rule and the host screen lists the deck as missing by it.
- * @param cards - Cards in the deck (songs switched off do not count).
- * @param players - Players at the table.
- * @returns true when the game can start with this deck.
- */
+/** Whether a deck can start a game: each player gets a starting card and the first turn needs one more. The server
+ * refuses `deck-empty` by this rule and the host screen lists the deck as missing by it. */
 export const deckIsEnough = (cards: number, players: number): boolean => cards > players;
 /** How long the other players may steal after the lock-in, when the settings do not say otherwise. */
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
-/** What a steal costs, in tokens. */
 export const STEAL_COST = 1;
 /**
  * The clocks of a turn besides the steal window: at most one runs at a time, and the step of the turn decides which
@@ -160,7 +151,6 @@ export type PublicPlayer = {
 /** One line of the final ranking. Equal scores share a place (1, 1, 3). */
 export type Standing = { playerId: string; place: number };
 
-/** A steal: who picked which gap of the active player's timeline. */
 export type StealPick = { playerId: string; gap: number };
 
 /**
@@ -196,8 +186,8 @@ export type RevealView = {
 };
 
 /**
- * The answer after the reveal. `verdict` is `pending` while the host has to decide ("+1 żeton" / "Nie"; MP2 07 waits for
- * it before the auto-advance); `tokenGranted` says whether a token was really given (not at the cap). `mode` `voice`: no text.
+ * The answer after the reveal. `verdict` is `pending` while the host has to decide ("+1 żeton" / "Nie"; the auto-advance waits
+ * for it); `tokenGranted` says whether a token was really given (not at the cap). `mode` `voice`: no text.
  */
 export type AnswerView = { title: string; artist: string; mode: AnswerMode; verdict: Verdict; tokenGranted: boolean };
 
@@ -241,7 +231,6 @@ export type TableView = {
   tieBreak: string[] | null;
 };
 
-/** The moves the host can undo. */
 export const UNDO_MOVES = [
   'ask-yes',
   'ask-no',
@@ -266,7 +255,6 @@ export type UndoView = {
   depth: number;
 };
 
-/** How many moves back the host can go. */
 export const UNDO_LIMIT = 20;
 
 /**

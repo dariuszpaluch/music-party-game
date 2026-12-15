@@ -10,13 +10,6 @@ import { YearsBar } from './YearsBar';
 
 const t = DICTIONARY.pl;
 
-/**
- * The "Lata z MusicBrainz" band of the song list (canvas `Host-Songs-Years`): progress, the song in progress with
- * "Zatrzymaj", or "Sprawdź niesprawdzone"; a check that stopped on an error says so. The numbers are the ones of the
- * settings (every song without a printed year).
- * @param props - The job status and its two actions.
- * @returns the band.
- */
 export const YearsBand = ({
   job,
   onCheckAll,

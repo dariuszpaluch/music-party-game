@@ -7,7 +7,6 @@ export type SegmentedOption<V extends string> = {
   value: V;
   label: ReactNode;
   icon?: IconName;
-  /** An orange count after the label, e.g. the number of unsure songs. */
   badge?: ReactNode;
   disabled?: boolean;
 };
@@ -20,26 +19,18 @@ export type SegmentedProps<V extends string> = {
   /** light: white pick (language, mode); accent: yellow glowing pick (tabs). */
   tone?: 'light' | 'accent';
   shape?: 'pill' | 'rounded';
-  /** Height: sm 36, md 40, lg 44 px. */
   size?: 'sm' | 'md' | 'lg';
-  /** Equal widths across the whole row. */
   full?: boolean;
   /** dark: on the screen background; raised: inside a panel. */
   track?: 'dark' | 'raised';
-  /** Disables every option. */
   disabled?: boolean;
   className?: string;
 };
 
-/** How far each key moves the choice; Home and End are handled apart. */
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
-/**
- * Pick one of a few options (canvas `UI-Segmented`, `DS-Segmented`): a radio group. Click picks; the arrow keys move
- * the choice and the focus (wrapping around), Home and End jump to the ends. Only the chosen option is in the tab order. A disabled option (or group) is skipped.
- * @param props - Options, the chosen value, the change handler and the look.
- * @returns the control.
- */
+/** A radio group: the arrow keys move the choice and the focus (wrapping around), Home and End jump to the ends.
+ * Only the chosen option is in the tab order. A disabled option (or group) is skipped. */
 export const Segmented = <V extends string>({
   options,
   value,
@@ -61,20 +52,11 @@ export const Segmented = <V extends string>({
   const chosen = options.findIndex((option) => option.value === value);
   const tabStop = chosen >= 0 && !isOff(chosen) ? chosen : enabled[0];
 
-  /**
-   * Picks an option and reports it when it is new.
-   * @param index - Index of the option.
-   */
   const pick = (index: number): void => {
     const next = options[index].value;
     if (next !== value) onChange(next);
   };
 
-  /**
-   * Moves the choice with the keyboard, skipping disabled options.
-   * @param event - The key press on an option.
-   * @param index - Index of that option.
-   */
   const onKeyDown = (event: KeyboardEvent, index: number): void => {
     if (enabled.length === 0) return;
     const at = enabled.indexOf(index);

@@ -1,18 +1,14 @@
-// Every env variable the app reads, with its default. The rest of the code reads them from here.
 // Core reads its own variables (DATA_DIR, BACKUP_DIR, SENTRY_DSN) itself.
 // The `@home/core` import also loads `.env` (core imports `dotenv/config`), so it must stay before the reads below.
 import { getPort } from '@home/core';
 import path from 'path';
 
 const DEFAULT_PORT = 3007;
-/** The NAS share, as on the dev machine. */
 const DEFAULT_DECKS_DIR = '/path/to/decks';
 
 /**
  * Reads `MUSIC_PARTY_PUBLIC_URL`. A value that is not a URL is ignored with a warning, so a typo does not stop the app;
  * the join link then falls back to the host screen's address.
- * @param value - The env value.
- * @returns the URL, or undefined.
  */
 const publicUrlOf = (value: string | undefined): string | undefined => {
   if (!value) return undefined;

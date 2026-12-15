@@ -1,4 +1,3 @@
-/* The song list (docs/mockups/Host-Songs-Years.dc.html), a wide window over the host screen. Rows: SongListRow.module.css. */
 .dialog {
   width: min(1340px, calc(100vw - 48px));
   height: min(760px, calc(100vh - 48px));

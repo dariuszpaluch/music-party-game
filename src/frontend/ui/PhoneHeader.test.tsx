@@ -11,11 +11,6 @@ describe('PhoneHeader', () => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   });
 
-  /**
-   * Renders the header into the document.
-   * @param props - Props of the header.
-   * @returns the container.
-   */
   const render = (props: Parameters<typeof PhoneHeader>[0]): HTMLElement => {
     const container = document.createElement('div');
     document.body.append(container);

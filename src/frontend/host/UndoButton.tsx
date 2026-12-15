@@ -8,12 +8,6 @@ import { ConfirmDialog } from './ConfirmDialog';
 
 const t = DICTIONARY.pl;
 
-/**
- * "Cofnij ruch" for the host controls: asks which move it would undo, then takes it back. Disabled when there is
- * nothing to undo or the game is paused.
- * @param props - The next undo step, whether the game is paused and where a refusal goes.
- * @returns the button and its confirmation.
- */
 export const UndoButton = ({
   undo,
   paused = false,

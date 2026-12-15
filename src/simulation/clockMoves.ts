@@ -1,5 +1,3 @@
-// The moves for the gap-pick clock, the ask clock and the title clock that random moves seldom reach: a gap that is
-// selected (and another one after "Wróć" in the title step) when the clock runs out. The rules are in `clockRuleHolds` (`turnMoves.ts`).
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
@@ -16,14 +14,11 @@ import {
   sendGap,
 } from './turnMoves';
 
-/** What is on the phone of the active player when the clock runs out. */
 type Case = 'empty' | 'selected' | 'ask' | 'titleSame' | 'titleOther';
 
 /**
  * The active player taps a gap, or confirms it. Nothing is sent when the move is not possible (the host has no tap for a
  * player without a phone).
- * @param action - `select` (a tap) or `pick` ("Zatwierdź miejsce").
- * @param gapOf - Which gap: a number of the gaps that the timeline has.
  */
 const gapStep = (action: 'select' | 'pick', gapOf: (state: GameState, count: number) => number) =>
   move(
@@ -38,13 +33,11 @@ const gapStep = (action: 'select' | 'pick', gapOf: (state: GameState, count: num
     true,
   );
 
-/** The gap that is picked now, or the first one. */
 const picked = (state: GameState): number => state.table?.turn.gap ?? 0;
 
 /**
  * In a turn that guesses the phone gets the case, and the clock runs out. Each part is nothing when its turn is not
  * there, so the move is valid on every state.
- * @param kind - What is on the phone.
  */
 const clockCase = (kind: Case): SimCommand => ({
   check: () => true,

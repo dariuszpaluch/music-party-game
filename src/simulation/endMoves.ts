@@ -1,5 +1,3 @@
-// The end of a game and "Zagraj jeszcze raz": "fair" turns that play a game on quickly (the way to the end: random
-// moves seldom get there) and "play again" with a new game. The rules of the end are in `endRules.ts`.
 import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 
@@ -20,22 +18,11 @@ import { gapChange, gapOf, nextChange, sendGap } from './turnMoves';
  */
 export type Typist = 'none' | 'first' | 'tieBreaker';
 
-/**
- * Whether the active player types the right answer in this turn.
- * @param typist - Who types.
- * @param sim - The game.
- * @param table - The table.
- */
 const types = (typist: Typist, sim: Sim, table: Table): boolean =>
   typist === 'first'
     ? table.turn.playerId === sim.seats[0].playerId
     : typist === 'tieBreaker' && table.tieBreak?.[0] === table.turn.playerId;
 
-/**
- * What one fair step sends: the host or the active player does what goes on, with the right gap.
- * @param typist - Who types the right answer.
- * @returns the act of a move.
- */
 const fairAct =
   (typist: Typist) =>
   async (sim: Sim, state: GameState): Promise<Sent | null> => {
@@ -84,26 +71,15 @@ const fairAct =
     return { res: await sim.send('/host/game/next'), expect: 'ok', kind: 'next', changes: nextChange };
   };
 
-/**
- * Throws when a condition does not hold.
- * @param ok - The condition.
- * @param message - What is wrong.
- */
 const assertThat = (ok: boolean, message: string): void => {
   if (!ok) throw new Error(message);
 };
 
-/**
- * One fair step.
- * @param typist - Who types the right answer.
- * @param quick - Skip the costly part of the invariants after the step.
- */
 export const fairStep = (typist: Typist, quick = false): SimCommand =>
   move(`fairStep(${typist})`, fairAct(typist), quick);
 
 const MAX_ADVANCE_STEPS = 5;
 
-/** Fair steps (the host or the player does what goes on) until the turn is at the gap pick. A paused game: nothing. */
 export const toGuessing: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
@@ -119,7 +95,6 @@ export const toGuessing: SimCommand = {
 const FULL_CHECK_EVERY = 4;
 const MAX_FAIR_STEPS = 30;
 
-/** Fair steps one after the other until the game ends or the steps are used: the quick way to the end of a game. */
 const fairRunMove = fc
   .record({
     steps: fc.integer({ min: 6, max: MAX_FAIR_STEPS }),
@@ -138,7 +113,6 @@ const fairRunMove = fc
     };
   });
 
-/** The start of a game: the same players, no cards, the tokens of the start, the target and the settings of the game before. */
 const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
   const seat = ({ tokens: _t, timeline: _l, stats: _s, ...player }: Player) => player;
   const clean = after.players.every(
@@ -153,18 +127,12 @@ const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
 
 const playAgainPools = new WeakMap<Sim, number>();
 
-/**
- * Whether the next game has songs: the songs of the first game, less the songs the host disabled for good since.
- * @param sim - The game.
- * @param players - How many players the next game has (each gets a start card).
- */
 const hasSongsForAnotherGame = async (sim: Sim, players: number): Promise<boolean> => {
   const pool = playAgainPools.get(sim) ?? sim.cards.size;
   playAgainPools.set(sim, pool);
   return pool - (await disabledCount(sim)) > players;
 };
 
-/** "Zagraj jeszcze raz" on an ended game: back to a clean lobby with the same players. Any other game: nothing is sent. */
 const restartMove = move('playAgain', async (sim, state) => {
   if (state.phase !== 'ended' || !(await hasSongsForAnotherGame(sim, state.players.length))) return null;
   return {
@@ -174,7 +142,6 @@ const restartMove = move('playAgain', async (sim, state) => {
   } satisfies Sent;
 });
 
-/** The host starts the next game from the lobby: a game as the first one, with its own cards. */
 const startAgainMove = move('startAgain', async (sim, state) => {
   // No player (the host removed them all and ended the game), or too many players for the songs: the host must add or remove first
   if (state.phase !== 'lobby' || !state.players.length || !(await hasSongsForAnotherGame(sim, state.players.length)))
@@ -193,7 +160,6 @@ const startAgainMove = move('startAgain', async (sim, state) => {
   } satisfies Sent;
 });
 
-/** "Zagraj jeszcze raz" and the start of the next game, one after the other (the lobby between is only seen by the rules). */
 export const playAgain: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
@@ -207,7 +173,6 @@ const playAgainMove = fc.constant(playAgain);
 /**
  * A share of a slot of the move list: fair turns are a quick way to the end of a game and "play again" a way to a
  * second game, but both cost many requests, so they take a small part of a slot of `playOn`.
- * @param playOn - The move the slot had.
  */
 export const withEndMoves = (playOn: fc.Arbitrary<SimCommand>): fc.Arbitrary<SimCommand> =>
   fc.oneof(

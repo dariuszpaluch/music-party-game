@@ -23,7 +23,6 @@ import {
 } from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
 
-/** A song card of the game: the deck card without its editions. */
 export const cardSchema = z.object({
   trackId: z.string(),
   title: z.string(),
@@ -36,14 +35,12 @@ export const playerSchema = z.object({
   id: z.string(),
   name: z.string(),
   color: z.string(),
-  /** Id of the picked avatar (`AVATARS`). */
   avatar: z.enum(AVATARS),
   /** Secret of the seat: the phone sends it to get the same player back. */
   token: z.string(),
   joinedAt: z.string(),
   /** False for a player the host added by hand: nobody holds the token. */
   phone: z.boolean().default(true),
-  /** Tokens, 0 to `MAX_TOKENS`. */
   tokens: z.number().int().default(START_TOKENS),
   /** Face-up cards, sorted by year. Empty in the lobby. */
   timeline: z.array(cardSchema).default([]),
@@ -56,8 +53,6 @@ export type Player = z.infer<typeof playerSchema>;
 /**
  * Reads an answer saved before the verdicts: the old `correct` flag was the token decision, so `true` is `given` and
  * `false` is `none`.
- * @param raw - The saved answer.
- * @returns the answer with a verdict and without `correct`.
  */
 function withVerdict(raw: unknown): unknown {
   if (typeof raw !== 'object' || raw === null || !('correct' in raw) || 'verdict' in raw) return raw;
@@ -110,7 +105,6 @@ export const turnSchema = z.object({
    */
   selected: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
-  /** Cover image URL of the card, looked up after the reveal. */
   cover: z.string().nullable(),
   /** Why the song does not play; the host sees it with a retry button. */
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
@@ -133,7 +127,6 @@ export const turnSchema = z.object({
   thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
   /** Players who pressed "Nie kradnę" in this window; the pass is final. */
   passed: z.array(z.string()).default([]),
-  /** The challenger who got the card at the reveal. */
   stolenBy: z.string().nullable().default(null),
   /** The host stopped the auto-advance of this reveal: no `autoNext` clock runs, "Następny" goes on by hand. */
   autoNextStopped: z.boolean().default(false),
@@ -156,7 +149,6 @@ export const tableSchema = z.object({
   order: z.array(z.string()),
   turnIndex: z.number().int(),
   round: z.number().int(),
-  /** Cards that end the game. */
   target: z.number().int().default(DEFAULT_TARGET),
   turn: turnSchema,
   /** Tie-break: the tied leaders (ids) who take the turns now; the others skip. Null in a normal game. */
@@ -166,7 +158,6 @@ export const tableSchema = z.object({
 });
 export type Table = z.infer<typeof tableSchema>;
 
-/** The final ranking, set when the game ends. */
 export const standingSchema = z.object({ playerId: z.string(), place: z.number().int() });
 
 /**
@@ -209,17 +200,12 @@ export const settingsSchema = z.object({
   songStart: songStartSchema.default(songStart),
 }) satisfies z.ZodType<GameSettings>;
 
-/**
- * The new colour of a player colour saved before the v3 design (the one of the same index); other colours stay.
- * @param color - The saved colour.
- * @returns the colour to use.
- */
+/** An older saved colour becomes the new colour of the same index; other colours stay. */
 const newPlayerColor = (color: string): string => {
   const index = OLD_PLAYER_COLORS.findIndex((old) => old.toLowerCase() === color.toLowerCase());
   return index === -1 ? color : PLAYER_COLORS[index];
 };
 
-/** Recolours the players of a list of saved players; a value that is not such a list stays as it is. */
 const recolor = (players: unknown): unknown =>
   Array.isArray(players)
     ? players.map((p: unknown) =>
@@ -229,12 +215,7 @@ const recolor = (players: unknown): unknown =>
       )
     : players;
 
-/**
- * Reads a game saved with the old player colours: every player (and every player of an undo step) gets the new colour
- * of the same index.
- * @param raw - The saved game.
- * @returns the game with the new colours.
- */
+/** Every player (and every player of an undo step) gets the new colour of the same index. */
 const withNewColors = (raw: unknown): unknown => {
   if (typeof raw !== 'object' || raw === null) return raw;
   const undo =
@@ -256,8 +237,6 @@ const withNewColors = (raw: unknown): unknown => {
 /**
  * Reads a game saved before the avatars: every player without one gets a free avatar. The old undo steps hold players
  * without an avatar too, so they go (the seats changed anyway).
- * @param raw - The saved game.
- * @returns the game with avatars.
  */
 const withAvatars = (raw: unknown): unknown => {
   if (typeof raw !== 'object' || raw === null || !('players' in raw) || !Array.isArray(raw.players)) return raw;
@@ -279,11 +258,9 @@ export const gameSchema = z.preprocess(
     /** Seats the host took away: the phone with such a token is told it was removed. */
     removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
     table: tableSchema.nullable().default(null),
-    /** Target cards of the next game (the lobby setting). */
     target: z.number().int().default(DEFAULT_TARGET),
     /** The host's settings: the clocks and the default answer mode. They stay between games. */
     settings: settingsSchema.default(DEFAULT_SETTINGS),
-    /** Set when the phase is `ended`. */
     result: z.array(standingSchema).nullable().default(null),
     /** Steps of "Cofnij ruch", the last one at the end. Cleared when the game starts or restarts and when the seats change. */
     undo: z.array(undoEntrySchema).default([]),
@@ -291,10 +268,6 @@ export const gameSchema = z.preprocess(
 );
 export type GameState = z.infer<typeof gameSchema>;
 
-/**
- * An empty lobby.
- * @returns the state of a new game.
- */
 export const newGame = (): GameState => ({
   phase: 'lobby',
   players: [],

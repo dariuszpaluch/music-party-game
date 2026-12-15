@@ -1,0 +1,35 @@
+# Lobby and join
+
+## What it does
+
+- The host opens `/admin` on the TV: a QR code and the join address, the players, the deck tiles, the speaker and "Start gry".
+- A guest scans the code, types a name, picks one of 12 avatars ("Wylosuj" picks a free one) and joins. The phone then waits in the lobby.
+- Players pick PL / EN on the join and lobby screens (kept in localStorage). The TV is always Polish.
+- Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
+- An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start pick that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a player the host added, an old client) the server gives the first free one.
+- The host can add a player without a phone ("Dodaj gracza bez telefonu") and remove any player (with a confirmation).
+- A phone keeps its seat (player id and token) in localStorage. A reload or a lost Wi-Fi gives the same player. A phone that lost its seat cannot take the old name: the host removes the old player first.
+- A guest who joins during a running game is a late player: one starting card, 2 tokens, and a place at the end of the order from the next round. With no card left in the deck the join is refused (`no-cards`).
+- A removed player's phone gets "Zostałeś usunięty z gry" and "Dołącz ponownie" (forgets the seat). The server keeps the removed seats in `game.removed` until the game document is replaced.
+- "Start gry" is disabled while something is missing ("Brakuje: ..."). The server checks the same things again.
+
+## Design
+
+Boards: `Host-Lobby`, `Host-Lobby-NoSpotify`, `Host-NoPhone-Lobby`, `Host-Players`, `Phone-Join`, `Phone-Lobby`.
+
+Differences from the canvas:
+- The lobby keeps the speaker picker in its side panel (the canvas has none).
+- The server counts the name limit in characters. The input fields use HTML `maxLength` (UTF-16 units), so an emoji takes two places there.
+
+## Code
+
+- `src/server/game/lobby.ts` - join rules, names, avatars, late players.
+- `src/server/player/playerRoutes.ts` - join and the phone stream. `src/server/host/hostRoutes.ts` - the join link and QR code.
+
+## Decisions and limits
+
+- Player colours (`PLAYER_COLORS`) are for accents only. A saved game with the old palette is read with the new colour of the same index (`OLD_PLAYER_COLORS`).
+- An old saved game without avatars gets free ones when it is read, and its undo steps are cleared.
+- The QR address is `MUSIC_PARTY_PUBLIC_URL`. When it is empty, the phones get the LAN address of the machine (dev) or the address the host screen uses.
+- The host screen has no password (see Invariants in `../architecture.md`).
+- In dev, `localhost` redirects to `127.0.0.1`: the Spotify return address must be a loopback IP.

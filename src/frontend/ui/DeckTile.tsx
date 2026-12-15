@@ -4,11 +4,9 @@ import styles from './DeckTile.module.css';
 import { Icon, type IconName } from './Icon';
 
 export type DeckTileProps = Omit<ComponentProps<'button'>, 'children'> & {
-  /** The deck's name. */
   name: ReactNode;
   /** The line under it: the song count, or why it cannot be picked. */
   sub: ReactNode;
-  /** The genre icon on the tile. */
   icon: IconName;
   /** The colour of the tile (any CSS colour). */
   color: string;
@@ -16,13 +14,6 @@ export type DeckTileProps = Omit<ComponentProps<'button'>, 'children'> & {
   on: boolean;
 };
 
-/**
- * A song deck to pick before the game (canvas `UI-DeckTile`, `DS-DeckTiles`): a colour tile with a genre icon, the
- * name, the song count and a tick. A picked deck glows like a lit jukebox tube; an unpicked one stays matte. A toggle
- * button (`aria-pressed`); native button props pass through.
- * @param props - Name, line under it, icon, tile colour, the picked state and native button props.
- * @returns the `<button>`.
- */
 export const DeckTile = ({ name, sub, icon, color, on, className, style, ...rest }: DeckTileProps): ReactNode => (
   <button
     type="button"

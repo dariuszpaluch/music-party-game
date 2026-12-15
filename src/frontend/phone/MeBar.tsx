@@ -7,12 +7,7 @@ import { Icon } from '../ui/Icon';
 import { Tokens } from '../ui/Tokens';
 import styles from './MeBar.module.css';
 
-/**
- * "Me" on top of every game screen (canvas `Phone-Mini`): avatar, name, card count and tokens. One button: a tap opens
- * my timeline, unless `disabled`. Screen readers get the name and "Masz 4 karty i 2 z 5 żetonów".
- * @param props - Texts, my seat and what a tap does (gets the button, to give it the focus back later).
- * @returns the bar.
- */
+/** Screen readers get the name and "Masz 4 karty i 2 z 5 żetonów". */
 export const MeBar = ({
   t,
   me,

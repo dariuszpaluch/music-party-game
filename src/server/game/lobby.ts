@@ -15,20 +15,10 @@ export type JoinInput = {
 };
 export type JoinResult = { ok: true; state: GameState; player: Player } | { ok: false; error: JoinError };
 
-/**
- * The form of a name used to find duplicates: no case, no Polish letters ("Łukasz" = "lukasz").
- * @param name - A trimmed name.
- * @returns the comparison key.
- */
+/** No case, no Polish letters ("Łukasz" = "lukasz"). */
 const nameKey = (name: string): string =>
   name.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
 
-/**
- * Checks a typed name against the players already in the game.
- * @param state - Current game.
- * @param name - Trimmed name.
- * @returns the refusal, or undefined when the name is fine.
- */
 const nameError = (state: GameState, name: string): JoinError | undefined => {
   if (!name) return 'name-empty';
   // Count characters, not UTF-16 units
@@ -41,12 +31,6 @@ const nameError = (state: GameState, name: string): JoinError | undefined => {
   return undefined;
 };
 
-/**
- * The avatar of a new player.
- * @param state - Current game.
- * @param picked - The avatar the player asked for, if any.
- * @returns the avatar, or why it is refused.
- */
 const chooseAvatar = (state: GameState, picked: string | undefined): AvatarId | JoinError => {
   // There are 12 avatars and at most 10 players (the colours), so a free one always exists
   const [free] = freeAvatars(state.players);
@@ -56,11 +40,8 @@ const chooseAvatar = (state: GameState, picked: string | undefined): AvatarId | 
 };
 
 /**
- * Seats a new player. In the lobby they just wait. In a running game they are a late player: a starting card from the
- * deck and the start tokens at once, and a place at the end of the order when the next round starts.
- * @param state - Current game (not changed).
- * @param input - Typed name, and the id, token and time made by the caller.
- * @returns the new state and player, or why the join is refused.
+ * In the lobby they just wait. In a running game they are a late player: a starting card from the deck and the start
+ * tokens at once, and a place at the end of the order when the next round starts.
  */
 export const joinLobby = (
   state: GameState,
@@ -104,11 +85,5 @@ export const joinLobby = (
   };
 };
 
-/**
- * The seat of a token.
- * @param state - Current game.
- * @param token - Token the phone sent.
- * @returns the player, or undefined for an unknown token.
- */
 export const findPlayerByToken = (state: GameState, token: string): Player | undefined =>
   state.players.find((player) => player.token === token);

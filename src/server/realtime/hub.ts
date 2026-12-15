@@ -1,4 +1,3 @@
-// Server-Sent Events: one stream per open screen. After each change every stream gets a fresh view of its own.
 import type { Request, Response } from 'express';
 
 import { VIEW_EVENT } from '../../shared/game';
@@ -8,9 +7,7 @@ import { hostView, playerView } from '../game/views';
 
 export type Viewer = { kind: 'host' } | { kind: 'player'; playerId: string };
 export type Hub = {
-  /** Turns the response into a stream for the viewer and sends the current view at once. */
   open: (req: Request, res: Response, viewer: Viewer, state: GameState) => void;
-  /** Sends every open stream its view of the new state. */
   publish: (state: GameState) => void;
 };
 
@@ -19,31 +16,15 @@ const HEARTBEAT_MS = 25_000;
 /** How long the browser waits before it reconnects a dropped stream. */
 const RETRY_MS = 2_000;
 
-/**
- * The view one viewer may see.
- * @param state - Current game.
- * @param viewer - Host or one player.
- * @param nowMs - The time now.
- * @returns the view, or undefined when the player has left the game.
- */
+/** The view is undefined when the player has left the game. */
 const viewOf = (state: GameState, viewer: Viewer, nowMs: number) =>
   viewer.kind === 'host' ? hostView(state, nowMs) : playerView(state, viewer.playerId, nowMs);
 
-/**
- * Creates the hub of open streams.
- * @param now - Clock in ms (the steal countdown in the views uses it); tests may fix it.
- * @param log - Where the lines about screens that connect and leave go; default: nowhere (tests).
- * @returns the hub.
- */
+/** `now` is in ms: the steal countdown in the views uses it. */
 export const createHub = (now: () => number = Date.now, log: Log = () => undefined): Hub => {
   const clients = new Map<Response, Viewer>();
 
-  /**
-   * Writes the viewer's view, or ends the stream when the viewer has no seat any more.
-   * @param res - The stream.
-   * @param viewer - Who reads it.
-   * @param state - Current game.
-   */
+  /** Ends the stream when the viewer has no seat any more. */
   const send = (res: Response, viewer: Viewer, state: GameState): void => {
     const view = viewOf(state, viewer, now());
     if (!view) {

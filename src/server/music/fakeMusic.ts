@@ -1,7 +1,6 @@
 import type { SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicBackend } from './musicPlayer';
 
-/** What the fake speaker was asked to do, in order. */
 export type FakeCall =
   | { action: 'play'; deviceId: string; trackUri: string; positionMs: number }
   | { action: 'setVolume'; deviceId: string; percent: number }
@@ -22,11 +21,7 @@ const ASLEEP_ID = 'sonos-lazienka';
 /** A fixture track (ABBA, edition aaae0004) that Spotify "cannot play": the game skips it. */
 export const FAKE_UNAVAILABLE_TRACK = 'spotify:track:CCCCCCCCCCCCCCCCCCCCC1';
 
-/**
- * A music backend that works in memory: dev without Spotify keys, e2e and unit tests.
- * The "login" is instant: the login address leads straight to the callback.
- * @returns the backend; `calls` lists what the player was asked to do.
- */
+/** In-memory backend (dev without Spotify keys, e2e, unit tests). The login address leads straight to the callback. */
 export const createFakeMusic = (): FakeMusic => {
   const calls: FakeCall[] = [];
   let connected = false;

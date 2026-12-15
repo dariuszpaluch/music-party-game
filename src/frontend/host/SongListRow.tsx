@@ -12,12 +12,10 @@ import styles from './SongListRow.module.css';
 
 const t = DICTIONARY.pl;
 
-/** Where the year check is for one song. */
 export type CheckState = 'idle' | 'checking' | 'queued';
 
 type SongListRowProps = {
   song: SongRow;
-  /** The name of the first deck that holds the song. */
   deckName: string;
   check: CheckState;
   /** False in a running game: the speaker plays the turn. */
@@ -25,15 +23,9 @@ type SongListRowProps = {
   onToggle: (song: SongRow) => void;
   onPreview: (song: SongRow) => void;
   onCheck: (song: SongRow) => void;
-  /** Opens the song editor: the pencil and the "niepewny" chip. */
   onEdit: (song: SongRow) => void;
 };
 
-/**
- * The "Rok z" cell: where the year comes from, or that it is being checked or waits in the queue.
- * @param props - The song, its check state and the edit handler.
- * @returns the cell content.
- */
 const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'check' | 'onEdit'>): ReactNode => {
   if (check === 'checking') {
     return (
@@ -74,12 +66,7 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
   );
 };
 
-/**
- * The check button of a row; nothing for a year the check never touches (printed card, fixed by hand): the "Rok z"
- * column says where it comes from.
- * @param props - The song, its check state and the click handler.
- * @returns the cell content.
- */
+/** Nothing for a year the check never touches (printed card, fixed by hand): the "Rok z" column says where it comes from. */
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
   if (song.source === 'card' || song.source === 'manual') return null;
   const checked = isChecked(song);
@@ -98,12 +85,6 @@ const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'ch
   );
 };
 
-/**
- * One song of the list: the on/off switch, the year, title, artist, deck, where the year comes from, and the
- * "Odsłuch", edit and check buttons.
- * @param props - The song and what its buttons do.
- * @returns the row.
- */
 export const SongListRow = ({
   song,
   deckName,

@@ -5,13 +5,11 @@ import { z } from 'zod';
 import type { EditionInfo } from '../../shared/decks';
 import { parseEditionCsv, type DeckRow } from './parseCsv';
 
-/** A tile without its own colour gets this grey. */
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';
 /** An edition without `order` goes after the ones that have it. */
 const LAST = Number.MAX_SAFE_INTEGER;
 
-/** The `.json` file next to a CSV. Every field is optional: a missing one falls back to a default. */
 const infoSchema = z.object({
   name: z.string().trim().min(1).optional(),
   color: z
@@ -30,10 +28,7 @@ export type LoadedEdition = EditionInfo & {
   skipped: number;
 };
 
-/**
- * Reads the `.json` next to a CSV. A missing file gives the defaults; a bad one is logged and gives the defaults too,
- * so a typo in the description never hides the songs.
- */
+/** A bad `.json` is logged and gives the defaults, so a typo in the description never hides the songs. */
 const readInfo = async (dir: string, file: string): Promise<z.infer<typeof infoSchema>> => {
   const text = await readFile(path.join(dir, file), 'utf8').catch(() => undefined);
   if (text === undefined) return {};
@@ -62,13 +57,7 @@ const readRows = async (dir: string, file: string): Promise<EditionRows> => {
   }
 };
 
-/**
- * Reads every edition of the decks folder: each `*.csv` file, with the name, colour, icon and order from the `.json`
- * of the same name. The code is the file name up to the first `-`; a second file with a code already taken is skipped.
- * A missing folder is not an error: there are just no editions.
- * @param dir - Folder with the CSV files (`DECKS_DIR`).
- * @returns the editions by `order`, then by file name, and whether the folder exists.
- */
+/** The code is the file name up to the first `-`; a second file with a code already taken is skipped. */
 export const loadEditions = async (dir: string): Promise<{ folderFound: boolean; editions: LoadedEdition[] }> => {
   const files = await readdir(dir).catch(() => undefined);
   const csvFiles = (files ?? []).filter((name) => name.endsWith('.csv')).sort();

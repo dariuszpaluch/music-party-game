@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import styles from './Button.module.css';
 import { Icon, type IconName } from './Icon';
 
-/** Colour and meaning of a button (canvas `UI-Button`); `steal` is the lime steal button ("Kradnij…"). */
+/** `steal` is the lime steal button ("Kradnij…"). */
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
@@ -26,10 +26,8 @@ const SIZES = {
   xl: { icon: 22, stroke: 2.5 },
 } as const;
 
-/** Height of a button: sm 40, md 44, lg 48, xl 56 px. */
 export type ButtonSize = keyof typeof SIZES;
 
-/** Colours of the small tag after the label. */
 export type BadgeTone = 'neutral' | 'teal' | 'blue' | 'orange' | 'yellow';
 
 export type ButtonProps = ComponentProps<'button'> & {
@@ -42,7 +40,6 @@ export type ButtonProps = ComponentProps<'button'> & {
   full?: boolean;
   icon?: IconName;
   iconRight?: IconName;
-  /** A small second line under the label. */
   sub?: ReactNode;
   badge?: ReactNode;
   badgeTone?: BadgeTone;
@@ -54,11 +51,6 @@ export type ButtonProps = ComponentProps<'button'> & {
   loading?: boolean;
 };
 
-/**
- * The spinning record shown while a button is busy.
- * @param props - Size in px.
- * @returns the SVG.
- */
 const Loader = ({ size }: { size: number }): ReactNode => (
   <svg className={styles.loader} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <circle className={styles.disc} cx="12" cy="12" r="10.5" stroke="currentColor" strokeWidth="1.5" />
@@ -68,13 +60,8 @@ const Loader = ({ size }: { size: number }): ReactNode => (
   </svg>
 );
 
-/**
- * The one button of the game (canvas `UI-Button`, `DS-Buttons`), neon "LED tube" look: primary always glows, the
- * others light up on hover and keyboard focus and fill with light when pressed. Without children it is a square
- * (or round, with `pill`) icon button: give it `aria-label`. Native button props pass through.
- * @param props - Look, icon, extras and the native button props.
- * @returns the `<button>`.
- */
+/** Primary always glows, the others light up on hover and keyboard focus. Without children it is a square
+ * (or round, with `pill`) icon button: give it `aria-label`. */
 export const Button = ({
   variant = 'secondary',
   size = 'md',

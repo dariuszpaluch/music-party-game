@@ -1,6 +1,4 @@
-// The rules for who sits at the table (MPS 07): a player joins during the game, the host removes a player, a phone that
-// was removed. The `changes` of the join and remove moves, and the invariants that hold after every move. Written
-// here, not taken from the game (`game/lobby.ts`, `game/hostActions.ts`).
+// Written here, not taken from the game (`game/lobby.ts`, `game/hostActions.ts`).
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
@@ -8,20 +6,15 @@ import { MAX_TOKENS, PLAYER_COLORS, START_TOKENS, STEAL_COST } from '../shared/g
 import type { Invariant, Sent, Sim } from './harness';
 import { tokensOf } from './tokenRules';
 
-/** Cases that the moves of `playerMoves.ts` drive on purpose. The test reads them to check that every case ran. */
 export const playerCounts = { refundInWindow: 0, everybodyThenAdd: 0, lateJoinerInOrder: 0 };
 
-/** Sets the counts back to zero. */
 export const resetPlayerCounts = (): void => {
   Object.assign(playerCounts, { refundInWindow: 0, everybodyThenAdd: 0, lateJoinerInOrder: 0 });
 };
 
 const guestNumbers = new WeakMap<Sim, number>();
 
-/**
- * A name that no player of this game has had (a name must be new, and removed players take theirs away).
- * @param sim - The game.
- */
+/** A name that no player of this game has had (a name must be new, and removed players take theirs away). */
 export const guestName = (sim: Sim): string => {
   const number = (guestNumbers.get(sim) ?? 0) + 1;
   guestNumbers.set(sim, number);
@@ -31,7 +24,6 @@ export const guestName = (sim: Sim): string => {
 /**
  * Whether a join is accepted: the table has a free colour, and a running game has a card in the deck for the start card
  * (after the end, and in the lobby, the player just waits).
- * @param state - The stored game.
  */
 export const mayJoin = (state: GameState): boolean =>
   state.players.length < PLAYER_COLORS.length && (state.phase !== 'playing' || (state.table?.deck.length ?? 0) > 0);
@@ -40,7 +32,6 @@ export const mayJoin = (state: GameState): boolean =>
  * A join must seat one new player with the start tokens. In a running game: with the top card of the deck as their
  * only card, waiting for the next round (not in the order yet, and the turn goes on as it was). Before the start or
  * after the end: with no card and no place yet. A join clears the undo steps.
- * @param phone - Whether the player joined with a phone.
  */
 export const joinChange =
   (phone: boolean): NonNullable<Sent['changes']> =>
@@ -77,9 +68,6 @@ export const joinChange =
 /**
  * The first player of the next turn when the active player goes, from the order: the next one, or after the last one
  * the first of a new round (the waiting players join its end). Not for a tie-break round: who plays there is the game's.
- * @param order - The order before.
- * @param pending - The players who wait for the next round.
- * @param id - The player who goes.
  */
 const nextAfter = (order: readonly string[], pending: readonly string[], id: string): string | undefined => {
   const rest = order.filter((other) => other !== id);
@@ -92,7 +80,6 @@ const nextAfter = (order: readonly string[], pending: readonly string[], id: str
  * and the card of an open turn go to the discard pile, the challengers who paid for a steal that is not played get their
  * token back (only when the active player goes in the window), the player leaves the order, and the undo steps are
  * gone. When the active player goes, the next one starts with a new card, or nobody is left and the turn waits.
- * @param id - Who goes.
  */
 export const removeChange =
   (id: string): NonNullable<Sent['changes']> =>
@@ -183,10 +170,6 @@ export const seatingRules: Invariant = ({ phase, table, players, removed }, sim,
 /** The removed phones that were already asked, per game: a phone is asked once after its removal. */
 const askedRemoved = new WeakMap<Sim, Set<string>>();
 
-/**
- * A phone of a removed player is told it was removed, on its view. Each removed phone is read once, at the first full
- * check after its removal.
- */
 export const removedPhonesKnow: Invariant = async (state, sim, _before, quick) => {
   if (quick) return;
   const asked = askedRemoved.get(sim) ?? new Set<string>();

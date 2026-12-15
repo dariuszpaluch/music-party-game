@@ -11,15 +11,9 @@ const MAX_PLAIN_GAP = 10;
 
 type Match = MbRecording & { year: number };
 
-/** What the check decides about one track. */
 export type Verdict = Pick<YearEntry, 'status' | 'year' | 'mbYear' | 'reason'>;
 
-/**
- * Keeps the search hits that are this song: a high score, the same cleaned title, the same main artist, a date.
- * @param song - Title and artist from the CSV.
- * @param recordings - MusicBrainz search hits.
- * @returns the matching hits, best score first.
- */
+/** Keeps the search hits that are this song: a high score, the same cleaned title, the same main artist, a date. */
 const matching = (song: { title: string; artist: string }, recordings: readonly MbRecording[]): Match[] =>
   recordings
     .filter(
@@ -39,10 +33,6 @@ const matching = (song: { title: string; artist: string }, recordings: readonly 
  * year (`candidates-disagree`); or the hits spread over more than 2 years and the best-scoring hit is not the
  * earliest one (`no-clear-earliest`). A single matching hit more than 10 years before the CSV year is unsure too (`single-hit-far`; this check comes before the spread check). A big gap that two or more hits confirm is a real remaster or compilation: ok.
  * The CSV year as the earliest match is always ok. An unsure track keeps the CSV year until the host fixes it.
- * @param song - Title and artist from the CSV.
- * @param csvYear - Year from the CSV.
- * @param recordings - MusicBrainz search hits.
- * @returns the verdict.
  */
 export const assessYear = (
   song: { title: string; artist: string },

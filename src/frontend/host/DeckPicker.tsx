@@ -10,7 +10,7 @@ import type { useDecks } from './useDecks';
 
 const t = DICTIONARY.pl;
 
-/** Two groups by where the year comes from. The name, colour and icon of a tile come from the deck's `.json`. */
+/** The name, colour and icon of a tile come from the deck's `.json`. */
 const GROUPS = [
   {
     id: 'printed',
@@ -28,13 +28,6 @@ const GROUPS = [
   },
 ];
 
-/**
- * The deck tiles of the lobby (docs/mockups/Host-Lobby.dc.html): one tile per edition that has a file, in two groups
- * by where the year comes from, each with its song count (the songs that are on). A tap picks or drops the deck; with
- * none picked the game cannot start. Under the tiles: how many decks and songs the game has, and where the song list is.
- * @param props - The deck data from `useDecks` and what opens the song list.
- * @returns the groups and the summary.
- */
 export const DeckPicker = ({
   decks,
   onSongs,

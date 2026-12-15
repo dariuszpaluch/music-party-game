@@ -1,19 +1,14 @@
-// The rule that no screen knows a song before its reveal. After every move it reads the host view and the view of
-// every phone, the way the TV and the phones get them, and looks for the song in play and for every song that left the
-// game without a reveal (skipped, disabled, unplayable). It searches the bare title, track id and cover as text, as the
-// party e2e tests do (`e2e/partyTable.ts`). The artist and the year are searched only when no shown card has the same
-// one. The test titles do not contain each other (`Song-0005`, `Song-0050`), so a bare search has no false hit. Not
-// checked: a leak that only the HTTP or SSE layer adds (the host view is built by `hostView`, not read from the route).
+// Searches the bare title, track id and cover as text, as the party e2e tests do (`e2e/partyTable.ts`). The artist and the
+// year are searched only when no shown card has the same one. Test titles do not contain each other (`Song-0005`,
+// `Song-0050`), so a bare search has no false hit.
 import type { Card, GameState } from '../server/game/state';
 import { hostView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
 import { seatsInGame, type Invariant, type Sim } from './harness';
 import { recordedStep } from './undoRules';
 
-/** A song that must not be in any view, with its cover when the game stored one. */
 type Hidden = { card: Card; cover: string | null };
 
-/** What the rule remembers of one game at one time. */
 type Snapshot = { current: Hidden | null; revealed: Set<string>; gone: Hidden[] };
 
 /**
@@ -24,10 +19,6 @@ type Snapshot = { current: Hidden | null; revealed: Set<string>; gone: Hidden[] 
  */
 type Memory = Snapshot & { history: Snapshot[] };
 
-/**
- * A copy of what the rule remembers now.
- * @param memory - The memory of the game.
- */
 const snapshotOf = ({ current, revealed, gone }: Memory): Snapshot => ({
   current,
   revealed: new Set(revealed),
@@ -42,9 +33,6 @@ const lastRead = new WeakMap<Sim, string>();
 /**
  * The texts that must not be in a view: the title, the track id and the cover; the artist and the year only when no
  * card that a screen may show has the same one (a timeline card may share them).
- * @param song - The song that must stay hidden.
- * @param shown - The cards that a screen may show.
- * @returns the bare texts, as they appear inside JSON (the year as `"year":N`).
  */
 export const secretsOf = ({ card, cover }: Hidden, shown: readonly Card[]): string[] => {
   const inJson = (text: string): string => JSON.stringify(text).slice(1, -1);
@@ -55,23 +43,11 @@ export const secretsOf = ({ card, cover }: Hidden, shown: readonly Card[]): stri
   return secrets;
 };
 
-/**
- * Which views hold one of the secrets.
- * @param secrets - Texts that must not appear.
- * @param views - The JSON of each screen, by name.
- * @returns "who got what" for each leak.
- */
 export const leaksIn = (secrets: readonly string[], views: Record<string, string>): string[] =>
   Object.entries(views).flatMap(([who, text]) =>
     secrets.filter((secret) => text.includes(secret)).map((s) => `${who}: ${s}`),
   );
 
-/**
- * Updates what the rule remembers of the game after a move: the song in play, and a song that was in play, never
- * revealed and is not in play any more (it was skipped, disabled or could not play).
- * @param memory - The memory of the game.
- * @param state - The stored game.
- */
 const follow = (memory: Memory, { table }: GameState): void => {
   if (!table) {
     // The lobby after "play again": the next game is a new one and may hold the songs of this one
@@ -89,17 +65,12 @@ const follow = (memory: Memory, { table }: GameState): void => {
   memory.current = step === 'revealed' ? null : { card, cover };
 };
 
-/**
- * The cards every screen may show now: the timelines, a revealed turn card and the last trade.
- * @param state - The stored game.
- */
 const shownCards = ({ players, table }: GameState): Card[] => [
   ...players.flatMap(({ timeline }) => timeline),
   ...(table?.turn.step === 'revealed' ? [table.turn.card] : []),
   ...(table?.lastTrade ? [table.lastTrade.card] : []),
 ];
 
-/** No view holds the song in play before its reveal, or a song that left the game without one. */
 export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) => {
   const memory = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [], history: [] };
   memories.set(sim, memory);

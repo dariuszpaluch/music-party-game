@@ -12,11 +12,6 @@ const AT = '2026-12-07T18:00:00.000Z';
 /** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
 const FIRST = () => 0;
 
-/**
- * A song card.
- * @param n - Number for the id and title.
- * @param year - Year.
- */
 const card = (n: number, year: number): Card => ({
   trackId: `track-${n}`,
   title: `Song ${n}`,
@@ -26,11 +21,6 @@ const card = (n: number, year: number): Card => ({
 /** Years go up, so a card put at the end of a timeline is always right. */
 const DECK = Array.from({ length: 30 }, (_, i) => card(i + 1, 1950 + i));
 
-/**
- * A lobby with players p1, p2, ... in join order.
- * @param names - Player names.
- * @param target - Target cards.
- */
 const lobby = (names: string[], target = 5): GameState =>
   names.reduce(
     (state, name, i) => {
@@ -41,10 +31,6 @@ const lobby = (names: string[], target = 5): GameState =>
     setTarget(newGame(), target),
   );
 
-/**
- * Runs a rule and returns the code it refused with.
- * @param rule - The call.
- */
 const refusal = (rule: () => unknown): string => {
   try {
     rule();
@@ -55,24 +41,13 @@ const refusal = (rule: () => unknown): string => {
   throw new Error('not refused');
 };
 
-/**
- * One turn of the active player: a right gap (the end of the timeline) and "Next".
- * @param state - Game with a guessing turn.
- * @returns the revealed game, before "Next".
- */
+/** One turn of the active player: a right gap (the end of the timeline) and "Next". */
 const play = (state: GameState): GameState => {
   const table = state.table!;
   const active = state.players.find(({ id }) => id === table.turn.playerId)!;
   return reveal(lockIn(state, active.id, active.timeline.length));
 };
 
-/**
- * The same player with their cards and tokens set.
- * @param state - Game.
- * @param id - Player id.
- * @param cards - How many cards.
- * @param tokens - How many tokens.
- */
 const score = (state: GameState, id: string, cards: number, tokens: number): GameState => ({
   ...state,
   players: state.players.map((player) =>

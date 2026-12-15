@@ -1,9 +1,5 @@
-/*
- * Design tokens of the app: the one place for colours, radii and fonts (canvas boards DS-Palette and DS-Foundations).
- * CSS modules use these variables and write no colour of their own.
- */
+/* The one place for colours, radii and fonts. CSS modules use these variables and write no colour of their own. */
 :root {
-  /* Neutrals */
   --sunken: #08090f; /* wells, the hidden card, the inside of a record */
   --bg: #0e0f1a; /* background of every screen; also the text colour on accents */
   --surface: #181a2a; /* panels and sections */
@@ -11,7 +7,6 @@
   --line: #2e3150; /* lines and outlines of controls */
   --line-strong: #626689; /* empty tokens, checkboxes, strong outline */
 
-  /* Text, 4 levels */
   --text: #f4f1ea; /* titles and main text */
   --text-2: #c9cce0; /* paragraphs, labels */
   --text-3: #a3a7c2; /* secondary text */
@@ -52,7 +47,6 @@
   --neon-red: #ffe3ee;
   --neon-pink: #ffe3ee;
 
-  /* Radii */
   --radius-xs: 4px; /* bars, small marks */
   --radius-sm: 8px; /* small buttons, small fields */
   --radius-md: 12px; /* buttons, fields, song cards */
@@ -60,7 +54,6 @@
   --radius-xl: 24px; /* TV panels */
   --radius-pill: 999px; /* labels, pills */
 
-  /* Fonts */
   --font-display: 'Bricolage Grotesque', sans-serif;
   --font-body: Inter, sans-serif;
   --font-year: Archivo, sans-serif; /* italic 900: the year on a card */

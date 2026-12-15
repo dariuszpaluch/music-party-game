@@ -1,4 +1,3 @@
-/* The window frame of the host (canvas Host-Settings and Host-Players): a surface panel over a dark TV screen. */
 .dialog {
   width: min(600px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);

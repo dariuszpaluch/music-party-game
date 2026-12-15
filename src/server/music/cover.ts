@@ -1,14 +1,9 @@
-// The cover of a revealed song from Spotify oEmbed: no token needed, asked only after the reveal.
 import { z } from 'zod';
 
 const OEMBED_URL = 'https://open.spotify.com/oembed';
 /** Hosts Spotify serves covers from (oEmbed gives image-cdn-*.spotifycdn.com). The page's CSP allows only these. */
 export const COVER_SOURCES = ['https://i.scdn.co', 'https://*.spotifycdn.com'];
 
-/**
- * Whether a cover URL is on one of the allowed hosts, so the page may show it.
- * @param url - `thumbnail_url` of the answer.
- */
 const isAllowedCover = (url: string): boolean => {
   if (!URL.canParse(url)) return false;
   const { protocol, hostname } = new URL(url);
@@ -22,16 +17,11 @@ const COVER_640 = 'ab67616d0000b273';
 /**
  * The 640 px version of a 300 px album cover, for a sharp image on a big TV. Any other URL stays as it is.
  * shortcut: the size code in the URL is not a documented Spotify API; if it stops working, drop this and keep 300 px.
- * @param url - `thumbnail_url` of the answer.
  */
 const largeCover = (url: string): string => url.replace(`/image/${COVER_300}`, `/image/${COVER_640}`);
 const answerSchema = z.object({ thumbnail_url: z.string() });
 
-/**
- * Creates the cover lookup with a cache: each song is asked once.
- * @param fetchFn - `fetch`; tests pass a fake.
- * @returns a function that gives the cover URL of a track, or null (the screen shows the placeholder).
- */
+/** Cached: each song is asked once. */
 export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
   const cache = new Map<string, string>();
   return async (trackId: string): Promise<string | null> => {

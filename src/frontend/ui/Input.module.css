@@ -1,4 +1,3 @@
-/* Text field (canvas UI-Input) */
 .field {
   --input-h: 48px;
   --input-r: var(--radius-md);
@@ -91,7 +90,6 @@
   padding-right: 64px;
 }
 
-/* Typing now: a yellow frame with a soft glow */
 .input:focus {
   border: 2px solid var(--yellow);
   box-shadow:

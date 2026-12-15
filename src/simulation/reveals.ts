@@ -1,5 +1,3 @@
-// The rule of a reveal after a steal window: who gets the card. Written here, not taken from the game (the rule must
-// not be checked with itself); the moves of the window and of the end of a turn use it as the `changes` of a reveal.
 import type { GameState, Turn } from '../server/game/state';
 import { tokensOf } from './tokenRules';
 import { activeTimeline } from './turnMoves';
@@ -7,22 +5,16 @@ import { activeTimeline } from './turnMoves';
 /**
  * Whether a card of this year fits a gap of a timeline: no card before the gap is younger, none after it is older.
  * Written again here, not taken from the game: the rule must not be checked with itself.
- * @param timeline - The cards.
- * @param gap - The gap.
- * @param year - The year of the card.
  */
 export const fits = (timeline: readonly { year: number }[], gap: number, year: number): boolean =>
   timeline.slice(0, gap).every((card) => card.year <= year) && timeline.slice(gap).every((card) => card.year >= year);
 
-/** Who got the card at the reveals after a steal window (`wrongThief`: a thief picked a wrong gap and got nothing). The test reads it to check that every case ran. */
 export const revealCounts = { active: 0, thief: 0, discard: 0, wrongThief: 0 };
 
 /**
  * What the reveal after a steal window must do with the card, as the game rules say: the active player when their gap is
  * right, else the thief when their gap is right and the thief is still at the table (the host may have removed them),
  * else the discard pile; never two of them.
- * @param before - The game in the steal window.
- * @param after - The game after the reveal.
  */
 export const revealGivesCardOnce = (before: GameState, after: GameState): void => {
   const turn = before.table?.turn;
@@ -57,8 +49,6 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
  * Whether nobody can steal any more once the thief of `turn` is done (picked or timed out): one thief per window, so
  * the others cannot press. Every other player must have a phone; with a seat without a phone the window runs its full
  * time.
- * @param state - The stored game, with the thief still picking.
- * @param turn - The turn of the window.
  */
 export const noOneLeftAfterThief = (state: GameState, turn: Turn): boolean =>
   state.players.every(({ id, phone }) => id === turn.playerId || phone);

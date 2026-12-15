@@ -22,15 +22,8 @@ const t = DICTIONARY.pl;
 /** The summary shows after the show: its KRADNIE! tube strikes on when the panel pops in. */
 const STEAL_SIGN_DELAY_S = 0.4;
 
-/** What the reveal does to a card of the shown timeline. */
 type CardRole = 'landed' | 'falling' | 'flying';
 
-/**
- * The timeline under the song, laid out as in the turn, with the new card jumping in, falling off or flying in.
- * @param props - Whose timeline it is, its cards (each with its role in the reveal), whether the card was stolen (a
- * lime frame) and the steal result under them.
- * @returns the timeline box.
- */
 const RevealTimeline = ({
   owner,
   cards,
@@ -80,12 +73,7 @@ const RevealTimeline = ({
   );
 };
 
-/**
- * The answer, the token it won and, while the verdict is open, the host's "+1 żeton" and "Nie". Only an answer the app
- * did not accept (spoken, empty, wrong, no time) waits for the host.
- * @param props - The answer (null = the turn had none), the judge callback and whether a verdict is on its way.
- * @returns the row, or nothing when the turn had no answer.
- */
+/** Only an answer the app did not accept (spoken, empty, wrong, no time) waits for the host. */
 const AnswerRow = ({
   answer,
   onJudge,
@@ -95,7 +83,6 @@ const AnswerRow = ({
   answer: AnswerView | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
-  /** The host plays this turn (no phone): the buttons say "Dobrze" and "Źle". */
   hostPlays: boolean;
 }): ReactNode => {
   if (!answer) return null;
@@ -155,11 +142,6 @@ const AnswerRow = ({
   );
 };
 
-/**
- * What the steals of the turn did: who took the card (with the KRADNIE! tube) and who lost a token for nothing.
- * @param props - The reveal and everyone at the table.
- * @returns the panel, or nothing when nobody stole.
- */
 const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicPlayer[] }): ReactNode => {
   const { steals, stolenBy } = reveal;
   if (!steals.length) return null;
@@ -210,14 +192,6 @@ const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicP
   );
 };
 
-/**
- * Whose timeline the reveal shows and what happens to each card on it.
- * @param active - The active player (their timeline already holds a right card).
- * @param stealer - The player who took the card, if any.
- * @param reveal - The revealed song and the outcome.
- * @param gap - The locked gap.
- * @returns the owner of the timeline and its cards with their roles.
- */
 const shownTimeline = (
   active: PublicPlayer,
   stealer: PublicPlayer | undefined,
@@ -254,13 +228,6 @@ const shownTimeline = (
   }
 };
 
-/**
- * The reveal on the TV, in the layout of the turn: the song and the result on top, the timeline where the card jumps in,
- * falls off or flies to the stealer, and the players on the right.
- * @param props - Active player (their timeline already holds a right card), everyone at the table, the table,
- * the locked gap and the revealed song.
- * @returns the main part of the screen.
- */
 export const RevealMain = ({
   active,
   players,
@@ -273,14 +240,11 @@ export const RevealMain = ({
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
-  /** The table: the turn order, the target, the late players. */
   table: TableView;
   gap: number;
   reveal: RevealView;
-  /** The host accepts (true) or rejects (false) the typed answer. */
   onJudge: (accepted: boolean) => void;
   judging: boolean;
-  /** Buttons on the row of a player (the host's steal and trade). */
   rowActions?: (player: PublicPlayer) => RowActionProps;
 }): ReactNode => {
   const { card, cover, outcome } = reveal;

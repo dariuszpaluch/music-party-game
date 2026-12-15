@@ -1,5 +1,3 @@
-// Speaker and Spotify types that both the server and the host screen read. Phones never get any of this.
-
 /** Why a speaker action failed. The host screen shows the text of the code. `track-unavailable`: Spotify cannot play that track. */
 export const MUSIC_PROBLEMS = [
   'not-connected',
@@ -18,7 +16,6 @@ export type MusicProblem = (typeof MUSIC_PROBLEMS)[number];
 /** A Spotify Connect device. `restricted`: Spotify refuses Web API commands for it. */
 export type SpeakerDevice = { id: string; name: string; restricted: boolean; supportsVolume: boolean };
 
-/** The speaker the host picked. */
 export type SpeakerChoice = { id: string; name: string };
 
 /** Answer of `GET /api/host/music`: everything the settings panel shows. `problem` is why the devices are missing. */
@@ -36,7 +33,6 @@ export type MusicStatus = {
 };
 
 export const VOLUME_DEFAULT = 50;
-/** Half of the default volume: the guess volume before it was its own setting. */
 export const GUESS_VOLUME_DEFAULT = 25;
 export const VOLUME_MAX = 100;
 /** How far "+15 s" jumps the song, in ms. */

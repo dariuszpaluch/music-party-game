@@ -62,7 +62,6 @@ describe('game routes (start, lock-in, next)', () => {
   const turnId = async (): Promise<string> => (await hostView()).table!.turn.reveal?.turnId ?? 'none';
   const join = async (name: string): Promise<Seat> => (await (await send('/api/join', { name }, {})).json()) as Seat;
   const hostView = async (): Promise<HostView> => {
-    // The stream sends the current view first; read it and close
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
@@ -572,7 +571,6 @@ describe('game routes (start, lock-in, next)', () => {
       expect(await errorOf(await select(other, 0))).toEqual([400, 'not-your-turn']);
       expect(await errorOf(await select(active, 5))).toEqual([400, 'bad-gap']);
 
-      // "Zatwierdź miejsce" starts the ask step
       await send('/api/player/pick', { gap: 1 }, { 'X-Player-Token': active.token });
       expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 1, clock: { name: 'ask' } });
     });

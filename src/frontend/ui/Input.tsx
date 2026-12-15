@@ -6,28 +6,19 @@ import styles from './Input.module.css';
 export type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
   /** Text above the field. Without it give `aria-label`. */
   label?: ReactNode;
-  /** Grey line under the field. */
   hint?: ReactNode;
   /** Red frame and a red line under the field (replaces the hint). */
   error?: string;
   /** Orange frame, e.g. a year in conflict. */
   warn?: boolean;
-  /** Height: sm 40 (numbers in settings), md 48, lg 56 (the name on the phone). */
   size?: 'sm' | 'md' | 'lg';
   /** page: a field on the screen background; panel: a darker field inside a panel. */
   tone?: 'page' | 'panel';
-  /** An icon on the left, e.g. `search`. */
   icon?: IconName;
   /** Shows "3 / 10" inside the field; needs `maxLength`. Works with `value` and with `defaultValue`. */
   counter?: boolean;
 };
 
-/**
- * Text and number field (canvas `UI-Input`, `DS-Input`): label, hint, counter, a yellow frame while typing, red or
- * orange frames for an error or a warning. Native input props pass through.
- * @param props - Label, hint, error, look and the native input props.
- * @returns the field with its label.
- */
 export const Input = ({
   label,
   hint,

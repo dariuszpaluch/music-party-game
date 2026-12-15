@@ -20,9 +20,8 @@ import type { RowActionProps } from './PlayerList';
 
 const t = DICTIONARY.pl;
 
-/** What the TV needs to let the host play the turn of a player without a phone. */
 export type HostPlay = {
-  /** Sends one step to `/api/host/game/host-play/<action>`. The turn id is added by the caller. */
+  /** The turn id is added by the caller. */
   act: (action: string, body?: object) => void;
   busy: boolean;
 };
@@ -30,35 +29,17 @@ export type HostPlay = {
 /** The steps of the host's turn. The fourth (the check) is on the reveal screen. */
 export type HostStep = 'place' | 'title' | 'steal';
 
-/**
- * Which of the first three steps the turn is in.
- * @param pickedGap - The gap picked in the title step, or null.
- * @param steal - The steal window, or null before the lock-in.
- * @returns the step.
- */
 export const hostStepOf = (pickedGap: number | null, steal: StealWindow | null): HostStep =>
   steal ? 'steal' : pickedGap === null ? 'place' : 'title';
 
 export const STEP_NUMBER: Record<HostStep, number> = { place: 1, title: 2, steal: 3 };
 
-/**
- * "Krok N z 4" as a pill.
- * @param props - The number of the step.
- * @returns the pill.
- */
 export const StepTag = ({ n }: { n: number }): ReactNode => (
   <Chip tone="yellow" solid size="sm" data-testid="host-step">
     {t.hostStep(n)}
   </Chip>
 );
 
-/**
- * The host's panel under the timeline when the active player has no phone: the buttons of the step (place the gap,
- * answer, steal). The gap itself is picked on the timeline; "Krok N z 4" is on the tile at the top.
- * @param props - The active player, everyone at the table, the step, the gap shown on the timeline, the seconds of
- * the title step and the actions.
- * @returns the panel.
- */
 export const HostPlayPanel = ({
   active,
   players,
@@ -77,7 +58,6 @@ export const HostPlayPanel = ({
   /** The gap the host picked (not confirmed in step 1), or null. */
   gap: number | null;
   steal: StealWindow | null;
-  /** The time limit of the title step, or undefined when no clock runs. */
   titleSeconds?: number;
   hostPlay: HostPlay;
 }): ReactNode => {
@@ -225,14 +205,6 @@ export const HostPlayPanel = ({
   );
 };
 
-/**
- * The host's buttons on the row of a player without a phone: "Kradnij" while the steal window is open and nobody has
- * pressed "Kradnę!" yet, and "3 → karta" with 3 tokens. A player with a phone does both on the phone.
- * @param player - The player of the row.
- * @param table - The table.
- * @param hostPlay - The host actions.
- * @returns the props of the row's buttons (none for a player with a phone).
- */
 export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: HostPlay): RowActionProps => {
   const { turn, paused } = table;
   if (player.phone || paused) return {};

@@ -1,4 +1,3 @@
-// App server for the Playwright tests: started by `webServer` in playwright.config.ts.
 // Tests run in parallel and the app has one game, so each test gets its own app ("tenant") with an in-memory
 // store. The `e2e-tenant` cookie picks it; an API call without a known tenant gets a 404.
 import { KvStore } from '@home/core';
@@ -18,14 +17,12 @@ const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
-/** Three small editions that share a track and have rows without a link or a year. */
 const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
 const MUSICBRAINZ_DELAY_MS = 400;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
 const KEEP_ALIVE_MS = 120_000;
 /** The turn clocks (gap pick) of a test game: they never run out by themselves, a test ends one with `party.endClock()`. */
 const OPEN_CLOCK_MS = 600_000;
-/** A 1x1 pixel PNG. */
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
@@ -48,13 +45,6 @@ type Tenant = {
 /** The cover URL of a track when a test asks for covers: on this server, so the browser needs no other host. */
 const coverUrl = (trackId: string): string => `/__e2e/cover/${trackId}.jpg`;
 
-/**
- * A new app over an empty in-memory store.
- * @param stealMs - Length of the steal window; 0 (the default) means no window, so a lock-in reveals at once.
- * @param seed - Fixes the deck order and the turn order of the game; 0 (the default) means random.
- * @param covers - Give every revealed track a cover URL (default: no cover, the reveal shows a placeholder).
- * @returns the tenant.
- */
 const createTenant = (stealMs = 0, seed = 0, covers = false): Tenant => {
   const store = new KvStore(':memory:');
   const window = { ms: stealMs };
@@ -87,15 +77,9 @@ const createTenant = (stealMs = 0, seed = 0, covers = false): Tenant => {
   return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer };
 };
 
-/**
- * The tenant id of a request.
- * @param cookie - The `Cookie` header.
- * @returns the id, or undefined without the tenant cookie.
- */
 const tenantOf = (cookie: string | undefined): string | undefined =>
   cookie?.match(new RegExp(`(?:^|;\\s*)${TENANT_COOKIE}=([\\w-]+)`))?.[1];
 
-/** Serves the built app on E2E_PORT, one tenant per test. */
 const main = (): void => {
   const port = Number(process.env.E2E_PORT);
   if (!Number.isInteger(port)) throw new Error('E2E_PORT is not set');
@@ -112,14 +96,12 @@ const main = (): void => {
     );
     res.json({ id });
   });
-  // The test is over: free its store
   server.delete('/__e2e/tenants/:id', (req, res) => {
     const tenant = tenants.get(req.params.id);
     tenants.delete(req.params.id);
     tenant?.store.close();
     res.status(tenant ? 204 : HTTP_NOT_FOUND).end();
   });
-  // Cuts every open stream of the test's game: the phone sees a dropped connection, as after a Wi-Fi loss
   server.post('/__e2e/streams/drop', (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
     if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
@@ -127,7 +109,6 @@ const main = (): void => {
     tenant.streams.clear();
     res.sendStatus(204);
   });
-  // Changes the steal window for the next lock-in, so a test waits only in the turns where it steals
   server.post('/__e2e/steal-ms', (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
     if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
@@ -145,7 +126,6 @@ const main = (): void => {
     await tenant.clockTimer.sync();
     res.sendStatus(204);
   });
-  // Ends the running clock of the turn now (the gap pick: the card drops), like `/__e2e/steal/end`
   server.post('/__e2e/clock/end', async (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
     if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
@@ -173,7 +153,6 @@ const main = (): void => {
       timelines: state.players.flatMap((player) => player.timeline),
     });
   });
-  // The cover of a track: a one-pixel image, the test only follows the URL
   server.get('/__e2e/cover/:file', (_req, res) => void res.type('png').send(PIXEL));
   server.use((req, res, next) => {
     const id = tenantOf(req.headers.cookie);

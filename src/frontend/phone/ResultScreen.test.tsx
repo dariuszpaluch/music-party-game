@@ -34,7 +34,7 @@ const REVEAL: RevealView = {
 };
 const ANSWER: AnswerView = { title: 'a', artist: 'b', mode: 'type', verdict: 'given', tokenGranted: true };
 
-/** Renders the result screen and returns the container. `active` defaults to Kasia, whose timeline has no 1999 card. */
+/** `active` defaults to Kasia, whose timeline has no 1999 card. */
 const render = (screen: ResultKind, reveal: Partial<RevealView> = {}, active = KASIA): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);

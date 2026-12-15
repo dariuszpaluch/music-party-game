@@ -1,4 +1,4 @@
-/* My gap pick as the thief (docs/mockups/Phone-Mini.dc.html, part `spick`). Works from 320 px wide. */
+/* Works from 320 px wide. */
 .head {
   display: flex;
   align-items: center;
@@ -36,7 +36,6 @@
   min-width: 0;
 }
 
-/* The gap of the active player: taken, with a lock */
 .locked {
   box-sizing: border-box;
   display: flex;

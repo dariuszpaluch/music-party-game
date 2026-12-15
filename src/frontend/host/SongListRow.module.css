@@ -1,4 +1,4 @@
-/* One row of the song list (canvas Host-Songs-Years). The grid is shared with the header row of the screen. */
+/* The grid is shared with the header row of the screen. */
 .cols {
   display: grid;
   grid-template-columns: 92px 80px minmax(0, 1.3fr) minmax(0, 1fr) 110px 200px 212px;

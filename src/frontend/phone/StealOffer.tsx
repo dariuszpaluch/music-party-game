@@ -12,14 +12,8 @@ import styles from './StealOffer.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';
 
-/**
- * "Kradnę!" with the time of the window on it (canvas `Phone-Mini-A-steal`, timer `drain`). The lime layer shrinks from
- * the right and the lit frame fades with the time left, and the seconds count down. Both follow the real window
- * (`useCountdown`: they start from the time left in the view and stand still while it is frozen), not a fixed loop.
- * A component of its own, so the countdown re-renders only the button.
- * @param props - Texts, the window, whether the button is off and the tap.
- * @returns the button.
- */
+/** The lime layer and the lit frame follow the real window (`useCountdown`: they start from the time left in the view and
+ * stand still while it is frozen), not a fixed loop. A component of its own, so the countdown re-renders only the button. */
 const DrainButton = ({
   t,
   steal,
@@ -61,13 +55,6 @@ const DrainButton = ({
   );
 };
 
-/**
- * The steal offer (canvas `Phone-Mini-A-steal`): the active player's avatar with a ring in their colour, "X stawia na"
- * and the gap they locked in, "Myślisz, że źle?" and the big "Kradnę!" button. Without a token the button gives way to
- * a grey line. Under it "Nie kradnę" passes for good.
- * @param props - Texts, my seat token and tokens, the active player, the locked gap and the window.
- * @returns the screen.
- */
 export const StealOffer = ({
   t,
   token,
@@ -87,10 +74,7 @@ export const StealOffer = ({
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
-  /**
-   * "Kradnę!" (claim: pays the token and makes me the thief) or "Nie kradnę" (pass: final).
-   * @param path - The route.
-   */
+  /** "Kradnę!" (claim: pays the token and makes me the thief) or "Nie kradnę" (pass: final). */
   const send = (path: string): void => {
     if (inFlight.current) return;
     inFlight.current = true;

@@ -1,5 +1,3 @@
-// What the host does on the host screen besides "Next": pause, a new song and remove a player.
-// Each is one pure action, so the undo ticket can keep snapshots. Music goes through `turnEffects.ts`.
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
 import { pauseClock } from './clock';
 import { endGame } from './ending';
@@ -8,12 +6,8 @@ import type { GameState, Turn } from './state';
 import { drawCard, moveTo, newTurn, nextTable, tieShare, skipUnavailable, tableOf } from './turn';
 
 /**
- * Pauses or resumes the game. While paused no phone can act and "Next" is refused. A running steal window and the
- * clock of the turn freeze: the time left is kept, and resume sets a new deadline.
- * @param state - Game with a table.
- * @param paused - The new value; setting the same value again changes nothing.
- * @param nowMs - The time of the change (ms since 1970).
- * @returns the new state.
+ * While paused no phone can act and "Next" is refused. A running steal window and the clock of the turn freeze: the
+ * time left is kept, and resume sets a new deadline.
  */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {
   const table = tableOf(state);
@@ -33,9 +27,6 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
  * "Powtórz turę": the active player gets the next card, free, like the swap of an unplayable song. The old song stays
  * enabled (it goes to the discard pile). Only while the player guesses and the game runs: after the lock-in the player
  * has answered, and a paused speaker would start the new song only at "Wznów".
- * @param state - Game while the active player guesses.
- * @returns the state with a new turn of the same player.
- * @throws HttpError 400 `paused`, `not-guessing` or `deck-empty`.
  */
 export const repeatTurn = (state: GameState): GameState => {
   const table = tableOf(state);
@@ -45,18 +36,10 @@ export const repeatTurn = (state: GameState): GameState => {
   return skipUnavailable(state, table.turn.card.trackId);
 };
 
-/**
- * The host disables the song of the turn for good (wrong year, does not play): the same swap as `repeatTurn`.
- * The disabled list itself lives outside the game (see `songs/`).
- */
+/** The same swap as `repeatTurn`; the disabled list lives outside the game (see `songs/`). */
 export const disableSong = repeatTurn;
 
-/**
- * Throws when the player has a phone: the host acts only for seats without one (turn steps, steal and trade).
- * @param state - Current game.
- * @param playerId - The seat the host acts for.
- * @throws HttpError 400 `no-player` or `has-phone`.
- */
+/** The host acts only for seats without a phone (turn steps, steal and trade). */
 export const requireNoPhone = (state: GameState, playerId: string): void => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
   if (player.phone) refuse('has-phone');
@@ -68,11 +51,7 @@ export const requireNoPhone = (state: GameState, playerId: string): void => {
  * card is discarded and the next player's turn starts at once with a new card (this also ends a pause: a new song
  * starts). When nobody is left to play, the turn stays revealed with outcome `ended` and the order is empty; "Next"
  * works again after the host adds a player. An empty deck, or a new round with someone at the target, ends the game.
- * @param state - Current game.
- * @param playerId - Who goes.
- * @returns the new state.
  * Undo steps are cleared: a snapshot would bring the player back.
- * @throws HttpError 400 `no-player` for an unknown id, `not-playing` after the game has ended.
  */
 export const removePlayer = (state: GameState, playerId: string): GameState => ({
   ...removeSeat(state, playerId),

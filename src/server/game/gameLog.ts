@@ -1,20 +1,9 @@
 import type { Card, GameState } from './state';
 
-/** Writes one line to the app log (the terminal). */
 export type Log = (line: string) => void;
 
-/**
- * A card as the log shows it.
- * @param card - The song card.
- */
 const cardText = ({ title, artist, year }: Card): string => `"${title}" - ${artist} (${year})`;
 
-/**
- * What one game change did, in short lines for the terminal.
- * @param prev - The game before the change.
- * @param next - The game after the change.
- * @returns the lines; empty when nothing worth a line changed.
- */
 export const describeChange = (prev: GameState, next: GameState): string[] => {
   const lines: string[] = [];
   const nameOf = (id: string): string =>

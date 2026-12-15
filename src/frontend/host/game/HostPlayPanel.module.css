@@ -1,4 +1,3 @@
-/* Host - the steps of a turn without a phone, under the timeline (canvas Main with `hostplay`) */
 .panel {
   display: flex;
   flex-direction: column;

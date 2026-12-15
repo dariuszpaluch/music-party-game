@@ -16,12 +16,6 @@ const ROW_STEP_S = 0.12;
 /** Each bar of the equalizer starts a little later than the one before. */
 const BAR_STEP_S = 0.17;
 
-/**
- * One row of the chart: place chip (in the medal colour for the first three real places), avatar, name, an equalizer
- * bar per card coloured by its year, the card count, the right guesses, the steals and the tokens.
- * @param props - The row, its index (for the entry delay) and whether the player joined after the start.
- * @returns the list item.
- */
 const ChartRow = ({ player, place, index, late }: Row & { index: number; late: boolean }): ReactNode => {
   const medal = medalOf(place);
   return (
@@ -68,12 +62,6 @@ const ChartRow = ({ player, place, index, late }: Row & { index: number; late: b
   );
 };
 
-/**
- * "LISTA PRZEBOJÓW" (canvas `Host-End`): every player as a row of a hit list, best first. It scrolls when there are
- * many players.
- * @param props - All rows of the ranking and the ids of the players who joined after the start.
- * @returns the section.
- */
 export const EndChart = ({ rows, pending }: { rows: Row[]; pending: string[] }): ReactNode => (
   <section className={styles.chart} aria-label={t.endChart} data-testid="end-chart">
     <div className={`${styles.grid} ${styles.head}`}>
