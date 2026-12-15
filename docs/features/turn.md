@@ -71,6 +71,7 @@ Differences from the canvas:
 - "Zatwierdź miejsce" keeps its text in the steal pick, too.
 - The reveal show does not replay on a repeated turn (same song, same turn id).
 - The reveal show and the intro do not pause the game.
+- The reveal show of every kind ends within 7 s (`MAX_SHOW_S` in `revealTiming.ts`), because the room waits for the summary. "Dalej" closes it at once. With reduced motion the signs are lit at once and every show takes 4 s.
 - Long artist lists stop after 2 lines with an ellipsis on TV cards.
 
 ## Code
