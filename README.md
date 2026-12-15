@@ -53,6 +53,8 @@ The game state lives on the server (one kv document `game`). The rules are pure 
 | `src/shared/` | Types and limits that both sides read |
 | `src/simulation/` | The game simulator (random games in Jest) |
 
+The map of the code, the rules it must keep and the shared parts: [`docs/architecture.md`](docs/architecture.md).
+
 Features: [lobby and join](docs/features/lobby-and-join.md), [decks and songs](docs/features/decks-and-songs.md), [years](docs/features/years.md), [turn](docs/features/turn.md), [tokens](docs/features/tokens.md), [steal](docs/features/steal.md), [game end](docs/features/game-end.md), [undo](docs/features/undo.md), [host controls](docs/features/host-controls.md), [music](docs/features/music.md), [no-phone mode](docs/features/no-phone-mode.md), [intro and rules](docs/features/intro-and-rules.md), [ui](docs/features/ui.md), [realtime and state](docs/features/realtime-and-state.md), [simulation](docs/features/simulation.md).
 
 ## Deck files
