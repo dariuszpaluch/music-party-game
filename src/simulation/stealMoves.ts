@@ -124,17 +124,18 @@ export const pass = (seat: number, able: boolean): SimCommand =>
     if (!sim.seats.length || (able && !ableSeats.length)) return null;
     const who = (able ? ableSeats : sim.seats)[seat % (able ? ableSeats : sim.seats).length];
     const accepted = mayPass(who.playerId);
-    // Everybody but the active player has passed, is the thief or has no token; nobody is picking
+    // Everybody but the active player has a phone and has passed, is the thief or has no token; nobody is picking
     const ends =
       accepted &&
       !open?.thief?.picking &&
       state.players.every(
-        ({ id }) =>
+        ({ id, phone }) =>
           id === open?.playerId ||
-          id === who.playerId ||
-          open?.passed.includes(id) ||
-          open?.thief?.playerId === id ||
-          tokensOf(state, id) < STEAL_COST,
+          (phone &&
+            (id === who.playerId ||
+              open?.passed.includes(id) ||
+              open?.thief?.playerId === id ||
+              tokensOf(state, id) < STEAL_COST)),
       );
     const res = await sendAs(sim, state, who.playerId, 'pass');
     return {

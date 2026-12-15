@@ -56,15 +56,14 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
 
 /**
  * Whether nobody can steal any more once the thief of `turn` is done (picked or timed out): every other player passed,
- * is the thief or has no token. A seat without a phone with a token cannot pass, so it keeps the window open.
+ * is the thief or has no token, and every other player has a phone. With a seat without a phone the window runs its
+ * full time.
  * @param state - The stored game, with the thief still picking.
  * @param turn - The turn of the window.
  */
 export const noOneLeftAfterThief = (state: GameState, turn: Turn): boolean =>
   state.players.every(
-    ({ id }) =>
+    ({ id, phone }) =>
       id === turn.playerId ||
-      turn.passed.includes(id) ||
-      turn.thief?.playerId === id ||
-      tokensOf(state, id) < STEAL_COST,
+      (phone && (turn.passed.includes(id) || turn.thief?.playerId === id || tokensOf(state, id) < STEAL_COST)),
   );

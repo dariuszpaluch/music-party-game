@@ -203,12 +203,14 @@ export const test = base.extend<{
 });
 
 /**
- * Presses "Start gry" and skips the intro that plays first; the start request goes out when the intro closes.
+ * Presses "Start gry" and skips the intro that plays first; the start request goes out when the intro closes. Returns
+ * when the game screen shows, so the game and its first clock exist on the server.
  * @param host - Host page.
  */
 export const startGame = async (host: Page): Promise<void> => {
   await host.getByTestId('start-game').click();
   await host.getByTestId('intro-skip').click();
+  await expect(host.getByTestId('host-game')).toBeVisible();
 };
 
 /**

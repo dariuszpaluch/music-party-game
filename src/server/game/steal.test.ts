@@ -432,13 +432,11 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(allPassed(passSteal(withPlayer(open, 'p1', { tokens: 0 }), 'p3', NOW))).toBe(true);
   });
 
-  it('runs the full time while a seat without a phone has a token', () => {
+  it('runs the full time while any other seat has no phone, with or without a token', () => {
     const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
-    const phonesPassed = passSteal(open, 'p3', NOW);
 
-    expect(allPassed(phonesPassed)).toBe(false);
-    // The seat without a phone and no token does not hold the window
-    expect(allPassed(passSteal(withPlayer(open, 'p1', { phone: false, tokens: 0 }), 'p3', NOW))).toBe(true);
+    expect(allPassed(passSteal(open, 'p3', NOW))).toBe(false);
+    expect(allPassed(passSteal(withPlayer(open, 'p1', { tokens: 0 }), 'p3', NOW))).toBe(false);
   });
 
   it('does not end the window while a thief picks, but ends it after the pick', () => {

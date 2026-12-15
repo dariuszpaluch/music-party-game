@@ -97,9 +97,9 @@ export const passSteal = (state: GameState, playerId: string, nowMs: number): Ga
 };
 
 /**
- * Whether the window may end now: no thief is picking, and every player except the active one has passed, is the
- * thief, or has no token. A seat without a phone that has a token and did not pass keeps the window open: only the host
- * can steal for it. Late (pending) players count like the others.
+ * Whether the window may end now: every player except the active one has a phone, no thief is picking, and every one of
+ * them has passed, is the thief, or has no token. When any other seat has no phone, the window runs its full time (the
+ * host steals for that seat or waits; the host has no pass button). Late (pending) players count like the others.
  * @param state - Current game.
  * @returns true in an open steal window that nobody can use any more.
  */
@@ -107,9 +107,13 @@ export const allPassed = (state: GameState): boolean => {
   const table = state.table;
   if (!table || table.turn.step !== 'stealing' || table.turn.thief?.picking) return false;
   const { turn } = table;
-  return state.players.every(
-    (player) =>
-      !canSteal(player, turn.playerId) || turn.passed.includes(player.id) || turn.thief?.playerId === player.id,
+  const others = state.players.filter(({ id }) => id !== turn.playerId);
+  return (
+    others.every(({ phone }) => phone) &&
+    others.every(
+      (player) =>
+        !canSteal(player, turn.playerId) || turn.passed.includes(player.id) || turn.thief?.playerId === player.id,
+    )
   );
 };
 
