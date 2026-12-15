@@ -1,4 +1,3 @@
-/* The rules on the phone (docs/mockups/Phone-Rules.dc.html). */
 .rules {
   display: flex;
   flex-direction: column;
@@ -45,7 +44,6 @@
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--accent);
-  /* A neon tube: a lit frame and a glow around it */
   box-shadow:
     inset 0 0 0 1.5px var(--accent),
     0 0 12px color-mix(in srgb, var(--accent) 40%, transparent);

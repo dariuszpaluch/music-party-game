@@ -4,7 +4,7 @@ import { secondsLeft } from '../shared/useCountdown';
 import { SlideDigits } from './SlideDigits';
 import styles from './TimerRing.module.css';
 
-/** The ring geometry per size: viewBox, radius, track and lit stroke widths (canvas `UI-TimerRing`). */
+/** The ring geometry per size: viewBox, radius, track and lit stroke widths. */
 const SIZES = {
   sm: { box: 60, radius: 27, track: 3, lit: 4 },
   md: { box: 128, radius: 56, track: 10, lit: 8 },
@@ -29,12 +29,6 @@ export type TimerRingProps = Omit<ComponentProps<'div'>, 'children'> & {
   size?: TimerRingSize;
 };
 
-/**
- * The countdown (canvas `UI-TimerRing`, `DS-TimerRing`): a neon ring that empties and the whole seconds left in big
- * white digits that slide in. Native div props (`data-testid`, `className`) pass through.
- * @param props - Time left and full time in ms, tone, size and native div props.
- * @returns the ring.
- */
 export const TimerRing = ({
   leftMs,
   totalMs,

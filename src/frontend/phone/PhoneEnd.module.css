@@ -1,4 +1,4 @@
-/* Phone - end screen (canvas Phone-End). Works from 320 px wide. */
+/* Works from 320 px wide. */
 .end {
   display: flex;
   flex: 1;
@@ -7,7 +7,6 @@
   min-width: 0;
 }
 
-/* The record's colour: the medal, or a dim one below 3rd place */
 .gold {
   --neon: var(--yellow);
   --core: var(--neon-yellow);

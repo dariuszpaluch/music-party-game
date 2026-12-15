@@ -5,11 +5,6 @@ import styles from './YearsBar.module.css';
 
 const t = DICTIONARY.pl;
 
-/**
- * The progress bar of the year check (settings and song list).
- * @param props - Songs done and all songs to check.
- * @returns the bar.
- */
 export const YearsBar = ({ done, total }: { done: number; total: number }): ReactNode => (
   <div
     className={styles.bar}

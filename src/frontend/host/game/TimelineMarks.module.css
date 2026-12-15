@@ -1,4 +1,4 @@
-/* Cards of the turn timeline that are not a song yet: the neon "?" and the steal card (canvas Main, Host-Turn-MaxCards).
+/* Cards of the turn timeline that are not a song yet: the neon "?" and the steal card.
    They share the sizes of SongCard: md 132x150, sm 92x118, xs 80x96. */
 .mark {
   --w: 132px;

@@ -1,4 +1,3 @@
-// Music around the turn rules: the song at the guess volume while guessing, full volume and the cover at the reveal.
 // Every failure ends up in the state (the host sees it), never as an error answer: the game must go on.
 import type { MusicProblem, SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicPlayer } from '../music/musicPlayer';
@@ -21,14 +20,10 @@ type TurnEffectsOptions = {
   volume: () => Promise<number>;
   /** The host's volume while the players guess. */
   guessVolume: () => Promise<number>;
-  /** Cover image URL of a track, or null. */
   cover: (trackId: string) => Promise<string | null>;
 };
 
-/**
- * The problem code of a failed music call. Anything that is not a `MusicError` is a bug or a network failure.
- * @param error - What was thrown.
- */
+/** Anything that is not a `MusicError` is a bug or a network failure. */
 const problemOf = (error: unknown): MusicProblem => {
   if (error instanceof MusicError) return error.code;
   console.error('[music-party] music call failed:', error instanceof Error ? error.message : error);
@@ -36,9 +31,8 @@ const problemOf = (error: unknown): MusicProblem => {
 };
 
 /**
- * Creates the music effects of the turn.
- * @param options - Game, change function, player, speaker, volume and cover lookup.
- * @returns `playTurn` (after start, "Next" and the host's retry), `replayTurn` (after an undo: any step), `levelTurn` (an undo that keeps the song: the guess volume), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
+ * `playTurn` (after start, "Next" and the host's retry), `replayTurn` (after an undo: any step), `levelTurn` (an undo
+ * that keeps the song: the guess volume), `revealTurn` (after the reveal) and `pauseTurn` / `resumeTurn`.
  */
 export const createTurnEffects = ({
   game,

@@ -1,7 +1,3 @@
-// The host's controls: pause and resume, repeat the turn, disable the song, stop the auto-advance. Time passes in two
-// ways: while the game is paused (nothing may run out) and as a part of the time left (a pause then keeps a time that is
-// not the full one). The rules are in `pauseRules.ts`; a paused game gets every phone move that the game would accept
-// if it ran (`probePaused` in `pauseProbes.ts`).
 import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 
@@ -15,21 +11,11 @@ import { pauseChange, playingTable, resetPauseCounts, resumeChange, stepOf, unch
 import { claim } from './stealMoves';
 import { answerAsk, gapChange, gapOf, mayChooseGap, sendGap } from './turnMoves';
 
-/**
- * Resets the counts of the pauses, the resumes and the refusals of a paused game.
- */
 export const resetHostCounts = (): void => {
   resetPauseCounts();
   resetRefusalCounts();
 };
 
-/**
- * Lets a part of the time to the next deadline pass (never the whole of it): nothing runs out.
- * @param sim - The game.
- * @param state - The stored game.
- * @param quarters - How many quarters of the time left (1 to 3).
- * @returns false when no clock runs (no time passed).
- */
 const passPart = async (sim: Sim, state: GameState, quarters: number): Promise<boolean> => {
   const at = nextDeadline(state);
   if (at === null) return false;
@@ -52,7 +38,6 @@ const pauseMove = fc.constantFrom(0, 0, 1, 2, 3).map((quarters) =>
   }),
 );
 
-/** The host resumes a paused game: the clocks go on with the time they had left. (A game that runs is not sent: nothing to do.) */
 const resumeMove = fc.constant(
   move('resume', async (sim, state) =>
     playingTable(state)?.paused
@@ -61,7 +46,6 @@ const resumeMove = fc.constant(
   ),
 );
 
-/** A part (1/4 to 3/4) of the time to the next deadline passes: nothing runs out and nothing changes. */
 const timePassesMove = fc
   .constantFrom(1, 2, 3)
   .map((quarters) =>
@@ -74,8 +58,6 @@ const timePassesMove = fc
  * A short pause, all in one move: the host pauses (often after a part of the time has passed), time passes (up to an
  * hour: no clock runs out), the phones send their moves (all refused), then the host resumes and the clocks go on with
  * the time left. A pause that lasts over other moves would take many moves of a run, and the games need them.
- * @param quarters - How many quarters of the time left pass before the pause (0 to 3).
- * @param seconds - How long the pause lasts.
  */
 const pauseBreak = (quarters: number, seconds: number): SimCommand =>
   move(`pauseBreak${quarters ? 'Later' : ''}`, async (sim, state) => {
@@ -103,10 +85,6 @@ const pauseBreakMove = fc
   .record({ quarters: fc.constantFrom(0, 1, 2, 3), seconds: fc.integer({ min: 1, max: 3600 }) })
   .map(({ quarters, seconds }) => pauseBreak(quarters, seconds));
 
-/**
- * The active player picks the right gap: the turn goes to the ask step (a phone) or the title step (a seat without one).
- * A turn that is not at the gap pick: nothing.
- */
 const toTitle = move('toTitle', async (sim, state) => {
   const gap = gapOf(state, 'right');
   if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) return null;
@@ -117,7 +95,6 @@ const toTitle = move('toTitle', async (sim, state) => {
   } satisfies Sent;
 });
 
-/** The active player locks in the right gap: the steal window opens. A turn that is not guessing: nothing. */
 const toWindow = move('toWindow', async (sim, state) => {
   const gap = gapOf(state, 'right');
   if (!mayChooseGap(state, gap)) return null;
@@ -130,10 +107,6 @@ const toWindow = move('toWindow', async (sim, state) => {
 
 const PAUSE_AT_STEPS = ['ask', 'title', 'window', 'thiefPick'] as const;
 
-/**
- * What it takes to bring a turn to a step that random moves seldom stop at: the ask step, the title step, a window, a
- * thief who picks.
- */
 const PREPARE: Record<(typeof PAUSE_AT_STEPS)[number], SimCommand[]> = {
   ask: [toGuessing, toTitle],
   title: [toGuessing, toTitle, answerAsk(true, false, true)],
@@ -161,14 +134,12 @@ const pauseAtMove = fc
     toString: () => `pauseAt(${step})`,
   }));
 
-/** The id of the turn the host screen sends with its buttons: the right one, or an old one (`stale`). */
 const turnIdFor = (state: GameState, stale: boolean): string =>
   state.table && !stale ? turnIdOf(state.table.turn.card.trackId) : 'old';
 
 /**
  * What the host's "Powtórz turę" and "Pomiń piosenkę" must do: the same player gets the next card of the deck, free,
  * with a new gap pick (a clock of the full time); the old card goes to the discard pile; tokens and timelines stay.
- * @param nowMs - The time of the move.
  */
 const newSongChange =
   (nowMs: number): NonNullable<Sent['changes']> =>
@@ -189,13 +160,6 @@ const newSongChange =
       throw new Error(`the new turn has the clock ${JSON.stringify(clock)}, not a gap pick of the full time`);
   };
 
-/**
- * A move that gives the active player a new song: only while the player guesses, the game runs and is not paused, the
- * deck has a card and the turn id is the one of the song in play.
- * @param label - The label of the move.
- * @param apiPath - The route of the host.
- * @param disables - Whether the song goes to the list of disabled songs.
- */
 const newSongMove = (label: string, apiPath: string, disables: boolean) =>
   fc
     .record({ stale: fc.constantFrom(false, false, false, true), ready: fc.boolean() })
@@ -258,7 +222,6 @@ export const hostMoves: fc.Arbitrary<SimCommand>[] = [
     { arbitrary: resumeMove, weight: 3 },
   ),
 ];
-/** Time that passes, repeat, disable and the stop of the auto-advance: few are accepted, so a big share is undone. */
 export const rareHostMoves: fc.Arbitrary<SimCommand>[] = [
   fc.oneof(
     timePassesMove,

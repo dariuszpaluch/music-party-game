@@ -1,4 +1,3 @@
-/* Chip (canvas UI-Chip): soft = the label colour with an outline of the same hue; solid = full colour, dark text */
 .chip {
   --chip-label: var(--surface);
   --chip-c: var(--text-2);

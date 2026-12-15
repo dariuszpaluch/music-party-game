@@ -10,7 +10,6 @@ import { TypeScreen } from './TitleAnswer';
 
 const t = DICTIONARY.pl;
 
-/** Renders the type screen with the given tokens in a fresh container. */
 const show = (tokens: number): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);

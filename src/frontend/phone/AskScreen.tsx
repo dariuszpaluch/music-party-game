@@ -6,13 +6,6 @@ import { Chip } from '../ui/Chip';
 import { Tokens } from '../ui/Tokens';
 import styles from './AskScreen.module.css';
 
-/**
- * A question with two big answers (canvas `Phone-Mini`, layout `askA`): a yellow chip with a token (what it costs or
- * wins), the question, a lead, and NIE / TAK. The token trade, the skip and the ask step of the title use it.
- * @param props - Texts, something small over the chip (a clock), the chip, question and lead, whether an answer is on
- * its way, and the two answers.
- * @returns the question, centred in the task area.
- */
 export const AskScreen = ({
   t,
   top,
@@ -28,7 +21,6 @@ export const AskScreen = ({
   chip: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
-  /** An answer is on its way: both buttons are off. */
   busy?: boolean;
   onNo: () => void;
   onYes: () => void;

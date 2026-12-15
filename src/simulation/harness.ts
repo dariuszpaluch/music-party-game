@@ -1,5 +1,3 @@
-// The game simulator: one game of Music Party over the real HTTP API, with no browser and no real time. The test builds
-// one `Sim` per game; each move (see `turnMoves.ts`) goes through `move`, which checks the answer and the invariants.
 import { KvStore } from '@home/core';
 import fc from 'fast-check';
 import { mkdtemp, writeFile } from 'fs/promises';
@@ -52,7 +50,6 @@ export type GameSetup = {
   appSeed: number;
 };
 
-/** 2-8 players (mostly 2-3) with phones and 0-2 without, a target of 5-15 cards; most games get a deck big enough for the whole run. */
 export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
   .record({
     // Often 2 or 3 players: each gets many turns, so tokens can reach the cap within one run of moves
@@ -85,10 +82,6 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
       : setup,
   );
 
-/**
- * Writes the generated edition files (many same years, so the same-year rules get used too).
- * @returns the folder; remove it with `rm` after the run.
- */
 export const writeTestDecks = async (): Promise<string> => {
   const dir = await mkdtemp(path.join(tmpdir(), 'music-party-sim-'));
   await Promise.all(
@@ -109,11 +102,6 @@ export const writeTestDecks = async (): Promise<string> => {
   return dir;
 };
 
-/**
- * A seeded random function (mulberry32): the same seed gives the same numbers.
- * @param seed - Any integer.
- * @returns numbers in [0, 1).
- */
 const seededRandom = (seed: number): (() => number) => {
   let a = seed >>> 0;
   return () => {
@@ -130,41 +118,26 @@ const seededRandom = (seed: number): (() => number) => {
  */
 export type Invariant = (state: GameState, sim: Sim, before?: GameState, quick?: boolean) => void | Promise<void>;
 
-/**
- * Runs every invariant of the game, one after the other.
- * @param state - The stored game.
- * @param sim - The game.
- * @param before - The stored game before the move.
- * @param quick - A quick move: an invariant may skip its costly part (a view of every phone), but must still follow the game.
- */
 export const checkInvariants = async (state: GameState, sim: Sim, before?: GameState, quick = false): Promise<void> => {
   for (const invariant of sim.invariants) await invariant(state, sim, before, quick);
 };
 
-/** One running game and the ways to act on it. */
 export type Sim = {
   /**
    * The seats of the players with phones, in join order, late phones last. A seat stays when the host removes its
    * player: the phone is still there, and its moves must be refused. Players without a phone have no seat.
    */
   seats: Seat[];
-  /** Track ids of every card of the game, read right after the start (a new game after "play again" sets them again). */
   cards: ReadonlySet<string>;
   invariants: readonly Invariant[];
   /** Whether the lock-in may open a steal window in this game (the set-up: a game with none reveals at once). */
   stealWindow: boolean;
   /** The kind of the move that runs or ran last (its label before the first `(`): a rule may treat one kind of move apart. */
   lastMove: string;
-  /** The stored game, as the server keeps it. */
   game: () => Promise<GameState>;
-  /** A GET of the API as a phone (with its token) or the host; returns the body text, the way a screen gets it. */
   read: (apiPath: string, token?: string) => Promise<string>;
   /** A POST to the API (`method` DELETE for the host's removals); with a token it is a phone's request, without one the host's. */
   send: (apiPath: string, body?: object, token?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
-  /**
-   * Moves the game clock to the next deadline and lets the app's clock timer apply its rule.
-   * @returns false when no clock runs (nothing happens).
-   */
   clockRunsOut: () => Promise<boolean>;
   /** The time of the game clock (ms since 1970). */
   now: () => number;
@@ -176,19 +149,10 @@ export type Sim = {
   stop: () => Promise<void>;
 };
 
-/**
- * The seats of the players who are in the game: a removed player's phone is still a seat, but has no player.
- * @param sim - The game.
- * @param state - The stored game.
- */
+/** The seats of the players who are in the game: a removed player's phone is still a seat, but has no player. */
 export const seatsInGame = (sim: Sim, state: GameState): Seat[] =>
   sim.seats.filter(({ playerId }) => state.players.some(({ id }) => id === playerId));
 
-/**
- * Every card of a game that has started: the deck, the timelines and the card in play.
- * @param state - The stored game.
- * @returns the track ids.
- */
 export const cardsOf = ({ table, players }: GameState): Set<string> =>
   new Set(
     [...(table?.deck ?? []), ...players.flatMap(({ timeline }) => timeline), ...(table ? [table.turn.card] : [])].map(
@@ -196,14 +160,6 @@ export const cardsOf = ({ table, players }: GameState): Set<string> =>
     ),
   );
 
-/**
- * Starts the app over a memory store with fake Spotify and a clock that moves only by `clockRunsOut`, seats the
- * players, logs in, picks the speaker, the editions and the target, and starts the game.
- * @param setup - The game to play.
- * @param decksDir - The folder of `writeTestDecks`.
- * @param invariants - The rules `move` checks after every move.
- * @returns the running game.
- */
 export const startSim = async (setup: GameSetup, decksDir: string, invariants: readonly Invariant[]): Promise<Sim> => {
   const store = new KvStore(':memory:');
   let nowMs = START_MS;
@@ -254,7 +210,6 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
   };
   // A fresh document each time: the app's own document caches, this one reads what is stored
   const game = (): Promise<GameState> => createGameDocument(store).get();
-  /** A set-up step must work; otherwise the simulator itself is broken. Returns the body text. */
   const ok = async (res: Promise<Response>): Promise<string> => {
     const done = await res;
     // Read the body in every case: an unread undici body keeps its connection open
@@ -268,9 +223,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     for (let i = 0; i < setup.players; i += 1) {
       seats.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as Seat);
     }
-    // The host adds the players for the TV (no phone), after the phones: the same rules as a join
     for (let i = 0; i < setup.phoneless; i += 1) await ok(send('/host/players', { name: `Stół ${i + 1}` }));
-    // The fake login address leads straight to the callback
     const login = await fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' });
     await login.text();
     const callback = new URL(login.headers.get('location') ?? '');
@@ -341,36 +294,21 @@ export type Sent = {
   kind?: string;
 };
 
-/**
- * The number of disabled songs, as the host screen reads it.
- * @param sim - The game.
- */
 export const disabledCount = async (sim: Sim): Promise<number> =>
   (JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number }).count;
 
 /** The game as the last move of a sim left it (it saves a read of the stored game: it is the "before" of the next move). */
 const lastSeen = new WeakMap<Sim, GameState>();
 
-/**
- * The stored game now. After a move it is the game that move already read, so a loop of moves does not read it twice.
- * @param sim - The running game.
- */
+/** The stored game now. After a move it is the game that move already read, so a loop of moves does not read it twice. */
 export const latestGame = async (sim: Sim): Promise<GameState> => lastSeen.get(sim) ?? sim.game();
 
-/** The fast-check command of a simulator move. The model is empty: the stored game is the model. */
 export type SimCommand = fc.AsyncCommand<object, Sim>;
 
-/** How often a kind of move (the label before its arguments) ran, and how it ended. */
 export type MoveCount = { accepted: number; refused: number };
 
-/** What the moves did so far, per kind of move. The test reads it to check that the run covered the moves. */
 export const moveCounts = new Map<string, MoveCount>();
 
-/**
- * Counts one move.
- * @param label - The label of the move; its kind is the text before the first `(`.
- * @param outcome - What happened.
- */
 const count = (label: string, outcome: keyof MoveCount): void => {
   const kind = label.split('(')[0];
   const counts = moveCounts.get(kind) ?? { accepted: 0, refused: 0 };
@@ -382,10 +320,6 @@ const count = (label: string, outcome: keyof MoveCount): void => {
  * A simulator move as a fast-check command. It always runs (any shrunk move list is a valid game): the move reads the
  * stored game and decides what to send and what answer to expect. After it: no 5xx, the expected answer, an unchanged
  * game after a refusal, the change an accepted move promised, and every invariant.
- * @param label - What the failure report shows, e.g. `lockIn(gap=right, answer=wrong)`.
- * @param act - Sends the request (or nothing: null).
- * @param quick - Tells the invariants to skip their costly part (many steps in a row check it at the last one).
- * @returns the command.
  */
 export const move = (
   label: string,

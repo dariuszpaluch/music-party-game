@@ -1,4 +1,3 @@
-/* Tokens as tiny LED records (canvas UI-Tokens): dark disc, neon yellow rim and label tube; empty = unlit tube */
 .tokens {
   --size: 16px;
   --rim: 2px;

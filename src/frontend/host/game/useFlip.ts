@@ -2,11 +2,6 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 const MOVE_MS = 350;
 
-/**
- * Places of the marked elements of a box, by key.
- * @param box - The element that holds the marked elements.
- * @returns the places.
- */
 const placesIn = (box: HTMLElement): Map<string, DOMRect> =>
   new Map(
     [...box.querySelectorAll<HTMLElement>('[data-flip]')].map((el) => [
@@ -15,12 +10,7 @@ const placesIn = (box: HTMLElement): Map<string, DOMRect> =>
     ]),
   );
 
-/**
- * Slides the marked elements of a box from their old place to the new one after each render, instead of letting them
- * jump (the FLIP technique: measure, then animate the difference back to zero). Mark an element with
- * `data-flip="<key>"`; an element with the same key in a new place counts as the same one, even when React made it anew.
- * @param box - The element that holds the marked elements.
- */
+/** FLIP: measure, then animate the difference back to zero. An element with the same `data-flip` key in a new place counts as the same one, even when React made it anew. */
 export const useFlip = (box: RefObject<HTMLElement | null>): void => {
   const places = useRef(new Map<string, DOMRect>());
   useLayoutEffect(() => {

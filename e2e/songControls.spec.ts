@@ -10,10 +10,6 @@ const SIZES = [
   { width: 1920, height: 1080 },
 ];
 
-/**
- * The footer problems: sideways scroll, or buttons that are not on one row.
- * @param host - Host page in a running game.
- */
 const footerProblems = (host: Page): Promise<string[]> =>
   host.evaluate(() => {
     const problems: string[] = [];
@@ -74,7 +70,6 @@ test(
     await startGame(host);
     const bar = host.getByRole('group', { name: 'Sterowanie piosenką' });
     await expect(bar).toContainText('Gra teraz');
-    // The song starts at 30 s (the default of "Piosenka gra od")
     await expect(host.getByTestId('song-status')).toHaveText(/^0:3\d$/);
     await host.getByTestId('seek-forward').click();
     await expect(host.getByTestId('song-status')).toHaveText(/^0:4\d$/);
@@ -133,7 +128,6 @@ test(
     const { host } = await setUpTable(party, page);
     await startGame(host);
     await expect(host.getByTestId('fullscreen-toggle')).toBeVisible();
-    // The last button of the header, after the rules button
     const xOf = async (id: string): Promise<number> => (await host.getByTestId(id).boundingBox())?.x ?? NaN;
     expect(await xOf('fullscreen-toggle')).toBeGreaterThan(await xOf('rules-open'));
 

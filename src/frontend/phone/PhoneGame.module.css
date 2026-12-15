@@ -1,4 +1,4 @@
-/* Phone - game, "Jedno zadanie" (docs/mockups/Phone-Mini.dc.html; the legacy screens Phone-Turn and Phone-Steal). Works from 320 px wide. */
+/* Works from 320 px wide. */
 .game {
   display: flex;
   flex: 1;
@@ -31,7 +31,6 @@
   color: var(--red);
 }
 
-/* Late join, tie-break and last round: one small line under "me" */
 .notices {
   display: flex;
   flex-wrap: wrap;
@@ -62,7 +61,6 @@
   }
 }
 
-/* The top of the gap pick: the question, a line under it and a 52 px ring (canvas Phone-Mini, part pick) */
 .pickHead {
   display: flex;
   align-items: center;

@@ -12,7 +12,6 @@ import styles from './TurnClock.module.css';
 
 const t = DICTIONARY.pl;
 
-/** What the big clock counts: the gap pick, the ask step, the title step, the steal window, the thief's pick. */
 export type ClockKind = 'pick' | 'ask' | 'title' | 'steal' | 'thief';
 
 const RING_TONES: Record<ClockKind, TimerTone> = {
@@ -29,7 +28,6 @@ const CALL_COLORS: Record<ClockKind, string> = {
   steal: styles.steal,
   thief: styles.steal,
 };
-/** The call of each clock; the title call follows the answer mode. */
 const callOf = (kind: ClockKind, answerMode: AnswerMode): string =>
   kind === 'title' && answerMode === 'voice' ? t.sayingTvCall : CALLS[kind];
 const CALLS: Record<ClockKind, string> = {
@@ -39,12 +37,6 @@ const CALLS: Record<ClockKind, string> = {
   steal: t.stealTv,
   thief: t.thiefTvCall,
 };
-/**
- * The clock of the turn: the call in the colour of the phase and the ring. While the thief picks a gap the steal
- * clock stands: a blinking chip says how long it still has.
- * @param props - The kind of clock, the clock, the ring size and, for the thief, the frozen steal window.
- * @returns the clock.
- */
 export const TurnClock = ({
   kind,
   clock,
@@ -56,9 +48,7 @@ export const TurnClock = ({
   clock: Running & { durationMs: number };
   /** The ring: 140 px, or 128 px on a small screen. */
   size?: 'md' | 'lg';
-  /** The steal window that waits while the thief picks (kind `thief`). */
   stealWindow?: Running;
-  /** The answer mode of the host: the title call says "Mówi" for voice. */
   answerMode?: AnswerMode;
 }): ReactNode => {
   const left = useCountdown(clock);
@@ -77,12 +67,6 @@ export const TurnClock = ({
   );
 };
 
-/**
- * The tile of a turn without a phone while the host picks the gap or types the answer: "Krok N z 4", the song that
- * plays and the live clock of the step.
- * @param props - The step and the clock of the step (null without a clock).
- * @returns the tile.
- */
 export const HostStepTile = ({
   step,
   clock,

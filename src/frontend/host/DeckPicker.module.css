@@ -1,4 +1,3 @@
-/* Deck tiles of the host lobby (docs/mockups/Host-Lobby.dc.html). */
 .decks {
   display: flex;
   flex-direction: column;

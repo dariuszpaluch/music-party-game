@@ -144,7 +144,6 @@ describe('the gap-pick clock', () => {
 describe('the title clock', () => {
   const TAP = NOW + 10_000;
   const TITLE_MS = 20_000;
-  /** Ola confirms gap 1 and says TAK at `TAP`: the title step. */
   const toTitle = (state: GameState): GameState =>
     settleClock(answerAsk(settleClock(pickGap(state, 'p2', 1), TAP), 'p2', true, TAP), TAP);
   const typing = (): GameState => toTitle(guessing());

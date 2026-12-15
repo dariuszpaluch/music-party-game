@@ -1,4 +1,3 @@
-/* A gap on a timeline (canvas UI-GapSlot): dashed and matte when idle, the player's colour when picked, lime for a steal */
 .gap {
   --pick: var(--blue);
   position: relative;

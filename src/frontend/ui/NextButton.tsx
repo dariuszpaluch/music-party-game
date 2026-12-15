@@ -15,9 +15,7 @@ export type NextState = 'locked' | 'waiting' | 'counting' | 'ready';
 
 export type NextButtonProps = Omit<ButtonProps, 'variant' | 'sub' | 'icon' | 'iconRight' | 'children'> & {
   state: NextState;
-  /** The label: "Następny: Ola", "Pokaż wyniki", or the locked "Następny po odsłonie". */
   children: ReactNode;
-  /** Why it is locked, as a second line. */
   note?: ReactNode;
   /** Seconds left while `counting`. */
   seconds?: number;
@@ -27,12 +25,7 @@ export type NextButtonProps = Omit<ButtonProps, 'variant' | 'sub' | 'icon' | 'ic
   lang?: Lang;
 };
 
-/**
- * The host's "next player" button (canvas `UI-NextButton`, `DS-NextButton`), the same on every TV screen. Native
- * button props pass through; `locked` and `waiting` are disabled (pass `disabled` to override `waiting`).
- * @param props - State, label, the lock note, the countdown and native button props.
- * @returns the `<button>`.
- */
+/** `locked` and `waiting` are disabled (pass `disabled` to override `waiting`). */
 export const NextButton = ({
   state,
   children,

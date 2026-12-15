@@ -1,4 +1,3 @@
-/* The players of the turn and the reveal (canvas Main, aside "Ranking"); each row is a `PlayerRow` */
 .players {
   display: flex;
   flex-direction: column;

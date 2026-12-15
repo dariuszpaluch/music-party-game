@@ -2,7 +2,6 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import styles from './FloatingNotes.module.css';
 
-/** The shapes that float: a note, a pair of beamed notes, a tiny LED disc. */
 export type NoteShape = 'note' | 'beam' | 'disc';
 
 /** The music note shape (24x24 viewBox); `SongCard` draws it too. */
@@ -14,11 +13,9 @@ const NOTE_PATHS = {
 } as const;
 
 export type FloatingNotesProps = {
-  /** How many pieces float. */
   count: number;
   /** CSS colours, used in turn. */
   colors: readonly string[];
-  /** The shapes, used in turn. */
   shapes: readonly NoteShape[];
   /** Base seconds of one rise (each piece adds up to 1.35 s). */
   seconds: number;
@@ -29,13 +26,8 @@ export type FloatingNotesProps = {
   'data-testid'?: string;
 };
 
-/**
- * Notes, beamed notes and tiny discs that float up and sway like sound (canvas `mp-notes`). Each piece gets its place,
- * size, colour, sway and delay from its index, so the same screen always looks the same. Decorative; hidden with
- * reduced motion.
- * @param props - Count, colours, shapes and timing.
- * @returns the layer; it never blocks a tap.
- */
+/** Each piece gets its place, size, colour, sway and delay from its index, so the same screen always looks the same.
+ * Hidden with reduced motion. */
 export const FloatingNotes = ({
   count,
   colors,

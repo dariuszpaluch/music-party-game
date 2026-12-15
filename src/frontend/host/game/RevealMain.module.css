@@ -1,4 +1,3 @@
-/* Host - reveal: the layout of the turn (TurnMain.module.css), with the song and the result above the timeline. */
 .top {
   display: grid;
   flex: none;
@@ -229,7 +228,6 @@
   }
 }
 
-/* The new card drops from above into its place */
 @keyframes land {
   from {
     opacity: 0;
@@ -237,7 +235,6 @@
   }
 }
 
-/* The new card shows in the wrong gap, then tips over and falls off the board */
 @keyframes fall {
   0%,
   25% {
@@ -315,7 +312,6 @@
   }
 }
 
-/* The stolen card flies in from the song card above */
 @keyframes fly {
   from {
     opacity: 0;

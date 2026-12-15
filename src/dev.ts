@@ -15,30 +15,23 @@ import { DEV_ASSETS } from './server/web/pageAssets';
 /** The dev log: every request, game change and click of one dev session after another (nodemon restarts append). */
 const LOG_FILE = path.resolve(__dirname, '../dev-logs/dev.log');
 const TEXT_MAX = 200;
-/** What the browser's click log sends (`frontend/app/clickLog.ts`). */
 const clickSchema = z.object({
   screen: z.string().max(TEXT_MAX),
   name: z.string().max(TEXT_MAX),
   role: z.string().max(TEXT_MAX),
 });
 
-/**
- * Writes a line to the terminal and to the dev log file.
- * @param line - The text.
- */
 const devLog = (line: string): void => {
   logLine(line);
   fs.appendFileSync(LOG_FILE, `${new Date().toISOString()} ${line}\n`);
 };
 
-/** Starts the app with Vite serving the browser code from `src/frontend`. */
 const startDev = async (): Promise<void> => {
   fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
   fs.appendFileSync(LOG_FILE, `START ${new Date().toISOString()}\n`);
   const app = createMusicParty(() => DEV_ASSETS, devLog);
   const { port } = config;
   const root = express();
-  // The browser's click log (dev only): the screen and the name of what was clicked
   root.post('/api/dev/click', express.json(), (req, res) => {
     const click = clickSchema.safeParse(req.body);
     if (click.success) devLog(`click ${click.data.screen}: "${click.data.name}" (${click.data.role})`);

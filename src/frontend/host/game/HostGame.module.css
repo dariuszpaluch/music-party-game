@@ -1,4 +1,4 @@
-/* Host - game frame (docs/mockups/Main.dc.html), built for the 1440x810 laptop screen; it fills a wider TV too. */
+/* Built for the 1440x810 laptop screen; it fills a wider TV too. */
 .board {
   display: flex;
   flex-direction: column;

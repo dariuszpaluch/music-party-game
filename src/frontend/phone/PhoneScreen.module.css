@@ -1,4 +1,4 @@
-/* Phone frame (docs/mockups/Phone-Join.dc.html, 390x844). Works from 320 px and with the keyboard open. */
+/* Works from 320 px and with the keyboard open. */
 .phone {
   display: flex;
   flex-direction: column;

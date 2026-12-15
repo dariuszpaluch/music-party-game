@@ -1,4 +1,4 @@
-/* Neon word sign. Only colour, shadow and transform change while it runs, so the width never moves. */
+/* Only colour, shadow and transform change while it runs, so the width never moves. */
 .sign {
   --c: var(--teal);
   --fg: var(--neon-teal);
@@ -42,7 +42,6 @@
   text-shadow: var(--glow);
 }
 
-/* The tilted tube frame of "kradnie!" */
 .tube {
   --frame:
     inset 0 0 0 0.06em var(--c), 0 0 0.38em color-mix(in srgb, var(--c) 60%, transparent),
@@ -83,7 +82,6 @@
     faulty 3.4s steps(1, end) var(--faulty) infinite;
 }
 
-/* The last letter of a broken sign: comes loose, swings down on one bracket and keeps hanging askew */
 .live .drop {
   display: inline-block;
   transform-origin: 10% 8%;

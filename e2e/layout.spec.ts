@@ -4,11 +4,7 @@ import { expect, test } from './support';
 
 const WIDTHS = [320, 393];
 
-/**
- * Layout rules of a phone screen: no sideways scroll, no button text broken or cut, touch targets >= 44 px.
- * @param page - Phone page.
- * @returns the problems found.
- */
+/** Layout rules of a phone screen: no sideways scroll, no button text broken or cut, touch targets >= 44 px. */
 const layoutProblems = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const problems: string[] = [];

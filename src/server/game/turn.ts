@@ -1,4 +1,3 @@
-// The turn rules: pure functions (state in, new state out). Music and timers live in `turnEffects.ts`.
 import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS, type AnswerMode, type Verdict } from '../../shared/game';
 import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../decks/buildDeck';
@@ -10,10 +9,6 @@ import type { Card, GameState, Player, Table, Turn } from './state';
 /**
  * Whether a card of `year` fits into `gap` of a sorted timeline. A card with the same year fits just before or just
  * after that card. Ported from Needledrop (MIT): `slotFits` in public/game.js.
- * @param timeline - Cards sorted by year.
- * @param gap - 0 = before the first card, `timeline.length` = after the last.
- * @param year - Year of the new card.
- * @returns true when the gap is right.
  */
 export const placementIsRight = (timeline: readonly { year: number }[], gap: number, year: number): boolean => {
   const before = timeline[gap - 1];
@@ -22,11 +17,8 @@ export const placementIsRight = (timeline: readonly { year: number }[], gap: num
 };
 
 /**
- * Puts a card into a sorted timeline, after the cards of the same year (for cards placed without a gap, e.g. a trade). Ported from Needledrop (MIT):
+ * Puts a card after the cards of the same year (for cards placed without a gap, e.g. a trade). Ported from Needledrop (MIT):
  * `insertSorted` in public/game.js.
- * @param timeline - Cards sorted by year (not changed).
- * @param card - New card.
- * @returns the new timeline.
  */
 export const insertSorted = <T extends { year: number }>(timeline: readonly T[], card: T): T[] => {
   const index = timeline.findIndex((other) => other.year > card.year);
@@ -35,20 +27,11 @@ export const insertSorted = <T extends { year: number }>(timeline: readonly T[],
 };
 
 type StartInput = {
-  /** The shuffled deck of the picked editions. */
   cards: readonly Card[];
-  /** The names of the picked editions, for the TV. */
   editions: Table['editions'];
-  /** Random function for the turn order; tests inject one. */
   random: () => number;
 };
 
-/**
- * A fresh turn for a player.
- * @param playerId - Active player.
- * @param card - The song they guess.
- * @returns the turn, guessing.
- */
 export const newTurn = (playerId: string, card: Card): Turn => ({
   playerId,
   card,
@@ -72,12 +55,6 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   clock: null,
 });
 
-/**
- * Starts the game: a random turn order, one face-up card per player (dealt in that order), and the first turn.
- * @param state - The lobby.
- * @param input - Deck, picked editions and the random function.
- * @returns the game in phase `playing`.
- */
 export const start = (state: GameState, { cards, editions, random }: StartInput): GameState => {
   if (state.phase !== 'lobby') return refuse('already-started');
   if (!state.players.length) return refuse('no-players');
@@ -111,33 +88,15 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
   };
 };
 
-/**
- * A copy of the timeline with the card at an index.
- * @param timeline - Cards (not changed).
- * @param index - Where the card goes.
- * @param card - New card.
- */
 const insertAt = (timeline: readonly Card[], index: number, card: Card): Card[] => [
   ...timeline.slice(0, index),
   card,
   ...timeline.slice(index),
 ];
 
-/**
- * The table of a running game.
- * @param state - Current game.
- * @returns the table.
- * @throws HttpError 400 `not-playing` in the lobby and after the end.
- */
 export const tableOf = (state: GameState): Table =>
   state.phase === 'playing' && state.table ? state.table : refuse('not-playing');
 
-/**
- * Changes the turn.
- * @param state - Game with a table.
- * @param change - New turn fields.
- * @returns the new state.
- */
 export const withTurn = (state: GameState, change: Partial<Turn>): GameState => {
   const table = tableOf(state);
   return { ...state, table: { ...table, turn: { ...table.turn, ...change } } };
@@ -145,14 +104,9 @@ export const withTurn = (state: GameState, change: Partial<Turn>): GameState => 
 
 /**
  * Checks that the player may choose a gap now (while guessing: a gap already picked may be changed or locked in) and
- * that the gap is on their timeline.
- * @param state - Current game.
- * @param playerId - Who sends it.
- * @param gap - 0 = before the first card, timeline length = after the last.
- * @param nowMs - The time now (ms since 1970). With it, a choice after the deadline of the running clock (gap pick or title) is refused:
- * the timer fires a little after the deadline, and a late pick must not win. Without it (the host plays for the
- * player) there is no deadline check.
- * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
+ * that the gap is on their timeline. With `nowMs`, a choice after the deadline of the running clock is refused: the
+ * timer fires a little after the deadline, and a late pick must not win. Without it (the host plays for the player)
+ * there is no deadline check.
  */
 const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?: number): void => {
   const { turn, paused } = tableOf(state);
@@ -169,12 +123,6 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
 /**
  * The active player taps a gap in the gap pick: only a selection. It starts no step. The TV shows it as a preview, the
  * phone gets it back after a reload, and the gap-pick timeout takes it as confirmed (`clock.ts`).
- * @param state - Current game.
- * @param playerId - Who selects.
- * @param gap - The gap.
- * @param nowMs - The time now (ms since 1970), to refuse a selection after the deadline.
- * @returns the state with the selection.
- * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
  */
 export const selectGap = (state: GameState, playerId: string, gap: number, nowMs?: number): GameState => {
   checkGapChoice(state, playerId, gap, nowMs);
@@ -182,11 +130,8 @@ export const selectGap = (state: GameState, playerId: string, gap: number, nowMs
 };
 
 /**
- * Records the confirmed gap of the active player. The first one starts the ask step for a phone ("Znasz tytuł i
- * wykonawcę?"), and the title step for a seat without a phone. Another gap later keeps the step and its clock.
- * @param state - Game while the active player guesses.
- * @param gap - The gap.
- * @returns the state with the gap.
+ * The first confirmed gap starts the ask step for a phone ("Znasz tytuł i wykonawcę?"), and the title step for a seat
+ * without a phone. Another gap later keeps the step and its clock.
  */
 export const confirmGap = (state: GameState, gap: number): GameState => {
   const { turn } = tableOf(state);
@@ -194,17 +139,7 @@ export const confirmGap = (state: GameState, gap: number): GameState => {
   return withTurn(state, { gap, selected: gap, ...(turn.gap === null && phone ? { ask: 'open' as const } : {}) });
 };
 
-/**
- * The active player confirms a gap ("Zatwierdź miejsce"): the gap is recorded and the turn moves into the ask step
- * (a phone) or the title step (a seat without a phone); the TV shows the card there. Confirming another gap changes it
- * and keeps the clock.
- * @param state - Current game.
- * @param playerId - Who picks.
- * @param gap - The gap.
- * @param nowMs - The time now (ms since 1970), to refuse a pick after the deadline.
- * @returns the state with the picked gap.
- * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
- */
+/** Confirming another gap changes it and keeps the clock. */
 export const pickGap = (state: GameState, playerId: string, gap: number, nowMs?: number): GameState => {
   checkGapChoice(state, playerId, gap, nowMs);
   return confirmGap(state, gap);
@@ -213,17 +148,7 @@ export const pickGap = (state: GameState, playerId: string, gap: number, nowMs?:
 /** What a lock-in carries: the typed title and artist, or `mode: 'voice'` (the player said it out loud: no text). */
 export type LockInAnswer = Answer & { mode?: AnswerMode };
 
-/**
- * The active player locks in a gap of their timeline, in the title step or straight from the gap pick. Sent in the
- * open ask step, it counts as TAK with the answer.
- * @param state - Current game.
- * @param playerId - Who sends the lock-in.
- * @param gap - 0 = before the first card, timeline length = after the last.
- * @param typed - Title and artist the player typed (both may be empty), and how they answered (default: typed).
- * @param nowMs - The time now (ms since 1970), to refuse a lock-in after the deadline.
- * @returns the state with the gap and the answer set (verdict still open); the reveal follows.
- * @throws HttpError 400 `paused`, `not-your-turn`, `time-over` or `bad-gap`.
- */
+/** Sent in the open ask step, it counts as TAK with the answer. Returns the state with the answer set (verdict still open); the reveal follows. */
 export const lockIn = (
   state: GameState,
   playerId: string,
@@ -244,22 +169,13 @@ export const lockIn = (
   });
 };
 
-/**
- * A copy of a player with their tokens changed by `by`, kept between 0 and `MAX_TOKENS`.
- * @param player - The player.
- * @param by - +1 or -1.
- */
+/** Tokens stay between 0 and `MAX_TOKENS`. */
 const addToken = (player: Player, by: 1 | -1): Player => ({
   ...player,
   tokens: Math.min(MAX_TOKENS, Math.max(0, player.tokens + by)),
 });
 
-/**
- * Sets the verdict of the answer and moves the active player's token to match. A token is given only below the cap.
- * @param state - Game with a revealed turn that has an answer.
- * @param verdict - `given` (+1 token) or `none`.
- * @returns the new state.
- */
+/** A token is given only below the cap. */
 const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): GameState => {
   const { turn } = tableOf(state);
   const { answer } = turn;
@@ -280,10 +196,6 @@ const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): G
 /**
  * The host decides the open verdict of the answer ("+1 żeton" or "Nie"; after the reveal, on the current turn only).
  * Only an answer the app did not accept waits for it, and it is decided once; "Cofnij ruch" takes it back.
- * @param state - Current game.
- * @param accepted - true = +1 token (below the cap), false = no token.
- * @returns the state with the verdict and the token count to match.
- * @throws HttpError 400 `not-revealed`, `no-answer` (the turn has no answer) or `verdict-decided`.
  */
 export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
   const { turn } = tableOf(state);
@@ -294,10 +206,8 @@ export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
 };
 
 /**
- * Reveals the song after the lock-in or the steal window. A right gap puts the card on the active player's timeline.
- * A wrong one gives it to the first challenger (in the order of the picks) whose gap is right, or discards it.
- * @param state - Game with a locked gap.
- * @returns the state with the outcome.
+ * A right gap puts the card on the active player's timeline. A wrong one gives it to the first challenger (in the order
+ * of the picks) whose gap is right, or discards it.
  */
 export const reveal = (state: GameState): GameState => {
   const table = tableOf(state);
@@ -349,20 +259,12 @@ export const reveal = (state: GameState): GameState => {
   return answer?.mode === 'type' && checkAnswer(answer, turn.card).correct ? settleAnswer(placed, 'given') : placed;
 };
 
-/**
- * Takes the top card of the deck.
- * @param deck - Remaining cards.
- * @returns the card and the rest, or undefined when the deck is used up.
- */
 export const drawCard = (deck: readonly Card[]): { card: Card; deck: Card[] } | undefined =>
   deck.length ? { card: deck[0], deck: deck.slice(1) } : undefined;
 
 /**
- * The table with the turn pointer on `index` of the order. In a tie-break the pointer skips the players who are not
- * tied. Past the last turn of the round a new round starts and the late players join the end of the order.
- * @param table - Current table (not changed).
- * @param index - Wanted position; `order.length` or more means the round is over.
- * @returns the table with the new `turnIndex`, `order`, `pending` and `round` (the turn itself is not changed).
+ * In a tie-break the pointer skips the players who are not tied. Past the last turn of the round a new round starts and
+ * the late players join the end of the order. The turn itself is not changed.
  */
 export const moveTo = (table: Table, index: number): Table => {
   const plays = (id: string): boolean => !table.tieBreak?.length || table.tieBreak.includes(id);
@@ -375,11 +277,7 @@ export const moveTo = (table: Table, index: number): Table => {
 /**
  * The table for the turn at `index`, or undefined when the game ends there. At the end of a round the game ends when
  * someone has reached the target and one player leads alone. Leaders with the same cards and tokens play a tie-break
- * round (only them), again and again until one leads. A round that does not end the game is a normal round.
- * @param state - Game with the players' scores (the table of the argument may be newer than `state.table`).
- * @param table - The table to move.
- * @param index - Wanted position in the order.
- * @returns the moved table.
+ * round (only them), again and again until one leads. The scores come from `state`, which may be older than `table`.
  */
 export const nextTable = (state: GameState, table: Table, index: number): Table | undefined => {
   const moved = moveTo(table, index);
@@ -389,13 +287,7 @@ export const nextTable = (state: GameState, table: Table, index: number): Table 
   return leaders.length < 2 ? undefined : moveTo({ ...table, tieBreak: leaders }, table.order.length);
 };
 
-/**
- * Who shares 1st place when the deck runs out before the turn at `index`: the tied leaders when the tie-break round
- * is not finished, nobody otherwise (the scores decide).
- * @param table - The table.
- * @param index - Wanted position in the order.
- * @returns the ids, or undefined.
- */
+/** The tied leaders when the tie-break round is not finished, nobody otherwise (the scores decide). */
 export const tieShare = (table: Table, index: number): string[] | undefined =>
   table.tieBreak && moveTo(table, index).round === table.round ? table.tieBreak : undefined;
 
@@ -403,8 +295,6 @@ export const tieShare = (table: Table, index: number): string[] | undefined =>
  * "Next" on the host screen: the next player in the order gets a new card. After the last player a new round starts,
  * unless someone has reached the target: then the game ends, so everyone has had the same number of turns. Leaders who
  * are equal play a tie-break (see `nextTable`). An empty deck ends the game at once.
- * @param state - Game after the reveal.
- * @returns the state with the new turn, or the ended game.
  */
 export const next = (state: GameState): GameState => {
   const table = tableOf(state);
@@ -421,19 +311,13 @@ export const next = (state: GameState): GameState => {
 /**
  * Whether the turn still guesses this track. Music answers arrive later than the state can change (a "Next" click
  * in between), so every music result names its track.
- * @param state - Current game.
- * @param trackId - Track the music call was about.
- * @param step - The step the turn must be in.
  */
 const isCurrent = (state: GameState, trackId: string, step: Turn['step']): boolean =>
   state.table?.turn.card.trackId === trackId && state.table.turn.step === step;
 
 /**
  * Spotify cannot play the track: the card goes to the discard pile and the same player gets the next card, free.
- * With no card left the card stays and the host sees the problem.
- * @param state - Current game.
- * @param trackId - The track that failed.
- * @returns the new state (the same object when the turn moved on).
+ * With no card left the card stays and the host sees the problem. Returns the same object when the turn moved on.
  */
 export const skipUnavailable = (state: GameState, trackId: string): GameState => {
   if (!isCurrent(state, trackId, 'guessing')) return state;
@@ -451,32 +335,14 @@ export const skipUnavailable = (state: GameState, trackId: string): GameState =>
   };
 };
 
-/**
- * Records why the song of the turn does not play, or clears it (null).
- * @param state - Current game.
- * @param trackId - The track the music call was about.
- * @param problem - The problem, or null.
- * @returns the new state (the same object when the turn moved on).
- */
+/** Records why the song of the turn does not play, or clears it (null). */
 export const setProblem = (state: GameState, trackId: string, problem: MusicProblem | null): GameState =>
   state.table?.turn.card.trackId === trackId ? withTurn(state, { problem }) : state;
 
-/**
- * Records the song length the speaker reported when the song started.
- * @param state - Current game.
- * @param trackId - The track that started.
- * @param durationMs - Length in ms, or null when unknown.
- * @returns the new state (the same object when the turn moved on).
- */
+/** `durationMs` is null when unknown. */
 export const setDuration = (state: GameState, trackId: string, durationMs: number | null): GameState =>
   state.table?.turn.card.trackId === trackId ? withTurn(state, { durationMs }) : state;
 
-/**
- * Adds the cover of the revealed song.
- * @param state - Current game.
- * @param trackId - The track of the cover.
- * @param cover - Image URL.
- * @returns the new state (the same object before the reveal or when the turn moved on).
- */
+/** Ignored before the reveal or when the turn moved on. */
 export const setCover = (state: GameState, trackId: string, cover: string): GameState =>
   isCurrent(state, trackId, 'revealed') ? withTurn(state, { cover }) : state;

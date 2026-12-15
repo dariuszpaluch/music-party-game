@@ -1,6 +1,5 @@
-/* The title step (docs/mockups/Phone-Mini.dc.html, parts `say` and `type`). Works from 320 px wide and a 568 px high screen. */
+/* Works from 320 px wide and a 568 px high screen. */
 
-/* The voice screen: the big number, "mów teraz" and the instruction in the middle of the task area */
 .say {
   display: flex;
   flex: 1;
@@ -45,7 +44,6 @@
   overflow-wrap: break-word;
 }
 
-/* The typing screen: the question, a line under it and the 52 px ring */
 .head {
   display: flex;
   align-items: center;

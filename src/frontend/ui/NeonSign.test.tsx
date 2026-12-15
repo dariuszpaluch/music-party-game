@@ -11,10 +11,6 @@ const WORDS: NeonWord[] = ['hit', 'miss', 'stolen', 'stolenCard', 'steal', 'stea
 let container: HTMLDivElement;
 let root: Root;
 
-/**
- * Pretends the person asked for less motion (or not).
- * @param reduce - The value of `prefers-reduced-motion: reduce`.
- */
 const mockMotion = (reduce: boolean): void => {
   window.matchMedia = ((query: string) => ({
     matches: reduce,
@@ -24,10 +20,7 @@ const mockMotion = (reduce: boolean): void => {
   })) as unknown as typeof window.matchMedia;
 };
 
-/**
- * Pretends to be a browser whose motion setting can change while the page is open.
- * @returns a function that flips the setting and tells the listeners.
- */
+/** Pretends to be a browser whose motion setting can change while the page is open. */
 const mockChangingMotion = (): ((reduce: boolean) => void) => {
   let reduce = false;
   const listeners = new Set<() => void>();

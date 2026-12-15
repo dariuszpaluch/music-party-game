@@ -1,4 +1,4 @@
-// Spotify Web API over fetch (no SDK). The secrets stay here: tokens live in the kv store, never in a view.
+// Secrets stay here: tokens live in the kv store, never in a view.
 import { KvDocument, type Kv } from '@home/core';
 import { z } from 'zod';
 
@@ -10,7 +10,6 @@ const TRACKS_API = 'https://api.spotify.com/v1/tracks';
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const SCOPES = 'user-read-playback-state user-modify-playback-state';
-/** Refresh this long before the token expires. */
 const REFRESH_MARGIN_MS = 60_000;
 
 const authSchema = z.object({ refreshToken: z.string(), accessToken: z.string(), expiresAt: z.number() }).nullable();
@@ -59,16 +58,10 @@ type Options = {
   store: Kv;
   clientId: string;
   clientSecret: string;
-  /** Tests pass a fake. */
   fetchFn?: typeof fetch;
   now?: () => number;
 };
 
-/**
- * The real music backend: Authorization Code login, token refresh and the player calls.
- * @param options - Store (kv key `spotify-auth`), the Spotify app's id and secret.
- * @returns the backend.
- */
 export const createSpotifyMusic = ({
   store,
   clientId,
@@ -147,19 +140,9 @@ export const createSpotifyMusic = ({
     throw new MusicError(res.status === 403 ? await problemOf403(res) : (PROBLEM_OF_STATUS[res.status] ?? 'failed'));
   };
 
-  /**
-   * Asks Spotify about a track for this account.
-   * @param trackUri - Spotify track URI.
-   * @returns the answer.
-   */
   const requestTrack = (trackUri: string): Promise<Response> =>
     request('GET', `${TRACKS_API}/${encodeURIComponent(trackUri.split(':').at(-1) ?? '')}?market=from_token`);
 
-  /**
-   * Reads a track answer.
-   * @param res - Answer of `requestTrack`.
-   * @returns the track, or null when the answer is refused or not a track.
-   */
   const trackOf = async (res: Response): Promise<z.infer<typeof trackAnswerSchema> | null> => {
     if (!res.ok) return null;
     const answer = trackAnswerSchema.safeParse(await res.json().catch(() => undefined));
@@ -169,18 +152,13 @@ export const createSpotifyMusic = ({
   /**
    * Whether Spotify says it cannot play the track for this account (unknown id, or not playable in its country).
    * A failed check says nothing about the track, so it counts as playable.
-   * @param trackUri - Spotify track URI.
    */
   const trackUnavailable = async (trackUri: string): Promise<boolean> => {
     const res = await requestTrack(trackUri);
     return res.status === 404 || (await trackOf(res))?.is_playable === false;
   };
 
-  /**
-   * The length of a track. A failed request only hides the length on the TV, so it gives null and never throws.
-   * @param trackUri - Spotify track URI.
-   * @returns the length in ms, or null.
-   */
+  /** A failed request only hides the length on the TV: it gives null and never throws. */
   const trackLengthMs = (trackUri: string): Promise<number | null> =>
     requestTrack(trackUri)
       .then(trackOf)

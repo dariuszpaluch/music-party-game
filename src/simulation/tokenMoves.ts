@@ -1,6 +1,3 @@
-// The moves that spend or give tokens: skip the song (1 token), trade tokens for a card (3), and the host's verdict on
-// an answer ("+1 żeton" or "Nie"). Each move reads the stored game and decides what the app must answer; the token
-// rules are checked in the `changes` of each move. The range of tokens is `tokensInRange` in `invariants.ts`.
 import fc from 'fast-check';
 
 import type { GameState, Table } from '../server/game/state';
@@ -13,22 +10,10 @@ import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
 import { actorsOf, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendAs, sendGap } from './turnMoves';
 
-/**
- * The table of a running game that is not paused: the only time a phone may spend tokens.
- * @param state - The stored game.
- * @returns the table, or undefined.
- */
 const runningTable = (state: GameState): Table | undefined =>
   state.phase === 'playing' && state.table && !state.table.paused ? state.table : undefined;
 
-/**
- * Picks a seat. `able`: one of the seats that pass `may`, so most moves are accepted; none: nothing is sent.
- * @param seats - All seats.
- * @param index - The generated number.
- * @param may - Whether the seat may do the move now.
- * @param able - Whether to look for a seat that may.
- * @returns the seat, or undefined when `able` finds none.
- */
+/** Picks a seat. `able`: one of the seats that pass `may`, so most moves are accepted; none: nothing is sent. */
 const pickSeat = <T extends { playerId: string }>(
   seats: readonly T[],
   index: number,
@@ -42,7 +27,6 @@ const pickSeat = <T extends { playerId: string }>(
 /**
  * Skip: the player paid 1 token, the song went to the discard pile (not shown anywhere: `leaks.ts`), and the same
  * player guesses the top card of the deck, with no gap and no answer.
- * @param playerId - Who skipped.
  */
 const skipChange =
   (playerId: string): NonNullable<Sent['changes']> =>
@@ -77,11 +61,6 @@ const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, 
     : once;
 });
 
-/**
- * One skip request.
- * @param seat - Which seat (an index into the seats that are picked from).
- * @param able - Pick only from the seats that may skip.
- */
 const skipOnce = (seat: number, able: boolean): SimCommand =>
   move(`skip(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
     const table = runningTable(state);
@@ -101,7 +80,6 @@ const skipOnce = (seat: number, able: boolean): SimCommand =>
 /**
  * Trade: the player paid 3 tokens and got the top card of the deck on their timeline (still sorted: the invariant);
  * the deck lost that card, and the song of the turn did not change.
- * @param playerId - Who traded.
  */
 export const tradeChange =
   (playerId: string): NonNullable<Sent['changes']> =>
@@ -118,7 +96,6 @@ export const tradeChange =
       !now.timeline.some(({ trackId }) => trackId === card.trackId)
     )
       throw new Error(`the top card of the deck is not on the timeline of ${playerId}`);
-    // Not a card more or less on any other timeline
     for (const player of before.players.filter(({ id }) => id !== playerId))
       if (after.players.find(({ id }) => id === player.id)?.timeline.length !== player.timeline.length)
         throw new Error(`the timeline of ${player.id} changed`);
@@ -135,10 +112,8 @@ export const tradeChange =
     } else if (turn?.gap !== turnWas?.gap || turn?.step !== turnWas?.step) throw new Error('a trade changed the turn');
   };
 
-/** How the trades of the active player were seen: while they guessed, and in the title step (a gap picked). The test reads it. */
 export const activeTradeCounts = { guessing: 0, title: 0 };
 
-/** Sets the counts of the active player's trades back to zero. */
 export const resetActiveTradeCounts = (): void => {
   Object.assign(activeTradeCounts, { guessing: 0, title: 0 });
 };
@@ -146,8 +121,6 @@ export const resetActiveTradeCounts = (): void => {
 /**
  * Whether a player may trade now: the game runs, the deck has a card, the player has 3 tokens, and is not the active player who locked in
  * (that player may not change their timeline before the reveal).
- * @param state - The stored game.
- * @param playerId - Who trades.
  */
 export const mayTrade = (state: GameState, playerId: string): boolean => {
   const table = runningTable(state);
@@ -159,7 +132,6 @@ export const mayTrade = (state: GameState, playerId: string): boolean => {
   );
 };
 
-/** A player trades 3 tokens for a card. `able`: a player who may (3 tokens, a deck, not locked in), so most trades are accepted. */
 const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) =>
   move(`trade(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
     const who = pickSeat(actorsOf(sim, state), seat, ({ playerId }) => mayTrade(state, playerId), able);
@@ -179,7 +151,6 @@ const MAX_ACTIVE_TRADE_STEPS = 40;
  * The active player trades while they guess: in the gap pick, or in the title step (`picked`: the right gap is confirmed
  * first). The first seat types the right answers in fair steps until it has 3 tokens at its turn. Random moves seldom get a
  * player with 3 tokens to a gap pick. Nothing is sent when the game does not come there.
- * @param picked - Whether the player confirms a gap before the trade.
  */
 const activeTrade = (picked: boolean): SimCommand => ({
   check: () => true,

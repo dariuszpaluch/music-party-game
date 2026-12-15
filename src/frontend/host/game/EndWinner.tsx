@@ -16,9 +16,7 @@ const t = DICTIONARY.pl;
 const SHORT_SCREEN = '(max-height: 800px)';
 const TALL_SCREEN = '(min-height: 1000px)';
 const RECORD_SIZE = { tall: 340, normal: 270, short: 190 } as const;
-/** The record slides out of its sleeve first; the name sign strikes on right after it. */
 const NAME_DELAY_S = 1.3;
-/** Notes and mini records that float up behind the winner (canvas `winNotes`). */
 const NOTE_SHAPES = ['note', 'beam', 'note', 'disc', 'note', 'beam', 'note', 'disc'] as const;
 const NOTE_COLORS = [
   'var(--yellow)',
@@ -33,12 +31,6 @@ const NOTE_COLORS = [
 const NOTE_COUNT = 16;
 const NOTE_SECONDS = 4.2;
 
-/**
- * The winner's card (canvas `Host-End`): gold frame, "Złota płyta" chip, the record that slides out of its sleeve and
- * spins, the name as a neon sign and the notes floating up. A name is shrunk so the sign never wraps.
- * @param props - The first row of the ranking.
- * @returns the card.
- */
 export const WinnerCard = ({ player, place }: Row): ReactNode => {
   const short = useMediaQuery(SHORT_SCREEN);
   const tall = useMediaQuery(TALL_SCREEN);
@@ -71,15 +63,8 @@ export const WinnerCard = ({ player, place }: Row): ReactNode => {
   );
 };
 
-/** Colour role of a medal on the end screen: the tint of the award text, the edge and the row. */
 const MEDAL_CLASS: Record<Medal, string> = { gold: styles.gold!, silver: styles.silver!, bronze: styles.bronze! };
 
-/**
- * A smaller card of ranking row 2 or 3. The record colour comes from the real place, so 1, 1, 3 gives gold, gold,
- * bronze.
- * @param props - The row and the seconds to wait before it fades in.
- * @returns the card.
- */
 export const RunnerCard = ({ player, place, delay }: Row & { delay: number }): ReactNode => {
   const medal = medalOf(place) ?? 'bronze';
   return (
@@ -104,11 +89,6 @@ export const RunnerCard = ({ player, place, delay }: Row & { delay: number }): R
 const RUNNER_START_S = 0.9;
 const RUNNER_STEP_S = 0.25;
 
-/**
- * The small cards of ranking rows 2 and 3 (one card with two players). One card fills the whole width.
- * @param props - The runner rows (at most two).
- * @returns the cards.
- */
 export const Runners = ({ rows }: { rows: Row[] }): ReactNode => (
   <div className={styles.runners} style={{ '--count': rows.length } as CSSProperties}>
     {rows.map((row, i) => (

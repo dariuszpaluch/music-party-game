@@ -1,6 +1,3 @@
-// The moves of the steal window: a challenger presses "Kradnę!", picks a gap and confirms; the window ends; the
-// thief-pick clock runs out. The rules of a steal are checked in each move's `changes`, the one-thief rule in an
-// invariant. Every move reads the stored game and decides what the app must answer.
 import fc from 'fast-check';
 
 import type { GameState, Turn } from '../server/game/state';
@@ -11,22 +8,12 @@ import { fits, noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { tokensOf } from './tokenRules';
 import { activeTimeline, actorsOf, gapChange, mayChooseGap, sendAs, sendGap } from './turnMoves';
 
-/**
- * The turn of an open steal window (the game runs, is not paused).
- * @param state - The stored game.
- * @returns the turn, or undefined when no window is open.
- */
 const windowOf = (state: GameState): Turn | undefined => {
   const table = state.phase === 'playing' ? state.table : null;
   return table && !table.paused && table.turn.step === 'stealing' ? table.turn : undefined;
 };
 
-/**
- * The game as `revealGivesCardOnce` needs it for a reveal that the pick itself causes: the window with the pick in it.
- * @param state - The game before the pick.
- * @param playerId - Who picks.
- * @param gap - The picked gap.
- */
+/** The game as `revealGivesCardOnce` needs it for a reveal that the pick itself causes: the window with the pick in it. */
 const withPick = (state: GameState, playerId: string, gap: number): GameState =>
   state.table
     ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, gap }] } } }
@@ -60,10 +47,6 @@ export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
     );
 };
 
-/**
- * "Kradnę!" froze the window for the thief, who paid 1 token; nobody else paid.
- * @param thiefId - Who pressed.
- */
 const claimChange =
   (thiefId: string): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -100,15 +83,12 @@ export const claim = (seat: number, able: boolean): SimCommand =>
   });
 const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => claim(seat, able));
 
-/** How often a pass ended the window at once. The test reads it. */
 export const passCounts = { early: 0, afterThief: 0 };
 
 /**
  * "Nie kradnę" of a phone seat: accepted for a challenger with a token who did not pass and is not the thief; the active
  * player, a second pass, the thief, a player with no token and a removed phone are refused. The pass that leaves
  * nobody who can still steal (and no thief picking) reveals at once; a seat without a phone with a token keeps the window.
- * @param seat - Which phone seat presses.
- * @param able - The move looks for a seat who may pass, so most presses are accepted.
  */
 export const pass = (seat: number, able: boolean): SimCommand =>
   move(`pass(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
@@ -222,7 +202,6 @@ const stealPickMove = fc
     ),
   );
 
-/** The steal window ends (no thief is picking): the clock moves to its deadline and the card is revealed. */
 export const windowEnds = move('stealWindowEnds', async (sim, state) => {
   const turn = windowOf(state);
   if (!turn || turn.thief?.picking || !(await sim.clockRunsOut())) return null;
@@ -230,10 +209,6 @@ export const windowEnds = move('stealWindowEnds', async (sim, state) => {
 });
 const windowEndsMove = fc.constant(windowEnds);
 
-/**
- * The gaps of the active player's timeline where the card does not fit.
- * @param state - The stored game.
- */
 const wrongGaps = (state: GameState): number[] => {
   const timeline = activeTimeline(state);
   const year = state.table?.turn.card.year ?? 0;
@@ -243,7 +218,6 @@ const wrongGaps = (state: GameState): number[] => {
 /**
  * The active player locks in a wrong gap, when the game runs and the timeline has `min` wrong gaps (2: a thief could
  * pick another wrong one).
- * @param min - How many wrong gaps the timeline needs.
  */
 export const wrongLock = (min: number) =>
   move('wrongLock', async (sim, state) => {
@@ -253,10 +227,6 @@ export const wrongLock = (min: number) =>
     return { res, expect: 'ok', changes: gapChange('lock-in', wrong[0]) } satisfies Sent;
   });
 
-/**
- * The thief who picks confirms a wrong gap, or a right one, that is not the gap of the lock-in.
- * @param right - Whether the thief picks a gap where the card fits.
- */
 export const thiefPicks = (right: boolean) =>
   move(right ? 'rightSteal' : 'wrongSteal', async (sim, state) => {
     const turn = windowOf(state);
@@ -282,7 +252,6 @@ export const thiefPicks = (right: boolean) =>
 /**
  * A whole window in which a challenger steals, so the card goes to the thief (a right gap) or to nobody (a wrong one).
  * Random moves seldom make a wrong lock-in and a steal in the same window. Each part is nothing when its turn is not there.
- * @param right - Whether the thief picks a right gap.
  */
 const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
@@ -294,7 +263,6 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
     toString: () => (right ? 'rightThiefRun' : 'wrongThiefRun'),
   });
 
-/** A whole window in which every phone passes one after the other: the last pass reveals at once. */
 const passRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
@@ -303,7 +271,6 @@ const passRun = fc.constant({
   toString: () => 'passRun',
 } satisfies SimCommand);
 
-/** A window in which a challenger steals and another passes during the pick: the pick reveals at once. */
 const passDuringPickRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {

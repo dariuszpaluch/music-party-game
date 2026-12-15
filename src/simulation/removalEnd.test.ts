@@ -14,11 +14,6 @@ const SEEDS = [1, 2, 3, 4];
 /**
  * Plays fair steps until a state where `ready` holds, then the host removes the active player. The rules of the end
  * (`endsByTheRules`) judge the removal: the game must end exactly when the end rule of "Następny" says so.
- * @param decksDir - The folder of the test decks.
- * @param setup - The game.
- * @param typist - Who types the right answer.
- * @param ready - When to remove the active player.
- * @returns the game after the removal, or undefined when the state never came.
  */
 const removeWhen = async (
   decksDir: string,

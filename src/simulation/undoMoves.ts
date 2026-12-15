@@ -1,6 +1,4 @@
-// The host's "Cofnij ruch" as a move of the simulator (MPS 06). It goes back one move at a time and the game must be
-// exactly as the simulator saw it before that move (`undoRules.ts` keeps those games). Plain undos, undos the game must
-// refuse, and "any other move, then undo it" for every kind of move that the game can undo.
+// The game must be exactly as the simulator saw it before the undone move (`undoRules.ts` keeps those games).
 import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 
@@ -9,16 +7,8 @@ import { UNDO_MOVES } from '../shared/game';
 import { disabledCount, move, type Sent, type Sim, type SimCommand } from './harness';
 import { stackOf, undoCounts, type UndoMark } from './undoRules';
 
-/** Why the game refuses an undo, in the order its checks run. */
 type Refusal = keyof typeof undoCounts.refused;
 
-/**
- * The first place where two values differ, for the failure message.
- * @param a - The game as it should be.
- * @param b - The game as it is.
- * @param path - Where the search is.
- * @returns the path (e.g. `players[1].tokens`), or null when they are equal.
- */
 const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
   if (isDeepStrictEqual(a, b)) return null;
   const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -35,7 +25,6 @@ const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
 /**
  * The game without what an undo changes on purpose: the undo steps, the pause, and the deadlines of the turn (they start
  * again, the next function checks them).
- * @param state - A stored game.
  */
 const withoutDeadlines = (state: GameState): unknown => ({
   ...state,
@@ -51,8 +40,6 @@ const withoutDeadlines = (state: GameState): unknown => ({
  * What an undo must do: the game is as it was before the move (the cards the move drew are on top of the deck again),
  * not paused, the clock of the step and the steal window start again with their full time, and the list of disabled
  * songs gives the song back when the undone move was a disable.
- * @param mark - The game before the move that is undone, and which move it was.
- * @param nowMs - The time of the undo.
  */
 const undoRestores =
   (mark: UndoMark, nowMs: number): NonNullable<Sent['changes']> =>
@@ -73,13 +60,6 @@ const undoRestores =
       throw new Error(`the steal window is ${turn.stealEndsAt}/${turn.stealRemaining}, not ${ends}/${left}`);
   };
 
-/**
- * Sends an undo with what the host screen would send, or something the game must refuse, and checks the answer.
- * @param sim - The game.
- * @param state - The stored game.
- * @param stale - Whether the host confirmed another step than the one on top (a wrong depth or another move).
- * @returns the move.
- */
 const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | null): Promise<Sent> => {
   const stack = stackOf(sim);
   const top = stack.at(-1);
@@ -97,7 +77,6 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
   const disabledBefore = top?.move === 'disable' ? await disabledCount(sim) : null;
   const nowMs = sim.now();
   const res = await sim.send('/host/game/undo', body);
-  // The song comes back on the list of playable songs
   if (res.ok && disabledBefore !== null && (await disabledCount(sim)) !== disabledBefore - 1)
     throw new Error('the undo of a disable did not give the song back to the list of playable songs');
   if (refusal) {
@@ -157,7 +136,6 @@ export const undoTheEnd: SimCommand = {
 /**
  * Any other move, then an undo of it when it made a step (and did not end the game): the one way to undo every kind of move that the game can
  * undo, as often as that move is driven.
- * @param command - The move.
  */
 export const undoAfter = (command: SimCommand): SimCommand => ({
   check: () => true,
@@ -172,15 +150,9 @@ export const undoAfter = (command: SimCommand): SimCommand => ({
   toString: () => `${command}+undo`,
 });
 
-/**
- * The moves of a list, each also as "that move, then undo it": the share of each slot stays the same.
- * @param moves - The slots of the move list.
- * @param undone - How many of 10 runs of a slot are followed by an undo.
- */
 export const withUndo = (moves: fc.Arbitrary<SimCommand>[], undone: number): fc.Arbitrary<SimCommand>[] =>
   moves.map((slot) =>
     fc.oneof({ arbitrary: slot, weight: 10 - undone }, { arbitrary: slot.map(undoAfter), weight: undone }),
   );
 
-/** The undo moves of the random games: one slot of the move list. */
 export const undoMoves: fc.Arbitrary<SimCommand>[] = [fc.oneof(undoMove, fc.constant(undoTheEnd))];

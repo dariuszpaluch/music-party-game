@@ -1,4 +1,3 @@
-/* The host's settings window (canvas Host-Settings and Host-Settings-Lobby); the frame is `Modal`. */
 .gameDialog {
   width: min(920px, calc(100vw - 48px));
 }

@@ -6,12 +6,6 @@ import { YearFill } from '../ui/SongCard';
 import { Tokens } from '../ui/Tokens';
 import styles from './PhoneTiles.module.css';
 
-/**
- * The two big tiles at the top of every game screen: my tokens (x / 5, LED tokens) and my cards (x / target, one bar per
- * card in its year colour). Layout of docs/mockups/Phone-Turn.dc.html.
- * @param props - Texts, my seat, the target of cards and `lit` (the end screen: the card bulbs light in turn).
- * @returns the tiles.
- */
 export const PhoneTiles = ({
   t,
   me,

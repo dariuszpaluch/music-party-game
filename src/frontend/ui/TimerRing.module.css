@@ -1,4 +1,3 @@
-/* The countdown ring (canvas UI-TimerRing): a glowing ring that empties, white digits, colour by what it counts */
 .ring {
   --tone: var(--yellow);
   position: relative;

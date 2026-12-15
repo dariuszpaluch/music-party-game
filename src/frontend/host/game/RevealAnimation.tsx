@@ -16,22 +16,12 @@ import { REVEAL_AT_S, REVEAL_CSS_VARS, REVEAL_SHOW_MS, REVEAL_STILL_MS } from '.
 
 const t = DICTIONARY.pl;
 
-/** The rays of a hit, in the colours of the palette (the CSS variables resolve in the stylesheet). */
 const RAY_COLORS = ['var(--teal)', 'var(--yellow)', 'var(--pink)', 'var(--blue)', 'var(--green)', 'var(--purple)'];
 const RAYS = Array.from({ length: 12 }, (_, i) => ({
   rotation: `${i * 30}deg`,
   color: RAY_COLORS[i % RAY_COLORS.length],
 }));
 
-/**
- * The full-screen show of the reveal (canvas Host-Reveal-Anim and Host-Steal): the card flips and shows the song, then
- * neon signs tell the room what happened: TRAFIONE! with rays, PUDŁO with a red flash, or PUDŁO and KRADZIEŻ! and the
- * card flying to the thief. It closes itself after the time of its kind (`REVEAL_SHOW_MS`); "Dalej" closes it at once.
- * Under reduced motion it stands still: the card is turned, the signs are lit, there are no rays and no flying card, and
- * it closes after `REVEAL_STILL_MS`.
- * @param props - The kind of show, the reveal, the active player, the thief (for a steal) and the close callback.
- * @returns the overlay.
- */
 export const RevealAnimation = ({
   kind,
   reveal,
@@ -44,7 +34,6 @@ export const RevealAnimation = ({
   reveal: RevealView;
   active: PublicPlayer;
   thief: PublicPlayer | undefined;
-  /** The locked gap as years ("1983 - 1992"). */
   gapText: string;
   onDone: () => void;
 }): ReactNode => {

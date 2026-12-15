@@ -47,7 +47,6 @@ const REVEAL: RevealView = {
 };
 const REVEALED: TurnView = { ...STEALING, step: 'revealed', steal: null, reveal: REVEAL };
 
-/** The view of Ola's phone with the given turn, tokens and table flags. */
 const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameView => {
   const me = player('Ola', tokens);
   return {

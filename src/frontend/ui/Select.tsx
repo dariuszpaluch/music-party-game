@@ -12,12 +12,6 @@ export type SelectProps = Omit<ComponentProps<'select'>, 'size'> & {
   highlight?: boolean;
 };
 
-/**
- * Native drop-down list (canvas `UI-Select`): speaker, deck filter. The options are `<option>` children; native
- * select props pass through.
- * @param props - Label, look, options and the native select props.
- * @returns the list with its label.
- */
 export const Select = ({
   label,
   size = 'md',

@@ -18,11 +18,7 @@ import type { useMusic } from './useMusic';
 
 const t = DICTIONARY.pl;
 
-/**
- * Reads the one-shot `?spotify=<reason>` the login callback adds to `/admin`, and removes it from the address,
- * so a reload does not show the same message again.
- * @returns the reason, if the address had a known one.
- */
+/** One-shot `?spotify=<reason>` from the login callback. It is removed from the address, so a reload does not show it again. */
 const takeLoginProblem = (): LoginProblem | undefined => {
   const url = new URL(window.location.href);
   const reason = LOGIN_PROBLEMS.find((code) => code === url.searchParams.get(LOGIN_PARAM));
@@ -32,15 +28,6 @@ const takeLoginProblem = (): LoginProblem | undefined => {
   return reason;
 };
 
-/**
- * "Wybierz piosenki", the right side of the host lobby (docs/mockups/Host-Lobby.dc.html): the Spotify state with the
- * speaker test, a red alert with "Połącz" when Spotify is off, the speaker, the deck tiles, and at the bottom
- * "Ustawienia", "Start gry" and "Gramy do N kart". Start lists what is missing. The deck tiles scroll inside the panel
- * when the screen is too low for them; the Start buttons stay in view.
- * @param props - The target cards and settings the server has saved, the music and deck state, and how many players sit
- * at the table.
- * @returns the panel.
- */
 export const LobbyPanel = ({
   target,
   settings,

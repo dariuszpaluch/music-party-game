@@ -1,5 +1,3 @@
-// Shared steps of the party specs: three phones and a host in one game with a fixed seed, a record of everything each
-// screen receives, and the check that no screen has the song of a running turn.
 import type { Page } from '@playwright/test';
 
 import { expect, knowTitle, type Party, startGame, titleAsk, titleStep } from './support';
@@ -15,18 +13,12 @@ export const RECONNECT = { timeout: 15_000 };
 export type Card = { title: string; artist: string; year: number; trackId: string };
 type TurnInfo = Card & { cover: string; order: string[]; timelines: Card[] };
 
-/**
- * The song of the current turn, the turn order and the cards every phone shows, from the e2e server.
- * @param page - Any page of the test: it has the tenant cookie.
- */
 export const turnInfo = async (page: Page): Promise<TurnInfo> =>
   (await (await page.request.get('/__e2e/turn-card')).json()) as TurnInfo;
 
 /**
  * Keeps every live `view` and every JSON answer a page gets. The list lives in the test, so a reload of the page
  * does not clear it. Call before the page opens its address (an open page needs a reload after it).
- * @param page - Host or phone.
- * @returns the list it fills.
  */
 const record = async (page: Page): Promise<string[]> => {
   const received: string[] = [];
@@ -54,10 +46,6 @@ const record = async (page: Page): Promise<string[]> => {
 /**
  * Fails when a page has received the song of a turn that is not revealed yet. The artist and the year are only
  * checked when no shown card has them: a start card or an earlier reveal may show the same artist or year.
- * @param card - The song.
- * @param cover - Its cover URL.
- * @param shown - Cards that every screen may show.
- * @param received - What each page has received, by name.
  */
 export const expectHidden = (
   card: Card,
@@ -81,8 +69,6 @@ export const expectHidden = (
 /**
  * The gaps of the active phone's timeline that are right and wrong for a year (a card of the same year fits on
  * either side).
- * @param phone - The active phone, with the gap picker open.
- * @param year - Year of the song.
  */
 export const gapsFor = async (phone: Page, year: number): Promise<{ right: number[]; wrong: number[] }> => {
   await expect(phone.getByTestId('gap-picker')).toBeVisible();
@@ -101,9 +87,6 @@ export const gapsFor = async (phone: Page, year: number): Promise<{ right: numbe
 /**
  * Taps a gap on the active phone, confirms it and says TAK (the typing screen opens), and types an answer. A title screen or a question that is open
  * already (the server kept the gap, e.g. after an undo) is used as it is.
- * @param phone - The active phone.
- * @param gap - Gap to pick.
- * @param answer - Title and artist to type; none leaves the fields empty.
  */
 export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'title' | 'artist'>): Promise<void> => {
   if (!(await titleStep(phone).isVisible())) {
@@ -118,10 +101,6 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
   await phone.getByTestId('answer-artist').fill(answer.artist);
 };
 
-/**
- * The lock-in: "Wyślij" on the typing screen.
- * @param phone - The active phone.
- */
 export const lockIn = async (phone: Page): Promise<void> => {
   await phone.getByTestId('lock-in').click();
   await expect(phone.getByTestId('lock-in')).toBeHidden();
@@ -130,21 +109,12 @@ export const lockIn = async (phone: Page): Promise<void> => {
 /**
  * A phone loses Wi-Fi: the browser goes offline and the server cuts its stream (and the others, which come back by
  * themselves).
- * @param party - Fixture.
- * @param phone - The phone.
  */
 export const loseWifi = async (party: Party, phone: Page): Promise<void> => {
   await phone.context().setOffline(true);
   await party.dropStreams();
 };
 
-/**
- * The lobby, as the guests see it: the phones open the address under the QR code and type a name, the host connects
- * Spotify, picks the speaker and the decks, sets the target and starts the game.
- * @param party - Fixture.
- * @param page - The first phone (Kasia).
- * @returns the screens, what each one received, the turn order and helpers for the turns.
- */
 export const openParty = async (party: Party, page: Page) => {
   const received: Record<string, string[]> = {};
   const host = await party.openHost();
@@ -187,21 +157,17 @@ export const openParty = async (party: Party, page: Page) => {
     phones,
     received,
     shown,
-    /** Names in the order of play. */
     order: start.order,
-    /** Checks that no page has the song of the running turn. */
     checkHidden: async (): Promise<void> => {
       // A traded card is on a timeline at once, so it is shown too
       const info = await turnInfo(page);
       expectHidden(info, info.cover, [...shown, ...info.timelines], received);
     },
-    /** Waits for the turn of a player and gives their phone. */
     waitFor: async (name: string): Promise<Page> => {
       await expect(phones[name].getByTestId('my-turn')).toBeVisible();
       await expect(host.getByTestId('active-player')).toHaveText(name);
       return phones[name];
     },
-    /** Presses "Następny" after a reveal and remembers the song as shown. */
     next: async (card: Card): Promise<void> => {
       shown.push(card);
       await host.getByTestId('next-turn').click();

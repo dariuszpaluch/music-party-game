@@ -17,25 +17,11 @@ import { clockMs } from './settings';
 import type { Card, GameState, Player, Table, Turn } from './state';
 import { nextUndo } from './undo';
 
-/**
- * A face-up card without its Spotify id.
- * @param card - Stored card.
- * @returns the public part.
- */
 const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, artist, year });
 
-/**
- * A short name for the turn of a card. A host click names it, so a late click cannot judge the next turn.
- * @param trackId - Spotify id of the turn's card.
- * @returns a hash that does not give the id away.
- */
+/** A host click names its turn by this hash, so a late click cannot judge the next turn. It does not give the id away. */
 export const turnIdOf = (trackId: string): string => createHash('sha256').update(trackId).digest('hex').slice(0, 12);
 
-/**
- * A player without the seat token.
- * @param player - Stored player.
- * @returns the public part.
- */
 const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats }: Player): PublicPlayer => ({
   id,
   name,
@@ -47,13 +33,7 @@ const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats 
   stats,
 });
 
-/**
- * The steal window of a turn: who picked which gap, and the time left. Never the song.
- * @param turn - The current turn.
- * @param paused - Whether the game is paused.
- * @param nowMs - The time now (ms since 1970).
- * @returns the window, or null when the turn is not in the steal step.
- */
+/** Who picked which gap, and the time left. Never the song. */
 const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | null =>
   turn.step === 'stealing'
     ? {
@@ -66,13 +46,7 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
       }
     : null;
 
-/**
- * The running game as every screen may see it: no deck, no discard pile, the song only after the reveal.
- * @param table - Stored table.
- * @param nowMs - The time now (ms since 1970).
- * @param lastRound - Whether someone has reached the target and the game is still running.
- * @returns the table view.
- */
+/** No deck, no discard pile, the song only after the reveal. */
 const tableView = (
   { paused, pending, round, target, order, editions, turn, lastTrade, tieBreak }: Table,
   nowMs: number,
@@ -114,21 +88,9 @@ const tableView = (
   tieBreak,
 });
 
-/**
- * The table of a state for a view.
- * @param state - Current game.
- * @param nowMs - The time now (ms since 1970).
- * @returns the table view, or null in the lobby.
- */
 const tableOfView = (state: GameState, nowMs: number): TableView | null =>
   state.table && tableView(state.table, nowMs, state.phase === 'playing' && targetReached(state));
 
-/**
- * The host screen (the TV): everyone at the table, the turn and why the song does not play.
- * @param state - Current game.
- * @param nowMs - The time now (ms since 1970); the steal countdown is computed from it.
- * @returns the host view.
- */
 export const hostView = (state: GameState, nowMs: number = Date.now()): HostView => ({
   phase: state.phase,
   undo: nextUndo(state),
@@ -142,13 +104,7 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   standings: state.result,
 });
 
-/**
- * One phone: the table plus its own seat. Music problems are the host's to fix, so phones do not get them.
- * @param state - Current game.
- * @param playerId - The phone's player.
- * @param nowMs - The time now (ms since 1970).
- * @returns the view; `{ removed: true }` for a player the host removed; undefined for an unknown player.
- */
+/** Music problems are the host's to fix, so phones do not get them. `{ removed: true }` for a player the host removed; undefined for an unknown player. */
 export const playerView = (
   state: GameState,
   playerId: string,

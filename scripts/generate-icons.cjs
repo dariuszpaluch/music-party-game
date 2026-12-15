@@ -1,5 +1,4 @@
-// Draws the neon jukebox icons of the app (canvas DS-AppIcon) from one SVG template, so they differ only in tile, scale
-// and stroke. The root `pnpm icons` skips this app: its source is `icon-source.svg`, not `icon.svg`.
+// The root `pnpm icons` skips this app: its source is `icon-source.svg`, not `icon.svg`.
 // Usage: node apps/music-party/scripts/generate-icons.cjs
 const sharp = require('sharp');
 const fs = require('fs');
@@ -7,7 +6,7 @@ const path = require('path');
 
 const DIR = path.join(__dirname, '..', 'src', 'public', 'icons');
 const BG = '#0E0F1A';
-/** The mark's own box (canvas `UI-Logo`): 40 x 46 units. */
+/** The mark's own box: 40 x 46 units. */
 const MARK_W = 40;
 const MARK_H = 46;
 

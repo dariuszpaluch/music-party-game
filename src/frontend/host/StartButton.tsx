@@ -11,16 +11,7 @@ import type { Missing } from './startMissing';
 
 const t = DICTIONARY.pl;
 
-/**
- * "Ustawienia" and "Start gry" at the bottom of the lobby panel, with "Gramy do N kart" under them. "Start gry" first
- * plays the intro on the TV and sends the start when it ends ("Pomiń" or "Zaczynamy"): the first song and the clock of
- * the first turn start only after the guests have seen the rules. With something missing Start is off and the list
- * says what ("Brakuje: ..."). The server checks players, Spotify, speaker and deck again; a refusal shows its reason.
- * On success the live view switches the screen to the game.
- * @param props - `missing`: what blocks the start (empty when it can start). `target` and `settings`: the saved
- * target cards and game settings (the intro texts use them). `onSettings`: opens the settings window.
- * @returns the buttons and their message.
- */
+/** "Start gry" first plays the intro on the TV and sends the start when it ends, so the first song and the clock start only after the guests have seen the rules. */
 export const StartButton = ({
   missing,
   target,

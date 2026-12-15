@@ -1,11 +1,6 @@
 import { JOIN_ERRORS } from '../../shared/game';
 import type { JoinProblem } from '../shared/i18n';
 
-/**
- * Adds a player without a phone (host only). Same name rules as a phone join.
- * @param name - Typed name.
- * @returns null when the player was added, else the refusal code (`failed` for a network or server problem).
- */
 export const addPlayer = async (name: string): Promise<JoinProblem | null> => {
   try {
     const res = await fetch('/api/host/players', {

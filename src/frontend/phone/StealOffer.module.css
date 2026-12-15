@@ -1,4 +1,4 @@
-/* The steal offer (docs/mockups/Phone-Mini.dc.html, part `steal`, timer `drain`). Fits 320 px without a scroll. */
+/* Fits 320 px without a scroll. */
 .offer {
   display: flex;
   flex: 1;

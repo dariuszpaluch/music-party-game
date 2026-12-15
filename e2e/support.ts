@@ -1,4 +1,3 @@
-// Shared helpers of the e2e tests: an own game per test, the host screen in its own context, and a safety net.
 import {
   test as base,
   expect,
@@ -11,7 +10,6 @@ import {
 import type { Seat } from '../src/shared/game';
 import { TENANT_COOKIE } from './constants';
 
-/** Size of the laptop screen on the TV (the design boards). */
 const HOST_VIEWPORT = { width: 1440, height: 810 };
 // Expected browser messages: a refused join or a gone seat answers 4xx, and a cut live stream (Wi-Fi loss)
 // fails its request (Chromium: ERR_*, WebKit: "Connection terminated"); the browser logs both as errors.
@@ -33,15 +31,11 @@ const CANCELLED_FETCH = /\/api\/((host|player)\/[\w-]+|avatars)(\?.*)? due to ac
 export type Party = {
   /** Opens the host screen through the host link in its own 1440x810 browser context. */
   openHost: () => Promise<Page>;
-  /** Seats a player from "another phone" through the API. */
   joinByApi: (name: string) => Promise<Seat>;
-  /** Opens one more phone (same device as `page`) in its own browser context, on `/`. */
   openPhone: () => Promise<Page>;
-  /** Cuts the open live streams of this game on the server side. */
   dropStreams: () => Promise<void>;
   /** Sets the steal window of the next lock-in (0 = none), so a long game waits only where it steals. */
   setStealMs: (ms: number) => Promise<void>;
-  /** Ends the open steal window now: the game reveals as when its time is up. */
   endStealWindow: () => Promise<void>;
   /** Ends the running clock of the turn now (the gap pick: the card drops; the title step: the gap is locked with no answer). Turn clocks never run out by themselves in a test. */
   endClock: () => Promise<void>;
@@ -56,7 +50,6 @@ export const OPEN_STEAL_MS = 600_000;
 /**
  * Tests on the page and on the API only: no Google Fonts requests (tests stay offline), the layout checks use
  * the fallback fonts.
- * @param context - Browser context.
  */
 const blockFonts = async (context: BrowserContext): Promise<void> => {
   await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
@@ -64,11 +57,6 @@ const blockFonts = async (context: BrowserContext): Promise<void> => {
   );
 };
 
-/**
- * Watches a page for errors.
- * @param page - Page.
- * @param problems - List the problems go to.
- */
 const watch = (page: Page, problems: string[]): void => {
   page.on('pageerror', (error) => {
     if (CANCELLED_FETCH.test(error.message)) return;
@@ -83,12 +71,6 @@ const watch = (page: Page, problems: string[]): void => {
   });
 };
 
-/**
- * Posts a join for a name.
- * @param request - API context with the tenant cookie.
- * @param name - Player name.
- * @returns the seat.
- */
 const postJoin = async (request: APIRequestContext, name: string): Promise<Seat> => {
   const res = await request.post('/api/join', { data: { name } });
   expect(res.ok(), `join ${name}`).toBe(true);
@@ -103,10 +85,6 @@ const skipRevealShow = (): void => {
   );
 };
 
-/**
- * Playwright `test` with `party`: an own game (tenant) for the test, already set on `page` (the guest's phone).
- * Any page error, unexpected console error or 5xx fails the test.
- */
 export const test = base.extend<{
   party: Party;
   stealMs: number;
@@ -205,7 +183,6 @@ export const test = base.extend<{
 /**
  * Presses "Start gry" and skips the intro that plays first; the start request goes out when the intro closes. Returns
  * when the game screen shows, so the game and its first clock exist on the server.
- * @param host - Host page.
  */
 export const startGame = async (host: Page): Promise<void> => {
   await host.getByTestId('start-game').click();
@@ -213,27 +190,11 @@ export const startGame = async (host: Page): Promise<void> => {
   await expect(host.getByTestId('host-game')).toBeVisible();
 };
 
-/**
- * "Me" on top of every game screen: avatar, name, cards and tokens in one button. A tap opens my timeline. Its name says
- * "Masz 4 karty i 2 z 5 żetonów".
- * @param phone - A phone in the game.
- * @returns the button.
- */
 export const meBar = (phone: Page): Locator => phone.getByTestId('me-bar');
 
-/**
- * Checks my tokens in the name of "me" (the bar hides its token LEDs from screen readers and says them in words).
- * @param phone - A phone in the game.
- * @param tokens - The tokens I should have.
- */
 export const expectTokens = async (phone: Page, tokens: number): Promise<void> =>
   expect(meBar(phone)).toHaveAccessibleName(new RegExp(` ${tokens} z 5 żetonów`));
 
-/**
- * Opens my timeline from "me", reads the years of its cards and closes it again.
- * @param phone - A phone in someone else's turn.
- * @returns the years, in the order of the timeline.
- */
 export const myTimelineYears = async (phone: Page): Promise<number[]> => {
   await meBar(phone).click();
   const sheet = phone.getByTestId('my-timeline-sheet');
@@ -246,7 +207,6 @@ export const myTimelineYears = async (phone: Page): Promise<number[]> => {
 /**
  * Checks that a glowing avatar ring is drawn whole in Safari: no `filter` on the picture or above it (WebKit then
  * paints the square picture over the rounded ring, only its corners show), and the glow is a shadow of the ring.
- * @param avatar - The `<img>` of a ringed avatar with `glow`.
  */
 export const expectWholeRing = async (avatar: Locator): Promise<void> => {
   await expect(avatar).toBeVisible();
@@ -262,24 +222,10 @@ export const expectWholeRing = async (avatar: Locator): Promise<void> => {
 
 export { expect };
 
-/**
- * The ask step of my turn, "Znasz tytuł i wykonawcę?" (after "Zatwierdź").
- * @param phone - The active phone.
- * @returns the screen.
- */
 export const titleAsk = (phone: Page): Locator => phone.locator('[data-screen="ask"]');
 
-/**
- * The title step of my turn: the voice screen (`say`) or the typing screen (`type`), by the host's answer mode.
- * @param phone - The active phone.
- * @returns the screen.
- */
 export const titleStep = (phone: Page): Locator => phone.locator('[data-screen="say"], [data-screen="type"]');
 
-/**
- * Answers TAK to "Znasz tytuł i wykonawcę?": the title step starts and its screen opens.
- * @param phone - The active phone, on the ask step.
- */
 export const knowTitle = async (phone: Page): Promise<void> => {
   await expect(titleAsk(phone)).toContainText('Znasz tytuł i wykonawcę?');
   await titleAsk(phone).getByTestId('ask-yes').click();

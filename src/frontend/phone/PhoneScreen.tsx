@@ -17,10 +17,6 @@ import { PhoneRules } from './PhoneRules';
 import styles from './PhoneScreen.module.css';
 import { readSeat, saveSeat } from './seat';
 
-/**
- * The phone: the join form, then the player's own screen, live from the server.
- * @returns the screen.
- */
 export const PhoneScreen = (): ReactNode => {
   const [lang, setLang] = useLang();
   const t = DICTIONARY[lang];

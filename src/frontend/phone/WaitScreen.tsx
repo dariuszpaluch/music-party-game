@@ -8,11 +8,7 @@ import { TimerRing } from '../ui/TimerRing';
 import { InfoScreen } from './InfoScreen';
 import styles from './WaitScreen.module.css';
 
-/**
- * The 128 px ring of the active player's clock; a component of its own so the countdown re-renders only the ring.
- * @param props - The clock and the ring colour (a CSS colour).
- * @returns the ring.
- */
+/** The 128 px ring of the active player's clock; a component of its own so the countdown re-renders only the ring. */
 const Ring = ({ clock, color }: { clock: ClockView; color: string }): ReactNode => (
   <TimerRing
     size="md"
@@ -23,12 +19,6 @@ const Ring = ({ clock, color }: { clock: ClockView; color: string }): ReactNode 
   />
 );
 
-/**
- * Another player's turn while they pick a gap, think whether they know the title or say or type it (canvas `Phone-Mini-A-wait`): their big avatar with a
- * ring and glow in their colour, "Teraz gra Kasia", what they do now and their clock.
- * @param props - Texts, the turn and the active player.
- * @returns the screen.
- */
 export const WaitScreen = ({
   t,
   turn,
@@ -38,7 +28,6 @@ export const WaitScreen = ({
   t: Dictionary;
   turn: TurnView;
   active: PublicPlayer;
-  /** The host's answer mode: what they do in the title step. */
   mode: AnswerMode;
 }): ReactNode => {
   const titleStep = turn.pickedGap !== null;

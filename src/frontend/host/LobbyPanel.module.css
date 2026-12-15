@@ -1,4 +1,3 @@
-/* "Wybierz piosenki", the right side of the host lobby (docs/mockups/Host-Lobby.dc.html). */
 .panel {
   display: flex;
   flex-direction: column;

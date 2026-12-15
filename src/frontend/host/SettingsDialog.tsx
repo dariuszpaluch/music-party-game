@@ -38,25 +38,15 @@ const t = DICTIONARY.pl;
 const TYPE_DEBOUNCE_MS = 400;
 const SETTINGS_URL = '/api/host/game/settings';
 
-/**
- * Whether a typed time is one the server takes.
- * @param seconds - The typed number.
- */
 const validTime = (seconds: number): boolean =>
   Number.isInteger(seconds) && seconds >= TIMER_MIN_S && seconds <= TIMER_MAX_S;
 
-/**
- * One clock of the "Czasy" group: a number field in seconds. A valid value is saved a moment after the last key (and
- * when the field or the dialog closes); an invalid one goes back to the saved value when the field loses focus.
- * @param props - The clock and its saved time.
- * @returns the row.
- */
+/** A valid value is saved a moment after the last key and when the field or the dialog closes; an invalid one goes back to the saved value on blur. */
 const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode => {
   const [text, setText] = useState(String(saved));
   const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pending = useRef<number>(undefined);
   useEffect(() => setText(String(saved)), [saved]);
-  /** Sends the waiting value now. */
   const flush = useCallback((): void => {
     clearTimeout(timeout.current);
     if (pending.current === undefined) return;
@@ -105,11 +95,6 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
   );
 };
 
-/**
- * "Tytuł na telefonie": the answer mode of every player.
- * @param props - The saved mode and the title time for the hint.
- * @returns the switch.
- */
 const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode => (
   <fieldset className={styles.group}>
     <legend className={styles.legend}>{t.answerModeTitle}</legend>
@@ -133,11 +118,6 @@ const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode =
   </fieldset>
 );
 
-/**
- * "Lista piosenek · N wyłączone": opens the song list. The count is read again when the list closes.
- * @param props - `listOpen`: whether the list is open; `onOpen` opens it.
- * @returns the button.
- */
 const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
   const [off, setOff] = useState<number>();
   useEffect(() => {
@@ -168,29 +148,18 @@ const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void
 type SettingsDialogProps = {
   settings: GameSettings;
   music: ReturnType<typeof useMusic>;
-  /** Everyone at the table, for the "Gracze" button. */
   players: PublicPlayer[];
-  /** The running game (null in the lobby): the "Gracze" window shows whose turn it is. */
   table: TableView | null;
   onClose: () => void;
 } & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
 
-/**
- * The host's settings window (docs/mockups/Host-Settings.dc.html). Both variants have the times, the song start, the
- * answer mode and "Gracze" (opens the players window).
- * In the lobby (Host-Settings-Lobby) it also has the target and the year check; in the game it has the speaker, the
- * song from the start and ending the game. The speaker picker of the lobby is in its side panel, next to Spotify, so
- * the lobby window has only the volumes; the game window has the picker too.
- * @param props - The saved settings, the music state, what closes the window, and the lobby target or the game's pause.
- * @returns the dialog.
- */
+/** The speaker picker of the lobby is in its side panel, next to Spotify, so the lobby window has only the volumes; the game window has the picker too. */
 export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const { settings, onClose } = props;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [managing, setManaging] = useState(false);
-  // The song list, opened from here on this tab; "Wróć" closes it and shows the settings again
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
 

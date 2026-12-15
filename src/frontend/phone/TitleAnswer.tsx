@@ -17,11 +17,8 @@ const EMPTY_ANSWER: Draft = { title: '', artist: '' };
 type AnswerProps = {
   t: Dictionary;
   token: string;
-  /** The gap I confirmed. */
   gap: number;
-  /** Names the turn for the draft that survives a reload. */
   turnKey: string;
-  /** The title clock, or null. */
   clock: ClockView | null;
 };
 type TypeProps = AnswerProps & {
@@ -29,15 +26,7 @@ type TypeProps = AnswerProps & {
   tokens: number;
 };
 
-/**
- * Sends the lock-in, one at a time. On success the live view moves the phone to the next screen, so only a refusal
- * needs handling.
- * @param token - My seat token.
- * @param gap - The gap I confirmed.
- * @param mode - The answer mode of the screen.
- * @param turnKey - Round and active player, for the draft.
- * @returns whether a send runs, why the last one was refused, and the sender.
- */
+/** On success the live view moves the phone to the next screen, so only a refusal needs handling. */
 const useLockIn = (
   token: string,
   gap: number,
@@ -49,7 +38,6 @@ const useLockIn = (
   // `sending` lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
 
-  /** Locks in with the given answer (empty on the voice screen). */
   const send = (answer: Draft): void => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -68,11 +56,7 @@ const useLockIn = (
   return { sending, problem, send };
 };
 
-/**
- * The seconds left as a big neon number; a component of its own so the countdown re-renders only the number.
- * @param props - Texts and the title clock.
- * @returns the number.
- */
+/** The seconds left as a big neon number; a component of its own so the countdown re-renders only the number. */
 const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
   const seconds = secondsLeft(useCountdown(clock));
   return (
@@ -82,11 +66,7 @@ const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNod
   );
 };
 
-/**
- * The 52 px blue ring of the title clock; a component of its own so the countdown re-renders only the ring.
- * @param props - The title clock.
- * @returns the ring.
- */
+/** The 52 px blue ring of the title clock; a component of its own so the countdown re-renders only the ring. */
 const TitleRing = ({ clock }: { clock: ClockView }): ReactNode => (
   <TimerRing
     size="sm"
@@ -98,13 +78,7 @@ const TitleRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-/**
- * The title step when the host chose voice (canvas `Phone-Mini-A-say`): the seconds left as a huge neon number,
- * "mów teraz", "Powiedz głośno tytuł i wykonawcę" and "Gotowe". The host judges what was said; "Gotowe" is the
- * lock-in with no text and ends the time at once.
- * @param props - Texts, my seat token, the gap, the turn key and the title clock.
- * @returns the screen.
- */
+/** The host judges what was said; "Gotowe" is the lock-in with no text and ends the time at once. */
 export const SayScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): ReactNode => {
   const { sending, problem, send } = useLockIn(token, gap, 'voice', turnKey);
   return (
@@ -139,12 +113,7 @@ export const SayScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): React
   );
 };
 
-/**
- * The title step when the host chose typing (canvas `Phone-Mini-A-type`): the question, a 52 px blue ring, the
- * fields "Tytuł" and "Wykonawca" and "Wyślij". What I typed is kept for a reload and is not sent when the time runs out.
- * @param props - Texts, my seat token, the gap, the turn key, the title clock and my tokens.
- * @returns the screen.
- */
+/** What I typed is kept for a reload and is not sent when the time runs out. */
 export const TypeScreen = ({ t, token, gap, turnKey, clock, tokens }: TypeProps): ReactNode => {
   const [draft] = useState(() => loadDraft(turnKey));
   const [title, setTitle] = useState(draft.title);

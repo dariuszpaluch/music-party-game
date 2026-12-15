@@ -1,5 +1,4 @@
-// The game simulator: many random games through the real API, the rules checked after every move (spec "Music Party
-// Game Simulation"). CI runs the same games every time (fixed seed).
+// CI runs the same games every time (fixed seed).
 //
 // More or new games locally:  SIM_SEED=123 SIM_RUNS=500 pnpm exec jest apps/music-party/src/simulation
 // Replay a failure: the report prints the seed, the path and the replay path of the short move list; run
@@ -25,9 +24,8 @@ import { clockCounts, hostPlayCounts, resetClockCounts, resetHostPlayCounts, tur
 import { undoMoves, withUndo } from './undoMoves';
 import { resetUndoCounts, undoCounts } from './undoRules';
 
-// The ticket number was the first seed. A minimum of the random run (below) is only for a case that a move is built
-// to reach, so other seeds pass too (check 540 to 545 after a change of the moves). Rare cases that no move drives
-// are covered by the fair games, which play them on purpose.
+// A minimum of the random run (below) is only for a case that a move is built to reach, so other seeds pass too (check
+// 540 to 545 after a change of the moves). Rare cases that no move drives are covered by the fair games.
 const DEFAULT_SEED = 540;
 const DEFAULT_RUNS = 36;
 const MAX_MOVES = 150;
@@ -36,7 +34,6 @@ const UNDO_SHARE = 2;
 const UNDO_SHARE_RARE = 6;
 const MS_PER_GAME = 4_000;
 const SHRINK_SHARE = 0.8;
-/** Games of each kind of fair games; the games are fast, but each has many steps. */
 const FAIR_RUNS_PER_KIND = 2;
 const FAIR_TIMEOUT_MS = 30_000;
 
@@ -47,23 +44,19 @@ const replayPath = process.env.SIM_REPLAY;
 // The coverage minimums need the default run: a replay of one game or a short run has to stay free of them
 const checksCoverage = path === undefined && replayPath === undefined && runs >= DEFAULT_RUNS;
 
-/** How the games of this run ended (the moves are counted in `moveCounts`). */
 const games = { played: 0, ended: 0, deckRanOut: 0 };
 const BASIC_MOVES = ['select', 'pick', 'askYes', 'askNo', 'lock-in', 'next', 'clockRunsOut'];
 const STEAL_MOVES = ['claim', 'pass', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 const END_MOVES = ['fairStep'];
-// The fair games play every game to its end and then "play again" (the random games reach it by chance)
 const PLAY_AGAIN_MOVES = ['playAgain', 'startAgain'];
 // Not here: `resume`. It needs a pause that lasts over other moves, which is rare on purpose; `pauseBreak` and the
 // fair steps resume a game, pass time in a paused game and send it the phone moves too.
 const UNDO_KINDS = ['undo'];
 const PLAYER_MOVES = ['join', 'remove'];
-// Moves that only ever ask for a refusal: the host plays for a phone, a removed phone sends a move
 const REFUSED_MOVES = ['hostForPhone', 'removedPhone'];
 const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'disableSong', 'stopAutoNext'];
 
-/** The names of the cases a run never met (the report shows which). */
 const unseen = (counts: Record<string, number>): string[] =>
   Object.entries(counts)
     .filter(([, n]) => n === 0)
@@ -82,29 +75,17 @@ const expectCoverage = (): void => {
   ].filter((kind) => !moveCounts.get(kind)?.accepted);
   expect({ idle }).toEqual({ idle: [] });
   expect({ idle: REFUSED_MOVES.filter((kind) => !moveCounts.get(kind)?.refused) }).toEqual({ idle: [] });
-  // A pass ended the steal window at once
   expect(passCounts.early).toBeGreaterThan(0);
-  // The last thief pick (or its time-out) ended the window at once
   expect(passCounts.afterThief).toBeGreaterThan(0);
-  // The host played the turn, a steal and a trade for players without a phone
   expect(unseen(hostPlayCounts)).toEqual([]);
-  // The cases the player moves drive: the thief got the token back, nobody was left and a player was added, a late
-  // player joined the order at a new round
   expect(unseen(playerCounts)).toEqual([]);
-  // The gap-pick clock ran out with a gap selected and with none, the ask clock ran out, and the title clock with another
-  // gap than the picked one
   expect(unseen(clockCounts)).toEqual([]);
-  // The active player traded in the gap pick and in the title step
   expect(unseen(activeTradeCounts)).toEqual([]);
-  // The card went to the active player, to a thief and to the discard pile after a window, and a wrong thief got none
   expect(unseen(revealCounts)).toEqual([]);
   // A pause and a resume changed the game in every step (`pauseAt` brings a turn to the title step and to a thief)
   expect(unseen(pauseCounts)).toEqual([]);
   expect(unseen(resumeCounts)).toEqual([]);
-  // A paused game refused every kind of phone move that a running game would accept
   expect(unseen(pausedRefusals)).toEqual([]);
-  // Every kind of move that the game can undo was undone and the game was as before; the game
-  // refused an undo with nothing to undo, with another step than the top one and in a paused game
   expect(unseen(undoCounts.undone)).toEqual([]);
   expect(unseen(undoCounts.refused)).toEqual([]);
 };

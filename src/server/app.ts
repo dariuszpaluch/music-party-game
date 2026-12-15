@@ -44,25 +44,17 @@ const manifest = {
 };
 
 type AppOptions = {
-  /** kv store; tests pass `new KvStore(':memory:')`. */
   store: Kv;
-  /** Folder with `views/` and `public/` (the compiled dir in production). */
   rootDir: string;
   /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
   publicUrl?: string;
   /** Origin Spotify sends the host back to after the login. Default: `publicUrl`. */
   loginOrigin?: string;
-  /** Where the lines about requests and the game go. Default: nowhere (tests); `main.ts` passes the terminal. */
   log?: Log;
-  /** Version of the client files. Default: computed from `rootDir/public`. */
   version?: string;
-  /** Bundle URLs for the page. Default: the Vite manifest in `rootDir/public`. */
   pageAssets?: () => PageAssets;
-  /** Spotify login and the speaker. Default: the in-memory fake (dev without Spotify keys, tests). */
   music?: MusicBackend;
-  /** Folder with the edition CSV files (`DECKS_DIR`). Tests pass the fixture folder. */
   decksDir: string;
-  /** MusicBrainz search for the original years. Default: a fake that finds nothing (tests, e2e). */
   musicBrainz?: MusicBrainzClient;
   /**
    * Fixed length of the steal window in ms; 0 = no window (most tests). A function is read at each lock-in (e2e: a game
@@ -71,28 +63,16 @@ type AppOptions = {
   stealMs?: number | (() => number);
   /** Fixed length of every turn clock (the gap pick, the title step) in ms. Default: the settings. e2e: a clock that never runs out by itself. */
   clockMs?: number;
-  /** Clock; tests may fix it. */
   now?: () => Date;
   /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */
   onClockTimer?: (timer: ClockTimer) => void;
-  /** Random function for the deck shuffle and the turn order; tests fix it. */
   random?: () => number;
-  /** Cover image of a revealed track. Default: none (tests, e2e); `main.ts` passes the Spotify oEmbed lookup. */
   covers?: (trackId: string) => Promise<string | null>;
 };
 
-/**
- * Stops the game clock of an app built by `createApp` (shutdown, end of a test), so no timer fires on a closed store.
- * @param app - The app.
- */
+/** Stops the game clock, so no timer fires on a closed store (shutdown, end of a test). */
 export const stopApp = (app: Express): void => (app.locals.stopClock as ClockTimer['stop'] | undefined)?.();
 
-/**
- * Builds the Express app: the phone page at `/`, the host page at `/admin`, the JSON API and the SSE streams at
- * `/api`, and `/healthz` from core.
- * @param options - Store, root dir and page assets.
- * @returns the app, not listening yet.
- */
 export const createApp = ({
   store,
   rootDir,

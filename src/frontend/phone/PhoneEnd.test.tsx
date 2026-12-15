@@ -20,7 +20,6 @@ const player = (id: string, cards: number): PublicPlayer => ({
 });
 const table = { target: 10 } as TableView;
 
-/** Renders the end screen for the player `me` with the places given in ranking order. */
 const render = (me: string, places: number[]): HTMLElement => {
   const players = places.map((_, i) => player(`P${i + 1}`, 10 - i));
   const view = { me: players.find(({ id }) => id === me)!, players } as unknown as PlayerView;

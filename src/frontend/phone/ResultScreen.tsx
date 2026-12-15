@@ -10,15 +10,9 @@ import type { GameScreen } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
 import styles from './ResultScreen.module.css';
 
-/** The screens this component draws: my result, my steal result and the reveal of a turn I only watch. */
 export type ResultKind = Extract<GameScreen, 'good' | 'bad' | 'swin' | 'sbad' | 'reveal'>;
 
-/**
- * The revealed card as a row (canvas `Phone-Mini`, `iCard`): the year, the title and the artist on the colour of the
- * year. `fx` is the frame: a teal glow on a hit, a lime glow on a won steal, grey when the card is out.
- * @param props - The card and its frame.
- * @returns the row.
- */
+/** `fx` is the frame: a teal glow on a hit, a lime glow on a won steal, grey when the card is out. */
 const ResultCard = ({ card, fx }: { card: PublicCard; fx?: 'teal' | 'lime' | 'grey' }): ReactNode => (
   <div className={[styles.card, fx && styles[fx]].filter(Boolean).join(' ')} data-testid="phone-card">
     <YearFill year={card.year} radius={16} className={styles.yearFill} />
@@ -30,7 +24,7 @@ const ResultCard = ({ card, fx }: { card: PublicCard; fx?: 'teal' | 'lime' | 'gr
   </div>
 );
 
-/** The neon heading of each result (canvas `iNeonStyle`): word, colour, tube mode and the font size that fits 320 px. */
+/** Word, colour, tube mode and the font size that fits 320 px. */
 const SIGNS = {
   good: { tone: 'hit', word: 'hit', mode: 'normal', size: 36 },
   bad: { tone: 'miss', word: 'miss', mode: 'faulty', size: 40 },
@@ -38,14 +32,6 @@ const SIGNS = {
   sbad: { tone: 'miss', word: 'miss', mode: 'faulty', size: 40 },
 } as const;
 
-/**
- * The sub line of my result: what happened to the card, with the right place when the gap was wrong.
- * @param t - Texts.
- * @param reveal - The reveal of the turn.
- * @param active - The active player (me).
- * @param thief - Who stole the card, when somebody did.
- * @returns the line.
- */
 const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief: PublicPlayer | undefined): string => {
   if (reveal.outcome === 'timeout') return t.resultTimeoutLead;
   if (reveal.outcome === 'ended') return t.resultEndedLead;
@@ -53,13 +39,7 @@ const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief:
   return thief ? t.resultBadStolenLead(gap, thief.name) : t.resultBadLead(gap);
 };
 
-/**
- * The small grey line about my answer: the host has not decided yet, or the token cap stopped the token. Nothing for
- * no answer, a "Nie" or a granted token.
- * @param t - Texts.
- * @param answer - My answer of the turn, when there is one.
- * @returns the line, or null.
- */
+/** The host has not decided yet, or the token cap stopped the token. Nothing for no answer, a "Nie" or a granted token. */
 const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => {
   if (!answer) return null;
   if (answer.verdict === 'given') return answer.tokenGranted ? null : t.answerTokensFull;
@@ -67,12 +47,6 @@ const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => 
   return answer.verdict === 'pending' && said ? t.answerJudging : null;
 };
 
-/**
- * What every phone shows after the reveal (canvas `Phone-Mini`, layout `info`, parts `good`, `bad`, `swin`, `sbad`):
- * my result, my steal result, or for the others the card and one line about the active player.
- * @param props - Texts, the screen, the reveal, the active player and everyone at the table.
- * @returns the screen.
- */
 export const ResultScreen = ({
   t,
   screen,

@@ -17,17 +17,8 @@ import type { SongEdit } from './useSongs';
 const t = DICTIONARY.pl;
 const e = t.songEdit;
 
-/** Where the year stands in the editor: the pill next to "Rok". */
 export type YearStatus = 'musicbrainz' | 'manual' | 'conflict';
 
-/**
- * The pill next to "Rok". A MusicBrainz year is green, a confirmed or changed year is blue, an unsure year that
- * MusicBrainz doubts is an orange conflict until the host picks the MusicBrainz year or confirms the data.
- * @param song - The song as the list shows it.
- * @param yearText - The year in the field.
- * @param confirmed - The "Potwierdź dane" box.
- * @returns the status, or null when there is nothing to say (an unchecked Spotify year, a printed card).
- */
 export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean): YearStatus | null => {
   // Same order as the server (`saveYear`): the MusicBrainz year wins, also with the box ticked
   if (song.mbYear !== undefined && yearText === String(song.mbYear)) return 'musicbrainz';
@@ -38,11 +29,6 @@ export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean
   return song.source === 'manual' ? 'manual' : null;
 };
 
-/**
- * The one line under the year that says why it is unsure: both years, then the MusicBrainz reason.
- * @param song - The song as the list shows it.
- * @returns the line, or an empty string for a year that is not unsure.
- */
 export const reasonLineOf = (song: SongRow): string => {
   if (!song.unsure) return '';
   const years = song.mbYear === undefined ? '' : `${t.yearsCsv} ${song.csvYear}, ${t.yearsMb} ${song.mbYear}`;
@@ -56,19 +42,12 @@ type SongEditDialogProps = {
   canPreview: boolean;
   /** Saves the edit. Resolves to `conflict` for a refused year, a text for another failure, null when saved. */
   onSave: (song: SongRow, edit: SongEdit) => Promise<'conflict' | string | null>;
-  /** Plays or stops the song. Resolves to the problem text, if any. */
   onPreview: (song: SongRow) => Promise<string | null>;
   onStopPreview: () => Promise<string | null>;
   onClose: () => void;
 };
 
-/**
- * "Edytuj piosenkę" (canvas `Host-Songs-Years-Edit`): the LED record as the cover, and Tytuł, Wykonawca and Rok. A year
- * in conflict cannot be saved by mistake: the first "Zapisz" blocks and rings the year, the MusicBrainz button and the
- * "Potwierdź dane" box in orange until one of them settles it.
- * @param props - The song and what the buttons do.
- * @returns the dialog.
- */
+/** A year in conflict cannot be saved by mistake: the first "Zapisz" blocks and rings the year, the MusicBrainz button and the "Potwierdź dane" box in orange until one of them settles it. */
 export const SongEditDialog = ({
   song,
   canPreview,

@@ -1,11 +1,6 @@
 import type { MbRecording, MusicBrainzClient } from './musicBrainz';
 
-/**
- * A MusicBrainz that answers from a list, with no network. Without answers it finds nothing.
- * @param answers - Hits by "title|artist" as asked (the CSV text).
- * @param delayMs - Pause before each answer, so a test or a screenshot can see a running check.
- * @returns the client; `asked` lists the searches in order.
- */
+/** Answers from a list, with no network. `answers` are by "title|artist" as asked (the CSV text); `delayMs` lets a test or a screenshot see a running check. */
 export const createFakeMusicBrainz = (
   answers: Record<string, MbRecording[]> = {},
   delayMs = 0,

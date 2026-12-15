@@ -11,26 +11,16 @@ const BADGE_S = 0.55;
 
 /** Seconds from the start of the show. The card flips first (0.4 - 1.4 s), then the signs strike on. */
 export const REVEAL_AT_S = {
-  /** TRAFIONE! or PUDŁO. */
   verdictSign: 1.5,
-  /** KRADZIEŻ! under the missed card. */
   stealSign: 2.1,
-  /** The first scene fades out once KRADZIEŻ! is lit. */
   sceneOut: 4,
-  /** The thief scene fades in, a little before the thief appears. */
   sceneIn: 4.1,
-  /** The thief, his name and the KRADNIE! tube. */
   thief: 4.3,
-  /** The card flies to the thief. */
   fly: 4.8,
-  /** The "+1 karta" badge, when the card has landed. */
   badge: 5.7,
 } as const;
 
-/**
- * How long the show of each kind plays on the TV before the turn summary: from the last sign or badge, plus a hold.
- * "Dalej" closes it at once.
- */
+/** From the last sign or badge, plus a hold. "Dalej" closes it at once. */
 export const REVEAL_SHOW_MS: Record<RevealKind, number> = {
   hit: Math.round((REVEAL_AT_S.verdictSign + NEON_DURATION_S.normal + HOLD_S) * 1000),
   miss: Math.round((REVEAL_AT_S.verdictSign + NEON_DURATION_S.broken + HOLD_S) * 1000),

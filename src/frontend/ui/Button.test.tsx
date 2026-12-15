@@ -9,11 +9,6 @@ import { Button } from './Button';
 let container: HTMLDivElement;
 let root: Root;
 
-/**
- * Renders a node into a fresh container in the document.
- * @param node - What to render.
- * @returns the first button in the container.
- */
 const render = (node: ReactNode): HTMLButtonElement => {
   act(() => root.render(node));
   const button = container.querySelector('button');

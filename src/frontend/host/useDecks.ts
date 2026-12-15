@@ -2,10 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { DecksStatus, EditionCode } from '../../shared/decks';
 
-/**
- * Deck settings of the host: the editions with their card counts and the picked ones.
- * @returns the status (undefined while it loads), whether the last save failed, whether a save runs, and `pick`.
- */
 export const useDecks = () => {
   const [status, setStatus] = useState<DecksStatus>();
   const [failed, setFailed] = useState(false);
@@ -18,7 +14,6 @@ export const useDecks = () => {
       .catch(() => setFailed(true));
   }, []);
 
-  /** Saves the new pick; the server answers with the new status. */
   const pick = useCallback(async (picked: EditionCode[]): Promise<void> => {
     setSaving(true);
     try {

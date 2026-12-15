@@ -1,4 +1,3 @@
-// The rules of the game that hold after every move, whatever the moves were.
 import { MAX_TOKENS } from '../shared/game';
 import type { Invariant } from './harness';
 
@@ -27,7 +26,6 @@ export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
   }
 };
 
-/** Every timeline is sorted by year. */
 export const timelinesSorted: Invariant = ({ players }) => {
   players.forEach(({ name, timeline }) => {
     if (timeline.some((card, i) => i > 0 && timeline[i - 1].year > card.year)) {
@@ -36,7 +34,6 @@ export const timelinesSorted: Invariant = ({ players }) => {
   });
 };
 
-/** Every player has 0 to `MAX_TOKENS` tokens. */
 export const tokensInRange: Invariant = ({ players }) => {
   players.forEach(({ name, tokens }) => {
     if (tokens < 0 || tokens > MAX_TOKENS) throw new Error(`${name} has ${tokens} tokens`);

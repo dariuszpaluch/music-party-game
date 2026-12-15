@@ -3,10 +3,6 @@ import type { Page } from '@playwright/test';
 import { expect, expectTokens, knowTitle, myTimelineYears, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
-/**
- * The title and artist of the current turn, from the e2e server (no browser gets them before the reveal).
- * @param page - Any page of the test: it has the tenant cookie.
- */
 const turnCard = async (page: Page): Promise<{ title: string; artist: string }> =>
   (await (await page.request.get('/__e2e/turn-card')).json()) as {
     title: string;
@@ -52,7 +48,6 @@ test(
     await active.getByTestId('ask-yes').click();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '0 z 5 żetonów' })).toHaveCount(1);
     await expect(active.getByTestId('skip')).toBeDisabled();
-    // The title step has no skip
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
     await knowTitle(active);
@@ -67,7 +62,6 @@ test(
     const { host, phones } = await setUpTable(party, page, true);
     await startGame(host);
     const first = await activePhones(host, phones);
-    // A right title and artist win the third token
     const { title, artist } = await turnCard(page);
     await first.active.getByTestId('gap-0').click();
     await first.active.getByTestId('gap-confirm').click();
@@ -97,15 +91,12 @@ test(
     await expect(trader.getByTestId('trade')).toHaveCount(0);
     await expect(trader.getByTestId('their-turn')).toBeVisible();
     await expect(host.getByTestId('trade-notice')).toContainText(`${first.name} wymienia 3 żetony na kartę: `);
-    // The card is in the right place: years never go down along the timeline
     const years = await myTimelineYears(trader);
     expect(years).toHaveLength(cards + 1);
     expect(years).toEqual([...years].sort((a, b) => a - b));
-    // The turn of the other player went on untouched
     await expect(first.other.getByTestId('my-turn')).toBeVisible();
     await expect(host.getByTestId('mystery-card')).toBeVisible();
 
-    // Undo of the trade takes the notice off the TV and the tokens back
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('trade-notice')).toBeHidden();

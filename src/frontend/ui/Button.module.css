@@ -1,5 +1,5 @@
 /*
- * Button (canvas UI-Button): each variant sets the custom properties below, the states read them.
+ * Each variant sets the custom properties below, the states read them.
  * --btn-c is the colour of the tube light; --btn-lit / --btn-fill are the glows when lit (hover, focus) and filled
  * (pressed). The tube variants (dark background) also change text and background when lit or filled.
  */
@@ -58,7 +58,6 @@
     border-color 0.18s;
 }
 
-/* Sizes */
 .sm {
   --btn-h: 40px;
   --btn-r: var(--radius-sm);
@@ -91,7 +90,6 @@
   gap: 10px;
 }
 
-/* Tube variants: dark background, light up on hover */
 .secondary {
   --btn-bw: 1px;
   --btn-line: var(--line);
@@ -136,7 +134,6 @@
   --btn-weight: 600;
 }
 
-/* Filled variants: dark text on a full colour; lit and filled only change the glow */
 .primary,
 .success,
 .steal,
@@ -153,7 +150,6 @@
   --btn-fill-ts: none;
 }
 
-/* The main button always glows */
 .primary {
   --btn-bg: var(--yellow);
   --btn-c: var(--yellow);
@@ -195,7 +191,6 @@
   --btn-c: var(--text);
 }
 
-/* A filled variant as a coloured frame */
 .outline {
   --btn-bg: transparent;
   --btn-fg: var(--btn-c);
@@ -237,7 +232,6 @@
   }
 }
 
-/* Lit with a focus ring: keyboard focus */
 .button:focus-visible {
   outline: none;
   border-color: var(--btn-c);

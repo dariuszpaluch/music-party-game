@@ -1,5 +1,3 @@
-// A paused game gets every phone move that the game would accept if it ran, and the host's undo: all must be refused
-// for the pause. The moves that call it are in `hostMoves.ts`.
 import type { GameState } from '../server/game/state';
 import { SKIP_COST, STEAL_COST, TRADE_COST } from '../shared/game';
 import type { Sim } from './harness';
@@ -21,13 +19,10 @@ const PHONE_KINDS = [
 ] as const satisfies PlayerRoute[];
 type PhoneKind = (typeof PHONE_KINDS)[number];
 
-/** A zero count for each kind of phone move. */
 const refusalCounts = (): Record<PhoneKind, number> =>
   Object.fromEntries(PHONE_KINDS.map((kind) => [kind, 0])) as Record<PhoneKind, number>;
-/** How often a phone move that the game would accept if it ran was refused in a paused game, per kind of move. The test reads it. */
 export const pausedRefusals = refusalCounts();
 
-/** Sets the counts of the refusals back to zero. */
 export const resetRefusalCounts = (): void => {
   Object.assign(pausedRefusals, refusalCounts());
 };
@@ -36,10 +31,6 @@ export const resetRefusalCounts = (): void => {
  * The request of a phone move that is right in every way but the pause: the right gap and answer, a challenger with
  * tokens, a thief who picks a free gap, a player with the tokens to spend. The rules are read from the stored game
  * (as the expected answers of the moves do) and written again here.
- * @param sim - The game.
- * @param state - The stored game (paused, with a table).
- * @param kind - Which move.
- * @returns the request, or null when a running game would refuse this move too (the pause would prove nothing).
  */
 const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promise<Response>) | null => {
   const table = playingTable(state);
@@ -77,7 +68,6 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
 /**
  * Sends the host's undo to a paused game (with the step that is on top): refused, because the old song would resume
  * instead of the new one starting. A game with nothing to undo has nothing to probe.
- * @param sim - The game.
  */
 const probePausedUndo = async (sim: Sim): Promise<void> => {
   const top = stackOf(sim).at(-1);
@@ -91,8 +81,6 @@ const probePausedUndo = async (sim: Sim): Promise<void> => {
 /**
  * Sends a paused game every phone move that it would accept if it ran, and counts the refusals per kind. A kind that
  * a running game would refuse too is not sent: a refusal for another reason would not show that the pause refuses.
- * @param sim - The game.
- * @param state - The stored game (paused, with a table).
  */
 export const probePaused = async (sim: Sim, state: GameState): Promise<void> => {
   for (const kind of PHONE_KINDS) {

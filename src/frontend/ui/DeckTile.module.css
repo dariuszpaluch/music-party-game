@@ -1,4 +1,3 @@
-/* A deck tile (canvas UI-DeckTile): a picked deck glows like a lit jukebox tube, an unpicked one stays matte */
 .deck {
   position: relative;
   display: flex;

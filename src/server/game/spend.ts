@@ -1,28 +1,14 @@
-// What a player pays tokens for: skip the song of my turn (1) and trade tokens for a card (3). Pure rules like the rest
-// of `game/`; the music of a skip goes through `turnEffects.ts`.
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
 import { refuse } from './gameStore';
 import type { GameState, Player } from './state';
 import { drawCard, insertSorted, newTurn, tableOf } from './turn';
 
-/**
- * A copy of the state with one player changed.
- * @param state - The game (not changed).
- * @param playerId - Who.
- * @param change - New player.
- */
 const changePlayer = (state: GameState, playerId: string, change: (player: Player) => Player): GameState => ({
   ...state,
   players: state.players.map((player) => (player.id === playerId ? change(player) : player)),
 });
 
-/**
- * Skip: the active player pays 1 token while they guess (also in the title step); the song goes to the discard pile and they get the next card.
- * @param state - Current game.
- * @param playerId - Who skips.
- * @returns the state with a new turn of the same player (no gap, no answer).
- * @throws HttpError 400 `paused`, `not-your-turn`, `no-tokens` or `deck-empty`.
- */
+/** The active player pays 1 token while they guess (also in the title step); the song goes to the discard pile and they get the next card. */
 export const skip = (state: GameState, playerId: string): GameState => {
   const table = tableOf(state);
   const { turn } = table;
@@ -43,14 +29,7 @@ export const skip = (state: GameState, playerId: string): GameState => {
   };
 };
 
-/**
- * Trade: any player pays 3 tokens, at any time of a running game, and the top card of the deck goes into the right place of
- * their timeline. No guessing.
- * @param state - Current game.
- * @param playerId - Who trades.
- * @returns the state with the card on the timeline and the trade noted for the TV.
- * @throws HttpError 400 `not-playing`, `paused`, `no-player`, `locked-in`, `no-tokens` or `deck-empty`.
- */
+/** Any player pays 3 tokens, at any time of a running game, and the top card of the deck goes into the right place of their timeline. No guessing. */
 export const trade = (state: GameState, playerId: string): GameState => {
   const table = tableOf(state);
   if (table.paused) return refuse('paused');

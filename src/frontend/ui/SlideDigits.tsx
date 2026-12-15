@@ -2,12 +2,7 @@ import type { ReactNode } from 'react';
 
 import styles from './SlideDigits.module.css';
 
-/**
- * A number whose digits slide in from above when they change (the countdown clocks of the TV). A digit that stays the
- * same does not move: its key keeps it in place. With reduced motion the digits just change.
- * @param props - The number to show.
- * @returns the digits.
- */
+/** A digit that stays the same does not move: its key keeps it in place. With reduced motion the digits just change. */
 export const SlideDigits = ({ value }: { value: number }): ReactNode => (
   <span className={styles.digits}>
     {[...String(value)].map((digit, i, all) => (

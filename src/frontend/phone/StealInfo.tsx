@@ -9,13 +9,7 @@ import { Icon } from '../ui/Icon';
 import { InfoScreen } from './InfoScreen';
 import styles from './StealInfo.module.css';
 
-/**
- * Someone else steals (canvas `Phone-Mini-A-osteal`, also on the active player's phone): the thief's avatar with a ring
- * in their colour, "Y kradnie" and what happens next. While the thief picks the window stands still; once the pick is
- * sent it runs on. A thief who ran out of time without a pick is not shown as stealing.
- * @param props - Texts, the window and the thief's seat (missing when they left the table).
- * @returns the screen.
- */
+/** While the thief picks the window stands still; once the pick is sent it runs on. A thief who ran out of time without a pick is not shown as stealing. */
 export const OtherSteals = ({
   t,
   steal,
@@ -51,12 +45,7 @@ export const OtherSteals = ({
   );
 };
 
-/**
- * After "Nie kradnę" (canvas `Phone-Mini`, layout `info`): the active player's avatar and the wait for the reveal. There
- * is no way back: the pass is final.
- * @param props - Texts and the active player.
- * @returns the screen.
- */
+/** The pass is final: no way back. */
 export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer }): ReactNode => (
   <InfoScreen
     data-testid="steal-passed"
@@ -77,12 +66,7 @@ export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer
   />
 );
 
-/**
- * My steal is paid and waits (canvas `Phone-Mini-A-sdone`): a check icon, "Kradzież zapisana", my place and the chip
- * "-1 żeton". A thief whose time ran out without a pick gets its own message and no check.
- * @param props - Texts, my pick (null when the time ran out) and the active player (the gap names come from their timeline).
- * @returns the screen.
- */
+/** A thief whose time ran out without a pick gets its own message and no check. */
 export const StealDone = ({
   t,
   pick,
@@ -110,11 +94,6 @@ export const StealDone = ({
     </InfoScreen>
   );
 
-/**
- * The active player while the others may steal: "Czy ktoś ukradnie?" and their own locked gap.
- * @param props - Texts, my seat (the active player) and the gap I locked in.
- * @returns the screen.
- */
 export const OwnSteal = ({ t, me, lockedGap }: { t: Dictionary; me: PublicPlayer; lockedGap: number }): ReactNode => (
   <InfoScreen
     data-testid="steal-others"

@@ -6,11 +6,6 @@ import { lockIn, next, pickGap, reveal, setProblem, start } from './turn';
 const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
 
-/**
- * A song card.
- * @param n - Number for the id and title.
- * @param year - Year.
- */
 const card = (n: number, year: number): Card => ({
   trackId: `track-${n}`,
   title: `Song ${n}`,
@@ -19,11 +14,6 @@ const card = (n: number, year: number): Card => ({
 });
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990)];
 
-/**
- * Joins one player.
- * @param state - Game before the join.
- * @param name - Name.
- */
 const join = (state: GameState, name: string): GameState => {
   const n = state.players.length + 1;
   const result = joinLobby(state, { name, id: `p${n}`, token: `t${n}`, joinedAt: AT });

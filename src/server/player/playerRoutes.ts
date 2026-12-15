@@ -27,47 +27,25 @@ type PlayerRouteOptions = {
   now: () => Date;
 };
 
-/**
- * The seat of the request's token.
- * @param state - Current game.
- * @param token - Token from the header or the query.
- * @returns the player.
- * @throws HttpError 404 `no-seat` when the token is missing or unknown: the phone shows the join form.
- */
+/** Throws 404 `no-seat` when the token is missing or unknown: the phone shows the join form. */
 export const requireSeat = (state: GameState, token: unknown): Player => {
   const player = typeof token === 'string' ? findPlayerByToken(state, token) : undefined;
   if (!player) throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
   return player;
 };
 
-/**
- * The player id of a token, also when the host has removed that seat (the phone then gets the "removed" view).
- * @param state - Current game.
- * @param token - Token from the header or the query.
- * @returns the id.
- * @throws HttpError 404 `no-seat` for a missing or unknown token.
- */
+/** Also finds the seat of a player the host has removed (the phone then gets the "removed" view). */
 const seatIdOf = (state: GameState, token: unknown): string => {
   if (typeof token !== 'string') throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
   const removed = state.removed.find((seat) => seat.token === token);
   return removed?.id ?? requireSeat(state, token).id;
 };
 
-/**
- * The token of a JSON request.
- * @param req - Request.
- */
 export const tokenOf = (req: Request): string | undefined => req.get(TOKEN_HEADER);
 
-/**
- * Player API: join, the phone's view and its live stream; and the host's calls that add or remove a player.
- * @param options - Game, hub, change function, music effects and clock.
- * @returns `player` (mount under `/api`) and `host` (mount under `/api/host`).
- */
 export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: PlayerRouteOptions) => {
   const router = express.Router();
 
-  /** Seats a new player (lobby or late join) and returns the seat. */
   const seatPlayer = async (name: string, phone: boolean, avatar?: string): Promise<Seat> => {
     const seat: Seat = { playerId: randomUUID(), token: randomBytes(TOKEN_BYTES).toString('base64url') };
     await changeGame((state) => {

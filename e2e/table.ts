@@ -1,4 +1,3 @@
-// Shared steps of the game specs: a table of two phones and a host, and what a page has received.
 import type { Page } from '@playwright/test';
 
 import { expect, startGame, type Party } from './support';
@@ -11,7 +10,6 @@ export const FIXTURE_TRACK_IDS = [
   'BBBBBBBBBBBBBBBBBBBBB1',
 ];
 
-/** Records every `view` event the page gets on its live stream into `window.__views`. */
 export const RECORD_VIEWS = (): void => {
   const recorded: string[] = [];
   Object.assign(window, { __views: recorded });
@@ -24,19 +22,9 @@ export const RECORD_VIEWS = (): void => {
   };
 };
 
-/**
- * Everything a page has received so far: the live views and the JSON answers of the API.
- * @param page - Host or phone.
- * @param answers - JSON answers collected from `response` events.
- */
 export const receivedBy = async (page: Page, answers: string[]): Promise<string> =>
   [...(await page.evaluate(() => (window as unknown as { __views: string[] }).__views)), ...answers].join('\n');
 
-/**
- * Collects the text of every JSON answer of `/api/` the page gets.
- * @param page - Host or phone.
- * @returns the list it fills.
- */
 export const collectAnswers = (page: Page): string[] => {
   const answers: string[] = [];
   page.on('response', (res) => {
@@ -50,24 +38,12 @@ export const collectAnswers = (page: Page): string[] => {
   return answers;
 };
 
-/**
- * Types a name on a phone and joins.
- * @param phone - Phone page on `/`.
- * @param name - Player name.
- */
 export const joinAs = async (phone: Page, name: string): Promise<void> => {
   await phone.getByTestId('name-input').fill(name);
   await phone.getByTestId('join-button').click();
   await expect(phone.getByTestId('my-name')).toHaveText(name);
 };
 
-/**
- * Two phones join, the host connects Spotify, picks Sonos Salon and the editions aaae0001 + aaae0002 (4 cards).
- * @param party - Fixture.
- * @param page - The first phone.
- * @param bigDeck - Also pick edition aaae0005 (8 more cards), for games that last more than one turn.
- * @returns the host and the phones by name.
- */
 export const setUpTable = async (party: Party, page: Page, bigDeck = false) => {
   await page.addInitScript(RECORD_VIEWS);
   const host = await party.openHost();
@@ -93,23 +69,12 @@ export const setUpTable = async (party: Party, page: Page, bigDeck = false) => {
   return { host, phones: { Kasia: page, Ola: ola } as Record<string, Page> };
 };
 
-/**
- * The phone of the player whose turn it is, read from the TV.
- * @param host - Host page.
- * @param phones - Phones by name.
- */
 export const activePhones = async (host: Page, phones: Record<string, Page>) => {
   const name = (await host.getByTestId('active-player').textContent()) ?? '';
   const otherName = Object.keys(phones).find((other) => other !== name) ?? '';
   return { name, active: phones[name], otherName, other: phones[otherName] };
 };
 
-/**
- * Three phones at the table, the game started, and the roles read from the server: who plays, who can steal, and
- * which gap of the active timeline is right for the song.
- * @param page - The first phone.
- * @param party - Fixture.
- */
 export const startThree = async (page: Page, party: Party) => {
   const { host, phones } = await setUpTable(party, page);
   const tomek = await party.openPhone();

@@ -1,4 +1,4 @@
-/* The intro on the TV (docs/mockups/Host-Intro.dc.html): 6 scenes x 5 s = a 30 s loop. Every scene and its parts are
+/* 6 scenes x 5 s = a 30 s loop. Every scene and its parts are
    delayed by (--i - --start) * 5 s: a click on a step sets --start and the loop runs on from that scene (a negative
    delay puts the earlier scenes mid-loop). Under reduced motion nothing moves and one scene shows at a time. */
 .intro {
@@ -205,7 +205,6 @@
     0 0 20px color-mix(in srgb, var(--c) 45%, transparent);
 }
 
-/* Scene 1: listen */
 .listen {
   display: flex;
   align-items: center;
@@ -299,7 +298,6 @@
   background: var(--line);
 }
 
-/* Year cards */
 .card {
   position: relative;
   isolation: isolate;
@@ -349,7 +347,6 @@
   font-size: 34px;
 }
 
-/* Scene 2: timeline */
 .timeline {
   position: relative;
   display: flex;
@@ -435,7 +432,6 @@
   }
 }
 
-/* Scene 3: title and artist */
 .title {
   display: flex;
   align-items: center;
@@ -597,7 +593,6 @@
   }
 }
 
-/* Scene 4: steal */
 .steal {
   position: relative;
   display: flex;
@@ -667,7 +662,6 @@
   }
 }
 
-/* Scene 5: trade */
 .trade {
   position: relative;
   display: flex;
@@ -728,7 +722,6 @@
   }
 }
 
-/* Scene 6: win */
 .win {
   display: flex;
   flex-direction: column;

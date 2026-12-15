@@ -15,18 +15,9 @@ import styles from './HostEnd.module.css';
 
 const t = DICTIONARY.pl;
 
-/** Rows 2 and 3 of the ranking get a small card next to the winner's. */
 const RUNNER_COUNT = 2;
 
-/**
- * The end screen on the TV (docs/mockups/Host-End.dc.html): the winner's card with a record, small cards for ranking
- * rows 2 and 3 (the record colour follows the real place, so 1, 1, 3 gives gold, gold, bronze), the "Lista przebojów"
- * with every player, and the last song in the header. "Zagraj jeszcze raz" goes back to the lobby with the same
- * players (after a question). The mockup's "Zmień ustawienia" is the same step, because the lobby is where the
- * settings are, so there is one button.
- * @param props - Everyone at the table, the ranking, the rounds played, the late players who never took a turn, the last song.
- * @returns the screen.
- */
+/** One "Zagraj jeszcze raz" button: it goes back to the lobby, where the settings are, with the same players. */
 export const HostEnd = ({
   players,
   standings,

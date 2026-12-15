@@ -92,7 +92,6 @@ describe('noSongBeforeReveal', () => {
     let phone = '{}';
     const sim = simWith(() => phone);
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
-    // The turn moves to another song with no reveal of the first one (a skip); that one is revealed
     await noSongBeforeReveal(stateOf(other, 'revealed'), sim);
     phone = leakingPhone;
     // The views are read again only when the game changed (here: a pause)
@@ -118,18 +117,14 @@ describe('noSongBeforeReveal', () => {
     const sim = simWith(() => phone);
     const step = { undo: [{} as GameState['undo'][number]] };
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
-    // The skip: another song comes, the first one left with no reveal
     await noSongBeforeReveal({ ...stateOf(other, 'guessing'), ...step }, sim, stateOf(song.card, 'guessing'));
-    // The undo: the first song is in play again
     sim.lastMove = 'undo';
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim, { ...stateOf(other, 'guessing'), ...step });
-    // A game that went on (a pause changes what the views show): the views are read again
     sim.lastMove = 'pause';
     const paused = stateOf(song.card, 'guessing');
     if (paused.table) paused.table.paused = true;
     phone = leakingPhone;
     await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
-    // Its reveal is a reveal: the song is not "gone"
     await expect(noSongBeforeReveal(stateOf(song.card, 'revealed'), sim)).resolves.toBeUndefined();
   });
 

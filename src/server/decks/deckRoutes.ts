@@ -11,17 +11,11 @@ import { loadEditions } from './loadEditions';
 
 const HTTP_BAD_REQUEST = 400;
 
-/** The host's pick, as `POST /api/host/decks` sends it. */
 const pickSchema = z.object({ picked: z.array(z.string()) });
 /** The host's picked editions, saved in the kv key `decks`. `null`: not chosen yet, so the first edition is picked. */
 const settingsSchema = z.object({ picked: z.array(z.string()).nullable() });
 type DeckSettings = z.infer<typeof settingsSchema>;
 
-/**
- * Deck settings: which editions are picked, and the deck built from them.
- * @param options - kv store, the folder with the edition CSV files (`DECKS_DIR`) and the readers of the year entries and the disabled songs.
- * @returns `host` (mount under `/api/host`), `buildGameDeck` (for the game start: a fresh shuffle each call) and `catalog` (the loaded editions and the picked ones, for the song list).
- */
 export const createDecks = ({
   store,
   dir,
@@ -32,9 +26,7 @@ export const createDecks = ({
   store: Kv;
   dir: string;
   years: () => Promise<YearsMap>;
-  /** The track ids switched off for good. */
   disabled: () => Promise<string[]>;
-  /** The host's own titles and artists; they replace the CSV text in every deck. */
   edits: () => Promise<SongEdits>;
 }) => {
   const settings = new KvDocument<DeckSettings>(store, 'decks', settingsSchema, () => ({ picked: null }));
@@ -67,11 +59,6 @@ export const createDecks = ({
     };
   };
 
-  /**
-   * The deck of a new game from the saved pick, shuffled now.
-   * @param random - Random function; tests inject one.
-   * @returns the cards, the number of CSV rows left out, the picked editions that have a file and their names.
-   */
   const buildGameDeck = async (
     random: () => number = Math.random,
   ): Promise<{ cards: DeckCard[]; skipped: number; picked: EditionCode[]; names: string[] }> => {

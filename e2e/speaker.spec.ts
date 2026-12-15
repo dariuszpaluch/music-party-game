@@ -2,19 +2,11 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './support';
 
-/**
- * Opens the host screen and runs the (fake) Spotify login.
- * @param host - Host page.
- */
 const connectSpotify = async (host: Page): Promise<void> => {
   await host.getByTestId('spotify-connect').click();
   await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
 };
 
-/**
- * Opens the settings window of the lobby, where the volumes are, and returns it.
- * @param host - Host page.
- */
 const openSettings = async (host: Page) => {
   await host.getByTestId('settings-open').click();
   return host.getByTestId('lobby-settings');

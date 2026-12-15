@@ -16,11 +16,6 @@ import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
 
-/**
- * The active phone locks in a gap.
- * @param active - The active player's phone.
- * @param gap - The gap.
- */
 const lockIn = async (active: Page, gap: number): Promise<void> => {
   await active.getByTestId(`gap-${gap}`).click();
   await active.getByTestId('gap-confirm').click();
@@ -40,7 +35,6 @@ test(
 
     await lockIn(table.active, table.wrong);
 
-    // The window: countdown and steal button, the active phone only waits
     await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
     await expect(table.host.getByTestId('steal-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
     await expect(table.active.getByTestId('steal-others')).toBeVisible();
@@ -52,14 +46,12 @@ test(
     const offer = await table.stealer.getByTestId('steal-button').boundingBox();
     expect(offer).not.toBeNull();
     expect(offer!.y + offer!.height).toBeLessThanOrEqual(small.height);
-    // "Nie kradnę" under it fits too
     const pass = await table.stealer.getByTestId('steal-pass').boundingBox();
     expect(pass).not.toBeNull();
     expect(pass!.y).toBeGreaterThan(offer!.y + offer!.height);
     expect(pass!.y + pass!.height).toBeLessThanOrEqual(small.height);
 
     await table.stealer.getByTestId('steal-button').click();
-    // "Kradnę!" stops the clock: the TV says who steals, the other phone waits with a disabled button
     await expect(table.host.getByTestId('thief-countdown')).toContainText('Czas stoi…');
     await expect(table.host.getByTestId('steal-stands')).toContainText('zegar kradzieży stoi');
     await expect(
@@ -73,7 +65,6 @@ test(
     await expect(table.stealer.getByTestId('steal-ring')).toBeVisible();
     // The thief's own clock runs: the bar only says what to do, with no "time stands still" line
     await expect(table.stealer.getByTestId('steal-ring')).toContainText('Wybierz miejsce');
-    // The gap the active player picked is taken; a tap on a free one selects it and "Zatwierdź miejsce" sends it
     await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
     await expect(table.stealer.getByTestId('steal-confirm')).toBeDisabled();
     await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
@@ -151,7 +142,6 @@ test('"Nie kradnę" is final, dims the player on the TV, and the last pass revea
 
   const row = (name: string) => table.host.getByTestId('tv-player').filter({ hasText: name });
   await table.stealer.getByTestId('steal-pass').click();
-  // No way back: the passed phone waits for the reveal with no button, the TV dims its row
   await expect(table.stealer.getByTestId('steal-passed')).toContainText('Czekamy na odsłonę');
   await expect(table.stealer.getByTestId('steal-passed')).toContainText('Nie kradniesz w tej turze.');
   await expect(table.stealer.getByTestId('steal-button')).toHaveCount(0);

@@ -4,10 +4,7 @@ import type { Seat } from '../../shared/game';
 
 const SEAT_KEY = 'music-party-seat';
 
-/**
- * Reads the stored seat. Storage can be blocked (private mode): then the phone has no seat.
- * @returns the seat, or undefined.
- */
+/** Storage can be blocked (private mode): then the phone has no seat. */
 export const readSeat = (): Seat | undefined => {
   try {
     const seat: unknown = JSON.parse(localStorage.getItem(SEAT_KEY) ?? 'null');
@@ -19,10 +16,6 @@ export const readSeat = (): Seat | undefined => {
   }
 };
 
-/**
- * Stores the seat, or forgets it.
- * @param seat - The seat, or undefined to remove it.
- */
 export const saveSeat = (seat: Seat | undefined): void => {
   try {
     if (seat) localStorage.setItem(SEAT_KEY, JSON.stringify(seat));

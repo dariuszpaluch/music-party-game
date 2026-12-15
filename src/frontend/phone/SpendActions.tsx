@@ -7,7 +7,6 @@ import styles from './SpendActions.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';
 
-/** A way to spend tokens; each asks "Tak / Nie" first. */
 export type SpendAction = 'skip' | 'trade';
 
 type SpendOptions = {
@@ -17,18 +16,10 @@ type SpendOptions = {
   paused: boolean;
   /** Names the turn and its step. The open question closes when it changes (a pause keeps it). */
   turnKey?: string;
-  /** What to do after a skip went through. */
   onSkipped?: () => void;
 };
 
-/**
- * The "Tak / Nie" question before a skip or a trade, so a mis-tap costs nothing. The screen calls `ask` from its own
- * button and shows its own question screen (`AskScreen`) with `confirm` and `cancel`, and `problem` (the refusal)
- * where it fits.
- * @param options - Texts, my seat token and tokens, whether the game is paused, the turn key and what to do after a skip.
- * @returns which actions are possible, `ask`, the open question, its answers, whether one is on its way and the refusal
- * line.
- */
+/** The "Tak / Nie" question before a skip or a trade, so a mis-tap costs nothing. */
 export const useSpend = ({
   t,
   token,

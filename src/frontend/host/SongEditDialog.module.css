@@ -1,4 +1,3 @@
-/* "Edytuj piosenkę" (canvas Host-Songs-Years-Edit): the record as the cover, three fields, the year with its status. */
 .dialog {
   width: min(760px, calc(100vw - 48px));
   gap: 20px;

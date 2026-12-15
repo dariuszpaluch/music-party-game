@@ -1,4 +1,4 @@
-/* Host - end screen (docs/mockups/Host-End.dc.html), built for 1440x810 and checked at 1280x720 and 1920x1080. */
+/* Built for 1440x810 and checked at 1280x720 and 1920x1080. */
 .board {
   display: flex;
   flex-direction: column;

@@ -1,8 +1,4 @@
-/**
- * A small seeded random function (mulberry32), so a test can fix the deck order and the turn order of its game.
- * @param seed - Any integer.
- * @returns a function that returns numbers in [0, 1), the same list for the same seed.
- */
+/** A small seeded random function (mulberry32), so a test can fix the deck order and the turn order of its game. */
 export const seededRandom = (seed: number): (() => number) => {
   let state = seed >>> 0;
   return () => {

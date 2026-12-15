@@ -54,7 +54,6 @@ describe('clock timer: the steal window', () => {
   };
   const turn = async () => (await game.get()).table!.turn;
   const step = async () => (await game.get()).table!.turn.step;
-  /** Moves the clock and the timers together. */
   const advance = async (ms: number) => {
     clock += ms;
     await jest.advanceTimersByTimeAsync(ms);

@@ -70,7 +70,6 @@ describe('year routes (fake MusicBrainz)', () => {
     }
     throw new Error('check did not end');
   };
-  /** Starts the check (all unchecked tracks, or the listed ones) and waits until it ends. */
   const runCheck = async (trackIds?: string[]): Promise<YearsStatus> => {
     await call('POST', 'years/check', trackIds && { trackIds });
     return untilIdle();

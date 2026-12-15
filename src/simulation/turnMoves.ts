@@ -1,6 +1,3 @@
-// The moves of the basic turn: the active player selects, confirms and locks in a gap, answers "Znasz tytuł i
-// wykonawcę?" (TAK / NIE), the host presses "Następny", the clock runs out, and a player tries to act out of turn (the
-// game must refuse it).
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
@@ -22,7 +19,6 @@ const answerArb = fc.constantFrom<AnswerChoice>('right', 'wrong', 'empty');
 const actionArb = fc.constantFrom<GapAction>('select', 'pick', 'lock-in', 'lock-in');
 const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
 
-/** The moves a player sends from a phone, and that the host sends for a player without one. */
 export type PlayerRoute = 'select' | 'pick' | 'lock-in' | 'ask' | 'claim' | 'pass' | 'steal' | 'skip' | 'trade';
 
 const PHONE_ROUTES: Record<PlayerRoute, string> = {
@@ -48,35 +44,16 @@ const HOST_ROUTES: Partial<Record<PlayerRoute, string>> = {
   trade: '/host/game/host-play/trade',
 };
 
-/** How often the host's moves for a player without a phone were accepted, per route. The test reads it. */
 export const hostPlayCounts: Record<string, number> = {};
 
-/** Sets the counts of the host's moves back to zero. */
 export const resetHostPlayCounts = (): void => {
   for (const route of Object.keys(HOST_ROUTES)) hostPlayCounts[route] = 0;
 };
 resetHostPlayCounts();
 
-/**
- * Whether a move of a player can be sent: a seat with a phone sends all of them, the host has no route for a selection
- * and a skip.
- * @param sim - The game.
- * @param playerId - Who moves.
- * @param route - Which move.
- */
 export const canSendAs = (sim: Sim, playerId: string, route: PlayerRoute): boolean =>
   sim.seats.some((seat) => seat.playerId === playerId) || route in HOST_ROUTES;
 
-/**
- * The host plays a move for a player: the route names the turn, and the player for a steal or a trade. Only a player
- * without a phone is accepted.
- * @param sim - The game.
- * @param state - The stored game.
- * @param playerId - Who the host plays for.
- * @param route - Which move.
- * @param body - What a phone would send.
- * @throws Error when the host has no route for this move.
- */
 export const sendByHost = async (
   sim: Sim,
   state: GameState,
@@ -92,16 +69,7 @@ export const sendByHost = async (
   return res;
 };
 
-/**
- * Sends a move of a player: from the phone of a seat (with its token), or by the host for a player without a phone. The
- * phone of a removed player is still a seat, so its move goes out too (and must be refused).
- * @param sim - The game.
- * @param state - The stored game (the host's routes name the turn).
- * @param playerId - Who moves.
- * @param route - Which move.
- * @param body - What the phone sends (a gap, a lock-in).
- * @throws Error when the player has no phone and the host has no route for this move (see `canSendAs`).
- */
+// The phone of a removed player is still a seat: its move goes out too (and must be refused).
 export const sendAs = async (
   sim: Sim,
   state: GameState,
@@ -113,37 +81,17 @@ export const sendAs = async (
   return seat ? sim.send(PHONE_ROUTES[route], body, seat.token) : sendByHost(sim, state, playerId, route, body);
 };
 
-/**
- * The players who can send a move: the players without a phone (the host plays for them), then the seats of the phones,
- * also those of removed players (their moves must be refused).
- * @param sim - The game.
- * @param state - The stored game.
- * @returns the player ids.
- */
 export const actorsOf = (sim: Sim, state: GameState): { playerId: string }[] => [
   ...state.players.filter(({ phone }) => !phone).map(({ id }) => ({ playerId: id })),
   ...sim.seats,
 ];
 
-/**
- * The id of the active player (the turn keeps the id when the host removed that player and nobody was left).
- * @param state - The stored game (it has a table: the game has started).
- */
+/** The id of the active player (the turn keeps the id when the host removed that player and nobody was left). */
 export const activeId = (state: GameState): string => state.table?.turn.playerId ?? '';
 
-/**
- * The timeline of the active player.
- * @param state - The stored game.
- */
 export const activeTimeline = (state: GameState) =>
   state.players.find(({ id }) => id === state.table?.turn.playerId)?.timeline ?? [];
 
-/**
- * The gap a choice means now.
- * @param state - The stored game.
- * @param choice - The generated choice.
- * @returns a gap of the active player's timeline, or one past its end.
- */
 export const gapOf = (state: GameState, choice: GapChoice): number => {
   const timeline = activeTimeline(state);
   if (choice !== 'right') return choice % (timeline.length + 2);
@@ -151,42 +99,23 @@ export const gapOf = (state: GameState, choice: GapChoice): number => {
   return timeline.filter((card) => card.year <= year).length;
 };
 
-/**
- * Whether the active player may choose this gap now: the game runs, is not paused, the turn guesses, the gap is on the timeline.
- * @param state - The stored game.
- * @param gap - The gap.
- */
 export const mayChooseGap = (state: GameState, gap: number): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
   return !!table && !table.paused && table.turn.step === 'guessing' && gap <= activeTimeline(state).length;
 };
 
-/**
- * What the player types with the lock-in.
- * @param state - The stored game.
- * @param choice - The generated choice.
- */
 export const answerOf = (state: GameState, choice: AnswerChoice): { title?: string; artist?: string } => {
   const card = state.table?.turn.card;
   if (choice === 'right' && card) return { title: card.title, artist: card.artist };
   return choice === 'wrong' ? WRONG_ANSWER : {};
 };
 
-/**
- * A gap move of the active player: from the phone, or by the host for a player without a phone.
- * @param sim - The game.
- * @param state - The stored game.
- * @param action - Which route.
- * @param body - The gap and, for the lock-in, the answer.
- */
 export const sendGap = (sim: Sim, state: GameState, action: GapAction, body: object): Promise<Response> =>
   sendAs(sim, state, activeId(state), action, body);
 
 /**
  * What an accepted gap move must change: select stores the selected gap, pick the gap, lock-in locks the gap in and the
  * turn leaves the guessing (a steal window or a reveal; `stealWindowOpens` in `stealMoves.ts` checks which one).
- * @param action - Which route.
- * @param gap - The gap that was sent.
  */
 export const gapChange =
   (action: GapAction, gap: number): NonNullable<Sent['changes']> =>
@@ -200,7 +129,6 @@ export const gapChange =
       throw new Error(`step is ${turn?.step} with gap ${turn?.gap} and outcome ${turn?.outcome}, not locked on ${gap}`);
   };
 
-/** The active player selects, confirms or locks in a gap. */
 const gapMove = fc
   .record({ action: actionArb, gap: gapArb, answer: answerArb })
   .map(({ action, gap: choice, answer }) =>
@@ -218,11 +146,6 @@ const gapMove = fc
     }),
   );
 
-/**
- * Whether the player may answer the ask step now: the game runs, is not paused, it is their turn and the step waits.
- * @param state - The stored game.
- * @param playerId - Who answers.
- */
 export const mayAsk = (state: GameState, playerId: string): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
   const turn = table?.turn;
@@ -233,7 +156,6 @@ export const mayAsk = (state: GameState, playerId: string): boolean => {
  * What an accepted answer to the ask step must change: TAK starts the title step; NIE locks the gap in (the selected one
  * after "Wróć") with no answer and no token, and the turn leaves the guessing (`stealWindowOpens` judges the window).
  * The ask clock that runs out must do what NIE does.
- * @param knows - TAK (true) or NIE (false).
  */
 export const askChange =
   (knows: boolean): NonNullable<Sent['changes']> =>
@@ -266,10 +188,7 @@ const pickFirst = move(
   true,
 );
 
-/**
- * The active player answers "Znasz tytuł i wykonawcę?" (now and then another phone does: refused), after a pick when
- * the turn is at the gap pick. Nothing is sent for a seat without a phone: the host has no ask step for it.
- */
+// Nothing is sent for a seat without a phone: the host has no ask step for it.
 const askMove = fc
   .record({ knows: fc.boolean(), other: fc.oneof({ arbitrary: fc.constant(false), weight: 4 }, fc.constant(true)) })
   .map(({ knows, other }): SimCommand => ({
@@ -280,12 +199,6 @@ const askMove = fc
     toString: () => `ask(${knows ? 'yes' : 'no'}${other ? ', other' : ''})`,
   }));
 
-/**
- * One answer to the ask step.
- * @param knows - TAK (true) or NIE (false).
- * @param other - Another phone answers (must be refused).
- * @param quick - Tells the invariants to skip their costly part (a step of a compound move).
- */
 export const answerAsk = (knows: boolean, other = false, quick = false): SimCommand =>
   move(
     `${knows ? 'askYes' : 'askNo'}${other ? '(other)' : ''}`,
@@ -301,7 +214,6 @@ export const answerAsk = (knows: boolean, other = false, quick = false): SimComm
     quick,
   );
 
-/** Another player sends a gap move: never their turn. */
 const outOfTurnMove = fc
   .record({ seat: fc.nat(), action: actionArb, gap: fc.nat({ max: 5 }) })
   .map(({ seat, action, gap }) =>
@@ -314,11 +226,6 @@ const outOfTurnMove = fc
     }),
   );
 
-/**
- * "Następny" ends the game, or deals a new card (the next player, or the same one in a tie-break) to guess.
- * @param before - The game before.
- * @param after - The game after.
- */
 export const nextChange = (before: GameState, after: GameState): void => {
   if (after.phase === 'ended') return;
   const { turn } = after.table ?? {};
@@ -326,7 +233,6 @@ export const nextChange = (before: GameState, after: GameState): void => {
     throw new Error(`the turn is still ${turn?.card.trackId} in step ${turn?.step}, not a new card to guess`);
 };
 
-/** The host presses "Następny": only after the reveal. */
 const nextMove = fc.constant(
   move('next', async (sim, state) => {
     const revealed = state.phase === 'playing' && !state.table?.paused && state.table?.turn.step === 'revealed';
@@ -344,17 +250,11 @@ const nextMove = fc.constant(
   }),
 );
 
-/**
- * Where the game is: phase, turn card, step and the clock that runs. Each clock that runs out changes one of them.
- * @param state - The stored game.
- */
 const stepOf = ({ phase, table }: GameState): string =>
   `${phase}/${table?.turn.card.trackId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
-/** Which cases of a clock that ran out were seen (`clockMoves.ts` drives them). The test reads it. */
 export const clockCounts = { gapPickSelected: 0, gapPickEmpty: 0, askTimeout: 0, titleOtherGap: 0 };
 
-/** Sets the counts of the clocks back to zero. */
 export const resetClockCounts = (): void => {
   Object.assign(clockCounts, { gapPickSelected: 0, gapPickEmpty: 0, askTimeout: 0, titleOtherGap: 0 });
 };
@@ -368,8 +268,6 @@ export const resetClockCounts = (): void => {
  * - gap pick with nothing selected: the card drops, nobody gets it, and the turn is `revealed` with the outcome `timeout`;
  * - title step: the gap that is selected at that moment is locked in (after "Wróć" it may differ from the picked one),
  *   with no answer; `stealWindowOpens` in `stealMoves.ts` judges the window.
- * @param before - The game before the clock ran out.
- * @param after - The game after it.
  */
 const clockRuleHolds = (before: GameState, after: GameState): void => {
   const [was, now] = [before.table?.turn, after.table?.turn];
@@ -399,7 +297,6 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
   }
 };
 
-/** The running clock runs out: the gap pick, the ask step, the title step or the auto-advance after the reveal (not the steal window). */
 export const clockRuns = move('clockRunsOut', async (sim, state) => {
   // The clocks of the steal window have their own moves (`stealMoves.ts`)
   if (state.table?.turn.step === 'stealing') return null;

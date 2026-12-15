@@ -1,4 +1,3 @@
-/* A row of the players list (canvas UI-PlayerRow): the active one glows in the player's colour, a steal is lime */
 .row {
   --name: 20px;
   --cards: 34px;
@@ -35,7 +34,6 @@
     0 0 24px color-mix(in srgb, var(--player) 35%, transparent);
 }
 
-/* The tone of a gained card: lime for a steal, teal for a hit */
 .gainSteal {
   --gain: var(--steal);
   --gain-neon: var(--neon-steal);
@@ -165,7 +163,6 @@
   color: var(--text-3);
 }
 
-/* The gained card: a mini card flies into the count, the number rolls up and flashes */
 .old,
 .plus {
   display: none;

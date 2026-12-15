@@ -1,4 +1,3 @@
-/* The "Gracze" window (canvas Host-Players); the frame is `Modal`. */
 .list {
   display: flex;
   flex-direction: column;

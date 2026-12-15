@@ -1,4 +1,3 @@
-// Every text of the screens, in Polish and English. The host screen uses Polish; the phone has a switch.
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -16,19 +15,11 @@ import type { GapBounds } from './timeline';
 
 export const LANGS = ['pl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
-/** Join refusals of the server, plus what the phone shows when the request itself fails. */
 export type JoinProblem = JoinError | 'failed';
-/** Game refusals of the server, plus a failed request. */
 export type GameProblem = GameError | 'failed';
 
 const LANG_KEY = 'music-party-lang';
 
-/**
- * Polish plural form.
- * @param n - Count.
- * @param forms - [1, 2-4, 5+] forms, e.g. gracz, gracze, graczy.
- * @returns the form that fits `n`.
- */
 const plPlural = (n: number, [one, few, many]: [string, string, string]): string => {
   if (n === 1) return one;
   const lastTwo = n % 100;
@@ -37,7 +28,6 @@ const plPlural = (n: number, [one, few, many]: [string, string, string]): string
 };
 
 const pl = {
-  /** The language of this dictionary, for the UI components that take `lang`. */
   lang: 'pl' as Lang,
   langGroup: 'Język',
   joinTitle: 'Jak masz\nna imię?',
@@ -1226,16 +1216,9 @@ const en: Dictionary = {
 
 export const DICTIONARY: Record<Lang, Dictionary> = { pl, en };
 
-/**
- * Type guard for a stored language.
- * @param value - Value from localStorage.
- */
 const isLang = (value: unknown): value is Lang => LANGS.some((lang) => lang === value);
 
-/**
- * Reads the language chosen on this phone. Storage can be blocked (private mode), so it falls back to Polish.
- * @returns the stored language or `pl`.
- */
+/** Storage can be blocked (private mode), so it falls back to Polish. */
 const readLang = (): Lang => {
   try {
     const stored = localStorage.getItem(LANG_KEY);
@@ -1245,10 +1228,6 @@ const readLang = (): Lang => {
   }
 };
 
-/**
- * The phone language, remembered in localStorage and set on `<html lang>`.
- * @returns the language and its setter.
- */
 export const useLang = (): [Lang, (lang: Lang) => void] => {
   const [lang, setLangState] = useState<Lang>(readLang);
   useEffect(() => {

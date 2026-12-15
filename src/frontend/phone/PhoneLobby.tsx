@@ -7,12 +7,6 @@ import { Record } from '../ui/Record';
 import { Tokens } from '../ui/Tokens';
 import styles from './PhoneLobby.module.css';
 
-/**
- * Phone after the join, until the host starts (docs/mockups/Phone-Lobby.dc.html): the own avatar on a spinning record, the waiting pill and
- * the players grid.
- * @param props - Texts and the player view.
- * @returns the lobby.
- */
 export const PhoneLobby = ({ t, view }: { t: Dictionary; view: PlayerView }): ReactNode => (
   <section className={styles.lobby} data-testid="phone-lobby" data-player-id={view.me.id}>
     <div className={styles.me} style={{ '--player': view.me.color } as CSSProperties}>

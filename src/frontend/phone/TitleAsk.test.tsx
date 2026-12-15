@@ -12,7 +12,6 @@ const t = DICTIONARY.pl;
 const CLOCK: ClockView = { name: 'ask', remainingMs: 7_000, frozen: false, durationMs: 10_000 };
 const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement | null;
 
-/** Renders the ask step in a fresh container. */
 const show = (mode: 'type' | 'voice' = 'type'): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);

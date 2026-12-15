@@ -23,11 +23,7 @@ import { createMusicBrainz } from './server/years/musicBrainz';
 /** Spotify takes an `http` return address only on this IP, so locally the host screen runs here too. */
 export const LOOPBACK_HOST = '127.0.0.1';
 
-/**
- * The first IPv4 address of this machine in the local network: the phones reach the dev app there.
- * @param port - Port of the app.
- * @returns the origin, or undefined without a network.
- */
+/** The first IPv4 address of this machine in the local network: the phones reach the dev app there. */
 const lanUrl = (port: number): string | undefined => {
   const address = Object.values(os.networkInterfaces())
     .flat()
@@ -35,18 +31,12 @@ const lanUrl = (port: number): string | undefined => {
   return address && `http://${address}:${port}`;
 };
 
-/**
- * The address the phones open: `MUSIC_PARTY_PUBLIC_URL`, outside production this machine's LAN address by default.
- * @returns the origin, or undefined (the join link then uses the host screen's address).
- */
 export const joinUrl = (): string | undefined =>
   config.publicUrl ?? (config.isProduction ? undefined : lanUrl(config.port));
 
 /**
  * The real Spotify backend when the app has keys; otherwise the in-memory fake, so `pnpm dev` works without setup.
  * Production never gets here without keys: `requireEnv` stops the start first.
- * @param store - The app kv store (the tokens live there).
- * @returns the backend.
  */
 const musicFromEnv = (store: Kv): MusicBackend => {
   const { spotifyClientId: clientId, spotifyClientSecret: clientSecret } = config;
@@ -57,18 +47,8 @@ const musicFromEnv = (store: Kv): MusicBackend => {
   return createSpotifyMusic({ store, clientId, clientSecret });
 };
 
-/**
- * Writes one app line to the terminal, after its time.
- * @param line - The text.
- */
 export const logLine = (line: string): void => console.info(`${new Date().toISOString()} [${NAME}] ${line}`);
 
-/**
- * Music Party - a party music game: the TV shows the board, guests play on their phones.
- * @param pageAssets - Bundle URLs; default: the Vite manifest of the build. `src/dev.ts` passes the Vite dev URLs.
- * @param log - Where the lines about requests and the game go; default: the terminal. `src/dev.ts` adds a file.
- * @returns the app, not listening yet.
- */
 export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLine) => {
   // Same id for the server release and the page (and its browser SDK)
   const version = buildVersion(path.join(config.rootDir, 'public'));

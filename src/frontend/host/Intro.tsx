@@ -16,14 +16,8 @@ import styles from './Intro.module.css';
 
 const t = DICTIONARY.pl;
 
-/** CSS custom property that sets the index, the key or the offset of an animated part. */
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
-/**
- * A year card of the animation: a card on the colour of its year.
- * @param props - Artist and year; `small` for the card that flies in the steal scene; `glow` for a card that was just placed.
- * @returns the card.
- */
 const Card = ({
   artist,
   year,
@@ -44,10 +38,8 @@ const Card = ({
   </div>
 );
 
-/** The token of the animation: a still LED record in gold. */
 const Token = ({ size }: { size: number }): ReactNode => <LedRecord size={size} tone="gold" spin={false} />;
 
-/** The seven tubes of the equalizer, in the colours of the design. */
 const EQ_COLORS = [
   'var(--purple)',
   'var(--orange)',
@@ -59,7 +51,7 @@ const EQ_COLORS = [
 ];
 const WIN_COLORS = [...Array(10).keys()].map((year) => yearColor(year));
 
-/** The picture of each scene. Its animation delays come from `--i`, which the scene section sets. */
+/** Its animation delays come from `--i`, which the scene section sets. */
 const PICTURES: Record<SceneId, () => ReactNode> = {
   listen: () => (
     <div className={styles.listen}>
@@ -167,14 +159,6 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
   ),
 };
 
-/**
- * The animated intro on the TV: 6 scenes of 5 s in a loop, with "Pomiń" and "Zaczynamy". A click on a step above
- * shows its scene and the loop runs on from there. Under reduced motion the scenes stand still and only the steps
- * switch them.
- * @param props - The game settings (the times in the texts; the defaults before the first view), the target cards and
- * what "Pomiń" and "Zaczynamy" do (both close the intro).
- * @returns the full-screen intro.
- */
 export const Intro = ({
   settings = DEFAULT_SETTINGS,
   target,

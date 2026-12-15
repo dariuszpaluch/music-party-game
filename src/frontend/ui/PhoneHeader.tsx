@@ -20,14 +20,8 @@ export type PhoneHeaderProps = {
 
 const OPTIONS = LANGS.map((lang) => ({ value: lang, label: lang.toUpperCase() }));
 
-/**
- * The top bar of every phone screen (canvas `UI-PhoneHeader`): logo, PL / EN switch, the rules button and full screen
- * (white while it is on; not shown where the browser has no Fullscreen API).
- * `compact` (the join screen) draws a smaller switch, but its radios keep a 44 px box (`e2e/layout.spec.ts`): the
- * smaller look is drawn inside them.
- * @param props - Language, its handlers, `langSwitch` and `compact`.
- * @returns the header.
- */
+/** Full screen shows white while it is on and is not shown where the browser has no Fullscreen API.
+ * `compact` draws a smaller switch, but its radios keep a 44 px box (`e2e/layout.spec.ts`): the smaller look is drawn inside them. */
 export const PhoneHeader = ({
   lang,
   onLangChange,

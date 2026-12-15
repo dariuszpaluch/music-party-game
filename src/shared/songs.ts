@@ -1,4 +1,3 @@
-// Song list types that both the server and the host screen read. Phones never get any of this.
 import type { EditionCode } from './decks';
 import type { UnsureReason } from './years';
 
@@ -6,7 +5,6 @@ import type { UnsureReason } from './years';
 export const SONG_SOURCES = ['card', 'spotify', 'musicbrainz', 'manual'] as const;
 export type SongSource = (typeof SONG_SOURCES)[number];
 
-/** The tabs of the list. */
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
 export type SongTab = (typeof SONG_TABS)[number];
 
@@ -32,9 +30,7 @@ export type SongRow = {
   unsure: boolean;
   /** The year of the CSV (the first deck that holds the song). */
   csvYear: number;
-  /** The year MusicBrainz found, if the check did. */
   mbYear?: number;
-  /** Why the year is unsure. */
   reason?: UnsureReason;
   /** The year is unsure and MusicBrainz has another year: a save needs that year or the "Potwierdź dane" box. */
   conflict: boolean;
@@ -59,9 +55,6 @@ export type SongsPage = {
   available: { code: EditionCode; name: string }[];
 };
 
-/**
- * Whether the MusicBrainz check has a result for the song. A printed-card or hand-fixed year is not a result.
- * @param row - A song of the list.
- */
+/** Whether the MusicBrainz check has a result for the song. A printed-card or hand-fixed year is not a result. */
 export const isChecked = ({ source, unsure }: Pick<SongRow, 'source' | 'unsure'>): boolean =>
   source === 'musicbrainz' || unsure;

@@ -4,12 +4,6 @@ import { newGame, type GameState } from './state';
 
 const AT = '2026-12-07T18:00:00.000Z';
 
-/**
- * Joins one player and fails the test when the join is refused.
- * @param state - Game before the join.
- * @param name - Typed name.
- * @param n - Number for the id and token.
- */
 const join = (state: GameState, name: string, n = state.players.length + 1): GameState => {
   const result = joinLobby(state, { name, id: `p${n}`, token: `t${n}`, joinedAt: AT });
   if (!result.ok) throw new Error(`join refused: ${result.error}`);

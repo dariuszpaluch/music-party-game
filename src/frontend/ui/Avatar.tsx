@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { AvatarId } from '../../shared/avatars';
 import styles from './Avatar.module.css';
 
-/** The ring colours of the canvas; `player` takes the player's own colour. */
+/** `player` takes the player's own colour. */
 const RINGS = {
   yellow: 'var(--yellow)',
   steal: 'var(--steal)',
@@ -12,20 +12,16 @@ const RINGS = {
   teal: 'var(--teal)',
 } as const;
 
-/** Ring around the picture: `player` = plays now, `steal` = steals (the canvas `green`). */
+/** Ring around the picture: `player` = plays now, `steal` = steals. */
 export type AvatarRing = keyof typeof RINGS | 'player';
 
-/** From this size on the ring and its gap are 3 px wide, below 2 px (canvas `UI-Avatar`). */
+/** From this size on the ring and its gap are 3 px wide, below 2 px. */
 const WIDE_FROM = 48;
-/** The initial takes this share of the size. */
 const INITIAL_SHARE = 0.43;
 
 export type AvatarProps = {
-  /** The picked picture; without one the initial shows on the player's colour. */
   avatar?: AvatarId | null;
-  /** The player's name, for the initial. */
   name: string;
-  /** The player's colour: the background of the initial and the `player` ring. */
   color: string;
   /** Width and height in px (default 56). */
   size?: number;
@@ -43,12 +39,7 @@ export type AvatarProps = {
   className?: string;
 };
 
-/**
- * A player's picture (canvas `UI-Avatar`, `DS-Avatars`), always with the same rounding; the initial on the player's
- * colour when there is no picture. Decorative: the name always stands next to it.
- * @param props - Picture, name, colour, size, ring, shape and dim state.
- * @returns the `<img>` or the initial.
- */
+/** Decorative: the name always stands next to it. */
 export const Avatar = ({
   avatar,
   name,

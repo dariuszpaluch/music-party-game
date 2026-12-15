@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from 'react';
 import styles from './Chip.module.css';
 import { Icon, type IconName } from './Icon';
 
-/** Colour of a chip: an accent of the palette (`steal` is the lime the canvas calls `green`). */
 export type ChipTone = 'neutral' | 'yellow' | 'steal' | 'red' | 'teal' | 'blue' | 'orange' | 'purple';
 
 type ChipOwnProps = {
@@ -24,12 +23,6 @@ export type ChipProps = ChipOwnProps &
     | Omit<ComponentProps<'button'>, 'children' | 'type'>
   );
 
-/**
- * Small label for rounds, statuses and captions over cards (canvas `UI-Chip`, `DS-Chips`). With `onClick` it is a
- * button. Native span (or button) props pass through.
- * @param props - Text, tone, size, icons and an optional click handler.
- * @returns a `<span>` or a `<button>`.
- */
 export const Chip = ({
   children,
   tone = 'neutral',

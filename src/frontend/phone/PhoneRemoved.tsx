@@ -5,11 +5,6 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import styles from './PhoneRemoved.module.css';
 
-/**
- * The phone of a player the host removed: says so and offers to join again (the join form, as a new seat).
- * @param props - Texts and what "Dołącz ponownie" does.
- * @returns the screen.
- */
 export const PhoneRemoved = ({ t, onRejoin }: { t: Dictionary; onRejoin: () => void }): ReactNode => (
   <section className={styles.removed} data-testid="phone-removed">
     <div className={styles.intro}>

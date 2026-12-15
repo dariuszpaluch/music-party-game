@@ -1,10 +1,8 @@
-/* The host's "next player" button (canvas UI-NextButton): a pill for the wait or the countdown, a fill while it counts */
 .next {
   overflow: hidden;
   white-space: nowrap;
 }
 
-/* The countdown fill: darkens the button from the left as the time runs */
 .next::before {
   content: '';
   position: absolute;

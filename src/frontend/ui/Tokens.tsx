@@ -5,7 +5,6 @@ import { DICTIONARY, type Lang } from '../shared/i18n';
 import styles from './Tokens.module.css';
 
 export type TokensProps = {
-  /** Tokens held. */
   count: number;
   /** Slots drawn (default 5). */
   max?: number;
@@ -19,12 +18,7 @@ export type TokensProps = {
   className?: string;
 };
 
-/**
- * A player's tokens (canvas `UI-Tokens`, `DS-Tokens`) as tiny LED records: lit yellow for each token held, an unlit
- * ring up to the maximum. Screen readers get "2 z 5 żetonów".
- * @param props - Tokens held, slots, size, the tokens being paid and the language.
- * @returns the row of tokens.
- */
+/** Screen readers get "2 z 5 żetonów". */
 export const Tokens = ({
   count,
   max = MAX_TOKENS,

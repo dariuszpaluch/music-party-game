@@ -1,4 +1,3 @@
-/* A digit slides in from above when it changes (docs/mockups/Main.dc.html: "digits slide by one each second") */
 .digits {
   display: inline-flex;
   overflow: hidden;

@@ -19,7 +19,6 @@ const entrySchema = z.object({
   status: z.enum(['ok', 'unsure', 'fixed']),
   reason: z.enum(UNSURE_REASONS).optional(),
 });
-/** Year entries by Spotify track id, saved in the kv key `years`. */
 const yearsSchema: z.ZodType<YearsMap> = z.record(z.string(), entrySchema);
 /** No ids: every track that has no result yet. With ids: those tracks, also the ones that have a result ("Ponów"). */
 const checkSchema = z.object({ trackIds: z.array(z.string().max(40)).max(5_000).optional() });
@@ -29,8 +28,6 @@ type Track = { trackId: string; title: string; artist: string; csvYear: number; 
 /**
  * The original years: the MusicBrainz check (a queue the host fills, worked off one track at a time), the hand
  * fixes, and the year map the deck builder reads. A printed-card track and a hand-fixed track are never looked up.
- * @param options - kv store, folder with the edition CSV files, MusicBrainz client and the reader of the host's title and artist edits (the look-up asks for the edited text).
- * @returns `host` (mount under `/api/host`), `map` (year entries for the deck builder), `save` (one entry, for the song editor) and `whenIdle` (waits for a running check; for tests).
  */
 export const createYears = ({
   store,
@@ -46,7 +43,6 @@ export const createYears = ({
   const years = new KvDocument<YearsMap>(store, 'years', yearsSchema, () => ({}));
   let running: Promise<void> | undefined;
   let stopped = false;
-  /** Tracks waiting for their turn, in order. */
   const queue: Track[] = [];
   /** Queued ids that already have a result: they are looked up again. */
   const again = new Set<string>();
@@ -54,7 +50,6 @@ export const createYears = ({
 
   let cached: { at: number; tracks: Track[] } | undefined;
 
-  /** Every track of the available editions once, with the year of the first edition that holds it. */
   const tracks = async (fresh = false): Promise<Track[]> => {
     if (!fresh && cached && Date.now() - cached.at < TRACKS_TTL_MS) return cached.tracks;
     const list = await readTracks();
@@ -132,10 +127,6 @@ export const createYears = ({
     });
   };
 
-  /**
-   * Adds tracks to the queue and starts the worker when it is idle.
-   * @param ids - Track ids to look up; without them every track that has no result yet.
-   */
   const enqueue = async (ids: string[] | undefined): Promise<void> => {
     const [all, map] = await Promise.all([tracks(true), years.get()]);
     const known = new Map(all.map((track) => [track.trackId, track]));
@@ -167,9 +158,6 @@ export const createYears = ({
   /**
    * Decides and saves the year entry of one song (the song editor), in one write, so the decision reads the entry
    * that is replaced. The song also leaves the check queue: a look-up must not replace the host's choice.
-   * @param trackId - The song.
-   * @param decide - Gets the entry now; returns the new entry, `undefined` for no change or `'conflict'` for a refusal.
-   * @returns what `decide` returned.
    */
   const save = async (
     trackId: string,

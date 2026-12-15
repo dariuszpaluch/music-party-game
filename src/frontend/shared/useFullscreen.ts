@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-/**
- * Full screen of the page. `supported` is false where the browser has no Fullscreen API (iPhone Safari): then the
- * screens show no button at all.
- * @returns whether it is supported, whether the page is full screen now, and the toggle.
- */
+/** `supported` is false where the browser has no Fullscreen API (iPhone Safari): then the screens show no button at all. */
 export const useFullscreen = () => {
   const supported = typeof document !== 'undefined' && document.fullscreenEnabled === true;
   const [active, setActive] = useState(() => supported && document.fullscreenElement !== null);

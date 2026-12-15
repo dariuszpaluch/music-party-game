@@ -1,7 +1,3 @@
-// The simulated party, part 3: a whole game from the lobby to the end screen and "Zagraj jeszcze raz". One player
-// answers right twice, steals a card and trades for the 5th card; the host ends the turns of the other two. See
-// `party.spec.ts` for the whole picture.
-
 import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, TARGET, turnInfo } from './partyTable';
 import { expect, expectTokens, meBar, OPEN_STEAL_MS, startGame, test } from './support';
 
@@ -15,7 +11,6 @@ test(
     const [first, second, third] = order;
     const winner = phones[first];
 
-    /** The first player picks a right gap and types the right answer (a token); the host then presses "Następny". */
     const rightTurn = async (): Promise<void> => {
       await waitFor(first);
       const card = await turnInfo(page);
@@ -27,8 +22,6 @@ test(
       await next(card);
     };
 
-    // Round 1: the first player is right (3 tokens). The second player picks a wrong gap, the first one steals the
-    // right gap and wins the card. The host ends the turn of the third player.
     await rightTurn();
     await expectTokens(winner, 3);
     await party.setStealMs(OPEN_STEAL_MS);
@@ -49,8 +42,6 @@ test(
     await waitFor(third);
     await skipTurn(await turnInfo(page));
 
-    // Round 2: the 4th card. The host ends the other turns. In the turn of the second player the first one trades 3
-    // tokens for the 5th card: the last round starts.
     await rightTurn();
     await expect(meBar(winner)).toHaveAccessibleName(/Masz 4 karty /);
     await waitFor(second);
@@ -63,14 +54,12 @@ test(
     await checkHidden();
     await skipTurn(await turnInfo(page));
 
-    // The last turn of the last round: "Następny" shows the results
     await waitFor(third);
     await party.endClock();
     await expect(host.getByTestId('next-turn')).toContainText('Pokaż wyniki');
     await host.getByTestId('next-turn').click();
 
     await expect(host.getByTestId('host-end')).toBeVisible();
-    // Three players: the winner's card (gold record), a small card each for 2nd and 3rd, all three in the hit list
     await expect(host.getByTestId('end-row')).toHaveCount(3);
     await expect(host.getByTestId('end-runner')).toHaveCount(2);
     await expect(host.getByTestId('end-winner-name')).toHaveText(first.toLocaleUpperCase('pl'));
@@ -80,7 +69,6 @@ test(
     await expect(winner.getByTestId('phone-end-tag')).toHaveText('Złota płyta');
     for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-end')).toBeVisible();
 
-    // Play again: the lobby with the same players, then a new game starts
     await host.getByTestId('play-again').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('player-count')).toContainText('3 gracze');

@@ -1,5 +1,4 @@
-// The TV turn screen with made-up views: the player list in turn order, the progress pills, the steal card and tag, the
-// turn without a phone, and a long timeline in two rows at the TV sizes. The stream of the screen is replaced by one `view` event, so no game has to be played.
+// The stream of the screen is replaced by one `view` event, so no game has to be played.
 import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
@@ -20,18 +19,10 @@ const SEATS = [
   ['Zosia', 1, 2],
 ] as const;
 
-/**
- * A timeline of `count` cards (years 1970 + 3 per card).
- * @param count - Number of cards.
- */
+/** A timeline of `count` cards (years 1970 + 3 per card). */
 const cards = (count: number): PublicCard[] =>
   Array.from({ length: count }, (_, i) => ({ title: `Piosenka ${i}`, artist: 'Wykonawca', year: 1970 + i * 3 }));
 
-/**
- * The players of the table; the active one gets `activeCards` cards.
- * @param activeCards - Cards of Kasia.
- * @param activePhone - False when Kasia has no phone (the host plays for her).
- */
 const players = (activeCards: number, activePhone = true): PublicPlayer[] =>
   SEATS.map(([name, count, tokens], i) => ({
     id: name.toLowerCase(),
@@ -44,11 +35,6 @@ const players = (activeCards: number, activePhone = true): PublicPlayer[] =>
     stats: { steals: 0, right: 0 },
   }));
 
-/**
- * A host view of the turn of Kasia.
- * @param options - Cards of Kasia; the gap the phone points at; the steal window (the turn is `stealing` with one);
- * the clock of the step; whether Kasia has a phone.
- */
 const view = ({
   activeCards = 3,
   pickedGap = null,
@@ -99,12 +85,6 @@ const view = ({
   };
 };
 
-/**
- * Opens the TV screen on a made-up view.
- * @param host - Host page.
- * @param hostView - The view.
- * @param size - TV size.
- */
 const showTurn = async (host: Page, hostView: HostView, size = { width: 1440, height: 810 }): Promise<void> => {
   await host.setViewportSize(size);
   await host.route('**/api/host/events', (route) =>
@@ -155,7 +135,6 @@ test(
     await expect(host.getByTestId('tv-next')).toHaveCount(1);
     await expect(rows.nth(7).getByTestId('tv-next')).toHaveText('następny');
     await expect(host.getByTestId('players-goal')).toHaveText('kolejność tur · do wygranej 10');
-    // The 9 rows scroll inside the panel, and the active row stays in view
     const list = host.getByRole('list').filter({ has: rows.first() });
     expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
     await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
@@ -186,12 +165,6 @@ test('a thief who is still choosing has no card yet', { tag: '@desktop-only' }, 
   await expect(host.getByTestId('tv-steal-tag')).toHaveText('kradnie · wybiera lukę…');
 });
 
-/**
- * A clock of the turn with `remaining` ms left.
- * @param name - Which clock.
- * @param remaining - Time left in ms.
- * @param duration - Full time in ms.
- */
 const clockOf = (name: ClockView['name'], remaining: number, duration: number): ClockView => ({
   name,
   remainingMs: remaining,
@@ -204,7 +177,6 @@ test('the TV shows the gap call while the player picks a gap', { tag: '@desktop-
   await showTurn(host, view({ clock: clockOf('gapPick', 41_000, 60_000) }));
   await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
   await expect(host.getByTestId('pick-countdown').getByRole('timer')).toHaveAccessibleName('41 s');
-  // The state line is for a turn without a phone only
   await expect(host.getByTestId('turn-state')).toHaveCount(0);
 });
 
@@ -213,7 +185,6 @@ test('the TV shows the title call while the player types', { tag: '@desktop-only
   await showTurn(host, view({ pickedGap: 1, clock: clockOf('title', 12_000, 20_000) }));
   await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
   await expect(host.getByTestId('title-countdown').getByRole('timer')).toHaveAccessibleName('12 s');
-  // The "?" card stands at the gap the phone points at
   await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 });
 
@@ -242,7 +213,6 @@ test(
     await expect(host.getByTestId('host-plays-for')).toHaveText('host gra za Kasia');
     await expect(host.getByTestId('host-step')).toHaveText('Krok 1 z 4 · miejsce');
     await expect(host.getByTestId('turn-state')).toHaveText('Host klika za Kasia · wskaż lukę');
-    // The clock stays live on the tile
     await expect(host.getByTestId('pick-seconds')).toHaveText('41');
     // No pills while the tile shows the step; the "?" card is the picked slot, not a card
     await expect(host.getByTestId('mystery-card')).toHaveCount(0);
@@ -268,7 +238,6 @@ test(
   },
 );
 
-/** Rows, scrolling and bounds of the TV timeline, read in the page. */
 const timelineLayoutOf = (host: Page) =>
   host.evaluate(() => {
     const box = document.querySelector('[data-testid="tv-timeline"]');

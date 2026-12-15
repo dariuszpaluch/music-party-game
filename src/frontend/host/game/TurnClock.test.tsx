@@ -10,7 +10,6 @@ import { TurnClock } from './TurnClock';
 const t = DICTIONARY.pl;
 const CLOCK = { remainingMs: 7_000, frozen: false, durationMs: 20_000 };
 
-/** Renders the title clock for the answer mode and returns its text. */
 const callOf = (answerMode: 'voice' | 'type'): string => {
   const host = document.createElement('div');
   act(() => createRoot(host).render(<TurnClock kind="title" clock={CLOCK} answerMode={answerMode} />));
