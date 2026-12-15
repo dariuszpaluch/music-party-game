@@ -19,7 +19,7 @@ A map of the code, the rules it must keep and the parts every feature shares. It
 
 - Only the server changes the game. A screen sends a request (`postAction`) and shows the next view. Every change goes through `changeGame`; a change that throws (`refuse`) saves nothing.
 - No view holds the current song before the reveal: not the title, artist, year, cover or Spotify id, and not the answer text. The decks, the discard pile and the seat tokens are in no view. Code: `views.ts`. Test: `simulation/leaks.ts` (`noSongBeforeReveal`) and the party specs.
-- A phone view never holds `problem` (the music error) or the selected gap of another player.
+- A phone view never holds `problem` (the music error): the host fixes it. The gap the active player selects is public on purpose: the table of every view shows it.
 - A host click that names a turn (`turnId`) acts only on that turn. After the turn moved on, the click changes nothing (refused as `stale-turn`, or ignored). The undo has the same guard (`stale-undo`, by `depth`).
 - Rules are pure: state in, state out. Time and random are injected (`now`, `random`), so tests and the simulator control them. Music and timers are effects around the rules.
 - The game clock never moves by itself in a test. A test or the simulator ends a clock on purpose (`party.endClock()`, `clockMoves.ts`).
