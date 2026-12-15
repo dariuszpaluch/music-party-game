@@ -1,0 +1,19 @@
+# Music Party feature docs
+
+One file per feature. Update the file in the same commit as the behaviour. Design: the canvas (see the app `README.md`).
+
+- [lobby-and-join.md](lobby-and-join.md) - host lobby, joining from a phone, avatars, names, late players.
+- [decks-and-songs.md](decks-and-songs.md) - editions, the song list, switching songs off, song edits.
+- [years.md](years.md) - original years from MusicBrainz and the "unsure" rule.
+- [turn.md](turn.md) - gap pick, ask step, title step, answer check, clocks, reveal.
+- [tokens.md](tokens.md) - earning tokens, skip and trade.
+- [steal.md](steal.md) - the steal window, the thief, passing.
+- [game-end.md](game-end.md) - target, last round, tie-break, ranking, end screens.
+- [undo.md](undo.md) - "Cofnij ruch".
+- [host-controls.md](host-controls.md) - footer, music bar, settings window, players window.
+- [music.md](music.md) - Spotify login, speaker, volume, covers.
+- [no-phone-mode.md](no-phone-mode.md) - players without a phone, the host plays for them.
+- [intro-and-rules.md](intro-and-rules.md) - the intro, the rules screens, full screen.
+- [ui.md](ui.md) - design system: tokens, colour roles, shared components.
+- [realtime-and-state.md](realtime-and-state.md) - saved game, SSE views, what screens may see, logs.
+- [simulation.md](simulation.md) - the game simulator and the party e2e tests.

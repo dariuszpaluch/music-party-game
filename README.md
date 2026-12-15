@@ -2,7 +2,7 @@
 
 A party music game for the home, with year cards on a timeline. A laptop on the TV shows the board (the host screen). Guests join from their phones by scanning a QR code and typing a name. The game state lives on the server, so a reload of any screen loses nothing.
 
-How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party.md). Build log: [`docs/tasks.md`](docs/tasks.md). Design: the [design canvas](https://example.com/private-design) (Claude artifact, all host and phone screens) and its files in [`docs/mockups/`](docs/mockups) (open them as text, they need the canvas viewer to render).
+How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party.md). What each feature does, how it is built and where it differs from the design: [`docs/features/`](docs/features/README.md). Design: the [design canvas](https://example.com/private-design) (Claude artifact, all host and phone screens). Each board is a file `project/<Board>.dc.html` (for example `project/Host-Lobby.dc.html`). An agent lists the files with the claude-artifacts tool `list_files` and reads a board with `read_file`.
 
 ## Run locally
 
@@ -44,14 +44,16 @@ The app reads its variables in one place, `src/config.ts`, with the defaults bel
 
 ## How it works
 
-- `src/server/game/` - the game rules as pure functions (`lobby.ts`, `turn.ts`), the saved state (`state.ts`, one kv document `game`) and what each screen may see (`views.ts`). The current song is in no view before the reveal. `turnEffects.ts` does the music around a turn: the host's guess volume and play from the start while guessing, the maximum volume and the cover at the reveal, and a track Spotify cannot play is swapped for the next card. A music failure shows on the host screen with a retry button; it never stops the game. `gameRoutes.ts`: `POST /api/host/game/start`, `/next`, `/retry`, `/replay`, `/restart`, `POST /api/player/select` (a tap on a gap: only a selection, the TV shows it as a preview; the gap-pick timeout takes it as confirmed), `POST /api/player/pick` ("Zatwierdź" on my turn: the title step starts and the TV shows the gap) and `POST /api/player/lock-in`.
-- Covers: Spotify oEmbed (`src/server/music/cover.ts`), asked by the server only after the reveal, no token needed. Without an answer the reveal shows a placeholder.
-- `src/server/realtime/hub.ts` - one Server-Sent Events stream per open screen. After each change every stream gets a fresh view of its own (event `view`).
-- `src/server/host/` - the host API (no access check). `src/server/player/` - join and the phone's stream.
-- `src/frontend/` - React. `app/app.ts` picks the screen by the address: `/admin` is the host screen, `/` the phone. All texts are in `shared/i18n.ts` (Polish and English).
-- `src/frontend/ui/` - the design system: `tokens.css` (the only place for colours, radii and fonts) and the shared components that every screen builds from (list and props: [`ui/README.md`](src/frontend/ui/README.md)). Icons are Lucide, generated into `shared/lucide.ts` from `lucide.json` with `pnpm icons:lucide`; only the 4 game icons and the logo are own SVG. The app icons (PWA and favicon) are drawn into `src/public/icons/` (with `icon-source.svg`) by `node apps/music-party/scripts/generate-icons.cjs`. Fonts (Bricolage Grotesque, Inter, Archivo, Monoton for the neon signs) load from Google Fonts in `src/views/index.ejs`.
-- `src/server/years/` - original years. Many editions have the Spotify year of a remaster or compilation. The host starts a check in the settings or in the song list (all songs, or one row); the tracks wait in a queue and the app searches MusicBrainz for each track without a printed year (editions where not every row has `year_source` `card`), one request at a time, at most 1 per second, and saves after each track in the kv key `years`. A year is `ok`, `unsure` (the host sees it on the "Niepewne" tab of the song list and fixes it in the edit dialog) or `fixed` (by hand; never asked again). The deck uses: fixed year, printed year, ok MusicBrainz year, CSV year. The rule is in `assess.ts`; title and artist cleaning is in `src/server/text/normalize.ts`.
-- `src/server/music/` - the speaker. `MusicBackend` = `MusicPlayer` (devices, play from the start, volume, pause, resume) + the Spotify login. `spotifyMusic.ts` is the real one (Web API over fetch; tokens in the kv key `spotify-auth`, refreshed before they expire and on a 401). `fakeMusic.ts` is used without `SPOTIFY_CLIENT_ID` and in all tests. The host's picked speaker and volume are in the kv key `music`. Phones get nothing about Spotify.
+The game state lives on the server (one kv document `game`). The rules are pure functions in `src/server/game/`. The TV (`/admin`, host screen) and the phones (`/`) are React apps that get their own live view over Server-Sent Events. The song never reaches a screen before the reveal. Music plays through Spotify Connect on a speaker.
+
+| Folder | What |
+| --- | --- |
+| `src/server/` | Express: game rules (`game/`), decks, songs, years, music, realtime, host and player routes |
+| `src/frontend/host/`, `phone/` | The TV and the phone screens. `ui/` is the design system, `shared/` holds texts (`i18n.ts`, Polish and English) and helpers |
+| `src/shared/` | Types and limits that both sides read |
+| `src/simulation/` | The game simulator (random games in Jest) |
+
+Features: [lobby and join](docs/features/lobby-and-join.md), [decks and songs](docs/features/decks-and-songs.md), [years](docs/features/years.md), [turn](docs/features/turn.md), [tokens](docs/features/tokens.md), [steal](docs/features/steal.md), [game end](docs/features/game-end.md), [undo](docs/features/undo.md), [host controls](docs/features/host-controls.md), [music](docs/features/music.md), [no-phone mode](docs/features/no-phone-mode.md), [intro and rules](docs/features/intro-and-rules.md), [ui](docs/features/ui.md), [realtime and state](docs/features/realtime-and-state.md), [simulation](docs/features/simulation.md).
 
 ## Deck files
 

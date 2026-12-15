@@ -1,6 +1,8 @@
-# Shared UI components
+# UI: design system
 
-The design system of the canvas (`docs/mockups/UI-*` and `DS-*`) as React components. Screens build from these and keep no button, chip or field style of their own. Colours, radii and fonts come from `tokens.css`. Each component passes `className` through, and the form controls pass all native props.
+## What it does
+
+The design system of the canvas (boards `UI-*` and `DS-*`) as React components. Screens build from these and keep no button, chip or field style of their own. Colours, radii and fonts come from `tokens.css`. Each component passes `className` through, and the form controls pass all native props.
 
 - `Button` (`UI-Button`, `DS-Buttons`): `variant` `primary | secondary | tonal | ghost | gold | success | steal | danger | warning | dashed | inverse | surface` (default `secondary`), `size` `sm | md | lg | xl` (40/44/48/56 px, default `md`), `shape` `rounded | pill`, `outline` (a filled variant as a frame), `full` (fills its cell, the label may wrap), `icon`, `iconRight`, `sub`, `badge` + `badgeTone` `neutral | teal | blue | orange | yellow`, `meta` (grey text on the right), `pressed` (`aria-pressed` toggle), `loading` (`aria-busy`, spinning record, clicks do nothing). Children are the label; without children it is an icon button and needs `aria-label`. The canvas `steal` flag is the `steal` variant. The LED glow shows only inside a `data-led` area (the game and end screens, "Start gry"); `data-led="off"` turns it off again in a part of it (dialogs, rules). Elsewhere a button is plain.
 - `Chip` (`UI-Chip`, `DS-Chips`): `tone` `neutral | yellow | steal | red | teal | blue | orange | purple` (the canvas `green` is `steal`), `solid`, `size` `sm | md`, `icon`, `iconRight`, `onClick` (then it is a button with native button props and gets the click event); without it a `<span>` with native span props (`title`, `data-*`, `aria-*`).
@@ -29,4 +31,46 @@ The design system of the canvas (`docs/mockups/UI-*` and `DS-*`) as React compon
 - `Spinner`: the small inline turning arrow for "checking now" (a row of the song list, the years band); `size` in px. The only other loading look besides the spinning `Button` record. Still with reduced motion.
 - `useMediaQuery(query)` and `useReducedMotion()` (a hook on `prefers-reduced-motion`, built on `useMediaQuery`): use the second in any component that animates.
 
-With reduced motion the glow fades, the press bounce and the loader spin are off; a `NeonSign` shows lit and still (a broken one hangs tilted); a `Record` stands still, a hidden `SongCard` has no floating notes and a `PlayerRow` shows the new count without the "+1".
+
+## Tokens
+
+`src/frontend/ui/tokens.css` is the one place for colours, radii and fonts (canvas boards `DS-Palette`, `DS-Foundations`). CSS modules write no colour literal of their own (except the black shadow of a dialog).
+
+- Neutrals: `--sunken --bg --surface --raised --line --line-strong`. Text: `--text --text-2 --text-3 --text-4`.
+- Accents, each with a label and an outline variant: `--yellow`, `--teal`, `--steal`, `--red`, `--orange`, `--blue`, `--purple`. Neon cores: `--neon-*`. Radii: `--radius-xs/sm/md/lg/xl/pill`. Fonts: `--font-display --font-body --font-year --font-neon`.
+- Colour roles. Yellow: the own turn, tokens, the main button. Teal: hit, confirmed. Lime (`--steal`): steals only. Red: miss and error. Orange: warning (conflict, no connection). Blue: information, links, the chosen gap, the pause banner. Purple: token actions and rules. `--green` and `--pink`: only a year, a player and a record or logo, never a state.
+- The "Ostatnia runda" chip is teal. The pause banner is blue on both screens.
+- Allowed colour literals outside `tokens.css`: the brand SVG of `Logo.tsx`, `PLAYER_COLORS` and `OLD_PLAYER_COLORS` (`shared/game.ts`), `YEAR_COLORS` (`frontend/shared/timeline.ts`), the PWA background and QR colours on the server. The `primary` and `gold` buttons are the yellow call-to-action exception.
+- Gold, silver and bronze are medal colours (`medalOf(place)` in `shared/medal.ts`: real place, so 1, 1, 3 gives gold, gold, bronze). Decorative lists (equalizer tubes, reveal rays, floating notes, rules icons) use the canvas palette, including pink and green.
+- Year colours: ten colours by the last digit of the year (`yearColor`).
+- Fonts load from Google Fonts in `src/views/index.ejs`: Bricolage Grotesque, Inter, Archivo (year, italic 900), and Monoton for the neon signs. Monoton has its own `display=block` link. Polish letters are in the Monoton file.
+- Icons: Lucide, generated into `src/frontend/shared/lucide.ts` from `lucide.json` with `pnpm icons:lucide`. Own SVG: the 4 game icons and the logo. The app icons (PWA, favicon) are drawn into `src/public/icons/` from `icon-source.svg` by `node apps/music-party/scripts/generate-icons.cjs` (the root `pnpm icons` skips this app). The manifest lists the maskable icon.
+
+## Design
+
+Differences from the canvas (components):
+- `Button`: the canvas `steal` flag is the `steal` variant. Loading has one look (the spinning record). Small phone buttons are `md` (44 px) because the layout test needs 44 px touch targets. The LED glow shows only inside `data-led`.
+- `Chip`: tone `green` is `steal`. `Segmented` is a radio group (arrow keys), not `aria-pressed` buttons.
+- `TimerRing` takes `leftMs` and `totalMs` and a role `tone`, not a colour.
+- `SongCard` `glow` is on or off (the canvas draws every glow in the card's own colour). The record's yellow tone is `gold`.
+- `PhoneHeader` has a `compact` mode only for the join screen. The language switch is 44 px high elsewhere.
+- `Logo` below 340 px of container width hides the sign (Monoton is too wide next to the switch).
+- `PlayerRow`: the steal button is lime (the canvas has gold).
+- `Slider` has a `compact` mode (one row, label for screen readers only): the stacked slider made the TV header 4 px taller.
+
+## Code
+
+- `src/frontend/ui/` - one component per file with a CSS module. `tokens.css` is imported by `app.css`.
+- Tests: `Button`, `Chip`, `Forms`, `GapSlot`, `Logo`, `NeonSign`, `NextButton`, `PhoneHeader`, `PlayerRow`, `Record`, `Segmented`, `TimerRing`, `Tokens` (`*.test.tsx` in the same folder).
+
+## Decisions and limits
+
+- Screens do not keep their own button, chip, input, tile or slider CSS. Raw `<button>` stays only in the intro step dots and the join avatar picker.
+- Use `useReducedMotion` in any component that animates. With reduced motion the glow fades, the press bounce and the loader spin are off; a `NeonSign` shows lit and still; a `Record` stands still; a hidden `SongCard` has no floating notes; a `PlayerRow` shows the new count without the "+1".
+- Old pieces were removed: `Brand`, `Coins`, `Crown`, `podium.ts`, the old song list and the old pink steal colour.
+- Design of the whole app: boards listed in the other feature docs.
+
+## Tests
+
+- Jest: the component tests listed above, `frontend/shared/medal.test.ts`.
+- e2e: `layout.spec.ts` (touch targets, 320 and 393 px).
