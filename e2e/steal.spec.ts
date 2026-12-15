@@ -85,19 +85,8 @@ test(
     expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
     await table.stealer.getByTestId('steal-confirm').click();
 
-    await expect(table.stealer.getByTestId('steal-done')).toBeVisible();
+    // One thief per window and every phone is at the table: nobody else can steal, so the reveal comes at once
     await expectTokens(table.stealer, 1);
-    // The steal clock runs on; nobody else can steal in this window
-    await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
-    await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
-    await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
-    await expect(table.host.getByTestId('steal-gap')).toContainText(table.stealerName);
-    await expect(table.host.getByTestId('steal-gap')).toContainText('−1 żeton');
-    await expect(table.host.getByTestId('tv-steal-tag')).toContainText('kradnie');
-
-    // The reveal waits for the end of the window, then the card goes to the stealer
-    await expect(table.host.getByTestId('reveal')).toBeHidden();
-    await party.endStealWindow();
     await expect(table.host.getByTestId('reveal')).toBeVisible();
     await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(table.stealerName);
     await expect(table.host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
@@ -109,7 +98,7 @@ test(
   },
 );
 
-test('a thief who does not pick in time loses the token and the steal clock runs on', async ({ page, party }) => {
+test('a thief who does not pick in time loses the token and the reveal comes at once', async ({ page, party }) => {
   const table = await startThree(page, party);
   await lockIn(table.active, table.wrong);
 
@@ -120,14 +109,11 @@ test('a thief who does not pick in time loses the token and the steal clock runs
   await expect(table.stealer.getByTestId('steal-confirm')).toBeEnabled();
   await party.endClock();
 
-  await expect(table.stealer.getByTestId('steal-timeout')).toBeVisible();
+  // The thief is done and nobody else can steal (one thief per window): the reveal comes at once, with no pick
+  await expect(table.host.getByTestId('reveal')).toBeVisible();
   await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);
   await expectTokens(table.stealer, 1);
   await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
-  await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
-  await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
-  await party.endStealWindow();
-  await expect(table.host.getByTestId('reveal')).toBeVisible();
   await expect(table.host.getByTestId('steal-gap')).toHaveCount(0);
 });
 

@@ -61,8 +61,9 @@ describe('steal routes (a real window of 400 ms)', () => {
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   /** Three players, started. Returns the seats and which one is active. */
-  const started = async () => {
+  const started = async (noPhone: string[] = []) => {
     const seats = [await join('Kasia'), await join('Ola'), await join('Tomek')];
+    for (const name of noPhone) await send('/api/host/players', { name });
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
@@ -80,7 +81,7 @@ describe('steal routes (a real window of 400 ms)', () => {
   };
 
   it('opens the window at the lock-in, takes a steal, and gives the card to the stealer at the end', async () => {
-    const { active, others, right, wrong } = await started();
+    const { active, others, right, wrong } = await started(['Babcia']);
     expect(wrong.length).toBeGreaterThan(0);
 
     await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
@@ -151,6 +152,30 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect(revealed.reveal).toMatchObject({ stolenBy: others[0].playerId });
     // The early end runs the reveal effects like the normal end: the volume goes up
     expect(music.calls.slice(calls).some(({ action }) => action === 'setVolume')).toBe(true);
+  });
+
+  it('reveals at once when the thief picks and the third phone did not pass', async () => {
+    const { active, others, right, wrong } = await started();
+    await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+    await send('/api/player/steal/claim', {}, as(others[0]));
+    expect((await phoneView(others[1])).table!.turn.step).toBe('stealing');
+    const calls = music.calls.length;
+
+    expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
+
+    expect((await phoneView(others[1])).table!.turn).toMatchObject({ step: 'revealed' });
+    expect(music.calls.slice(calls).some(({ action }) => action === 'setVolume')).toBe(true);
+  });
+
+  it('runs the full window after the thief pick while a seat has no phone', async () => {
+    const { active, others, right, wrong } = await started(['Babcia']);
+    await send('/api/player/lock-in', { gap: wrong[0] }, as(active));
+    await send('/api/player/steal/claim', {}, as(others[0]));
+    await send('/api/player/steal', { gap: right[0] }, as(others[0]));
+
+    expect((await phoneView(others[1])).table!.turn.step).toBe('stealing');
+    await wait(WINDOW_MS + 300);
+    expect((await phoneView(others[1])).table!.turn.step).toBe('revealed');
   });
 
   it('refuses a steal outside the window and a trade by the active player inside it', async () => {

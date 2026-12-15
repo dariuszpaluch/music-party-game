@@ -19,8 +19,9 @@ describe('the reveal of a window whose thief the host removed', () => {
   it('discards the card and passes the rule, whatever the cards are', async () => {
     let played = 0;
     for (const appSeed of [1, 2, 3, 4, 5, 6]) {
+      // Two seats without a phone: one may be the active player, and the other keeps the window open after the pick
       const sim = await startSim(
-        { players: 3, phoneless: 0, target: 5, editions: ['aaae0008'], stealWindow: true, appSeed },
+        { players: 3, phoneless: 2, target: 5, editions: ['aaae0008'], stealWindow: true, appSeed },
         decksDir,
         allInvariants,
       );

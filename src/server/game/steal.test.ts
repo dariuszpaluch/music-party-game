@@ -56,6 +56,9 @@ const playing = (): GameState => {
 const window = (gap: number, state = playing(), typed?: { title: string; artist: string }): GameState =>
   startSteal(lockIn(state, 'p2', gap, typed), NOW);
 
+/** A game where Kasia (p1) has no phone: the window runs its full time after a thief's pick. */
+const offline = (): GameState => withPlayer(playing(), 'p1', { phone: false });
+
 const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({
   ...state,
   players: state.players.map((player) => (player.id === id ? { ...player, ...change } : player)),
@@ -147,8 +150,8 @@ describe('steal', () => {
     expect(refusal(() => steal(playing(), 'p3', 0))).toBe('not-stealing');
     expect(refusal(() => steal(open, 'p2', 0))).toBe('own-turn');
     expect(refusal(() => steal(open, 'p3', 1))).toBe('gap-taken');
-    expect(refusal(() => steal(steal(open, 'p3', 0), 'p1', 0))).toBe('steal-taken');
-    expect(refusal(() => pickAt(steal(open, 'p3', 0), 'p3', 0, NOW + 2_000))).toBe('already-stole');
+    expect(refusal(() => claim(claim(open, 'p3'), 'p1'))).toBe('steal-taken');
+    expect(refusal(() => pickAt(steal(window(1, offline()), 'p3', 0), 'p3', 0, NOW + 2_000))).toBe('already-stole');
     expect(refusal(() => pickAt(claim(open, 'p3'), 'p1', 0, NOW + 2_000))).toBe('not-thief');
     expect(refusal(() => pickAt(open, 'p3', 0, NOW + 2_000))).toBe('not-thief');
     expect(refusal(() => steal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', 0))).toBe('no-tokens');
@@ -214,7 +217,7 @@ describe('the reveal with steals', () => {
 
 describe('the window and other changes', () => {
   it('refunds the tokens and starts the next turn when the active player is removed', () => {
-    const after = removePlayer(steal(window(1), 'p3', 0), 'p2');
+    const after = removePlayer(steal(window(1, offline()), 'p3', 0), 'p2');
 
     expect(playerOf(after, 'p3').tokens).toBe(2);
     expect(turnOf(after)).toMatchObject({ step: 'guessing', playerId: 'p3', steals: [] });
@@ -233,14 +236,14 @@ describe('the window and other changes', () => {
   });
 
   it('ignores the pick of a challenger who was removed', () => {
-    const after = end(removePlayer(steal(window(0), 'p3', 1), 'p3'));
+    const after = end(removePlayer(steal(window(0, offline()), 'p3', 1), 'p3'));
 
     expect(turnOf(after)).toMatchObject({ outcome: 'wrong', stolenBy: null });
     expect(after.table!.discard).toContainEqual(card(4, 1990));
   });
 
   it('shows the picks and the time left, and nothing of the song', () => {
-    const open = steal(window(0), 'p3', 1);
+    const open = steal(window(0, offline()), 'p3', 1);
     const view = playerView(open, 'p1', NOW + 3_000);
 
     expect(hostView(open, NOW + 3_000).table!.turn.steal).toEqual({
@@ -278,7 +281,7 @@ describe('the window and other changes', () => {
 describe('"Kradnę!": the steal that stops the clock', () => {
   const T = NOW + 4_000;
   /** The window after the lock-in at NOW, then p3 presses at T. */
-  const thief = (): GameState => claim(window(0), 'p3', T);
+  const thief = (): GameState => claim(window(0, offline()), 'p3', T);
 
   it('freezes the steal clock, starts the thief clock and pays the token', () => {
     const state = thief();
@@ -445,6 +448,15 @@ describe('passSteal ("Nie kradnę")', () => {
 
     expect(allPassed(passed)).toBe(false);
     expect(allPassed(withTurn(passed, { thief: { playerId: 'p3', picking: false } }))).toBe(true);
+  });
+
+  it('ends the window after the thief pick or time-out although another player did not pass (one thief per window)', () => {
+    const picked = withTurn(claim(window(1), 'p3'), { thief: { playerId: 'p3', picking: false } });
+
+    expect(allPassed(picked)).toBe(true);
+    expect(turnOf(pickAt(claim(window(1), 'p3'), 'p3', 0, NOW + 3_000)).step).toBe('revealed');
+    expect(turnOf(thiefTimeout(claim(window(1), 'p3'), NOW + 3_000)).step).toBe('revealed');
+    expect(refusal(() => claimSteal(picked, 'p1', NOW + 4_000))).toBe('steal-taken');
   });
 
   it('reveals at once when the thief picks and everybody else passed meanwhile', () => {

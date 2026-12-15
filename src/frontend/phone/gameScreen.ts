@@ -65,9 +65,9 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
   if (turn.playerId === me.id) {
     if (turn.step === 'stealing') return turn.steal?.thief ? 'osteal' : 'ownsteal';
     if (turn.step !== 'guessing') return turn.reveal?.outcome === 'right' ? 'good' : 'bad';
-    // The skip question exists only on the gap pick, and only while I can pay for it
     if (turn.ask === 'open') return 'ask';
     if (turn.pickedGap !== null) return view.answerMode === 'voice' ? 'say' : 'type';
+    // The skip question exists only on the gap pick, and only while I can pay for it
     return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'pick';
   }
   if (asking === 'trade' && canTrade(view)) return 'exch';
