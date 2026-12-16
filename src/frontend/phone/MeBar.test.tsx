@@ -12,7 +12,7 @@ const ME: PublicPlayer = {
   id: 'Ola',
   name: 'Ola',
   color: '#33c0e4',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   phone: true,
   tokens: 2,
   timeline: [1967, 1988, 2008, 2016].map((year) => ({ year, title: 'T', artist: 'A' })),

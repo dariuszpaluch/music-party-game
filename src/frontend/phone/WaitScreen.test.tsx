@@ -13,7 +13,7 @@ const KASIA: PublicPlayer = {
   id: 'Kasia',
   name: 'Kasia',
   color: '#33c0e4',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   phone: true,
   tokens: 2,
   timeline: [],

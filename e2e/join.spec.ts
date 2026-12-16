@@ -75,23 +75,23 @@ test(
     const option = (id: string) => page.locator(`[data-testid="avatar-option"][data-avatar="${id}"]`);
 
     await expect(page.getByTestId('avatar-option')).toHaveCount(12);
-    await expect(option('kasia')).toBeDisabled();
-    await expect(option('rudy')).toBeEnabled();
-    await option('rudy').click();
-    await expect(option('rudy')).toHaveAttribute('aria-pressed', 'true');
+    await expect(option('avatar-1')).toBeDisabled();
+    await expect(option('avatar-12')).toBeEnabled();
+    await option('avatar-12').click();
+    await expect(option('avatar-12')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('avatar-roll').click();
-    await expect(option('rudy')).toHaveAttribute('aria-pressed', 'false');
-    await option('panda').click();
+    await expect(option('avatar-12')).toHaveAttribute('aria-pressed', 'false');
+    await option('avatar-9').click();
     await joinAs(page, 'Tomek');
 
     const mine = page.getByTestId('phone-lobby').locator('img').first();
-    await expect(mine).toHaveAttribute('src', '/public/avatars/panda.svg');
+    await expect(mine).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
     await page.reload();
-    await expect(mine).toHaveAttribute('src', '/public/avatars/panda.svg');
+    await expect(mine).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
     const host = await party.openHost();
     await expect(host.getByTestId('player-chip').nth(1).locator('img')).toHaveAttribute(
       'src',
-      '/public/avatars/panda.svg',
+      '/public/avatars/avatar-9.svg',
     );
   },
 );

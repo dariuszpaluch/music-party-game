@@ -14,14 +14,14 @@ describe('gameSchema', () => {
   it('gives players of a game saved before the avatars a free avatar each, and keeps the avatars that exist', () => {
     const old = {
       ...newGame(),
-      players: [player('p1'), player('p2', 'kasia'), player('p3')],
+      players: [player('p1'), player('p2', 'avatar-1'), player('p3')],
     };
 
-    expect(gameSchema.parse(old).players.map((p) => p.avatar)).toEqual(['ola', 'kasia', 'tomek']);
+    expect(gameSchema.parse(old).players.map((p) => p.avatar)).toEqual(['avatar-2', 'avatar-1', 'avatar-3']);
   });
 
   it('gives a game saved with the old player colours the new colour of the same index, in the players and in the undo steps', () => {
-    const old = (i: number) => ({ ...player(`p${i}`, 'kasia'), color: OLD_PLAYER_COLORS[i].toLowerCase() });
+    const old = (i: number) => ({ ...player(`p${i}`, 'avatar-1'), color: OLD_PLAYER_COLORS[i].toLowerCase() });
     const step = {
       move: 'skip',
       player: null,
@@ -37,10 +37,29 @@ describe('gameSchema', () => {
     expect(gameSchema.parse(read).players.map((p) => p.color)).toEqual(read.players.map((p) => p.color));
   });
 
-  it('reads a game with avatars as it is', () => {
-    const saved = { ...newGame(), players: [player('p1', 'rudy')] };
+  it('maps the old avatar names to the new ids, in the players and in the undo steps', () => {
+    const step = {
+      move: 'skip',
+      player: null,
+      snapshot: { phase: 'playing', players: [player('p1', 'kasia')], table: null, result: null },
+      drawn: [],
+    };
+    const saved = {
+      ...newGame(),
+      players: [player('p1', 'kasia'), player('p2', 'rudy'), player('p3', 'avatar-2')],
+      undo: [step],
+    };
 
-    expect(gameSchema.parse(saved).players[0].avatar).toBe('rudy');
+    const read = gameSchema.parse(saved);
+
+    expect(read.players.map((p) => p.avatar)).toEqual(['avatar-1', 'avatar-12', 'avatar-2']);
+    expect(read.undo[0].snapshot.players[0].avatar).toBe('avatar-1');
+  });
+
+  it('reads a game with avatars as it is', () => {
+    const saved = { ...newGame(), players: [player('p1', 'avatar-12')] };
+
+    expect(gameSchema.parse(saved).players[0].avatar).toBe('avatar-12');
   });
 
   it('reads a game saved before the verdicts: a mid-reveal turn and an undo step with the old `correct` answer', () => {
@@ -73,7 +92,7 @@ describe('gameSchema', () => {
     const old = {
       ...newGame(),
       phase: 'playing',
-      players: [player('p1', 'rudy')],
+      players: [player('p1', 'avatar-12')],
       table,
       undo: [
         {
@@ -81,7 +100,7 @@ describe('gameSchema', () => {
           player: null,
           snapshot: {
             phase: 'playing',
-            players: [player('p1', 'rudy')],
+            players: [player('p1', 'avatar-12')],
             table: { ...table, turn: { ...oldTurn, answer: { ...oldTurn.answer, correct: false } } },
             result: null,
           },

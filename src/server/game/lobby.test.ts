@@ -20,7 +20,7 @@ describe('joinLobby', () => {
         id: 'p1',
         name: 'Tomek',
         color: '#33C0E4',
-        avatar: 'kasia',
+        avatar: 'avatar-1',
         token: 't1',
         joinedAt: AT,
         phone: true,
@@ -35,7 +35,7 @@ describe('joinLobby', () => {
             id: 'p1',
             name: 'Tomek',
             color: '#33C0E4',
-            avatar: 'kasia',
+            avatar: 'avatar-1',
             token: 't1',
             joinedAt: AT,
             phone: true,
@@ -85,7 +85,7 @@ describe('joinLobby', () => {
   it('gives the first free avatar when none is picked', () => {
     const state = join(join(newGame(), 'Kasia'), 'Ola');
 
-    expect(state.players.map((p) => p.avatar)).toEqual(['kasia', 'ola']);
+    expect(state.players.map((p) => p.avatar)).toEqual(['avatar-1', 'avatar-2']);
   });
 
   it('seats a player with the avatar they picked', () => {
@@ -94,10 +94,10 @@ describe('joinLobby', () => {
       id: 'p1',
       token: 't1',
       joinedAt: AT,
-      avatar: 'rudy',
+      avatar: 'avatar-12',
     });
 
-    expect(result.ok && result.player.avatar).toBe('rudy');
+    expect(result.ok && result.player.avatar).toBe('avatar-12');
   });
 
   it('refuses a taken avatar and gives the free ones to the others', () => {
@@ -106,7 +106,7 @@ describe('joinLobby', () => {
       id: 'p1',
       token: 't1',
       joinedAt: AT,
-      avatar: 'rudy',
+      avatar: 'avatar-12',
     });
     if (!state.ok) throw new Error('join refused');
 
@@ -116,13 +116,13 @@ describe('joinLobby', () => {
         id: 'p2',
         token: 't2',
         joinedAt: AT,
-        avatar: 'rudy',
+        avatar: 'avatar-12',
       }),
     ).toEqual({
       ok: false,
       error: 'avatar-taken',
     });
-    expect(join(state.state, 'Ola').players[1].avatar).toBe('kasia');
+    expect(join(state.state, 'Ola').players[1].avatar).toBe('avatar-1');
   });
 
   it('refuses an avatar that does not exist', () => {
@@ -149,7 +149,7 @@ describe('joinLobby', () => {
       phone: false,
     });
 
-    expect(state.ok && state.player.avatar).toBe('ola');
+    expect(state.ok && state.player.avatar).toBe('avatar-2');
   });
 
   it.each([

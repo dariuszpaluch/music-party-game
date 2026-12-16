@@ -130,7 +130,7 @@ describe('app', () => {
         id: seat.playerId,
         name: 'Tomek',
         color: '#33C0E4',
-        avatar: 'kasia',
+        avatar: 'avatar-1',
         phone: true,
         tokens: 2,
         timeline: [],
@@ -160,26 +160,26 @@ describe('app', () => {
     });
 
     it('seats a player with the picked avatar, refuses a taken or unknown one and lists the taken ones', async () => {
-      const seat = (await (await join('Tomek', 'rudy')).json()) as Seat;
+      const seat = (await (await join('Tomek', 'avatar-12')).json()) as Seat;
       const view = (await (await get('/api/player/view', { 'X-Player-Token': seat.token })).json()) as PlayerView;
-      expect(view.me.avatar).toBe('rudy');
+      expect(view.me.avatar).toBe('avatar-12');
 
-      const taken = await join('Ola', 'rudy');
+      const taken = await join('Ola', 'avatar-12');
       expect([taken.status, await taken.json()]).toEqual([400, { error: 'avatar-taken' }]);
       const unknown = await join('Ola', 'nope');
       expect([unknown.status, await unknown.json()]).toEqual([400, { error: 'avatar-unknown' }]);
       expect(await (await get('/api/avatars')).json()).toEqual({
-        taken: ['rudy'],
+        taken: ['avatar-12'],
       });
     });
 
     it('keeps the avatar after a server restart', async () => {
-      const seat = (await (await join('Tomek', 'panda')).json()) as Seat;
+      const seat = (await (await join('Tomek', 'avatar-9')).json()) as Seat;
       await stop();
       await start();
 
       const view = (await (await get('/api/player/view', { 'X-Player-Token': seat.token })).json()) as PlayerView;
-      expect(view.me.avatar).toBe('panda');
+      expect(view.me.avatar).toBe('avatar-9');
     });
 
     it('answers 404 for an unknown token, so the phone shows the join form', async () => {

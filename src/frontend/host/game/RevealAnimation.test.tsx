@@ -22,7 +22,7 @@ const player: PublicPlayer = {
   id: 'p1',
   name: 'Ola',
   color: '#fff',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   phone: true,
   tokens: 2,
   timeline: [],

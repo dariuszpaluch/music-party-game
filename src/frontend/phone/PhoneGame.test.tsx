@@ -14,7 +14,7 @@ const player = (id: string, tokens = 2): PublicPlayer => ({
   id,
   name: id,
   color: '#33c0e4',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   phone: true,
   tokens,
   timeline: [{ year: 1990, title: 'T', artist: 'A' }],

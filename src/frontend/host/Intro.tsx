@@ -111,14 +111,14 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
   steal: () => (
     <div className={styles.steal}>
       <div className={styles.person}>
-        <Avatar avatar="kasia" name="Kasia" color="var(--blue)" size={72} ring="player" />
+        <Avatar avatar="avatar-1" name="Kasia" color="var(--blue)" size={72} ring="player" />
         <span className={styles.personName}>Kasia</span>
         <Chip tone="red" size="sm">
           zła luka
         </Chip>
       </div>
       <div className={styles.person}>
-        <Avatar avatar="tomek" name="Tomek" color="var(--steal)" size={72} ring="steal" />
+        <Avatar avatar="avatar-3" name="Tomek" color="var(--steal)" size={72} ring="steal" />
         <span className={styles.personName}>Tomek</span>
         <span className={styles.cost}>
           <span className={styles.coinOut}>

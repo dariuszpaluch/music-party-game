@@ -1,19 +1,34 @@
 // The 12 avatars a player can pick. The pictures are `src/public/avatars/<id>.svg`.
 
 export const AVATARS = [
-  'kasia',
-  'ola',
-  'tomek',
-  'marta',
-  'piaskowy',
-  'fiolet',
-  'polarny',
-  'grizzly',
-  'panda',
-  'miodowy',
-  'szary',
-  'rudy',
+  'avatar-1',
+  'avatar-2',
+  'avatar-3',
+  'avatar-4',
+  'avatar-5',
+  'avatar-6',
+  'avatar-7',
+  'avatar-8',
+  'avatar-9',
+  'avatar-10',
+  'avatar-11',
+  'avatar-12',
 ] as const;
+/** Ids of games saved before the avatars got neutral ids. A saved game is read through this map. */
+export const OLD_AVATAR_IDS: Readonly<Record<string, AvatarId>> = Object.freeze({
+  kasia: 'avatar-1',
+  ola: 'avatar-2',
+  tomek: 'avatar-3',
+  marta: 'avatar-4',
+  piaskowy: 'avatar-5',
+  fiolet: 'avatar-6',
+  polarny: 'avatar-7',
+  grizzly: 'avatar-8',
+  panda: 'avatar-9',
+  miodowy: 'avatar-10',
+  szary: 'avatar-11',
+  rudy: 'avatar-12',
+});
 export type AvatarId = (typeof AVATARS)[number];
 
 export const isAvatarId = (value: unknown): value is AvatarId => AVATARS.some((id) => id === value);

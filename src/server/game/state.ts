@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { AVATARS, isAvatarId } from '../../shared/avatars';
+import { AVATARS, isAvatarId, OLD_AVATAR_IDS } from '../../shared/avatars';
 import {
   ANSWER_MODES,
   ASK_STEPS,
@@ -206,18 +206,11 @@ const newPlayerColor = (color: string): string => {
   return index === -1 ? color : PLAYER_COLORS[index];
 };
 
-const recolor = (players: unknown): unknown =>
-  Array.isArray(players)
-    ? players.map((p: unknown) =>
-        typeof p === 'object' && p !== null && 'color' in p && typeof p.color === 'string'
-          ? { ...p, color: newPlayerColor(p.color) }
-          : p,
-      )
-    : players;
-
-/** Every player (and every player of an undo step) gets the new colour of the same index. */
-const withNewColors = (raw: unknown): unknown => {
+/** Applies `fn` to every player of the game and of every undo step. */
+const mapPlayers = (raw: unknown, fn: (player: object) => unknown): unknown => {
   if (typeof raw !== 'object' || raw === null) return raw;
+  const each = (players: unknown): unknown =>
+    Array.isArray(players) ? players.map((p: unknown) => (typeof p === 'object' && p !== null ? fn(p) : p)) : players;
   const undo =
     'undo' in raw && Array.isArray(raw.undo)
       ? raw.undo.map((step: unknown) =>
@@ -227,12 +220,24 @@ const withNewColors = (raw: unknown): unknown => {
           typeof step.snapshot === 'object' &&
           step.snapshot !== null &&
           'players' in step.snapshot
-            ? { ...step, snapshot: { ...step.snapshot, players: recolor(step.snapshot.players) } }
+            ? { ...step, snapshot: { ...step.snapshot, players: each(step.snapshot.players) } }
             : step,
         )
       : undefined;
-  return { ...raw, ...('players' in raw ? { players: recolor(raw.players) } : {}), ...(undo ? { undo } : {}) };
+  return { ...raw, ...('players' in raw ? { players: each(raw.players) } : {}), ...(undo ? { undo } : {}) };
 };
+
+/** Every player (and every player of an undo step) gets the new colour of the same index. */
+const withNewColors = (raw: unknown): unknown =>
+  mapPlayers(raw, (p) => ('color' in p && typeof p.color === 'string' ? { ...p, color: newPlayerColor(p.color) } : p));
+
+/** Every player (and every player of an undo step) with an old avatar name gets the new id. */
+const withNewAvatarIds = (raw: unknown): unknown =>
+  mapPlayers(raw, (p) =>
+    'avatar' in p && typeof p.avatar === 'string' && p.avatar in OLD_AVATAR_IDS
+      ? { ...p, avatar: OLD_AVATAR_IDS[p.avatar] }
+      : p,
+  );
 
 /**
  * Reads a game saved before the avatars: every player without one gets a free avatar. The old undo steps hold players
@@ -251,7 +256,7 @@ const withAvatars = (raw: unknown): unknown => {
 
 /** The whole game, saved as one kv document. `table` is set while the phase is `playing` (and stays for the end screen). */
 export const gameSchema = z.preprocess(
-  (raw) => withAvatars(withNewColors(raw)),
+  (raw) => withAvatars(withNewAvatarIds(withNewColors(raw))),
   z.object({
     phase: z.enum(PHASES),
     players: z.array(playerSchema),

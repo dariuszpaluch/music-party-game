@@ -58,7 +58,7 @@ const player = (id: string, cards: number, tokens: number): Player => ({
   id,
   name: id,
   color: '#fff',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   token: id,
   joinedAt: AT,
   phone: true,

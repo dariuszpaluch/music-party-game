@@ -5,7 +5,7 @@ const player = (id: string): PublicPlayer => ({
   id,
   name: id,
   color: '#fff',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   phone: true,
   tokens: 0,
   timeline: [],

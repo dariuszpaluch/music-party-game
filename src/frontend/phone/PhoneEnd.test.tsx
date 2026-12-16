@@ -12,7 +12,7 @@ const player = (id: string, cards: number): PublicPlayer => ({
   id,
   name: id,
   color: '#fff',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   phone: true,
   tokens: 2,
   timeline: Array.from({ length: cards }, () => ({ title: 't', artist: 'a', year: 1990 })),

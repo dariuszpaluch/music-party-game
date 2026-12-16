@@ -15,7 +15,7 @@ const player = (id: string, tokens: number, years: number[]): PublicPlayer => ({
   id,
   name: id,
   color: '#33c0e4',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   phone: true,
   tokens,
   timeline: years.map((year) => ({ year, title: `T${year}`, artist: `A${year}` })),
