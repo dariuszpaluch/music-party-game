@@ -5,7 +5,7 @@ import path from 'path';
 import { getPort } from './server/core';
 
 const DEFAULT_PORT = 3007;
-const DEFAULT_DECKS_DIR = '/path/to/decks';
+const DEFAULT_DECKS_DIR = './decks';
 
 /**
  * Reads `MUSIC_PARTY_PUBLIC_URL`. A value that is not a URL is ignored with a warning, so a typo does not stop the app;
