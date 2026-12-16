@@ -15,7 +15,7 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 
 ## On the night
 
-1. Open the host screen on the laptop: `http://127.0.0.1:3007/admin` (or `<MUSIC_PARTY_PUBLIC_URL>/admin`). It has no password, so anyone on the home network can open it. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen ("Pełny ekran" in the header; "Zasady" shows the rules).
+1. Open the host screen on the laptop: `http://127.0.0.1:3007/admin` (or `<MUSIC_PARTY_PUBLIC_URL>/admin`). It has no password unless you set `HOST_KEY`, so anyone on the home network can open it. Put the laptop on the TV (HDMI or AirPlay) and make the page full screen ("Pełny ekran" in the header; "Zasady" shows the rules).
 2. In "Wybierz piosenki" press "Połącz" in the red alert and log in. The panel then shows "Spotify".
 3. Open the Spotify app on a phone, or on the Sonos, and start any song for a moment. The speaker shows up in Spotify Connect only when an app is active on it.
 4. Switch back to the host page. The list of speakers refreshes when the page gets focus. Pick the speaker in the list under "Wybierz piosenki" and press the speaker icon to hear a test sound.

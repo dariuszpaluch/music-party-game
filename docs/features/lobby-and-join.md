@@ -8,7 +8,7 @@
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
 - An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start pick that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a player the host added, an old client) the server gives the first free one.
 - The host can add a player without a phone ("Dodaj gracza bez telefonu") and remove any player (with a confirmation).
-- A phone keeps its seat (player id and token) in localStorage. A reload or a lost Wi-Fi gives the same player. A phone that lost its seat cannot take the old name: the host removes the old player first.
+- A phone keeps its seat (player id and token) in localStorage. A reload or a lost Wi-Fi gives the same player: the phone asks the server to set the stream cookie again from the stored token, then opens the stream. Too many joins in a minute are refused with a readable message (`too-many-joins`). A phone that lost its seat cannot take the old name: the host removes the old player first.
 - A guest who joins during a running game is a late player: one starting card, 2 tokens, and a place at the end of the order from the next round. With no card left in the deck the join is refused (`no-cards`).
 - A removed player's phone gets "Zostałeś usunięty z gry" and "Dołącz ponownie" (forgets the seat). The server keeps the removed seats in `game.removed` until the game document is replaced.
 - "Start gry" is disabled while something is missing ("Brakuje: ..."). The server checks the same things again.

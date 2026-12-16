@@ -14,7 +14,7 @@ How the game is saved, how views reach the screens and the invariants: [../archi
 
 - `src/server/realtime/hub.ts` - the SSE hub (heartbeat 25 s, retry 2 s, `no-transform` so the gzip middleware sends each event at once).
 - `src/server/game/views.ts` - what each screen may see.
-- `src/server/actionLog.ts` - the logs. The format is in the app `README.md` ("Logs"). Fields named like `token`, `secret`, `password` or `code` are left out of the action log.
+- `src/server/actionLog.ts` - the logs. The format is in the app `README.md` ("Logs"). Fields named like `token`, `secret`, `password`, `code` or `key` are left out of the action log.
 
 ## Decisions and limits
 

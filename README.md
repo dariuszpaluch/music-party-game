@@ -24,7 +24,7 @@ pnpm check               # format check, lint, typecheck (app and tests) and Jes
 Docker: `docker compose up -d --build` builds the image and runs it on port 3007, with the data in the volume `music-party-game-data` and the song lists from `./decks`. `scripts/smoke-test.sh <image>` starts a built image without network and checks `/healthz`, the page and the error tracking files.
 
 - Phone: `http://<laptop-ip>:3007/` - the join page.
-- Host screen: `http://127.0.0.1:3007/admin`. It has no password: the game runs only at home, so anyone on the network can open it.
+- Host screen: `http://127.0.0.1:3007/admin`. It has no password by default: the game runs only at home, so anyone on the network can open it. Set `HOST_KEY` to ask for a key once per browser.
 - Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` return address after the login only as a loopback IP (`http://127.0.0.1:<port>`), not as `localhost`. Every other address must be `https`. So in dev the return address is always `http://127.0.0.1:3007/api/spotify/callback` (register it in the Spotify app), and `localhost` redirects to `127.0.0.1`. The host screen then stays on one address, also after the login.
 
 ## Logs
@@ -42,7 +42,8 @@ The app reads its variables in one place, `src/config.ts`, with the defaults bel
 
 | Variable | Meaning |
 | --- | --- |
-| `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
+| `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses. The server answers only to an IP address, `localhost` or the host of this URL: with a host name behind a proxy, set it, or the request is refused (403) |
+| `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the host screen is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | The Spotify app (developer.spotify.com/dashboard, Web API). Register the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback` there (https or `http://127.0.0.1:<port>`, exact match). Required in production. Empty elsewhere: a fake speaker with made-up devices, so dev and tests need no Spotify |
 | `DECKS_DIR` | Folder with the song lists: every `*.csv` file is one edition, described by the `.json` file of the same name (see [Deck files](#deck-files)). Default `./decks`. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`), e.g. an e-mail or a project URL. MusicBrainz asks for one. Empty: `MusicParty/1.0` |
