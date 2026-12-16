@@ -82,31 +82,14 @@ export const parseDsn = (dsn: string): ParsedDsn | undefined => {
   return { protocol, host, port, pathPrefix: path ? `/${path.slice(0, -1)}` : '', projectId };
 };
 
-/** Home Assistant puts its credential in the path. Enable Banking puts account and session IDs there. */
-const isPrivateRequestUrl = (url: unknown): boolean =>
-  typeof url === 'string' &&
-  (/^[^?#]*\/api\/webhook\//.test(url) ||
-    /^https?:\/\/api\.bank-example\.com(?::\d+)?\/(?:accounts|sessions)\/[^/?#]+/i.test(url));
-
-/** Explicit event breadcrumbs can carry the same URL field as the HTTP integrations. */
-const isPrivateRequestBreadcrumb = (breadcrumb: Sentry.Breadcrumb): boolean =>
-  isPrivateRequestUrl(breadcrumb.data?.url);
-
 /**
- * Removes private request data, including sensitive URLs from explicit event data.
+ * Removes private request data: headers with credentials, cookies and the body.
  * @param event - Event that is about to be sent.
  * @returns the same event, cleaned.
  */
 export const scrubEvent = <T extends Sentry.ErrorEvent>(event: T): T => {
-  if (event.breadcrumbs?.some(isPrivateRequestBreadcrumb)) {
-    event = {
-      ...event,
-      breadcrumbs: event.breadcrumbs.filter((breadcrumb) => !isPrivateRequestBreadcrumb(breadcrumb)),
-    };
-  }
   if (!event.request) return event;
   const { headers, cookies: _cookies, data: _data, ...request } = event.request;
-  if (isPrivateRequestUrl(request.url)) delete request.url;
   if (!headers) return { ...event, request };
   const kept = Object.fromEntries(
     Object.entries(headers).filter(([name]) => !['authorization', 'cookie'].includes(name.toLowerCase())),
@@ -125,16 +108,8 @@ const DROPPED_INTEGRATIONS = ['Console', 'OnUnhandledRejection', 'ProcessSession
  */
 export const selectIntegrations = (defaults: Integration[]): Integration[] => {
   const sentry = loadSentry();
-  const requestFilter = { ignoreOutgoingRequests: isPrivateRequestUrl };
   return [
-    ...defaults
-      .filter(({ name }) => !DROPPED_INTEGRATIONS.includes(name))
-      .map((integration) => {
-        // Skip private URLs before Sentry creates breadcrumbs or spans.
-        if (integration.name === 'Http') return sentry.httpIntegration(requestFilter);
-        if (integration.name === 'NodeFetch') return sentry.nativeNodeFetchIntegration(requestFilter);
-        return integration;
-      }),
+    ...defaults.filter(({ name }) => !DROPPED_INTEGRATIONS.includes(name)),
     sentry.onUnhandledRejectionIntegration({ mode: 'strict' }),
   ];
 };
@@ -148,7 +123,7 @@ export const buildNodeOptions = (
   release,
   environment: env.NODE_ENV ?? 'development',
   dataCollection: PRIVATE_DATA_COLLECTION,
-  // No tracing, and no trace headers on outgoing requests (Cambridge, Pixabay).
+  // No tracing, and no trace headers on outgoing requests.
   // Errors are captured by hand with captureError; the default integrations still catch what nobody handles.
   tracePropagationTargets: [],
   integrations: selectIntegrations,
@@ -181,7 +156,7 @@ export const initErrorTracking = (
 
 /**
  * Reports an error that the app handled itself (a 500 answer, a failed background job). Does nothing when
- * error tracking is off, or not started yet. Apps call this and never import Sentry.
+ * error tracking is off, or not started yet. App code calls this and never imports Sentry.
  * @param error - What went wrong.
  * @param context - Extra facts shown on the issue. Never put secrets or personal data here.
  */

@@ -21,8 +21,8 @@ const SENTRY_INIT_FILE = path.join(VENDOR_DIR, 'sentry-init.js');
 
 /**
  * Sends a script file that ships with core.
- * `dotfiles: 'allow'`: in the Docker image core lives under `node_modules/.pnpm/`, and `sendFile` answers 404
- * for any path with a dot folder by default.
+ * `dotfiles: 'allow'`: a script path can hold a dot folder, and `sendFile` answers 404
+ * for such a path by default.
  * @param res - Express response.
  * @param file - Absolute path of the script, fixed in code (never from the request).
  */
@@ -76,8 +76,8 @@ export type AppServerOptions = {
  * Creates an Express app with the shared PWA setup: security headers (CSP and others), gzip, EJS views, JSON body
  * parsing, static assets at `/public`, service worker at `/sw.js`, `/manifest.json`, favicon and `/healthz`. With
  * a Sentry DSN it also serves the browser SDK at `/vendor/sentry.js` and the event tunnel `POST /api/errors`. Every
- * view gets `errorTrackingScripts` (empty without a DSN) to print before the page's own scripts. Each app runs on
- * its own port, so everything lives at the root - mount the app's routes on the result.
+ * view gets `errorTrackingScripts` (empty without a DSN) to print before the page's own scripts. Everything lives at
+ * the root - mount the app's routes on the result.
  */
 export const createAppServer = ({
   name,
@@ -119,7 +119,7 @@ export const createAppServer = ({
   app.use('/public', express.static(publicDir));
 
   app.get('/sw.js', (_req, res) => {
-    // The worker would get the page CSP for its own fetches and could not cache other sites (CDN, recipe photos)
+    // The worker would get the page CSP for its own fetches and could not cache other sites
     res.removeHeader('Content-Security-Policy');
     res.setHeader('Content-Type', 'application/javascript');
     res.sendFile(path.join(publicDir, 'sw.js'));

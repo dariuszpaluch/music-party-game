@@ -1,19 +1,19 @@
 import { pwaManifest } from './manifest';
 
 describe('pwaManifest', () => {
-  it('builds the manifest the apps used to write by hand', () => {
+  it('builds the manifest', () => {
     expect(
       pwaManifest({
-        name: 'Example Monitor',
-        shortName: 'Example',
-        description: 'Example app description',
+        name: 'Music Party',
+        shortName: 'Party',
+        description: 'Muzyczna gra imprezowa',
         backgroundColor: '#eaf4fd',
         themeColor: '#0070cc',
       }),
     ).toEqual({
-      name: 'Example Monitor',
-      short_name: 'Example',
-      description: 'Example app description',
+      name: 'Music Party',
+      short_name: 'Party',
+      description: 'Muzyczna gra imprezowa',
       start_url: '/',
       scope: '/',
       display: 'standalone',

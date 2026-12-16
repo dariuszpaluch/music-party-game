@@ -15,7 +15,7 @@ describe('sendCoreScript', () => {
     if (tmp) rmSync(tmp, { recursive: true, force: true });
   });
 
-  // The Docker image installs core under node_modules/.pnpm/, a dot folder
+  // `sendFile` refuses a path with a dot folder unless `dotfiles: 'allow'` is set
   it('serves a file from a path with a dot folder', async () => {
     tmp = mkdtempSync(path.join(os.tmpdir(), 'core-script-'));
     const dir = path.join(tmp, 'node_modules', '.pnpm', 'core');

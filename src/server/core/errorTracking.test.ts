@@ -1,7 +1,5 @@
 import * as Sentry from '@sentry/node';
 import { readFileSync } from 'fs';
-import { createServer, get } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import path from 'path';
 
 import {
@@ -15,10 +13,7 @@ import {
 } from './errorTracking';
 
 const DSN = 'http://key@glitchtip:3000/1';
-const FAKE_WEBHOOK_ID = 'synthetic-ha-id';
-const FAKE_ACCOUNT_ID = 'fake-account-id';
-const FAKE_SESSION_ID = 'fake-session-id';
-const options = { appName: 'example-app', release: 'abc123' };
+const options = { appName: 'music-party', release: 'abc123' };
 
 /**
  * Sentry's own round trip (string -> DSN -> string), the form it writes into the envelope header.
@@ -112,7 +107,7 @@ describe('initErrorTracking', () => {
       release: 'abc123',
       environment: 'production',
       dataCollection: PRIVATE_DATA_COLLECTION,
-      initialScope: { tags: { app: 'example-app' } },
+      initialScope: { tags: { app: 'music-party' } },
       tracePropagationTargets: [],
       beforeSend: scrubEvent,
     });
@@ -346,64 +341,6 @@ describe('real SDK with the real options', () => {
     Sentry.captureException(new Error('boom'));
     await Sentry.flush(2000);
     expect(lastEvent().breadcrumbs ?? []).toEqual([]);
-  });
-
-  it('keeps ordinary HTTP breadcrumbs but never stores or sends private URLs', async () => {
-    const server = createServer((_req, res) => res.end());
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    try {
-      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-      const webhook = `${base}/api/webhook/${FAKE_WEBHOOK_ID}`;
-      const unrelated = `${base}/healthz`;
-      const bank = `http://api.bank-example.com:${(server.address() as AddressInfo).port}`;
-      const account = `${bank}/accounts/${FAKE_ACCOUNT_ID}/transactions`;
-      const session = `${bank}/sessions/${FAKE_SESSION_ID}`;
-      const httpCrumb = expect.objectContaining({
-        category: 'http',
-        data: expect.objectContaining({ url: unrelated }),
-      });
-      await Sentry.withIsolationScope(async (scope) => {
-        for (const url of [webhook, account, session, unrelated]) {
-          await new Promise<void>((resolve, reject) => {
-            get(url, { family: 4, lookup: (_hostname, _options, done) => done(null, '127.0.0.1', 4) }, (res) =>
-              res.resume().once('end', resolve),
-            ).once('error', reject);
-          });
-        }
-        for (const url of [webhook, unrelated]) {
-          await (await fetch(url)).text();
-        }
-        expect(scope.getScopeData().breadcrumbs).toEqual([httpCrumb, httpCrumb]);
-        Sentry.captureException(new Error('Local request failed'));
-      });
-      await Sentry.flush(2000);
-      expect(lastEvent().breadcrumbs).toEqual([httpCrumb, httpCrumb]);
-      expect(bodies.join('\n')).not.toContain(FAKE_WEBHOOK_ID);
-      expect(bodies.join('\n')).not.toContain(FAKE_ACCOUNT_ID);
-      expect(bodies.join('\n')).not.toContain(FAKE_SESSION_ID);
-    } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-    }
-  });
-
-  it('removes private URLs from explicit event data and keeps other telemetry', async () => {
-    const webhook = `http://ha.invalid/api/webhook/${FAKE_WEBHOOK_ID}`;
-    const bank = 'https://api.bank-example.com/accounts/example-account/balances';
-    const unrelated = { category: 'http', data: { url: 'https://other.invalid/accounts/example/balances' } };
-    Sentry.captureEvent({
-      message: 'Example event',
-      request: { method: 'POST', url: bank },
-      breadcrumbs: [{ category: 'http', data: { url: webhook } }, { category: 'http', data: { url: bank } }, unrelated],
-    });
-    await Sentry.flush(2000);
-
-    expect(lastEvent()).toMatchObject({
-      message: 'Example event',
-      breadcrumbs: [unrelated],
-      request: { method: 'POST' },
-    });
-    expect(bodies.join('\n')).not.toContain(FAKE_WEBHOOK_ID);
-    expect(bodies.join('\n')).not.toContain('example-account');
   });
 
   it('keeps Node behavior for an unhandled rejection: report it, then exit', async () => {

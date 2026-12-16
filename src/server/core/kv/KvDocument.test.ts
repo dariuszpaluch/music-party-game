@@ -97,32 +97,32 @@ describe('KvDocument', () => {
   });
 
   test('an in-place object update with a failed write leaves memory unchanged and no phantom changes', async () => {
-    const objectDocument = new KvDocument<{ meals: string[] }>(
+    const objectDocument = new KvDocument<{ songs: string[] }>(
       store,
-      'meals',
-      { parse: (raw) => raw as { meals: string[] } },
-      () => ({ meals: [] }),
+      'songs',
+      { parse: (raw) => raw as { songs: string[] } },
+      () => ({ songs: [] }),
     );
-    await objectDocument.set({ meals: ['breakfast'] });
+    await objectDocument.set({ songs: ['a'] });
     jest.spyOn(store, 'put').mockRejectedValueOnce(new Error('disk full'));
 
     await expect(
       objectDocument.update((current) => {
-        current.meals.push('phantom lunch');
+        current.songs.push('phantom lunch');
         return current;
       }),
     ).rejects.toThrow('disk full');
-    expect(await objectDocument.get()).toEqual({ meals: ['breakfast'] });
-    expect(await store.get('meals')).toMatchObject({ value: { meals: ['breakfast'] } });
+    expect(await objectDocument.get()).toEqual({ songs: ['a'] });
+    expect(await store.get('songs')).toMatchObject({ value: { songs: ['a'] } });
 
     expect(
       await objectDocument.update((current) => {
-        current.meals.push('dinner');
+        current.songs.push('b');
         return current;
       }),
-    ).toEqual({ meals: ['breakfast', 'dinner'] });
-    expect(await objectDocument.get()).toEqual({ meals: ['breakfast', 'dinner'] });
-    expect(await store.get('meals')).toMatchObject({ value: { meals: ['breakfast', 'dinner'] }, version: 2 });
+    ).toEqual({ songs: ['a', 'b'] });
+    expect(await objectDocument.get()).toEqual({ songs: ['a', 'b'] });
+    expect(await store.get('songs')).toMatchObject({ value: { songs: ['a', 'b'] }, version: 2 });
   });
 
   test('set and update share call order even before the first read', async () => {
