@@ -1,7 +1,7 @@
-import { finishClocks, nextDeadline } from "./clock";
-import type { ChangeGame, GameDocument } from "./gameStore";
-import type { createTurnEffects } from "./turnEffects";
-import { recordUndo } from "./undo";
+import { finishClocks, nextDeadline } from './clock';
+import type { ChangeGame, GameDocument } from './gameStore';
+import type { createTurnEffects } from './turnEffects';
+import { recordUndo } from './undo';
 
 type ClockTimerOptions = {
   game: GameDocument;
@@ -14,13 +14,7 @@ type ClockTimerOptions = {
 };
 
 /** `sync` arms one timer for the next saved deadline (none while paused). The app calls it after every change and at startup. */
-export const createClockTimer = ({
-  game,
-  changeGame,
-  effects,
-  now,
-  stealMs,
-}: ClockTimerOptions) => {
+export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: ClockTimerOptions) => {
   let timer: NodeJS.Timeout | undefined;
   let stopped = false;
 
@@ -32,29 +26,17 @@ export const createClockTimer = ({
       let advanced = false;
       const after = await changeGame((state) => {
         const due = finishClocks(state, now(), stealMs?.());
-        advanced = due?.move === "next";
+        advanced = due?.move === 'next';
         // "Następny" is a move of the host, not of the player whose turn it was
         if (!due?.move) return due?.state ?? state;
-        return recordUndo(
-          state,
-          due.move,
-          advanced ? null : (state.table?.turn.playerId ?? null),
-          due.state,
-        );
+        return recordUndo(state, due.move, advanced ? null : (state.table?.turn.playerId ?? null), due.state);
       });
-      if (advanced)
-        await (after.phase === "ended"
-          ? effects.pauseTurn()
-          : effects.playTurn());
-      else if (before !== "revealed" && after.table?.turn.step === "revealed")
-        await effects.revealTurn();
+      if (advanced) await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
+      else if (before !== 'revealed' && after.table?.turn.step === 'revealed') await effects.revealTurn();
       // A timer can fire a millisecond early: arm again for what is left
       await sync();
     } catch (error) {
-      console.error(
-        "[music-party] game clock failed:",
-        error instanceof Error ? error.message : error,
-      );
+      console.error('[music-party] game clock failed:', error instanceof Error ? error.message : error);
     }
   };
 

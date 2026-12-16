@@ -1,9 +1,9 @@
-import type { Request } from "express";
+import type { Request } from 'express';
 
 /** Value of a request cookie, or undefined. Express has no cookie parser in this app. */
 export const readCookie = (req: Request, name: string): string | undefined => {
-  for (const part of (req.headers.cookie ?? "").split(";")) {
-    const at = part.indexOf("=");
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const at = part.indexOf('=');
     if (at === -1 || part.slice(0, at).trim() !== name) continue;
     try {
       return decodeURIComponent(part.slice(at + 1).trim());
@@ -21,6 +21,6 @@ export const readCookie = (req: Request, name: string): string | undefined => {
  */
 export const secretCookieOptions = {
   httpOnly: true,
-  sameSite: "strict",
+  sameSite: 'strict',
   secure: false,
 } as const;

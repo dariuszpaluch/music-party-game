@@ -58,6 +58,7 @@ export const JOIN_ERRORS = [
   'avatar-unknown',
   'lobby-full',
   'no-cards',
+  'too-many-joins',
 ] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 

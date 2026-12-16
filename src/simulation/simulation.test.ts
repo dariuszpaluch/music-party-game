@@ -4,36 +4,25 @@
 // Replay a failure: the report prints the seed, the path and the replay path of the short move list; run
 //   SIM_SEED=<seed> SIM_PATH=<path> SIM_REPLAY=<replayPath> pnpm exec jest src/simulation
 // It plays only that short game again.
-import fc from "fast-check";
-import { rm } from "fs/promises";
+import fc from 'fast-check';
+import { rm } from 'fs/promises';
 
-import { allInvariants } from "./allInvariants";
-import { endCounts, resetEndCounts } from "./endRules";
-import { fairGameKinds, fairGamesEndInKnownTurns } from "./fairGames";
-import { gameSetupArb, moveCounts, startSim, writeTestDecks } from "./harness";
-import { hostMoves, rareHostMoves, resetHostCounts } from "./hostMoves";
-import { pausedRefusals } from "./pauseProbes";
-import { pauseCounts, resumeCounts } from "./pauseRules";
-import { playerMoves } from "./playerMoves";
-import { playerCounts, resetPlayerCounts } from "./playerRules";
-import { revealCounts } from "./reveals";
-import { passCounts, stealMoves } from "./stealMoves";
-import {
-  activeTradeCounts,
-  rareTokenMoves,
-  resetActiveTradeCounts,
-  tokenMoves,
-} from "./tokenMoves";
-import { capCounts } from "./tokenRules";
-import {
-  clockCounts,
-  hostPlayCounts,
-  resetClockCounts,
-  resetHostPlayCounts,
-  turnMoves,
-} from "./turnMoves";
-import { undoMoves, withUndo } from "./undoMoves";
-import { resetUndoCounts, undoCounts } from "./undoRules";
+import { allInvariants } from './allInvariants';
+import { endCounts, resetEndCounts } from './endRules';
+import { fairGameKinds, fairGamesEndInKnownTurns } from './fairGames';
+import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
+import { hostMoves, rareHostMoves, resetHostCounts } from './hostMoves';
+import { pausedRefusals } from './pauseProbes';
+import { pauseCounts, resumeCounts } from './pauseRules';
+import { playerMoves } from './playerMoves';
+import { playerCounts, resetPlayerCounts } from './playerRules';
+import { revealCounts } from './reveals';
+import { passCounts, stealMoves } from './stealMoves';
+import { activeTradeCounts, rareTokenMoves, resetActiveTradeCounts, tokenMoves } from './tokenMoves';
+import { capCounts } from './tokenRules';
+import { clockCounts, hostPlayCounts, resetClockCounts, resetHostPlayCounts, turnMoves } from './turnMoves';
+import { undoMoves, withUndo } from './undoMoves';
+import { resetUndoCounts, undoCounts } from './undoRules';
 
 // A minimum of the random run (below) is only for a case that a move is built to reach, so other seeds pass too (check
 // 540 to 545 after a change of the moves). Rare cases that no move drives are covered by the fair games.
@@ -53,43 +42,20 @@ const runs = Number(process.env.SIM_RUNS ?? DEFAULT_RUNS);
 const path = process.env.SIM_PATH;
 const replayPath = process.env.SIM_REPLAY;
 // The coverage minimums need the default run: a replay of one game or a short run has to stay free of them
-const checksCoverage =
-  path === undefined && replayPath === undefined && runs >= DEFAULT_RUNS;
+const checksCoverage = path === undefined && replayPath === undefined && runs >= DEFAULT_RUNS;
 
 const games = { played: 0, ended: 0, deckRanOut: 0 };
-const BASIC_MOVES = [
-  "select",
-  "pick",
-  "askYes",
-  "askNo",
-  "lock-in",
-  "next",
-  "clockRunsOut",
-];
-const STEAL_MOVES = [
-  "claim",
-  "pass",
-  "stealPick",
-  "stealWindowEnds",
-  "thiefClockRunsOut",
-];
-const TOKEN_MOVES = ["skip", "trade", "verdict", "playOn"];
-const END_MOVES = ["fairStep"];
-const PLAY_AGAIN_MOVES = ["playAgain", "startAgain"];
+const BASIC_MOVES = ['select', 'pick', 'askYes', 'askNo', 'lock-in', 'next', 'clockRunsOut'];
+const STEAL_MOVES = ['claim', 'pass', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
+const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
+const END_MOVES = ['fairStep'];
+const PLAY_AGAIN_MOVES = ['playAgain', 'startAgain'];
 // Not here: `resume`. It needs a pause that lasts over other moves, which is rare on purpose; `pauseBreak` and the
 // fair steps resume a game, pass time in a paused game and send it the phone moves too.
-const UNDO_KINDS = ["undo"];
-const PLAYER_MOVES = ["join", "remove"];
-const REFUSED_MOVES = ["hostForPhone", "removedPhone"];
-const HOST_MOVES = [
-  "pause",
-  "pauseLater",
-  "pauseBreak",
-  "timePasses",
-  "repeatTurn",
-  "disableSong",
-  "stopAutoNext",
-];
+const UNDO_KINDS = ['undo'];
+const PLAYER_MOVES = ['join', 'remove'];
+const REFUSED_MOVES = ['hostForPhone', 'removedPhone'];
+const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'disableSong', 'stopAutoNext'];
 
 const unseen = (counts: Record<string, number>): string[] =>
   Object.entries(counts)
@@ -108,9 +74,7 @@ const expectCoverage = (): void => {
     ...PLAYER_MOVES,
   ].filter((kind) => !moveCounts.get(kind)?.accepted);
   expect({ idle }).toEqual({ idle: [] });
-  expect({
-    idle: REFUSED_MOVES.filter((kind) => !moveCounts.get(kind)?.refused),
-  }).toEqual({ idle: [] });
+  expect({ idle: REFUSED_MOVES.filter((kind) => !moveCounts.get(kind)?.refused) }).toEqual({ idle: [] });
   expect(passCounts.early).toBeGreaterThan(0);
   expect(passCounts.afterThief).toBeGreaterThan(0);
   expect(unseen(hostPlayCounts)).toEqual([]);
@@ -126,7 +90,7 @@ const expectCoverage = (): void => {
   expect(unseen(undoCounts.refused)).toEqual([]);
 };
 
-describe("game simulator", () => {
+describe('game simulator', () => {
   let decksDir: string;
   beforeAll(async () => {
     decksDir = await writeTestDecks();
@@ -134,12 +98,7 @@ describe("game simulator", () => {
   afterAll(() => rm(decksDir, { recursive: true, force: true }));
   beforeEach(() => {
     moveCounts.clear();
-    Object.assign(revealCounts, {
-      active: 0,
-      thief: 0,
-      discard: 0,
-      wrongThief: 0,
-    });
+    Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
     capCounts.given = 0;
     passCounts.early = 0;
     passCounts.afterThief = 0;
@@ -154,7 +113,7 @@ describe("game simulator", () => {
   });
 
   it(
-    "keeps the rules after every move of random games",
+    'keeps the rules after every move of random games',
     async () => {
       const property = fc.asyncProperty(
         // The moves first: fast-check shrinks them first, while the set-up is still the one that failed.
@@ -168,7 +127,7 @@ describe("game simulator", () => {
             ...playerMoves,
             ...undoMoves,
           ],
-          { maxCommands: MAX_MOVES, size: "max", replayPath },
+          { maxCommands: MAX_MOVES, size: 'max', replayPath },
         ),
         gameSetupArb,
         async (moves, setup) => {
@@ -177,9 +136,8 @@ describe("game simulator", () => {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
             const { phase, table } = await sim.game();
             games.played += 1;
-            if (phase === "ended") games.ended += 1;
-            if (phase === "ended" && table?.deck.length === 0)
-              games.deckRanOut += 1;
+            if (phase === 'ended') games.ended += 1;
+            if (phase === 'ended' && table?.deck.length === 0) games.deckRanOut += 1;
           } finally {
             await sim.stop();
           }
@@ -195,11 +153,9 @@ describe("game simulator", () => {
         markInterruptAsFailure: true,
       });
       if (!details.failed) {
-        const summary = [...moveCounts].map(
-          ([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`,
-        );
+        const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
         console.log(
-          `moves accepted/refused: ${summary.join(", ")}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; undone: ${JSON.stringify(undoCounts)}; host plays: ${JSON.stringify(hostPlayCounts)}; table: ${JSON.stringify(playerCounts)}`,
+          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; undone: ${JSON.stringify(undoCounts)}; host plays: ${JSON.stringify(hostPlayCounts)}; table: ${JSON.stringify(playerCounts)}`,
         );
         if (checksCoverage) expectCoverage();
         return;
@@ -208,16 +164,16 @@ describe("game simulator", () => {
       if (details.interrupted && details.counterexample === null)
         throw new Error(
           `The run took too long (over ${Math.round((runs * MS_PER_GAME * SHRINK_SHARE) / 1000)} s) and found no counterexample. ` +
-            "The machine may be slow: run it again, or with fewer SIM_RUNS.",
+            'The machine may be slow: run it again, or with fewer SIM_RUNS.',
         );
-      const report = fc.defaultReportMessage(details) ?? "";
+      const report = fc.defaultReportMessage(details) ?? '';
       const replay = /replayPath="([^"]+)"/.exec(report)?.[1];
       const { errorInstance } = details;
       throw new Error(
         `${report}\nGot error: ${errorInstance instanceof Error ? errorInstance.message : String(errorInstance)}` +
-          "\n\nReplay the short game:\n" +
-          `  SIM_SEED=${details.seed} SIM_PATH=${details.counterexamplePath}${replay ? ` SIM_REPLAY=${replay}` : ""} ` +
-          "pnpm exec jest src/simulation",
+          '\n\nReplay the short game:\n' +
+          `  SIM_SEED=${details.seed} SIM_PATH=${details.counterexamplePath}${replay ? ` SIM_REPLAY=${replay}` : ''} ` +
+          'pnpm exec jest src/simulation',
       );
     },
     runs * MS_PER_GAME,
@@ -226,21 +182,16 @@ describe("game simulator", () => {
   // The fair games have their own test and time: a slow run of the random games must not leave them no time. A replay
   // of one random game skips them.
   (path === undefined && replayPath === undefined ? it : it.skip)(
-    "ends fair games in the turns the rules give, a tie-break and the cap of tokens among them",
+    'ends fair games in the turns the rules give, a tie-break and the cap of tokens among them',
     async () => {
       for (const games of Object.values(fairGameKinds))
-        await fc.assert(fairGamesEndInKnownTurns(decksDir, games), {
-          seed,
-          numRuns: FAIR_RUNS_PER_KIND,
-        });
+        await fc.assert(fairGamesEndInKnownTurns(decksDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
       // Each kind of fair game drives its case, so these hold on every seed
       expect(unseen(endCounts)).toEqual([]);
       // A right answer at 5 tokens gave no token: the first seat of a `target` game wins 4 verdicts in a row
       expect(capCounts.given).toBeGreaterThan(0);
       // "Play again" and the next start ran, and the restart of an ended game cleared the undo steps that were there
-      expect(
-        PLAY_AGAIN_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted),
-      ).toEqual([]);
+      expect(PLAY_AGAIN_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted)).toEqual([]);
       expect(undoCounts.cleared).toBeGreaterThan(0);
       // The end of every fair game was taken back and came again with the same ranking
       expect(undoCounts.endedAgain).toBeGreaterThan(0);

@@ -4,11 +4,7 @@ export type WindowLimit = {
 };
 
 /** At most `max` events in any `windowMs`, counted from the clock `now` (ms). */
-export const createWindowLimit = (
-  max: number,
-  windowMs: number,
-  now: () => number = Date.now,
-): WindowLimit => {
+export const createWindowLimit = (max: number, windowMs: number, now: () => number = Date.now): WindowLimit => {
   let times: number[] = [];
   return {
     take: () => {

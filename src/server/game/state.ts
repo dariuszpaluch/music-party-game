@@ -1,8 +1,7 @@
-import { randomUUID } from "crypto";
+import { randomUUID } from 'crypto';
+import { z } from 'zod';
 
-import { z } from "zod";
-
-import { AVATARS, isAvatarId, OLD_AVATAR_IDS } from "../../shared/avatars";
+import { AVATARS, isAvatarId, OLD_AVATAR_IDS } from '../../shared/avatars';
 import {
   ANSWER_MODES,
   ASK_STEPS,
@@ -22,8 +21,8 @@ import {
   TURN_STEPS,
   UNDO_MOVES,
   type GameSettings,
-} from "../../shared/game";
-import { MUSIC_PROBLEMS } from "../../shared/music";
+} from '../../shared/game';
+import { MUSIC_PROBLEMS } from '../../shared/music';
 
 export const cardSchema = z.object({
   trackId: z.string(),
@@ -47,10 +46,7 @@ export const playerSchema = z.object({
   /** Face-up cards, sorted by year. Empty in the lobby. */
   timeline: z.array(cardSchema).default([]),
   stats: z
-    .object({
-      steals: z.number().int().default(0),
-      right: z.number().int().default(0),
-    })
+    .object({ steals: z.number().int().default(0), right: z.number().int().default(0) })
     .default({ steals: 0, right: 0 }),
 });
 export type Player = z.infer<typeof playerSchema>;
@@ -60,15 +56,9 @@ export type Player = z.infer<typeof playerSchema>;
  * `false` is `none`.
  */
 function withVerdict(raw: unknown): unknown {
-  if (
-    typeof raw !== "object" ||
-    raw === null ||
-    !("correct" in raw) ||
-    "verdict" in raw
-  )
-    return raw;
+  if (typeof raw !== 'object' || raw === null || !('correct' in raw) || 'verdict' in raw) return raw;
   const { correct, ...rest } = raw;
-  return { ...rest, verdict: correct ? "given" : "none" };
+  return { ...rest, verdict: correct ? 'given' : 'none' };
 }
 
 /**
@@ -82,7 +72,7 @@ export const answerSchema = z.preprocess(
   z.object({
     title: z.string(),
     artist: z.string(),
-    mode: z.enum(ANSWER_MODES).default("type"),
+    mode: z.enum(ANSWER_MODES).default('type'),
     verdict: z.enum(VERDICTS),
     tokenGranted: z.boolean(),
   }),
@@ -130,9 +120,7 @@ export const turnSchema = z.object({
   /** The answer of the lock-in; null before the lock-in and when there was none (the gap pick ran out, the player left). */
   answer: answerSchema.nullable().default(null),
   /** Steals of the turn in the order they came (the first right one wins). */
-  steals: z
-    .array(z.object({ playerId: z.string(), gap: z.number().int() }))
-    .default([]),
+  steals: z.array(z.object({ playerId: z.string(), gap: z.number().int() })).default([]),
   /** While `stealing`: when the window ends (ms since 1970), or null while the game is paused. */
   stealEndsAt: z.number().nullable().default(null),
   /** Length of the window of this turn, for the countdown ring. */
@@ -143,10 +131,7 @@ export const turnSchema = z.object({
    * The one thief of the steal window (null until a challenger presses "Kradnę!"). `picking`: the thief-pick clock
    * runs and the steal window is frozen; false once the thief has picked or ran out of time.
    */
-  thief: z
-    .object({ playerId: z.string(), picking: z.boolean() })
-    .nullable()
-    .default(null),
+  thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
   /** Players who pressed "Nie kradnę" in this window; the pass is final. */
   passed: z.array(z.string()).default([]),
   stolenBy: z.string().nullable().default(null),
@@ -176,17 +161,11 @@ export const tableSchema = z.object({
   /** Tie-break: the tied leaders (ids) who take the turns now; the others skip. Null in a normal game. */
   tieBreak: z.array(z.string()).nullable().default(null),
   /** The last trade (a face-up card), shown on the TV for a few seconds. `id` counts the trades. */
-  lastTrade: z
-    .object({ id: z.number().int(), playerId: z.string(), card: cardSchema })
-    .nullable()
-    .default(null),
+  lastTrade: z.object({ id: z.number().int(), playerId: z.string(), card: cardSchema }).nullable().default(null),
 });
 export type Table = z.infer<typeof tableSchema>;
 
-export const standingSchema = z.object({
-  playerId: z.string(),
-  place: z.number().int(),
-});
+export const standingSchema = z.object({ playerId: z.string(), place: z.number().int() });
 
 /**
  * One undo step: the game as it was just before a move. The deck is not copied (it is big): `drawn` holds the cards the
@@ -230,59 +209,39 @@ export const settingsSchema = z.object({
 
 /** An older saved colour becomes the new colour of the same index; other colours stay. */
 const newPlayerColor = (color: string): string => {
-  const index = OLD_PLAYER_COLORS.findIndex(
-    (old) => old.toLowerCase() === color.toLowerCase(),
-  );
+  const index = OLD_PLAYER_COLORS.findIndex((old) => old.toLowerCase() === color.toLowerCase());
   return index === -1 ? color : PLAYER_COLORS[index];
 };
 
 /** Applies `fn` to every player of the game and of every undo step. */
 const mapPlayers = (raw: unknown, fn: (player: object) => unknown): unknown => {
-  if (typeof raw !== "object" || raw === null) return raw;
+  if (typeof raw !== 'object' || raw === null) return raw;
   const each = (players: unknown): unknown =>
-    Array.isArray(players)
-      ? players.map((p: unknown) =>
-          typeof p === "object" && p !== null ? fn(p) : p,
-        )
-      : players;
+    Array.isArray(players) ? players.map((p: unknown) => (typeof p === 'object' && p !== null ? fn(p) : p)) : players;
   const undo =
-    "undo" in raw && Array.isArray(raw.undo)
+    'undo' in raw && Array.isArray(raw.undo)
       ? raw.undo.map((step: unknown) =>
-          typeof step === "object" &&
+          typeof step === 'object' &&
           step !== null &&
-          "snapshot" in step &&
-          typeof step.snapshot === "object" &&
+          'snapshot' in step &&
+          typeof step.snapshot === 'object' &&
           step.snapshot !== null &&
-          "players" in step.snapshot
-            ? {
-                ...step,
-                snapshot: {
-                  ...step.snapshot,
-                  players: each(step.snapshot.players),
-                },
-              }
+          'players' in step.snapshot
+            ? { ...step, snapshot: { ...step.snapshot, players: each(step.snapshot.players) } }
             : step,
         )
       : undefined;
-  return {
-    ...raw,
-    ...("players" in raw ? { players: each(raw.players) } : {}),
-    ...(undo ? { undo } : {}),
-  };
+  return { ...raw, ...('players' in raw ? { players: each(raw.players) } : {}), ...(undo ? { undo } : {}) };
 };
 
 /** Every player (and every player of an undo step) gets the new colour of the same index. */
 const withNewColors = (raw: unknown): unknown =>
-  mapPlayers(raw, (p) =>
-    "color" in p && typeof p.color === "string"
-      ? { ...p, color: newPlayerColor(p.color) }
-      : p,
-  );
+  mapPlayers(raw, (p) => ('color' in p && typeof p.color === 'string' ? { ...p, color: newPlayerColor(p.color) } : p));
 
 /** Every player (and every player of an undo step) with an old avatar name gets the new id. */
 const withNewAvatarIds = (raw: unknown): unknown =>
   mapPlayers(raw, (p) =>
-    "avatar" in p && typeof p.avatar === "string" && p.avatar in OLD_AVATAR_IDS
+    'avatar' in p && typeof p.avatar === 'string' && p.avatar in OLD_AVATAR_IDS
       ? { ...p, avatar: OLD_AVATAR_IDS[p.avatar] }
       : p,
   );
@@ -292,21 +251,13 @@ const withNewAvatarIds = (raw: unknown): unknown =>
  * without an avatar too, so they go (the seats changed anyway).
  */
 const withAvatars = (raw: unknown): unknown => {
-  if (
-    typeof raw !== "object" ||
-    raw === null ||
-    !("players" in raw) ||
-    !Array.isArray(raw.players)
-  )
-    return raw;
+  if (typeof raw !== 'object' || raw === null || !('players' in raw) || !Array.isArray(raw.players)) return raw;
   const players = raw.players as { avatar?: unknown }[];
   if (players.every((player) => isAvatarId(player.avatar))) return raw;
   const taken = new Set(players.map((player) => player.avatar));
   // shortcut: a game never has more than 10 players, so the 12 avatars are enough
   const free = AVATARS.filter((id) => !taken.has(id));
-  const given = players.map((player) =>
-    isAvatarId(player.avatar) ? player : { ...player, avatar: free.shift() },
-  );
+  const given = players.map((player) => (isAvatarId(player.avatar) ? player : { ...player, avatar: free.shift() }));
   return { ...raw, players: given, undo: [] };
 };
 
@@ -317,9 +268,7 @@ export const gameSchema = z.preprocess(
     phase: z.enum(PHASES),
     players: z.array(playerSchema),
     /** Seats the host took away: the phone with such a token is told it was removed. */
-    removed: z
-      .array(z.object({ id: z.string(), token: z.string() }))
-      .default([]),
+    removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
     table: tableSchema.nullable().default(null),
     target: z.number().int().default(DEFAULT_TARGET),
     /** The host's settings: the clocks and the default answer mode. They stay between games. */
@@ -332,7 +281,7 @@ export const gameSchema = z.preprocess(
 export type GameState = z.infer<typeof gameSchema>;
 
 export const newGame = (): GameState => ({
-  phase: "lobby",
+  phase: 'lobby',
   players: [],
   removed: [],
   table: null,

@@ -8,6 +8,8 @@ import {
   buildNodeOptions,
   getSentryDsn,
   initErrorTracking,
+  redactQuery,
+  scrubBreadcrumb,
   scrubEvent,
   selectIntegrations,
 } from './errorTracking';
@@ -110,6 +112,7 @@ describe('initErrorTracking', () => {
       initialScope: { tags: { app: 'music-party' } },
       tracePropagationTargets: [],
       beforeSend: scrubEvent,
+      beforeBreadcrumb: scrubBreadcrumb,
     });
     expect(sent.tracesSampleRate).toBeUndefined();
   });
@@ -351,5 +354,56 @@ describe('real SDK with the real options', () => {
     expect(lastEvent()).toBeDefined();
     expect(bodies.join('\n')).toContain('"value":"rejected"');
     expect(exit).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('redactQuery', () => {
+  it.each([
+    ['http://a/api/player/events?token=abc123', 'http://a/api/player/events?token=[redacted]'],
+    ['/cb?code=AQD&state=xyz&other=1', '/cb?code=[redacted]&state=[redacted]&other=1'],
+    ['/x?a=1&KEY=secret#top', '/x?a=1&KEY=[redacted]#top'],
+    ['token=abc&page=2', 'token=[redacted]&page=2'],
+    ['/songs?q=keyboard&tokens=2', '/songs?q=keyboard&tokens=2'],
+  ])('%s', (input, expected) => expect(redactQuery(input)).toBe(expected));
+});
+
+describe('scrubEvent and scrubBreadcrumb with secret query values', () => {
+  it('redacts the request URL, the query string and the URLs of breadcrumbs', () => {
+    const event = {
+      type: undefined,
+      request: {
+        url: 'http://app/api/spotify/callback?code=c&state=s',
+        query_string: 'code=c&state=s',
+      },
+      breadcrumbs: [
+        {
+          category: 'http',
+          data: { url: 'http://app/api/player/events?token=t', method: 'GET' },
+        },
+        { category: 'console', message: 'GET /x?key=k 200' },
+      ],
+    } satisfies Sentry.ErrorEvent;
+
+    const cleaned = scrubEvent(event);
+
+    expect(cleaned.request).toEqual({
+      url: 'http://app/api/spotify/callback?code=[redacted]&state=[redacted]',
+      query_string: 'code=[redacted]&state=[redacted]',
+    });
+    expect(cleaned.breadcrumbs).toEqual([
+      {
+        category: 'http',
+        data: {
+          url: 'http://app/api/player/events?token=[redacted]',
+          method: 'GET',
+        },
+      },
+      { category: 'console', message: 'GET /x?key=[redacted] 200' },
+    ]);
+    expect(JSON.stringify(cleaned)).not.toMatch(/=(c|s|t|k)\b/);
+  });
+
+  it('leaves a breadcrumb without data alone', () => {
+    expect(scrubBreadcrumb({ message: 'hello' })).toEqual({ message: 'hello' });
   });
 });

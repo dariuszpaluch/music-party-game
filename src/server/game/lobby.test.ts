@@ -1,41 +1,27 @@
-import { DEFAULT_SETTINGS, PLAYER_COLORS } from "../../shared/game";
-import { findPlayerByToken, joinLobby } from "./lobby";
-import { newGame, type GameState } from "./state";
+import { DEFAULT_SETTINGS, PLAYER_COLORS } from '../../shared/game';
+import { findPlayerByToken, joinLobby } from './lobby';
+import { newGame, type GameState } from './state';
 
-const AT = "2026-12-07T18:00:00.000Z";
+const AT = '2026-12-07T18:00:00.000Z';
 
-const join = (
-  state: GameState,
-  name: string,
-  n = state.players.length + 1,
-): GameState => {
-  const result = joinLobby(state, {
-    name,
-    id: `p${n}`,
-    token: `t${n}`,
-    joinedAt: AT,
-  });
+const join = (state: GameState, name: string, n = state.players.length + 1): GameState => {
+  const result = joinLobby(state, { name, id: `p${n}`, token: `t${n}`, joinedAt: AT });
   if (!result.ok) throw new Error(`join refused: ${result.error}`);
   return result.state;
 };
 
-describe("joinLobby", () => {
-  it("adds a player with a trimmed name, the first colour and the seat token", () => {
-    const result = joinLobby(newGame(), {
-      name: "  Tomek ",
-      id: "p1",
-      token: "t1",
-      joinedAt: AT,
-    });
+describe('joinLobby', () => {
+  it('adds a player with a trimmed name, the first colour and the seat token', () => {
+    const result = joinLobby(newGame(), { name: '  Tomek ', id: 'p1', token: 't1', joinedAt: AT });
 
     expect(result).toEqual({
       ok: true,
       player: {
-        id: "p1",
-        name: "Tomek",
-        color: "#33C0E4",
-        avatar: "avatar-1",
-        token: "t1",
+        id: 'p1',
+        name: 'Tomek',
+        color: '#33C0E4',
+        avatar: 'avatar-1',
+        token: 't1',
         joinedAt: AT,
         phone: true,
         tokens: 2,
@@ -43,14 +29,14 @@ describe("joinLobby", () => {
         stats: { steals: 0, right: 0 },
       },
       state: {
-        phase: "lobby",
+        phase: 'lobby',
         players: [
           {
-            id: "p1",
-            name: "Tomek",
-            color: "#33C0E4",
-            avatar: "avatar-1",
-            token: "t1",
+            id: 'p1',
+            name: 'Tomek',
+            color: '#33C0E4',
+            avatar: 'avatar-1',
+            token: 't1',
             joinedAt: AT,
             phone: true,
             tokens: 2,
@@ -68,149 +54,135 @@ describe("joinLobby", () => {
     });
   });
 
-  it("gives each player another colour", () => {
-    const state = join(join(join(newGame(), "Kasia"), "Ola"), "Tomek");
+  it('gives each player another colour', () => {
+    const state = join(join(join(newGame(), 'Kasia'), 'Ola'), 'Tomek');
 
-    expect(state.players.map((p) => p.color)).toEqual(
-      PLAYER_COLORS.slice(0, 3),
-    );
+    expect(state.players.map((p) => p.color)).toEqual(PLAYER_COLORS.slice(0, 3));
   });
 
-  it("does not change the state it gets", () => {
+  it('does not change the state it gets', () => {
     const before = newGame();
-    join(before, "Kasia");
+    join(before, 'Kasia');
 
     expect(before.players).toEqual([]);
   });
 
   it.each([
-    ["", "name-empty"],
-    ["   ", "name-empty"],
-    ["Abcdefghijk", "name-too-long"],
-    ["tomek", "name-capital"],
-    ["  tomek", "name-capital"],
-  ])("refuses the name %j with %s", (name, error) => {
-    expect(
-      joinLobby(newGame(), { name, id: "p1", token: "t1", joinedAt: AT }),
-    ).toEqual({ ok: false, error });
+    ['', 'name-empty'],
+    ['   ', 'name-empty'],
+    ['Abcdefghijk', 'name-too-long'],
+    ['tomek', 'name-capital'],
+    ['  tomek', 'name-capital'],
+  ])('refuses the name %j with %s', (name, error) => {
+    expect(joinLobby(newGame(), { name, id: 'p1', token: 't1', joinedAt: AT })).toEqual({ ok: false, error });
   });
 
-  it("accepts 10 characters, also Polish letters, and a capital Polish letter", () => {
-    expect(join(newGame(), "Żółćżółćżó").players[0].name).toBe("Żółćżółćżó");
-    expect(join(newGame(), "Łukasz").players[0].name).toBe("Łukasz");
+  it('accepts 10 characters, also Polish letters, and a capital Polish letter', () => {
+    expect(join(newGame(), 'Żółćżółćżó').players[0].name).toBe('Żółćżółćżó');
+    expect(join(newGame(), 'Łukasz').players[0].name).toBe('Łukasz');
   });
 
-  it("gives the first free avatar when none is picked", () => {
-    const state = join(join(newGame(), "Kasia"), "Ola");
+  it('gives the first free avatar when none is picked', () => {
+    const state = join(join(newGame(), 'Kasia'), 'Ola');
 
-    expect(state.players.map((p) => p.avatar)).toEqual([
-      "avatar-1",
-      "avatar-2",
-    ]);
+    expect(state.players.map((p) => p.avatar)).toEqual(['avatar-1', 'avatar-2']);
   });
 
-  it("seats a player with the avatar they picked", () => {
+  it('seats a player with the avatar they picked', () => {
     const result = joinLobby(newGame(), {
-      name: "Tomek",
-      id: "p1",
-      token: "t1",
+      name: 'Tomek',
+      id: 'p1',
+      token: 't1',
       joinedAt: AT,
-      avatar: "avatar-12",
+      avatar: 'avatar-12',
     });
 
-    expect(result.ok && result.player.avatar).toBe("avatar-12");
+    expect(result.ok && result.player.avatar).toBe('avatar-12');
   });
 
-  it("refuses a taken avatar and gives the free ones to the others", () => {
+  it('refuses a taken avatar and gives the free ones to the others', () => {
     const state = joinLobby(newGame(), {
-      name: "Tomek",
-      id: "p1",
-      token: "t1",
+      name: 'Tomek',
+      id: 'p1',
+      token: 't1',
       joinedAt: AT,
-      avatar: "avatar-12",
+      avatar: 'avatar-12',
     });
-    if (!state.ok) throw new Error("join refused");
+    if (!state.ok) throw new Error('join refused');
 
     expect(
       joinLobby(state.state, {
-        name: "Ola",
-        id: "p2",
-        token: "t2",
+        name: 'Ola',
+        id: 'p2',
+        token: 't2',
         joinedAt: AT,
-        avatar: "avatar-12",
+        avatar: 'avatar-12',
       }),
     ).toEqual({
       ok: false,
-      error: "avatar-taken",
+      error: 'avatar-taken',
     });
-    expect(join(state.state, "Ola").players[1].avatar).toBe("avatar-1");
+    expect(join(state.state, 'Ola').players[1].avatar).toBe('avatar-1');
   });
 
-  it("refuses an avatar that does not exist", () => {
+  it('refuses an avatar that does not exist', () => {
     const input = {
-      name: "Tomek",
-      id: "p1",
-      token: "t1",
+      name: 'Tomek',
+      id: 'p1',
+      token: 't1',
       joinedAt: AT,
-      avatar: "nope",
+      avatar: 'nope',
     };
 
     expect(joinLobby(newGame(), input)).toEqual({
       ok: false,
-      error: "avatar-unknown",
+      error: 'avatar-unknown',
     });
   });
 
-  it("gives a host-added player without a phone a free avatar", () => {
-    const state = joinLobby(join(newGame(), "Kasia"), {
-      name: "Babcia",
-      id: "p2",
-      token: "x",
+  it('gives a host-added player without a phone a free avatar', () => {
+    const state = joinLobby(join(newGame(), 'Kasia'), {
+      name: 'Babcia',
+      id: 'p2',
+      token: 'x',
       joinedAt: AT,
       phone: false,
     });
 
-    expect(state.ok && state.player.avatar).toBe("avatar-2");
+    expect(state.ok && state.player.avatar).toBe('avatar-2');
   });
 
   it.each([
-    ["Tomek", "TOMEK"],
-    ["Łukasz", "LUKASZ"],
-    ["Zośka", "ZOSKA"],
-    ["Ania", " ANIA "],
-  ])("refuses %j after %j as taken", (first, second) => {
+    ['Tomek', 'TOMEK'],
+    ['Łukasz', 'LUKASZ'],
+    ['Zośka', 'ZOSKA'],
+    ['Ania', ' ANIA '],
+  ])('refuses %j after %j as taken', (first, second) => {
     const state = join(newGame(), first);
 
-    expect(
-      joinLobby(state, { name: second, id: "p2", token: "t2", joinedAt: AT }),
-    ).toEqual({
+    expect(joinLobby(state, { name: second, id: 'p2', token: 't2', joinedAt: AT })).toEqual({
       ok: false,
-      error: "name-taken",
+      error: 'name-taken',
     });
   });
 
-  it("is full when every colour is taken", () => {
+  it('is full when every colour is taken', () => {
     let state = newGame();
-    for (let n = 1; n <= PLAYER_COLORS.length; n++)
-      state = join(state, `Gracz ${n}`, n);
+    for (let n = 1; n <= PLAYER_COLORS.length; n++) state = join(state, `Gracz ${n}`, n);
 
-    expect(new Set(state.players.map((p) => p.color)).size).toBe(
-      PLAYER_COLORS.length,
-    );
-    expect(
-      joinLobby(state, { name: "Late", id: "x", token: "x", joinedAt: AT }),
-    ).toEqual({
+    expect(new Set(state.players.map((p) => p.color)).size).toBe(PLAYER_COLORS.length);
+    expect(joinLobby(state, { name: 'Late', id: 'x', token: 'x', joinedAt: AT })).toEqual({
       ok: false,
-      error: "lobby-full",
+      error: 'lobby-full',
     });
   });
 });
 
-describe("findPlayerByToken", () => {
-  it("finds the seat of a token, and nothing for an unknown one", () => {
-    const state = join(join(newGame(), "Kasia"), "Ola");
+describe('findPlayerByToken', () => {
+  it('finds the seat of a token, and nothing for an unknown one', () => {
+    const state = join(join(newGame(), 'Kasia'), 'Ola');
 
-    expect(findPlayerByToken(state, "t2")?.name).toBe("Ola");
-    expect(findPlayerByToken(state, "nope")).toBeUndefined();
+    expect(findPlayerByToken(state, 't2')?.name).toBe('Ola');
+    expect(findPlayerByToken(state, 'nope')).toBeUndefined();
   });
 });

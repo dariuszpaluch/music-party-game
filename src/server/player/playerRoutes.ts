@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'crypto';
-import express, { type Request } from 'express';
+import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 
 import type { Seat } from '../../shared/game';
@@ -11,9 +11,19 @@ import type { GameState, Player } from '../game/state';
 import type { createTurnEffects } from '../game/turnEffects';
 import { playerView } from '../game/views';
 import type { Hub } from '../realtime/hub';
+import { readCookie, secretCookieOptions } from '../security/cookies';
+import { MAX_JOINS_PER_MINUTE, MINUTE_MS } from '../security/limits';
+import { createWindowLimit } from '../security/windowLimit';
 
-/** Header with the seat token on JSON requests. The stream sends it as `?token=` (EventSource has no headers). */
+/** Header with the seat token on JSON requests. */
 export const TOKEN_HEADER = 'X-Player-Token';
+/**
+ * Cookie with the seat token, for the stream only: EventSource cannot send headers, and a token in the URL would reach
+ * logs, the browser history and the error tracker. `POST /api/player/session` sets it from the token in localStorage.
+ */
+export const SEAT_COOKIE = 'mp_seat';
+const SEAT_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const HTTP_TOO_MANY_REQUESTS = 429;
 const TOKEN_BYTES = 24;
 const HTTP_NOT_FOUND = 404;
 // Long names get the readable `name-too-long` from the rules; this only caps the body
@@ -43,6 +53,15 @@ const seatIdOf = (state: GameState, token: unknown): string => {
 
 export const tokenOf = (req: Request): string | undefined => req.get(TOKEN_HEADER);
 
+const setSeatCookie = (res: Response, token: string): void => {
+  // Path: the cookie goes only to the player routes (the stream), not to the host routes
+  res.cookie(SEAT_COOKIE, token, {
+    ...secretCookieOptions,
+    path: '/api/player',
+    maxAge: SEAT_COOKIE_MAX_AGE_MS,
+  });
+};
+
 export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: PlayerRouteOptions) => {
   const router = express.Router();
 
@@ -56,9 +75,21 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     return seat;
   };
 
+  const joins = createWindowLimit(MAX_JOINS_PER_MINUTE, MINUTE_MS, () => now().getTime());
   router.post('/join', async (req, res) => {
+    if (!joins.take()) throw new HttpError(HTTP_TOO_MANY_REQUESTS, 'too-many-joins');
     const { name, avatar } = parseWith(joinSchema, req.body);
-    res.json(await seatPlayer(name, true, avatar));
+    const seat = await seatPlayer(name, true, avatar);
+    setSeatCookie(res, seat.token);
+    res.json(seat);
+  });
+
+  // A reloaded phone has its token in localStorage but may have lost the cookie: this sets it again
+  router.post('/player/session', async (req, res) => {
+    const token = tokenOf(req);
+    seatIdOf(await game.get(), token);
+    setSeatCookie(res, token as string);
+    res.status(204).end();
   });
 
   // The join form greys these out. It may be a little old, so the server checks the pick again at the join
@@ -74,7 +105,15 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
 
   router.get('/player/events', async (req, res) => {
     const state = await game.get();
-    hub.open(req, res, { kind: 'player', playerId: seatIdOf(state, req.query.token) }, state);
+    hub.open(
+      req,
+      res,
+      {
+        kind: 'player',
+        playerId: seatIdOf(state, readCookie(req, SEAT_COOKIE)),
+      },
+      state,
+    );
   });
 
   const host = express.Router();

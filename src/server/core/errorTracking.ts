@@ -82,19 +82,53 @@ export const parseDsn = (dsn: string): ParsedDsn | undefined => {
   return { protocol, host, port, pathPrefix: path ? `/${path.slice(0, -1)}` : '', projectId };
 };
 
+/** Query keys whose values are secrets: the seat token, the host key, the Spotify login `code` and `state`. */
+const SECRET_QUERY_KEYS = ['token', 'key', 'code', 'state'];
+const REDACTED = '[redacted]';
+const SECRET_QUERY_VALUE = new RegExp(`([?&;](?:${SECRET_QUERY_KEYS.join('|')})=)[^&#;\\s]*`, 'gi');
+
+/** Replaces the value of every secret query key in a URL or a query string (`a=1&token=x`). Other values stay. */
+export const redactQuery = (text: string): string =>
+  // The leading `&` lets a bare query string (`token=x`) match like a key in a URL
+  `&${text}`.replace(SECRET_QUERY_VALUE, `$1${REDACTED}`).slice(1);
+
+const redactValue = (value: unknown): unknown => (typeof value === 'string' ? redactQuery(value) : value);
+
 /**
- * Removes private request data: headers with credentials, cookies and the body.
+ * Removes private request data: headers with credentials, cookies and the body, and the secret values of the URL and
+ * the query string.
  * @param event - Event that is about to be sent.
  * @returns the same event, cleaned.
  */
 export const scrubEvent = <T extends Sentry.ErrorEvent>(event: T): T => {
-  if (!event.request) return event;
-  const { headers, cookies: _cookies, data: _data, ...request } = event.request;
-  if (!headers) return { ...event, request };
+  const crumbs = event.breadcrumbs?.map(scrubBreadcrumb);
+  const base = crumbs ? { ...event, breadcrumbs: crumbs } : event;
+  if (!base.request) return base;
+  const { headers, cookies: _cookies, data: _data, ...request } = base.request;
+  const cleaned = {
+    ...request,
+    ...(request.url ? { url: redactQuery(request.url) } : {}),
+    ...(typeof request.query_string === 'string' ? { query_string: redactQuery(request.query_string) } : {}),
+  };
+  if (!headers) return { ...base, request: cleaned };
   const kept = Object.fromEntries(
     Object.entries(headers).filter(([name]) => !['authorization', 'cookie'].includes(name.toLowerCase())),
   );
-  return { ...event, request: { ...request, headers: kept } };
+  return { ...base, request: { ...cleaned, headers: kept } };
+};
+
+/** Redacts the URLs of a breadcrumb (`url`, `from`, `to`) and its message (a request line holds the URL). */
+export const scrubBreadcrumb = <T extends Sentry.Breadcrumb>(breadcrumb: T): T => {
+  const { data, message } = breadcrumb;
+  return {
+    ...breadcrumb,
+    ...(message ? { message: redactQuery(message) } : {}),
+    ...(data
+      ? {
+          data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, redactValue(value)])),
+        }
+      : {}),
+  };
 };
 
 const DROPPED_INTEGRATIONS = ['Console', 'OnUnhandledRejection', 'ProcessSession'];
@@ -129,6 +163,7 @@ export const buildNodeOptions = (
   integrations: selectIntegrations,
   initialScope: { tags: { app: appName } },
   beforeSend: scrubEvent,
+  beforeBreadcrumb: scrubBreadcrumb,
 });
 
 /**

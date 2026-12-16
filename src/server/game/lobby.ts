@@ -1,12 +1,7 @@
-import { freeAvatars, isAvatarId, type AvatarId } from "../../shared/avatars";
-import {
-  NAME_MAX_LENGTH,
-  PLAYER_COLORS,
-  START_TOKENS,
-  type JoinError,
-} from "../../shared/game";
-import type { GameState, Player } from "./state";
-import { drawCard } from "./turn";
+import { freeAvatars, isAvatarId, type AvatarId } from '../../shared/avatars';
+import { NAME_MAX_LENGTH, PLAYER_COLORS, START_TOKENS, type JoinError } from '../../shared/game';
+import type { GameState, Player } from './state';
+import { drawCard } from './turn';
 
 export type JoinInput = {
   name: string;
@@ -18,42 +13,30 @@ export type JoinInput = {
   /** The avatar the player picked; without one (a host-added player) the first free avatar is given. */
   avatar?: string;
 };
-export type JoinResult =
-  | { ok: true; state: GameState; player: Player }
-  | { ok: false; error: JoinError };
+export type JoinResult = { ok: true; state: GameState; player: Player } | { ok: false; error: JoinError };
 
 /** No case, no Polish letters ("Łukasz" = "lukasz"). */
 const nameKey = (name: string): string =>
-  name
-    .toLowerCase()
-    .replaceAll("ł", "l")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  name.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
 
 const nameError = (state: GameState, name: string): JoinError | undefined => {
-  if (!name) return "name-empty";
+  if (!name) return 'name-empty';
   // Count characters, not UTF-16 units
-  if ([...name].length > NAME_MAX_LENGTH) return "name-too-long";
+  if ([...name].length > NAME_MAX_LENGTH) return 'name-too-long';
   // The phone makes the first letter a capital while typing; the server keeps the rule for any other caller
   const [first] = name;
-  if (first !== first.toLocaleUpperCase("pl")) return "name-capital";
+  if (first !== first.toLocaleUpperCase('pl')) return 'name-capital';
   const key = nameKey(name);
-  if (state.players.some((player) => nameKey(player.name) === key))
-    return "name-taken";
+  if (state.players.some((player) => nameKey(player.name) === key)) return 'name-taken';
   return undefined;
 };
 
-const chooseAvatar = (
-  state: GameState,
-  picked: string | undefined,
-): AvatarId | JoinError => {
+const chooseAvatar = (state: GameState, picked: string | undefined): AvatarId | JoinError => {
   // There are 12 avatars and at most 10 players (the colours), so a free one always exists
   const [free] = freeAvatars(state.players);
   if (picked === undefined) return free;
-  if (!isAvatarId(picked)) return "avatar-unknown";
-  return state.players.some((player) => player.avatar === picked)
-    ? "avatar-taken"
-    : picked;
+  if (!isAvatarId(picked)) return 'avatar-unknown';
+  return state.players.some((player) => player.avatar === picked) ? 'avatar-taken' : picked;
 };
 
 /**
@@ -67,10 +50,8 @@ export const joinLobby = (
   const trimmed = name.trim();
   const error = nameError(state, trimmed);
   if (error) return { ok: false, error };
-  const color = PLAYER_COLORS.find(
-    (c) => !state.players.some((player) => player.color === c),
-  );
-  if (!color) return { ok: false, error: "lobby-full" };
+  const color = PLAYER_COLORS.find((c) => !state.players.some((player) => player.color === c));
+  if (!color) return { ok: false, error: 'lobby-full' };
   const avatar = chooseAvatar(state, picked);
   if (!isAvatarId(avatar)) return { ok: false, error: avatar };
   const player: Player = {
@@ -87,14 +68,10 @@ export const joinLobby = (
   };
   const { table } = state;
   // After the end the new player just waits for the next game, like in the lobby
-  if (!table || state.phase === "ended")
-    return {
-      ok: true,
-      state: { ...state, players: [...state.players, player], undo: [] },
-      player,
-    };
+  if (!table || state.phase === 'ended')
+    return { ok: true, state: { ...state, players: [...state.players, player], undo: [] }, player };
   const drawn = drawCard(table.deck);
-  if (!drawn) return { ok: false, error: "no-cards" };
+  if (!drawn) return { ok: false, error: 'no-cards' };
   const late: Player = { ...player, timeline: [drawn.card] };
   return {
     ok: true,
@@ -108,7 +85,5 @@ export const joinLobby = (
   };
 };
 
-export const findPlayerByToken = (
-  state: GameState,
-  token: string,
-): Player | undefined => state.players.find((player) => player.token === token);
+export const findPlayerByToken = (state: GameState, token: string): Player | undefined =>
+  state.players.find((player) => player.token === token);

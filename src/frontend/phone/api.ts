@@ -37,6 +37,18 @@ export const seatExists = (token: string): Promise<boolean> =>
     .then((res) => res.status !== HTTP_NOT_FOUND)
     .catch(() => true);
 
+/**
+ * Asks the server to set the cookie the stream needs (`POST /api/player/session`). `gone`: the server does not know the
+ * seat. `failed`: offline or a server problem; the caller tries again.
+ */
+export const openSession = (token: string): Promise<'ok' | 'gone' | 'failed'> =>
+  fetch('/api/player/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', [TOKEN_HEADER]: token },
+  })
+    .then((res) => (res.ok ? 'ok' : res.status === HTTP_NOT_FOUND ? 'gone' : 'failed'))
+    .catch(() => 'failed');
+
 /** None when the server cannot be reached (the join then checks the pick again). */
 export const fetchTakenAvatars = (): Promise<AvatarId[]> =>
   fetch('/api/avatars')
