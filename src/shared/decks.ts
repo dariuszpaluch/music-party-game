@@ -1,4 +1,4 @@
-/** The edition code: the CSV file name up to the first `-` (`aaae0010-original-rock.csv` -> `aaae0010`). */
+/** The edition code: the CSV file name without `.csv` (`rock-classics.csv` -> `rock-classics`). */
 export type EditionCode = string;
 
 /**

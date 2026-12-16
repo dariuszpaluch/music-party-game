@@ -16,8 +16,8 @@ const HEAD = 'card,artist,title,year,year_source,spotify\n';
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
 /** 0001 prints Printed (never looked up); 0002 has a clear one, an unknown one and a later-than-CSV one. */
 const FILES = {
-  'aaae0001-a.csv': `${HEAD}1,Printer,Printed,1970,card,${link('PRINTED')}\n`,
-  'aaae0002-b.csv': `${HEAD}1,Printer,Printed,1999,spotify,${link('PRINTED')}
+  'aaae0001.csv': `${HEAD}1,Printer,Printed,1970,card,${link('PRINTED')}\n`,
+  'aaae0002.csv': `${HEAD}1,Printer,Printed,1999,spotify,${link('PRINTED')}
 2,Jim Croce,Bad Bad Leroy Brown - 2004 Remaster,2004,spotify,${link('CLEAR')}
 3,Nobody,Unknown Song,2010,spotify,${link('UNKNOWN')}
 4,Late,Late Song,1990,spotify,${link('LATE')}\n`,
@@ -244,7 +244,7 @@ describe('year routes (fake MusicBrainz)', () => {
 
   it('reads the CSV files once for the polls of the host screen, and again at a check', async () => {
     await years();
-    appendFileSync(path.join(dir, 'aaae0002-b.csv'), `5,New,New Song,2001,spotify,${link('NEW')}\n`);
+    appendFileSync(path.join(dir, 'aaae0002.csv'), `5,New,New Song,2001,spotify,${link('NEW')}\n`);
     expect((await years()).job.total).toBe(3);
     expect((await runCheck()).job.total).toBe(4);
   });

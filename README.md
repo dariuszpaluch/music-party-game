@@ -71,7 +71,7 @@ Features: [lobby and join](docs/features/lobby-and-join.md), [decks and songs](d
 The app reads every `*.csv` file of `DECKS_DIR` as one edition. A new deck needs only new files in the folder, no code change.
 
 - The CSV has the columns `card,artist,title,year,year_source,spotify`.
-- The edition code is the file name up to the first `-` (`rock-classics.csv` -> `rock`). The saved pick and a running game use it, so do not rename the start of a file. When two files have the same code, the first by name is used.
+- The edition code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved pick uses it, so do not rename a file.
 - The year of an edition counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
 
 The `.json` file with the same name as the CSV describes how the deck looks in the lobby:

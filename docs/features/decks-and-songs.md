@@ -24,6 +24,6 @@ Design notes:
 ## Decisions and limits
 
 - Storage (kv keys): `decks` (the pick, `null` = first edition), `disabledSongs`, `songEdits`. The CSV files are read only.
-- The pick is saved by edition code (the file name up to the first `-`). Do not rename the start of a file, or a saved pick and a running game lose it. A running game stores the names of the picked editions, so the TV chip of an older game shows the old codes.
+- The edition code is the file name without `.csv`, so two files never share a code. The pick is saved by code (kv key `decks`). Do not rename a file: the saved pick loses it. A pick saved when the code was the file name up to the first `-` still works: an unknown code is read as the first edition whose file name starts with `<code>-`. A running game stores the names of the picked editions, not the codes. Song keys (`years`, `disabledSongs`, `songEdits`) use the track id and do not hold a code.
 - The deck is built on each read, not saved. The game start copies the cards it needs.
 - A song that Spotify cannot play, and that the game swapped for the next card, is not put back by an undo.

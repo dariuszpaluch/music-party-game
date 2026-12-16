@@ -7,7 +7,7 @@ import { HttpError, KvDocument, parseWith, type Kv } from '../core';
 import type { SongEdits } from '../songs/songEdits';
 import { applyEdits } from '../songs/songEdits';
 import { buildDeck } from './buildDeck';
-import { loadEditions } from './loadEditions';
+import { loadEditions, savedCodes } from './loadEditions';
 
 const HTTP_BAD_REQUEST = 400;
 
@@ -37,7 +37,10 @@ export const createDecks = ({
     loaded.editions = applyEdits(loaded.editions, await edits());
     const available = loaded.editions.filter((edition) => edition.available).map(({ code }) => code);
     const saved = (await settings.get()).picked;
-    const picked = saved === null ? available.slice(0, 1) : saved.filter((code) => available.includes(code));
+    const picked =
+      saved === null
+        ? available.slice(0, 1)
+        : savedCodes(saved, loaded.editions).filter((code) => available.includes(code));
     return { ...loaded, picked };
   };
 

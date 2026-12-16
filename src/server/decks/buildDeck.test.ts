@@ -5,7 +5,7 @@ import path from 'path';
 import type { EditionCode } from '../../shared/decks';
 import type { YearsMap } from '../../shared/years';
 import { buildDeck, shuffle } from './buildDeck';
-import { loadEditions } from './loadEditions';
+import { loadEditions, savedCodes } from './loadEditions';
 import { parseEditionCsv } from './parseCsv';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -13,9 +13,7 @@ const noShuffle = () => 0.999999;
 
 describe('parseEditionCsv', () => {
   it('reads quoted commas and doubled quotes, strips the query of a link, counts bad rows', () => {
-    const { rows, skipped } = parseEditionCsv(
-      readFileSync(path.join(FIXTURES, 'aaae0001-fixture-original.csv'), 'utf8'),
-    );
+    const { rows, skipped } = parseEditionCsv(readFileSync(path.join(FIXTURES, 'aaae0001.csv'), 'utf8'));
     expect(rows.map((row) => [row.trackId, row.title, row.year])).toEqual([
       ['AAAAAAAAAAAAAAAAAAAAA1', 'Bad, Bad Leroy Brown', 1973],
       ['AAAAAAAAAAAAAAAAAAAAA2', 'The Whole of the Moon - 2004 Remaster', 1985],
@@ -63,14 +61,8 @@ describe('loadEditions', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      writeFileSync(
-        path.join(dir, 'aaae0001-bad.csv'),
-        'card,artist,title,year,year_source,spotify\n1,"A,B,2000,x,y\n',
-      );
-      writeFileSync(
-        path.join(dir, 'aaae0002-ok.csv'),
-        readFileSync(path.join(FIXTURES, 'aaae0002-fixture-second.csv')),
-      );
+      writeFileSync(path.join(dir, 'aaae0001.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B,2000,x,y\n');
+      writeFileSync(path.join(dir, 'aaae0002.csv'), readFileSync(path.join(FIXTURES, 'aaae0002.csv')));
       const { editions } = await loadEditions(dir);
       expect(editions.find((e) => e.code === 'aaae0001')).toMatchObject({ available: false, broken: true, rows: [] });
       expect(editions.find((e) => e.code === 'aaae0002')).toMatchObject({ available: true, broken: false });
@@ -91,26 +83,43 @@ describe('loadEditions', () => {
     ]);
   });
 
-  it('falls back to the file name for a missing or bad .json, sorts by order and skips a taken code', async () => {
+  it('gives two files with the same start of the name two editions', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+    try {
+      const csv = readFileSync(path.join(FIXTURES, 'aaae0002.csv'));
+      writeFileSync(path.join(dir, 'my-rock.csv'), csv);
+      writeFileSync(path.join(dir, 'my-pop.csv'), csv);
+      const { editions } = await loadEditions(dir);
+      expect(editions.map((e) => e.code)).toEqual(['my-pop', 'my-rock']);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it('maps a saved code (the old file name start) to the edition of that file', () => {
+    const editions = [{ code: 'my-pop' }, { code: 'my-rock' }, { code: 'plain' }];
+    expect(savedCodes(['my', 'plain', 'my-rock', 'gone'], editions)).toEqual(['my-pop', 'plain', 'my-rock', 'gone']);
+  });
+
+  it('falls back to the file name for a missing or bad .json and sorts by order', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const csv = readFileSync(path.join(FIXTURES, 'aaae0002-fixture-second.csv'));
+    const csv = readFileSync(path.join(FIXTURES, 'aaae0002.csv'));
     try {
       writeFileSync(path.join(dir, 'a1-plain.csv'), csv);
       writeFileSync(path.join(dir, 'b2-bad.csv'), csv);
       writeFileSync(path.join(dir, 'b2-bad.json'), '{ "name": "Bad", "color": "red" }');
       writeFileSync(path.join(dir, 'c3-first.csv'), csv);
       writeFileSync(path.join(dir, 'c3-first.json'), '{ "name": "First 🇵🇱 🇬🇧", "order": 1 }');
-      writeFileSync(path.join(dir, 'c3-later.csv'), csv);
       writeFileSync(path.join(dir, 'notes.txt'), 'not a deck');
       const { editions } = await loadEditions(dir);
       expect(editions.map((e) => [e.code, e.name, e.color, e.icon])).toEqual([
-        ['c3', 'First 🇵🇱 🇬🇧', '#B8B8C8', 'disc'],
-        ['a1', 'a1-plain', '#B8B8C8', 'disc'],
-        ['b2', 'b2-bad', '#B8B8C8', 'disc'],
+        ['c3-first', 'First 🇵🇱 🇬🇧', '#B8B8C8', 'disc'],
+        ['a1-plain', 'a1-plain', '#B8B8C8', 'disc'],
+        ['b2-bad', 'b2-bad', '#B8B8C8', 'disc'],
       ]);
-      // The bad .json, and c3-later.csv: c3-first.csv comes first by name and keeps the code
-      expect(error).toHaveBeenCalledTimes(2);
+      // The bad .json
+      expect(error).toHaveBeenCalledTimes(1);
     } finally {
       error.mockRestore();
       rmSync(dir, { recursive: true });

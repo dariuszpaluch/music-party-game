@@ -94,7 +94,7 @@ export const writeTestDecks = async (): Promise<string> => {
         return `${n},Artist-${id},Song-${id},${year},card,https://open.spotify.com/track/T${String(n).padStart(21, '0')}`;
       });
       return writeFile(
-        path.join(dir, `${code}-sim.csv`),
+        path.join(dir, `${code}.csv`),
         ['card,artist,title,year,year_source,spotify', ...rows].join('\n'),
       );
     }),
