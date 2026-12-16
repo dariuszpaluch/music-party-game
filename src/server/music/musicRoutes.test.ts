@@ -42,7 +42,7 @@ describe('music routes (host settings, fake speaker)', () => {
     fetch(`${url}${path}`, {
       method,
       redirect: 'manual',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const status = async (): Promise<MusicStatus> => (await host('/api/host/music')).json() as Promise<MusicStatus>;
