@@ -37,6 +37,8 @@ export type Party = {
   endStealWindow: () => Promise<void>;
   /** Ends the running clock of the turn now (the gap pick: the card drops; the title step: the gap is locked with no answer). Turn clocks never run out by themselves in a test. */
   endClock: () => Promise<void>;
+  /** Lets the held card data requests of a link-only deck answer (`test.use({ decks: 'link-only' })`). */
+  releaseTracks: () => Promise<void>;
 };
 
 /**
@@ -80,6 +82,7 @@ export const test = base.extend<{
   covers: boolean;
   motion: boolean;
   stillShow: boolean;
+  decks: 'fixtures' | 'link-only';
 }>({
   // Length of the steal window of the test's game: 0 = none (a lock-in reveals at once); `test.use({ stealMs })` sets it
   stealMs: [0, { option: true }],
@@ -93,9 +96,13 @@ export const test = base.extend<{
   // Under reduced motion the show stands still for 4 s. The host page presses its "Dalej" at once, unless a spec
   // looks at the still show (`stillShow`) or at the moving one (`motion`)
   stillShow: [false, { option: true }],
-  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow }, use, testInfo) => {
+  // `link-only`: the decks folder holds one deck with only Spotify links, and its card data waits for `releaseTracks`
+  decks: ['fixtures', { option: true }],
+  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow, decks }, use, testInfo) => {
     const url = baseURL ?? '';
-    const created = await page.request.post(`/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}`);
+    const created = await page.request.post(
+      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&decks=${decks}`,
+    );
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };
     const problems: string[] = [];
@@ -156,6 +163,9 @@ export const test = base.extend<{
       },
       endClock: async () => {
         expect((await page.request.post('/__e2e/clock/end')).ok(), 'turn clock ended').toBe(true);
+      },
+      releaseTracks: async () => {
+        expect((await page.request.post('/__e2e/tracks/release')).ok(), 'card data released').toBe(true);
       },
     });
 
