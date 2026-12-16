@@ -1,0 +1,22 @@
+# Local build from source: `docker compose up -d --build`. Reads the variables from .env (cp .env.example .env).
+
+services:
+  music-party:
+    container_name: music-party
+    build: .
+    image: music-party-game:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DECKS_DIR: /decks
+    volumes:
+      - music-party-game-data:/data
+      # Folder with the CSV song lists, read only
+      - ./decks:/decks:ro
+    ports:
+      - '3007:3000'
+
+volumes:
+  music-party-game-data:
+    name: music-party-game-data
