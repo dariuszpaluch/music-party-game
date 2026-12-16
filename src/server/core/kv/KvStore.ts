@@ -4,7 +4,6 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { KvConflictError, KvKeyError, KvValueError, KvValueTooLargeError } from './errors';
 
-/** 4 MiB: room for the largest document an app keeps. */
 export const KV_MAX_VALUE_BYTES = 4 * 1_048_576;
 export const KV_HISTORY_LIMIT = 20;
 export const KV_KEY_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/;

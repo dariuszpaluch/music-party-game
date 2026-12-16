@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2022": true
+  },
+  "rules": {
+    "typescript/no-import-type-side-effects": "error",
+    "no-unused-vars": ["warn", { "fix": { "imports": "safe-fix" } }]
+  },
+  "ignorePatterns": ["vendor/sentry-browser.min.js"]
+}

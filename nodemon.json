@@ -1,17 +1,9 @@
 {
-  "watch": [
-    "src/main.ts",
-    "src/dev.ts",
-    "src/server",
-    "src/shared",
-    "src/views",
-    "../../packages/core/src",
-    "vite.config.mts"
-  ],
+  "watch": ["src/main.ts", "src/dev.ts", "src/server", "src/shared", "src/views", "vite.config.mts"],
   "ext": "ts,js,ejs,json",
   "ignore": ["src/**/*.test.ts"],
   "env": {
     "APP_ROOT_DIR": "build"
   },
-  "exec": "node ../../packages/core/scripts/build-app.cjs && tsx src/dev.ts"
+  "exec": "node scripts/build-app.cjs && tsx src/dev.ts"
 }

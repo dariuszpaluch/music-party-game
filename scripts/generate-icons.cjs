@@ -1,5 +1,5 @@
-// The root `pnpm icons` skips this app: its source is `icon-source.svg`, not `icon.svg`.
-// Usage: node apps/music-party/scripts/generate-icons.cjs
+// Draws the app icons (PWA, favicon) into src/public/icons/ from `icon-source.svg`.
+// Usage: pnpm icons
 const sharp = require('sharp');
 const fs = require('fs');
 const path = require('path');
