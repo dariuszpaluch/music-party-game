@@ -10,14 +10,10 @@ test(
     await expect(decks.locator('button[data-testid^="deck-aaae"]')).toHaveCount(3);
     await expect(host.getByTestId('deck-aaae0001')).toContainText('Original3 piosenki');
     await expect(host.getByTestId('deck-aaae0001')).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      decks.getByRole('group', { name: 'Talie z rokiem na karcie' }).getByTestId('deck-aaae0004'),
-    ).toBeVisible();
-    await expect(
-      decks.getByRole('group', { name: 'Talie z rokiem ze Spotify' }).getByTestId('deck-aaae0002'),
-    ).toBeVisible();
+    await expect(decks.getByRole('group', { name: 'Rok z pliku' }).getByTestId('deck-aaae0004')).toBeVisible();
+    await expect(decks.getByRole('group', { name: 'Rok ze Spotify' }).getByTestId('deck-aaae0002')).toBeVisible();
     // The info icon of each group says where the data comes from
-    await expect(host.getByTestId('deck-info-printed')).toHaveAttribute('title', /wydrukowany na karcie/);
+    await expect(host.getByTestId('deck-info-printed')).toHaveAttribute('title', /z pliku CSV/);
     await expect(host.getByTestId('deck-info-other')).toHaveAttribute('title', /rok: Spotify/i);
     await expect(host.getByTestId('deck-aaae0008')).toHaveCount(0);
     await expect(host.getByTestId('decks-summary')).toHaveText('1 talia · 3 piosenki');
