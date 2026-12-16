@@ -20,7 +20,7 @@ FROM node:24.24.0-alpine3.25@sha256:315dfd2667ee8871f17e3ff68ceb3712a85c42f50356
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data DECKS_DIR=/decks
 RUN mkdir -p /data && chown node:node /data
 WORKDIR /app
-COPY package.json ./
+COPY package.json LICENSE THIRD_PARTY_NOTICES.md ./
 COPY --from=prod-deps /app/node_modules node_modules
 COPY --from=build /app/build build
 # The Sentry browser files, served by src/server/core/server.ts
