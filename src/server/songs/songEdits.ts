@@ -1,6 +1,6 @@
-import { KvDocument, type Kv } from '@home/core';
 import { z } from 'zod';
 
+import { KvDocument, type Kv } from '../core';
 import type { LoadedEdition } from '../decks/loadEditions';
 
 /** The host's own title and artist for a song, by Spotify track id. The CSV files stay as they are. */

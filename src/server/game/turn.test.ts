@@ -1,5 +1,4 @@
-import { HttpError } from '@home/core';
-
+import { HttpError } from '../core';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import {

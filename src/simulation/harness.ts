@@ -1,4 +1,3 @@
-import { KvStore } from '@home/core';
 import fc from 'fast-check';
 import { mkdtemp, writeFile } from 'fs/promises';
 import type { Server } from 'http';
@@ -8,6 +7,7 @@ import path from 'path';
 import { isDeepStrictEqual } from 'util';
 
 import { createApp, stopApp } from '../server/app';
+import { KvStore } from '../server/core';
 import { nextDeadline } from '../server/game/clock';
 import type { ClockTimer } from '../server/game/clockTimer';
 import { createGameDocument } from '../server/game/gameStore';

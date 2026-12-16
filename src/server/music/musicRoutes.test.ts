@@ -1,10 +1,10 @@
-import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { MusicStatus } from '../../shared/music';
 import { createApp, stopApp } from '../app';
+import { KvStore } from '../core';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
 import { MusicError } from './musicPlayer';
 

@@ -1,4 +1,3 @@
-import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
@@ -6,6 +5,7 @@ import path from 'path';
 import type { Seat } from '../shared/game';
 import { actionLine } from './actionLog';
 import { createApp, stopApp } from './app';
+import { KvStore } from './core';
 
 describe('actionLine', () => {
   it('names who did what, with the payload and the answer', () => {

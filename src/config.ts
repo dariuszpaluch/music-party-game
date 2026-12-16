@@ -1,7 +1,8 @@
-// Core reads its own variables (DATA_DIR, BACKUP_DIR, SENTRY_DSN) itself.
-// The `@home/core` import also loads `.env` (core imports `dotenv/config`), so it must stay before the reads below.
-import { getPort } from '@home/core';
 import path from 'path';
+
+// Core reads its own variables (DATA_DIR, BACKUP_DIR, SENTRY_DSN) itself.
+// The core import also loads `.env` (core imports `dotenv/config`), so it must stay before the reads below.
+import { getPort } from './server/core';
 
 const DEFAULT_PORT = 3007;
 const DEFAULT_DECKS_DIR = '/path/to/decks';

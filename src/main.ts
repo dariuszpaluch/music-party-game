@@ -1,3 +1,8 @@
+import os from 'os';
+import path from 'path';
+
+import { config } from './config';
+import { createApp, NAME } from './server/app';
 import {
   buildVersion,
   describeAppStore,
@@ -6,12 +11,7 @@ import {
   listen,
   requireEnv,
   type Kv,
-} from '@home/core';
-import os from 'os';
-import path from 'path';
-
-import { config } from './config';
-import { createApp, NAME } from './server/app';
+} from './server/core';
 import type { Log } from './server/game/gameLog';
 import { createCoverLookup } from './server/music/cover';
 import { createFakeMusic } from './server/music/fakeMusic';

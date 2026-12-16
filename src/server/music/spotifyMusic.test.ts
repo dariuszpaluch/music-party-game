@@ -1,5 +1,4 @@
-import { KvStore } from '@home/core';
-
+import { KvStore } from '../core';
 import { MusicError } from './musicPlayer';
 import { createSpotifyMusic } from './spotifyMusic';
 

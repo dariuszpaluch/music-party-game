@@ -1,10 +1,10 @@
-import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
 import { DEFAULT_SETTINGS, type HostView, type JoinLink, type PlayerView, type Seat } from '../shared/game';
 import { createApp, stopApp, NAME } from './app';
+import { KvStore } from './core';
 
 const PAGE_ASSETS = { js: '/public/assets/app-test.js', css: ['/public/assets/app-test.css'] };
 

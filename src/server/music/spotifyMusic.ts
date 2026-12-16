@@ -1,8 +1,8 @@
-// Secrets stay here: tokens live in the kv store, never in a view.
-import { KvDocument, type Kv } from '@home/core';
 import { z } from 'zod';
 
 import type { SpeakerDevice } from '../../shared/music';
+// Secrets stay here: tokens live in the kv store, never in a view.
+import { KvDocument, type Kv } from '../core';
 import { MusicError, type MusicBackend } from './musicPlayer';
 
 const API = 'https://api.spotify.com/v1/me/player';

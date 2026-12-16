@@ -1,6 +1,5 @@
-import { HttpError } from '@home/core';
-
 import { STEAL_MS, type PlayerView } from '../../shared/game';
+import { HttpError } from '../core';
 import { finishClocks, settleClock } from './clock';
 import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';

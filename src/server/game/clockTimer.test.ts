@@ -1,6 +1,5 @@
-import { KvStore } from '@home/core';
-
 import { ASK_MS, STEAL_MS } from '../../shared/game';
+import { KvStore } from '../core';
 import { createFakeMusic } from '../music/fakeMusic';
 import { createHub } from '../realtime/hub';
 import { answerAsk } from './ask';

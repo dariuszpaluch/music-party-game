@@ -1,4 +1,3 @@
-import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
@@ -6,6 +5,7 @@ import path from 'path';
 import type { DecksStatus } from '../../shared/decks';
 import type { SongsPage } from '../../shared/songs';
 import { createApp, stopApp } from '../app';
+import { KvStore } from '../core';
 import { checkAnswer } from '../game/answer';
 import { createGameDocument } from '../game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';

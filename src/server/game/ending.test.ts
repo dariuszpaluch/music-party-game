@@ -1,5 +1,4 @@
-import { HttpError } from '@home/core';
-
+import { HttpError } from '../core';
 import { endGame, rankPlayers, restart, setTarget, targetReached } from './ending';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';

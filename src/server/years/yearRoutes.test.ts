@@ -1,4 +1,3 @@
-import { KvStore } from '@home/core';
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
@@ -8,6 +7,7 @@ import path from 'path';
 import type { SongsPage } from '../../shared/songs';
 import type { YearsStatus } from '../../shared/years';
 import { createApp, stopApp } from '../app';
+import { KvStore } from '../core';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
 import type { MbRecording } from './musicBrainz';
 

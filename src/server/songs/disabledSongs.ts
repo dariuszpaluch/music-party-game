@@ -1,5 +1,6 @@
-import { KvDocument, type Kv } from '@home/core';
 import { z } from 'zod';
+
+import { KvDocument, type Kv } from '../core';
 
 const disabledSchema = z.array(z.string());
 

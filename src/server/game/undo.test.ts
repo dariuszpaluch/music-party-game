@@ -1,6 +1,5 @@
-import { HttpError } from '@home/core';
-
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
+import { HttpError } from '../core';
 import { restart } from './ending';
 import { disableSong, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';

@@ -1,8 +1,8 @@
-import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from '@home/core';
 import express, { type Express } from 'express';
 import path from 'path';
 
 import { requestLog } from './actionLog';
+import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { createDecks } from './decks/deckRoutes';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
