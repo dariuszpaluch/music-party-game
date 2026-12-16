@@ -4,14 +4,18 @@ export const UNSURE_REASONS = [
   'candidates-disagree',
   'single-hit-far',
   'no-clear-earliest',
+  'lookup-failed',
 ] as const;
 export type UnsureReason = (typeof UNSURE_REASONS)[number];
 
 /** `ok`: MusicBrainz is clear; `unsure`: needs a look; `fixed`: the host set it by hand and it is never looked up again. */
 export type YearStatus = 'ok' | 'unsure' | 'fixed';
 
-/** What is known about the year of one track. `year` is the one the deck uses. */
-export type YearEntry = { csvYear: number; mbYear?: number; year: number; status: YearStatus; reason?: UnsureReason };
+/**
+ * What is known about the year of one track. `year` is the one the deck uses. No `csvYear`: the deck file has no year,
+ * the game looked it up with the Spotify year (`deckLoader.ts`).
+ */
+export type YearEntry = { csvYear?: number; mbYear?: number; year: number; status: YearStatus; reason?: UnsureReason };
 
 export type YearsMap = Record<string, YearEntry>;
 

@@ -105,6 +105,15 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
+  it('keeps the queue of the deck loader as it is now: the cards it moved into the deck are not queued again', () => {
+    const queued = playing();
+    const before = { ...queued, table: { ...queued.table!, upcoming: ['a', 'b'] } };
+    const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
+    // The loader then moved `a` into the deck
+    const loaded = { ...after, table: { ...after.table!, upcoming: ['b'] } };
+    expect(undoLast(loaded, NOW).table!.upcoming).toEqual(['b']);
+  });
+
   it('disable (the card and the player come back, the new card goes back to the deck)', () => {
     const before = playing();
     const after = recordUndo(before, 'disable', null, disableSong(before));

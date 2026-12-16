@@ -43,6 +43,13 @@ const playbackSchema = z.object({
 const SEEK_END_MARGIN_MS = 1000;
 
 const trackAnswerSchema = z.object({ is_playable: z.boolean().optional(), duration_ms: z.number().optional() });
+const trackDataSchema = z.object({
+  name: z.string().min(1),
+  artists: z.array(z.object({ name: z.string() })).min(1),
+  // `1985`, `1985-09` or `1985-09-16`
+  album: z.object({ release_date: z.string().regex(/^[1-9]\d{3}/) }),
+  is_playable: z.boolean().optional(),
+});
 /** Spotify answers a play of a track it cannot play with one of these; the device can cause them too. */
 const MAYBE_TRACK_PROBLEMS: readonly MusicError['code'][] = ['speaker-offline', 'speaker-restricted'];
 
@@ -178,6 +185,21 @@ export const createSpotifyMusic = ({
       })}`,
     completeLogin: async (code, redirectUri) => {
       await saveToken(await requestToken({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }));
+    },
+    track: async (trackId) => {
+      try {
+        const res = await requestTrack(trackId);
+        const parsed = trackDataSchema.safeParse(res.ok ? await res.json() : undefined);
+        if (!parsed.success || parsed.data.is_playable === false) return null;
+        const { name, artists, album } = parsed.data;
+        return {
+          title: name,
+          artist: artists.map((artist) => artist.name).join(', '),
+          year: Number(album.release_date.slice(0, 4)),
+        };
+      } catch {
+        return null;
+      }
     },
     player: {
       devices: async (): Promise<SpeakerDevice[]> => {

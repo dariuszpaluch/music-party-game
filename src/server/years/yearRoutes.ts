@@ -13,7 +13,7 @@ const HTTP_NOT_FOUND = 404;
 const TRACKS_TTL_MS = 60_000;
 
 const entrySchema = z.object({
-  csvYear: z.number().int(),
+  csvYear: z.number().int().optional(),
   mbYear: z.number().int().optional(),
   year: z.number().int(),
   status: z.enum(['ok', 'unsure', 'fixed']),
@@ -24,6 +24,15 @@ const yearsSchema: z.ZodType<YearsMap> = z.record(z.string(), entrySchema);
 const checkSchema = z.object({ trackIds: z.array(z.string().max(40)).max(5_000).optional() });
 
 type Track = { trackId: string; title: string; artist: string; csvYear: number; printed: boolean };
+
+/**
+ * Drops the unsure years of tracks the deck file has no year for: their `year` is the album year a game got from
+ * Spotify, which must not stay after the game. A clear MusicBrainz year and a hand fix stay.
+ */
+export const forgetSpotifyYears = (map: YearsMap): YearsMap =>
+  Object.fromEntries(
+    Object.entries(map).filter(([, entry]) => entry.csvYear !== undefined || entry.status !== 'unsure'),
+  );
 
 /**
  * The original years: the MusicBrainz check (a queue the host fills, worked off one track at a time), the hand
@@ -65,6 +74,8 @@ export const createYears = ({
       .filter((edition) => edition.available)
       .forEach(({ rows, printed }) =>
         rows.forEach(({ trackId, title, artist, year }) => {
+          // No text or year in the file: the game gets them from Spotify and looks the year up then (`deckLoader.ts`)
+          if (!title || !artist || year === undefined) return;
           const known = byId.get(trackId);
           if (known) known.printed ||= printed;
           // A printed year beats a Spotify year even when a Spotify edition comes first
@@ -175,5 +186,11 @@ export const createYears = ({
     cached = undefined;
     return result;
   };
-  return { host, map: (): Promise<YearsMap> => years.get(), save, whenIdle: async (): Promise<void> => running };
+  return {
+    host,
+    map: (): Promise<YearsMap> => years.get(),
+    save,
+    forget: async (): Promise<void> => void (await years.update(forgetSpotifyYears)),
+    whenIdle: async (): Promise<void> => running,
+  };
 };

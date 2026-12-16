@@ -152,6 +152,11 @@ export const tableSchema = z.object({
   pending: z.array(z.string()).default([]),
   editions: z.array(z.string()),
   deck: z.array(cardSchema),
+  /**
+   * Track ids that follow `deck`, in the shuffled order, still without the data a card needs (a deck file with only
+   * Spotify links). The rules never read it: the deck loader moves them into `deck` (`decks/deckLoader.ts`).
+   */
+  upcoming: z.array(z.string()).default([]),
   discard: z.array(cardSchema),
   order: z.array(z.string()),
   turnIndex: z.number().int(),

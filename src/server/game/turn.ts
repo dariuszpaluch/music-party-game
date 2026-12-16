@@ -78,6 +78,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
       pending: [],
       editions,
       deck: cards.slice(order.length + 1),
+      upcoming: [],
       discard: [],
       order,
       turnIndex: 0,

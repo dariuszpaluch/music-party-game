@@ -17,7 +17,9 @@ export const printedYears = (editions: readonly LoadedEdition[]): Map<string, nu
   const printed = new Map<string, number>();
   editions
     .filter(({ printed }) => printed)
-    .forEach(({ rows }) => rows.forEach(({ trackId, year }) => printed.has(trackId) || printed.set(trackId, year)));
+    .forEach(({ rows }) =>
+      rows.forEach(({ trackId, year }) => year === undefined || printed.has(trackId) || printed.set(trackId, year)),
+    );
   return printed;
 };
 
@@ -25,8 +27,8 @@ export const resolveYear = (
   printed: ReadonlyMap<string, number>,
   years: YearsMap,
   trackId: string,
-  csvYear: number,
-): { year: number; source: SongSource; unsure: boolean } => {
+  csvYear: number | undefined,
+): { year: number | undefined; source: SongSource; unsure: boolean } => {
   const entry = years[trackId];
   const printedYear = printed.get(trackId);
   if (entry?.status === 'fixed') return { year: entry.year, source: 'manual', unsure: false };
@@ -34,6 +36,10 @@ export const resolveYear = (
   if (entry?.status === 'ok') return { year: entry.year, source: 'musicbrainz', unsure: false };
   return { year: csvYear, source: 'spotify', unsure: entry?.status === 'unsure' };
 };
+
+/** The card has everything a game needs, so it makes no Spotify call for data. */
+export const isComplete = (card: DeckCard): card is DeckCard & { year: number } =>
+  card.title !== '' && card.artist !== '' && card.year !== undefined;
 
 /**
  * The first edition in the list wins for title and artist. The year, in this order: the host's fix, the year printed in
@@ -47,7 +53,7 @@ export const buildDeck = (
   disabled: readonly string[] = [],
 ): { cards: DeckCard[]; skipped: number } => {
   const printed = printedYears(editions);
-  const yearOf = (trackId: string, csvYear: number): number => resolveYear(printed, years, trackId, csvYear).year;
+  const yearOf = (trackId: string, csvYear: number | undefined) => resolveYear(printed, years, trackId, csvYear).year;
   const byTrack = new Map<string, DeckCard>();
   let skipped = 0;
   editions

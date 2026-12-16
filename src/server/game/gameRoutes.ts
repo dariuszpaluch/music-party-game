@@ -5,6 +5,7 @@ import type { DeckCard } from '../../shared/decks';
 import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
 import { SEEK_STEP_MS } from '../../shared/music';
 import { parseWith } from '../core';
+import type { createDeckLoader } from '../decks/deckLoader';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
@@ -15,7 +16,7 @@ import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import { disableSong, repeatTurn, requireNoPhone, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
-import { songStartSchema, timerSchema, type Card, type GameState } from './state';
+import { songStartSchema, timerSchema, type GameState } from './state';
 import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
 import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, selectGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
@@ -62,6 +63,7 @@ type GameRouteOptions = {
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; names: string[] }>;
+  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress' | 'forget'>;
   /** The songs switched off for good: the host's "Pomiń piosenkę" adds one, its undo removes it again. */
   disabledSongs: DisabledSongs;
   effects: ReturnType<typeof createTurnEffects>;
@@ -71,8 +73,6 @@ type GameRouteOptions = {
   random: () => number;
 };
 
-const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
-
 /** Each move answers 204 after the state is saved and the music is done; a music failure shows in the host view, never as an error answer. */
 export const createGameRoutes = ({
   game,
@@ -80,6 +80,7 @@ export const createGameRoutes = ({
   music,
   speakerPicked,
   buildGameDeck,
+  deckLoader,
   disabledSongs,
   effects,
   now,
@@ -103,11 +104,21 @@ export const createGameRoutes = ({
     if (!state.players.length) refuse('no-players');
     if (!(await music.connected())) refuse('not-connected');
     if (!(await speakerPicked())) refuse('no-speaker');
+    // A second "Start gry" while the first one still loads its cards
+    if (deckLoader.progress()) refuse('already-started');
     const { cards, names } = await buildGameDeck(random);
-    await changeGame((current) => start(current, { cards: cards.map(toCard), editions: names, random }));
+    // A game that ended without "Zagraj jeszcze raz" (a restart of the server) leaves its Spotify years
+    await deckLoader.forget();
+    const { dealt, upcoming } = await deckLoader.prepare(cards, state.players.length);
+    await changeGame((current) => {
+      const started = start(current, { cards: dealt, editions: names, random });
+      return started.table ? { ...started, table: { ...started.table, upcoming } } : started;
+    });
     await effects.playTurn();
     res.status(204).end();
   });
+  // The loading screen of "Start gry" polls it: how many cards of the start have their data
+  host.get('/game/loading', (_req, res) => void res.json({ progress: deckLoader.progress() }));
   host.post('/game/target', async (req, res) => {
     const { target } = parseWith(targetSchema, req.body);
     await changeGame((state) => setTarget(state, target));
@@ -144,6 +155,7 @@ export const createGameRoutes = ({
     // Before the change: the pause needs the turn, and the lobby has none
     if ((await game.get()).phase === 'playing') await effects.pauseTurn();
     await changeGame(restart);
+    await deckLoader.forget();
     res.status(204).end();
   });
   // "+1 żeton" or "Nie": the host's verdict on an answer the app did not accept (spoken, empty, wrong, no time)

@@ -40,11 +40,26 @@ describe('parseEditionCsv edge cases', () => {
   const HEAD = 'card,artist,title,year,year_source,spotify\n';
   const link = (id: string) => `https://open.spotify.com/track/${id}`;
 
-  it('skips and counts a row with an empty title or artist', () => {
-    const csv = `${HEAD}1,,Title,2000,x,${link('T1')}\n2,Artist,,2000,x,${link('T2')}\n3,A,B,2000,x,${link('T3')}\n`;
-    const { rows, skipped } = parseEditionCsv(csv);
-    expect(rows.map((row) => row.trackId)).toEqual(['T3']);
-    expect(skipped).toBe(2);
+  it('keeps a row with only the Spotify link: title, artist and year are optional', () => {
+    const csv = `spotify\n${link('T1')}\n`;
+    expect(parseEditionCsv(csv)).toEqual({
+      rows: [{ trackId: 'T1', title: '', artist: '', year: undefined }],
+      skipped: 0,
+      printed: false,
+    });
+  });
+
+  it('keeps a row with an empty title, artist or year and ignores other columns', () => {
+    const csv = `${HEAD.trim()},notes\n1,,Title,2000,x,${link('T1')},a\n2,Artist,,,x,${link('T2')},b\n`;
+    expect(parseEditionCsv(csv).rows).toEqual([
+      { trackId: 'T1', title: 'Title', artist: '', year: 2000 },
+      { trackId: 'T2', title: '', artist: 'Artist', year: undefined },
+    ]);
+  });
+
+  it('skips and counts a row without a Spotify link', () => {
+    const csv = `${HEAD}1,A,B,2000,x,\n2,A,B,2000,x,${link('T2')}\n`;
+    expect(parseEditionCsv(csv)).toMatchObject({ rows: [{ trackId: 'T2' }], skipped: 1 });
   });
 
   it('counts a track repeated in one file once', () => {

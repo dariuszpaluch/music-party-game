@@ -3,6 +3,7 @@ import path from 'path';
 
 import { requestLog } from './actionLog';
 import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from './core';
+import { createDeckLoader, LOOK_AHEAD } from './decks/deckLoader';
 import { createDecks } from './decks/deckRoutes';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
@@ -108,10 +109,15 @@ export const createApp = ({
   const game = createGameDocument(store);
   const hub = createHub(() => now().getTime(), log);
   const saveChange = createChangeGame(game, hub, log);
-  // Every change may start, freeze or end a clock: the step gets its clock, and the timer arms for the new deadline
+  // Every change may start, freeze or end a clock: the step gets its clock, and the timer arms for the new deadline.
+  // A deck that loads its cards from Spotify gets them around the change: the rules never wait for the network.
   const changeGame: ChangeGame = async (change) => {
+    await deckLoader.ready();
     const next = await saveChange((state) => settleClock(change(state), now().getTime(), clockMs));
     await clockTimer.sync();
+    if (next.table?.upcoming.length && next.table.deck.length < LOOK_AHEAD) {
+      deckLoader.refill().catch((error: unknown) => console.error(`[${NAME}] deck loading failed`, error));
+    }
     return next;
   };
 
@@ -126,6 +132,14 @@ export const createApp = ({
     years: years.map,
     disabled: disabledSongs.list,
     edits: songEdits.get,
+  });
+  const deckLoader = createDeckLoader({
+    game,
+    saveChange,
+    cards: async () => (await decks.buildGameDeck()).cards,
+    track: music.track,
+    musicBrainz,
+    years,
   });
   const musicRoutes = createMusicRoutes({
     music,
@@ -157,13 +171,17 @@ export const createApp = ({
   onClockTimer?.(clockTimer);
   app.locals.stopClock = clockTimer.stop;
   // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here)
-  changeGame((state) => state).catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
+  // A restart in the lobby: the Spotify data of a game that ended without "Zagraj jeszcze raz" goes
+  changeGame((state) => state)
+    .then((state) => (state.phase === 'lobby' ? deckLoader.forget() : undefined))
+    .catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
   const gameRoutes = createGameRoutes({
     game,
     changeGame,
     music,
     speakerPicked: musicRoutes.speakerPicked,
     buildGameDeck: decks.buildGameDeck,
+    deckLoader,
     disabledSongs,
     effects,
     now: () => now().getTime(),

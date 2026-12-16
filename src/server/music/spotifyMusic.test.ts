@@ -75,6 +75,38 @@ describe('Spotify music adapter', () => {
       calls = [];
     });
 
+    it('gets the card data of a track: the name, every artist and the year of the album release date', async () => {
+      answers = [
+        {
+          status: 200,
+          json: {
+            name: 'Whole of the Moon',
+            artists: [{ name: 'The Waterboys' }, { name: 'Guest' }],
+            album: { release_date: '1985-09-16', images: [] },
+            is_playable: true,
+          },
+        },
+      ];
+      expect(await music.track('abc')).toEqual({
+        title: 'Whole of the Moon',
+        artist: 'The Waterboys, Guest',
+        year: 1985,
+      });
+      expect(calls[0].url).toBe('https://api.spotify.com/v1/tracks/abc?market=from_token');
+    });
+
+    it('gives no card data for a track Spotify cannot play, an unknown one or a failed request', async () => {
+      const track = { name: 'X', artists: [{ name: 'Y' }], album: { release_date: '1985' } };
+      answers = [{ status: 200, json: { ...track, is_playable: false } }];
+      expect(await music.track('abc')).toBeNull();
+      answers = [{ status: 404 }];
+      expect(await music.track('abc')).toBeNull();
+      answers = [{ status: 200, json: { name: 'X' } }];
+      expect(await music.track('abc')).toBeNull();
+      answers = [{ status: 200, json: { ...track, album: { release_date: '0000' } } }];
+      expect(await music.track('abc')).toBeNull();
+    });
+
     it('lists the devices with the access token', async () => {
       answers = [
         {

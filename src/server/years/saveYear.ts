@@ -5,7 +5,7 @@ export type YearSave = {
   confirmed: boolean;
 };
 
-type YearState = { entry: YearEntry | undefined; csvYear: number; shown: number };
+type YearState = { entry: YearEntry | undefined; csvYear: number | undefined; shown: number };
 
 /** The MusicBrainz check doubted the CSV year and has a year of its own to offer. */
 export const hasConflict = (entry: YearEntry | undefined): boolean =>

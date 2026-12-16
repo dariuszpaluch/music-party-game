@@ -122,6 +122,13 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(musicBrainz.asked.some((asked) => asked.startsWith('Printed|'))).toBe(false);
   });
 
+  it('leaves out a track the deck file has no title, artist or year for: the game looks it up', async () => {
+    appendFileSync(path.join(dir, 'aaae0002.csv'), `5,,,,,${link('LINKONLY')}\n6,Some,Song,,,${link('NOYEAR')}\n`);
+    expect((await years()).job.total).toBe(3);
+    expect((await runCheck()).job.done).toBe(3);
+    expect((await call('POST', 'years/check', { trackIds: ['LINKONLY'] })).status).toBe(404);
+  });
+
   it('checks only the listed tracks, and again one that has a result ("Ponów")', async () => {
     await runCheck(['LATE']);
     expect(musicBrainz.asked).toEqual(['Late Song|Late']);

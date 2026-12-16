@@ -70,6 +70,12 @@ describe('createMusicBrainz', () => {
     await expect(bad.client.searchRecordings('a', 'b')).rejects.toThrow('503');
   });
 
+  it('fails at once on 503 when the caller cannot wait (a game)', async () => {
+    const { client, fetchMock } = setup([answer(503), answer(200, HIT)]);
+    await expect(client.searchRecordings('a', 'b', { retry: false })).rejects.toThrow('503');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('fails at once on a server error status', async () => {
     const { client, fetchMock } = setup([answer(500)]);
     await expect(client.searchRecordings('a', 'b')).rejects.toThrow('500');

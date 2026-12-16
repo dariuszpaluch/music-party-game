@@ -8,10 +8,75 @@ import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { checkAnswer } from '../game/answer';
 import { createGameDocument } from '../game/gameStore';
+import { newGame, type Card, type GameState } from '../game/state';
+import { newTurn } from '../game/turn';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { listedRow } from './songRoutes';
 
 const HOST: Record<string, string> = {};
 const FIXTURES = path.join(__dirname, '../decks/fixtures');
+
+describe('listedRow', () => {
+  const card = (trackId: string, title = `Song ${trackId}`): Card => ({ trackId, title, artist: 'Band', year: 1980 });
+  const linkOnly = (trackId: string) => ({ trackId, title: '', artist: '', year: undefined });
+  const game = (step: 'guessing' | 'revealed'): GameState => ({
+    ...newGame(),
+    phase: 'playing',
+    players: [
+      {
+        id: 'p',
+        name: 'P',
+        color: '#000000',
+        avatar: 'avatar-1',
+        token: 't',
+        joinedAt: '',
+        phone: true,
+        tokens: 2,
+        timeline: [card('START')],
+        stats: { steals: 0, right: 0 },
+      },
+    ],
+    table: {
+      paused: false,
+      pending: [],
+      editions: [],
+      deck: [card('NEXT')],
+      upcoming: ['LATER'],
+      discard: [card('GONE')],
+      order: ['p'],
+      turnIndex: 0,
+      round: 1,
+      target: 10,
+      turn: { ...newTurn('p', card('TURN')), step },
+      tieBreak: null,
+      lastTrade: null,
+    },
+  });
+
+  it('lists a track with only a link once a screen has shown it, with the text and year of the game', () => {
+    expect(listedRow(linkOnly('START'), game('guessing'))).toEqual({
+      trackId: 'START',
+      title: 'Song START',
+      artist: 'Band',
+      year: 1980,
+    });
+    expect(listedRow(linkOnly('GONE'), game('guessing'))?.title).toBe('Song GONE');
+    expect(listedRow(linkOnly('TURN'), game('revealed'))?.title).toBe('Song TURN');
+  });
+
+  it('does not list a track with only a link before it was played, nor in the lobby', () => {
+    expect(listedRow(linkOnly('NEXT'), game('guessing'))).toBeUndefined();
+    expect(listedRow(linkOnly('LATER'), game('guessing'))).toBeUndefined();
+    expect(listedRow(linkOnly('START'), newGame())).toBeUndefined();
+  });
+
+  it('never lists the song of the turn before its reveal, also from a full deck file', () => {
+    expect(listedRow(linkOnly('TURN'), game('guessing'))).toBeUndefined();
+    expect(listedRow(card('TURN'), game('guessing'))).toBeUndefined();
+    expect(listedRow(card('TURN'), game('revealed'))).toEqual(card('TURN'));
+    expect(listedRow(card('NEXT'), game('guessing'))).toEqual(card('NEXT'));
+  });
+});
 
 describe('song list routes (host)', () => {
   let store: KvStore;
