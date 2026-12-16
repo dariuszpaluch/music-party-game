@@ -80,7 +80,7 @@ Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for
 - The host screen (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser.
 - The Spotify tokens are stored as plain text in `store.sqlite` (`DATA_DIR`). Keep that folder private.
 - The server answers only to an IP address, `localhost` or the host of `MUSIC_PARTY_PUBLIC_URL` or `MUSIC_PARTY_LOGIN_URL`. With a host name behind a proxy, set one of them, or requests get a 403.
-- Please set `MUSICBRAINZ_CONTACT` (an e-mail or a project URL). MusicBrainz asks for a contact in the User-Agent.
+- Please set `MUSICBRAINZ_CONTACT` (an e-mail or a project URL). MusicBrainz asks for a contact in the User-Agent. Without it the app sends the project URL.
 
 To report a security problem, see [CONTRIBUTING.md](CONTRIBUTING.md#security).
 
@@ -95,7 +95,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the host screen is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `<login address>/api/spotify/callback` there (see Run with Docker). Required in production. Empty elsewhere: a fake speaker |
 | `DECKS_DIR` | Folder with the song lists. Default `./decks`. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
-| `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: `MusicParty/1.0` |
+| `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |

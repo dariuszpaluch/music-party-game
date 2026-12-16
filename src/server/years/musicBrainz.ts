@@ -26,11 +26,11 @@ type RawRecording = {
   'artist-credit'?: { name?: string; joinphrase?: string }[];
 };
 
-/** The User-Agent MusicBrainz asks for: app name, and a way to contact when the host sets one. No default contact is in the code. */
-export const userAgentOf = (contact: string | undefined): string => {
-  const trimmed = contact?.trim();
-  return trimmed ? `MusicParty/1.0 ( ${trimmed} )` : 'MusicParty/1.0';
-};
+const PROJECT_URL = 'https://github.com/dariuszpaluch/music-party-game';
+
+/** The User-Agent MusicBrainz asks for: app name and a contact. Without the host's contact it is the project URL. */
+export const userAgentOf = (contact: string | undefined): string =>
+  `MusicParty/1.0 ( ${contact?.trim() || PROJECT_URL} )`;
 
 const toRecording = (raw: RawRecording): MbRecording => {
   const year = Number(raw['first-release-date']?.slice(0, 4));
