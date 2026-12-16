@@ -5,6 +5,7 @@ import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { DeckLoading } from './DeckLoading';
 import { Intro } from './Intro';
 import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';
@@ -79,6 +80,7 @@ export const StartButton = ({
         </span>
       </span>
       {intro && <Intro settings={settings} target={target} onClose={startGame} />}
+      {starting && <DeckLoading />}
     </div>
   );
 };
