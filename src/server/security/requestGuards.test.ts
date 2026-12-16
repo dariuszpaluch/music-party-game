@@ -31,6 +31,12 @@ describe('isAllowedHost', () => {
     expect(isAllowedHost('Party.Example.com:8443', publicUrl)).toBe(true);
     expect(isAllowedHost('other.example.com', publicUrl)).toBe(false);
   });
+
+  it('allows the host of the login URL as well', () => {
+    const urls = ['http://192.168.0.5:3007', 'https://login.example.com'];
+    expect(isAllowedHost('login.example.com', ...urls)).toBe(true);
+    expect(isAllowedHost('other.example.com', ...urls)).toBe(false);
+  });
 });
 
 describe('isSameOrigin', () => {
@@ -59,6 +65,7 @@ describe('requestGuards', () => {
       type?: string;
     },
     publicUrl?: string,
+    loginUrl?: string,
   ): Result => {
     const result: Result = { passed: false };
     const req = {
@@ -79,7 +86,7 @@ describe('requestGuards', () => {
     const next: NextFunction = () => {
       result.passed = true;
     };
-    for (const guard of requestGuards({ publicUrl })) {
+    for (const guard of requestGuards({ publicUrl, loginUrl })) {
       if (result.status) break;
       result.passed = false;
       guard(req, res, next);
@@ -103,6 +110,12 @@ describe('requestGuards', () => {
     });
     expect(run(ok).passed).toBe(true);
     expect(run({ ...ok, origin: 'http://192.168.0.5:3000' }).passed).toBe(true);
+  });
+
+  it('accepts the host and the origin of the login URL', () => {
+    const request = { host: 'login.example.com', origin: 'https://login.example.com' };
+    expect(run(request, 'http://192.168.0.5:3007').status).toBe(403);
+    expect(run(request, 'http://192.168.0.5:3007', 'https://login.example.com').passed).toBe(true);
   });
 
   it('wants application/json on a POST (415), not on a GET', () => {

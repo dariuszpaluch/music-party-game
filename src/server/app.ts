@@ -53,7 +53,7 @@ export type AppOptions = {
   rootDir: string;
   /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
   publicUrl?: string;
-  /** Origin Spotify sends the host back to after the login. Default: `publicUrl`. */
+  /** Origin Spotify sends the host back to after the login (`MUSIC_PARTY_LOGIN_URL`). Default: `publicUrl`. */
   loginOrigin?: string;
   /** The key `/admin` and `/api/host/*` need (`HOST_KEY`). Default: none, the host screen is open. */
   hostKey?: string;
@@ -110,7 +110,7 @@ export const createApp = ({
     manifest,
     release: version,
     csp: { 'img-src': COVER_SOURCES },
-    guards: requestGuards({ publicUrl }),
+    guards: requestGuards({ publicUrl, loginUrl: loginOrigin }),
   });
   const game = createGameDocument(store);
   const hub = createHub(() => now().getTime(), log);

@@ -149,6 +149,17 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(`${back.origin}${back.pathname}`).toBe('http://127.0.0.1:3007/api/spotify/callback');
   });
 
+  it('sends the host back to the public URL when there is no login origin', async () => {
+    await stop();
+    await start({ publicUrl: 'https://party.example.com' });
+    music.requiresPublicUrl = true;
+
+    const res = await host('/api/host/spotify/login');
+
+    const back = new URL(res.headers.get('location')!);
+    expect(`${back.origin}${back.pathname}`).toBe('https://party.example.com/api/spotify/callback');
+  });
+
   it('refuses the login of a real backend without MUSIC_PARTY_PUBLIC_URL, with a reason for the screen', async () => {
     music.requiresPublicUrl = true;
 

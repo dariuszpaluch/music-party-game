@@ -10,6 +10,7 @@ services:
     environment:
       NODE_ENV: production
       DECKS_DIR: /decks
+      # Spotify login without an https domain: set MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007 in .env (README "Run with Docker")
     volumes:
       - music-party-game-data:/data
       # Folder with the CSV song lists, read only

@@ -62,7 +62,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
     rootDir: config.rootDir,
     publicUrl: joinUrl(),
     // Spotify takes `http` only on the loopback IP; the phones' LAN address is http
-    loginOrigin: config.isProduction ? undefined : `http://${LOOPBACK_HOST}:${config.port}`,
+    loginOrigin: config.loginUrl ?? (config.isProduction ? undefined : `http://${LOOPBACK_HOST}:${config.port}`),
     hostKey: config.hostKey,
     log,
     music: musicFromEnv(store),

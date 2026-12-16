@@ -23,7 +23,7 @@ The app has its own rules and does not copy a rulebook. The details are in [`doc
 - Node 24 and pnpm, or Docker.
 - A Spotify Premium account. Spotify does not allow remote playback without it.
 - Your own Spotify app. Create it at <https://developer.spotify.com/dashboard> (Web API) and put its client id and secret in `.env`.
-- The redirect URI of that app: `<address of the host screen>/api/spotify/callback`. It must be `https`, or `http://127.0.0.1:<port>` (a loopback IP; `localhost` does not work). It must match exactly.
+- The redirect URI of that app: `<login address>/api/spotify/callback`. The login address is `MUSIC_PARTY_LOGIN_URL`, or `MUSIC_PARTY_PUBLIC_URL` when that is not set. It must be `https`, or `http://127.0.0.1:<port>` (a loopback IP; `localhost` does not work). It must match exactly.
 - A new Spotify app starts in development mode. It allows only a few users that you add by hand in the dashboard. Check the current limit there.
 - Song lists (decks): CSV files with Spotify links. See [Deck files](#deck-files).
 - A Spotify speaker (for example Sonos) on the same network.
@@ -53,7 +53,12 @@ This builds the image from the source and serves the app on port 3007. The data 
 
 A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see [CI and releases](#ci-and-releases)). To use it, replace `build: .` with `image: ghcr.io/dariuszpaluch/music-party-game:<version>` in `docker-compose.yml`.
 
-The Spotify login needs `MUSIC_PARTY_PUBLIC_URL` in production, and Spotify accepts an `http` redirect only on a loopback address (`127.0.0.1`). So a real setup needs an `https` address, for example a domain behind a reverse proxy. With `http://127.0.0.1:3007` the login works, but the QR code sends phones to `127.0.0.1`, which is the phone itself. A login without an HTTPS domain is an open issue for later.
+Two addresses matter in production, and they can differ:
+
+- `MUSIC_PARTY_PUBLIC_URL` is the address the phones open. It goes into the QR code, for example `http://192.168.1.10:3007`.
+- `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login: the redirect URI is `<this address>/api/spotify/callback`. Spotify accepts an `http` redirect only on `127.0.0.1`. Without an `https` domain set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
+
+With a domain behind a reverse proxy, set only `MUSIC_PARTY_PUBLIC_URL` to the `https` address: the login uses it too.
 
 Open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`. How to run an evening: [`docs/party.md`](docs/party.md).
 
@@ -74,7 +79,7 @@ Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for
 - Run the app only on your home network. Never put it on the internet.
 - The host screen (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser.
 - The Spotify tokens are stored as plain text in `store.sqlite` (`DATA_DIR`). Keep that folder private.
-- The server answers only to an IP address, `localhost` or the host of `MUSIC_PARTY_PUBLIC_URL`. With a host name behind a proxy, set that variable, or requests get a 403.
+- The server answers only to an IP address, `localhost` or the host of `MUSIC_PARTY_PUBLIC_URL` or `MUSIC_PARTY_LOGIN_URL`. With a host name behind a proxy, set one of them, or requests get a 403.
 - Please set `MUSICBRAINZ_CONTACT` (an e-mail or a project URL). MusicBrainz asks for a contact in the User-Agent.
 
 To report a security problem, see [CONTRIBUTING.md](CONTRIBUTING.md#security).
@@ -86,8 +91,9 @@ The app reads its variables in one place, `src/config.ts`.
 | Variable | Meaning |
 | --- | --- |
 | `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `http://192.168.1.10:3007`. It goes into the QR code. Default: the address the host screen uses |
+| `MUSIC_PARTY_LOGIN_URL` | Optional. Address of the Spotify login, e.g. `http://127.0.0.1:3007`. It builds the redirect URI. Default: `MUSIC_PARTY_PUBLIC_URL` |
 | `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the host screen is open to the network |
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback` there. Required in production. Empty elsewhere: a fake speaker |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `<login address>/api/spotify/callback` there (see Run with Docker). Required in production. Empty elsewhere: a fake speaker |
 | `DECKS_DIR` | Folder with the song lists. Default `./decks`. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: `MusicParty/1.0` |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |

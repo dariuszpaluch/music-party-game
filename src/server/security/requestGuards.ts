@@ -20,34 +20,48 @@ const publicHostOf = (publicUrl: string | undefined): string | undefined =>
 
 /**
  * Blocks DNS rebinding: a page of another site whose name was pointed at this server's address would send a Host header
- * with that name. The server answers only to an IP address, `localhost` or the host of the public URL, on any port.
+ * with that name. The server answers only to an IP address, `localhost` or the host of a public URL, on any port.
  */
-export const isAllowedHost = (host: string | undefined, publicUrl?: string): boolean => {
+export const isAllowedHost = (host: string | undefined, ...publicUrls: (string | undefined)[]): boolean => {
   const name = hostNameOf(host);
   if (!name) return false;
-  return isIP(name) !== 0 || name === 'localhost' || name === publicHostOf(publicUrl);
+  return isIP(name) !== 0 || name === 'localhost' || publicUrls.some((url) => name === publicHostOf(url));
 };
 
-/** The host (with the port) of `origin` is the one the request came to, or the one of the public URL (behind a proxy). */
-export const isSameOrigin = (origin: string, host: string | undefined, publicUrl?: string): boolean => {
+/** The host (with the port) of `origin` is the one the request came to, or the one of a public URL (behind a proxy). */
+export const isSameOrigin = (
+  origin: string,
+  host: string | undefined,
+  ...publicUrls: (string | undefined)[]
+): boolean => {
   if (!URL.canParse(origin)) return false;
   const { host: originHost } = new URL(origin);
-  const publicHost = publicUrl && URL.canParse(publicUrl) ? new URL(publicUrl).host : undefined;
-  return originHost === host?.toLowerCase() || originHost === publicHost;
+  return (
+    originHost === host?.toLowerCase() ||
+    publicUrls.some((url) => url && URL.canParse(url) && originHost === new URL(url).host)
+  );
 };
 
 /**
  * The checks of every request, in order: allowed Host (403), same Origin when the browser sends one (403), and a JSON
  * body on every POST (415). A request without `Origin` (a same-origin GET, curl) passes the second check.
  */
-export const requestGuards = ({ publicUrl }: { publicUrl?: string }): RequestHandler[] => [
+export const requestGuards = ({
+  publicUrl,
+  loginUrl,
+}: {
+  /** The address of the QR code. */
+  publicUrl?: string;
+  /** The address of the Spotify login. */
+  loginUrl?: string;
+}): RequestHandler[] => [
   (req, res, next) =>
-    isAllowedHost(req.get('host'), publicUrl)
+    isAllowedHost(req.get('host'), publicUrl, loginUrl)
       ? next()
       : void res.status(HTTP_FORBIDDEN).json({ error: 'forbidden-host' }),
   (req, res, next) => {
     const origin = req.get('origin');
-    if (origin === undefined || isSameOrigin(origin, req.get('host'), publicUrl)) return next();
+    if (origin === undefined || isSameOrigin(origin, req.get('host'), publicUrl, loginUrl)) return next();
     res.status(HTTP_FORBIDDEN).json({ error: 'forbidden-origin' });
   },
   (req, res, next) => {
