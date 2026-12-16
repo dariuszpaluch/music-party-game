@@ -172,7 +172,7 @@ How the code is built:
 
 ## CI and releases
 
-Pull requests run lint, format, typecheck, Jest, build and e2e (desktop, android, ios), and their commits must be [conventional commits](https://www.conventionalcommits.org). Every push to `master` runs `.github/workflows/release.yml`: when `feat:`, `fix:` or `chore(deps):` commits are new, it pushes `ghcr.io/dariuszpaluch/music-party-game:<version>` (amd64, arm64) and creates the tag and the GitHub Release.
+Pull requests run lint, format, typecheck, Jest, build and e2e (desktop, android, ios), and their commits must be [conventional commits](https://www.conventionalcommits.org). Every push to `master` runs `.github/workflows/release.yml`. It runs the same checks first (the CI workflow, with the e2e tests). Then, when `feat:`, `fix:` or `chore(deps):` commits are new, it pushes `ghcr.io/dariuszpaluch/music-party-game:<version>` (amd64, arm64) and creates the tag and the GitHub Release. The release tools are in `devDependencies` (lockfile), and every action is pinned by commit SHA. Renovate keeps both up to date.
 
 ## Contributing
 
