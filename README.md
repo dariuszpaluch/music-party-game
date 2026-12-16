@@ -93,3 +93,7 @@ The `.json` file with the same name as the CSV describes how the deck looks in t
 | `order` | Place in the list, smallest first. The first edition is picked until the host chooses | after the decks with `order`, by file name |
 
 A missing or broken `.json` does not hide the deck: the server logs it and uses the defaults.
+
+## CI and releases
+
+Pull requests run lint, format, typecheck, Jest, build and e2e (desktop, android, ios), and their commits must be [conventional commits](https://www.conventionalcommits.org). Every push to `master` runs `.github/workflows/release.yml`: when `feat:`, `fix:` or `chore(deps):` commits are new, it pushes `ghcr.io/dariuszpaluch/music-party-game:<version>` (amd64, arm64) and creates the tag and the GitHub Release.
