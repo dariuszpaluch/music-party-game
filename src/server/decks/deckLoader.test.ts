@@ -121,6 +121,22 @@ describe('deck loader', () => {
     expect(upcoming).toEqual([]);
   });
 
+  it('clears the progress and lets the next start through when a fetch throws', async () => {
+    const years = createYears({ store, dir: '/nonexistent', client: musicBrainz, edits: async () => ({}) });
+    const loader = createDeckLoader({
+      game,
+      saveChange: createChangeGame(game, createHub()),
+      cards: async () => deck,
+      track: async () => {
+        throw new Error('boom');
+      },
+      musicBrainz,
+      years,
+    });
+    await expect(loader.prepare([linkOnly('A')], 1)).rejects.toThrow('boom');
+    expect(loader.progress()).toBeNull();
+  });
+
   it('keeps the text and year of the file and asks Spotify only for what is missing', async () => {
     const { loader } = setUp();
     const partial: DeckCard = { trackId: 'A', title: 'My title', artist: '', year: 1975, editions: ['x'] };

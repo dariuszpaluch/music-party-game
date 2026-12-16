@@ -11,6 +11,11 @@ const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const SCOPES = 'user-read-playback-state user-modify-playback-state';
 const REFRESH_MARGIN_MS = 60_000;
+/** A Spotify that does not answer must not hold the game: the host screen waits for card data. */
+const REQUEST_TIMEOUT_MS = 8_000;
+/** Pause before the second try of a card data request, and the longest a `Retry-After` can make it wait. */
+const RETRY_PAUSE_MS = 500;
+const MAX_RETRY_WAIT_MS = 3_000;
 
 const authSchema = z.object({ refreshToken: z.string(), accessToken: z.string(), expiresAt: z.number() }).nullable();
 type Auth = z.infer<typeof authSchema>;
@@ -67,6 +72,8 @@ type Options = {
   clientSecret: string;
   fetchFn?: typeof fetch;
   now?: () => number;
+  timeoutMs?: number;
+  sleep?: (ms: number) => Promise<void>;
 };
 
 export const createSpotifyMusic = ({
@@ -75,13 +82,15 @@ export const createSpotifyMusic = ({
   clientSecret,
   fetchFn = fetch,
   now = Date.now,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }: Options): MusicBackend => {
   const auth = new KvDocument<Auth>(store, 'spotify-auth', authSchema, () => null);
   let refreshing: Promise<string> | undefined;
 
   /** `fetch` that turns "Spotify is unreachable" into a problem the host can read. */
-  const safeFetch = async (...args: Parameters<typeof fetch>): Promise<Response> =>
-    fetchFn(...args).catch(() => {
+  const safeFetch = async (url: Parameters<typeof fetch>[0], init: RequestInit = {}): Promise<Response> =>
+    fetchFn(url, { ...init, signal: AbortSignal.timeout(timeoutMs) }).catch(() => {
       throw new MusicError('failed');
     });
 
@@ -165,6 +174,20 @@ export const createSpotifyMusic = ({
     return res.status === 404 || (await trackOf(res))?.is_playable === false;
   };
 
+  /**
+   * The answer to a card data request. A 429, a 5xx or a failed request gets one more try (a rate limit would
+   * otherwise drop every card as "not playable"); a second failure gives null.
+   */
+  const trackAnswer = async (trackId: string): Promise<Response | null> => {
+    for (let attempt = 0; ; attempt += 1) {
+      const res = await requestTrack(trackId).catch(() => null);
+      if (res && res.status !== 429 && res.status < 500) return res;
+      if (attempt) return null;
+      const retryAfterMs = Number(res?.headers.get('Retry-After')) * 1000;
+      await sleep(Math.min(retryAfterMs || RETRY_PAUSE_MS, MAX_RETRY_WAIT_MS));
+    }
+  };
+
   /** A failed request only hides the length on the TV: it gives null and never throws. */
   const trackLengthMs = (trackUri: string): Promise<number | null> =>
     requestTrack(trackUri)
@@ -188,8 +211,8 @@ export const createSpotifyMusic = ({
     },
     track: async (trackId) => {
       try {
-        const res = await requestTrack(trackId);
-        const parsed = trackDataSchema.safeParse(res.ok ? await res.json() : undefined);
+        const res = await trackAnswer(trackId);
+        const parsed = trackDataSchema.safeParse(res?.ok ? await res.json() : undefined);
         if (!parsed.success || parsed.data.is_playable === false) return null;
         const { name, artists, album } = parsed.data;
         return {
