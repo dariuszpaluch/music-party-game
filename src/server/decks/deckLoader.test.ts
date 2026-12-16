@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
@@ -14,7 +14,7 @@ import { newTurn } from '../game/turn';
 import { createFakeMusic, fakeTrack } from '../music/fakeMusic';
 import { MusicError, type SpotifyTrack } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
-import { startLinkOnlyApp } from '../testing/linkOnlyApp';
+import { LINK_ONLY_IDS, startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { createFakeMusicBrainz } from '../years/fakeMusicBrainz';
 import { createYears, forgetSpotifyYears } from '../years/yearRoutes';
 import { shuffle } from './buildDeck';
@@ -414,6 +414,24 @@ describe('a server start with a finished game', () => {
     expect(await years()).toEqual({});
     expect(await app.stored()).toMatchObject({ phase: 'lobby', table: null });
     await app.stop();
+  });
+});
+
+describe('the store file after a link-only game', () => {
+  it('holds no Spotify track data once the game is over', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'store-file-'));
+    const file = path.join(dir, 'store.sqlite');
+    const app = await startLinkOnlyApp({ store: new KvStore(file) });
+    await app.readyToStart();
+    await app.post('/host/game/start');
+    const { players, table } = await app.stored();
+    const token = players.find((player) => player.id === table!.turn.playerId)!.token;
+    await app.post('/player/skip', {}, { 'X-Player-Token': token });
+    await app.post('/host/game/restart');
+    await app.stop();
+    const stored = readFileSync(file).toString('latin1');
+    for (const id of LINK_ONLY_IDS) expect(stored).not.toContain(fakeTrack(id).title);
+    rmSync(dir, { recursive: true });
   });
 });
 

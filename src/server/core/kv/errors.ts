@@ -27,15 +27,3 @@ export class KvValueTooLargeError extends Error {
     this.name = 'KvValueTooLargeError';
   }
 }
-
-/** An optimistic write expected a different live version. */
-export class KvConflictError extends Error {
-  constructor(
-    readonly key: string,
-    readonly expected: number,
-    readonly actual: number,
-  ) {
-    super(`Version conflict for KV key ${JSON.stringify(key)}: expected ${expected}, actual ${actual}`);
-    this.name = 'KvConflictError';
-  }
-}

@@ -22,11 +22,11 @@ describe('maintenance', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  test('runMaintenance writes store-<Warsaw date>.sqlite', async () => {
+  test('runMaintenance writes store-<date in the server time zone>.sqlite', async () => {
     await store.put('a', { saved: true });
     const backupDir = join(directory, 'nested');
-    const result = await runMaintenance(store, { backupDir, now: new Date('2026-10-17T23:30:00Z') });
-    expect(result).toEqual({ backup: join(backupDir, 'store-2026-10-18.sqlite'), removed: [], purged: 0 });
+    const result = await runMaintenance(store, { backupDir, now: new Date(2026, 9, 18, 0, 30) });
+    expect(result).toEqual({ backup: join(backupDir, 'store-2026-10-18.sqlite'), removed: [] });
     const backup = new KvStore(result.backup);
     try {
       expect(await backup.get('a')).toMatchObject({ value: { saved: true } });
@@ -60,35 +60,13 @@ describe('maintenance', () => {
     expect(result.removed).toEqual([join(directory, 'store-2026-10-16.sqlite')]);
   });
 
-  test('runMaintenance purges tombstones older than 30 days after the backup', async () => {
-    await store.put('old', 1);
-    await store.delete('old');
-    time = new Date('2026-10-17T12:00Z');
-    await store.put('recent', 2);
-    await store.delete('recent');
-    const result = await runMaintenance(store, { backupDir: directory, now: time });
-    expect(result.purged).toBe(1);
-    expect(await store.getMany({ since: 1 })).toMatchObject({ reset: true });
-    const backup = new KvStore(result.backup);
-    try {
-      expect(await backup.getMany({ since: 1 })).toMatchObject({
-        items: [
-          { key: 'old', deleted: true },
-          { key: 'recent', deleted: true },
-        ],
-      });
-    } finally {
-      backup.close();
-    }
-  });
-
-  test('scheduleMaintenance uses Warsaw 03:00 and catches and logs failures', async () => {
+  test('scheduleMaintenance runs at 03:00 server time and catches and logs failures', async () => {
     const schedule = jest.spyOn(cron, 'schedule').mockImplementation(jest.fn());
     const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const error = new Error('backup failed');
     jest.spyOn(store, 'backupTo').mockRejectedValueOnce(error);
     scheduleMaintenance(store, directory);
-    expect(schedule).toHaveBeenCalledWith('0 3 * * *', expect.any(Function), { timezone: 'Europe/Warsaw' });
+    expect(schedule).toHaveBeenCalledWith('0 3 * * *', expect.any(Function));
     const callback = schedule.mock.calls[0][1] as () => Promise<void>;
     await expect(callback()).resolves.toBeUndefined();
     expect(log).toHaveBeenCalledWith('[kv] Maintenance failed', error);

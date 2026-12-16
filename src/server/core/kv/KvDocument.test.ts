@@ -144,48 +144,4 @@ describe('KvDocument', () => {
     expect(await next).toBe(7);
     expect(await store.get('count')).toMatchObject({ value: 7 });
   });
-
-  test('updateWith writes both documents in one step, or neither when the write fails', async () => {
-    const other = new KvDocument(store, 'total', schema, () => 0);
-    expect(await document.updateWith(other, (count, total) => [count + 1, total + 10])).toEqual([1, 10]);
-    jest.spyOn(store, 'putMany').mockRejectedValueOnce(new Error('disk full'));
-    await expect(document.updateWith(other, (count, total) => [count + 1, total + 10])).rejects.toThrow('disk full');
-    expect([await document.get(), await other.get()]).toEqual([1, 10]);
-    expect(await document.updateWith(other, (count, total) => [count + 1, total + 10])).toEqual([2, 20]);
-    expect([(await store.get('count'))?.value, (await store.get('total'))?.value]).toEqual([2, 20]);
-  });
-
-  test('updateWith waits for queued updates of both documents', async () => {
-    const other = new KvDocument(store, 'total', schema, () => 0);
-    const first = other.update((total) => total + 5);
-    const both = document.updateWith(other, (count, total) => [count + total, total * 2]);
-    await first;
-    expect(await both).toEqual([5, 10]);
-  });
-
-  test('updateWithTwo writes three documents in one step, or none when the write fails', async () => {
-    const second = new KvDocument(store, 'total', schema, () => 0);
-    const third = new KvDocument(store, 'max', schema, () => 0);
-    const step = (count: number, total: number, max: number): [number, number, number] => [
-      count + 1,
-      total + 10,
-      max + 100,
-    ];
-    expect(await document.updateWithTwo(second, third, step)).toEqual([1, 10, 100]);
-    jest.spyOn(store, 'putMany').mockRejectedValueOnce(new Error('disk full'));
-    await expect(document.updateWithTwo(second, third, step)).rejects.toThrow('disk full');
-    expect([await document.get(), await second.get(), await third.get()]).toEqual([1, 10, 100]);
-    const first = third.update((max) => max + 1);
-    expect(await document.updateWithTwo(second, third, step)).toEqual([2, 20, 201]);
-    await first;
-    expect((await store.get('max'))?.value).toBe(201);
-    await expect(document.updateWithTwo(second, second, step)).rejects.toThrow('three different');
-  });
-
-  test('updateWith refuses documents of two stores', async () => {
-    const otherStore = new KvStore(':memory:');
-    const other = new KvDocument(otherStore, 'total', schema, () => 0);
-    await expect(document.updateWith(other, (count, total) => [count, total])).rejects.toThrow('one store');
-    otherStore.close();
-  });
 });
