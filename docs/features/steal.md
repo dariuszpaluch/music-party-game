@@ -18,9 +18,7 @@
 
 ## Design
 
-Boards: `Host-Steal`, `Host-Flow-Steal`, `Host-Reveal-Anim-Stolen`, `Host-Turn-StealPause`, `Phone-Steal`, `Phone-Mini-A-steal`, `-spick`, `-sdone`, `-osteal`, `-swin`, `-sbad`.
-
-Differences from the canvas:
+Design notes:
 - The steal button is lime (`steal` variant), not gold: lime is only for steals.
 - The steal pick has no "Wróć" button: a thief cannot back out, the clock runs.
 

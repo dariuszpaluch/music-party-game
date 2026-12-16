@@ -2,7 +2,7 @@
 
 ## What it does
 
-The design system of the canvas (boards `UI-*` and `DS-*`) as React components in `src/frontend/ui/`. The props, variants and sizes are in the TypeScript types of each component: read the file, not this doc.
+The design system as React components in `src/frontend/ui/`. The props, variants and sizes are in the TypeScript types of each component: read the file, not this doc.
 
 Rules:
 
@@ -20,7 +20,7 @@ Rules:
 - Yellow: the own turn, tokens, the main button. Teal: hit, confirmed. Lime (`--steal`): steals only. Red: miss and error. Orange: warning (conflict, no connection). Blue: information, links, the chosen gap, the pause banner. Purple: token actions and rules. `--green` and `--pink`: only a year, a player and a record or logo, never a state.
 - The "Ostatnia runda" chip is teal. The pause banner is blue on both screens.
 - Allowed colour literals outside `tokens.css`: the brand SVG of `Logo.tsx`, `PLAYER_COLORS` and `OLD_PLAYER_COLORS` (`shared/game.ts`), `YEAR_COLORS` (`frontend/shared/timeline.ts`), the PWA background and QR colours on the server. The `primary` and `gold` buttons are the yellow call-to-action exception.
-- Gold, silver and bronze are medal colours (`medalOf(place)` in `src/frontend/shared/medal.ts`: real place, so 1, 1, 3 gives gold, gold, bronze). Decorative lists (equalizer tubes, reveal rays, floating notes, rules icons) use the canvas palette, including pink and green.
+- Gold, silver and bronze are medal colours (`medalOf(place)` in `src/frontend/shared/medal.ts`: real place, so 1, 1, 3 gives gold, gold, bronze). Decorative lists (equalizer tubes, reveal rays, floating notes, rules icons) use the palette, including pink and green.
 - Year colours: ten colours by the last digit of the year (`yearColor`).
 - Fonts load from Google Fonts in `src/views/index.ejs`. Monoton (the neon signs) has its own `display=block` link, and `NeonSign` stays hidden until it is loaded, because the fallback font has another width.
 
@@ -30,13 +30,13 @@ Rules:
 - An icon: Lucide icons come from `lucide.json`; add the name there and run `pnpm icons:lucide` (generates `src/frontend/shared/lucide.ts`). Own SVG icons (the game icons, the logo) are drawn by hand.
 - The app icons (PWA, favicon): `pnpm icons` draws them into `src/public/icons/` from `icon-source.svg`.
 
-## Differences from the canvas
+## Design notes
 
-- `Button`: the canvas `steal` flag is the `steal` variant. Small phone buttons are `md` (44 px) because the layout test needs 44 px touch targets.
+- `Button`: the `steal` flag is the `steal` variant. Small phone buttons are `md` (44 px) because the layout test needs 44 px touch targets.
 - `Chip`: tone `green` is `steal`. `Segmented` is a radio group (arrow keys), not `aria-pressed` buttons.
 - `TimerRing` takes `leftMs` and `totalMs` and a role `tone`, not a colour.
-- `SongCard` `glow` is on or off (the canvas draws every glow in the card's own colour). The record's yellow tone is `gold`.
+- `SongCard` `glow` is on or off (it does not draw every glow in the card's own colour). The record's yellow tone is `gold`.
 - `PhoneHeader` has a `compact` mode only for the join screen. The language switch is 44 px high elsewhere.
 - `Logo` below 340 px of container width hides the sign (Monoton is too wide next to the switch).
-- `PlayerRow`: the steal button is lime (the canvas has gold).
+- `PlayerRow`: the steal button is lime (not gold).
 - `Slider` has a `compact` mode (one row, label for screen readers only): the stacked slider made the TV header 4 px taller.

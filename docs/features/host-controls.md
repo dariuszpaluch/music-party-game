@@ -22,9 +22,7 @@ The host screen (`/admin`, on the TV). How to run a party: [`../party.md`](../pa
 
 ## Design
 
-Boards: `UI-SongControls`, `DS-SongControls`, `UI-NextButton`, `DS-NextButton`, `Host-Settings`, `Host-Settings-Lobby`, `Host-Players`, `Main`.
-
-Differences from the canvas:
+Design notes:
 - "Pauza" and "Pomiń piosenkę" are in the music bar, not in the right group.
 - The status says "tura: Kasia" (no possessive form of a name).
 - The lobby settings window keeps the speaker in the side panel, not in the window.

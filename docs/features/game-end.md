@@ -20,13 +20,11 @@
 
 ## Design
 
-Boards: `Host-End`, `Phone-End` (`Phone-End-Winner`, `-Second`, `-Third`), `Review-Record-Options`.
-
-Differences from the canvas:
-- The header says "Ostatnia piosenka: ..." (the canvas has the genitive of the name).
-- The canvas "Zmień ustawienia" is merged into "Zagraj jeszcze raz".
+Design notes:
+- The header says "Ostatnia piosenka: ..." (not the genitive of the name).
+- There is no separate "Zmień ustawienia" button: it is merged into "Zagraj jeszcze raz".
 - The winner name sign is gold and the list heading pink: decoration, not states.
-- "Twoja płyta" (a player below 3rd place) is a black record (the canvas draws the player's colour).
+- "Twoja płyta" (a player below 3rd place) is a black record (not the player's colour).
 
 ## Code
 

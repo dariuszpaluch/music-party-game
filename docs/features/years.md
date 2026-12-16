@@ -16,9 +16,7 @@ A conflict is an unsure entry that has an `mbYear`. "No match" is unsure but not
 
 ## Design
 
-Boards: `Host-Songs-Years`, `Host-Songs-Years-B`, `Host-Songs-Years-B-Checking`, `Host-Songs-Years-Edit` (and `-Mb`, `-Manual`, `-Blocked`), `Host-Songs-Years-Unsure`, `Host-Settings`.
-
-Differences from the canvas: the band numbers count all editions, whatever the deck filter says. The settings window keeps its own year block next to the list.
+Design note: the band numbers count all editions, whatever the deck filter says. The settings window keeps its own year block next to the list.
 
 ## Code
 

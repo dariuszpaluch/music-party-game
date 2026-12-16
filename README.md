@@ -2,7 +2,7 @@
 
 A party music game for the home, with year cards on a timeline. A laptop on the TV shows the board (the host screen). Guests join from their phones by scanning a QR code and typing a name. The game state lives on the server, so a reload of any screen loses nothing.
 
-How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party.md). What each feature does, how it is built and where it differs from the design: [`docs/features/`](docs/features/README.md). Design: the [design canvas](https://example.com/private-design) (Claude artifact, all host and phone screens). Each board is a file `project/<Board>.dc.html` (for example `project/Host-Lobby.dc.html`). An agent lists the files with the claude-artifacts tool `list_files` and reads a board with `read_file`.
+How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party.md). What each feature does, how it is built and where it differs from the design: [`docs/features/`](docs/features/README.md).
 
 ## Run locally
 
@@ -44,8 +44,8 @@ The app reads its variables in one place, `src/config.ts`, with the defaults bel
 | --- | --- |
 | `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | The Spotify app (developer.spotify.com/dashboard, Web API). Register the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback` there (https or `http://127.0.0.1:<port>`, exact match). Required in production. Empty elsewhere: a fake speaker with made-up devices, so dev and tests need no Spotify |
-| `DECKS_DIR` | Folder with the song lists: every `*.csv` file is one edition, described by the `.json` file of the same name (see [Deck files](#deck-files)). Default `/path/to/decks`. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
-| `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`), e.g. an e-mail or a project URL. MusicBrainz asks for one. Empty: `MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )` |
+| `DECKS_DIR` | Folder with the song lists: every `*.csv` file is one edition, described by the `.json` file of the same name (see [Deck files](#deck-files)). Default `./decks`. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
+| `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`), e.g. an e-mail or a project URL. MusicBrainz asks for one. Empty: `MusicParty/1.0` |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly kv backups (`src/server/core/kv/maintenance.ts`). Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
@@ -71,7 +71,7 @@ Features: [lobby and join](docs/features/lobby-and-join.md), [decks and songs](d
 The app reads every `*.csv` file of `DECKS_DIR` as one edition. A new deck needs only new files in the folder, no code change.
 
 - The CSV has the columns `card,artist,title,year,year_source,spotify`.
-- The edition code is the file name up to the first `-` (`aaae0010-original-rock.csv` -> `aaae0010`). The saved pick and a running game use it, so do not rename the start of a file. When two files have the same code, the first by name is used.
+- The edition code is the file name up to the first `-` (`rock-classics.csv` -> `rock`). The saved pick and a running game use it, so do not rename the start of a file. When two files have the same code, the first by name is used.
 - The year of an edition counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
 
 The `.json` file with the same name as the CSV describes how the deck looks in the lobby:

@@ -10,10 +10,6 @@ How the game is saved, how views reach the screens and the invariants: [../archi
 - Old saved games read with defaults: missing settings, timers, avatars (a free one is given and the undo steps are cleared), new player colours, old answer `correct` flag (`true` = verdict `given`, `false` = `none`).
 - A server restart arms the clock timer again from the saved deadline. A game saved before clocks gets its clock at the first change.
 
-## Design
-
-No canvas boards.
-
 ## Code
 
 - `src/server/realtime/hub.ts` - the SSE hub (heartbeat 25 s, retry 2 s, `no-transform` so the gzip middleware sends each event at once).

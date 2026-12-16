@@ -34,11 +34,9 @@ Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 
 ## Design
 
-Boards (TV): `Main`, `Host-Turn-Typing`, `Host-Turn-Picking`, `Host-Turn-MaxCards`, `Host-Reveal`, `Host-Reveal-Voice`, `Host-Reveal-Anim` (and `-Bad`, `-Stolen`). Boards (phone): `Phone-Mini` (and `Phone-Mini-A-*`), `Phone-Result`, `Phone-Result-Good`. The older `Phone-Turn`, `Phone-Watch` and `Phone-Turn-*` boards are the replaced phone stage.
-
-Differences from the canvas:
+Design notes:
 - The TV reveal uses the layout of the turn: song panel and result on top, timeline full width, player list on the right. A stolen card shows the stealer's timeline.
-- No progress pills on the TV turn clock. The title clock is blue (canvas: yellow).
+- No progress pills on the TV turn clock. The title clock is blue (not yellow).
 - Texts avoid gendered verbs and genitive names ("tura: Kasia"). Do not decline a player name in code.
 - After the reveal show, a card that landed on my timeline is marked there and not shown as a separate row on my phone. Other phones see the song as a row.
 - The reveal show does not replay on a repeated turn (same turn id). It and the intro do not pause the game. It ends within 7 s (`MAX_SHOW_S`), because the room waits for the summary.

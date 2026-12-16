@@ -11,9 +11,7 @@
 
 ## Design
 
-Boards: `Host-Lobby`, `Host-Songs`, `Host-Songs-Years`, `Host-Songs-Years-Edit` (and `-Mb`, `-Manual`, `-Blocked`), `Host-Songs-Years-Unsure`, `UI-DeckTile`, `DS-DeckTiles`.
-
-Differences from the canvas:
+Design notes:
 - The song list is a window over the host screen, not a page. "Wróć" is in the footer.
 - The edit dialog has no cover upload. The "Zapisano w bazie" badge is not shown.
 - A hand-fixed year cannot go back to the MusicBrainz year with a button (the button shows only in a conflict).

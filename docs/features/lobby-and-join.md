@@ -15,10 +15,8 @@
 
 ## Design
 
-Boards: `Host-Lobby`, `Host-Lobby-NoSpotify`, `Host-NoPhone-Lobby`, `Host-Players`, `Phone-Join`, `Phone-Lobby`.
-
-Differences from the canvas:
-- The lobby keeps the speaker picker in its side panel (the canvas has none).
+Design notes:
+- The lobby keeps the speaker picker in its side panel (not in the settings window).
 - The server counts the name limit in characters. The input fields use HTML `maxLength` (UTF-16 units), so an emoji takes two places there.
 
 ## Code

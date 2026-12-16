@@ -17,9 +17,7 @@
 
 ## Design
 
-Boards: `UI-Tokens`, `DS-Tokens`, `UI-SkipButton`, `Phone-Mini-A-exch`, `Phone-Mini-A-pick`.
-
-Tokens are drawn as LED records. Differences from the canvas: at 5 tokens the "+1 żeton" hint is not shown on the phone.
+Tokens are drawn as LED records. Design note: at 5 tokens the "+1 żeton" hint is not shown on the phone.
 
 ## Code
 

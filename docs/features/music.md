@@ -13,9 +13,7 @@
 
 ## Design
 
-Boards: `Host-Lobby`, `Host-Lobby-NoSpotify`, `UI-SongControls`, `DS-SongControls`.
-
-The speaker picker and the test icon follow the canvas, with one difference: the picker stays in the lobby side panel (it is needed before Start).
+The speaker picker and the test icon are on the host screen, and the picker stays in the lobby side panel (it is needed before Start).
 
 ## Code
 
