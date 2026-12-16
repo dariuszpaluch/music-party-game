@@ -7,7 +7,8 @@ const POLL_MS = 1500;
 const request = async (path: string, post: boolean, body?: unknown): Promise<YearsStatus> => {
   const res = await fetch(`/api/host/years${path}`, {
     method: post ? 'POST' : 'GET',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    // The server answers 415 to a POST without this type, also when there is no body
+    headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) throw new Error(String(res.status));

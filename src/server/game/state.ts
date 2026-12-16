@@ -241,7 +241,7 @@ const withNewColors = (raw: unknown): unknown =>
 /** Every player (and every player of an undo step) with an old avatar name gets the new id. */
 const withNewAvatarIds = (raw: unknown): unknown =>
   mapPlayers(raw, (p) =>
-    'avatar' in p && typeof p.avatar === 'string' && p.avatar in OLD_AVATAR_IDS
+    'avatar' in p && typeof p.avatar === 'string' && Object.hasOwn(OLD_AVATAR_IDS, p.avatar)
       ? { ...p, avatar: OLD_AVATAR_IDS[p.avatar] }
       : p,
   );

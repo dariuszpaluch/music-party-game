@@ -1,4 +1,6 @@
+import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
+import type { AddressInfo } from 'node:net';
 
 import { isAllowedHost, isSameOrigin, requestGuards } from './requestGuards';
 
@@ -114,5 +116,24 @@ describe('requestGuards', () => {
 
   it('does not ask the error tunnel for JSON: the browser SDK sends its own type', () => {
     expect(run({ ...ok, method: 'POST', path: '/api/errors' }).passed).toBe(true);
+  });
+});
+
+describe('requestGuards over HTTP', () => {
+  it('lets a POST without a body through when it declares JSON', async () => {
+    const app = express();
+    app.use(requestGuards({}));
+    app.post('/api/stop', (_req, res) => void res.json({ ok: true }));
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    const { port } = server.address() as AddressInfo;
+    const post = (headers?: Record<string, string>) =>
+      fetch(`http://127.0.0.1:${port}/api/stop`, { method: 'POST', headers }).then((res) => res.status);
+    try {
+      expect(await post({ 'Content-Type': 'application/json' })).toBe(200);
+      expect(await post()).toBe(415);
+    } finally {
+      server.close();
+    }
   });
 });
