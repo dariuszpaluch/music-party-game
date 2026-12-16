@@ -58,4 +58,10 @@ describe('saveYear', () => {
     const fixed: YearEntry = { csvYear: 1997, year: 1980, status: 'fixed' };
     expect(saveYear(state(fixed), { year: 1980, confirmed: false })).toBeUndefined();
   });
+
+  it('does not keep an unchanged year of a song without a year in its file, also when confirmed', () => {
+    const spotify = { entry: undefined, csvYear: undefined, shown: 1990 };
+    expect(saveYear(spotify, { year: 1990, confirmed: true })).toBeUndefined();
+    expect(saveYear(spotify, { year: 1991, confirmed: false })).toMatchObject({ year: 1991, status: 'fixed' });
+  });
 });

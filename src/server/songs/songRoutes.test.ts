@@ -11,6 +11,7 @@ import { createGameDocument } from '../game/gameStore';
 import { newGame, type Card, type GameState } from '../game/state';
 import { newTurn } from '../game/turn';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { listedRow } from './songRoutes';
 
 const HOST: Record<string, string> = {};
@@ -318,5 +319,43 @@ describe('song list routes (host)', () => {
         source: 'manual',
       });
     });
+  });
+});
+
+describe('the song editor with a deck of Spotify links only', () => {
+  let app: Awaited<ReturnType<typeof startLinkOnlyApp>>;
+
+  beforeEach(async () => {
+    app = await startLinkOnlyApp();
+    await app.readyToStart();
+    await app.post('/host/game/start');
+  });
+  afterEach(() => app.stop());
+
+  const kept = async (key: string) => (await app.store.get<Record<string, unknown>>(key))?.value ?? {};
+  /** A card a screen has shown (the list shows it), so the editor can open it. */
+  const shownCard = async (): Promise<Card> => (await app.stored()).players[0]!.timeline[0]!;
+  const put = (card: Card, body: Partial<Card> & { confirmed?: boolean }) =>
+    app.send('PUT', `/host/songs/${card.trackId}`, { ...card, ...body });
+
+  it('does not keep the Spotify title and artist when the host fixes only the year', async () => {
+    const card = await shownCard();
+    expect((await put(card, { year: card.year + 1 })).status).toBe(204);
+    expect(await kept('songEdits')).toEqual({});
+    expect((await kept('years'))[card.trackId]).toMatchObject({ status: 'fixed', year: card.year + 1 });
+  });
+
+  it('keeps only the text the host changed', async () => {
+    const card = await shownCard();
+    await put(card, { title: 'Moja nazwa' });
+    expect(await kept('songEdits')).toEqual({ [card.trackId]: { title: 'Moja nazwa' } });
+    await put(card, { title: 'Moja nazwa', artist: 'Mój zespół' });
+    expect(await kept('songEdits')).toEqual({ [card.trackId]: { title: 'Moja nazwa', artist: 'Mój zespół' } });
+  });
+
+  it('does not keep the Spotify year when the host only confirms it', async () => {
+    const card = await shownCard();
+    expect((await put(card, { confirmed: true })).status).toBe(204);
+    expect((await kept('years'))[card.trackId]).not.toMatchObject({ status: 'fixed' });
   });
 });

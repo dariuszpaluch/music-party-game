@@ -188,8 +188,10 @@ export const createSongRoutes = ({
     const printed = printedYears(editions);
     const csv = editions.flatMap(({ rows }) => rows).find((row) => row.trackId === trackId);
     // A track without a year in its file has the year of the game, once a screen has shown it
-    const csvYear = csv && (csv.year ?? listedRow(csv, await game.get())?.year);
+    const listed = csv && listedRow(csv, await game.get());
+    const csvYear = csv && (csv.year ?? listed?.year);
     if (!csv || csvYear === undefined) throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+    const shownText = listed ?? csv;
     // The 409 check and the write happen in one update. A failed text write after it leaves a year that a retry
     // saves again with the same result.
     const saved = await saveYearEntry(trackId, (entry) => {
@@ -197,7 +199,9 @@ export const createSongRoutes = ({
       return saveYear({ entry, csvYear: csv.year, shown }, { year, confirmed });
     });
     if (saved === 'conflict') throw new HttpError(HTTP_CONFLICT, 'year-conflict');
-    await songEdits.set(trackId, { title, artist });
+    // Only what the host changed: the rest may be Spotify data (a song with only a link), which is not kept
+    const edit = { ...(title !== shownText.title && { title }), ...(artist !== shownText.artist && { artist }) };
+    if (Object.keys(edit).length) await songEdits.set(trackId, edit);
     // The cards still to come and the song in play get the new text and year too (the answer check and the hit check read the turn card)
     if (!(await game.get()).table) return void res.status(204).end();
     const retitle = <T extends { trackId: string }>(card: T): T =>
