@@ -9,6 +9,7 @@ A map of the code, the rules it must keep and the parts every feature shares. It
 - `src/server/game/` - the rules, pure functions on `GameState` (`state.ts`). Search for `changeGame`, `settleClock`, `checkAnswer`, `recordUndo`. Around them: the routes and the store (`gameRoutes.ts`, `gameStore.ts`), the views (`views.ts`), the music effects (`turnEffects.ts`) and the clock timer (`clockTimer.ts`).
 - `src/server/realtime/hub.ts` - `createHub`: the SSE streams. `host/hostRoutes.ts`, `player/playerRoutes.ts` - the streams, the join link, the seat token (`requireSeat`).
 - `src/server/decks/` - `loadEditions`, `buildDeck`, `deckRoutes`. `songs/` - `createDisabledSongs`, `createSongEdits`. `years/` - `assessYear`, `saveYear`, `createMusicBrainz`. `text/normalize.ts` - title and artist matching.
+- `src/server/core/` - the shared server parts, imported through its `index.ts`: `createAppServer` (security headers, gzip, static files, `/healthz`, the Sentry tunnel), `initErrorTracking` (on only with `SENTRY_DSN`), `HttpError` and `parseWith`, `pwaManifest`, `getPort`, `requireEnv`, and the kv store (`KvStore`, `KvDocument`, `getAppStore`, nightly backups in `kv/maintenance.ts`). The Sentry browser files it serves are in `vendor/`.
 - `src/server/music/` - `MusicBackend` (`musicPlayer.ts`): `createSpotifyMusic`, `createFakeMusic`; `createCoverLookup`; `musicRoutes`. `web/pageAssets.ts` - the built page.
 - `src/shared/` - types and limits that both sides read: `game.ts` (view types, `VIEW_EVENT`, `UNDO_LIMIT`), `ranking.ts`, `years.ts`, `songs.ts`, `avatars.ts`.
 - `src/frontend/app/app.ts` - picks the screen by address (`/admin` = host, else phone). `host/` (`HostScreen`, `host/game/`) and `phone/` (`PhoneScreen`, `gameScreen`, `watchStage`) hold no game rules, only what to show. `shared/` - `useViewStream`, `postAction`, `i18n.ts`. `ui/` - the design system.
@@ -28,7 +29,7 @@ A map of the code, the rules it must keep and the parts every feature shares. It
 
 ## Cross-cutting
 
-- **Game state and kv.** One kv document `game` (`createGameDocument`, `gameSchema`). Old saved games read with defaults, so a schema change must stay readable. Other documents: `decks`, `music`, `spotify-auth`, `years`, `songEdits`, `disabledSongs`.
+- **Game state and kv.** One kv document `game` (`createGameDocument`, `gameSchema`). Old saved games read with defaults, so a schema change must stay readable. Other documents: `decks`, `music`, `spotify-auth`, `years`, `songEdits`, `disabledSongs`. All live in `DATA_DIR/store.sqlite`. Keep the file name and the keys: a rename loses the saved data.
 - **Views per role.** `hostView` for the TV, `playerView` for a phone, `{ removed: true }` for a removed seat. After each change `hub.publish` sends each stream its own view (event `view`). The browser side is `useViewStream`.
 - **Clocks.** `settleClock` runs after every change and gives the step its clock (`gapPick`, `ask`, `title`, `thiefPick`, `autoNext`; the steal window has its own fields). `createClockTimer` arms one timer for the next deadline (`nextDeadline`) and applies `finishClocks` when it fires. Views carry `remainingMs`; a screen counts down on its own clock.
 - **Undo.** `recordUndo` wraps a move and saves a snapshot of the game before it, with the cards the move drew. `undoLast` restores it. A move that changes nothing adds no step.

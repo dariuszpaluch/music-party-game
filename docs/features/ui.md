@@ -27,8 +27,8 @@ Rules:
 ## How to add
 
 - A component: one file with a CSS module in `src/frontend/ui/`. It passes `className` through, and form controls pass all native props. Use tokens only. Add a test next to it when it has behaviour.
-- An icon: Lucide icons come from `apps/music-party/lucide.json`; add the name there and run `pnpm icons:lucide` (generates `src/frontend/shared/lucide.ts`). Own SVG icons (the game icons, the logo) are drawn by hand.
-- The app icons (PWA, favicon): `node apps/music-party/scripts/generate-icons.cjs` draws them into `src/public/icons/` from `icon-source.svg` (the root `pnpm icons` skips this app).
+- An icon: Lucide icons come from `lucide.json`; add the name there and run `pnpm icons:lucide` (generates `src/frontend/shared/lucide.ts`). Own SVG icons (the game icons, the logo) are drawn by hand.
+- The app icons (PWA, favicon): `pnpm icons` draws them into `src/public/icons/` from `icon-source.svg`.
 
 ## Differences from the canvas
 

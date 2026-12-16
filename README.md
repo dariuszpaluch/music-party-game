@@ -1,4 +1,4 @@
-# Music Party (`@home/music-party`)
+# Music Party
 
 A party music game for the home, with year cards on a timeline. A laptop on the TV shows the board (the host screen). Guests join from their phones by scanning a QR code and typing a name. The game state lives on the server, so a reload of any screen loses nothing.
 
@@ -6,13 +6,22 @@ How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party
 
 ## Run locally
 
+Needs Node 24 (`.nvmrc`) and pnpm (`corepack enable` installs the version from `packageManager`).
+
 ```bash
-cp apps/music-party/.env.example apps/music-party/.env   # once; dev reads .env from the app folder
-pnpm dev:music-party                        # http://127.0.0.1:3007, data in apps/music-party/.data
-pnpm --filter @home/music-party build       # tsc (server), Vite build of the browser code, copies icons and views
-pnpm test apps/music-party                  # Jest, with the game simulator (random games, fixed seed)
-pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android (e2e/, own game per test)
+pnpm install
+cp .env.example .env     # once; dev reads .env from the repo root
+pnpm dev                 # http://127.0.0.1:3007, data in .data/
+pnpm build               # tsc (server), Vite build of the browser code, copies icons and views
+pnpm start               # runs build/
+pnpm test                # Jest, with the game simulator (random games, fixed seed)
+pnpm test:e2e            # Playwright: desktop, ios, android (e2e/, own game per test)
+pnpm check               # format check, lint, typecheck (app and tests) and Jest
 ```
+
+`tsc` is TypeScript 7 (the native compiler), installed as `@typescript/native`. The `typescript` package is TypeScript 6, because ts-jest and ts-node need the JS compiler API, and TypeScript 7 has no stable one.
+
+Docker: `docker compose up -d --build` builds the image and runs it on port 3007, with the data in the volume `music-party-game-data` and the song lists from `./decks`. `scripts/smoke-test.sh <image>` starts a built image without network and checks `/healthz`, the page and the error tracking files.
 
 - Phone: `http://<laptop-ip>:3007/` - the join page.
 - Host screen: `http://127.0.0.1:3007/admin`. It has no password: the game runs only at home, so anyone on the network can open it.
@@ -35,10 +44,10 @@ The app reads its variables in one place, `src/config.ts`, with the defaults bel
 | --- | --- |
 | `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | The Spotify app (developer.spotify.com/dashboard, Web API). Register the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback` there (https or `http://127.0.0.1:<port>`, exact match). Required in production. Empty elsewhere: a fake speaker with made-up devices, so dev and tests need no Spotify |
-| `DECKS_DIR` | Folder with the song lists: every `*.csv` file is one edition, described by the `.json` file of the same name (see [Deck files](#deck-files)). Default `/path/to/decks`. Docker: `docker-compose.yml` mounts the NAS folder read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
+| `DECKS_DIR` | Folder with the song lists: every `*.csv` file is one edition, described by the `.json` file of the same name (see [Deck files](#deck-files)). Default `/path/to/decks`. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`), e.g. an e-mail or a project URL. MusicBrainz asks for one. Empty: `MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )` |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
-| `BACKUP_DIR` | Nightly kv backups (core) |
+| `BACKUP_DIR` | Nightly kv backups (`src/server/core/kv/maintenance.ts`). Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
 | `SENTRY_DSN` | GlitchTip DSN. Empty: off |
 
