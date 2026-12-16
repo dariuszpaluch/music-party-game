@@ -85,7 +85,6 @@ export const createMusicRoutes = ({
   };
 
   const host = express.Router();
-  host.use(express.json());
   host.get('/music', async (_req, res) => void res.json(await status()));
 
   host.post('/music/speaker', async (req, res) => {

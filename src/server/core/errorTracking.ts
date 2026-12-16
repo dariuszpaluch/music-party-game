@@ -199,17 +199,6 @@ export const captureError = (error: unknown, context?: ErrorContext): void => {
   sentryModule?.captureException(error, context ? { extra: context } : undefined);
 };
 
-/**
- * Logs a failure the app handled itself and reports it with the log message. For catch blocks that answer 500
- * or swallow a failed background job.
- * @param message - Log line, also sent as `message`. Never put secrets here.
- * @param error - What went wrong.
- */
-export const reportError = (message: string, error: unknown): void => {
-  console.error(message, error);
-  captureError(error, { message });
-};
-
 export type BrowserErrorTracking = { dsn: string; release: string; tunnel: string; dataCollection: DataCollection };
 
 /**

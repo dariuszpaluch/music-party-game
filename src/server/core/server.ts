@@ -20,7 +20,7 @@ export const SENTRY_INIT_PATH = '/vendor/sentry-init.js';
 const SENTRY_INIT_FILE = path.join(VENDOR_DIR, 'sentry-init.js');
 
 /**
- * Sends a script file that ships with core.
+ * Sends a script file of the app (the Sentry browser files).
  * `dotfiles: 'allow'`: a script path can hold a dot folder, and `sendFile` answers 404
  * for such a path by default.
  * @param res - Express response.
@@ -56,10 +56,6 @@ export type AppServerOptions = {
   rootDir: string;
   /** Web app manifest served at `/manifest.json`. */
   manifest: PwaManifest;
-  /** Favicon path relative to `public/`. */
-  favicon?: string;
-  /** Max JSON request body size (express.json `limit`), default `100kb`. */
-  jsonLimit?: string;
   /** DSN for error tracking, default `SENTRY_DSN`. Without it the tunnel and the browser SDK file are not served. */
   sentryDsn?: string;
   /** Error tracking release of the browser SDK, default `buildVersion(rootDir/public)`. Pass the server release. */
@@ -76,7 +72,7 @@ export type AppServerOptions = {
 
 /**
  * Creates an Express app with the shared PWA setup: security headers (CSP and others), gzip, EJS views, JSON body
- * parsing, static assets at `/public`, service worker at `/sw.js`, `/manifest.json`, favicon and `/healthz`. With
+ * parsing, static assets at `/public`, `/manifest.json`, favicon and `/healthz`. With
  * a Sentry DSN it also serves the browser SDK at `/vendor/sentry.js` and the event tunnel `POST /api/errors`. Every
  * view gets `errorTrackingScripts` (empty without a DSN) to print before the page's own scripts. Everything lives at
  * the root - mount the app's routes on the result.
@@ -85,8 +81,6 @@ export const createAppServer = ({
   name,
   rootDir,
   manifest,
-  favicon = 'icons/icon-32.png',
-  jsonLimit,
   sentryDsn: rawSentryDsn = process.env.SENTRY_DSN,
   release,
   fetchImpl,
@@ -104,7 +98,7 @@ export const createAppServer = ({
   // gzip for pages, scripts and JSON: Express does not compress, and not every entrance has a proxy that does
   app.use(compression());
 
-  // Registered explicitly so Express uses core's ejs, not whatever version happens to be hoisted
+  // Registered explicitly so Express uses the ejs of this package, not whatever version happens to be hoisted
   app.engine('ejs', renderFile);
   app.set('view engine', 'ejs');
   app.set('views', path.join(rootDir, 'views'));
@@ -117,24 +111,17 @@ export const createAppServer = ({
     app.get(SENTRY_BROWSER_PATH, (_req, res) => sendCoreScript(res, SENTRY_BROWSER_FILE));
     app.get(SENTRY_INIT_PATH, (_req, res) => sendCoreScript(res, SENTRY_INIT_FILE));
   }
-  app.use(express.json({ limit: jsonLimit }));
+  app.use(express.json());
   // Bundlers write files with a content hash in the name to public/assets: a new build gives new URLs
   app.use('/public/assets', express.static(path.join(publicDir, 'assets'), { immutable: true, maxAge: '1y' }));
   app.use('/public', express.static(publicDir));
-
-  app.get('/sw.js', (_req, res) => {
-    // The worker would get the page CSP for its own fetches and could not cache other sites
-    res.removeHeader('Content-Security-Policy');
-    res.setHeader('Content-Type', 'application/javascript');
-    res.sendFile(path.join(publicDir, 'sw.js'));
-  });
 
   app.get('/manifest.json', (_req, res) => {
     res.json(manifest);
   });
 
   app.get('/favicon.ico', (_req, res) => {
-    res.sendFile(path.join(publicDir, favicon));
+    res.sendFile(path.join(publicDir, 'icons/icon-32.png'));
   });
 
   // Liveness probe for Docker HEALTHCHECK and the CI smoke test

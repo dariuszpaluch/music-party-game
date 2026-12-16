@@ -157,7 +157,7 @@ export const createSongRoutes = ({
   // For the "Lista piosenek · N wyłączone" link of the settings: all disabled songs, in any deck
   host.get('/songs/disabled-count', async (_req, res) => void res.json({ count: (await disabledSongs.list()).length }));
 
-  host.post('/songs/:trackId', express.json(), async (req, res) => {
+  host.post('/songs/:trackId', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
     const { enabled } = parseWith(switchSchema, req.body);
     if (enabled) await disabledSongs.remove(trackId);
@@ -183,7 +183,7 @@ export const createSongRoutes = ({
   });
 
   // The host fixes title, artist and year. A year in conflict needs the MusicBrainz year or the "Potwierdź dane" box.
-  host.put('/songs/:trackId', express.json(), async (req, res) => {
+  host.put('/songs/:trackId', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
     const { title, artist, year, confirmed } = parseWith(editSchema, req.body);
     const { editions } = await catalog();

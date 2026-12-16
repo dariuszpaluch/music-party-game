@@ -72,7 +72,7 @@ export const createDecks = ({
 
   const host = express.Router();
   host.get('/decks', async (_req, res) => void res.json(await status()));
-  host.post('/decks', express.json(), async (req, res) => {
+  host.post('/decks', async (req, res) => {
     const { picked } = parseWith(pickSchema, req.body);
     const { editions } = await loadEditions(dir);
     // The picked ones are all valid when each has a file

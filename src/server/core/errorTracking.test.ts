@@ -235,16 +235,6 @@ describe('lazy SDK loading', () => {
     tracking.captureError(error, { listId: 1 });
     expect(state.captured).toHaveBeenCalledWith(error, { extra: { listId: 1 } });
   });
-
-  it('reportError logs the failure and reports it with the message', () => {
-    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { state, tracking } = isolated();
-    tracking.initErrorTracking(options, { SENTRY_DSN: DSN });
-    const error = new Error('save broke');
-    tracking.reportError('[App] save failed:', error);
-    expect(errorLog).toHaveBeenCalledWith('[App] save failed:', error);
-    expect(state.captured).toHaveBeenCalledWith(error, { extra: { message: '[App] save failed:' } });
-  });
 });
 
 describe('browserErrorTracking', () => {

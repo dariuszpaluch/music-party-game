@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
 
-import { AVATARS, isAvatarId, OLD_AVATAR_IDS } from '../../shared/avatars';
+import { AVATARS, isAvatarId } from '../../shared/avatars';
 import {
   ANSWER_MODES,
   ASK_STEPS,
@@ -245,16 +245,8 @@ const mapPlayers = (raw: unknown, fn: (player: object) => unknown): unknown => {
 const withNewColors = (raw: unknown): unknown =>
   mapPlayers(raw, (p) => ('color' in p && typeof p.color === 'string' ? { ...p, color: newPlayerColor(p.color) } : p));
 
-/** Every player (and every player of an undo step) with an old avatar name gets the new id. */
-const withNewAvatarIds = (raw: unknown): unknown =>
-  mapPlayers(raw, (p) =>
-    'avatar' in p && typeof p.avatar === 'string' && Object.hasOwn(OLD_AVATAR_IDS, p.avatar)
-      ? { ...p, avatar: OLD_AVATAR_IDS[p.avatar] }
-      : p,
-  );
-
 /**
- * Reads a game saved before the avatars: every player without one gets a free avatar. The old undo steps hold players
+ * Reads a game saved before the avatars: every player without a known avatar gets a free avatar. The old undo steps hold players
  * without an avatar too, so they go (the seats changed anyway).
  */
 const withAvatars = (raw: unknown): unknown => {
@@ -270,7 +262,7 @@ const withAvatars = (raw: unknown): unknown => {
 
 /** The whole game, saved as one kv document. `table` is set while the phase is `playing` (and stays for the end screen). */
 export const gameSchema = z.preprocess(
-  (raw) => withAvatars(withNewAvatarIds(withNewColors(raw))),
+  (raw) => withAvatars(withNewColors(raw)),
   z.object({
     phase: z.enum(PHASES),
     players: z.array(playerSchema),

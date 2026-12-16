@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'fs';
 import type { Server } from 'http';
 import os from 'os';
 import path from 'path';
@@ -33,7 +33,6 @@ describe('createAppServer security headers', () => {
   beforeEach(() => {
     rootDir = mkdtempSync(path.join(os.tmpdir(), 'core-headers-'));
     mkdirSync(path.join(rootDir, 'public'));
-    writeFileSync(path.join(rootDir, 'public', 'sw.js'), '// worker');
   });
 
   afterEach(() => {
@@ -76,12 +75,5 @@ describe('createAppServer security headers', () => {
     const res = await fetch(`${await start({ csp: { 'frame-ancestors': ["'self'"] } })}/healthz`);
     expect(res.headers.get('content-security-policy')).toContain("frame-ancestors 'self';");
     expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
-  });
-
-  it('sends the service worker without a CSP, so it can still cache other sites', async () => {
-    const res = await fetch(`${await start()}/sw.js`);
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-security-policy')).toBeNull();
-    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 });

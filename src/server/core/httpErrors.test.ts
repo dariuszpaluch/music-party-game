@@ -11,7 +11,6 @@ import {
   HttpError,
   jsonErrorHandler,
   parseWith,
-  reportServerErrors,
 } from './httpErrors';
 import { KvValueTooLargeError } from './kv/errors';
 
@@ -26,53 +25,6 @@ describe('clientErrorStatus', () => {
     expect(clientErrorStatus(new Error('x'))).toBeUndefined();
     expect(clientErrorStatus(null)).toBeUndefined();
     expect(clientErrorStatus('404')).toBeUndefined();
-  });
-});
-
-describe('reportServerErrors', () => {
-  let server: Server;
-  let url: string;
-  const crash = new Error('boom');
-
-  beforeAll(async () => {
-    const app = express();
-    app.use(express.json());
-    app.get('/crash', async () => {
-      throw crash;
-    });
-    app.get('/teapot', () => {
-      throw Object.assign(new Error('short and stout'), { status: 418 });
-    });
-    app.post('/json', (_req, res) => res.end());
-    app.use(reportServerErrors);
-    server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, () => resolve(listening));
-    });
-    url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  });
-  afterAll(() => new Promise((resolve) => server.close(resolve)));
-  beforeEach(() => jest.spyOn(console, 'error').mockImplementation(() => undefined));
-  afterEach(() => jest.restoreAllMocks());
-
-  it('reports an error from an async route and keeps the 500 answer', async () => {
-    expect((await fetch(`${url}/crash`)).status).toBe(500);
-    expect(captureError).toHaveBeenCalledTimes(1);
-    expect(captureError).toHaveBeenCalledWith(crash);
-  });
-
-  it('does not report a client error and keeps its status', async () => {
-    expect((await fetch(`${url}/teapot`)).status).toBe(418);
-    expect(captureError).not.toHaveBeenCalled();
-  });
-
-  it('does not report a malformed body', async () => {
-    const res = await fetch(`${url}/json`, {
-      method: 'POST',
-      body: '{',
-      headers: { 'Content-Type': 'application/json' },
-    });
-    expect(res.status).toBe(400);
-    expect(captureError).not.toHaveBeenCalled();
   });
 });
 

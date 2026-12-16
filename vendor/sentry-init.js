@@ -1,7 +1,7 @@
 // Starts the Sentry browser SDK (`/vendor/sentry.js`, loaded before this file). Plain JavaScript on purpose:
 // the browser runs it as it is, and sentry-init.test.ts runs the same file in a sandbox.
 // Settings (dsn, release, tunnel, dataCollection) come as JSON in the `data-sentry` attribute of the script tag.
-// Query strings and hashes can hold personal data (a looked-up word, a search), so they are cut from every URL.
+// Query strings and hashes can hold personal data (a search text), so they are cut from every URL.
 
 /**
  * Cuts the query string and the hash from a URL or a path.
@@ -18,7 +18,7 @@ const ELEMENT_TAG = /^[a-z][a-z0-9-]*(?=[#.[]|$)/i;
 /**
  * Reduces the message of a `ui.*` breadcrumb to the tag of the clicked element. The SDK writes a selector with
  * the values of `aria-label`, `name`, `title` and `alt`, and those can hold personal data.
- * @param {string | undefined} message - Selector like `main > button.save[aria-label="Delete Anna"]`.
+ * @param {string | undefined} message - Selector like `main > button.save[aria-label="Delete Alice"]`.
  * @returns {string | undefined} the tag (`button`), or undefined when none can be read.
  */
 const elementTag = (message) => {

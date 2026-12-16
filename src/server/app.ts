@@ -78,11 +78,11 @@ export type AppOptions = {
   covers?: ((trackId: string) => Promise<string | null>) & { clear?: () => void };
 };
 
-/** Stops the game clock, so no timer fires on a closed store (shutdown, end of a test). */
 /** Resolves when the look-ahead of a deck with only Spotify links has nothing left to load. */
 export const whenDeckIdle = (app: Express): Promise<void> =>
   (app.locals.deckIdle as (() => Promise<void>) | undefined)?.() ?? Promise.resolve();
 
+/** Stops the game clock, so no timer fires on a closed store (shutdown, end of a test). */
 export const stopApp = (app: Express): void => (app.locals.stopClock as ClockTimer['stop'] | undefined)?.();
 
 export const createApp = ({

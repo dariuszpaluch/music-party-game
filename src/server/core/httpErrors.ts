@@ -63,21 +63,11 @@ export const clientErrorStatus = (error: unknown): number | undefined => {
 };
 
 /**
- * Express error handler that reports server errors and passes every error on, so the answer does not change.
- * Client errors (4xx) are not reported: they are not bugs. Register it after all routes, for apps that use
- * the default Express error answer.
- */
-export const reportServerErrors: ErrorRequestHandler = (error, _req, _res, next) => {
-  if (!clientErrorStatus(error)) captureError(error);
-  next(error);
-};
-
-/**
  * Last-resort Express error handler that answers JSON: HttpError with its status, malformed body 400,
  * too large 413, a kv value over its size limit 413 with a Polish message (reported: the data outgrew the limit),
  * other client errors (e.g. 404 from `res.sendFile`) with their own status, anything else 500
  * (logged and reported, without the stack in the response). Client errors are not reported: they are not bugs.
- * Register it after all routes, for apps with a JSON API.
+ * Register it after all routes.
  */
 export const jsonErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);

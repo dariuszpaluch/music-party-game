@@ -14,21 +14,7 @@ export const AVATARS = [
   'avatar-11',
   'avatar-12',
 ] as const;
-/** Ids of games saved before the avatars got neutral ids. A saved game is read through this map. */
-export const OLD_AVATAR_IDS: Readonly<Record<string, AvatarId>> = Object.freeze({
-  kasia: 'avatar-1',
-  ola: 'avatar-2',
-  tomek: 'avatar-3',
-  marta: 'avatar-4',
-  piaskowy: 'avatar-5',
-  fiolet: 'avatar-6',
-  polarny: 'avatar-7',
-  grizzly: 'avatar-8',
-  panda: 'avatar-9',
-  miodowy: 'avatar-10',
-  szary: 'avatar-11',
-  rudy: 'avatar-12',
-});
+
 export type AvatarId = (typeof AVATARS)[number];
 
 export const isAvatarId = (value: unknown): value is AvatarId => AVATARS.some((id) => id === value);

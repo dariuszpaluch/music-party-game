@@ -38,23 +38,13 @@ describe('gameSchema', () => {
     expect(gameSchema.parse(read).players.map((p) => p.color)).toEqual(read.players.map((p) => p.color));
   });
 
-  it('maps the old avatar names to the new ids, in the players and in the undo steps', () => {
-    const step = {
-      move: 'skip',
-      player: null,
-      snapshot: { phase: 'playing', players: [player('p1', 'kasia')], table: null, result: null },
-      drawn: [],
-    };
+  it('gives a player with an avatar name that does not exist (a game of an older version) a free avatar', () => {
     const saved = {
       ...newGame(),
       players: [player('p1', 'kasia'), player('p2', 'rudy'), player('p3', 'avatar-2')],
-      undo: [step],
     };
 
-    const read = gameSchema.parse(saved);
-
-    expect(read.players.map((p) => p.avatar)).toEqual(['avatar-1', 'avatar-12', 'avatar-2']);
-    expect(read.undo[0].snapshot.players[0].avatar).toBe('avatar-1');
+    expect(gameSchema.parse(saved).players.map((p) => p.avatar)).toEqual(['avatar-1', 'avatar-3', 'avatar-2']);
   });
 
   it('reads a game with avatars as it is', () => {

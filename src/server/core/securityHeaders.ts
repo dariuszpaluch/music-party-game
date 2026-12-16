@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 
 /**
- * The Content-Security-Policy every app gets. Every directive an app may extend is listed, so an extra source never
+ * The base Content-Security-Policy. Every directive that may be extended is listed, so an extra source never
  * replaces the `default-src` fallback by accident.
  */
 const BASE_CSP = {
@@ -13,7 +13,6 @@ const BASE_CSP = {
   'img-src': ["'self'", 'data:', 'blob:'],
   'media-src': ["'self'"],
   'connect-src': ["'self'"],
-  'frame-src': ["'self'"],
   'frame-ancestors': ["'none'"],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
@@ -40,7 +39,6 @@ export const contentSecurityPolicy = (extra: CspSources = {}): string =>
 /**
  * Middleware that sets the security headers on every response: CSP, no MIME sniffing, no framing by other sites,
  * the referrer only as the origin to other sites, and no reading of the app's files by other sites.
- * The referrer policy keeps the origin because YouTube embeds refuse to play without it.
  * @param csp - Extra CSP sources of the app.
  */
 export const securityHeaders = (csp: CspSources = {}): RequestHandler => {

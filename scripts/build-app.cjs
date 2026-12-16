@@ -6,7 +6,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-/** Folders of `src/` that every app copies to `build/`. */
+/** Folders of `src/` that are copied to `build/`. */
 const ASSET_DIRS = ['public', 'views'];
 
 /**

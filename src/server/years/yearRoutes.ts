@@ -155,7 +155,7 @@ export const createYears = ({
 
   const host = express.Router();
   host.get('/years', async (_req, res) => void res.json(await status()));
-  host.post('/years/check', express.json(), async (req, res) => {
+  host.post('/years/check', async (req, res) => {
     const { trackIds } = parseWith(checkSchema, req.body ?? {});
     await enqueue(trackIds);
     res.json(await status());

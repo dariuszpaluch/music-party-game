@@ -61,7 +61,7 @@ describe('browser start script', () => {
 
   it('reduces the message of a ui.click breadcrumb to the element tag', () => {
     const { beforeBreadcrumb } = started();
-    const message = 'body > main#app > button.save[aria-label="Delete Anna"][name="anna"][title="Remove Anna"]';
+    const message = 'body > main#app > button.save[aria-label="Delete Alice"][name="alice"][title="Remove Alice"]';
     expect(beforeBreadcrumb({ category: 'ui.click', message })).toEqual({ category: 'ui.click', message: 'button' });
     expect(beforeBreadcrumb({ category: 'ui.input', message: 'input[name="email"]' }).message).toBe('input');
     expect(beforeBreadcrumb({ category: 'ui.click', message: 'my-icon[title="x"]' }).message).toBe('my-icon');
