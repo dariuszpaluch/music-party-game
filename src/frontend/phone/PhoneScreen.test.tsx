@@ -11,9 +11,15 @@ type Fake =
   | { removed: true };
 let current: Fake | undefined;
 
-jest.mock('../shared/useViewStream', () => ({ useViewStream: () => ({ view: current, live: true }) }));
+const streamUrls: (string | null)[] = [];
+jest.mock('../shared/useViewStream', () => ({
+  useViewStream: (url: string | null) => {
+    streamUrls.push(url);
+    return { view: current, live: true };
+  },
+}));
 jest.mock('./seat', () => ({ readSeat: () => ({ playerId: 'p1', token: 't1' }), saveSeat: jest.fn() }));
-jest.mock('./api', () => ({ seatExists: async () => true }));
+jest.mock('./api', () => ({ seatExists: async () => true, openSession: async () => 'ok' }));
 jest.mock('./PhoneGame', () => ({ PhoneGame: () => <div data-testid="phone-game-stub" /> }));
 jest.mock('./PhoneEnd', () => ({ PhoneEnd: () => <div data-testid="phone-end-stub" /> }));
 jest.mock('./PhoneLobby', () => ({ PhoneLobby: () => <div data-testid="phone-lobby-stub" /> }));
@@ -62,6 +68,15 @@ describe('PhoneScreen rules', () => {
 
     expect(byId('phone-rules')).toBeNull();
     expect(byId(shown)).not.toBeNull();
+  });
+
+  it('opens the stream only after the session cookie is set, and never with the token in the URL', async () => {
+    streamUrls.length = 0;
+    show(LOBBY);
+    await act(async () => undefined);
+
+    expect(streamUrls[0]).toBeNull();
+    expect(streamUrls.at(-1)).toBe('/api/player/events');
   });
 
   it('keeps the rules that I open myself on the end screen', () => {
