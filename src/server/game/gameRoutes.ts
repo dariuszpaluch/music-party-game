@@ -98,24 +98,40 @@ export const createGameRoutes = ({
     recordUndo(state, 'lock-in', playerId, startSteal(lockIn(state, playerId, gap, answer, nowMs), now(), windowMs()));
 
   const host = express.Router();
+  // Set before the first await: a second click while the first one loads its cards is refused
+  let starting = false;
   host.post('/game/start', async (_req, res) => {
-    const state = await game.get();
-    if (state.phase !== 'lobby') refuse('already-started');
-    if (!state.players.length) refuse('no-players');
-    if (!(await music.connected())) refuse('not-connected');
-    if (!(await speakerPicked())) refuse('no-speaker');
-    // A second "Start gry" while the first one still loads its cards
-    if (deckLoader.progress()) refuse('already-started');
-    const { cards, names } = await buildGameDeck(random);
-    // A game that ended without "Zagraj jeszcze raz" (a restart of the server) leaves its Spotify years
-    await deckLoader.forget();
-    const { dealt, upcoming } = await deckLoader.prepare(cards, state.players.length);
-    await changeGame((current) => {
-      const started = start(current, { cards: dealt, editions: names, random });
-      return started.table ? { ...started, table: { ...started.table, upcoming } } : started;
-    });
-    await effects.playTurn();
-    res.status(204).end();
+    if (starting) refuse('already-started');
+    starting = true;
+    try {
+      const state = await game.get();
+      if (state.phase !== 'lobby') refuse('already-started');
+      if (!state.players.length) refuse('no-players');
+      if (!(await music.connected())) refuse('not-connected');
+      if (!(await speakerPicked())) refuse('no-speaker');
+      const { cards, names } = await buildGameDeck(random);
+      // A game that ended without "Zagraj jeszcze raz" (a restart of the server) leaves its Spotify years
+      await deckLoader.forget();
+      const { dealt, upcoming } = await deckLoader.prepare(cards, state.players.length);
+      // Players who joined during the loading screen need cards too
+      const missing = async (): Promise<number> => (await game.get()).players.length + 1 - dealt.length;
+      while ((await missing()) > 0 && upcoming.length) {
+        const more = await deckLoader.prepare(
+          cards.filter(({ trackId }) => upcoming.includes(trackId)),
+          await missing(),
+        );
+        dealt.push(...more.dealt);
+        upcoming.splice(0, upcoming.length, ...more.upcoming);
+      }
+      await changeGame((current) => {
+        const started = start(current, { cards: dealt, editions: names, random });
+        return started.table ? { ...started, table: { ...started.table, upcoming } } : started;
+      });
+      await effects.playTurn();
+      res.status(204).end();
+    } finally {
+      starting = false;
+    }
   });
   // The loading screen of "Start gry" polls it: how many cards of the start have their data
   host.get('/game/loading', (_req, res) => void res.json({ progress: deckLoader.progress() }));

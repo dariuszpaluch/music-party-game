@@ -343,3 +343,51 @@ describe('a server start with a finished game', () => {
     await app.stop();
   });
 });
+
+describe('"Start gry" with a deck of Spotify links only', () => {
+  let app: Awaited<ReturnType<typeof startLinkOnlyApp>>;
+  let release: () => void;
+  let asked: string[];
+
+  beforeEach(async () => {
+    asked = [];
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const music = createFakeMusic({ trackGate: () => gate });
+    const { track } = music;
+    music.track = (trackId) => {
+      asked.push(trackId);
+      return track(trackId);
+    };
+    app = await startLinkOnlyApp({ music });
+    await app.readyToStart();
+  });
+  afterEach(() => app.stop());
+
+  const loadingStarted = async (): Promise<void> => {
+    for (let i = 0; i < 100 && !asked.length; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  };
+
+  it('does not fetch twice when "Start gry" is clicked twice at once', async () => {
+    const both = Promise.all([app.post('/host/game/start'), app.post('/host/game/start')]);
+    await loadingStarted();
+    release();
+    expect((await both).map(({ status }) => status).sort()).toEqual([204, 400]);
+    expect(new Set(asked).size).toBe(asked.length);
+    expect(asked).toHaveLength(5);
+  });
+
+  it('gets more cards when players join during the loading screen, so the deck still covers them', async () => {
+    const started = app.post('/host/game/start');
+    await loadingStarted();
+    for (const name of ['Ewa', 'Jan', 'Adam', 'Zofia']) await app.post('/join', { name });
+    release();
+    expect((await started).status).toBe(204);
+    const { phase, players, table } = await app.stored();
+    expect(phase).toBe('playing');
+    expect(players).toHaveLength(6);
+    expect(players.every(({ timeline }) => timeline.length === 1)).toBe(true);
+    expect(table!.turn.card.trackId).toBeTruthy();
+  });
+});
