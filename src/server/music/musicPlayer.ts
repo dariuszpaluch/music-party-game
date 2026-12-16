@@ -30,6 +30,9 @@ export type MusicBackend = {
   connected: () => Promise<boolean>;
   loginUrl: (state: string, redirectUri: string) => string;
   completeLogin: (code: string, redirectUri: string) => Promise<void>;
-  /** The card data of a track (`GET /tracks/{id}`). Null when it fails or Spotify cannot play the track; never throws. */
+  /**
+   * The card data of a track (`GET /tracks/{id}`). Null when Spotify cannot play the track (a verdict: drop the card).
+   * Throws `MusicError('failed')` when the request failed (a rate limit, an outage): says nothing about the track.
+   */
   track: (trackId: string) => Promise<SpotifyTrack | null>;
 };

@@ -12,7 +12,7 @@ import { createChangeGame, createGameDocument, type GameDocument } from '../game
 import { newGame, type Card, type GameState } from '../game/state';
 import { newTurn } from '../game/turn';
 import { createFakeMusic, fakeTrack } from '../music/fakeMusic';
-import type { SpotifyTrack } from '../music/musicPlayer';
+import { MusicError, type SpotifyTrack } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
 import { startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { createFakeMusicBrainz } from '../years/fakeMusicBrainz';
@@ -58,6 +58,8 @@ describe('deck loader', () => {
   let game: GameDocument;
   let asked: string[];
   let failing: Set<string>;
+  /** Tracks whose request fails (Spotify down), by the number of failures left. */
+  let outage: Map<string, number>;
   let deck: DeckCard[];
   let musicBrainz: ReturnType<typeof createFakeMusicBrainz>;
 
@@ -69,6 +71,11 @@ describe('deck loader', () => {
       cards: async () => deck,
       track: async (trackId) => {
         asked.push(trackId);
+        const left = outage.get(trackId) ?? 0;
+        if (left) {
+          outage.set(trackId, left - 1);
+          throw new MusicError('failed');
+        }
         return failing.has(trackId) ? null : spotify(trackId);
       },
       musicBrainz,
@@ -83,6 +90,7 @@ describe('deck loader', () => {
     game = createGameDocument(store);
     asked = [];
     failing = new Set();
+    outage = new Map();
     deck = [];
     musicBrainz = createFakeMusicBrainz();
   });
@@ -204,6 +212,71 @@ describe('deck loader', () => {
     await loader.ready();
     expect((await game.get()).table!.deck.length).toBeGreaterThanOrEqual(1);
     await background;
+  });
+
+  describe('when Spotify fails (not "cannot play")', () => {
+    const forever = Infinity;
+
+    it('keeps the card and tries it again: one failed request does not drop it', async () => {
+      const { loader } = setUp();
+      deck = ['A', 'B'].map(linkOnly);
+      outage.set('A', 1);
+      await game.set(playing([], ['A', 'B']));
+      await loader.refill();
+      const table = (await game.get()).table!;
+      expect(table.deck.map(({ trackId }) => trackId)).toEqual(['A', 'B']);
+      expect(asked).toEqual(['A', 'A', 'B']);
+    });
+
+    it('stops the fill after 2 failures in a row and leaves the whole queue in place', async () => {
+      const { loader } = setUp();
+      deck = ['A', 'B', 'C'].map(linkOnly);
+      outage.set('A', forever);
+      await game.set(playing([], ['A', 'B', 'C']));
+      await loader.refill();
+      expect(asked).toEqual(['A', 'A']);
+      expect((await game.get()).table!.upcoming).toEqual(['A', 'B', 'C']);
+      // The next fill tries again
+      outage.delete('A');
+      await loader.refill();
+      expect((await game.get()).table!.deck.map(({ trackId }) => trackId)).toEqual(['A', 'B']);
+    });
+
+    it('refuses a change with "spotify-failed" when the deck is empty and the fill stopped, without a walk through the queue', async () => {
+      const { loader } = setUp();
+      deck = ['A', 'B', 'C', 'D'].map(linkOnly);
+      for (const id of ['A', 'B', 'C', 'D']) outage.set(id, forever);
+      await game.set(playing([], ['A', 'B', 'C', 'D']));
+      await expect(loader.ready()).rejects.toMatchObject({ message: 'spotify-failed' });
+      expect(asked).toHaveLength(2);
+      expect((await game.get()).table!.upcoming).toEqual(['A', 'B', 'C', 'D']);
+    });
+
+    it('lets a change through when the deck has a card, even if a refill would fail', async () => {
+      const { loader } = setUp();
+      deck = ['A'].map(linkOnly);
+      outage.set('A', forever);
+      await game.set(playing([{ trackId: 'Z', title: 'z', artist: 'z', year: 1 }], ['A']));
+      await loader.ready();
+      expect(asked).toEqual([]);
+    });
+
+    it('refuses the start with "spotify-failed" and clears the progress', async () => {
+      const { loader } = setUp();
+      outage.set('C', forever);
+      await expect(loader.prepare(['A', 'B', 'C', 'D', 'E', 'F'].map(linkOnly), 2)).rejects.toMatchObject({
+        message: 'spotify-failed',
+      });
+      expect(asked).toEqual(['A', 'B', 'C', 'C']);
+      expect(loader.progress()).toBeNull();
+    });
+
+    it('survives a single failed request at the start', async () => {
+      const { loader } = setUp();
+      outage.set('B', 1);
+      const { dealt } = await loader.prepare(['A', 'B', 'C', 'D', 'E'].map(linkOnly), 2);
+      expect(dealt.map(({ trackId }) => trackId)).toEqual(['A', 'B', 'C', 'D', 'E']);
+    });
   });
 
   it('does not wait when the queue is empty or the game does not run', async () => {
@@ -341,6 +414,62 @@ describe('a server start with a finished game', () => {
     expect(await years()).toEqual({});
     expect(await app.stored()).toMatchObject({ phase: 'lobby', table: null });
     await app.stop();
+  });
+});
+
+describe('the cover cache of a link-only game', () => {
+  it('is cleared at the start, with "Zagraj jeszcze raz" or "Zakończ grę", and at the server start', async () => {
+    const clear = jest.fn();
+    const app = await startLinkOnlyApp({ covers: Object.assign(async () => null, { clear }) });
+    await app.readyToStart();
+    await app.post('/host/game/start');
+    const afterStart = clear.mock.calls.length;
+    expect(afterStart).toBeGreaterThan(0);
+    await app.post('/host/game/restart');
+    expect(clear.mock.calls.length).toBeGreaterThan(afterStart);
+    await app.stop();
+  });
+});
+
+describe('"Start gry" while Spotify is down', () => {
+  let app: Awaited<ReturnType<typeof startLinkOnlyApp>>;
+  let down: boolean;
+
+  beforeEach(async () => {
+    down = true;
+    const music = createFakeMusic();
+    const { track } = music;
+    music.track = async (trackId) => {
+      if (down) throw new MusicError('failed');
+      return track(trackId);
+    };
+    app = await startLinkOnlyApp({ music });
+    await app.readyToStart();
+  });
+  afterEach(() => app.stop());
+
+  it('refuses with spotify-failed, stays in the lobby and lets the host try again', async () => {
+    const res = await app.post('/host/game/start');
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'spotify-failed' });
+    expect(await (await fetch(`${app.url}/api/host/game/loading`)).json()).toEqual({ progress: null });
+    expect((await app.stored()).phase).toBe('lobby');
+    down = false;
+    expect((await app.post('/host/game/start')).status).toBe(204);
+  });
+
+  it('keeps the game going without a wait when the deck runs dry mid-game, and ends it at once on request', async () => {
+    down = false;
+    expect((await app.post('/host/game/start')).status).toBe(204);
+    const { players, table } = await app.stored();
+    const token = players.find((p) => p.id === table!.turn.playerId)!.token;
+    down = true;
+    // Two draws empty the deck of 2 cards; the third finds the queue unreachable
+    for (let i = 0; i < 3; i += 1) await app.post('/player/skip', {}, { 'X-Player-Token': token });
+    const started = Date.now();
+    expect((await app.post('/host/game/restart')).status).toBe(204);
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect((await app.stored()).phase).toBe('lobby');
   });
 });
 

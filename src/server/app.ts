@@ -48,7 +48,7 @@ const manifest = {
   ],
 };
 
-type AppOptions = {
+export type AppOptions = {
   store: Kv;
   rootDir: string;
   /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
@@ -74,7 +74,8 @@ type AppOptions = {
   /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */
   onClockTimer?: (timer: ClockTimer) => void;
   random?: () => number;
-  covers?: (trackId: string) => Promise<string | null>;
+  /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
+  covers?: ((trackId: string) => Promise<string | null>) & { clear?: () => void };
 };
 
 /** Stops the game clock, so no timer fires on a closed store (shutdown, end of a test). */
@@ -116,15 +117,20 @@ export const createApp = ({
   const saveChange = createChangeGame(game, hub, log);
   // Every change may start, freeze or end a clock: the step gets its clock, and the timer arms for the new deadline.
   // A deck that loads its cards from Spotify gets them around the change: the rules never wait for the network.
-  const changeGame: ChangeGame = async (change) => {
-    await deckLoader.ready();
-    const next = await saveChange((state) => settleClock(change(state), now().getTime(), clockMs));
-    await clockTimer.sync();
-    if (next.table?.upcoming.length && next.table.deck.length < LOOK_AHEAD) {
-      deckLoader.refill().catch((error: unknown) => console.error(`[${NAME}] deck loading failed`, error));
-    }
-    return next;
-  };
+  // `waitForCards: false` is for the change that ends the game: it never waits for Spotify.
+  const changeWith =
+    (waitForCards: boolean): ChangeGame =>
+    async (change) => {
+      if (waitForCards) await deckLoader.ready();
+      const next = await saveChange((state) => settleClock(change(state), now().getTime(), clockMs));
+      await clockTimer.sync();
+      if (next.table?.upcoming.length && next.table.deck.length < LOOK_AHEAD) {
+        deckLoader.refill().catch((error: unknown) => console.error(`[${NAME}] deck loading failed`, error));
+      }
+      return next;
+    };
+  const changeGame = changeWith(true);
+  const endGameChange = changeWith(false);
 
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByToken(await game.get(), token)?.name : undefined)));
@@ -146,6 +152,11 @@ export const createApp = ({
     musicBrainz,
     years,
   });
+  /** The Spotify data of a finished game: the unsure years and the cached covers. */
+  const forgetSpotifyData = async (): Promise<void> => {
+    covers.clear?.();
+    await deckLoader.forget();
+  };
   const musicRoutes = createMusicRoutes({
     music,
     store,
@@ -181,17 +192,18 @@ export const createApp = ({
   // is left like "Zakończ grę" leaves it; a game in the lobby only forgets the years.
   changeGame((state) => state)
     .then(async (state) => {
-      if (state.phase === 'ended') await changeGame(restart);
-      if (state.phase !== 'playing') await deckLoader.forget();
+      if (state.phase === 'ended') await endGameChange(restart);
+      if (state.phase !== 'playing') await forgetSpotifyData();
     })
     .catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
   const gameRoutes = createGameRoutes({
     game,
     changeGame,
+    endGameChange,
     music,
     speakerPicked: musicRoutes.speakerPicked,
     buildGameDeck: decks.buildGameDeck,
-    deckLoader,
+    deckLoader: { ...deckLoader, forget: forgetSpotifyData },
     disabledSongs,
     effects,
     now: () => now().getTime(),

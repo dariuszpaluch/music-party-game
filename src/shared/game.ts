@@ -326,6 +326,7 @@ export const GAME_ERRORS = [
   'stale-undo',
   'time-over',
   'has-phone',
+  'spotify-failed',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

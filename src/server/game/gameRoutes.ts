@@ -60,6 +60,8 @@ const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 type GameRouteOptions = {
   game: GameDocument;
   changeGame: ChangeGame;
+  /** The same change without the wait for the deck: "Zakończ grę" must work while Spotify is down. */
+  endGameChange: ChangeGame;
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; names: string[] }>;
@@ -77,6 +79,7 @@ type GameRouteOptions = {
 export const createGameRoutes = ({
   game,
   changeGame,
+  endGameChange,
   music,
   speakerPicked,
   buildGameDeck,
@@ -170,7 +173,7 @@ export const createGameRoutes = ({
   host.post('/game/restart', async (_req, res) => {
     // Before the change: the pause needs the turn, and the lobby has none
     if ((await game.get()).phase === 'playing') await effects.pauseTurn();
-    await changeGame(restart);
+    await endGameChange(restart);
     await deckLoader.forget();
     res.status(204).end();
   });

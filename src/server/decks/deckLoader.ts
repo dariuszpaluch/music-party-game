@@ -2,15 +2,17 @@
 // the card data just in time, and the clean-up deletes it after the game.
 import type { DeckCard } from '../../shared/decks';
 import type { YearEntry, YearsMap } from '../../shared/years';
-import type { ChangeGame, GameDocument } from '../game/gameStore';
+import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import type { Card, GameState } from '../game/state';
-import type { MusicBackend } from '../music/musicPlayer';
+import { MusicError, type MusicBackend } from '../music/musicPlayer';
 import { assessYear, type Verdict } from '../years/assess';
 import type { MusicBrainzClient } from '../years/musicBrainz';
 import { isComplete } from './buildDeck';
 
 /** Cards with data the deck keeps ready after the first turn card, so a draw seldom waits for Spotify. */
 export const LOOK_AHEAD = 2;
+/** Failed Spotify requests in a row (not "cannot play") after which a fill gives up until the next change. */
+const MAX_FAILURES = 2;
 /** How long a card waits for MusicBrainz (it often answers 503); later, the card keeps the Spotify year. */
 const LOOKUP_WAIT_MS = 4_000;
 
@@ -81,7 +83,7 @@ export const createDeckLoader = ({
   lookupWaitMs?: number;
 }) => {
   let progress: { done: number; total: number } | null = null;
-  let filling: Promise<void> | undefined;
+  let filling: Promise<'done' | 'stopped'> | undefined;
 
   /** The original year by MusicBrainz, saved like a check result but without the Spotify year (`csvYear`). */
   const lookUpYear = async (trackId: string, title: string, artist: string, spotifyYear: number): Promise<number> => {
@@ -98,7 +100,10 @@ export const createDeckLoader = ({
     return verdict.status === 'ok' ? verdict.year : spotifyYear;
   };
 
-  /** The file's text and year win; Spotify fills the rest. Null when Spotify has no data. */
+  /**
+   * The file's text and year win; Spotify fills the rest. Null when Spotify cannot play the track (a failed request
+   * throws: it is no verdict on the track).
+   */
   const loadCard = async (card: DeckCard): Promise<Card | null> => {
     if (isComplete(card)) return toCard(card);
     const data = await track(card.trackId);
@@ -109,21 +114,34 @@ export const createDeckLoader = ({
     return { trackId: card.trackId, title, artist, year, spotify: true };
   };
 
-  /** Loads queued tracks one at a time until the deck has `min` cards or the queue is empty. */
-  const fillTo = async (min: number): Promise<void> => {
+  /**
+   * Loads queued tracks one at a time until the deck has `min` cards or the queue is empty. A failed request keeps the
+   * track queued; after `MAX_FAILURES` in a row the fill stops ('stopped') and the queue stays as it is.
+   */
+  const fillTo = async (min: number): Promise<'done' | 'stopped'> => {
+    let failures = 0;
     for (;;) {
       const { phase, table } = await game.get();
-      if (phase !== 'playing' || !table || table.deck.length >= min || !table.upcoming.length) return;
+      if (phase !== 'playing' || !table || table.deck.length >= min || !table.upcoming.length) return 'done';
       const trackId = table.upcoming[0];
       // Switched off or no longer in the picked editions: dropped
       const card = (await cards()).find((deckCard) => deckCard.trackId === trackId);
-      const loaded = card ? await loadCard(card) : null;
+      let loaded: Card | null = null;
+      try {
+        loaded = card ? await loadCard(card) : null;
+      } catch (error) {
+        if (!(error instanceof MusicError)) throw error;
+        failures += 1;
+        if (failures >= MAX_FAILURES) return 'stopped';
+        continue;
+      }
+      failures = 0;
       await saveChange((state) => takeLoaded(state, trackId, loaded));
     }
   };
 
   /** One fill at a time; a caller that comes while one runs waits for it. */
-  const fill = (min: number): Promise<void> => {
+  const fill = (min: number): Promise<'done' | 'stopped'> => {
     filling ??= fillTo(min).finally(() => {
       filling = undefined;
     });
@@ -140,10 +158,19 @@ export const createDeckLoader = ({
       const total = players + 1 + LOOK_AHEAD;
       const dealt: Card[] = [];
       let next = 0;
+      let failures = 0;
       progress = { done: 0, total };
       try {
-        for (; next < deck.length && dealt.length < total; next += 1) {
-          const card = await loadCard(deck[next]);
+        while (next < deck.length && dealt.length < total) {
+          const card = await loadCard(deck[next]).catch((error: unknown) => {
+            if (!(error instanceof MusicError)) throw error;
+            failures += 1;
+            return failures >= MAX_FAILURES ? refuse('spotify-failed') : undefined;
+          });
+          // A failed request: the same card again
+          if (card === undefined) continue;
+          failures = 0;
+          next += 1;
           if (card) dealt.push(card);
           progress = { done: dealt.length, total };
         }
@@ -155,18 +182,21 @@ export const createDeckLoader = ({
     /** Loading cards before the start: how many of how many. Null when no start is loading. */
     progress: () => progress,
     /** After a draw: fills the deck up to `LOOK_AHEAD` again. */
-    refill: (): Promise<void> => fill(LOOK_AHEAD),
+    refill: async (): Promise<void> => void (await fill(LOOK_AHEAD)),
     /**
      * Before a change: waits while the deck is empty and a card is still queued, so a draw never meets an empty deck
-     * that is only late (that would end the game).
+     * that is only late (that would end the game). When Spotify keeps failing it waits for one stopped fill only,
+     * then refuses the change with `spotify-failed`: the game stays as it is, and the host can try again.
      * shortcut: two draws at the same moment with one card left can still meet an empty deck; a lock around every
      * change would fix it if it shows up.
      */
     ready: async (): Promise<void> => {
+      let stopped = false;
       for (;;) {
         const { phase, table } = await game.get();
         if (phase !== 'playing' || !table || table.deck.length || !table.upcoming.length) return;
-        await fill(1);
+        if (stopped) return refuse('spotify-failed');
+        stopped = (await fill(1)) === 'stopped';
       }
     },
     /** Resolves when no background fill runs (tests that read the game between changes). */

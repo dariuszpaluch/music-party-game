@@ -37,6 +37,14 @@ describe('cover lookup (Spotify oEmbed)', () => {
     expect(asked).toEqual(['https://open.spotify.com/oembed?url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2FTrack1']);
   });
 
+  it('forgets the covers on clear, so the next game asks again', async () => {
+    const cover = createCoverLookup(fakeFetch);
+    await cover('Track1');
+    cover.clear();
+    await cover('Track1');
+    expect(asked).toHaveLength(2);
+  });
+
   it('gives null (the placeholder) for an error, a wrong shape, another image host or no network', async () => {
     answer = () => new Response('nope', { status: 404 });
     expect(await createCoverLookup(fakeFetch)('a')).toBeNull();

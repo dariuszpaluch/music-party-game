@@ -36,6 +36,19 @@ describe('actionLine', () => {
     ).toBe('host DELETE host/players/p1 -> 204 1ms');
   });
 
+  it('logs only the keys of a song edit: its text may come from Spotify, which a deck must not keep', () => {
+    expect(
+      actionLine({
+        who: 'host',
+        method: 'PUT',
+        action: 'host/songs/L01',
+        body: { title: 'Wonderwall', artist: 'Oasis', year: 1995 },
+        status: 204,
+        ms: 1,
+      }),
+    ).toBe('host PUT host/songs/L01 {"keys":["title","artist","year"]} -> 204 1ms');
+  });
+
   it('never writes a seat token, a host key, a secret or a login code, also deep in the body', () => {
     const line = actionLine({
       who: 'guest',

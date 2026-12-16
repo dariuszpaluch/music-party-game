@@ -105,7 +105,7 @@ describe('Spotify music adapter', () => {
       expect(calls[0].url).toBe('https://api.spotify.com/v1/tracks/abc?market=from_token');
     });
 
-    it('gives no card data for a track Spotify cannot play, an unknown one or a failed request', async () => {
+    it('gives no card data for a track Spotify cannot play or an unknown one', async () => {
       const track = { name: 'X', artists: [{ name: 'Y' }], album: { release_date: '1985' } };
       answers = [{ status: 200, json: { ...track, is_playable: false } }];
       expect(await music.track('abc')).toBeNull();
@@ -148,11 +148,13 @@ describe('Spotify music adapter', () => {
         expect(await build(flaky).track('abc')).toEqual(card);
       });
 
-      it('gives no card data after a second failure, and does not ask again for a 404', async () => {
+      it('throws "failed" after a second failure (not "unplayable"), and does not ask again for a 404', async () => {
         answers = [{ status: 429 }, { status: 429 }];
-        expect(await music.track('abc')).toBeNull();
+        await expect(music.track('abc')).rejects.toEqual(new MusicError('failed'));
         answers = [{ status: 500 }, { status: 502 }];
-        expect(await music.track('abc')).toBeNull();
+        await expect(music.track('abc')).rejects.toEqual(new MusicError('failed'));
+        answers = [{ status: 400 }];
+        await expect(music.track('abc')).rejects.toEqual(new MusicError('failed'));
         calls = [];
         answers = [{ status: 404 }];
         expect(await music.track('abc')).toBeNull();
@@ -165,7 +167,7 @@ describe('Spotify music adapter', () => {
             init?.signal?.addEventListener('abort', () => reject(new DOMException('timeout', 'TimeoutError')));
           });
         const slow = build(hanging, 1);
-        expect(await slow.track('abc')).toBeNull();
+        await expect(slow.track('abc')).rejects.toEqual(new MusicError('failed'));
         await expect(slow.player.devices()).rejects.toEqual(new MusicError('failed'));
       });
     });

@@ -176,13 +176,13 @@ export const createSpotifyMusic = ({
 
   /**
    * The answer to a card data request. A 429, a 5xx or a failed request gets one more try (a rate limit would
-   * otherwise drop every card as "not playable"); a second failure gives null.
+   * otherwise drop every card as "not playable"); a second failure throws `failed`.
    */
-  const trackAnswer = async (trackId: string): Promise<Response | null> => {
+  const trackAnswer = async (trackId: string): Promise<Response> => {
     for (let attempt = 0; ; attempt += 1) {
       const res = await requestTrack(trackId).catch(() => null);
       if (res && res.status !== 429 && res.status < 500) return res;
-      if (attempt) return null;
+      if (attempt) throw new MusicError('failed');
       const retryAfterMs = Number(res?.headers.get('Retry-After')) * 1000;
       await sleep(Math.min(retryAfterMs || RETRY_PAUSE_MS, MAX_RETRY_WAIT_MS));
     }
@@ -210,19 +210,18 @@ export const createSpotifyMusic = ({
       await saveToken(await requestToken({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }));
     },
     track: async (trackId) => {
-      try {
-        const res = await trackAnswer(trackId);
-        const parsed = trackDataSchema.safeParse(res?.ok ? await res.json() : undefined);
-        if (!parsed.success || parsed.data.is_playable === false) return null;
-        const { name, artists, album } = parsed.data;
-        return {
-          title: name,
-          artist: artists.map((artist) => artist.name).join(', '),
-          year: Number(album.release_date.slice(0, 4)),
-        };
-      } catch {
-        return null;
-      }
+      const res = await trackAnswer(trackId);
+      if (res.status === 404) return null;
+      // Any other refusal (a 401, a 403) says nothing about the track either
+      if (!res.ok) throw new MusicError('failed');
+      const parsed = trackDataSchema.safeParse(await res.json().catch(() => undefined));
+      if (!parsed.success || parsed.data.is_playable === false) return null;
+      const { name, artists, album } = parsed.data;
+      return {
+        title: name,
+        artist: artists.map((artist) => artist.name).join(', '),
+        year: Number(album.release_date.slice(0, 4)),
+      };
     },
     player: {
       devices: async (): Promise<SpeakerDevice[]> => {

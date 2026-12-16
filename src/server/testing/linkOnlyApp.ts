@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import { createApp, stopApp } from '../app';
+import { createApp, stopApp, type AppOptions } from '../app';
 import { KvStore } from '../core';
 import { createGameDocument } from '../game/gameStore';
 import { createFakeMusic } from '../music/fakeMusic';
@@ -18,7 +18,14 @@ export const startLinkOnlyApp = async ({
   ids = LINK_ONLY_IDS,
   store = new KvStore(':memory:'),
   log,
-}: { music?: MusicBackend; ids?: string[]; store?: KvStore; log?: (line: string) => void } = {}) => {
+  covers,
+}: {
+  music?: MusicBackend;
+  ids?: string[];
+  store?: KvStore;
+  log?: (line: string) => void;
+  covers?: AppOptions['covers'];
+} = {}) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'link-only-'));
   writeFileSync(
     path.join(dir, 'links.csv'),
@@ -34,6 +41,7 @@ export const startLinkOnlyApp = async ({
     random: () => 0,
     stealMs: 0,
     log,
+    covers,
   });
   const server = await new Promise<Server>((resolve) => {
     const listening = app.listen(0, () => resolve(listening));
