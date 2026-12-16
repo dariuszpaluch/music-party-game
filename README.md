@@ -105,7 +105,7 @@ The app reads its variables in one place, `src/config.ts`.
 
 The app reads every `*.csv` file of `DECKS_DIR` as one edition. A new deck needs only new files in the folder, no code change. The repo has no decks of its own. You make them, or you convert a list you already have.
 
-- The CSV has a header row. Only the `spotify` column (a track link) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a track link) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
 - A row without title, artist or year gets them from Spotify when a game starts, and its year gets one MusicBrainz look-up. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The edition code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved pick uses it, so do not rename a file.
 - The year of an edition counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.

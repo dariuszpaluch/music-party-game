@@ -22,6 +22,11 @@ describe('parseEditionCsv', () => {
     expect(skipped).toBe(2);
   });
 
+  it('reads the column names in any case', () => {
+    const csv = 'Artist,TITLE,Year,Spotify\nBand,Song,1999,https://open.spotify.com/track/T1\n';
+    expect(parseEditionCsv(csv).rows).toEqual([{ trackId: 'T1', title: 'Song', artist: 'Band', year: 1999 }]);
+  });
+
   it('skips a link that is not a Spotify track and a year that is not a number', () => {
     const csv =
       'card,artist,title,year,year_source,spotify\n1,A,B,abc,x,https://open.spotify.com/track/T1\n2,A,B,2000,x,https://example.com/x\n';

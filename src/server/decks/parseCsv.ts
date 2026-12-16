@@ -9,11 +9,11 @@ const YEAR = /^\d{4}$/;
 /**
  * Only the Spotify track link is required. A row without it, or with a year that is not four digits (a typo, not an
  * empty cell), is left out and counted. Other columns are ignored. A track repeated in the file counts once (the
- * first row wins). Throws when the CSV is malformed.
+ * first row wins). Column names ignore case. Throws when the CSV is malformed.
  */
 export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: number; printed: boolean } => {
   const records = parse(text, {
-    columns: true,
+    columns: (names: string[]) => names.map((name) => name.trim().toLowerCase()),
     skip_empty_lines: true,
     trim: true,
     bom: true,

@@ -120,12 +120,15 @@ export const createDeckLoader = ({
    */
   const fillTo = async (min: number): Promise<'done' | 'stopped'> => {
     let failures = 0;
+    // shortcut: the deck is read once per fill (it parses every CSV file), so a song switched off while a fill runs can
+    // still load once; the next fill drops it
+    const deck = await cards();
     for (;;) {
       const { phase, table } = await game.get();
       if (phase !== 'playing' || !table || table.deck.length >= min || !table.upcoming.length) return 'done';
       const trackId = table.upcoming[0];
       // Switched off or no longer in the picked editions: dropped
-      const card = (await cards()).find((deckCard) => deckCard.trackId === trackId);
+      const card = deck.find((deckCard) => deckCard.trackId === trackId);
       let loaded: Card | null = null;
       try {
         loaded = card ? await loadCard(card) : null;

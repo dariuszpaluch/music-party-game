@@ -61,6 +61,7 @@ describe('deck loader', () => {
   /** Tracks whose request fails (Spotify down), by the number of failures left. */
   let outage: Map<string, number>;
   let deck: DeckCard[];
+  let deckReads: number;
   let musicBrainz: ReturnType<typeof createFakeMusicBrainz>;
 
   const setUp = (lookupWaitMs = 1_000) => {
@@ -68,7 +69,10 @@ describe('deck loader', () => {
     const loader = createDeckLoader({
       game,
       saveChange: createChangeGame(game, createHub()),
-      cards: async () => deck,
+      cards: async () => {
+        deckReads += 1;
+        return deck;
+      },
       track: async (trackId) => {
         asked.push(trackId);
         const left = outage.get(trackId) ?? 0;
@@ -92,6 +96,7 @@ describe('deck loader', () => {
     failing = new Set();
     outage = new Map();
     deck = [];
+    deckReads = 0;
     musicBrainz = createFakeMusicBrainz();
   });
   afterEach(() => store.close());
@@ -201,6 +206,15 @@ describe('deck loader', () => {
     const table = (await game.get()).table!;
     expect(table.deck.map(({ trackId }) => trackId)).toEqual(['C']);
     expect(table.upcoming).toEqual([]);
+  });
+
+  it('reads the deck files once for a fill, not once per card', async () => {
+    const { loader } = setUp();
+    deck = ['A', 'B', 'C'].map(linkOnly);
+    await game.set(playing([], ['A', 'B', 'C']));
+    await loader.refill();
+    expect((await game.get()).table!.deck).toHaveLength(LOOK_AHEAD);
+    expect(deckReads).toBe(1);
   });
 
   it('makes a change wait when the deck is empty and a card is still loading, so the game does not end early', async () => {
