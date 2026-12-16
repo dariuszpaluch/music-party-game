@@ -71,7 +71,9 @@ Features: [lobby and join](docs/features/lobby-and-join.md), [decks and songs](d
 
 The app reads every `*.csv` file of `DECKS_DIR` as one edition. A new deck needs only new files in the folder, no code change.
 
-- The CSV has the columns `card,artist,title,year,year_source,spotify`.
+- The CSV has a header row. Only the `spotify` column (a track link) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- A row without title, artist or year gets them from Spotify when a game starts, and its year gets one MusicBrainz look-up. A row with all three makes no Spotify call for data: Spotify only plays it.
+- The app does not keep the data it gets from Spotify: it deletes it after the game (when the host leaves the end screen or starts a new game). It keeps the track ids, the MusicBrainz years, the host's year fixes and edits, and the switched-off songs. It never writes the CSV files.
 - The edition code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved pick uses it, so do not rename a file.
 - The year of an edition counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
 

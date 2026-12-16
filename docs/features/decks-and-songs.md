@@ -8,6 +8,15 @@
 - A song switched off is kept off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. A song switched on in a game comes back from the next game.
 - "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also patches the deck still to come and the card in play. Cards already on a timeline or in the discard pile keep the old text.
 - The host's "Pomiń piosenkę" switches the song of the turn off for good (`host-controls.md`).
+- The song list never shows the song of the turn before its reveal (the TV shows the list).
+
+## Decks with only Spotify links
+
+- A deck row needs only the Spotify link. Title, artist and year can be empty: the game gets them from Spotify (`GET /tracks/{id}`: name, artists, album release year). The file's text and year win over Spotify's. A row with all three makes no Spotify call for data.
+- After "Start gry" (and the intro) a loading screen shows "N z M" while the server gets the data of one start card per player, the first turn card and 2 cards ahead, in the shuffled order. During the game the deck keeps 2 cards ready in the background.
+- A card whose data cannot be fetched (Spotify cannot play it, a failed request) leaves the deck. The rules only ever get complete cards.
+- A row without a year gets one MusicBrainz look-up when it is loaded (`years.md`).
+- The song list shows such a song only after a screen has shown it (a timeline, the discard pile, the reveal), with the game's text and year. In the lobby it shows none of them.
 
 ## Design
 
@@ -19,7 +28,10 @@ Design notes:
 ## Code
 
 - Deck files: app `README.md` ("Deck files").
-- `src/server/decks/buildDeck.ts` - `buildDeck`. `deckRoutes.ts` - `createDecks`; `current()` is the one place that feeds the deck builder, the song list and the status (it applies edits).
+- `src/server/decks/buildDeck.ts` - `buildDeck`, `isComplete`. `deckRoutes.ts` - `createDecks`; `current()` is the one place that feeds the deck builder, the song list and the status (it applies edits).
+- `src/server/decks/deckLoader.ts` - `createDeckLoader` (`prepare` before the start, `refill` and `ready` around every change, `forget`), `takeLoaded`. `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
+- `src/server/songs/songRoutes.ts` - `listedRow`: what the song list shows during a game.
+- Host route `GET /api/host/game/loading` - the progress the loading screen (`DeckLoading`) polls.
 
 ## Decisions and limits
 
@@ -27,3 +39,6 @@ Design notes:
 - The edition code is the file name without `.csv`, so two files never share a code. The pick is saved by code (kv key `decks`). Do not rename a file: the saved pick loses it. A pick saved when the code was the file name up to the first `-` still works: an unknown code is read as the first edition whose file name starts with `<code>-`. A running game stores the names of the picked editions, not the codes. Song keys (`years`, `disabledSongs`, `songEdits`) use the track id and do not hold a code.
 - The deck is built on each read, not saved. The game start copies the cards it needs.
 - A song that Spotify cannot play, and that the game swapped for the next card, is not put back by an undo.
+- Spotify's Developer Terms forbid keeping its data. The data of a game lives in the game document (the cards) and goes with the table when the host leaves the game ("Zagraj jeszcze raz", "Zakończ grę") or starts a new one. The end screen keeps it: it shows the last song, and its undo can go back into the game. Kept after the game: track ids, MusicBrainz years, the host's year fixes, `songEdits` and the switched-off songs. The CSV files are never written.
+- The deck is shuffled once. `table.upcoming` holds the track ids after the ready cards; the rules never read it. A change that would draw from an empty deck while a card still loads waits for it (`deckLoader.ready`), so a late card never ends the game.
+- A row with a year that is not four digits is skipped (a typo); an empty year is fetched.
