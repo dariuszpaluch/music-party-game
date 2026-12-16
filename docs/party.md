@@ -5,7 +5,7 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 ## Before the party (once)
 
 1. Deploy the app. The container needs these variables (full table: [README](../README.md#environment)):
-   - `MUSIC_PARTY_PUBLIC_URL` - the address phones open, for example `https://music-party.example.com`. It goes into the QR code and into the Spotify login.
+   - `MUSIC_PARTY_PUBLIC_URL` - the address phones open, for example `https://music-party.example.com`. It goes into the QR code and into the Spotify login. Spotify accepts an `http` address only on `127.0.0.1`, so use an `https` address (README "Run with Docker").
    - `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` - from your Spotify app (developer.spotify.com/dashboard, Web API).
    - `MUSICBRAINZ_CONTACT` - an e-mail or a project URL. MusicBrainz asks for one when we check the years.
 2. Mount the song lists. The folder with the CSV files and their `.json` descriptions (README "Deck files") goes read-only to `/decks` (`DECKS_DIR=/decks`). `docker-compose.yml` does it for `./decks`. A missing folder does not stop the app, but then no deck can be picked.

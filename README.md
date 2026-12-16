@@ -53,6 +53,8 @@ This builds the image from the source and serves the app on port 3007. The data 
 
 A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see [CI and releases](#ci-and-releases)). To use it, replace `build: .` with `image: ghcr.io/dariuszpaluch/music-party-game:<version>` in `docker-compose.yml`.
 
+The Spotify login needs `MUSIC_PARTY_PUBLIC_URL` in production, and Spotify accepts an `http` redirect only on a loopback address (`127.0.0.1`). So a real setup needs an `https` address, for example a domain behind a reverse proxy. With `http://127.0.0.1:3007` the login works, but the QR code sends phones to `127.0.0.1`, which is the phone itself. A login without an HTTPS domain is an open issue for later.
+
 Open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`. How to run an evening: [`docs/party.md`](docs/party.md).
 
 ## Run from source
@@ -133,7 +135,7 @@ Two public sources list songs of the card game this app is inspired by. Download
 
 The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the deck pick, the years from MusicBrainz, your year fixes and song edits, and the switched-off songs.
 
-The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zagraj jeszcze raz" or "Zakończ grę", starts a new game, or restarts the server after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the track ids, the MusicBrainz years, your fixes and edits, and the switched-off songs. It never writes the CSV files. Details: [`docs/features/decks-and-songs.md`](docs/features/decks-and-songs.md).
+The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zagraj jeszcze raz" or "Zakończ grę", starts a new game, or restarts the server after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the track ids, the MusicBrainz years, your fixes and edits, and the switched-off songs. It never writes the CSV files. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/decks-and-songs.md`](docs/features/decks-and-songs.md).
 
 ## Development
 

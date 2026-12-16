@@ -15,7 +15,7 @@ import { HttpError, KvDocument, parseWith, type Kv } from '../core';
 import { joinUrlOf } from '../host/hostRoutes';
 import { MusicError, type MusicBackend } from './musicPlayer';
 
-/** First row of edition aaae0001: any track plays; the host only checks that the speaker works. */
+/** Any playable track: it plays; the host only checks that the speaker works. */
 export const TEST_TRACK_URI = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
 const HTTP_CONFLICT = 409;
 const LOGIN_STATE_BYTES = 16;

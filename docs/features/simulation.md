@@ -1,6 +1,6 @@
 # Simulation and party tests
 
-How to run the simulator: [docs/e2e-testing.md](../../../../docs/e2e-testing.md#the-game-simulator-music-party).
+How to run the simulator and the e2e tests: the test rules in [AGENTS.md](../../AGENTS.md).
 
 ## What it does
 
@@ -19,7 +19,7 @@ How to run the simulator: [docs/e2e-testing.md](../../../../docs/e2e-testing.md#
 - No early song: every `view` event and JSON answer of the host and phones is recorded. Before each reveal, the test fails when the list holds the title, the Spotify id or the cover URL of the running song. A check on the revealed song of turn 1 proves that the check can fail.
 - Test seams (e2e only): see `e2e/server.ts` and `../architecture.md`. `clockMs` makes every turn clock 600 s, so none runs out by itself.
 - Each e2e test has its own game (a tenant with an in-memory store). The fixture decks give a deck of 13 cards, too few for a long game, so the end spec ends it by the target.
-- Device tags: see the root `docs/e2e-testing.md`.
+- Device tags: see the e2e rules in `AGENTS.md`.
 
 ## Code
 

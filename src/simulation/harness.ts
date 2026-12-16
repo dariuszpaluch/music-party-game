@@ -13,7 +13,7 @@ import type { ClockTimer } from '../server/game/clockTimer';
 import { createGameDocument } from '../server/game/gameStore';
 import type { GameState, Table } from '../server/game/state';
 import { createFakeMusic } from '../server/music/fakeMusic';
-import type { SpotifyTrack } from '../server/music/musicPlayer';
+import { MusicError, type MusicBackend } from '../server/music/musicPlayer';
 import type { EditionCode } from '../shared/decks';
 import { MAX_TARGET, MIN_TARGET, type Seat } from '../shared/game';
 
@@ -90,7 +90,7 @@ const yearOf = (n: number): number => 1950 + ((n * 37) % 70);
 const linkOf = (n: number): string => `https://open.spotify.com/track/T${String(n).padStart(21, '0')}`;
 const numberOf = (trackId: string): number => Number(trackId.slice(1));
 
-/** Spotify "cannot give" the data of some link-only tracks (a rate limit, a track it cannot play): the card is dropped. */
+/** Spotify "cannot play" some link-only tracks: the card is dropped. */
 export const spotifyFails = (trackId: string): boolean => numberOf(trackId) >= 2000 && numberOf(trackId) % 11 === 5;
 
 /** The cards still to come, in order: the deck, then the queued tracks whose data the fake Spotify gives. */
@@ -99,11 +99,24 @@ export const queueIds = ({ deck, upcoming }: Table): string[] => [
   ...upcoming.filter((trackId) => !spotifyFails(trackId)),
 ];
 
-/** The fake Spotify: card data with the same unique text as the deck files have, or none for a failing track. */
-const spotifyTrack = async (trackId: string): Promise<SpotifyTrack | null> => {
-  const n = numberOf(trackId);
-  const id = String(n).padStart(4, '0');
-  return spotifyFails(trackId) ? null : { title: `Song-${id}`, artist: `Artist-${id}`, year: yearOf(n) };
+/** Some link-only tracks fail their first request only (a short outage): the card must stay in the game. */
+const spotifyFlaky = (trackId: string): boolean => numberOf(trackId) >= 2000 && numberOf(trackId) % 11 === 7;
+
+/**
+ * The fake Spotify: card data with the same unique text as the deck files have. A track that "cannot be played" gives
+ * null (dropped); a flaky one throws `failed` on its first request and works on the next.
+ */
+const createSpotifyTrack = (): MusicBackend['track'] => {
+  const failedOnce = new Set<string>();
+  return async (trackId) => {
+    if (spotifyFlaky(trackId) && !failedOnce.has(trackId)) {
+      failedOnce.add(trackId);
+      throw new MusicError('failed');
+    }
+    const n = numberOf(trackId);
+    const id = String(n).padStart(4, '0');
+    return spotifyFails(trackId) ? null : { title: `Song-${id}`, artist: `Artist-${id}`, year: yearOf(n) };
+  };
 };
 
 export const writeTestDecks = async (): Promise<string> => {
@@ -200,7 +213,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     rootDir: path.join(__dirname, '../..'),
     version: 'test',
     pageAssets: () => ({ js: '/x.js', css: [] }),
-    music: { ...createFakeMusic(), track: spotifyTrack },
+    music: { ...createFakeMusic(), track: createSpotifyTrack() },
     decksDir,
     random: seededRandom(setup.appSeed),
     stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,

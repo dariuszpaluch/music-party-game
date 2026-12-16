@@ -17,7 +17,7 @@ RUN pnpm install --offline --frozen-lockfile
 RUN pnpm build
 
 FROM node:24.24.0-alpine3.25@sha256:315dfd2667ee8871f17e3ff68ceb3712a85c42f50356853103d1d341e7b5fb70
-ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
+ENV NODE_ENV=production PORT=3000 DATA_DIR=/data DECKS_DIR=/decks
 RUN mkdir -p /data && chown node:node /data
 WORKDIR /app
 COPY package.json ./
