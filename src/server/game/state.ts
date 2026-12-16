@@ -29,6 +29,8 @@ export const cardSchema = z.object({
   title: z.string(),
   artist: z.string(),
   year: z.number().int(),
+  /** Some of the text or the year came from Spotify: the log shows the track id only. */
+  spotify: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
 

@@ -108,7 +108,7 @@ describe('deck loader', () => {
     expect(dealt.map(({ trackId }) => trackId)).toEqual(['A', 'B', 'C', 'D', 'E']);
     expect(upcoming).toEqual(['F', 'G']);
     expect(asked).toEqual(['A', 'B', 'C', 'D', 'E']);
-    expect(dealt[0]).toEqual({ trackId: 'A', title: 'Song A', artist: 'Band A', year: 1990 });
+    expect(dealt[0]).toEqual({ trackId: 'A', title: 'Song A', artist: 'Band A', year: 1990, spotify: true });
     expect(loader.progress()).toBeNull();
   });
 
@@ -125,7 +125,7 @@ describe('deck loader', () => {
     const partial: DeckCard = { trackId: 'A', title: 'My title', artist: '', year: 1975, editions: ['x'] };
     const { dealt } = await loader.prepare([partial, full('B', 1980)], 1);
     expect(dealt).toEqual([
-      { trackId: 'A', title: 'My title', artist: 'Band A', year: 1975 },
+      { trackId: 'A', title: 'My title', artist: 'Band A', year: 1975, spotify: true },
       { trackId: 'B', title: 'Title B', artist: 'Artist B', year: 1980 },
     ]);
     // A year from the file (or a hand fix, or a clear MusicBrainz year) needs no look-up
@@ -292,9 +292,9 @@ describe('a game with a deck of Spotify links only (routes)', () => {
     const shuffled = shuffle(IDS, () => 0);
     const dealt = [...players.flatMap(({ timeline }) => timeline), table!.turn.card, ...table!.deck];
     expect(dealt.map(({ trackId }) => trackId).sort()).toEqual(shuffled.slice(0, 5).sort());
-    expect(dealt.every(({ trackId, ...data }) => JSON.stringify(data) === JSON.stringify(fakeTrack(trackId)))).toBe(
-      true,
-    );
+    expect(
+      dealt.every(({ trackId, spotify, ...data }) => JSON.stringify(data) === JSON.stringify(fakeTrack(trackId))),
+    ).toBe(true);
     expect(table!.deck).toHaveLength(2);
     expect(table!.upcoming).toEqual(shuffled.slice(5));
 

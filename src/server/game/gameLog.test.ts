@@ -32,6 +32,17 @@ describe('describeChange', () => {
     expect(describeChange(lobby, { ...lobby, players: lobby.players.slice(1) })).toEqual(['player removed: Kasia']);
   });
 
+  it('logs only the track id of a card with data from Spotify, so the log keeps no Spotify data', () => {
+    const fromSpotify = start(lobby, {
+      cards: DECK.map((c) => ({ ...c, spotify: true })),
+      editions: ['x'],
+      random: FIRST,
+    });
+    const [, round] = describeChange(lobby, fromSpotify);
+    expect(round).toBe(`round 1: ${active} guesses track ${fromSpotify.table!.turn.card.trackId}`);
+    expect(round).not.toContain('Song');
+  });
+
   it('logs the start with the first turn and its song', () => {
     expect(describeChange(lobby, started)).toEqual([
       `game started: 2 players, ${started.table!.target} cards to win`,

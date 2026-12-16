@@ -106,7 +106,7 @@ export const createDeckLoader = ({
     const title = card.title || data.title;
     const artist = card.artist || data.artist;
     const year = card.year ?? (await lookUpYear(card.trackId, title, artist, data.year));
-    return { trackId: card.trackId, title, artist, year };
+    return { trackId: card.trackId, title, artist, year, spotify: true };
   };
 
   /** Loads queued tracks one at a time until the deck has `min` cards or the queue is empty. */
