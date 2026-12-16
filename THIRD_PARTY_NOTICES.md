@@ -4,14 +4,14 @@ Music Party itself is under the [MIT licence](LICENSE). It uses the work below.
 
 ## Code the game rules are based on
 
-Some game rules are ported from, or follow, two MIT-licensed projects. The source comments name the project. The repo does not hold their authors or addresses, so only the names are given here.
+Some game rules are ported from, or follow, two MIT-licensed projects.
 
 | Project | Licence | Used in |
 | --- | --- | --- |
-| Needledrop | MIT | `src/server/game/turn.ts` (`insertSorted`, `placementIsRight`), `ending.ts`, `undo.ts` |
-| Songline | MIT | `src/server/game/answer.ts` (the title and artist matching follows its `game-logic.js`) |
+| [Needledrop](https://github.com/Tjabooo/needledrop), Copyright (c) 2026 Tjabooo | MIT | `src/server/game/turn.ts` (`insertSorted`, `placementIsRight`), `ending.ts`, `undo.ts` |
+| [Songline](https://github.com/Tom13372448/Songline), Copyright (c) 2026 Tom13372448 | MIT | `src/server/game/answer.ts` (the title and artist matching follows its `game-logic.js`) |
 
-The MIT licence text is the same as in [LICENSE](LICENSE), with the copyright line of each project's authors. Their copyright lines are in the projects' own repositories.
+The MIT licence text is the same as in [LICENSE](LICENSE), with the copyright line above.
 
 ## Fonts (SIL Open Font License 1.1)
 
