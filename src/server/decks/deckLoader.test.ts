@@ -14,6 +14,7 @@ import { newTurn } from '../game/turn';
 import { createFakeMusic, fakeTrack } from '../music/fakeMusic';
 import type { SpotifyTrack } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
+import { startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { createFakeMusicBrainz } from '../years/fakeMusicBrainz';
 import { createYears, forgetSpotifyYears } from '../years/yearRoutes';
 import { shuffle } from './buildDeck';
@@ -310,5 +311,19 @@ describe('a game with a deck of Spotify links only (routes)', () => {
     expect((await post('/host/game/restart')).status).toBe(204);
     expect(await years()).toEqual({});
     expect((await stored()).table).toBeNull();
+  });
+});
+
+describe('a server start with a finished game', () => {
+  it('leaves the end screen like "Zakończ grę" does, and forgets the Spotify years', async () => {
+    const store = new KvStore(':memory:');
+    await createGameDocument(store).set({ ...playing([], []), phase: 'ended', result: [] });
+    await store.put('years', { L01: { status: 'unsure', year: 1990, reason: 'no-match' } });
+    const app = await startLinkOnlyApp({ store });
+    const years = async () => (await store.get<YearsMap>('years'))?.value;
+    for (let i = 0; i < 100 && (await years())?.L01; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(await years()).toEqual({});
+    expect(await app.stored()).toMatchObject({ phase: 'lobby', table: null });
+    await app.stop();
   });
 });

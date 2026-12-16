@@ -7,6 +7,7 @@ import { createDeckLoader, LOOK_AHEAD } from './decks/deckLoader';
 import { createDecks } from './decks/deckRoutes';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
+import { restart } from './game/ending';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
@@ -171,9 +172,13 @@ export const createApp = ({
   onClockTimer?.(clockTimer);
   app.locals.stopClock = clockTimer.stop;
   // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here)
-  // A restart in the lobby: the Spotify data of a game that ended without "Zagraj jeszcze raz" goes
+  // A restart: the Spotify data of a finished game goes now. The end screen needs no resume after a restart, so it
+  // is left like "Zakończ grę" leaves it; a game in the lobby only forgets the years.
   changeGame((state) => state)
-    .then((state) => (state.phase === 'lobby' ? deckLoader.forget() : undefined))
+    .then(async (state) => {
+      if (state.phase === 'ended') await changeGame(restart);
+      if (state.phase !== 'playing') await deckLoader.forget();
+    })
     .catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
   const gameRoutes = createGameRoutes({
     game,
