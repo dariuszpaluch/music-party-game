@@ -1,4 +1,5 @@
 /* Global styles. Colours, radii and fonts: ../ui/tokens.css. Components import their own CSS Modules. */
+@import '../ui/fonts.css';
 @import '../ui/tokens.css';
 
 *,

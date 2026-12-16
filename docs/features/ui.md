@@ -22,7 +22,7 @@ Rules:
 - Allowed colour literals outside `tokens.css`: the brand SVG of `Logo.tsx`, `PLAYER_COLORS` and `OLD_PLAYER_COLORS` (`shared/game.ts`), `YEAR_COLORS` (`frontend/shared/timeline.ts`), the PWA background and QR colours on the server. The `primary` and `gold` buttons are the yellow call-to-action exception.
 - Gold, silver and bronze are medal colours (`medalOf(place)` in `src/frontend/shared/medal.ts`: real place, so 1, 1, 3 gives gold, gold, bronze). Decorative lists (equalizer tubes, reveal rays, floating notes, rules icons) use the palette, including pink and green.
 - Year colours: ten colours by the last digit of the year (`yearColor`).
-- Fonts load from Google Fonts in `src/views/index.ejs`. Monoton (the neon signs) has its own `display=block` link, and `NeonSign` stays hidden until it is loaded, because the fallback font has another width.
+- The app serves its own fonts (`src/frontend/ui/fonts.css`, files and OFL licences in `src/frontend/ui/fonts/`): no request leaves for a font host. Monoton (the neon signs) uses `display=block`, and `NeonSign` stays hidden until it is loaded, because the fallback font has another width.
 
 ## How to add
 

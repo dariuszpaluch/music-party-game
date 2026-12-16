@@ -7,12 +7,13 @@ import { contentSecurityPolicy } from './securityHeaders';
 import { createAppServer, type AppServerOptions } from './server';
 
 describe('contentSecurityPolicy', () => {
-  it('allows only the app itself and Google Fonts by default', () => {
+  it('allows only the app itself by default, fonts included', () => {
     const policy = contentSecurityPolicy();
     expect(policy).toContain("default-src 'self'");
     expect(policy).toContain("script-src 'self';");
-    expect(policy).toContain("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com");
-    expect(policy).toContain("font-src 'self' https://fonts.gstatic.com");
+    expect(policy).toContain("style-src 'self' 'unsafe-inline';");
+    expect(policy).toContain("font-src 'self';");
+    expect(policy).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
     expect(policy).toContain("frame-ancestors 'none'");
     expect(policy).toContain("object-src 'none'");
   });

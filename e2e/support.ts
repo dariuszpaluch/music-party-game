@@ -18,8 +18,6 @@ const IGNORED_CONSOLE = [
   /status of 4\d\d/,
   /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED|Connection terminated unexpectedly/,
   /interactive-widget/,
-  // WebKit logs a failed `<link rel=preconnect>` to Google Fonts (blocked or offline runner); the fonts are routed away
-  /Failed to preconnect/,
   // WebKit: a request that fails while a phone is offline (the live stream, which the browser retries)
   /Failed to load resource: WebKit encountered an internal error/,
 ];
@@ -46,16 +44,6 @@ export type Party = {
  * clicks, so a slow phone never races the reveal.
  */
 export const OPEN_STEAL_MS = 600_000;
-
-/**
- * Tests on the page and on the API only: no Google Fonts requests (tests stay offline), the layout checks use
- * the fallback fonts.
- */
-const blockFonts = async (context: BrowserContext): Promise<void> => {
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
-    route.fulfill({ body: '', contentType: 'text/css' }),
-  );
-};
 
 const watch = (page: Page, problems: string[]): void => {
   page.on('pageerror', (error) => {
@@ -115,7 +103,6 @@ export const test = base.extend<{
     let host: BrowserContext | undefined;
 
     await page.context().addCookies([cookie]);
-    await blockFonts(page.context());
     watch(page, problems);
 
     const hostContext = async (): Promise<BrowserContext> => {
@@ -127,7 +114,6 @@ export const test = base.extend<{
         reducedMotion: motion ? 'no-preference' : 'reduce',
       });
       await host.addCookies([cookie]);
-      await blockFonts(host);
       if (!motion && !stillShow) await host.addInitScript(skipRevealShow);
       contexts.push(host);
       return host;
@@ -153,7 +139,6 @@ export const test = base.extend<{
           locale,
         });
         await context.addCookies([cookie]);
-        await blockFonts(context);
         contexts.push(context);
         const phone = await context.newPage();
         watch(phone, problems);

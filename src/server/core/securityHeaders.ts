@@ -8,8 +8,8 @@ const BASE_CSP = {
   'default-src': ["'self'"],
   'script-src': ["'self'"],
   // Inline styles are allowed: pages set `style=` in HTML strings, and CSS cannot run code
-  'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-  'font-src': ["'self'", 'https://fonts.gstatic.com'],
+  'style-src': ["'self'", "'unsafe-inline'"],
+  'font-src': ["'self'"],
   'img-src': ["'self'", 'data:', 'blob:'],
   'media-src': ["'self'"],
   'connect-src': ["'self'"],
