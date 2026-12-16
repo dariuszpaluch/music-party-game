@@ -1,10 +1,15 @@
 // Idea from Needledrop (MIT): undo as a stack of state snapshots.
-import { UNDO_LIMIT, type UndoMove, type UndoView } from '../../shared/game';
-import { refuse } from './gameStore';
-import type { GameState, UndoEntry } from './state';
+import { UNDO_LIMIT, type UndoMove, type UndoView } from "../../shared/game";
+import { refuse } from "./gameStore";
+import type { GameState, UndoEntry } from "./state";
 
 /** Call it with the state before the move and the state the move made. Returns `before` itself when the move changed nothing. */
-export const recordUndo = (before: GameState, move: UndoMove, playerId: string | null, after: GameState): GameState => {
+export const recordUndo = (
+  before: GameState,
+  move: UndoMove,
+  playerId: string | null,
+  after: GameState,
+): GameState => {
   if (after === before) return before;
   const deckBefore = before.table?.deck ?? [];
   const deckAfter = after.table?.deck ?? [];
@@ -18,14 +23,19 @@ export const recordUndo = (before: GameState, move: UndoMove, playerId: string |
       result: before.result,
     },
     // Moves only take cards from the top of the deck
-    drawn: deckBefore.slice(0, Math.max(0, deckBefore.length - deckAfter.length)),
+    drawn: deckBefore.slice(
+      0,
+      Math.max(0, deckBefore.length - deckAfter.length),
+    ),
   };
   return { ...after, undo: [...before.undo, entry].slice(-UNDO_LIMIT) };
 };
 
 export const nextUndo = ({ undo }: GameState): UndoView | null => {
   const last = undo.at(-1);
-  return last ? { move: last.move, player: last.player, depth: undo.length } : null;
+  return last
+    ? { move: last.move, player: last.player, depth: undo.length }
+    : null;
 };
 
 /**
@@ -33,12 +43,19 @@ export const nextUndo = ({ undo }: GameState): UndoView | null => {
  * undo puts them back too. The discard needs nothing: the snapshot holds it.
  */
 export const keepDrawn = (before: GameState, after: GameState): GameState => {
-  const taken = (before.table?.deck.length ?? 0) - (after.table?.deck.length ?? 0);
+  const taken =
+    (before.table?.deck.length ?? 0) - (after.table?.deck.length ?? 0);
   const last = after.undo.at(-1);
   if (taken <= 0 || !last) return after;
   return {
     ...after,
-    undo: [...after.undo.slice(0, -1), { ...last, drawn: [...last.drawn, ...before.table!.deck.slice(0, taken)] }],
+    undo: [
+      ...after.undo.slice(0, -1),
+      {
+        ...last,
+        drawn: [...last.drawn, ...before.table!.deck.slice(0, taken)],
+      },
+    ],
   };
 };
 
@@ -47,13 +64,21 @@ export const keepDrawn = (before: GameState, after: GameState): GameState => {
  * window or a clock that comes back gets its full length again, so it cannot be over already. The trade notice goes back too: the TV
  * hides the one of an undone trade. The step is refused when it is not the move and depth the host confirmed.
  */
-export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoView, 'move' | 'depth'>): GameState => {
+export const undoLast = (
+  state: GameState,
+  nowMs: number,
+  expected?: Pick<UndoView, "move" | "depth">,
+): GameState => {
   const entry = state.undo.at(-1);
-  if (!entry) return refuse('nothing-to-undo');
+  if (!entry) return refuse("nothing-to-undo");
   // A phone or the steal timer moved on between the host's question and this request
-  if (expected && (expected.move !== entry.move || expected.depth !== state.undo.length)) return refuse('stale-undo');
+  if (
+    expected &&
+    (expected.move !== entry.move || expected.depth !== state.undo.length)
+  )
+    return refuse("stale-undo");
   // The speaker is paused: a new song would start only at "Wznów", and the old one would resume instead
-  if (state.table?.paused) return refuse('paused');
+  if (state.table?.paused) return refuse("paused");
   const { snapshot } = entry;
   const table = snapshot.table && {
     ...snapshot.table,
@@ -65,8 +90,12 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
       ...snapshot.table.turn,
       clock: null,
       // A thief who is picking keeps the window frozen: the steal clock runs on after the pick
-      ...(snapshot.table.turn.step === 'stealing' && !snapshot.table.turn.thief?.picking
-        ? { stealEndsAt: nowMs + snapshot.table.turn.stealMs, stealRemaining: null }
+      ...(snapshot.table.turn.step === "stealing" &&
+      !snapshot.table.turn.thief?.picking
+        ? {
+            stealEndsAt: nowMs + snapshot.table.turn.stealMs,
+            stealRemaining: null,
+          }
         : {}),
     },
   };

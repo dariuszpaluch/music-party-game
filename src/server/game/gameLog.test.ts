@@ -1,9 +1,9 @@
-import { describeChange } from './gameLog';
-import { joinLobby } from './lobby';
-import { newGame, type Card, type GameState } from './state';
-import { lockIn, next, pickGap, reveal, setProblem, start } from './turn';
+import { describeChange } from "./gameLog";
+import { joinLobby } from "./lobby";
+import { newGame, type Card, type GameState } from "./state";
+import { lockIn, next, pickGap, reveal, setProblem, start } from "./turn";
 
-const AT = '2026-12-07T18:00:00.000Z';
+const AT = "2026-12-07T18:00:00.000Z";
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
@@ -12,34 +12,53 @@ const card = (n: number, year: number): Card => ({
   artist: `Artist ${n}`,
   year,
 });
-const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990)];
+const DECK = [
+  card(1, 1977),
+  card(2, 1983),
+  card(3, 1992),
+  card(4, 2018),
+  card(5, 1990),
+];
 
 const join = (state: GameState, name: string): GameState => {
   const n = state.players.length + 1;
-  const result = joinLobby(state, { name, id: `p${n}`, token: `t${n}`, joinedAt: AT });
+  const result = joinLobby(state, {
+    name,
+    id: `p${n}`,
+    token: `t${n}`,
+    joinedAt: AT,
+  });
   if (!result.ok) throw new Error(result.error);
   return result.state;
 };
 
-describe('describeChange', () => {
-  const lobby = join(join(newGame(), 'Kasia'), 'Ola');
-  const started = start(lobby, { cards: DECK, editions: ['aaae0001'], random: FIRST });
+describe("describeChange", () => {
+  const lobby = join(join(newGame(), "Kasia"), "Ola");
+  const started = start(lobby, {
+    cards: DECK,
+    editions: ["aaae0001"],
+    random: FIRST,
+  });
   const turn = started.table!.turn;
   const active = started.players.find(({ id }) => id === turn.playerId)!.name;
 
-  it('logs a join and a removal', () => {
-    expect(describeChange(newGame(), join(newGame(), 'Kasia'))).toEqual(['player joined: Kasia']);
-    expect(describeChange(lobby, { ...lobby, players: lobby.players.slice(1) })).toEqual(['player removed: Kasia']);
+  it("logs a join and a removal", () => {
+    expect(describeChange(newGame(), join(newGame(), "Kasia"))).toEqual([
+      "player joined: Kasia",
+    ]);
+    expect(
+      describeChange(lobby, { ...lobby, players: lobby.players.slice(1) }),
+    ).toEqual(["player removed: Kasia"]);
   });
 
-  it('logs the start with the first turn and its song', () => {
+  it("logs the start with the first turn and its song", () => {
     expect(describeChange(lobby, started)).toEqual([
       `game started: 2 players, ${started.table!.target} cards to win`,
       `round 1: ${active} guesses "${turn.card.title}" - ${turn.card.artist} (${turn.card.year})`,
     ]);
   });
 
-  it('logs the picked gap, the lock-in, the reveal and the next turn', () => {
+  it("logs the picked gap, the lock-in, the reveal and the next turn", () => {
     const picked = pickGap(started, turn.playerId, 1);
     const revealed = reveal(lockIn(picked, turn.playerId, 1));
     expect(describeChange(started, picked)).toEqual([`${active} picked gap 1`]);
@@ -47,16 +66,22 @@ describe('describeChange', () => {
       `${active} locked in at gap 1`,
       `reveal: ${revealed.table!.turn.outcome}`,
     ]);
-    expect(describeChange(revealed, next(revealed))[0]).toMatch(/^round \d+: .+ guesses "Song \d+"/);
+    expect(describeChange(revealed, next(revealed))[0]).toMatch(
+      /^round \d+: .+ guesses "Song \d+"/,
+    );
   });
 
-  it('logs a music problem and its end', () => {
-    const failing = setProblem(started, turn.card.trackId, 'speaker-offline');
-    expect(describeChange(started, failing)).toEqual(['music problem: speaker-offline']);
-    expect(describeChange(failing, setProblem(failing, turn.card.trackId, null))).toEqual(['music problem cleared']);
+  it("logs a music problem and its end", () => {
+    const failing = setProblem(started, turn.card.trackId, "speaker-offline");
+    expect(describeChange(started, failing)).toEqual([
+      "music problem: speaker-offline",
+    ]);
+    expect(
+      describeChange(failing, setProblem(failing, turn.card.trackId, null)),
+    ).toEqual(["music problem cleared"]);
   });
 
-  it('logs nothing for a change nobody needs to see', () => {
+  it("logs nothing for a change nobody needs to see", () => {
     expect(describeChange(started, { ...started, target: 99 })).toEqual([]);
   });
 });

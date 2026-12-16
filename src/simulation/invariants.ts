@@ -1,5 +1,5 @@
-import { MAX_TOKENS } from '../shared/game';
-import type { Invariant } from './harness';
+import { MAX_TOKENS } from "../shared/game";
+import type { Invariant } from "./harness";
 
 /**
  * Every card of the game is in exactly one place: the deck, the discard pile, a timeline or the current turn. After the
@@ -8,11 +8,17 @@ import type { Invariant } from './harness';
  */
 export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
   if (!table) return;
-  const placed = [...table.deck, ...table.discard, ...players.flatMap(({ timeline }) => timeline)];
+  const placed = [
+    ...table.deck,
+    ...table.discard,
+    ...players.flatMap(({ timeline }) => timeline),
+  ];
   const { card } = table.turn;
   // A card that is guessed is only in the turn. A revealed card must already be placed: never count the turn for it
-  const open = table.turn.step === 'guessing' || table.turn.step === 'stealing';
-  const places = [...placed, ...(open ? [card] : [])].map(({ trackId }) => trackId);
+  const open = table.turn.step === "guessing" || table.turn.step === "stealing";
+  const places = [...placed, ...(open ? [card] : [])].map(
+    ({ trackId }) => trackId,
+  );
   const seen = new Set<string>();
   const twice = places.filter((id) => {
     const again = seen.has(id);
@@ -22,22 +28,31 @@ export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
   const lost = [...cards].filter((id) => !seen.has(id));
   const extra = [...seen].filter((id) => !cards.has(id));
   if (twice.length || lost.length || extra.length) {
-    throw new Error(`cards: twice ${twice.join(',')} | lost ${lost.join(',')} | not of this game ${extra.join(',')}`);
+    throw new Error(
+      `cards: twice ${twice.join(",")} | lost ${lost.join(",")} | not of this game ${extra.join(",")}`,
+    );
   }
 };
 
 export const timelinesSorted: Invariant = ({ players }) => {
   players.forEach(({ name, timeline }) => {
     if (timeline.some((card, i) => i > 0 && timeline[i - 1].year > card.year)) {
-      throw new Error(`timeline of ${name} is not sorted: ${timeline.map(({ year }) => year).join(',')}`);
+      throw new Error(
+        `timeline of ${name} is not sorted: ${timeline.map(({ year }) => year).join(",")}`,
+      );
     }
   });
 };
 
 export const tokensInRange: Invariant = ({ players }) => {
   players.forEach(({ name, tokens }) => {
-    if (tokens < 0 || tokens > MAX_TOKENS) throw new Error(`${name} has ${tokens} tokens`);
+    if (tokens < 0 || tokens > MAX_TOKENS)
+      throw new Error(`${name} has ${tokens} tokens`);
   });
 };
 
-export const basicInvariants: Invariant[] = [cardsInOnePlace, timelinesSorted, tokensInRange];
+export const basicInvariants: Invariant[] = [
+  cardsInOnePlace,
+  timelinesSorted,
+  tokensInRange,
+];

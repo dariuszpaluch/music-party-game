@@ -1,12 +1,12 @@
 // A fair game must end in a number of turns that follows from the rules, and "play again" must give a second game that
 // does the same.
-import fc from 'fast-check';
+import fc from "fast-check";
 
-import { MAX_TARGET, MIN_TARGET } from '../shared/game';
-import { allInvariants } from './allInvariants';
-import { fairStep, playAgain, type Typist } from './endMoves';
-import { latestGame, startSim, type GameSetup } from './harness';
-import { undoTheEnd } from './undoMoves';
+import { MAX_TARGET, MIN_TARGET } from "../shared/game";
+import { allInvariants } from "./allInvariants";
+import { fairStep, playAgain, type Typist } from "./endMoves";
+import { latestGame, startSim, type GameSetup } from "./harness";
+import { undoTheEnd } from "./undoMoves";
 
 type FairGame = { setup: GameSetup; typist: Typist };
 
@@ -17,7 +17,11 @@ const FULL_CHECK_EVERY = 6;
 const MAX_STEPS_PER_TURN = 4;
 
 /** The set-up of a fair game: the players without a phone are none, the steal window comes by chance. */
-const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions'], target: fc.Arbitrary<number>) =>
+const setupArb = (
+  players: fc.Arbitrary<number>,
+  editions: GameSetup["editions"],
+  target: fc.Arbitrary<number>,
+) =>
   fc.record({
     players,
     phoneless: fc.constant(0),
@@ -35,16 +39,28 @@ const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions']
  */
 export const fairGameKinds: Record<string, fc.Arbitrary<FairGame>> = {
   target: fc.record({
-    setup: setupArb(fc.integer({ min: 2, max: 3 }), ['aaae0008'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
-    typist: fc.constant<Typist>('first'),
+    setup: setupArb(
+      fc.integer({ min: 2, max: 3 }),
+      ["aaae0008"],
+      fc.integer({ min: MIN_TARGET, max: FAIR_TARGET }),
+    ),
+    typist: fc.constant<Typist>("first"),
   }),
   tieBreak: fc.record({
-    setup: setupArb(fc.integer({ min: 2, max: 3 }), ['aaae0008'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
-    typist: fc.constant<Typist>('tieBreaker'),
+    setup: setupArb(
+      fc.integer({ min: 2, max: 3 }),
+      ["aaae0008"],
+      fc.integer({ min: MIN_TARGET, max: FAIR_TARGET }),
+    ),
+    typist: fc.constant<Typist>("tieBreaker"),
   }),
   deck: fc.record({
-    setup: setupArb(fc.integer({ min: 2, max: 4 }), ['aaae0017'], fc.integer({ min: MIN_TARGET, max: MAX_TARGET })),
-    typist: fc.constant<Typist>('none'),
+    setup: setupArb(
+      fc.integer({ min: 2, max: 4 }),
+      ["aaae0017"],
+      fc.integer({ min: MIN_TARGET, max: MAX_TARGET }),
+    ),
+    typist: fc.constant<Typist>("none"),
   }),
 };
 
@@ -55,8 +71,15 @@ export const fairGameKinds: Record<string, fc.Arbitrary<FairGame>> = {
  * - `tieBreaker`: nobody leads, a tie-break round of every player follows, and its first player wins on tokens.
  * - `none`: everybody stays level, so only the deck ends the game: its cards, and the first card of the turn.
  */
-export const turnsOfFairGame = ({ setup: { players, target }, typist }: FairGame, deck: number): number =>
-  typist === 'first' ? players * (target - 1) : typist === 'tieBreaker' ? players * target : deck + 1;
+export const turnsOfFairGame = (
+  { setup: { players, target }, typist }: FairGame,
+  deck: number,
+): number =>
+  typist === "first"
+    ? players * (target - 1)
+    : typist === "tieBreaker"
+      ? players * target
+      : deck + 1;
 
 const playToTheEnd = async (
   sim: Awaited<ReturnType<typeof startSim>>,
@@ -67,24 +90,36 @@ const playToTheEnd = async (
   let turns = 0;
   for (let step = 0; step < bound * MAX_STEPS_PER_TURN; step += 1) {
     const state = await latestGame(sim);
-    if (state.phase !== 'playing') return turns;
-    if (state.table?.turn.step === 'guessing') turns += 1;
-    await (step % FULL_CHECK_EVERY === FULL_CHECK_EVERY - 1 ? full : quick).run({}, sim);
+    if (state.phase !== "playing") return turns;
+    if (state.table?.turn.step === "guessing") turns += 1;
+    await (step % FULL_CHECK_EVERY === FULL_CHECK_EVERY - 1 ? full : quick).run(
+      {},
+      sim,
+    );
   }
   return turns;
 };
 
-export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<FairGame>) =>
+export const fairGamesEndInKnownTurns = (
+  decksDir: string,
+  games: fc.Arbitrary<FairGame>,
+) =>
   fc.asyncProperty(games, async (game) => {
     const sim = await startSim(game.setup, decksDir, allInvariants);
     try {
-      for (let played = 1; played <= (game.setup.stealWindow ? 2 : 1); played += 1) {
+      for (
+        let played = 1;
+        played <= (game.setup.stealWindow ? 2 : 1);
+        played += 1
+      ) {
         const start = await sim.game();
         const bound = turnsOfFairGame(game, start.table?.deck.length ?? 0);
         const turns = await playToTheEnd(sim, game.typist, bound);
         const end = await sim.game();
-        if (end.phase !== 'ended' || turns !== bound)
-          throw new Error(`game ${played}: phase ${end.phase} after ${turns} turns, it must end after ${bound}`);
+        if (end.phase !== "ended" || turns !== bound)
+          throw new Error(
+            `game ${played}: phase ${end.phase} after ${turns} turns, it must end after ${bound}`,
+          );
         // The end is taken back and comes again the same way
         await undoTheEnd.run({}, sim);
         await playAgain.run({}, sim);
