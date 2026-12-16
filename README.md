@@ -34,7 +34,7 @@ There is no public instance of this app, and there will not be one. You run it a
 
 Read the [Developer Policy](https://developer.spotify.com/policy) and the [Developer Terms](https://developer.spotify.com/terms). These clauses touch the game:
 
-- III.2 (games): check that a game is allowed for your use.
+- III.2: "Do not create a game, including trivia quizzes." ([Developer Policy, section III](https://developer.spotify.com/policy)). This app is a game. Spotify may switch off your client id at any time.
 - IV.3.1.1: no long-term storage of Spotify content. The app deletes the Spotify data after each game (see [Data](#data)).
 - II.4 and II.5: cover art and metadata need an attribution and a link back to Spotify. The reveal screen shows "Okładka: Spotify" next to a cover. It links to the song on Spotify. The app shows no Spotify logo.
 - III.9: sending data to other services. The app sends song titles and artists to MusicBrainz to look up the original year.
@@ -45,7 +45,7 @@ This is not legal advice.
 
 ```bash
 cp .env.example .env     # then fill in the Spotify client id and secret
-mkdir decks              # put your CSV files here
+# put your CSV files in ./decks (the folder is in the repo)
 docker compose up -d --build
 ```
 
@@ -66,13 +66,16 @@ Open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Phones open
 
 ```bash
 pnpm install
-cp .env.example .env     # dev reads .env from the repo root
-pnpm dev                 # http://127.0.0.1:3007, data in .data/
+cp .env.example .env     # the app reads .env from the repo root
+pnpm build
+pnpm start               # http://127.0.0.1:3007, data in .data/
 ```
 
-Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. For a build, run `pnpm build` and then `pnpm start`.
+This is how you run a party without Docker. `pnpm dev` is only for development: it serves the Vite dev server (source files and a hot reload socket) to the whole network.
 
-Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The host screen must stay on one address, also after the login, so `localhost` redirects to `127.0.0.1`.
+Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. The repo has no decks of its own, so also set `DECKS_DIR=src/server/decks/fixtures` in `.env`. That folder holds made-up test decks.
+
+Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The host screen must stay on one address, also after the login, so open it on `127.0.0.1` (`pnpm dev` redirects `localhost` there).
 
 ## Security
 
