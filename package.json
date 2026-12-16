@@ -20,7 +20,8 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "check": "pnpm check:names && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "check:names": "bash scripts/check-names.sh",
     "icons:lucide": "node scripts/generate-lucide.cjs",
     "icons": "node scripts/generate-icons.cjs"
   },
