@@ -36,12 +36,12 @@ describe('actionLine', () => {
     ).toBe('host DELETE host/players/p1 -> 204 1ms');
   });
 
-  it('never writes a seat token, a secret or a login code, also deep in the body', () => {
+  it('never writes a seat token, a host key, a secret or a login code, also deep in the body', () => {
     const line = actionLine({
       who: 'guest',
       method: 'POST',
       action: 'join',
-      body: { name: 'Ola', token: 'seat-1', nested: { clientSecret: 's', code: 'c', playerToken: 't' } },
+      body: { name: 'Ola', token: 'seat-1', nested: { clientSecret: 's', code: 'c', key: 'k', playerToken: 't' } },
       status: 200,
       ms: 1,
     });

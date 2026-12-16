@@ -26,6 +26,8 @@ export const config = {
   rootDir: process.env.APP_ROOT_DIR ? path.resolve(process.env.APP_ROOT_DIR) : __dirname,
   /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`); it goes into the QR code. */
   publicUrl: publicUrlOf(process.env.MUSIC_PARTY_PUBLIC_URL),
+  /** `HOST_KEY`: when set, `/admin` and `/api/host/*` need it. Empty means no key. */
+  hostKey: process.env.HOST_KEY || undefined,
   /** The Spotify app. Without both, the app uses a fake speaker. */
   spotifyClientId: process.env.SPOTIFY_CLIENT_ID || undefined,
   spotifyClientSecret: process.env.SPOTIFY_CLIENT_SECRET || undefined,

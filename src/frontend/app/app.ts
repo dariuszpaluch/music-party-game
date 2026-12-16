@@ -3,13 +3,13 @@
 import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { HostScreen } from '../host/HostScreen';
+import { HostGate } from '../host/HostGate';
 import { PhoneScreen } from '../phone/PhoneScreen';
 
 const root = document.getElementById('app');
 const isHost = location.pathname.startsWith('/admin');
 if (root) {
-  const screen = isHost ? HostScreen : PhoneScreen;
+  const screen = isHost ? HostGate : PhoneScreen;
   createRoot(root).render(createElement(StrictMode, null, createElement(screen)));
 }
 // `pnpm dev` only: a build drops this branch and the module

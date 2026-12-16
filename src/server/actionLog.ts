@@ -2,8 +2,8 @@ import type { RequestHandler } from 'express';
 
 import type { Log } from './game/gameLog';
 
-/** Body keys that never go into the log: the seat token and the Spotify login code. */
-const SECRET_KEY = /token|secret|password|^code$/i;
+/** Body keys that never go into the log: the seat token, the host key and the Spotify login code. */
+const SECRET_KEY = /token|secret|password|^(code|key)$/i;
 const redact = (key: string, value: unknown): unknown => (SECRET_KEY.test(key) ? undefined : value);
 
 export type ActionEntry = {
