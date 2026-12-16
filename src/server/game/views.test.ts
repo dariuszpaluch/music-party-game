@@ -105,6 +105,7 @@ describe('views', () => {
       turnId: null,
       problem: null,
       songDurationMs: null,
+      revealedTrackId: null,
       target: 10,
       settings: DEFAULT_SETTINGS,
       standings: null,
@@ -229,7 +230,14 @@ describe('views', () => {
 
     expect(hostView(revealed).table?.turn.reveal).toEqual(shown);
     expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal).toEqual(shown);
-    expect(JSON.stringify(hostView(revealed))).not.toContain(SECRET.trackId);
+    expect(JSON.stringify(hostView(revealed).table)).not.toContain(SECRET.trackId);
+  });
+
+  it('gives the host the Spotify id of the song only after the reveal, and no phone ever', () => {
+    const revealed = reveal(lockIn(playing, 'p2', 0));
+    expect(hostView(playing).revealedTrackId).toBeNull();
+    expect(hostView(revealed).revealedTrackId).toBe(SECRET.trackId);
+    expect(JSON.stringify(playerView(revealed, 'p1'))).not.toContain(SECRET.trackId);
   });
 
   it('keeps the typed answer out of every view until the reveal', () => {

@@ -309,6 +309,7 @@ describe('app', () => {
         turnId: null,
         problem: null,
         songDurationMs: null,
+        revealedTrackId: null,
         target: 10,
         settings: DEFAULT_SETTINGS,
         standings: null,

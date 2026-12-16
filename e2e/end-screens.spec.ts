@@ -83,6 +83,7 @@ const hostEnded = (count: number, places: number[] = PLACES, name?: string): Hos
   turnId: null,
   problem: null,
   songDurationMs: null,
+  revealedTrackId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,
   standings: Array.from({ length: count }, (_, i) => ({

@@ -36,7 +36,7 @@ Read the [Developer Policy](https://developer.spotify.com/policy) and the [Devel
 
 - III.2 (games): check that a game is allowed for your use.
 - IV.3.1.1: no long-term storage of Spotify content. The app deletes the Spotify data after each game (see [Data](#data)).
-- II.4 and II.5: cover art and metadata need an attribution and a link back to Spotify. The reveal screen shows "Okładka: Spotify" next to a cover.
+- II.4 and II.5: cover art and metadata need an attribution and a link back to Spotify. The reveal screen shows "Okładka: Spotify" next to a cover. It links to the song on Spotify. The app shows no Spotify logo.
 - III.9: sending data to other services. The app sends song titles and artists to MusicBrainz to look up the original year.
 
 This is not legal advice.

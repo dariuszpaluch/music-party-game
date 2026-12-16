@@ -26,6 +26,7 @@ const RAYS = Array.from({ length: 12 }, (_, i) => ({
 export const RevealAnimation = ({
   kind,
   reveal,
+  trackId,
   active,
   thief,
   gapText,
@@ -33,6 +34,7 @@ export const RevealAnimation = ({
 }: {
   kind: RevealKind;
   reveal: RevealView;
+  trackId: string | null;
   active: PublicPlayer;
   thief: PublicPlayer | undefined;
   gapText: string;
@@ -80,7 +82,7 @@ export const RevealAnimation = ({
                 {cover ? (
                   <>
                     <img src={cover} alt={t.coverAlt(card.title)} className={styles.cover} />
-                    <CoverCredit />
+                    <CoverCredit trackId={trackId} />
                   </>
                 ) : (
                   <Icon name="disc" size={150} strokeWidth={1.2} />

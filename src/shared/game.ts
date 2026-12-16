@@ -273,6 +273,8 @@ export type HostView = {
   problem: MusicProblem | null;
   /** Length of the song of the turn in ms, as the speaker reported it; null when unknown. Shown in the music bar. */
   songDurationMs: number | null;
+  /** Spotify id of the song, only after its reveal (host only): the cover credit links to it. */
+  revealedTrackId: string | null;
   target: number;
   settings: GameSettings;
   standings: Standing[] | null;
