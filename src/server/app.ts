@@ -187,10 +187,11 @@ export const createApp = ({
   onClockTimer?.(clockTimer);
   app.locals.stopClock = clockTimer.stop;
   app.locals.deckIdle = deckLoader.idle;
-  // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here)
-  // A restart: the Spotify data of a finished game goes now. The end screen needs no resume after a restart, so it
-  // is left like "Zakończ grę" leaves it; a game in the lobby only forgets the years.
-  changeGame((state) => state)
+  // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here).
+  // It never waits for a card: with Spotify down the clock must still run.
+  // The Spotify data of a finished game goes now. The end screen needs no resume after a restart, so it is left like
+  // "Zakończ grę" leaves it; a game in the lobby only forgets the years.
+  endGameChange((state) => state)
     .then(async (state) => {
       if (state.phase === 'ended') await endGameChange(restart);
       if (state.phase !== 'playing') await forgetSpotifyData();

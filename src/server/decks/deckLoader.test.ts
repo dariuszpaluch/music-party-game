@@ -431,6 +431,23 @@ describe('a server start with a finished game', () => {
   });
 });
 
+describe('a server start with a running game while Spotify is down', () => {
+  it('starts the clock of the turn although the deck is empty and its next card cannot load', async () => {
+    const store = new KvStore(':memory:');
+    await createGameDocument(store).set(playing([], ['L01']));
+    const music = createFakeMusic();
+    music.track = async () => {
+      throw new MusicError('failed');
+    };
+    const app = await startLinkOnlyApp({ store, music });
+    for (let i = 0; i < 100 && !(await app.stored()).table!.turn.clock; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect((await app.stored()).table!.turn.clock).toMatchObject({ name: 'gapPick' });
+    await app.stop();
+  });
+});
+
 describe('the store file after a link-only game', () => {
   it('holds no Spotify track data once the game is over', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'store-file-'));

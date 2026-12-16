@@ -4,7 +4,7 @@ import { createFakeMusic } from '../music/fakeMusic';
 import { createHub } from '../realtime/hub';
 import { answerAsk } from './ask';
 import { settleClock } from './clock';
-import { createClockTimer } from './clockTimer';
+import { createClockTimer, RETRY_MS } from './clockTimer';
 import { createChangeGame, createGameDocument, type ChangeGame, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
@@ -23,12 +23,20 @@ describe('clock timer: the steal window', () => {
   let clock: number;
   let revealCalls: number;
   let playCalls: number;
+  /** The next changes the timer makes are refused, like a change while Spotify is down. */
+  let refusals: number;
 
   /** Makes a timer over the game. A second one on the same game stands for a restart. */
   const timerOf = () => {
     const saved = createChangeGame(game, createHub());
     // Like the app: every change starts the clock its step needs
-    const changeGame: ChangeGame = (change) => saved((state) => settleClock(change(state), clock));
+    const changeGame: ChangeGame = async (change) => {
+      if (refusals > 0) {
+        refusals -= 1;
+        throw new Error('spotify-failed');
+      }
+      return saved((state) => settleClock(change(state), clock));
+    };
     const music = createFakeMusic();
     const effects = createTurnEffects({
       game,
@@ -65,6 +73,7 @@ describe('clock timer: the steal window', () => {
     clock = START;
     revealCalls = 0;
     playCalls = 0;
+    refusals = 0;
     const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
       const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
       if (!result.ok) throw new Error(result.error);
@@ -91,6 +100,19 @@ describe('clock timer: the steal window', () => {
 
     expect(await step()).toBe('revealed');
     expect(revealCalls).toBe(1);
+  });
+
+  it('tries again after a refused change, so the clock does not stay stopped', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    refusals = 2;
+    await timerOf().sync();
+
+    await advance(STEAL_MS);
+    expect(await step()).toBe('stealing');
+    await advance(RETRY_MS);
+    expect(await step()).toBe('stealing');
+    await advance(RETRY_MS);
+    expect(await step()).toBe('revealed');
   });
 
   it('stops while paused and counts the rest again after the resume', async () => {
