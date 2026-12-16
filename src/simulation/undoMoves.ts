@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
 import { UNDO_MOVES } from '../shared/game';
-import { disabledCount, move, type Sent, type Sim, type SimCommand } from './harness';
+import { disabledCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { stackOf, undoCounts, type UndoMark } from './undoRules';
 
 type Refusal = keyof typeof undoCounts.refused;
@@ -24,13 +24,17 @@ const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
 
 /**
  * The game without what an undo changes on purpose: the undo steps, the pause, and the deadlines of the turn (they start
- * again, the next function checks them).
+ * again, the next function checks them). A deck with only Spotify links loads cards in the background, so the cards
+ * still to come are compared as a queue, and the loaded cards only as far as the other game has them.
  */
-const withoutDeadlines = (state: GameState): unknown => ({
+const withoutDeadlines = (state: GameState, loaded: number): unknown => ({
   ...state,
   undo: [],
   table: state.table && {
     ...state.table,
+    deck: state.table.deck.slice(0, loaded),
+    upcoming: [],
+    queue: queueIds(state.table),
     paused: false,
     turn: { ...state.table.turn, clock: null, stealEndsAt: null, stealRemaining: null },
   },
@@ -45,7 +49,10 @@ const undoRestores =
   (mark: UndoMark, nowMs: number): NonNullable<Sent['changes']> =>
   (_before, after) => {
     const { before: want } = mark;
-    const where = differsAt(withoutDeadlines(want), withoutDeadlines(after));
+    const where = differsAt(
+      withoutDeadlines(want, want.table?.deck.length ?? 0),
+      withoutDeadlines(after, want.table?.deck.length ?? 0),
+    );
     if (where) throw new Error(`the game is not as it was before the undone ${mark.move}: ${where} differs`);
     const [was, turn] = [want.table?.turn, after.table?.turn];
     if (!was || !turn) return;

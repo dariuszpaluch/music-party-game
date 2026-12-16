@@ -78,6 +78,10 @@ type AppOptions = {
 };
 
 /** Stops the game clock, so no timer fires on a closed store (shutdown, end of a test). */
+/** Resolves when the look-ahead of a deck with only Spotify links has nothing left to load. */
+export const whenDeckIdle = (app: Express): Promise<void> =>
+  (app.locals.deckIdle as (() => Promise<void>) | undefined)?.() ?? Promise.resolve();
+
 export const stopApp = (app: Express): void => (app.locals.stopClock as ClockTimer['stop'] | undefined)?.();
 
 export const createApp = ({
@@ -171,6 +175,7 @@ export const createApp = ({
   });
   onClockTimer?.(clockTimer);
   app.locals.stopClock = clockTimer.stop;
+  app.locals.deckIdle = deckLoader.idle;
   // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here)
   // A restart: the Spotify data of a finished game goes now. The end screen needs no resume after a restart, so it
   // is left like "Zakończ grę" leaves it; a game in the lobby only forgets the years.

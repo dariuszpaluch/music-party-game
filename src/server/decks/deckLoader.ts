@@ -169,6 +169,10 @@ export const createDeckLoader = ({
         await fill(1);
       }
     },
+    /** Resolves when no background fill runs (tests that read the game between changes). */
+    idle: async (): Promise<void> => {
+      while (filling) await filling;
+    },
     /** Deletes the data the game got from Spotify that outlives the game: the unsure years with a Spotify year. */
     forget: (): Promise<void> => years.forget(),
   };
