@@ -61,13 +61,14 @@ describe('listedRow', () => {
       artist: 'Band',
       year: 1980,
     });
-    expect(listedRow(linkOnly('GONE'), game('guessing'))?.title).toBe('Song GONE');
     expect(listedRow(linkOnly('TURN'), game('revealed'))?.title).toBe('Song TURN');
   });
 
   it('does not list a track with only a link before it was played, nor in the lobby', () => {
     expect(listedRow(linkOnly('NEXT'), game('guessing'))).toBeUndefined();
     expect(listedRow(linkOnly('LATER'), game('guessing'))).toBeUndefined();
+    // A skipped or removed card sits on the discard pile and no screen showed it
+    expect(listedRow(linkOnly('GONE'), game('guessing'))).toBeUndefined();
     expect(listedRow(linkOnly('START'), newGame())).toBeUndefined();
   });
 

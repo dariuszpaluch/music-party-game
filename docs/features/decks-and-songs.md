@@ -16,7 +16,7 @@
 - After "Start gry" (and the intro) a loading screen shows "N z M" while the server gets the data of one start card per player, the first turn card and 2 cards ahead, in the shuffled order. During the game the deck keeps 2 cards ready in the background.
 - A card whose data cannot be fetched (Spotify cannot play it, a failed request) leaves the deck. The rules only ever get complete cards.
 - A row without a year gets one MusicBrainz look-up when it is loaded (`years.md`).
-- The song list shows such a song only after a screen has shown it (a timeline, the discard pile, the reveal), with the game's text and year. In the lobby it shows none of them.
+- The song list shows such a song only after a screen has shown it (a timeline, or the reveal of its turn). A song that left the turn without a reveal (skipped, removed) or that was revealed and discarded is not listed, with the game's text and year. In the lobby it shows none of them.
 
 ## Design
 

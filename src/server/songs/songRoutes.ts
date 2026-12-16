@@ -51,10 +51,12 @@ type SongRouteOptions = {
   ) => Promise<YearEntry | 'conflict' | undefined>;
 };
 
-/** The cards a screen has shown: the timelines, the discard pile and the song of the turn after its reveal. */
+/**
+ * The cards a screen has shown: the timelines and the song of the turn after its reveal. Not the discard pile: a
+ * skipped or removed card sits there and was never revealed.
+ */
 const shownCards = ({ players, table }: GameState): Card[] => [
   ...players.flatMap(({ timeline }) => timeline),
-  ...(table?.discard ?? []),
   ...(table?.turn.step === 'revealed' ? [table.turn.card] : []),
 ];
 
