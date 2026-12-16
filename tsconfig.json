@@ -6,5 +6,5 @@
     "tsBuildInfoFile": "build/.tsbuildinfo"
   },
   "include": ["src"],
-  "exclude": ["src/public", "src/frontend", "src/simulation", "src/**/*.test.ts", "src/dev.ts"]
+  "exclude": ["src/public", "src/frontend", "src/simulation", "src/**/*.test.ts", "src/server/testing", "src/dev.ts"]
 }
