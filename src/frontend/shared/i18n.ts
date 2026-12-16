@@ -304,6 +304,7 @@ const pl = {
   retryMusic: 'Spróbuj ponownie',
   coverPlaceholder: 'okładka ze Spotify',
   coverAlt: (title: string) => `Okładka: ${title}`,
+  coverCredit: 'Okładka: Spotify',
   outcome: {
     right: 'dobra luka',
     wrong: 'zła luka',
@@ -909,6 +910,7 @@ const en: Dictionary = {
   retryMusic: 'Try again',
   coverPlaceholder: 'cover from Spotify',
   coverAlt: (title: string) => `Cover: ${title}`,
+  coverCredit: 'Cover: Spotify',
   outcome: {
     right: 'right gap',
     wrong: 'wrong gap',

@@ -12,6 +12,7 @@ import { NeonSign } from '../../ui/NeonSign';
 import { SongCard } from '../../ui/SongCard';
 import { Tokens } from '../../ui/Tokens';
 import { useMediaQuery } from '../../ui/useMediaQuery';
+import { CoverCredit } from './CoverCredit';
 import { StepTag } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
@@ -261,7 +262,10 @@ export const RevealMain = ({
           <div className={styles.song} style={{ background: yearColor(card.year) }}>
             <div className={styles.cover}>
               {cover ? (
-                <img src={cover} alt={t.coverAlt(card.title)} data-testid="reveal-cover" />
+                <>
+                  <img src={cover} alt={t.coverAlt(card.title)} data-testid="reveal-cover" />
+                  <CoverCredit />
+                </>
               ) : (
                 <>
                   <Icon name="disc" size={48} strokeWidth={1.5} />

@@ -11,6 +11,7 @@ import { Icon } from '../../ui/Icon';
 import { NeonSign } from '../../ui/NeonSign';
 import { SongCard } from '../../ui/SongCard';
 import { useReducedMotion } from '../../ui/useReducedMotion';
+import { CoverCredit } from './CoverCredit';
 import styles from './RevealAnimation.module.css';
 import { REVEAL_AT_S, REVEAL_CSS_VARS, REVEAL_SHOW_MS, REVEAL_STILL_MS } from './revealTiming';
 
@@ -77,7 +78,10 @@ export const RevealAnimation = ({
               </div>
               <div className={`${styles.face} ${styles.back}`} style={{ background: color }}>
                 {cover ? (
-                  <img src={cover} alt={t.coverAlt(card.title)} className={styles.cover} />
+                  <>
+                    <img src={cover} alt={t.coverAlt(card.title)} className={styles.cover} />
+                    <CoverCredit />
+                  </>
                 ) : (
                   <Icon name="disc" size={150} strokeWidth={1.2} />
                 )}

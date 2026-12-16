@@ -68,6 +68,30 @@ describe('RevealAnimation', () => {
     expect(signsOf('stolen')).toEqual(['PUDŁO', 'KRADZIEŻ!', 'KRADNIE!']);
   });
 
+  it('credits Spotify for the cover, and only when there is one', () => {
+    const render = (cover: string | null) => {
+      const host = document.createElement('div');
+      const root = createRoot(host);
+      act(() =>
+        root.render(
+          <RevealAnimation
+            kind="hit"
+            reveal={{ ...reveal, cover }}
+            active={player}
+            thief={undefined}
+            gapText=""
+            onDone={() => undefined}
+          />,
+        ),
+      );
+      const credit = host.querySelector('[data-testid="cover-credit"]')?.textContent ?? null;
+      act(() => root.unmount());
+      return credit;
+    };
+    expect(render('https://i.scdn.co/image/x')).toBe('Okładka: Spotify');
+    expect(render(null)).toBeNull();
+  });
+
   it('closes itself after the show time, although the host re-renders it with a new callback', () => {
     jest.useFakeTimers();
     const onDone = jest.fn();
