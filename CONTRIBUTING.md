@@ -14,7 +14,7 @@ Open a GitHub issue. For a bug, say what you did, what you expected and what hap
 4. For a change of the screens or the game flow, run the e2e specs that it can break (see [AGENTS.md](AGENTS.md)).
 5. Open the pull request. Every commit must be a [conventional commit](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, ...). Commit lint checks it, and the release is computed from the messages.
 
-Code rules, and the rules for docs and comments, are in [AGENTS.md](AGENTS.md).
+Code rules, and the rules for docs and comments, are in [docs/code-style.md](docs/code-style.md).
 
 ## Licence
 

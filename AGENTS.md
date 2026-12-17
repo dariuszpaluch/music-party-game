@@ -7,43 +7,13 @@
 
 ## Code style
 
-- TypeScript with `strict`. No `any`: derive types from the code, so they follow a change.
-- Arrow functions (regular methods in classes). `const` by default, never `var`.
-- Early returns instead of deep nesting. Small functions with one job. Prefer pure functions, and inject time and random so tests can control them.
-- Semicolons, 2 spaces (`.editorconfig`). `oxfmt` and `oxlint` are the formatter and the linter.
-- CSS Modules for styles. Icons come from `lucide.json` (`pnpm icons:lucide`) or are drawn by hand.
+Run `pnpm check` before you commit, and fix every error your change added.
+Read [docs/code-style.md](docs/code-style.md) when you plan a feature or review a change.
+
+## Commits and writing
+
 - Commits are [conventional commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, ...). The message describes the change.
 - Write in plain English: short sentences, common words, one idea per sentence.
-
-## Docs and comments
-
-Write down only what the code cannot say. Names and types say what the code does. Git says how it changed.
-
-**Docs** (`docs/`) hold the knowledge of a whole feature or of many files:
-
-- The rules and behaviour of a feature: what must happen. Without them, nobody can tell a bug from the intended behaviour.
-- Invariants: what must never happen (e.g. "the phone never gets the year before the reveal").
-- Decisions and limits: why it is built this way, and where the app differs from the design on purpose.
-- A short map of the code: which module does what, by module and symbol names, not by lists of files.
-
-Do not copy into docs what the code or the tests own: lists of props, formulas, every file. Change the doc in the same commit as the behaviour.
-
-**Comments** hold the knowledge of one line or one function:
-
-- Why the code is like this when the simple way does not work, so nobody "simplifies" it or tries the same change again.
-- A workaround: the cause and a link to the bug or the spec.
-- The contract of a function or a value: units, edge cases. Put a note on a declaration in `/** */` (the editor shows it on hover), and a note inside the code in `//`.
-- The source and the licence of copied code.
-
-Change a comment in the same commit as its code. Delete it when its reason is gone.
-
-**Neither:**
-
-- No comment or JSDoc that repeats a name, a type or the next line. No types in `@param` / `@returns`. If code needs a comment to be understood, rename or split it first.
-- No history (ticket ids, "moved from", "was X before"): it goes into the commit message or the PR.
-- A rule that must hold goes into a test. A comment does not fail.
-
-**Mockups:** none in the repo (no HTML or PNG files of a design).
 
 ## Tests
 
