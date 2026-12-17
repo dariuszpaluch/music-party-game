@@ -1,5 +1,4 @@
-import { KvStore } from '@home/core';
-
+import { KvStore } from '../core';
 import type { LoadedEdition } from '../decks/loadEditions';
 import { applyEdits, createSongEdits } from './songEdits';
 

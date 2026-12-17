@@ -1,7 +1,6 @@
 import { allowedTypos, checkAnswer } from './answer';
 
 type Row = { title: string; artist: string };
-// Rows copied from /path/to/decks/*.csv
 const WATERBOYS: Row = { title: 'The Whole of the Moon - 2004 Remaster', artist: 'The Waterboys' };
 const AEROSMITH: Row = { title: 'I Don\'t Want to Miss a Thing - From "Armageddon" Soundtrack', artist: 'Aerosmith' };
 const KOMBI: Row = { title: 'Słodkiego, miłego życia', artist: 'Kombi' };

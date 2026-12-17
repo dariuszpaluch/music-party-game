@@ -49,7 +49,7 @@
 @media (max-width: 1400px) {
   .grid,
   .row {
-    --name: 2fr;
+    --name: 3fr;
     --stat: 60px;
 
     gap: 10px;

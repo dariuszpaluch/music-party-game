@@ -11,7 +11,7 @@ const ola: PublicPlayer = {
   id: 'p1',
   name: 'Ola',
   color: PLAYER_COLORS[0],
-  avatar: 'ola',
+  avatar: 'avatar-2',
   phone: true,
   tokens: 3,
   timeline: [

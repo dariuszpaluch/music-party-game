@@ -1,71 +1,119 @@
-# Music Party (`@home/music-party`)
+# Music Party
 
-A party music game for the home, with year cards on a timeline. A laptop on the TV shows the board (the host screen). Guests join from their phones by scanning a QR code and typing a name. The game state lives on the server, so a reload of any screen loses nothing.
+A party music game for the home. A laptop on the TV shows the board. Guests join from their phones by scanning a QR code. Spotify plays the songs on a speaker. Each player puts the songs on a timeline, in the order of their release years.
 
-How to start a party (host link, Spotify, speaker): [`docs/party.md`](docs/party.md). What each feature does, how it is built and where it differs from the design: [`docs/features/`](docs/features/README.md). Design: the [design canvas](https://example.com/private-design) (Claude artifact, all host and phone screens). Each board is a file `project/<Board>.dc.html` (for example `project/Host-Lobby.dc.html`). An agent lists the files with the claude-artifacts tool `list_files` and reads a board with `read_file`.
+The game state lives on the server, so a reload of any screen loses nothing. The host screen is in Polish. The phone screens are in Polish and English.
 
-## Run locally
+The idea comes from the card game Hitster. This app is not affiliated with it or with its publisher.
+
+## How the game works
+
+- Each player starts with 1 card on a timeline and 2 tokens (never more than 5).
+- On your turn a song plays, and you do not see its title or year. You pick the gap on your timeline where its release year fits. A timer runs.
+- Then the phone asks if you know the title and the artist. Type them for a token. A right typed answer pays at once, and the host judges any other answer.
+- Other players may steal. A steal costs 1 token. The first to press "Kradnę!" picks a gap on your timeline. If your gap was wrong and the thief's gap is right, the thief gets the card.
+- The reveal shows the year. A right gap keeps the card on your timeline. A wrong gap, with no right steal, discards it.
+- Tokens also buy a skip (1) and a trade for a new card (3).
+- The first player to reach the target number of cards wins. Leaders that tie play a tie-break.
+
+The app has its own rules and does not copy a rulebook. The details are in [`docs/features/`](docs/features/README.md): [turn](docs/features/turn.md), [steal](docs/features/steal.md), [tokens](docs/features/tokens.md), [game end](docs/features/game-end.md).
+
+## What you need
+
+- Node 24 and pnpm, or Docker.
+- A Spotify Premium account. Spotify does not allow remote playback without it.
+- Your own Spotify app. Create it at <https://developer.spotify.com/dashboard> (Web API) and put its client id and secret in `.env`.
+- The redirect URI of that app: `<login address>/api/spotify/callback`. The login address is `MUSIC_PARTY_LOGIN_URL`, or `MUSIC_PARTY_PUBLIC_URL` when that is not set. It must be `https`, or `http://127.0.0.1:<port>` (a loopback IP; `localhost` does not work). It must match exactly.
+- A new Spotify app starts in development mode. It allows only a few users that you add by hand in the dashboard. Check the current limit there.
+- Song lists (decks): CSV files with Spotify links. See [Deck files](#deck-files).
+- A Spotify speaker (for example Sonos) on the same network.
+
+## Spotify rules and your risk
+
+There is no public instance of this app, and there will not be one. You run it at home with your own Spotify client id. You are the one who accepts the Spotify terms, and you take the risk that Spotify objects to this use.
+
+Read the [Developer Policy](https://developer.spotify.com/policy) and the [Developer Terms](https://developer.spotify.com/terms). These clauses touch the game:
+
+- III.2: "Do not create a game, including trivia quizzes." ([Developer Policy, section III](https://developer.spotify.com/policy)). This app is a game. Spotify may switch off your client id at any time.
+- IV.3.1.1: no long-term storage of Spotify content. The app deletes the Spotify data after each game (see [Data](#data)).
+- II.4 and II.5: cover art and metadata need an attribution and a link back to Spotify. The reveal screen shows "Okładka: Spotify" next to a cover. It links to the song on Spotify. The app shows no Spotify logo.
+- III.9: sending data to other services. The app sends song titles and artists to MusicBrainz to look up the original year.
+
+This is not legal advice.
+
+## Run with Docker
 
 ```bash
-cp apps/music-party/.env.example apps/music-party/.env   # once; dev reads .env from the app folder
-pnpm dev:music-party                        # http://127.0.0.1:3007, data in apps/music-party/.data
-pnpm --filter @home/music-party build       # tsc (server), Vite build of the browser code, copies icons and views
-pnpm test apps/music-party                  # Jest, with the game simulator (random games, fixed seed)
-pnpm --filter @home/music-party test:e2e    # Playwright: desktop, ios, android (e2e/, own game per test)
+cp .env.example .env     # then fill in the Spotify client id and secret
+# put your CSV files in ./decks (the folder is in the repo)
+docker compose up -d --build
 ```
 
-- Phone: `http://<laptop-ip>:3007/` - the join page.
-- Host screen: `http://127.0.0.1:3007/admin`. It has no password: the game runs only at home, so anyone on the network can open it.
-- Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` return address after the login only as a loopback IP (`http://127.0.0.1:<port>`), not as `localhost`. Every other address must be `https`. So in dev the return address is always `http://127.0.0.1:3007/api/spotify/callback` (register it in the Spotify app), and `localhost` redirects to `127.0.0.1`. The host screen then stays on one address, also after the login.
+This builds the image from the source and serves the app on port 3007. The data goes to the volume `music-party-game-data`. `./decks` is mounted read-only at `/decks`.
 
-## Logs
+A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see [CI and releases](#ci-and-releases)). To use it, replace `build: .` with `image: ghcr.io/dariuszpaluch/music-party-game:<version>` in `docker-compose.yml`.
 
-Every request writes one line to the terminal, in dev and in production, after an ISO time:
+Two addresses matter in production, and they can differ:
 
-- An action (POST, PUT, DELETE): who made it (the player's name, `host`, or `guest` for a join), the action, the body and the answer, e.g. `Ola POST player/pick {"gap":2} -> 204 3ms` or `... -> 400 time-over 2ms`. Seat tokens and the Spotify login code never go into the log.
-- A read: `GET /api/host/music 200 1ms`. What a game change did: `round 2: Ola guesses ...`, `reveal: right`.
+- `MUSIC_PARTY_PUBLIC_URL` is the address the phones open. It goes into the QR code, for example `http://192.168.1.10:3007`.
+- `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login: the redirect URI is `<this address>/api/spotify/callback`. Spotify accepts an `http` redirect only on `127.0.0.1`. Without an `https` domain set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
 
-`pnpm dev` also writes the same lines to `dev-logs/dev.log` (git ignores it) and adds the clicks of every open page: `click phone/phone-game: "Zatwierdź miejsce" (button)` - the screen, the name of what was clicked (its `aria-label`, its text or its `data-testid`) and its role. Each start of the server (nodemon restarts it on a code change) adds a `START <time>` line; the file keeps growing, so it holds the whole flow. A build has no click log and writes no file.
+With a domain behind a reverse proxy, set only `MUSIC_PARTY_PUBLIC_URL` to the `https` address: the login uses it too.
+
+Open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`. How to run an evening: [`docs/party.md`](docs/party.md).
+
+## Run from source
+
+```bash
+pnpm install
+cp .env.example .env     # the app reads .env from the repo root
+pnpm build
+pnpm start               # http://127.0.0.1:3007, data in .data/
+```
+
+This is how you run a party without Docker. `pnpm dev` is only for development: it serves the Vite dev server (source files and a hot reload socket) to the whole network.
+
+Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. The repo has no decks of its own, so also set `DECKS_DIR=src/server/decks/fixtures` in `.env`. That folder holds made-up test decks.
+
+Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The host screen must stay on one address, also after the login, so open it on `127.0.0.1` (`pnpm dev` redirects `localhost` there).
+
+## Security
+
+- Run the app only on your home network. Never put it on the internet.
+- The host screen (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API.
+- The Spotify tokens are stored as plain text in `store.sqlite` (`DATA_DIR`). Keep that folder private.
+- The server answers only to an IP address, `localhost` or the host of `MUSIC_PARTY_PUBLIC_URL` or `MUSIC_PARTY_LOGIN_URL`. With a host name behind a proxy, set one of them, or requests get a 403.
+- Please set `MUSICBRAINZ_CONTACT` (an e-mail or a project URL). MusicBrainz asks for a contact in the User-Agent. Without it the app sends the project URL.
+
+To report a security problem, see [CONTRIBUTING.md](CONTRIBUTING.md#security).
 
 ## Environment
 
-The app reads its variables in one place, `src/config.ts`, with the defaults below. The rest of the code reads `config` from there.
+The app reads its variables in one place, `src/config.ts`.
 
 | Variable | Meaning |
 | --- | --- |
-| `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `https://music-party.example.com`. It goes into the QR code. Default: the address the host screen uses |
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | The Spotify app (developer.spotify.com/dashboard, Web API). Register the redirect URI `${MUSIC_PARTY_PUBLIC_URL}/api/spotify/callback` there (https or `http://127.0.0.1:<port>`, exact match). Required in production. Empty elsewhere: a fake speaker with made-up devices, so dev and tests need no Spotify |
-| `DECKS_DIR` | Folder with the song lists: every `*.csv` file is one edition, described by the `.json` file of the same name (see [Deck files](#deck-files)). Default `/path/to/decks`. Docker: `docker-compose.yml` mounts the NAS folder read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
-| `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`), e.g. an e-mail or a project URL. MusicBrainz asks for one. Empty: `MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )` |
+| `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `http://192.168.1.10:3007`. It goes into the QR code. Default: the address the host screen uses |
+| `MUSIC_PARTY_LOGIN_URL` | Optional. Address of the Spotify login, e.g. `http://127.0.0.1:3007`. It builds the redirect URI. Default: `MUSIC_PARTY_PUBLIC_URL` |
+| `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the host screen is open to the network |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `<login address>/api/spotify/callback` there (see Run with Docker). Required in production. Empty elsewhere: a fake speaker |
+| `DECKS_DIR` | Folder with the song lists. Default `./decks`. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
+| `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
-| `BACKUP_DIR` | Nightly kv backups (core) |
+| `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
-| `SENTRY_DSN` | GlitchTip DSN. Empty: off |
-
-## How it works
-
-The game state lives on the server (one kv document `game`). The rules are pure functions in `src/server/game/`. The TV (`/admin`, host screen) and the phones (`/`) are React apps that get their own live view over Server-Sent Events. The song never reaches a screen before the reveal. Music plays through Spotify Connect on a speaker.
-
-| Folder | What |
-| --- | --- |
-| `src/server/` | Express: game rules (`game/`), decks, songs, years, music, realtime, host and player routes |
-| `src/frontend/host/`, `phone/` | The TV and the phone screens. `ui/` is the design system, `shared/` holds texts (`i18n.ts`, Polish and English) and helpers |
-| `src/shared/` | Types and limits that both sides read |
-| `src/simulation/` | The game simulator (random games in Jest) |
-
-The map of the code, the rules it must keep and the shared parts: [`docs/architecture.md`](docs/architecture.md).
-
-Features: [lobby and join](docs/features/lobby-and-join.md), [decks and songs](docs/features/decks-and-songs.md), [years](docs/features/years.md), [turn](docs/features/turn.md), [tokens](docs/features/tokens.md), [steal](docs/features/steal.md), [game end](docs/features/game-end.md), [undo](docs/features/undo.md), [host controls](docs/features/host-controls.md), [music](docs/features/music.md), [no-phone mode](docs/features/no-phone-mode.md), [intro and rules](docs/features/intro-and-rules.md), [ui](docs/features/ui.md), [realtime and state](docs/features/realtime-and-state.md), [simulation](docs/features/simulation.md).
+| `SENTRY_DSN` | Error tracking (GlitchTip or Sentry). Empty: off |
 
 ## Deck files
 
-The app reads every `*.csv` file of `DECKS_DIR` as one edition. A new deck needs only new files in the folder, no code change.
+The app reads every `*.csv` file of `DECKS_DIR` as one edition. A new deck needs only new files in the folder, no code change. The repo has no decks of its own. You make them, or you convert a list you already have.
 
-- The CSV has the columns `card,artist,title,year,year_source,spotify`.
-- The edition code is the file name up to the first `-` (`aaae0010-original-rock.csv` -> `aaae0010`). The saved pick and a running game use it, so do not rename the start of a file. When two files have the same code, the first by name is used.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a track link) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- A row without title, artist or year gets them from Spotify when a game starts, and its year gets one MusicBrainz look-up. A row with all three makes no Spotify call for data: Spotify only plays it.
+- The edition code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved pick uses it, so do not rename a file.
 - The year of an edition counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
 
-The `.json` file with the same name as the CSV describes how the deck looks in the lobby:
+The `.json` file with the same name as the CSV is optional. It describes how the deck looks in the lobby:
 
 ```json
 {
@@ -84,3 +132,55 @@ The `.json` file with the same name as the CSV describes how the deck looks in t
 | `order` | Place in the list, smallest first. The first edition is picked until the host chooses | after the decks with `order`, by file name |
 
 A missing or broken `.json` does not hide the deck: the server logs it and uses the defaults.
+
+### Where to get song lists
+
+Two public sources list songs of the card game this app is inspired by. Download them by hand and turn them into your own CSV files. The app downloads nothing.
+
+- <https://hitster.jumboplay.com/hitster-assets/gameset_database.json>: card number -> Spotify track id.
+- <https://github.com/andygruber/songseeker-hitster-playlists> (MIT): CSV files with `Card#,Artist,Title,Year`.
+
+## Data
+
+The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the deck pick, the years from MusicBrainz, your year fixes and song edits, and the switched-off songs.
+
+The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zagraj jeszcze raz" or "Zakończ grę", starts a new game, or restarts the server after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the track ids, the MusicBrainz years, your fixes and edits, and the switched-off songs. It never writes the CSV files. The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/decks-and-songs.md`](docs/features/decks-and-songs.md).
+
+## Development
+
+```bash
+pnpm test        # Jest, with the game simulator (random games, fixed seed)
+pnpm test:e2e    # Playwright: desktop, android, ios (e2e/, own game per test)
+pnpm check       # name check, format, lint, typecheck (app and tests) and Jest
+```
+
+`pnpm dev` also writes every request line, and the clicks of every open page, to `dev-logs/dev.log` (git ignores it). The terminal shows the same request lines in dev and in production.
+
+`tsc` is TypeScript 7 (the native compiler), installed as `@typescript/native`. The `typescript` package is TypeScript 6, because ts-jest and ts-node need the JS compiler API, and TypeScript 7 has no stable one.
+
+How the code is built:
+
+| Folder | What |
+| --- | --- |
+| `src/server/` | Express: game rules (`game/`), decks, songs, years, music, realtime, host and player routes |
+| `src/frontend/host/`, `phone/` | The TV and the phone screens. `ui/` is the design system, `shared/` holds texts (`i18n.ts`) and helpers |
+| `src/shared/` | Types and limits that both sides read |
+| `src/simulation/` | The game simulator (random games in Jest) |
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md): the map of the code, the rules it must keep and the shared parts.
+- [`docs/features/`](docs/features/README.md): what each feature does, how it is built and where it differs from the design.
+- [`docs/party.md`](docs/party.md): how to run a party as the host.
+
+## CI and releases
+
+Pull requests run lint, format, typecheck, Jest, build and e2e (desktop, android, ios), and their commits must be [conventional commits](https://www.conventionalcommits.org). Every push to `master` runs `.github/workflows/release.yml`. It runs the same checks first (the CI workflow, with the e2e tests). Then, when `feat:`, `fix:` or `chore(deps):` commits are new, it pushes `ghcr.io/dariuszpaluch/music-party-game:<version>` (amd64, arm64) and creates the tag and the GitHub Release. The release tools are in `devDependencies` (lockfile), and every action is pinned by commit SHA. Renovate keeps both up to date.
+
+## Contributing
+
+Bugs, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+[MIT](LICENSE), Copyright (c) 2026 Dariusz Paluch. Third-party code, fonts and images: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

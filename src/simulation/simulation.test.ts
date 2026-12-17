@@ -1,8 +1,8 @@
 // CI runs the same games every time (fixed seed).
 //
-// More or new games locally:  SIM_SEED=123 SIM_RUNS=500 pnpm exec jest apps/music-party/src/simulation
+// More or new games locally:  SIM_SEED=123 SIM_RUNS=500 pnpm exec jest src/simulation
 // Replay a failure: the report prints the seed, the path and the replay path of the short move list; run
-//   SIM_SEED=<seed> SIM_PATH=<path> SIM_REPLAY=<replayPath> pnpm exec jest apps/music-party/src/simulation
+//   SIM_SEED=<seed> SIM_PATH=<path> SIM_REPLAY=<replayPath> pnpm exec jest src/simulation
 // It plays only that short game again.
 import fc from 'fast-check';
 import { rm } from 'fs/promises';
@@ -173,7 +173,7 @@ describe('game simulator', () => {
         `${report}\nGot error: ${errorInstance instanceof Error ? errorInstance.message : String(errorInstance)}` +
           '\n\nReplay the short game:\n' +
           `  SIM_SEED=${details.seed} SIM_PATH=${details.counterexamplePath}${replay ? ` SIM_REPLAY=${replay}` : ''} ` +
-          'pnpm exec jest apps/music-party/src/simulation',
+          'pnpm exec jest src/simulation',
       );
     },
     runs * MS_PER_GAME,

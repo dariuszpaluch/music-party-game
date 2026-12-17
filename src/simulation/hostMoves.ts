@@ -3,9 +3,8 @@ import { isDeepStrictEqual } from 'util';
 
 import { nextDeadline } from '../server/game/clock';
 import type { GameState } from '../server/game/state';
-import { turnIdOf } from '../server/game/views';
 import { toGuessing } from './endMoves';
-import { checkInvariants, disabledCount, move, type Sent, type Sim, type SimCommand } from './harness';
+import { checkInvariants, disabledCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { probePaused, resetRefusalCounts } from './pauseProbes';
 import { pauseChange, playingTable, resetPauseCounts, resumeChange, stepOf, unchanged } from './pauseRules';
 import { claim } from './stealMoves';
@@ -134,8 +133,7 @@ const pauseAtMove = fc
     toString: () => `pauseAt(${step})`,
   }));
 
-const turnIdFor = (state: GameState, stale: boolean): string =>
-  state.table && !stale ? turnIdOf(state.table.turn.card.trackId) : 'old';
+const turnIdFor = (state: GameState, stale: boolean): string => (state.table && !stale ? state.table.turn.id : 'old');
 
 /**
  * What the host's "Powtórz turę" and "Pomiń piosenkę" must do: the same player gets the next card of the deck, free,
@@ -146,10 +144,11 @@ const newSongChange =
   (before, after) => {
     const [was, now] = [before.table, after.table];
     if (!was || !now) throw new Error('no table');
-    const [top, ...rest] = was.deck;
+    const [top] = was.deck;
     const ids = (cards: readonly { trackId: string }[]) => cards.map(({ trackId }) => trackId);
     if (now.turn.card.trackId !== top?.trackId) throw new Error('the new song is not the top card of the deck');
-    if (!isDeepStrictEqual(ids(now.deck), ids(rest))) throw new Error('the deck lost more than its top card');
+    if (!isDeepStrictEqual(queueIds(now), queueIds(was).slice(1)))
+      throw new Error('the deck lost more than its top card');
     if (!isDeepStrictEqual(ids(now.discard), [...ids(was.discard), was.turn.card.trackId]))
       throw new Error('the old song is not the last card of the discard pile');
     if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'guessing' || now.turn.gap !== null)

@@ -1,15 +1,10 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "build",
     "tsBuildInfoFile": "build/.tsbuildinfo"
   },
   "include": ["src"],
-  "exclude": ["src/public", "src/frontend", "src/simulation", "src/**/*.test.ts", "src/dev.ts"],
-  "references": [
-    {
-      "path": "../../packages/core"
-    }
-  ]
+  "exclude": ["src/public", "src/frontend", "src/simulation", "src/**/*.test.ts", "src/server/testing", "src/dev.ts"]
 }

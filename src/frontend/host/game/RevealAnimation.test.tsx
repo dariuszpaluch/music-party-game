@@ -22,7 +22,7 @@ const player: PublicPlayer = {
   id: 'p1',
   name: 'Ola',
   color: '#fff',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   phone: true,
   tokens: 2,
   timeline: [],
@@ -39,6 +39,7 @@ const signsOf = (kind: RevealKind): string[] => {
       <RevealAnimation
         kind={kind}
         reveal={reveal}
+        trackId={null}
         active={player}
         thief={kind === 'stolen' ? thief : undefined}
         gapText=""
@@ -68,6 +69,42 @@ describe('RevealAnimation', () => {
     expect(signsOf('stolen')).toEqual(['PUDŁO', 'KRADZIEŻ!', 'KRADNIE!']);
   });
 
+  it('links the cover credit to the song on Spotify, and only when there is one', () => {
+    const render = (cover: string | null) => {
+      const host = document.createElement('div');
+      const root = createRoot(host);
+      act(() =>
+        root.render(
+          <RevealAnimation
+            kind="hit"
+            reveal={{ ...reveal, cover }}
+            trackId="TRACK"
+            active={player}
+            thief={undefined}
+            gapText=""
+            onDone={() => undefined}
+          />,
+        ),
+      );
+      const credit = host.querySelector('a[data-testid="cover-credit"]');
+      const found = credit && {
+        text: credit.textContent,
+        href: credit.getAttribute('href'),
+        target: credit.getAttribute('target'),
+        rel: credit.getAttribute('rel'),
+      };
+      act(() => root.unmount());
+      return found;
+    };
+    expect(render('https://i.scdn.co/image/x')).toEqual({
+      text: 'Okładka: Spotify',
+      href: 'https://open.spotify.com/track/TRACK',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    });
+    expect(render(null)).toBeNull();
+  });
+
   it('closes itself after the show time, although the host re-renders it with a new callback', () => {
     jest.useFakeTimers();
     const onDone = jest.fn();
@@ -77,6 +114,7 @@ describe('RevealAnimation', () => {
       <RevealAnimation
         kind="hit"
         reveal={reveal}
+        trackId={null}
         active={player}
         thief={undefined}
         gapText=""
@@ -111,6 +149,7 @@ describe('RevealAnimation', () => {
           <RevealAnimation
             kind={kind}
             reveal={reveal}
+            trackId={null}
             active={player}
             thief={kind === 'stolen' ? thief : undefined}
             gapText=""

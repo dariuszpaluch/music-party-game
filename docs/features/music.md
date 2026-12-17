@@ -13,9 +13,7 @@
 
 ## Design
 
-Boards: `Host-Lobby`, `Host-Lobby-NoSpotify`, `UI-SongControls`, `DS-SongControls`.
-
-The speaker picker and the test icon follow the canvas, with one difference: the picker stays in the lobby side panel (it is needed before Start).
+The speaker picker and the test icon are on the host screen, and the picker stays in the lobby side panel (it is needed before Start).
 
 ## Code
 
@@ -24,7 +22,7 @@ The speaker picker and the test icon follow the canvas, with one difference: the
 
 ## Decisions and limits
 
-- Login: `state` is single use and lasts 10 min. The redirect address must match the one in the Spotify app. In dev it is always `http://127.0.0.1:<port>/api/spotify/callback` (Spotify accepts `http` only for a loopback IP). In production the address is `MUSIC_PARTY_PUBLIC_URL`. Behind a proxy `req.protocol` is `http`, so the address is not guessed from it.
+- Login: `state` is single use and lasts 10 min. The redirect address must match the one in the Spotify app. In dev it is always `http://127.0.0.1:<port>/api/spotify/callback` (Spotify accepts `http` only for a loopback IP). In production the address is `MUSIC_PARTY_LOGIN_URL`, or `MUSIC_PARTY_PUBLIC_URL` when it is not set (the QR code always uses the public URL). Behind a proxy `req.protocol` is `http`, so the address is not guessed from it.
 - Music effects run one after another. A fast "Następny" must not play the new song before the old reveal has set its volume. Every music result names its track, so a result that arrives after the turn moved on is dropped.
 - The pause is silent: no effect calls `play` or `setVolume` while the game is paused. The retry route refuses `paused`.
 - The size swap of covers is not a documented Spotify API. If it stops working, drop it and keep 300 px.

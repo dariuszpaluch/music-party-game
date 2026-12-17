@@ -1,5 +1,5 @@
 import type { SpeakerDevice } from '../../shared/music';
-import { MusicError, type MusicBackend } from './musicPlayer';
+import { MusicError, type MusicBackend, type SpotifyTrack } from './musicPlayer';
 
 export type FakeCall =
   | { action: 'play'; deviceId: string; trackUri: string; positionMs: number }
@@ -21,8 +21,21 @@ const ASLEEP_ID = 'sonos-lazienka';
 /** A fixture track (ABBA, edition aaae0004) that Spotify "cannot play": the game skips it. */
 export const FAKE_UNAVAILABLE_TRACK = 'spotify:track:CCCCCCCCCCCCCCCCCCCCC1';
 
-/** In-memory backend (dev without Spotify keys, e2e, unit tests). The login address leads straight to the callback. */
-export const createFakeMusic = (): FakeMusic => {
+const FAKE_YEAR_FROM = 1960;
+const FAKE_YEARS = 60;
+
+/** Made-up card data of a track, the same for the same id (a deck file with only Spotify links in dev and e2e). */
+export const fakeTrack = (trackId: string): SpotifyTrack => ({
+  title: `Piosenka ${trackId.slice(-4)}`,
+  artist: 'Zespół Testowy',
+  year: FAKE_YEAR_FROM + ([...trackId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % FAKE_YEARS),
+});
+
+/**
+ * In-memory backend (dev without Spotify keys, e2e, unit tests). The login address leads straight to the callback.
+ * `trackGate`: every card data request waits for it (e2e holds the loading screen open).
+ */
+export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void> } = {}): FakeMusic => {
   const calls: FakeCall[] = [];
   let connected = false;
 
@@ -41,6 +54,10 @@ export const createFakeMusic = (): FakeMusic => {
     loginUrl: (state, redirectUri) => `${redirectUri}?${new URLSearchParams({ code: 'fake-code', state })}`,
     completeLogin: async () => {
       connected = true;
+    },
+    track: async (trackId) => {
+      await trackGate?.();
+      return `spotify:track:${trackId}` === FAKE_UNAVAILABLE_TRACK ? null : fakeTrack(trackId);
     },
     player: {
       devices: async () => {

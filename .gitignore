@@ -1,1 +1,22 @@
+node_modules
+build
+coverage
+*.tsbuildinfo
+
+# Local env and data (DATA_DIR default)
+.env
+.data
+
+# Playwright output (pnpm test:e2e)
+test-results
+playwright-report
+
+# Dev click log (pnpm dev)
 dev-logs/
+# Work log of an agent session
+.work/
+
+# The host's own song lists (CSV + JSON). A sample deck may be committed.
+decks/*
+!decks/README.md
+!decks/sample*

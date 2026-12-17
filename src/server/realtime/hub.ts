@@ -4,6 +4,7 @@ import { VIEW_EVENT } from '../../shared/game';
 import type { Log } from '../game/gameLog';
 import type { GameState } from '../game/state';
 import { hostView, playerView } from '../game/views';
+import { MAX_OPEN_STREAMS } from '../security/limits';
 
 export type Viewer = { kind: 'host' } | { kind: 'player'; playerId: string };
 export type Hub = {
@@ -15,13 +16,18 @@ export type Hub = {
 const HEARTBEAT_MS = 25_000;
 /** How long the browser waits before it reconnects a dropped stream. */
 const RETRY_MS = 2_000;
+const HTTP_UNAVAILABLE = 503;
 
 /** The view is undefined when the player has left the game. */
 const viewOf = (state: GameState, viewer: Viewer, nowMs: number) =>
   viewer.kind === 'host' ? hostView(state, nowMs) : playerView(state, viewer.playerId, nowMs);
 
 /** `now` is in ms: the steal countdown in the views uses it. */
-export const createHub = (now: () => number = Date.now, log: Log = () => undefined): Hub => {
+export const createHub = (
+  now: () => number = Date.now,
+  log: Log = () => undefined,
+  maxStreams: number = MAX_OPEN_STREAMS,
+): Hub => {
   const clients = new Map<Response, Viewer>();
 
   /** Ends the stream when the viewer has no seat any more. */
@@ -36,6 +42,10 @@ export const createHub = (now: () => number = Date.now, log: Log = () => undefin
 
   return {
     open: (req, res, viewer, state) => {
+      if (clients.size >= maxStreams) {
+        log(`stream refused: ${clients.size} are open`);
+        return void res.status(HTTP_UNAVAILABLE).json({ error: 'busy' });
+      }
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         // no-transform: the core gzip middleware skips the stream, so each event leaves at once

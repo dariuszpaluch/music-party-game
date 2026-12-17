@@ -5,7 +5,7 @@ import { DICTIONARY, useLang } from '../shared/i18n';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { PhoneHeader } from '../ui/PhoneHeader';
-import { seatExists } from './api';
+import { openSession, seatExists } from './api';
 import { clearDraft } from './draft';
 import { FullscreenCard, useFullscreenLeft } from './FullscreenCard';
 import { JoinForm } from './JoinForm';
@@ -16,6 +16,9 @@ import { PhoneRemoved } from './PhoneRemoved';
 import { PhoneRules } from './PhoneRules';
 import styles from './PhoneScreen.module.css';
 import { readSeat, saveSeat } from './seat';
+
+/** Wait before the session is asked for again after a network failure. */
+const SESSION_RETRY_MS = 2_000;
 
 export const PhoneScreen = (): ReactNode => {
   const [lang, setLang] = useLang();
@@ -29,11 +32,32 @@ export const PhoneScreen = (): ReactNode => {
     setSeat(undefined);
   }, []);
   // The server refuses the stream of a seat it does not know: show the join form again
+  // The stream's cookie is set from the token in localStorage: after a reload, and again when the stream was refused
+  const [cookieToken, setCookieToken] = useState<string>();
   const checkSeat = useCallback(() => {
-    if (seat) void seatExists(seat.token).then((exists) => exists || forgetSeat());
+    if (!seat) return;
+    void seatExists(seat.token).then((exists) => (exists ? setCookieToken(undefined) : forgetSeat()));
   }, [seat, forgetSeat]);
+  useEffect(() => {
+    if (!seat || cookieToken === seat.token) return undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const open = (): void => {
+      void openSession(seat.token).then((result) => {
+        if (stopped) return;
+        if (result === 'ok') setCookieToken(seat.token);
+        else if (result === 'gone') forgetSeat();
+        else retry = setTimeout(open, SESSION_RETRY_MS);
+      });
+    };
+    open();
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+    };
+  }, [seat, cookieToken, forgetSeat]);
   const { view } = useViewStream<PlayerView | RemovedView>(
-    seat ? `/api/player/events?token=${encodeURIComponent(seat.token)}` : null,
+    seat && cookieToken === seat.token ? '/api/player/events' : null,
     checkSeat,
   );
   // The draft is keyed by round and player: it would show an old gap in the next game ("play again")
@@ -50,6 +74,8 @@ export const PhoneScreen = (): ReactNode => {
   }, [inGame, removed]);
   const joined = (next: Seat): void => {
     saveSeat(next);
+    // The join answer set the cookie
+    setCookieToken(next.token);
     setSeat(next);
   };
 

@@ -1,4 +1,4 @@
-/** The edition code: the CSV file name up to the first `-` (`aaae0010-original-rock.csv` -> `aaae0010`). */
+/** The edition code: the CSV file name without `.csv` (`rock-classics.csv` -> `rock-classics`). */
 export type EditionCode = string;
 
 /**
@@ -7,8 +7,17 @@ export type EditionCode = string;
  */
 export type EditionInfo = { code: EditionCode; name: string; color: string; icon: string; printed: boolean };
 
-/** One song of the deck. `year` is the printed year, the hand-fixed year, the MusicBrainz original year or the CSV year, in that order. */
-export type DeckCard = { trackId: string; title: string; artist: string; year: number; editions: EditionCode[] };
+/**
+ * One song of the deck. `year` is the printed year, the hand-fixed year, the MusicBrainz original year or the CSV year,
+ * in that order. An empty title or artist, or no year: the deck file does not have it, Spotify gives it in a game.
+ */
+export type DeckCard = {
+  trackId: string;
+  title: string;
+  artist: string;
+  year: number | undefined;
+  editions: EditionCode[];
+};
 
 /** One edition as the settings show it. `cards`: unique valid rows that are not switched off; `skipped`: unusable rows; `broken`: the file cannot be parsed. */
 export type EditionStatus = EditionInfo & { available: boolean; broken: boolean; cards: number; skipped: number };

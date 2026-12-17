@@ -14,7 +14,10 @@ const HTTP_CLIENT_ERROR_MAX = 499;
 /** One search hit: `year` is the year of `first-release-date`, when the hit has one. */
 export type MbRecording = { title: string; artist: string; score: number; year: number | undefined };
 
-export type MusicBrainzClient = { searchRecordings: (title: string, artist: string) => Promise<MbRecording[]> };
+/** `retry: false`: a 429 or 503 fails at once (a game cannot wait minutes for a card). */
+export type MusicBrainzClient = {
+  searchRecordings: (title: string, artist: string, options?: { retry?: boolean }) => Promise<MbRecording[]>;
+};
 
 type RawRecording = {
   title?: string;
@@ -23,9 +26,11 @@ type RawRecording = {
   'artist-credit'?: { name?: string; joinphrase?: string }[];
 };
 
-/** The User-Agent MusicBrainz asks for: app name and a way to contact. The contact is optional and never in the code. */
+const PROJECT_URL = 'https://github.com/dariuszpaluch/music-party-game';
+
+/** The User-Agent MusicBrainz asks for: app name and a contact. Without the host's contact it is the project URL. */
 export const userAgentOf = (contact: string | undefined): string =>
-  `MusicParty/1.0 ( ${contact?.trim() || 'https://github.com/dariuszpaluch/music-party-game'} )`;
+  `MusicParty/1.0 ( ${contact?.trim() || PROJECT_URL} )`;
 
 const toRecording = (raw: RawRecording): MbRecording => {
   const year = Number(raw['first-release-date']?.slice(0, 4));
@@ -61,7 +66,7 @@ export const createMusicBrainz = ({
   /** Callers queue here, so the gap holds even when two searches are asked at once. */
   let queue: Promise<unknown> = Promise.resolve();
 
-  const request = async (url: string): Promise<RawRecording[]> => {
+  const request = async (url: string, retry: boolean): Promise<RawRecording[]> => {
     for (let attempt = 0; ; attempt += 1) {
       const wait = lastRequest + MIN_GAP_MS - now();
       if (wait > 0) await sleep(wait);
@@ -72,7 +77,7 @@ export const createMusicBrainz = ({
         return [];
       }
       if (res.ok) return ((await res.json()) as { recordings?: RawRecording[] }).recordings ?? [];
-      if (!RETRYABLE.has(res.status) || attempt >= RETRY_WAITS_MS.length) {
+      if (!retry || !RETRYABLE.has(res.status) || attempt >= RETRY_WAITS_MS.length) {
         throw new Error(`MusicBrainz answered ${res.status}`);
       }
       await sleep(RETRY_WAITS_MS[attempt]);
@@ -81,14 +86,14 @@ export const createMusicBrainz = ({
   };
 
   return {
-    searchRecordings: (title, artist) => {
+    searchRecordings: (title, artist, { retry = true } = {}) => {
       // Cleaned text has no quotes or Lucene operators, so it is safe inside the quoted phrases
       const [cleanTitle, cleanArtist] = [normalizeTitle(title), primaryArtistWords(artist)];
       // An empty phrase is a bad query (400) and would never succeed: no hits
       if (!cleanTitle || !cleanArtist) return Promise.resolve([]);
       const query = `recording:"${cleanTitle}" AND artist:"${cleanArtist}"`;
       const url = `${API}?${new URLSearchParams({ query, fmt: 'json', limit: String(SEARCH_LIMIT) })}`;
-      const result = queue.then(() => request(url));
+      const result = queue.then(() => request(url, retry));
       queue = result.catch(() => undefined);
       return result.then((recordings) => recordings.map(toRecording));
     },

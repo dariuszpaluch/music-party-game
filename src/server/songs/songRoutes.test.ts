@@ -1,4 +1,3 @@
-import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
@@ -6,12 +5,80 @@ import path from 'path';
 import type { DecksStatus } from '../../shared/decks';
 import type { SongsPage } from '../../shared/songs';
 import { createApp, stopApp } from '../app';
+import { KvStore } from '../core';
 import { checkAnswer } from '../game/answer';
 import { createGameDocument } from '../game/gameStore';
+import { newGame, type Card, type GameState } from '../game/state';
+import { newTurn } from '../game/turn';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { startLinkOnlyApp } from '../testing/linkOnlyApp';
+import { listedRow } from './songRoutes';
 
 const HOST: Record<string, string> = {};
 const FIXTURES = path.join(__dirname, '../decks/fixtures');
+
+describe('listedRow', () => {
+  const card = (trackId: string, title = `Song ${trackId}`): Card => ({ trackId, title, artist: 'Band', year: 1980 });
+  const linkOnly = (trackId: string) => ({ trackId, title: '', artist: '', year: undefined });
+  const game = (step: 'guessing' | 'revealed'): GameState => ({
+    ...newGame(),
+    phase: 'playing',
+    players: [
+      {
+        id: 'p',
+        name: 'P',
+        color: '#000000',
+        avatar: 'avatar-1',
+        token: 't',
+        joinedAt: '',
+        phone: true,
+        tokens: 2,
+        timeline: [card('START')],
+        stats: { steals: 0, right: 0 },
+      },
+    ],
+    table: {
+      paused: false,
+      pending: [],
+      editions: [],
+      deck: [card('NEXT')],
+      upcoming: ['LATER'],
+      discard: [card('GONE')],
+      order: ['p'],
+      turnIndex: 0,
+      round: 1,
+      target: 10,
+      turn: { ...newTurn('p', card('TURN')), step },
+      tieBreak: null,
+      lastTrade: null,
+    },
+  });
+
+  it('lists a track with only a link once a screen has shown it, with the text and year of the game', () => {
+    expect(listedRow(linkOnly('START'), game('guessing'))).toEqual({
+      trackId: 'START',
+      title: 'Song START',
+      artist: 'Band',
+      year: 1980,
+    });
+    expect(listedRow(linkOnly('TURN'), game('revealed'))?.title).toBe('Song TURN');
+  });
+
+  it('does not list a track with only a link before it was played, nor in the lobby', () => {
+    expect(listedRow(linkOnly('NEXT'), game('guessing'))).toBeUndefined();
+    expect(listedRow(linkOnly('LATER'), game('guessing'))).toBeUndefined();
+    // A skipped or removed card sits on the discard pile and no screen showed it
+    expect(listedRow(linkOnly('GONE'), game('guessing'))).toBeUndefined();
+    expect(listedRow(linkOnly('START'), newGame())).toBeUndefined();
+  });
+
+  it('never lists the song of the turn before its reveal, also from a full deck file', () => {
+    expect(listedRow(linkOnly('TURN'), game('guessing'))).toBeUndefined();
+    expect(listedRow(card('TURN'), game('guessing'))).toBeUndefined();
+    expect(listedRow(card('TURN'), game('revealed'))).toEqual(card('TURN'));
+    expect(listedRow(card('NEXT'), game('guessing'))).toEqual(card('NEXT'));
+  });
+});
 
 describe('song list routes (host)', () => {
   let store: KvStore;
@@ -253,5 +320,43 @@ describe('song list routes (host)', () => {
         source: 'manual',
       });
     });
+  });
+});
+
+describe('the song editor with a deck of Spotify links only', () => {
+  let app: Awaited<ReturnType<typeof startLinkOnlyApp>>;
+
+  beforeEach(async () => {
+    app = await startLinkOnlyApp();
+    await app.readyToStart();
+    await app.post('/host/game/start');
+  });
+  afterEach(() => app.stop());
+
+  const kept = async (key: string) => (await app.store.get<Record<string, unknown>>(key))?.value ?? {};
+  /** A card a screen has shown (the list shows it), so the editor can open it. */
+  const shownCard = async (): Promise<Card> => (await app.stored()).players[0]!.timeline[0]!;
+  const put = (card: Card, body: Partial<Card> & { confirmed?: boolean }) =>
+    app.send('PUT', `/host/songs/${card.trackId}`, { ...card, ...body });
+
+  it('does not keep the Spotify title and artist when the host fixes only the year', async () => {
+    const card = await shownCard();
+    expect((await put(card, { year: card.year + 1 })).status).toBe(204);
+    expect(await kept('songEdits')).toEqual({});
+    expect((await kept('years'))[card.trackId]).toMatchObject({ status: 'fixed', year: card.year + 1 });
+  });
+
+  it('keeps only the text the host changed', async () => {
+    const card = await shownCard();
+    await put(card, { title: 'Moja nazwa' });
+    expect(await kept('songEdits')).toEqual({ [card.trackId]: { title: 'Moja nazwa' } });
+    await put(card, { title: 'Moja nazwa', artist: 'Mój zespół' });
+    expect(await kept('songEdits')).toEqual({ [card.trackId]: { title: 'Moja nazwa', artist: 'Mój zespół' } });
+  });
+
+  it('does not keep the Spotify year when the host only confirms it', async () => {
+    const card = await shownCard();
+    expect((await put(card, { confirmed: true })).status).toBe(204);
+    expect((await kept('years'))[card.trackId]).not.toMatchObject({ status: 'fixed' });
   });
 });

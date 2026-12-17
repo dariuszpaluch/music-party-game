@@ -1,14 +1,15 @@
-// Tests run in parallel and the app has one game, so each test gets its own app ("tenant") with an in-memory
-// store. The `e2e-tenant` cookie picks it; an API call without a known tenant gets a 404.
-import { KvStore } from '@home/core';
 import { randomUUID } from 'crypto';
 import express, { type Express } from 'express';
 import type { ServerResponse } from 'http';
 import path from 'path';
 
 import { createApp } from '../src/server/app';
+// Tests run in parallel and the app has one game, so each test gets its own app ("tenant") with an in-memory
+// store. The `e2e-tenant` cookie picks it; an API call without a known tenant gets a 404.
+import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
+import { createFakeMusic } from '../src/server/music/fakeMusic';
 import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
 import { TENANT_COOKIE } from './constants';
 import { seededRandom } from './seed';
@@ -18,6 +19,8 @@ const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
+/** A deck with only Spotify links: the fake music gives made-up card data. */
+const LINK_ONLY_DECKS_DIR = path.resolve(__dirname, 'decks/link-only');
 const MUSICBRAINZ_DELAY_MS = 400;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
 const KEEP_ALIVE_MS = 120_000;
@@ -40,20 +43,27 @@ type Tenant = {
   window: { ms: number };
   clock: { offset: number };
   clockTimer: ClockTimer;
+  /** Lets the held card data requests of the fake music answer (the loading screen of a link-only deck). */
+  releaseTracks: () => void;
 };
 
 /** The cover URL of a track when a test asks for covers: on this server, so the browser needs no other host. */
 const coverUrl = (trackId: string): string => `/__e2e/cover/${trackId}.jpg`;
 
-const createTenant = (stealMs = 0, seed = 0, covers = false): Tenant => {
+const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): Tenant => {
   const store = new KvStore(':memory:');
+  let releaseTracks = (): void => undefined;
+  const tracksReleased = new Promise<void>((resolve) => {
+    releaseTracks = resolve;
+  });
   const window = { ms: stealMs };
   const clock = { offset: 0 };
   const got: { clockTimer?: ClockTimer } = {};
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
-    decksDir: DECKS_DIR,
+    decksDir: linkOnly ? LINK_ONLY_DECKS_DIR : DECKS_DIR,
+    music: createFakeMusic({ trackGate: linkOnly ? () => tracksReleased : undefined }),
     stealMs: () => window.ms,
     clockMs: OPEN_CLOCK_MS,
     now: () => new Date(Date.now() + clock.offset),
@@ -74,7 +84,7 @@ const createTenant = (stealMs = 0, seed = 0, covers = false): Tenant => {
     ),
   });
   if (!got.clockTimer) throw new Error('createApp did not give the clock timer');
-  return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer };
+  return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer, releaseTracks };
 };
 
 const tenantOf = (cookie: string | undefined): string | undefined =>
@@ -92,7 +102,12 @@ const main = (): void => {
     const id = randomUUID();
     tenants.set(
       id,
-      createTenant(Number(req.query.stealMs) || 0, Number(req.query.seed) || 0, req.query.covers === '1'),
+      createTenant(
+        Number(req.query.stealMs) || 0,
+        Number(req.query.seed) || 0,
+        req.query.covers === '1',
+        req.query.decks === 'link-only',
+      ),
     );
     res.json({ id });
   });
@@ -107,6 +122,12 @@ const main = (): void => {
     if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
     tenant.streams.forEach((stream) => stream.socket?.destroy());
     tenant.streams.clear();
+    res.sendStatus(204);
+  });
+  server.post('/__e2e/tracks/release', (req, res) => {
+    const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
+    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    tenant.releaseTracks();
     res.sendStatus(204);
   });
   server.post('/__e2e/steal-ms', (req, res) => {

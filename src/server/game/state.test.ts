@@ -1,5 +1,6 @@
 import { OLD_PLAYER_COLORS, PLAYER_COLORS } from '../../shared/game';
 import { gameSchema, newGame } from './state';
+import { start } from './turn';
 
 const player = (id: string, avatar?: string) => ({
   id,
@@ -14,14 +15,14 @@ describe('gameSchema', () => {
   it('gives players of a game saved before the avatars a free avatar each, and keeps the avatars that exist', () => {
     const old = {
       ...newGame(),
-      players: [player('p1'), player('p2', 'kasia'), player('p3')],
+      players: [player('p1'), player('p2', 'avatar-1'), player('p3')],
     };
 
-    expect(gameSchema.parse(old).players.map((p) => p.avatar)).toEqual(['ola', 'kasia', 'tomek']);
+    expect(gameSchema.parse(old).players.map((p) => p.avatar)).toEqual(['avatar-2', 'avatar-1', 'avatar-3']);
   });
 
   it('gives a game saved with the old player colours the new colour of the same index, in the players and in the undo steps', () => {
-    const old = (i: number) => ({ ...player(`p${i}`, 'kasia'), color: OLD_PLAYER_COLORS[i].toLowerCase() });
+    const old = (i: number) => ({ ...player(`p${i}`, 'avatar-1'), color: OLD_PLAYER_COLORS[i].toLowerCase() });
     const step = {
       move: 'skip',
       player: null,
@@ -37,10 +38,19 @@ describe('gameSchema', () => {
     expect(gameSchema.parse(read).players.map((p) => p.color)).toEqual(read.players.map((p) => p.color));
   });
 
-  it('reads a game with avatars as it is', () => {
-    const saved = { ...newGame(), players: [player('p1', 'rudy')] };
+  it('gives a player with an avatar name that does not exist (a game of an older version) a free avatar', () => {
+    const saved = {
+      ...newGame(),
+      players: [player('p1', 'kasia'), player('p2', 'rudy'), player('p3', 'avatar-2')],
+    };
 
-    expect(gameSchema.parse(saved).players[0].avatar).toBe('rudy');
+    expect(gameSchema.parse(saved).players.map((p) => p.avatar)).toEqual(['avatar-1', 'avatar-3', 'avatar-2']);
+  });
+
+  it('reads a game with avatars as it is', () => {
+    const saved = { ...newGame(), players: [player('p1', 'avatar-12')] };
+
+    expect(gameSchema.parse(saved).players[0].avatar).toBe('avatar-12');
   });
 
   it('reads a game saved before the verdicts: a mid-reveal turn and an undo step with the old `correct` answer', () => {
@@ -73,7 +83,7 @@ describe('gameSchema', () => {
     const old = {
       ...newGame(),
       phase: 'playing',
-      players: [player('p1', 'rudy')],
+      players: [player('p1', 'avatar-12')],
       table,
       undo: [
         {
@@ -81,7 +91,7 @@ describe('gameSchema', () => {
           player: null,
           snapshot: {
             phase: 'playing',
-            players: [player('p1', 'rudy')],
+            players: [player('p1', 'avatar-12')],
             table: { ...table, turn: { ...oldTurn, answer: { ...oldTurn.answer, correct: false } } },
             result: null,
           },
@@ -102,5 +112,32 @@ describe('gameSchema', () => {
     expect(game.table?.turn.thief).toBeNull();
     expect(game.table?.turn.clock).toBeNull();
     expect(game.undo[0].snapshot.table?.turn.answer?.verdict).toBe('none');
+  });
+
+  it('gives the turn of a game saved before the turn ids a random id, and keeps an id that is there', () => {
+    const card = (n: number) => ({
+      trackId: `t${n}`,
+      title: `Song ${n}`,
+      artist: 'Band',
+      year: 1990 + n,
+    });
+    const lobby = {
+      ...newGame(),
+      players: [{ ...player('p1', 'avatar-1'), phone: true, tokens: 2, timeline: [] }],
+    };
+    const started = start(gameSchema.parse(lobby), {
+      cards: Array.from({ length: 30 }, (_, n) => card(n)),
+      editions: [],
+      random: () => 0.5,
+    });
+    const { id, ...withoutId } = started.table!.turn;
+
+    const old = gameSchema.parse({
+      ...started,
+      table: { ...started.table, turn: withoutId },
+    });
+
+    expect(old.table?.turn.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(gameSchema.parse(started).table?.turn.id).toBe(id);
   });
 });

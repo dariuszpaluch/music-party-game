@@ -12,6 +12,7 @@ import { NeonSign } from '../../ui/NeonSign';
 import { SongCard } from '../../ui/SongCard';
 import { Tokens } from '../../ui/Tokens';
 import { useMediaQuery } from '../../ui/useMediaQuery';
+import { CoverCredit } from './CoverCredit';
 import { StepTag } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
@@ -234,6 +235,7 @@ export const RevealMain = ({
   table,
   gap,
   reveal,
+  trackId,
   onJudge,
   judging,
   rowActions,
@@ -243,6 +245,7 @@ export const RevealMain = ({
   table: TableView;
   gap: number;
   reveal: RevealView;
+  trackId: string | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
   rowActions?: (player: PublicPlayer) => RowActionProps;
@@ -261,7 +264,10 @@ export const RevealMain = ({
           <div className={styles.song} style={{ background: yearColor(card.year) }}>
             <div className={styles.cover}>
               {cover ? (
-                <img src={cover} alt={t.coverAlt(card.title)} data-testid="reveal-cover" />
+                <>
+                  <img src={cover} alt={t.coverAlt(card.title)} data-testid="reveal-cover" />
+                  <CoverCredit trackId={trackId} />
+                </>
               ) : (
                 <>
                   <Icon name="disc" size={48} strokeWidth={1.5} />

@@ -20,7 +20,7 @@ export default defineConfig({
   },
   // `page` is the guest's phone. The host screen is its own 1440x810 context in every project.
   // - android (Pixel 7): the game tests. The guest plays only on a phone.
-  // - desktop: only the host-only tests (@desktop-only), the same Chromium engine as android.
+  // - desktop (Desktop Chrome): every test except @phone-only.
   // - ios (iPhone 15, WebKit): only the smoke tests tagged @ios. The full game on a real iPhone is an owner check.
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone-only/ },

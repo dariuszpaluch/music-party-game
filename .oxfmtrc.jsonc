@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "useTabs": false,
+  "tabWidth": 2,
+  "singleQuote": true,
+  "endOfLine": "lf",
+  "printWidth": 120,
+  "trailingComma": "all",
+  "sortPackageJson": false,
+  // Packages first, one empty line, then the app's own files
+  "sortImports": {
+    "newlinesBetween": false,
+    "groups": [
+      ["builtin", "external"],
+      { "newlinesBetween": true },
+      ["internal", "subpath", "parent", "sibling", "index", "style"],
+      "unknown",
+    ],
+  },
+  "ignorePatterns": ["build", "coverage", "pnpm-lock.yaml", "*.md", "vendor/sentry-browser.min.js"],
+}

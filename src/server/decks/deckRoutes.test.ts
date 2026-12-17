@@ -1,5 +1,4 @@
-import { KvStore } from '@home/core';
-import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
@@ -7,6 +6,7 @@ import path from 'path';
 
 import type { DecksStatus } from '../../shared/decks';
 import { createApp, stopApp } from '../app';
+import { KvDocument, KvStore } from '../core';
 import { createDecks } from './deckRoutes';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -90,7 +90,7 @@ describe('deck routes (host settings, fixture editions)', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      writeFileSync(path.join(dir, 'aaae0001-bad.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B\n');
+      writeFileSync(path.join(dir, 'aaae0001.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B\n');
       await start(dir);
       const res = await host('GET');
       expect(res.status).toBe(200);
@@ -98,6 +98,27 @@ describe('deck routes (host settings, fixture editions)', () => {
       expect(status.editions[0]).toMatchObject({ code: 'aaae0001', available: false, broken: true });
     } finally {
       error.mockRestore();
+      rmSync(dir, { recursive: true });
+    }
+  });
+});
+
+describe('createDecks with a pick saved under an old code', () => {
+  it('reads the old code (file name up to the first -) as the whole file name', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+    try {
+      writeFileSync(path.join(dir, 'my-rock.csv'), readFileSync(path.join(FIXTURES, 'aaae0002.csv')));
+      const store = new KvStore(':memory:');
+      await new KvDocument(store, 'decks', { parse: (raw: unknown) => raw }, () => null).set({ picked: ['my'] });
+      const decks = createDecks({
+        store,
+        dir,
+        years: async () => ({}),
+        disabled: async () => [],
+        edits: async () => ({}),
+      });
+      expect((await decks.catalog()).picked).toEqual(['my-rock']);
+    } finally {
       rmSync(dir, { recursive: true });
     }
   });

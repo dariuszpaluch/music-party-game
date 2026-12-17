@@ -1,5 +1,4 @@
-import { HttpError } from '@home/core';
-
+import { HttpError } from '../core';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import {
@@ -116,6 +115,7 @@ describe('start', () => {
     expect(table.round).toBe(1);
     expect(table.turnIndex).toBe(0);
     expect(table.turn).toEqual({
+      id: expect.any(String),
       playerId: 'p2',
       card: card(4, 2018),
       step: 'guessing',

@@ -1,13 +1,15 @@
-import { HttpError, parseWith } from '@home/core';
 import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
 import type { EditionCode } from '../../shared/decks';
 import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE, type SongRow, type SongsPage } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type YearEntry, type YearsMap } from '../../shared/years';
+import { HttpError, parseWith } from '../core';
 import { printedYears, resolveYear } from '../decks/buildDeck';
 import type { LoadedEdition } from '../decks/loadEditions';
+import type { DeckRow } from '../decks/parseCsv';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
+import type { Card, GameState } from '../game/state';
 import { MusicError } from '../music/musicPlayer';
 import { plain } from '../text/normalize';
 import { hasConflict, saveYear } from '../years/saveYear';
@@ -49,6 +51,36 @@ type SongRouteOptions = {
   ) => Promise<YearEntry | 'conflict' | undefined>;
 };
 
+/**
+ * The cards a screen has shown: the timelines and the song of the turn after its reveal. Not the discard pile: a
+ * skipped or removed card sits there and was never revealed.
+ */
+const shownCards = ({ players, table }: GameState): Card[] => [
+  ...players.flatMap(({ timeline }) => timeline),
+  ...(table?.turn.step === 'revealed' ? [table.turn.card] : []),
+];
+
+/**
+ * How the song list shows a row, or undefined to leave it out. The TV shows the list, so the song of the turn is left
+ * out until its reveal. A row the deck file gives without text or year has data only from Spotify, during a game:
+ * it is listed with the game's text and year once a screen has shown it.
+ */
+export const listedRow = (row: DeckRow, state: GameState): (DeckRow & { year: number }) | undefined => {
+  const { phase, table } = state;
+  if (phase === 'playing' && table?.turn.step !== 'revealed' && table?.turn.card.trackId === row.trackId)
+    return undefined;
+  if (row.title && row.artist && row.year !== undefined) return { ...row, year: row.year };
+  const shown = shownCards(state).find(({ trackId }) => trackId === row.trackId);
+  return (
+    shown && {
+      trackId: row.trackId,
+      title: row.title || shown.title,
+      artist: row.artist || shown.artist,
+      year: row.year ?? shown.year,
+    }
+  );
+};
+
 /** A switch applies at once: the song leaves the deck of a running game too. */
 export const createSongRoutes = ({
   catalog,
@@ -69,13 +101,17 @@ export const createSongRoutes = ({
     const off = new Set(await disabledSongs.list());
     const printed = printedYears(editions);
     const yearMap = await years();
+    const state = await game.get();
     const inScope = editions.filter(({ code, available }) =>
       deck === 'all' ? available : deck === 'picked' ? picked.includes(code) : code === deck,
     );
     // The first edition that holds a song names it, like in the deck
     const byTrack = new Map<string, SongRow>();
     inScope.forEach(({ code, rows }) =>
-      rows.forEach(({ trackId, title, artist, year }) => {
+      rows.forEach((deckRow) => {
+        const listed = listedRow(deckRow, state);
+        if (!listed) return;
+        const { trackId, title, artist, year } = listed;
         const row = byTrack.get(trackId);
         if (row) return void row.editions.push(code);
         const resolved = resolveYear(printed, yearMap, trackId, year);
@@ -85,6 +121,7 @@ export const createSongRoutes = ({
           title,
           artist,
           ...resolved,
+          year: resolved.year ?? year,
           csvYear: year,
           mbYear: entry?.mbYear,
           reason: resolved.unsure ? entry?.reason : undefined,
@@ -120,7 +157,7 @@ export const createSongRoutes = ({
   // For the "Lista piosenek · N wyłączone" link of the settings: all disabled songs, in any deck
   host.get('/songs/disabled-count', async (_req, res) => void res.json({ count: (await disabledSongs.list()).length }));
 
-  host.post('/songs/:trackId', express.json(), async (req, res) => {
+  host.post('/songs/:trackId', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
     const { enabled } = parseWith(switchSchema, req.body);
     if (enabled) await disabledSongs.remove(trackId);
@@ -136,6 +173,7 @@ export const createSongRoutes = ({
               table: {
                 ...state.table,
                 deck: state.table.deck.filter((card) => card.trackId !== trackId),
+                upcoming: state.table.upcoming.filter((id) => id !== trackId),
               },
             }
           : state,
@@ -145,21 +183,27 @@ export const createSongRoutes = ({
   });
 
   // The host fixes title, artist and year. A year in conflict needs the MusicBrainz year or the "Potwierdź dane" box.
-  host.put('/songs/:trackId', express.json(), async (req, res) => {
+  host.put('/songs/:trackId', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
     const { title, artist, year, confirmed } = parseWith(editSchema, req.body);
     const { editions } = await catalog();
     const printed = printedYears(editions);
     const csv = editions.flatMap(({ rows }) => rows).find((row) => row.trackId === trackId);
-    if (!csv) throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+    // A track without a year in its file has the year of the game, once a screen has shown it
+    const listed = csv && listedRow(csv, await game.get());
+    const csvYear = csv && (csv.year ?? listed?.year);
+    if (!csv || csvYear === undefined) throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+    const shownText = listed ?? csv;
     // The 409 check and the write happen in one update. A failed text write after it leaves a year that a retry
     // saves again with the same result.
     const saved = await saveYearEntry(trackId, (entry) => {
-      const shown = resolveYear(printed, { ...(entry && { [trackId]: entry }) }, trackId, csv.year).year;
+      const shown = resolveYear(printed, { ...(entry && { [trackId]: entry }) }, trackId, csvYear).year ?? csvYear;
       return saveYear({ entry, csvYear: csv.year, shown }, { year, confirmed });
     });
     if (saved === 'conflict') throw new HttpError(HTTP_CONFLICT, 'year-conflict');
-    await songEdits.set(trackId, { title, artist });
+    // Only what the host changed: the rest may be Spotify data (a song with only a link), which is not kept
+    const edit = { ...(title !== shownText.title && { title }), ...(artist !== shownText.artist && { artist }) };
+    if (Object.keys(edit).length) await songEdits.set(trackId, edit);
     // The cards still to come and the song in play get the new text and year too (the answer check and the hit check read the turn card)
     if (!(await game.get()).table) return void res.status(204).end();
     const retitle = <T extends { trackId: string }>(card: T): T =>

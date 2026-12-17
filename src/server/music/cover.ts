@@ -21,10 +21,10 @@ const COVER_640 = 'ab67616d0000b273';
 const largeCover = (url: string): string => url.replace(`/image/${COVER_300}`, `/image/${COVER_640}`);
 const answerSchema = z.object({ thumbnail_url: z.string() });
 
-/** Cached: each song is asked once. */
+/** Cached: each song is asked once. `clear` drops the cache (a game's Spotify data must not outlive it). */
 export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
   const cache = new Map<string, string>();
-  return async (trackId: string): Promise<string | null> => {
+  const lookup = async (trackId: string): Promise<string | null> => {
     const cached = cache.get(trackId);
     if (cached) return cached;
     try {
@@ -42,4 +42,5 @@ export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
       return null;
     }
   };
+  return Object.assign(lookup, { clear: () => cache.clear() });
 };

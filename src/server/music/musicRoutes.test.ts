@@ -1,10 +1,10 @@
-import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { MusicStatus } from '../../shared/music';
 import { createApp, stopApp } from '../app';
+import { KvStore } from '../core';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
 import { MusicError } from './musicPlayer';
 
@@ -42,7 +42,7 @@ describe('music routes (host settings, fake speaker)', () => {
     fetch(`${url}${path}`, {
       method,
       redirect: 'manual',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const status = async (): Promise<MusicStatus> => (await host('/api/host/music')).json() as Promise<MusicStatus>;
@@ -147,6 +147,17 @@ describe('music routes (host settings, fake speaker)', () => {
 
     const back = new URL(res.headers.get('location')!);
     expect(`${back.origin}${back.pathname}`).toBe('http://127.0.0.1:3007/api/spotify/callback');
+  });
+
+  it('sends the host back to the public URL when there is no login origin', async () => {
+    await stop();
+    await start({ publicUrl: 'https://party.example.com' });
+    music.requiresPublicUrl = true;
+
+    const res = await host('/api/host/spotify/login');
+
+    const back = new URL(res.headers.get('location')!);
+    expect(`${back.origin}${back.pathname}`).toBe('https://party.example.com/api/spotify/callback');
   });
 
   it('refuses the login of a real backend without MUSIC_PARTY_PUBLIC_URL, with a reason for the screen', async () => {

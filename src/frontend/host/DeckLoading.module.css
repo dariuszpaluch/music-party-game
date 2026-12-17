@@ -1,0 +1,29 @@
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.bar {
+  width: min(480px, 80vw);
+  height: 12px;
+  accent-color: var(--pink);
+}
+
+.count {
+  font-size: 18px;
+  color: var(--text-2);
+}

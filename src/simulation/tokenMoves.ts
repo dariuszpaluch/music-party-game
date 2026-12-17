@@ -1,11 +1,10 @@
 import fc from 'fast-check';
 
 import type { GameState, Table } from '../server/game/state';
-import { turnIdOf } from '../server/game/views';
 import { SKIP_COST, TRADE_COST } from '../shared/game';
 import { clockCaseMove } from './clockMoves';
 import { fairStep, toGuessing, withEndMoves } from './endMoves';
-import { latestGame, move, type Sent, type SimCommand } from './harness';
+import { latestGame, move, queueIds, type Sent, type SimCommand } from './harness';
 import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
 import { actorsOf, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendAs, sendGap } from './turnMoves';
@@ -38,7 +37,7 @@ const skipChange =
       throw new Error('the skipped song is not on the discard pile');
     if (now.discard.length !== was.discard.length + 1) throw new Error('the discard pile did not grow by one card');
     if (now.turn.card.trackId !== was.deck[0]?.trackId) throw new Error('the new song is not the top card of the deck');
-    if (now.deck.length !== was.deck.length - 1) throw new Error('the deck did not lose one card');
+    if (queueIds(now).length !== queueIds(was).length - 1) throw new Error('the deck did not lose one card');
     const { turn } = now;
     if (turn.playerId !== was.turn.playerId || turn.step !== 'guessing' || turn.gap !== null || turn.answer)
       throw new Error(`the new turn is ${turn.playerId} in ${turn.step}, gap ${turn.gap}, answer ${!!turn.answer}`);
@@ -99,7 +98,7 @@ export const tradeChange =
     for (const player of before.players.filter(({ id }) => id !== playerId))
       if (after.players.find(({ id }) => id === player.id)?.timeline.length !== player.timeline.length)
         throw new Error(`the timeline of ${player.id} changed`);
-    if (after.table?.deck.length !== (before.table?.deck.length ?? 0) - 1)
+    if (!after.table || !before.table || queueIds(after.table).length !== queueIds(before.table).length - 1)
       throw new Error('the deck did not lose one card');
     if (after.table?.turn.card.trackId !== before.table?.turn.card.trackId) throw new Error('a trade changed the song');
     // A new card shifts the gaps: the active player who traded while guessing (also in the title step) must pick again,
@@ -193,7 +192,7 @@ const verdictMove = fc
       const { table } = state;
       const open =
         state.phase === 'playing' && table?.turn.step === 'revealed' && table.turn.answer?.verdict === 'pending';
-      const turnId = table && !stale ? turnIdOf(table.turn.card.trackId) : 'old';
+      const turnId = table && !stale ? table.turn.id : 'old';
       // An `able` verdict waits for an answer that waits for it: nothing is sent before
       if (able && !open) return null;
       // A game with no running turn has no id to send: the request still must be refused
@@ -233,7 +232,7 @@ const playOnMove = fc
         return { expect: 'ok', kind: 'stealWindowEnds', changes: revealGivesCardOnce } satisfies Sent;
       }
       if (turn.answer?.verdict === 'pending') {
-        const res = await sim.send('/host/game/answer', { accepted, turnId: turnIdOf(turn.card.trackId) });
+        const res = await sim.send('/host/game/answer', { accepted, turnId: turn.id });
         return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) } satisfies Sent;
       }
       // The host removed everybody: "Następny" waits for a new player (the move `next` sends it and expects the refusal)

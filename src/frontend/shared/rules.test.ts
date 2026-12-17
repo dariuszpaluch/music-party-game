@@ -4,7 +4,7 @@ import { buildIntroScenes, buildRules } from './rules';
 const { times } = DEFAULT_SETTINGS;
 
 describe('buildRules', () => {
-  it('has the 8 rules of the canvas, in Polish', () => {
+  it('has the 8 rules, in Polish', () => {
     const rules = buildRules('pl', times, 10);
     expect(rules.map(({ title }) => title)).toEqual([
       'Cel gry',

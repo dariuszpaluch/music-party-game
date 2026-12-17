@@ -58,6 +58,7 @@ export const JOIN_ERRORS = [
   'avatar-unknown',
   'lobby-full',
   'no-cards',
+  'too-many-joins',
 ] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
@@ -272,6 +273,8 @@ export type HostView = {
   problem: MusicProblem | null;
   /** Length of the song of the turn in ms, as the speaker reported it; null when unknown. Shown in the music bar. */
   songDurationMs: number | null;
+  /** Spotify id of the song, only after its reveal (host only): the cover credit links to it. */
+  revealedTrackId: string | null;
   target: number;
   settings: GameSettings;
   standings: Standing[] | null;
@@ -325,6 +328,7 @@ export const GAME_ERRORS = [
   'stale-undo',
   'time-over',
   'has-phone',
+  'spotify-failed',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

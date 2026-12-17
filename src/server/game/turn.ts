@@ -1,3 +1,5 @@
+import { randomUUID } from 'crypto';
+
 import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS, type AnswerMode, type Verdict } from '../../shared/game';
 import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../decks/buildDeck';
@@ -33,6 +35,7 @@ type StartInput = {
 };
 
 export const newTurn = (playerId: string, card: Card): Turn => ({
+  id: randomUUID(),
   playerId,
   card,
   step: 'guessing',
@@ -75,6 +78,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
       pending: [],
       editions,
       deck: cards.slice(order.length + 1),
+      upcoming: [],
       discard: [],
       order,
       turnIndex: 0,

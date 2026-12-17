@@ -2,19 +2,19 @@ import { AVATARS, rollAvatar } from './avatars';
 
 describe('rollAvatar', () => {
   it('picks a free avatar other than the current one', () => {
-    const taken = AVATARS.filter((id) => id !== 'rudy' && id !== 'panda' && id !== 'kasia');
+    const taken = AVATARS.filter((id) => id !== 'avatar-12' && id !== 'avatar-9' && id !== 'avatar-1');
 
-    expect(rollAvatar(taken, 'panda', () => 0)).toBe('kasia');
-    expect(rollAvatar(taken, 'panda', () => 0.99)).toBe('rudy');
+    expect(rollAvatar(taken, 'avatar-9', () => 0)).toBe('avatar-1');
+    expect(rollAvatar(taken, 'avatar-9', () => 0.99)).toBe('avatar-12');
   });
 
   it('keeps the current avatar when it is the only free one', () => {
     expect(
       rollAvatar(
-        AVATARS.filter((id) => id !== 'ola'),
-        'ola',
+        AVATARS.filter((id) => id !== 'avatar-2'),
+        'avatar-2',
       ),
-    ).toBe('ola');
+    ).toBe('avatar-2');
   });
 
   it('gives nothing when every avatar is taken', () => {

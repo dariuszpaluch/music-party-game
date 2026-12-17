@@ -2,9 +2,20 @@ import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/g
 import { endGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
-import { lockIn, pickGap, reveal, selectGap, setCover, setDuration, setProblem, start, withTurn } from './turn';
+import {
+  lockIn,
+  newTurn,
+  pickGap,
+  reveal,
+  selectGap,
+  setCover,
+  setDuration,
+  setProblem,
+  start,
+  withTurn,
+} from './turn';
 import { recordUndo } from './undo';
-import { hostView, playerView, turnIdOf } from './views';
+import { hostView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
@@ -18,7 +29,7 @@ const STATE: GameState = {
       id: 'p1',
       name: 'Kasia',
       color: PLAYER_COLORS[0],
-      avatar: 'kasia',
+      avatar: 'avatar-1',
       token: 'secret-1',
       joinedAt: AT,
       phone: true,
@@ -30,7 +41,7 @@ const STATE: GameState = {
       id: 'p2',
       name: 'Ola',
       color: PLAYER_COLORS[1],
-      avatar: 'ola',
+      avatar: 'avatar-2',
       token: 'secret-2',
       joinedAt: AT,
       phone: true,
@@ -47,7 +58,7 @@ const PUBLIC_PLAYERS = [
     id: 'p1',
     name: 'Kasia',
     color: PLAYER_COLORS[0],
-    avatar: 'kasia',
+    avatar: 'avatar-1',
     phone: true,
     tokens: 2,
     timeline: [],
@@ -57,7 +68,7 @@ const PUBLIC_PLAYERS = [
     id: 'p2',
     name: 'Ola',
     color: PLAYER_COLORS[1],
-    avatar: 'ola',
+    avatar: 'avatar-2',
     phone: true,
     tokens: 2,
     timeline: [],
@@ -94,6 +105,7 @@ describe('views', () => {
       turnId: null,
       problem: null,
       songDurationMs: null,
+      revealedTrackId: null,
       target: 10,
       settings: DEFAULT_SETTINGS,
       standings: null,
@@ -185,9 +197,17 @@ describe('views', () => {
     expect(hostView(revealed).table?.turn).toMatchObject({ gap: 1, selectedGap: null });
   });
 
-  it('gives only the host a name for the song of the turn, also before the reveal', () => {
-    expect(hostView(playing).turnId).toBe(turnIdOf(SECRET.trackId));
+  it('gives only the host the id of the turn, also before the reveal, and the id does not hold the song', () => {
+    const { turnId } = hostView(playing);
+    expect(turnId).toBe(playing.table?.turn.id);
+    expect(turnId).not.toContain(SECRET.trackId);
     expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
+  });
+
+  it('gives every turn its own random id, also a repeat of the same player', () => {
+    const ids = new Set(Array.from({ length: 20 }, () => newTurn('p1', SECRET).id));
+    expect(ids.size).toBe(20);
+    expect([...ids][0]).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it('gives only the host the length of the song, and not for a song the turn moved past', () => {
@@ -199,7 +219,7 @@ describe('views', () => {
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {
     const revealed = setCover(reveal(lockIn(playing, 'p2', 0)), SECRET.trackId, COVER);
     const shown = {
-      turnId: turnIdOf(SECRET.trackId),
+      turnId: revealed.table?.turn.id,
       card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 },
       cover: COVER,
       outcome: 'right',
@@ -210,7 +230,14 @@ describe('views', () => {
 
     expect(hostView(revealed).table?.turn.reveal).toEqual(shown);
     expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal).toEqual(shown);
-    expect(JSON.stringify(hostView(revealed))).not.toContain(SECRET.trackId);
+    expect(JSON.stringify(hostView(revealed).table)).not.toContain(SECRET.trackId);
+  });
+
+  it('gives the host the Spotify id of the song only after the reveal, and no phone ever', () => {
+    const revealed = reveal(lockIn(playing, 'p2', 0));
+    expect(hostView(playing).revealedTrackId).toBeNull();
+    expect(hostView(revealed).revealedTrackId).toBe(SECRET.trackId);
+    expect(JSON.stringify(playerView(revealed, 'p1'))).not.toContain(SECRET.trackId);
   });
 
   it('keeps the typed answer out of every view until the reveal', () => {

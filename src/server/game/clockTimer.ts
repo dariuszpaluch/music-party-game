@@ -13,6 +13,9 @@ type ClockTimerOptions = {
   stealMs?: () => number | undefined;
 };
 
+/** How long to wait before a clock change that was refused (Spotify is down) is tried again. */
+export const RETRY_MS = 5_000;
+
 /** `sync` arms one timer for the next saved deadline (none while paused). The app calls it after every change and at startup. */
 export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: ClockTimerOptions) => {
   let timer: NodeJS.Timeout | undefined;
@@ -37,6 +40,9 @@ export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: Cl
       await sync();
     } catch (error) {
       console.error('[music-party] game clock failed:', error instanceof Error ? error.message : error);
+      // The change was refused, so the deadline stays in the past: without a new timer nothing would run it
+      clearTimeout(timer);
+      if (!stopped) timer = setTimeout(() => void fire(), RETRY_MS).unref();
     }
   };
 

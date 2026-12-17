@@ -1,5 +1,4 @@
-import { HttpError } from '@home/core';
-
+import { HttpError } from '../core';
 import { nextDeadline, settleClock } from './clock';
 import { disableSong, removePlayer, requireNoPhone, setPaused } from './hostActions';
 import { joinLobby } from './lobby';

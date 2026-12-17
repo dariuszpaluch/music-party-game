@@ -1,7 +1,7 @@
 // Dev entry (`pnpm dev`, run by tsx): the app with the Vite dev server inside. CSS changes apply without a reload,
 // a TS change reloads the page. Not compiled by tsc: `vite` is ESM-only and the server tsconfig resolves CommonJS.
 
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { config } from './config';
 import { createMusicParty, joinUrl, logLine, LOOPBACK_HOST } from './main';
+import { requestGuards } from './server/security/requestGuards';
 import { DEV_ASSETS } from './server/web/pageAssets';
 
 /** The dev log: every request, game change and click of one dev session after another (nodemon restarts append). */
@@ -32,11 +33,17 @@ const startDev = async (): Promise<void> => {
   const app = createMusicParty(() => DEV_ASSETS, devLog);
   const { port } = config;
   const root = express();
-  root.post('/api/dev/click', express.json(), (req, res) => {
+  // This route is before the app, so it needs the same request guards the app has
+  const clickGuards: RequestHandler[] = [
+    ...requestGuards({ publicUrl: joinUrl(), loginUrl: config.loginUrl }),
+    express.json(),
+  ];
+  const logClick: RequestHandler = (req, res) => {
     const click = clickSchema.safeParse(req.body);
     if (click.success) devLog(`click ${click.data.screen}: "${click.data.name}" (${click.data.role})`);
     res.status(click.success ? 204 : 400).end();
-  });
+  };
+  root.post('/api/dev/click', clickGuards, logClick);
   // Spotify sends the host back to 127.0.0.1: keep the browser there, so the page keeps one origin
   root.use((req, res, next) => {
     if (req.hostname !== 'localhost') return next();

@@ -58,7 +58,10 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
   }, []);
 
   const speaker = useCallback(async (route: string): Promise<string | null> => {
-    const res = await fetch(`/api/host/songs/${route}`, { method: 'POST' }).catch(() => undefined);
+    const res = await fetch(`/api/host/songs/${route}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    }).catch(() => undefined);
     const text = res?.ok ? null : await problemText(res);
     setProblem(text);
     return text;

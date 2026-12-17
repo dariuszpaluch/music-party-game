@@ -1,7 +1,6 @@
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
-import { turnIdOf } from '../server/game/views';
 import { move, type Sent, type Sim, type SimCommand } from './harness';
 
 /** `right`: a gap where the card fits. A number: any gap, also one past the end of the timeline (refused). */
@@ -63,7 +62,7 @@ export const sendByHost = async (
 ): Promise<Response> => {
   const hostRoute = HOST_ROUTES[route];
   if (!hostRoute) throw new Error(`simulator: the host has no ${route} for a player without a phone`);
-  const turnId = turnIdOf(state.table?.turn.card.trackId ?? '');
+  const turnId = state.table?.turn.id ?? '';
   const res = await sim.send(hostRoute, { turnId, playerId, ...body });
   if (res.ok) hostPlayCounts[route] += 1;
   return res;

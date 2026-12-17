@@ -7,6 +7,8 @@
 - Each song has a result: no entry (not checked), `ok` (MusicBrainz year), `unsure`, or `fixed` (by hand, never asked again).
 - Editions where every row has `year_source` `card` have a printed year. They are never checked.
 - The deck uses the year in this order: hand fix, printed year, `ok` MusicBrainz year, CSV year. An unsure track keeps its CSV year.
+- A row without a year (a deck with only Spotify links) is not in the host's check. The game looks it up once when it loads the card, with the Spotify album year in place of the CSV year. MusicBrainz often answers 503: this look-up does not retry and waits at most 4 s. Late or failed, the card keeps the Spotify year and the song is unsure (`lookup-failed`).
+- Such an entry has no `csvYear`. After the game ("Zagraj jeszcze raz", a new start, a server start in the lobby) its unsure entries are deleted, because their year is Spotify's (`forgetSpotifyYears`). An `ok` MusicBrainz year and a hand fix stay.
 
 ## Unsure rule
 
@@ -16,9 +18,7 @@ A conflict is an unsure entry that has an `mbYear`. "No match" is unsure but not
 
 ## Design
 
-Boards: `Host-Songs-Years`, `Host-Songs-Years-B`, `Host-Songs-Years-B-Checking`, `Host-Songs-Years-Edit` (and `-Mb`, `-Manual`, `-Blocked`), `Host-Songs-Years-Unsure`, `Host-Settings`.
-
-Differences from the canvas: the band numbers count all editions, whatever the deck filter says. The settings window keeps its own year block next to the list.
+Design note: the band numbers count all editions, whatever the deck filter says. The settings window keeps its own year block next to the list.
 
 ## Code
 

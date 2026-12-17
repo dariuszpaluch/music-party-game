@@ -1,5 +1,4 @@
-import { HttpError } from '@home/core';
-
+import { HttpError } from '../core';
 import { endGame, rankPlayers, restart, setTarget, targetReached } from './ending';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
@@ -59,7 +58,7 @@ const player = (id: string, cards: number, tokens: number): Player => ({
   id,
   name: id,
   color: '#fff',
-  avatar: 'kasia',
+  avatar: 'avatar-1',
   token: id,
   joinedAt: AT,
   phone: true,

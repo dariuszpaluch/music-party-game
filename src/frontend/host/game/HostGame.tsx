@@ -252,6 +252,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <RevealAnimation
             kind={kind}
             reveal={turn.reveal}
+            trackId={view.revealedTrackId}
             active={active}
             thief={players.find(({ id }) => id === turn.reveal?.stolenBy)}
             gapText={t.gapShort(
@@ -269,6 +270,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             table={table}
             gap={turn.gap ?? 0}
             reveal={turn.reveal}
+            trackId={view.revealedTrackId}
             onJudge={judge}
             judging={sending}
             rowActions={rowActions}

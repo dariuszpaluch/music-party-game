@@ -1,7 +1,5 @@
 // What each screen may see. Every byte a browser gets about the game goes through these functions.
 // Before the reveal no view holds anything of the current song (the turn card is read only once it is revealed).
-import { createHash } from 'crypto';
-
 import type {
   HostView,
   PlayerView,
@@ -18,9 +16,6 @@ import type { Card, GameState, Player, Table, Turn } from './state';
 import { nextUndo } from './undo';
 
 const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, artist, year });
-
-/** A host click names its turn by this hash, so a late click cannot judge the next turn. It does not give the id away. */
-export const turnIdOf = (trackId: string): string => createHash('sha256').update(trackId).digest('hex').slice(0, 12);
 
 const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats }: Player): PublicPlayer => ({
   id,
@@ -72,7 +67,7 @@ const tableView = (
     reveal:
       turn.step === 'revealed' && turn.outcome
         ? {
-            turnId: turnIdOf(turn.card.trackId),
+            turnId: turn.id,
             card: publicCard(turn.card),
             cover: turn.cover,
             outcome: turn.outcome,
@@ -96,9 +91,10 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   undo: nextUndo(state),
   players: state.players.map(publicPlayer),
   table: tableOfView(state, nowMs),
-  turnId: state.table ? turnIdOf(state.table.turn.card.trackId) : null,
+  turnId: state.table ? state.table.turn.id : null,
   problem: state.table?.turn.problem ?? null,
   songDurationMs: state.table?.turn.durationMs ?? null,
+  revealedTrackId: state.table?.turn.step === 'revealed' ? state.table.turn.card.trackId : null,
   target: state.target,
   settings: state.settings,
   standings: state.result,

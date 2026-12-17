@@ -18,8 +18,6 @@ const IGNORED_CONSOLE = [
   /status of 4\d\d/,
   /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED|Connection terminated unexpectedly/,
   /interactive-widget/,
-  // WebKit logs a failed `<link rel=preconnect>` to Google Fonts (blocked or offline runner); the fonts are routed away
-  /Failed to preconnect/,
   // WebKit: a request that fails while a phone is offline (the live stream, which the browser retries)
   /Failed to load resource: WebKit encountered an internal error/,
 ];
@@ -39,6 +37,8 @@ export type Party = {
   endStealWindow: () => Promise<void>;
   /** Ends the running clock of the turn now (the gap pick: the card drops; the title step: the gap is locked with no answer). Turn clocks never run out by themselves in a test. */
   endClock: () => Promise<void>;
+  /** Lets the held card data requests of a link-only deck answer (`test.use({ decks: 'link-only' })`). */
+  releaseTracks: () => Promise<void>;
 };
 
 /**
@@ -46,16 +46,6 @@ export type Party = {
  * clicks, so a slow phone never races the reveal.
  */
 export const OPEN_STEAL_MS = 600_000;
-
-/**
- * Tests on the page and on the API only: no Google Fonts requests (tests stay offline), the layout checks use
- * the fallback fonts.
- */
-const blockFonts = async (context: BrowserContext): Promise<void> => {
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
-    route.fulfill({ body: '', contentType: 'text/css' }),
-  );
-};
 
 const watch = (page: Page, problems: string[]): void => {
   page.on('pageerror', (error) => {
@@ -92,6 +82,7 @@ export const test = base.extend<{
   covers: boolean;
   motion: boolean;
   stillShow: boolean;
+  decks: 'fixtures' | 'link-only';
 }>({
   // Length of the steal window of the test's game: 0 = none (a lock-in reveals at once); `test.use({ stealMs })` sets it
   stealMs: [0, { option: true }],
@@ -105,9 +96,13 @@ export const test = base.extend<{
   // Under reduced motion the show stands still for 4 s. The host page presses its "Dalej" at once, unless a spec
   // looks at the still show (`stillShow`) or at the moving one (`motion`)
   stillShow: [false, { option: true }],
-  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow }, use, testInfo) => {
+  // `link-only`: the decks folder holds one deck with only Spotify links, and its card data waits for `releaseTracks`
+  decks: ['fixtures', { option: true }],
+  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow, decks }, use, testInfo) => {
     const url = baseURL ?? '';
-    const created = await page.request.post(`/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}`);
+    const created = await page.request.post(
+      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&decks=${decks}`,
+    );
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };
     const problems: string[] = [];
@@ -115,7 +110,6 @@ export const test = base.extend<{
     let host: BrowserContext | undefined;
 
     await page.context().addCookies([cookie]);
-    await blockFonts(page.context());
     watch(page, problems);
 
     const hostContext = async (): Promise<BrowserContext> => {
@@ -127,7 +121,6 @@ export const test = base.extend<{
         reducedMotion: motion ? 'no-preference' : 'reduce',
       });
       await host.addCookies([cookie]);
-      await blockFonts(host);
       if (!motion && !stillShow) await host.addInitScript(skipRevealShow);
       contexts.push(host);
       return host;
@@ -153,7 +146,6 @@ export const test = base.extend<{
           locale,
         });
         await context.addCookies([cookie]);
-        await blockFonts(context);
         contexts.push(context);
         const phone = await context.newPage();
         watch(phone, problems);
@@ -171,6 +163,9 @@ export const test = base.extend<{
       },
       endClock: async () => {
         expect((await page.request.post('/__e2e/clock/end')).ok(), 'turn clock ended').toBe(true);
+      },
+      releaseTracks: async () => {
+        expect((await page.request.post('/__e2e/tracks/release')).ok(), 'card data released').toBe(true);
       },
     });
 

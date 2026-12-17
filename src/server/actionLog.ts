@@ -2,9 +2,12 @@ import type { RequestHandler } from 'express';
 
 import type { Log } from './game/gameLog';
 
-/** Body keys that never go into the log: the seat token and the Spotify login code. */
-const SECRET_KEY = /token|secret|password|^code$/i;
+/** Body keys that never go into the log: the seat token, the host key and the Spotify login code. */
+const SECRET_KEY = /token|secret|password|^(code|key)$/i;
 const redact = (key: string, value: unknown): unknown => (SECRET_KEY.test(key) ? undefined : value);
+
+/** A song edit is prefilled with Spotify's title, artist and year: only its keys go into the log. */
+const SONG_EDIT = /^host\/songs\//;
 
 export type ActionEntry = {
   /** The player's name, `host`, or `guest` (a phone without a seat, e.g. the join). */
@@ -20,7 +23,8 @@ export type ActionEntry = {
 
 /** One action as a terminal line: `Ola POST player/pick {"gap":2} -> 204 3ms`, `... -> 400 time-over 2ms`. */
 export const actionLine = ({ who, method, action, body, status, error, ms }: ActionEntry): string => {
-  const payload = JSON.stringify(body ?? {}, redact);
+  const logged = SONG_EDIT.test(action) && body && typeof body === 'object' ? { keys: Object.keys(body) } : body;
+  const payload = JSON.stringify(logged ?? {}, redact);
   const shown = payload === '{}' || payload === undefined ? '' : ` ${payload}`;
   return `${who} ${method} ${action}${shown} -> ${status}${error ? ` ${error}` : ''} ${ms}ms`;
 };

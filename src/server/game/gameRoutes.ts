@@ -1,10 +1,11 @@
-import { parseWith } from '@home/core';
 import express from 'express';
 import { z } from 'zod';
 
 import type { DeckCard } from '../../shared/decks';
 import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
 import { SEEK_STEP_MS } from '../../shared/music';
+import { parseWith } from '../core';
+import type { createDeckLoader } from '../decks/deckLoader';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requireSeat, tokenOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
@@ -15,12 +16,11 @@ import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import { disableSong, repeatTurn, requireNoPhone, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
-import { songStartSchema, timerSchema, type Card, type GameState } from './state';
+import { songStartSchema, timerSchema, type GameState } from './state';
 import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
 import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, selectGap, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
-import { turnIdOf } from './views';
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({
@@ -60,9 +60,12 @@ const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 type GameRouteOptions = {
   game: GameDocument;
   changeGame: ChangeGame;
+  /** The same change without the wait for the deck: "Zakończ grę" must work while Spotify is down. */
+  endGameChange: ChangeGame;
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; names: string[] }>;
+  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress' | 'forget'>;
   /** The songs switched off for good: the host's "Pomiń piosenkę" adds one, its undo removes it again. */
   disabledSongs: DisabledSongs;
   effects: ReturnType<typeof createTurnEffects>;
@@ -72,15 +75,15 @@ type GameRouteOptions = {
   random: () => number;
 };
 
-const toCard = ({ trackId, title, artist, year }: DeckCard): Card => ({ trackId, title, artist, year });
-
 /** Each move answers 204 after the state is saved and the music is done; a music failure shows in the host view, never as an error answer. */
 export const createGameRoutes = ({
   game,
   changeGame,
+  endGameChange,
   music,
   speakerPicked,
   buildGameDeck,
+  deckLoader,
   disabledSongs,
   effects,
   now,
@@ -98,17 +101,43 @@ export const createGameRoutes = ({
     recordUndo(state, 'lock-in', playerId, startSteal(lockIn(state, playerId, gap, answer, nowMs), now(), windowMs()));
 
   const host = express.Router();
+  // Set before the first await: a second click while the first one loads its cards is refused
+  let starting = false;
   host.post('/game/start', async (_req, res) => {
-    const state = await game.get();
-    if (state.phase !== 'lobby') refuse('already-started');
-    if (!state.players.length) refuse('no-players');
-    if (!(await music.connected())) refuse('not-connected');
-    if (!(await speakerPicked())) refuse('no-speaker');
-    const { cards, names } = await buildGameDeck(random);
-    await changeGame((current) => start(current, { cards: cards.map(toCard), editions: names, random }));
-    await effects.playTurn();
-    res.status(204).end();
+    if (starting) refuse('already-started');
+    starting = true;
+    try {
+      const state = await game.get();
+      if (state.phase !== 'lobby') refuse('already-started');
+      if (!state.players.length) refuse('no-players');
+      if (!(await music.connected())) refuse('not-connected');
+      if (!(await speakerPicked())) refuse('no-speaker');
+      const { cards, names } = await buildGameDeck(random);
+      // A game that ended without "Zagraj jeszcze raz" (a restart of the server) leaves its Spotify years
+      await deckLoader.forget();
+      const { dealt, upcoming } = await deckLoader.prepare(cards, state.players.length);
+      // Players who joined during the loading screen need cards too
+      const missing = async (): Promise<number> => (await game.get()).players.length + 1 - dealt.length;
+      while ((await missing()) > 0 && upcoming.length) {
+        const more = await deckLoader.prepare(
+          cards.filter(({ trackId }) => upcoming.includes(trackId)),
+          await missing(),
+        );
+        dealt.push(...more.dealt);
+        upcoming.splice(0, upcoming.length, ...more.upcoming);
+      }
+      await changeGame((current) => {
+        const started = start(current, { cards: dealt, editions: names, random });
+        return started.table ? { ...started, table: { ...started.table, upcoming } } : started;
+      });
+      await effects.playTurn();
+      res.status(204).end();
+    } finally {
+      starting = false;
+    }
   });
+  // The loading screen of "Start gry" polls it: how many cards of the start have their data
+  host.get('/game/loading', (_req, res) => void res.json({ progress: deckLoader.progress() }));
   host.post('/game/target', async (req, res) => {
     const { target } = parseWith(targetSchema, req.body);
     await changeGame((state) => setTarget(state, target));
@@ -125,8 +154,7 @@ export const createGameRoutes = ({
     const { turnId } = parseWith(optionalTurnSchema, req.body ?? {});
     let moved = true;
     const after = await changeGame((state) => {
-      const stale =
-        turnId !== undefined && (state.phase !== 'playing' || turnIdOf(tableOf(state).turn.card.trackId) !== turnId);
+      const stale = turnId !== undefined && (state.phase !== 'playing' || tableOf(state).turn.id !== turnId);
       moved = !stale;
       return stale ? state : recordUndo(state, 'next', null, next(state));
     });
@@ -138,14 +166,15 @@ export const createGameRoutes = ({
     const { turnId } = parseWith(turnSchema, req.body);
     await changeGame((state) =>
       // A click from an old reveal must not stop the next one; the auto-advance may have won the race: no error
-      state.phase !== 'playing' || turnIdOf(tableOf(state).turn.card.trackId) !== turnId ? state : stopAutoNext(state),
+      state.phase !== 'playing' || tableOf(state).turn.id !== turnId ? state : stopAutoNext(state),
     );
     res.status(204).end();
   });
   host.post('/game/restart', async (_req, res) => {
     // Before the change: the pause needs the turn, and the lobby has none
     if ((await game.get()).phase === 'playing') await effects.pauseTurn();
-    await changeGame(restart);
+    await endGameChange(restart);
+    await deckLoader.forget();
     res.status(204).end();
   });
   // "+1 żeton" or "Nie": the host's verdict on an answer the app did not accept (spoken, empty, wrong, no time)
@@ -154,7 +183,7 @@ export const createGameRoutes = ({
     await changeGame((state) => {
       const { turn } = tableOf(state);
       // A click from an old reveal must not judge the next one
-      if (turn.step === 'revealed' && turnIdOf(turn.card.trackId) !== turnId) refuse('stale-turn');
+      if (turn.step === 'revealed' && turn.id !== turnId) refuse('stale-turn');
       return recordUndo(state, 'answer', turn.playerId, judgeAnswer(state, accepted));
     });
     res.status(204).end();
@@ -174,9 +203,10 @@ export const createGameRoutes = ({
     const { turnId } = parseWith(turnSchema, req.body);
     let trackId = '';
     await changeGame((state) => {
-      trackId = tableOf(state).turn.card.trackId;
+      const { turn } = tableOf(state);
+      trackId = turn.card.trackId;
       // A double click must not disable the song of the next turn
-      if (turnIdOf(trackId) !== turnId) refuse('stale-turn');
+      if (turn.id !== turnId) refuse('stale-turn');
       return recordUndo(state, 'disable', null, disableSong(state));
     });
     await disabledSongs.add(trackId);
@@ -186,7 +216,7 @@ export const createGameRoutes = ({
   host.post('/game/repeat-turn', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
     await changeGame((state) => {
-      if (turnIdOf(tableOf(state).turn.card.trackId) !== turnId) refuse('stale-turn');
+      if (tableOf(state).turn.id !== turnId) refuse('stale-turn');
       return recordUndo(state, 'repeat', null, repeatTurn(state));
     });
     await effects.playTurn();
@@ -202,7 +232,7 @@ export const createGameRoutes = ({
   // passed to the gap and title rules: a click that arrives before the clock timer fires is never refused as late.
   const checkTurnId = (state: GameState, turnId: string): void => {
     // A click from an old turn must not act on the next one
-    if (turnIdOf(tableOf(state).turn.card.trackId) !== turnId) refuse('stale-turn');
+    if (tableOf(state).turn.id !== turnId) refuse('stale-turn');
   };
   /** The turn is the one of `turnId` and its active player has no phone. */
   const hostTurn = (state: GameState, turnId: string): void => {

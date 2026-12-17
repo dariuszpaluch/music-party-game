@@ -14,9 +14,7 @@
 
 ## Design
 
-Boards: `Host-NoPhone-Lobby`, `Host-NoPhone-Turn`, `Host-NoPhone-Title`, `Host-NoPhone-Steal`, `Host-NoPhone-Check`, `Host-NoPhone-CheckVoice`.
-
-Differences from the canvas:
+Design notes:
 - The state line under the name is only for this mode. The steal step says "Krok 3 z 4 · kto kradnie?".
 
 ## Code

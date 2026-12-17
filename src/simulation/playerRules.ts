@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
 import { MAX_TOKENS, PLAYER_COLORS, START_TOKENS, STEAL_COST } from '../shared/game';
-import type { Invariant, Sent, Sim } from './harness';
+import { queueIds, type Invariant, type Sent, type Sim } from './harness';
 import { tokensOf } from './tokenRules';
 
 export const playerCounts = { refundInWindow: 0, everybodyThenAdd: 0, lateJoinerInOrder: 0 };
@@ -57,7 +57,7 @@ export const joinChange =
     }
     const now = after.table;
     if (!isDeepStrictEqual(me.timeline, table.deck.slice(0, 1))) throw new Error('the start card is not the top card');
-    if (!now || !isDeepStrictEqual(now.deck, table.deck.slice(1)))
+    if (!now || !isDeepStrictEqual(queueIds(now), queueIds(table).slice(1)))
       throw new Error('the deck did not lose its top card');
     if (!isDeepStrictEqual(now.order, table.order) || !isDeepStrictEqual(now.pending, [...table.pending, me.id]))
       throw new Error('the new player is not waiting for the next round');
@@ -120,7 +120,11 @@ export const removeChange =
     const rest = table.order.filter((other) => other !== id);
     const waiting = table.pending.filter((other) => other !== id);
     if (!wasActive) {
-      if (!isDeepStrictEqual(now.turn, turn) || now.paused !== table.paused || now.deck.length !== table.deck.length)
+      if (
+        !isDeepStrictEqual(now.turn, turn) ||
+        now.paused !== table.paused ||
+        queueIds(now).length !== queueIds(table).length
+      )
         throw new Error('the removal of another player changed the turn or the deck');
       if (!isDeepStrictEqual(now.order, rest) || !isDeepStrictEqual(now.pending, waiting))
         throw new Error('the order is wrong after the removal');

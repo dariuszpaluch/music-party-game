@@ -17,10 +17,11 @@ const HIT = {
 };
 
 describe('userAgentOf', () => {
-  it('names the app and the contact, or a generic one', () => {
+  it('names the app and the contact, the project URL when none is given', () => {
     expect(userAgentOf('me@example.com')).toBe('MusicParty/1.0 ( me@example.com )');
-    expect(userAgentOf(undefined)).toBe('MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )');
-    expect(userAgentOf('  ')).toBe('MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )');
+    const project = 'MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )';
+    expect(userAgentOf(undefined)).toBe(project);
+    expect(userAgentOf('  ')).toBe(project);
   });
 });
 
@@ -47,7 +48,9 @@ describe('createMusicBrainz', () => {
     expect(parsed.origin + parsed.pathname).toBe('https://musicbrainz.org/ws/2/recording');
     expect(parsed.searchParams.get('fmt')).toBe('json');
     expect(parsed.searchParams.get('query')).toBe('recording:"bad bad leroy brown" AND artist:"jim croce"');
-    expect((init.headers as Record<string, string>)['User-Agent']).toBe('MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )');
+    expect((init.headers as Record<string, string>)['User-Agent']).toBe(
+      'MusicParty/1.0 ( https://github.com/dariuszpaluch/music-party-game )',
+    );
     expect(found).toEqual([
       { title: 'Bad, Bad Leroy Brown', artist: 'Jim Croce', score: 100, year: 1973 },
       { title: 'No date', artist: 'A & B', score: 80, year: undefined },
@@ -68,6 +71,12 @@ describe('createMusicBrainz', () => {
 
     const bad = setup(Array.from({ length: 6 }, () => answer(503)));
     await expect(bad.client.searchRecordings('a', 'b')).rejects.toThrow('503');
+  });
+
+  it('fails at once on 503 when the caller cannot wait (a game)', async () => {
+    const { client, fetchMock } = setup([answer(503), answer(200, HIT)]);
+    await expect(client.searchRecordings('a', 'b', { retry: false })).rejects.toThrow('503');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('fails at once on a server error status', async () => {

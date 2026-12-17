@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { z } from 'zod';
 
 import { AVATARS, isAvatarId } from '../../shared/avatars';
@@ -28,6 +29,8 @@ export const cardSchema = z.object({
   title: z.string(),
   artist: z.string(),
   year: z.number().int(),
+  /** Some of the text or the year came from Spotify: the log shows the track id only. */
+  spotify: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
 
@@ -95,6 +98,12 @@ export type Clock = z.infer<typeof clockSchema>;
  * the lock-in; `outcome` and `cover` are set by the reveal.
  */
 export const turnSchema = z.object({
+  /**
+   * Random id of the turn. A host click names its turn by it, so a late click cannot act on the next turn. Random, not
+   * a hash of the track: the id goes to the host screen before the reveal and must not give the song away. A game saved
+   * before it gets an id when it is read.
+   */
+  id: z.string().default(() => randomUUID()),
   playerId: z.string(),
   card: cardSchema,
   step: z.enum(TURN_STEPS),
@@ -145,6 +154,11 @@ export const tableSchema = z.object({
   pending: z.array(z.string()).default([]),
   editions: z.array(z.string()),
   deck: z.array(cardSchema),
+  /**
+   * Track ids that follow `deck`, in the shuffled order, still without the data a card needs (a deck file with only
+   * Spotify links). The rules never read it: the deck loader moves them into `deck` (`decks/deckLoader.ts`).
+   */
+  upcoming: z.array(z.string()).default([]),
   discard: z.array(cardSchema),
   order: z.array(z.string()),
   turnIndex: z.number().int(),
@@ -206,18 +220,11 @@ const newPlayerColor = (color: string): string => {
   return index === -1 ? color : PLAYER_COLORS[index];
 };
 
-const recolor = (players: unknown): unknown =>
-  Array.isArray(players)
-    ? players.map((p: unknown) =>
-        typeof p === 'object' && p !== null && 'color' in p && typeof p.color === 'string'
-          ? { ...p, color: newPlayerColor(p.color) }
-          : p,
-      )
-    : players;
-
-/** Every player (and every player of an undo step) gets the new colour of the same index. */
-const withNewColors = (raw: unknown): unknown => {
+/** Applies `fn` to every player of the game and of every undo step. */
+const mapPlayers = (raw: unknown, fn: (player: object) => unknown): unknown => {
   if (typeof raw !== 'object' || raw === null) return raw;
+  const each = (players: unknown): unknown =>
+    Array.isArray(players) ? players.map((p: unknown) => (typeof p === 'object' && p !== null ? fn(p) : p)) : players;
   const undo =
     'undo' in raw && Array.isArray(raw.undo)
       ? raw.undo.map((step: unknown) =>
@@ -227,15 +234,19 @@ const withNewColors = (raw: unknown): unknown => {
           typeof step.snapshot === 'object' &&
           step.snapshot !== null &&
           'players' in step.snapshot
-            ? { ...step, snapshot: { ...step.snapshot, players: recolor(step.snapshot.players) } }
+            ? { ...step, snapshot: { ...step.snapshot, players: each(step.snapshot.players) } }
             : step,
         )
       : undefined;
-  return { ...raw, ...('players' in raw ? { players: recolor(raw.players) } : {}), ...(undo ? { undo } : {}) };
+  return { ...raw, ...('players' in raw ? { players: each(raw.players) } : {}), ...(undo ? { undo } : {}) };
 };
 
+/** Every player (and every player of an undo step) gets the new colour of the same index. */
+const withNewColors = (raw: unknown): unknown =>
+  mapPlayers(raw, (p) => ('color' in p && typeof p.color === 'string' ? { ...p, color: newPlayerColor(p.color) } : p));
+
 /**
- * Reads a game saved before the avatars: every player without one gets a free avatar. The old undo steps hold players
+ * Reads a game saved before the avatars: every player without a known avatar gets a free avatar. The old undo steps hold players
  * without an avatar too, so they go (the seats changed anyway).
  */
 const withAvatars = (raw: unknown): unknown => {

@@ -1,0 +1,103 @@
+# Releases on every push to master. A release is made only when the commits since the last release ask for one
+# (feat: = minor, fix: and chore(deps): = patch, `!` or BREAKING CHANGE = major).
+#
+# Order: CI (ci.yml, with the e2e tests), then build and smoke-test the image, then compute the version, then push the
+# image with that version, and only then create the tag and the GitHub Release. A failed image build never leaves a
+# Release without an image. The image is built here and not in a workflow started by the release: events made by
+# GITHUB_TOKEN start no other workflow.
+# If the last steps fail after the image is pushed, run the failed run again before the next merge. Otherwise the next
+# push computes the same version and overwrites the image tag.
+# The smoke test starts the amd64 image only. The arm64 image is built and pushed without a start.
+name: Release
+
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/dariuszpaluch/music-party-game
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    # A fork has no right to push to this image name
+    if: github.repository == 'dariuszpaluch/music-party-game'
+    runs-on: ubuntu-latest
+    permissions:
+      # Tag and GitHub Release
+      contents: write
+      # Push the image to ghcr.io
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # semantic-release pushes the tag with GITHUB_TOKEN from its own environment
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the image for this runner
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: music-party-smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: scripts/smoke-test.sh music-party-smoke
+
+      # A dry run prints the next version and changes nothing
+      - name: Next version
+        id: version
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          log=$(pnpm exec semantic-release --dry-run 2>&1 | tee /dev/stderr)
+          version=$(sed -nE 's/.*The next release version is ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' <<<"$log" | tail -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${version:-none}"
+
+      - name: Log in to ghcr.io
+        if: steps.version.outputs.version
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Push the image for amd64 and arm64
+        if: steps.version.outputs.version
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+
+      - name: Tag and GitHub Release
+        if: steps.version.outputs.version
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm exec semantic-release

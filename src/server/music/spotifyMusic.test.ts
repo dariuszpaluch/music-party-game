@@ -1,5 +1,4 @@
-import { KvStore } from '@home/core';
-
+import { KvStore } from '../core';
 import { MusicError } from './musicPlayer';
 import { createSpotifyMusic } from './spotifyMusic';
 
@@ -10,7 +9,8 @@ describe('Spotify music adapter', () => {
   let calls: Call[];
   let clock: number;
   /** Answers by order of the call: a status (or a JSON body) per request; the default is 204. */
-  let answers: Array<{ status: number; json?: unknown }>;
+  let answers: Array<{ status: number; json?: unknown; headers?: Record<string, string> }>;
+  let waits: number[];
 
   const fakeFetch: typeof fetch = async (input, init) => {
     calls.push({
@@ -19,11 +19,19 @@ describe('Spotify music adapter', () => {
       headers: init?.headers as Record<string, string>,
       body: init?.body as string | undefined,
     });
-    const { status, json } = answers.shift() ?? { status: 204 };
-    return new Response(json === undefined ? null : JSON.stringify(json), { status });
+    const { status, json, headers } = answers.shift() ?? { status: 204 };
+    return new Response(json === undefined ? null : JSON.stringify(json), { status, headers });
   };
-  const build = () =>
-    createSpotifyMusic({ store, clientId: 'cid', clientSecret: 'secret', fetchFn: fakeFetch, now: () => clock });
+  const build = (fetchFn: typeof fetch = fakeFetch, timeoutMs?: number) =>
+    createSpotifyMusic({
+      store,
+      clientId: 'cid',
+      clientSecret: 'secret',
+      fetchFn,
+      now: () => clock,
+      sleep: async (ms) => void waits.push(ms),
+      timeoutMs,
+    });
   const TOKEN = { access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 3600 };
 
   beforeEach(() => {
@@ -31,6 +39,7 @@ describe('Spotify music adapter', () => {
     calls = [];
     clock = 1_000_000;
     answers = [];
+    waits = [];
   });
   afterEach(() => store.close());
 
@@ -74,6 +83,93 @@ describe('Spotify music adapter', () => {
       answers = [{ status: 200, json: TOKEN }];
       await music.completeLogin('c', 'r');
       calls = [];
+    });
+
+    it('gets the card data of a track: the name, every artist and the year of the album release date', async () => {
+      answers = [
+        {
+          status: 200,
+          json: {
+            name: 'Whole of the Moon',
+            artists: [{ name: 'The Waterboys' }, { name: 'Guest' }],
+            album: { release_date: '1985-09-16', images: [] },
+            is_playable: true,
+          },
+        },
+      ];
+      expect(await music.track('abc')).toEqual({
+        title: 'Whole of the Moon',
+        artist: 'The Waterboys, Guest',
+        year: 1985,
+      });
+      expect(calls[0].url).toBe('https://api.spotify.com/v1/tracks/abc?market=from_token');
+    });
+
+    it('gives no card data for a track Spotify cannot play or an unknown one', async () => {
+      const track = { name: 'X', artists: [{ name: 'Y' }], album: { release_date: '1985' } };
+      answers = [{ status: 200, json: { ...track, is_playable: false } }];
+      expect(await music.track('abc')).toBeNull();
+      answers = [{ status: 404 }];
+      expect(await music.track('abc')).toBeNull();
+      answers = [{ status: 200, json: { name: 'X' } }];
+      expect(await music.track('abc')).toBeNull();
+      answers = [{ status: 200, json: { ...track, album: { release_date: '0000' } } }];
+      expect(await music.track('abc')).toBeNull();
+    });
+
+    describe('card data under a rate limit or a failing Spotify', () => {
+      const track = { name: 'X', artists: [{ name: 'Y' }], album: { release_date: '1985' } };
+      const card = { title: 'X', artist: 'Y', year: 1985 };
+
+      it('waits for Retry-After (at most a few seconds) after a 429 and asks once more', async () => {
+        answers = [
+          { status: 429, headers: { 'Retry-After': '2' } },
+          { status: 200, json: track },
+        ];
+        expect(await music.track('abc')).toEqual(card);
+        answers = [
+          { status: 429, headers: { 'Retry-After': '120' } },
+          { status: 200, json: track },
+        ];
+        expect(await music.track('abc')).toEqual(card);
+        expect(waits).toEqual([2000, 3000]);
+      });
+
+      it('asks once more after a 5xx or a network error', async () => {
+        answers = [{ status: 503 }, { status: 200, json: track }];
+        expect(await music.track('abc')).toEqual(card);
+        let failed = false;
+        const flaky: typeof fetch = async (...args) => {
+          if (failed) return fakeFetch(...args);
+          failed = true;
+          throw new TypeError('fetch failed');
+        };
+        answers = [{ status: 200, json: track }];
+        expect(await build(flaky).track('abc')).toEqual(card);
+      });
+
+      it('throws "failed" after a second failure (not "unplayable"), and does not ask again for a 404', async () => {
+        answers = [{ status: 429 }, { status: 429 }];
+        await expect(music.track('abc')).rejects.toEqual(new MusicError('failed'));
+        answers = [{ status: 500 }, { status: 502 }];
+        await expect(music.track('abc')).rejects.toEqual(new MusicError('failed'));
+        answers = [{ status: 400 }];
+        await expect(music.track('abc')).rejects.toEqual(new MusicError('failed'));
+        calls = [];
+        answers = [{ status: 404 }];
+        expect(await music.track('abc')).toBeNull();
+        expect(calls).toHaveLength(1);
+      });
+
+      it('gives up on a Spotify that never answers, so a start does not hang', async () => {
+        const hanging: typeof fetch = (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new DOMException('timeout', 'TimeoutError')));
+          });
+        const slow = build(hanging, 1);
+        await expect(slow.track('abc')).rejects.toEqual(new MusicError('failed'));
+        await expect(slow.player.devices()).rejects.toEqual(new MusicError('failed'));
+      });
     });
 
     it('lists the devices with the access token', async () => {

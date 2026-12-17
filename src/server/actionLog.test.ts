@@ -1,4 +1,3 @@
-import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
@@ -6,6 +5,7 @@ import path from 'path';
 import type { Seat } from '../shared/game';
 import { actionLine } from './actionLog';
 import { createApp, stopApp } from './app';
+import { KvStore } from './core';
 
 describe('actionLine', () => {
   it('names who did what, with the payload and the answer', () => {
@@ -36,12 +36,25 @@ describe('actionLine', () => {
     ).toBe('host DELETE host/players/p1 -> 204 1ms');
   });
 
-  it('never writes a seat token, a secret or a login code, also deep in the body', () => {
+  it('logs only the keys of a song edit: its text may come from Spotify, which a deck must not keep', () => {
+    expect(
+      actionLine({
+        who: 'host',
+        method: 'PUT',
+        action: 'host/songs/L01',
+        body: { title: 'Wonderwall', artist: 'Oasis', year: 1995 },
+        status: 204,
+        ms: 1,
+      }),
+    ).toBe('host PUT host/songs/L01 {"keys":["title","artist","year"]} -> 204 1ms');
+  });
+
+  it('never writes a seat token, a host key, a secret or a login code, also deep in the body', () => {
     const line = actionLine({
       who: 'guest',
       method: 'POST',
       action: 'join',
-      body: { name: 'Ola', token: 'seat-1', nested: { clientSecret: 's', code: 'c', playerToken: 't' } },
+      body: { name: 'Ola', token: 'seat-1', nested: { clientSecret: 's', code: 'c', key: 'k', playerToken: 't' } },
       status: 200,
       ms: 1,
     });

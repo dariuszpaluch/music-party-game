@@ -8,12 +8,19 @@
 - A song switched off is kept off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. A song switched on in a game comes back from the next game.
 - "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also patches the deck still to come and the card in play. Cards already on a timeline or in the discard pile keep the old text.
 - The host's "Pomiń piosenkę" switches the song of the turn off for good (`host-controls.md`).
+- The song list never shows the song of the turn before its reveal (the TV shows the list).
+
+## Decks with only Spotify links
+
+- A deck row needs only the Spotify link. Title, artist and year can be empty: the game gets them from Spotify (`GET /tracks/{id}`: name, artists, album release year). The file's text and year win over Spotify's. A row with all three makes no Spotify call for data.
+- After "Start gry" (and the intro) a loading screen shows "N z M" while the server gets the data of one start card per player, the first turn card and 2 cards ahead, in the shuffled order. During the game the deck keeps 2 cards ready in the background.
+- A card whose data cannot be fetched (Spotify cannot play it, a failed request) leaves the deck. The rules only ever get complete cards.
+- A row without a year gets one MusicBrainz look-up when it is loaded (`years.md`).
+- The song list shows such a song only after a screen has shown it (a timeline, or the reveal of its turn), with the game's text and year. A song on the discard pile is not listed: it was skipped or removed unrevealed, or it was missed and its turn is over. In the lobby the list shows none of them.
 
 ## Design
 
-Boards: `Host-Lobby`, `Host-Songs`, `Host-Songs-Years`, `Host-Songs-Years-Edit` (and `-Mb`, `-Manual`, `-Blocked`), `Host-Songs-Years-Unsure`, `UI-DeckTile`, `DS-DeckTiles`.
-
-Differences from the canvas:
+Design notes:
 - The song list is a window over the host screen, not a page. "Wróć" is in the footer.
 - The edit dialog has no cover upload. The "Zapisano w bazie" badge is not shown.
 - A hand-fixed year cannot go back to the MusicBrainz year with a button (the button shows only in a conflict).
@@ -21,11 +28,17 @@ Differences from the canvas:
 ## Code
 
 - Deck files: app `README.md` ("Deck files").
-- `src/server/decks/buildDeck.ts` - `buildDeck`. `deckRoutes.ts` - `createDecks`; `current()` is the one place that feeds the deck builder, the song list and the status (it applies edits).
+- `src/server/decks/buildDeck.ts` - `buildDeck`, `isComplete`. `deckRoutes.ts` - `createDecks`; `current()` is the one place that feeds the deck builder, the song list and the status (it applies edits).
+- `src/server/decks/deckLoader.ts` - `createDeckLoader` (`prepare` before the start, `refill` and `ready` around every change, `forget`), `takeLoaded`. `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
+- `src/server/songs/songRoutes.ts` - `listedRow`: what the song list shows during a game.
+- Host route `GET /api/host/game/loading` - the progress the loading screen (`DeckLoading`) polls.
 
 ## Decisions and limits
 
 - Storage (kv keys): `decks` (the pick, `null` = first edition), `disabledSongs`, `songEdits`. The CSV files are read only.
-- The pick is saved by edition code (the file name up to the first `-`). Do not rename the start of a file, or a saved pick and a running game lose it. A running game stores the names of the picked editions, so the TV chip of an older game shows the old codes.
+- The edition code is the file name without `.csv`, so two files never share a code. The pick is saved by code (kv key `decks`). Do not rename a file: the saved pick loses it. A pick saved when the code was the file name up to the first `-` still works: an unknown code is read as the first edition whose file name starts with `<code>-`. A running game stores the names of the picked editions, not the codes. Song keys (`years`, `disabledSongs`, `songEdits`) use the track id and do not hold a code.
 - The deck is built on each read, not saved. The game start copies the cards it needs.
 - A song that Spotify cannot play, and that the game swapped for the next card, is not put back by an undo.
+- Spotify's Developer Terms forbid keeping its data. The data of a game lives in the game document (the cards, marked `spotify`) and goes with the table when the host leaves the game ("Zagraj jeszcze raz", "Zakończ grę"), starts a new one, or when the server starts with a finished game (it leaves the end screen the same way). The end screen of a running server keeps it: it shows the last song, and its undo can go back into the game. The unsure years that hold a Spotify year go at the same moments. The log shows only the track id of such a card. The song editor saves only the text and the year the host changed. Kept after the game: track ids, MusicBrainz years, the host's year fixes, `songEdits` and the switched-off songs. The CSV files are never written.
+- The deck is shuffled once. `table.upcoming` holds the track ids after the ready cards; the rules never read it. A change that would draw from an empty deck while a card still loads waits for it (`deckLoader.ready`), so a late card never ends the game. `MusicBackend.track` gives null when Spotify cannot play a track (the card is dropped) and throws `MusicError('failed')` when the request failed (a rate limit, an outage): the card stays queued. After 2 failures in a row a fill stops. Then `ready` refuses the change with `spotify-failed` while the deck is empty (the game stays as it is, the host can try again), and `prepare` refuses the start. "Zakończ grę" and a server start after a game never wait for Spotify.
+- A row with a year that is not four digits is skipped (a typo); an empty year is fetched.

@@ -1,3 +1,8 @@
+import os from 'os';
+import path from 'path';
+
+import { config } from './config';
+import { createApp, NAME } from './server/app';
 import {
   buildVersion,
   describeAppStore,
@@ -6,12 +11,7 @@ import {
   listen,
   requireEnv,
   type Kv,
-} from '@home/core';
-import os from 'os';
-import path from 'path';
-
-import { config } from './config';
-import { createApp, NAME } from './server/app';
+} from './server/core';
 import type { Log } from './server/game/gameLog';
 import { createCoverLookup } from './server/music/cover';
 import { createFakeMusic } from './server/music/fakeMusic';
@@ -62,7 +62,8 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
     rootDir: config.rootDir,
     publicUrl: joinUrl(),
     // Spotify takes `http` only on the loopback IP; the phones' LAN address is http
-    loginOrigin: config.isProduction ? undefined : `http://${LOOPBACK_HOST}:${config.port}`,
+    loginOrigin: config.loginUrl ?? (config.isProduction ? undefined : `http://${LOOPBACK_HOST}:${config.port}`),
+    hostKey: config.hostKey,
     log,
     music: musicFromEnv(store),
     decksDir: config.decksDir,

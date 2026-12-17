@@ -14,7 +14,7 @@ export const recordUndo = (before: GameState, move: UndoMove, playerId: string |
     snapshot: {
       phase: before.phase,
       players: before.players,
-      table: before.table && { ...before.table, deck: [] },
+      table: before.table && { ...before.table, deck: [], upcoming: [] },
       result: before.result,
     },
     // Moves only take cards from the top of the deck
@@ -58,6 +58,8 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
   const table = snapshot.table && {
     ...snapshot.table,
     deck: [...entry.drawn, ...(state.table?.deck ?? [])],
+    // The loader moved these on since the snapshot: the old list would load them twice
+    upcoming: state.table?.upcoming ?? [],
     paused: false,
     // The clock of the step starts again with its full time (`settleClock`), like the steal window: the old deadline may
     // be over already.

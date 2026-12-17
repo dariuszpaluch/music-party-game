@@ -1,0 +1,9 @@
+# One package, no workspace packages: pnpm reads these settings only from this file
+
+# esbuild works from its prebuilt platform package - its install script is not needed
+allowBuilds:
+  esbuild: false
+
+# Refuse package versions published less than 3 days ago - a hijacked release
+# usually gets caught and pulled within that time (supply-chain protection)
+minimumReleaseAge: 4320

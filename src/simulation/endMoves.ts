@@ -2,7 +2,6 @@ import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState, Player, Table } from '../server/game/state';
-import { turnIdOf } from '../server/game/views';
 import { START_TOKENS } from '../shared/game';
 import { goOn } from './endRules';
 import { cardsOf, disabledCount, latestGame, move, type Sent, type Sim, type SimCommand } from './harness';
@@ -65,7 +64,7 @@ const fairAct =
     }
     if (kind === 'verdict') {
       const accepted = types(typist, sim, table);
-      const res = await sim.send('/host/game/answer', { accepted, turnId: turnIdOf(table.turn.card.trackId) });
+      const res = await sim.send('/host/game/answer', { accepted, turnId: table.turn.id });
       return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) };
     }
     return { res: await sim.send('/host/game/next'), expect: 'ok', kind: 'next', changes: nextChange };

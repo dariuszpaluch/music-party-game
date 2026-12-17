@@ -1,5 +1,4 @@
-import { HttpError, KvDocument, type Kv } from '@home/core';
-
+import { HttpError, KvDocument, type Kv } from '../core';
 import type { Hub } from '../realtime/hub';
 import { describeChange, type Log } from './gameLog';
 import { gameSchema, newGame, type GameState } from './state';

@@ -1,4 +1,3 @@
-import { KvStore } from '@home/core';
 import fc from 'fast-check';
 import { mkdtemp, writeFile } from 'fs/promises';
 import type { Server } from 'http';
@@ -7,12 +6,14 @@ import { tmpdir } from 'os';
 import path from 'path';
 import { isDeepStrictEqual } from 'util';
 
-import { createApp, stopApp } from '../server/app';
+import { createApp, stopApp, whenDeckIdle } from '../server/app';
+import { KvStore } from '../server/core';
 import { nextDeadline } from '../server/game/clock';
 import type { ClockTimer } from '../server/game/clockTimer';
 import { createGameDocument } from '../server/game/gameStore';
-import type { GameState } from '../server/game/state';
+import type { GameState, Table } from '../server/game/state';
 import { createFakeMusic } from '../server/music/fakeMusic';
+import { MusicError, type MusicBackend } from '../server/music/musicPlayer';
 import type { EditionCode } from '../shared/decks';
 import { MAX_TARGET, MIN_TARGET, type Seat } from '../shared/game';
 
@@ -27,13 +28,16 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
 
 /** Generated test songs: two big editions (they share 50 songs) and one small one that runs out. */
-const TEST_DECKS: { code: EditionCode; from: number; to: number }[] = [
+const TEST_DECKS: { code: EditionCode; from: number; to: number; linkOnly?: boolean }[] = [
   { code: 'aaae0008', from: 0, to: 150 },
   { code: 'aaae0010', from: 100, to: 250 },
   { code: 'aaae0017', from: 1000, to: 1010 },
+  // Only Spotify links: the game gets title, artist and year from the (fake) Spotify while it runs
+  { code: 'aaae0018', from: 2000, to: 2150, linkOnly: true },
+  { code: 'aaae0019', from: 3000, to: 3010, linkOnly: true },
 ];
-const BIG_DECKS: EditionCode[] = ['aaae0008', 'aaae0010'];
-const SMALL_DECKS: EditionCode[] = ['aaae0017'];
+const BIG_DECKS: EditionCode[] = ['aaae0008', 'aaae0010', 'aaae0018'];
+const SMALL_DECKS: EditionCode[] = ['aaae0017', 'aaae0019'];
 const MAX_SMALL_DECK_PLAYERS = 8;
 
 /**
@@ -69,7 +73,7 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
     ),
     editions: fc.oneof(
       { arbitrary: fc.subarray(BIG_DECKS, { minLength: 1 }), weight: 4 },
-      { arbitrary: fc.constant(SMALL_DECKS), weight: 1 },
+      { arbitrary: fc.constantFrom(...SMALL_DECKS.map((code) => [code])), weight: 1 },
     ),
     stealWindow: fc.oneof({ arbitrary: fc.constant(true), weight: 2 }, { arbitrary: fc.constant(false), weight: 1 }),
     // Not shrunk: another seed deals other cards, so the same moves would play another game
@@ -82,20 +86,55 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
       : setup,
   );
 
+const yearOf = (n: number): number => 1950 + ((n * 37) % 70);
+const linkOf = (n: number): string => `https://open.spotify.com/track/T${String(n).padStart(21, '0')}`;
+const numberOf = (trackId: string): number => Number(trackId.slice(1));
+
+/** Spotify "cannot play" some link-only tracks: the card is dropped. */
+export const spotifyFails = (trackId: string): boolean => numberOf(trackId) >= 2000 && numberOf(trackId) % 11 === 5;
+
+/** The cards still to come, in order: the deck, then the queued tracks whose data the fake Spotify gives. */
+export const queueIds = ({ deck, upcoming }: Table): string[] => [
+  ...deck.map(({ trackId }) => trackId),
+  ...upcoming.filter((trackId) => !spotifyFails(trackId)),
+];
+
+/** Some link-only tracks fail their first request only (a short outage): the card must stay in the game. */
+const spotifyFlaky = (trackId: string): boolean => numberOf(trackId) >= 2000 && numberOf(trackId) % 11 === 7;
+
+/**
+ * The fake Spotify: card data with the same unique text as the deck files have. A track that "cannot be played" gives
+ * null (dropped); a flaky one throws `failed` on its first request and works on the next.
+ */
+const createSpotifyTrack = (): MusicBackend['track'] => {
+  const failedOnce = new Set<string>();
+  return async (trackId) => {
+    if (spotifyFlaky(trackId) && !failedOnce.has(trackId)) {
+      failedOnce.add(trackId);
+      throw new MusicError('failed');
+    }
+    const n = numberOf(trackId);
+    const id = String(n).padStart(4, '0');
+    return spotifyFails(trackId) ? null : { title: `Song-${id}`, artist: `Artist-${id}`, year: yearOf(n) };
+  };
+};
+
 export const writeTestDecks = async (): Promise<string> => {
   const dir = await mkdtemp(path.join(tmpdir(), 'music-party-sim-'));
   await Promise.all(
-    TEST_DECKS.map(({ code, from, to }) => {
+    TEST_DECKS.map(({ code, from, to, linkOnly }) => {
       const rows = Array.from({ length: to - from }, (_, i) => {
         const n = from + i;
-        const year = 1950 + ((n * 37) % 70);
+        const year = yearOf(n);
         // Padded: no title or artist is part of another one, so a leak check can search the bare text
         const id = String(n).padStart(4, '0');
-        return `${n},Artist-${id},Song-${id},${year},card,https://open.spotify.com/track/T${String(n).padStart(21, '0')}`;
+        return `${n},Artist-${id},Song-${id},${year},card,${linkOf(n)}`;
       });
       return writeFile(
-        path.join(dir, `${code}-sim.csv`),
-        ['card,artist,title,year,year_source,spotify', ...rows].join('\n'),
+        path.join(dir, `${code}.csv`),
+        linkOnly
+          ? ['spotify', ...Array.from({ length: to - from }, (_, i) => linkOf(from + i))].join('\n')
+          : ['card,artist,title,year,year_source,spotify', ...rows].join('\n'),
       );
     }),
   );
@@ -146,6 +185,8 @@ export type Sim = {
    * without a clock running out: a paused game, or a part of the time left.
    */
   passTime: (ms: number) => Promise<void>;
+  /** Waits until the look-ahead of a deck with only Spotify links has stopped changing the game. */
+  settle: () => Promise<void>;
   stop: () => Promise<void>;
 };
 
@@ -154,11 +195,14 @@ export const seatsInGame = (sim: Sim, state: GameState): Seat[] =>
   sim.seats.filter(({ playerId }) => state.players.some(({ id }) => id === playerId));
 
 export const cardsOf = ({ table, players }: GameState): Set<string> =>
-  new Set(
-    [...(table?.deck ?? []), ...players.flatMap(({ timeline }) => timeline), ...(table ? [table.turn.card] : [])].map(
-      ({ trackId }) => trackId,
-    ),
-  );
+  new Set([
+    ...[
+      ...(table?.deck ?? []),
+      ...players.flatMap(({ timeline }) => timeline),
+      ...(table ? [table.turn.card] : []),
+    ].map(({ trackId }) => trackId),
+    ...(table?.upcoming ?? []),
+  ]);
 
 export const startSim = async (setup: GameSetup, decksDir: string, invariants: readonly Invariant[]): Promise<Sim> => {
   const store = new KvStore(':memory:');
@@ -169,7 +213,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     rootDir: path.join(__dirname, '../..'),
     version: 'test',
     pageAssets: () => ({ js: '/x.js', css: [] }),
-    music: createFakeMusic(),
+    music: { ...createFakeMusic(), track: createSpotifyTrack() },
     decksDir,
     random: seededRandom(setup.appSeed),
     stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,
@@ -188,6 +232,12 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     store.close();
+  };
+
+  // A refill after a change runs in the background; a tick first, so a change of the clock timer has started it
+  const settle = async (): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await whenDeckIdle(app);
   };
 
   const send = (
@@ -232,6 +282,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     await ok(send('/host/decks', { picked: setup.editions }));
     await ok(send('/host/game/target', { target: setup.target }));
     await ok(send('/host/game/start'));
+    await settle();
 
     const clockRunsOut = async (): Promise<boolean> => {
       const at = nextDeadline(await game());
@@ -266,6 +317,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       clockRunsOut,
       now: () => nowMs,
       passTime,
+      settle,
       stop,
     };
     // The start must hold the rules too (a rule that follows the turns sees the first song)
@@ -333,6 +385,7 @@ export const move = (
     lastSeen.delete(sim);
     sim.lastMove = label.split('(')[0];
     const sent = await act(sim, before);
+    await sim.settle();
     if (sent?.kind) sim.lastMove = sent.kind;
     // The game after the move, read once: reading the stored game is the slowest part of a move
     let after: GameState | undefined;

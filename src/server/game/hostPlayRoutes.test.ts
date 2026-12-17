@@ -1,10 +1,10 @@
-import { KvStore } from '@home/core';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { HostView, Seat } from '../../shared/game';
 import { createApp, stopApp } from '../app';
+import { KvStore } from '../core';
 import { createFakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
