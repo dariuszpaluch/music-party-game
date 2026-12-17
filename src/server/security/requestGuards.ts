@@ -12,6 +12,7 @@ const HOST_HEADER = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:\d{1,5})?$/i;
 /** Name part of a Host header, lower case, without the port and the brackets of IPv6; undefined when malformed. */
 const hostNameOf = (host: string | undefined): string | undefined => {
   const match = host && HOST_HEADER.exec(host);
+
   return match ? match[1].toLowerCase().replace(/^\[(.*)\]$/, '$1') : undefined;
 };
 
@@ -24,9 +25,11 @@ const publicHostOf = (publicUrl: string | undefined): string | undefined =>
  */
 export const isAllowedHost = (host: string | undefined, ...publicUrls: (string | undefined)[]): boolean => {
   const name = hostNameOf(host);
+
   if (!name) {
     return false;
   }
+
   return isIP(name) !== 0 || name === 'localhost' || publicUrls.some((url) => name === publicHostOf(url));
 };
 
@@ -39,7 +42,9 @@ export const isSameOrigin = (
   if (!URL.canParse(origin)) {
     return false;
   }
+
   const { host: originHost } = new URL(origin);
+
   return (
     originHost === host?.toLowerCase() ||
     publicUrls.some((url) => url && URL.canParse(url) && originHost === new URL(url).host)
@@ -65,15 +70,18 @@ export const requestGuards = ({
       : void res.status(HTTP_FORBIDDEN).json({ error: 'forbidden-host' }),
   (req, res, next) => {
     const origin = req.get('origin');
+
     if (origin === undefined || isSameOrigin(origin, req.get('host'), publicUrl, loginUrl)) {
       return next();
     }
+
     res.status(HTTP_FORBIDDEN).json({ error: 'forbidden-origin' });
   },
   (req, res, next) => {
     if (req.method !== 'POST' || req.path === ERROR_TUNNEL_PATH || req.is('application/json')) {
       return next();
     }
+
     res.status(HTTP_UNSUPPORTED_MEDIA_TYPE).json({ error: 'unsupported-media-type' });
   },
 ];

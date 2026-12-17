@@ -31,6 +31,7 @@ export const PhoneHeader = ({
 }: PhoneHeaderProps): ReactNode => {
   const t = DICTIONARY[lang];
   const fullscreen = useFullscreen();
+
   return (
     <header className={[styles.header, compact && styles.compact].filter(Boolean).join(' ')}>
       <Logo size="sm" />

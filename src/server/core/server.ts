@@ -40,9 +40,11 @@ export const sendCoreScript = (res: Response, file: string): void => {
  */
 export const errorTrackingScripts = (release: string, dsn: string | undefined): string => {
   const settings = browserErrorTracking(release, { SENTRY_DSN: dsn });
+
   if (!settings) {
     return '';
   }
+
   return (
     `<script src="${SENTRY_BROWSER_PATH}"></script>\n` +
     `<script src="${SENTRY_INIT_PATH}" data-sentry="${escapeXML(JSON.stringify(settings))}"></script>`
@@ -107,12 +109,14 @@ export const createAppServer = ({
   app.locals.errorTrackingScripts = sentryDsn
     ? errorTrackingScripts(release ?? buildVersion(publicDir), sentryDsn)
     : '';
+
   // Before express.json: the tunnel reads its own raw body
   if (sentryDsn) {
     app.use(createErrorTunnel(sentryDsn, { fetchImpl }));
     app.get(SENTRY_BROWSER_PATH, (_req, res) => sendCoreScript(res, SENTRY_BROWSER_FILE));
     app.get(SENTRY_INIT_PATH, (_req, res) => sendCoreScript(res, SENTRY_INIT_FILE));
   }
+
   app.use(express.json());
   // Bundlers write files with a content hash in the name to public/assets: a new build gives new URLs
   app.use('/public/assets', express.static(path.join(publicDir, 'assets'), { immutable: true, maxAge: '1y' }));

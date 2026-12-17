@@ -67,6 +67,7 @@ export const PlayerRow = ({
   const cards = player.timeline.length;
   const medal = medalOf(place);
   const look = active ? styles.active : gained ? styles.gained : steal ? styles.stealing : undefined;
+
   return (
     <div
       {...rest}

@@ -43,6 +43,7 @@ export const TimerRing = ({
   const share = totalMs > 0 ? Math.min(1, left / totalMs) : 0;
   const seconds = secondsLeft(left);
   const center = box / 2;
+
   return (
     <div {...rest} className={[styles.ring, styles[size], styles[tone], className].filter(Boolean).join(' ')}>
       <svg viewBox={`0 0 ${box} ${box}`} aria-hidden="true">

@@ -5,6 +5,7 @@ const MINUTE_S = 60;
 
 export const formatSongTime = (ms: number): string => {
   const seconds = Math.floor(Math.max(0, ms) / SECOND_MS);
+
   return `${Math.floor(seconds / MINUTE_S)}:${String(seconds % MINUTE_S).padStart(2, '0')}`;
 };
 
@@ -29,13 +30,16 @@ export const useSongTime = (
     if (paused) {
       return undefined;
     }
+
     const timer = setInterval(
       () => setCounted((last) => ({ songId, ms: (last.songId === songId ? last.ms : startMs) + SECOND_MS })),
       SECOND_MS,
     );
+
     return () => clearInterval(timer);
   }, [songId, paused, startMs]);
   const elapsedMs = counted.songId === songId ? counted.ms : startMs;
+
   return {
     elapsedMs,
     add: (ms) => setCounted({ songId, ms: elapsedMs + ms }),

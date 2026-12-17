@@ -56,6 +56,7 @@ describe('isSameOrigin', () => {
 
 describe('requestGuards', () => {
   type Result = { status?: number; body?: unknown; passed: boolean };
+
   const run = (
     request: {
       method?: string;
@@ -77,27 +78,34 @@ describe('requestGuards', () => {
     const res = {
       status: (code: number) => {
         result.status = code;
+
         return res;
       },
       json: (body: unknown) => {
         result.body = body;
       },
     } as unknown as Response;
+
     const next: NextFunction = () => {
       result.passed = true;
     };
+
     for (const guard of requestGuards({ publicUrl, loginUrl })) {
       if (result.status) {
         break;
       }
+
       result.passed = false;
       guard(req, res, next);
+
       if (!result.passed) {
         break;
       }
     }
+
     return result;
   };
+
   const ok = { host: '192.168.0.5:3000' };
 
   it('refuses a Host that is not allowed (DNS rebinding) with 403', () => {
@@ -146,6 +154,7 @@ describe('requestGuards over HTTP', () => {
     const { port } = server.address() as AddressInfo;
     const post = (headers?: Record<string, string>) =>
       fetch(`http://127.0.0.1:${port}/api/stop`, { method: 'POST', headers }).then((res) => res.status);
+
     try {
       expect(await post({ 'Content-Type': 'application/json' })).toBe(200);
       expect(await post()).toBe(415);

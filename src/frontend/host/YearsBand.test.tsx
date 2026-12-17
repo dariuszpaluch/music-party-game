@@ -22,6 +22,7 @@ const render = (job: YearsJobStatus) => {
   const host = document.createElement('div');
   const root = createRoot(host);
   act(() => root.render(<YearsBand job={job} onCheckAll={() => undefined} onStop={() => undefined} />));
+
   return { host, unmount: () => act(() => root.unmount()) };
 };
 

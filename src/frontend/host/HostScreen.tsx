@@ -28,6 +28,7 @@ const useJoinLink = (): JoinLink | undefined => {
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+
     const load = (): void => {
       fetch('/api/host/join')
         .then((res) => (res.ok ? (res.json() as Promise<JoinLink>) : Promise.reject(new Error(String(res.status)))))
@@ -38,17 +39,21 @@ const useJoinLink = (): JoinLink | undefined => {
           }
         });
     };
+
     load();
+
     return () => {
       stopped = true;
       clearTimeout(retry);
     };
   }, []);
+
   return link;
 };
 
 export const HostScreen = (): ReactNode => {
   const { view } = useViewStream<HostView>('/api/host/events');
+
   if (view?.phase === 'ended' && view.table && view.standings) {
     return (
       <HostEnd
@@ -61,9 +66,11 @@ export const HostScreen = (): ReactNode => {
       />
     );
   }
+
   if (view?.table) {
     return <HostGame view={{ ...view, table: view.table }} />;
   }
+
   return <HostLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;
 };
 

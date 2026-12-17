@@ -18,6 +18,7 @@ export const Logo = ({ size = 'md', sign = true, className }: LogoProps): ReactN
   const still = useReducedMotion();
   const flicker = still ? '' : styles.flicker;
   const width = MARK[size];
+
   return (
     <div
       role="img"

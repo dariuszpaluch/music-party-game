@@ -12,6 +12,7 @@ let root: Root;
 describe('ConfirmDialog', () => {
   beforeAll(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
     // jsdom has no modal dialogs; the component only needs the call to exist
     HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
       this.setAttribute('open', '');

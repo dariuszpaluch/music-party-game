@@ -28,6 +28,7 @@ const DrainButton = ({
   const left = useCountdown(steal);
   const seconds = secondsLeft(left);
   const share = steal.durationMs > 0 ? Math.min(1, Math.max(0, left / steal.durationMs)) : 0;
+
   return (
     <button
       type="button"
@@ -74,11 +75,13 @@ export const StealOffer = ({
   const [problem, setProblem] = useState<GameProblem | null>(null);
   // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
+
   /** "Kradnę!" (claim: pays the token and makes me the thief) or "Nie kradnę" (pass: final). */
   const send = (path: string): void => {
     if (inFlight.current) {
       return;
     }
+
     inFlight.current = true;
     setSending(true);
     void postAction(path, {}, { [TOKEN_HEADER]: token }).then((refused) => {
@@ -87,6 +90,7 @@ export const StealOffer = ({
       setSending(false);
     });
   };
+
   return (
     <div className={styles.offer} data-testid="steal-offer">
       <div className={styles.who} style={{ '--player': active.color } as CSSProperties} data-testid="steal-now-playing">

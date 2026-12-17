@@ -27,6 +27,7 @@ const scoreOf = ({ timeline, tokens }: Player): [number, number] => [timeline.le
 
 const ahead = (a: Player, b: Player): boolean => {
   const [[cardsA, tokensA], [cardsB, tokensB]] = [scoreOf(a), scoreOf(b)];
+
   return cardsA > cardsB || (cardsA === cardsB && tokensA > tokensB);
 };
 
@@ -45,8 +46,10 @@ const gameEndsAfter = (players: readonly Player[], table: Table): boolean => {
   if (!table.deck.length) {
     return true;
   }
+
   const reached = players.some(({ timeline }) => timeline.length >= table.target) || !!table.tieBreak;
   const leaders = players.filter((player) => !players.some((other) => ahead(other, player)));
+
   return playersLeftInRound(table).length === 0 && reached && leaders.length === 1;
 };
 
@@ -56,10 +59,13 @@ const gameEndsAfter = (players: readonly Player[], table: Table): boolean => {
  */
 const expectedPlaces = (players: readonly Player[], table: Table): Record<string, number> => {
   const shared = !table.deck.length && table.tieBreak && playersLeftInRound(table).length ? table.tieBreak : [];
+
   if (!shared.length) {
     return placesOf(players);
   }
+
   const rest = players.filter(({ id }) => !shared.includes(id));
+
   return {
     ...Object.fromEntries(shared.map((id) => [id, 1])),
     ...placesOf(rest, shared.length),
@@ -68,6 +74,7 @@ const expectedPlaces = (players: readonly Player[], table: Table): Record<string
 
 const sameRanking = (who: string, standings: Standing[] | null, expected: Record<string, number>): void => {
   const shown = Object.fromEntries((standings ?? []).map(({ playerId, place }) => [playerId, place]));
+
   if (!isDeepStrictEqual(shown, expected) || standings?.length !== Object.keys(expected).length) {
     throw new Error(`${who} shows the places ${JSON.stringify(standings)}, not ${JSON.stringify(expected)}`);
   }
@@ -76,6 +83,7 @@ const sameRanking = (who: string, standings: Standing[] | null, expected: Record
 const expectRanking = async (state: GameState, sim: Sim, table: Table): Promise<void> => {
   const expected = expectedPlaces(state.players, table);
   sameRanking('the TV', hostView(state, sim.now()).standings, expected);
+
   for (const { playerId, token } of seatsInGame(sim, state)) {
     const view = JSON.parse(await sim.read('/player/view', token)) as {
       standings: Standing[] | null;
@@ -92,9 +100,11 @@ const expectRanking = async (state: GameState, sim: Sim, table: Table): Promise<
 const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): Promise<void> => {
   const table = before.phase === 'playing' ? before.table : null;
   const gone = before.players.find(({ id }) => !state.players.some((player) => player.id === id));
+
   if (!table || !gone) {
     return;
   }
+
   const without = (ids: readonly string[]): string[] => ids.filter((id) => id !== gone.id);
   // The pointer is one before the player who goes on: `playersLeftInRound` starts after it
   const rest: Table = {
@@ -104,11 +114,13 @@ const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): 
     turnIndex: table.turnIndex - 1,
   };
   const ends = table.turn.playerId === gone.id && state.players.length > 0 && gameEndsAfter(state.players, rest);
+
   if (ends !== (state.phase === 'ended')) {
     throw new Error(
       `after the removal the game ${state.phase === 'ended' ? 'ended' : 'went on'}, but it must ${ends ? 'end' : 'go on'}`,
     );
   }
+
   if (ends) {
     await expectRanking(state, sim, rest);
   }
@@ -124,30 +136,40 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
   if ((state.phase === 'ended') !== (state.result !== null)) {
     throw new Error(`the phase is ${state.phase}, but the result is ${JSON.stringify(state.result)}`);
   }
+
   if (sim.lastMove === 'remove' && before) {
     return endsAfterRemoval(before, state, sim);
   }
+
   const was = before?.phase === 'playing' ? before.table : null;
+
   // An undo takes the game back (also from the end): it is not a "Następny"
   if (sim.lastMove === 'undo' || !before || !was || state.phase === 'lobby') {
     return;
   }
+
   if (!was.tieBreak && state.table?.tieBreak) {
     endCounts.tieBreakStarted += 1;
   }
+
   const movedOn = state.phase === 'ended' || (state.table && state.table.turn.step !== 'revealed');
+
   if (was.turn.step !== 'revealed' || !movedOn) {
     return;
   }
+
   const ends = gameEndsAfter(before.players, was);
+
   if (ends !== (state.phase === 'ended')) {
     throw new Error(
       `after the reveal the game ${state.phase === 'ended' ? 'ended' : 'went on'}, but it must ${ends ? 'end' : 'go on'}`,
     );
   }
+
   if (!ends) {
     return;
   }
+
   endCounts[!was.deck.length ? 'deck' : was.tieBreak ? 'tieBreak' : 'target'] += 1;
   await expectRanking(state, sim, was);
 };
@@ -169,29 +191,38 @@ export const goOn = (state: GameState): GoOn | null => {
   if (state.phase === 'lobby') {
     return state.players.length ? 'start' : 'addPlayer';
   }
+
   if (state.phase === 'ended') {
     return 'playAgain';
   }
+
   const table = state.table;
+
   if (!table) {
     return null;
   }
+
   if (table.paused) {
     return 'resume';
   }
+
   // The host removed everybody: the turn waits, and only a new player makes "Następny" work again. With no card left
   // for a start card no player can join: the host ends the game ("Zakończ grę")
   if (!table.order.length && !table.pending.length) {
     return table.deck.length ? 'addPlayer' : 'endGame';
   }
+
   const { turn } = table;
+
   // Every step has a move, and a window or a thief's pick has a clock that can run out
   if (turn.step === 'guessing') {
     return 'lockIn';
   }
+
   if (turn.step === 'stealing') {
     return nextDeadline(state) === null ? null : turn.thief?.picking ? 'thiefClock' : 'windowEnds';
   }
+
   return turn.answer?.verdict === 'pending' ? 'verdict' : 'next';
 };
 

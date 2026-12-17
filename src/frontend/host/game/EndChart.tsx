@@ -18,6 +18,7 @@ const BAR_STEP_S = 0.17;
 
 const ChartRow = ({ player, place, index, late }: Row & { index: number; late: boolean }): ReactNode => {
   const medal = medalOf(place);
+
   return (
     <li
       className={`${styles.row} ${medal ? styles[medal] : ''}`}

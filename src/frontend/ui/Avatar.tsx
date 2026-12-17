@@ -77,6 +77,7 @@ export const Avatar = ({
   ]
     .filter(Boolean)
     .join(' ');
+
   return avatar ? (
     <img className={classes} style={style} src={`/public/avatars/${avatar}.svg`} alt="" draggable={false} />
   ) : (

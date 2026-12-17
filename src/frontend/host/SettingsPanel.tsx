@@ -31,15 +31,19 @@ export const useSlider = (saved: number, onChange: (value: number) => void) => {
   const pending = useRef<number>(undefined);
   useEffect(() => setValue(saved), [saved]);
   useEffect(() => () => clearTimeout(timer.current), []);
+
   /** Sends the last moved value now. Called on release, so a reload right after the move loses nothing. */
   const flush = (): void => {
     clearTimeout(timer.current);
+
     if (pending.current === undefined) {
       return;
     }
+
     onChange(pending.current);
     pending.current = undefined;
   };
+
   return {
     value,
     inputProps: {
@@ -70,6 +74,7 @@ export const RangeControl = ({
   onChange,
 }: RangeControlProps): ReactNode => {
   const { inputProps } = useSlider(saved, onChange);
+
   return (
     <Slider
       id={id}
@@ -101,6 +106,7 @@ export const SpeakerControls = ({
   const choice = status.speaker;
   const listed = status.devices.some((device) => device.id === choice?.id);
   const noVolume = status.devices.some((device) => device.id === choice?.id && !device.supportsVolume);
+
   return (
     <>
       {parts !== 'volumes' && (

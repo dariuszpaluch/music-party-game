@@ -15,6 +15,7 @@ const streamUrls: (string | null)[] = [];
 jest.mock('../shared/useViewStream', () => ({
   useViewStream: (url: string | null) => {
     streamUrls.push(url);
+
     return { view: current, live: true };
   },
 }));
@@ -32,6 +33,7 @@ describe('PhoneScreen rules', () => {
   let host: HTMLElement;
   let root: Root;
   const byId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
   const show = (view: Fake): void => {
     current = view;
     act(() => root.render(<PhoneScreen />));

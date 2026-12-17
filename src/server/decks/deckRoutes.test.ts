@@ -29,6 +29,7 @@ describe('deck routes (host settings, fixture editions)', () => {
     });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
+
   const host = (method: string, body?: unknown) =>
     fetch(`${url}/api/host/decks`, {
       method,
@@ -89,6 +90,7 @@ describe('deck routes (host settings, fixture editions)', () => {
   it('answers with the edition marked broken when one file is malformed, not with a 500', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
     try {
       writeFileSync(path.join(dir, 'aaae0001.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B\n');
       await start(dir);
@@ -106,6 +108,7 @@ describe('deck routes (host settings, fixture editions)', () => {
 describe('createDecks with a pick saved under an old code', () => {
   it('reads the old code (file name up to the first -) as the whole file name', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+
     try {
       writeFileSync(path.join(dir, 'my-rock.csv'), readFileSync(path.join(FIXTURES, 'aaae0002.csv')));
       const store = new KvStore(':memory:');

@@ -31,5 +31,6 @@ export const rollAvatar = (
   const free = AVATARS.filter((id) => !taken.includes(id));
   const others = free.filter((id) => id !== current);
   const pool = others.length ? others : free;
+
   return pool[Math.floor(random() * pool.length)];
 };

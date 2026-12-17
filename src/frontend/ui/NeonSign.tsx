@@ -67,9 +67,11 @@ const useNeonFont = (): boolean => {
     if (ready) {
       return;
     }
+
     const done = (): void => setReady(true);
     document.fonts.load('1em Monoton').then(done, done);
   }, [ready]);
+
   return ready;
 };
 

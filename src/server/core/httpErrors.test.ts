@@ -34,9 +34,11 @@ describe('formatZodError and parseWith', () => {
   it('joins path and message, using "body" for the root', () => {
     const nested = schema.safeParse({ until: 1, days: { off: 'x' } });
     const root = schema.safeParse(null);
+
     if (nested.success || root.success) {
       throw new Error('expected failures');
     }
+
     const text = formatZodError(nested.error);
     expect(text).toContain('until: ');
     expect(text).toContain('days.off: ');
@@ -46,6 +48,7 @@ describe('formatZodError and parseWith', () => {
   it('returns the parsed value or throws HttpError 400', () => {
     expect(parseWith(schema, { until: 'a', days: { off: 1 } })).toEqual({ until: 'a', days: { off: 1 } });
     expect(() => parseWith(schema, {})).toThrow(HttpError);
+
     try {
       parseWith(schema, {});
     } catch (error) {

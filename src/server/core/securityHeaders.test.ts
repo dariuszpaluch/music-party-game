@@ -53,11 +53,13 @@ describe('createAppServer security headers', () => {
         resolve(typeof address === 'object' && address ? address.port : 0);
       });
     });
+
     return `http://127.0.0.1:${port}`;
   };
 
   it('sets the headers on every answer, also on a 404, and hides Express', async () => {
     const base = await start();
+
     for (const urlPath of ['/healthz', '/nothing-here']) {
       const res = await fetch(`${base}${urlPath}`);
       expect(res.headers.get('x-content-type-options')).toBe('nosniff');
@@ -66,6 +68,7 @@ describe('createAppServer security headers', () => {
       expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin');
       expect(res.headers.get('x-powered-by')).toBeNull();
     }
+
     expect((await fetch(`${base}/healthz`)).headers.get('content-security-policy')).toBe(contentSecurityPolicy());
     // Express answers a 404 with its own stricter policy
     expect((await fetch(`${base}/nothing-here`)).headers.get('content-security-policy')).toBe("default-src 'none'");

@@ -24,13 +24,16 @@ export const TimelineSheet = ({
     if (ref.current && !ref.current.open) {
       ref.current.showModal();
     }
+
     // iOS Safari scrolls the page behind a modal dialog: freeze it while the sheet is open
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
+
     return () => {
       document.body.style.overflow = overflow;
     };
   }, []);
+
   return (
     <dialog
       ref={ref}

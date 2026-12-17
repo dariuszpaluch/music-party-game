@@ -36,10 +36,13 @@ const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief:
   if (reveal.outcome === 'timeout') {
     return t.resultTimeoutLead;
   }
+
   if (reveal.outcome === 'ended') {
     return t.resultEndedLead;
   }
+
   const gap = t.gapShort(rightGapBounds(active.timeline, reveal.card.year));
+
   return thief ? t.resultBadStolenLead(gap, thief.name) : t.resultBadLead(gap);
 };
 
@@ -48,10 +51,13 @@ const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => 
   if (!answer) {
     return null;
   }
+
   if (answer.verdict === 'given') {
     return answer.tokenGranted ? null : t.answerTokensFull;
   }
+
   const said = answer.mode === 'voice' || answer.title !== '' || answer.artist !== '';
+
   return answer.verdict === 'pending' && said ? t.answerJudging : null;
 };
 
@@ -70,12 +76,14 @@ export const ResultScreen = ({
 }): ReactNode => {
   const { card, outcome } = reveal;
   const thief = players.find(({ id }) => id === reveal.stolenBy);
+
   if (screen === 'reveal') {
     const line = thief
       ? t.resultTaken(thief.name)
       : outcome === 'right'
         ? t.resultKept(active.name)
         : t.resultDropped(active.name);
+
     return (
       <InfoScreen
         data-testid="phone-result"
@@ -97,6 +105,7 @@ export const ResultScreen = ({
   // The token for the title shows only once it is granted: not while the host's verdict is open
   const tokenWon = !steal && reveal.answer?.tokenGranted;
   const note = steal ? null : answerNote(t, reveal.answer);
+
   return (
     <InfoScreen
       data-testid={steal ? 'phone-steal-result' : 'phone-result'}

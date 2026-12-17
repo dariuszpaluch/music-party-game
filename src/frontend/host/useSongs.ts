@@ -21,6 +21,7 @@ const problemText = async (res: Response | undefined): Promise<string> => {
   const code = body?.error ?? '';
   const music: Record<string, string> = t.musicProblems;
   const game: Record<string, string> = t.gameErrors;
+
   return music[code] ?? game[code] ?? t.gameErrors.failed;
 };
 
@@ -44,8 +45,10 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
         if (!abort.signal.aborted) {
           setLoadFailed(true);
         }
+
         return error;
       });
+
     return () => abort.abort();
   }, [q, deck, tab, page, version, refreshKey]);
 
@@ -66,6 +69,7 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
     }).catch(() => undefined);
     const text = res?.ok ? null : await problemText(res);
     setProblem(text);
+
     return text;
   }, []);
   const preview = useCallback(({ trackId }: SongRow) => speaker(`${trackId}/preview`), [speaker]);
@@ -78,15 +82,20 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(edit),
     }).catch(() => undefined);
+
     if (res?.status === 409 && ((await res.json().catch(() => ({}))) as { error?: string }).error === 'year-conflict') {
       // The row may be stale: read the page again for the MusicBrainz year
       setVersion((current) => current + 1);
+
       return 'conflict';
     }
+
     if (!res?.ok) {
       return t.songEdit.failed;
     }
+
     setVersion((current) => current + 1);
+
     return null;
   }, []);
 

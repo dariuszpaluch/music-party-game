@@ -108,13 +108,17 @@ const spotifyFlaky = (trackId: string): boolean => numberOf(trackId) >= 2000 && 
  */
 const createSpotifyTrack = (): MusicBackend['track'] => {
   const failedOnce = new Set<string>();
+
   return async (trackId) => {
     if (spotifyFlaky(trackId) && !failedOnce.has(trackId)) {
       failedOnce.add(trackId);
+
       throw new MusicError('failed');
     }
+
     const n = numberOf(trackId);
     const id = String(n).padStart(4, '0');
+
     return spotifyFails(trackId) ? null : { title: `Song-${id}`, artist: `Artist-${id}`, year: yearOf(n) };
   };
 };
@@ -128,8 +132,10 @@ export const writeTestDecks = async (): Promise<string> => {
         const year = yearOf(n);
         // Padded: no title or artist is part of another one, so a leak check can search the bare text
         const id = String(n).padStart(4, '0');
+
         return `${n},Artist-${id},Song-${id},${year},card,${linkOf(n)}`;
       });
+
       return writeFile(
         path.join(dir, `${code}.csv`),
         linkOnly
@@ -138,15 +144,18 @@ export const writeTestDecks = async (): Promise<string> => {
       );
     }),
   );
+
   return dir;
 };
 
 const seededRandom = (seed: number): (() => number) => {
   let a = seed >>> 0;
+
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = Math.imul(a ^ (a >>> 15), a | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 };
@@ -229,6 +238,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
   });
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
   const stop = async (): Promise<void> => {
     stopApp(app);
     server.closeAllConnections();
@@ -254,34 +264,44 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Player-Token': token } : {}) },
       body: JSON.stringify(body),
     });
+
   const read = async (apiPath: string, token?: string): Promise<string> => {
     const res = await fetch(`${url}/api${apiPath}`, { headers: token ? { 'X-Player-Token': token } : {} });
     const body = await res.text();
+
     if (res.status >= HTTP_BAD_REQUEST) {
       throw new Error(`GET ${apiPath} answered ${res.status} ${body}`);
     }
+
     return body;
   };
+
   // A fresh document each time: the app's own document caches, this one reads what is stored
   const game = (): Promise<GameState> => createGameDocument(store).get();
+
   const ok = async (res: Promise<Response>): Promise<string> => {
     const done = await res;
     // Read the body in every case: an unread undici body keeps its connection open
     const body = await done.text();
+
     if (done.status >= HTTP_BAD_REQUEST) {
       throw new Error(`set-up failed: ${done.url} ${done.status} ${body}`);
     }
+
     return body;
   };
 
   try {
     const seats: Seat[] = [];
+
     for (let i = 0; i < setup.players; i += 1) {
       seats.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as Seat);
     }
+
     for (let i = 0; i < setup.phoneless; i += 1) {
       await ok(send('/host/players', { name: `Stół ${i + 1}` }));
     }
+
     const login = await fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' });
     await login.text();
     const callback = new URL(login.headers.get('location') ?? '');
@@ -294,20 +314,25 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
 
     const clockRunsOut = async (): Promise<boolean> => {
       const at = nextDeadline(await game());
+
       if (at === null) {
         return false;
       }
+
       if (!timer) {
         throw new Error('simulator: the game has a deadline but the app armed no clock timer');
       }
+
       nowMs = Math.max(nowMs, at);
       await timer.sync();
       // The timer fires on a 0 ms timeout and its work is all in memory: it is done before this later timeout
       await new Promise((resolve) => setTimeout(resolve, 0));
       const left = nextDeadline(await game());
+
       if (left !== null && left <= nowMs) {
         throw new Error('the clock timer did not apply the rule of the clock that ran out');
       }
+
       return true;
     };
 
@@ -335,9 +360,11 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     };
     // The start must hold the rules too (a rule that follows the turns sees the first song)
     await checkInvariants(await game(), sim);
+
     return sim;
   } catch (error) {
     await stop();
+
     throw error;
   }
 };
@@ -399,26 +426,34 @@ export const move = (
     sim.lastMove = label.split('(')[0];
     const sent = await act(sim, before);
     await sim.settle();
+
     if (sent?.kind) {
       sim.lastMove = sent.kind;
     }
+
     // The game after the move, read once: reading the stored game is the slowest part of a move
     let after: GameState | undefined;
     const readAfter = async (): Promise<GameState> => (after ??= await sim.game());
+
     if (sent) {
       const { res, expect, changes } = sent;
       const status = res?.status ?? 200;
       const answer = `${label} answered ${status} ${(await res?.text()) ?? ''}`;
+
       if (status >= HTTP_SERVER_ERROR) {
         throw new Error(answer);
       }
+
       const refused = status >= HTTP_BAD_REQUEST;
+
       if (refused !== (expect === 'refused')) {
         throw new Error(`${answer}, expected: ${expect}`);
       }
+
       if (refused && !isDeepStrictEqual(await readAfter(), before)) {
         throw new Error(`${answer}, but the game changed`);
       }
+
       if (!refused && changes) {
         try {
           changes(before, await readAfter());
@@ -426,16 +461,20 @@ export const move = (
           throw new Error(`${answer}, but ${error instanceof Error ? error.message : String(error)}`);
         }
       }
+
       count(label, refused ? 'refused' : 'accepted');
+
       if (refused) {
         // Proved unchanged above: the rules held for this game after the move before, so they are not run again
         lastSeen.set(sim, before);
+
         return;
       }
     } else {
       // Nothing was sent: the game is as the last move left it, and it was checked then
       return;
     }
+
     lastSeen.set(sim, await readAfter());
     await checkInvariants(await readAfter(), sim, before, quick);
   },

@@ -132,13 +132,16 @@ describe('game simulator', () => {
         gameSetupArb,
         async (moves, setup) => {
           const sim = await startSim(setup, decksDir, allInvariants);
+
           try {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
             const { phase, table } = await sim.game();
             games.played += 1;
+
             if (phase === 'ended') {
               games.ended += 1;
             }
+
             if (phase === 'ended' && table?.deck.length === 0) {
               games.deckRanOut += 1;
             }
@@ -156,16 +159,20 @@ describe('game simulator', () => {
         interruptAfterTimeLimit: runs * MS_PER_GAME * SHRINK_SHARE,
         markInterruptAsFailure: true,
       });
+
       if (!details.failed) {
         const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
         console.log(
           `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; undone: ${JSON.stringify(undoCounts)}; host plays: ${JSON.stringify(hostPlayCounts)}; table: ${JSON.stringify(playerCounts)}`,
         );
+
         if (checksCoverage) {
           expectCoverage();
         }
+
         return;
       }
+
       // Stopped by the time limit before any game failed: there is nothing to replay
       if (details.interrupted && details.counterexample === null) {
         throw new Error(
@@ -173,9 +180,11 @@ describe('game simulator', () => {
             'The machine may be slow: run it again, or with fewer SIM_RUNS.',
         );
       }
+
       const report = fc.defaultReportMessage(details) ?? '';
       const replay = /replayPath="([^"]+)"/.exec(report)?.[1];
       const { errorInstance } = details;
+
       throw new Error(
         `${report}\nGot error: ${errorInstance instanceof Error ? errorInstance.message : String(errorInstance)}` +
           '\n\nReplay the short game:\n' +
@@ -194,6 +203,7 @@ describe('game simulator', () => {
       for (const games of Object.values(fairGameKinds)) {
         await fc.assert(fairGamesEndInKnownTurns(decksDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
       }
+
       // Each kind of fair game drives its case, so these hold on every seed
       expect(unseen(endCounts)).toEqual([]);
       // A right answer at 5 tokens gave no token: the first seat of a `target` game wins 4 verdicts in a row

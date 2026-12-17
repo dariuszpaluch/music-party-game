@@ -55,6 +55,7 @@ const Hero = ({ t, player, place }: { t: Dictionary; player: Row['player']; plac
   const medal = medalOf(place);
   const sub = place === 1 ? t.endHero.winner.sub : medal ? t.endHero.top3.sub : t.endHero.other.sub;
   const title = place === 1 ? t.endHero.winner.title : t.endPhonePlace(place);
+
   return (
     <div
       className={`${styles.hero} ${styles[medal ?? 'black']}`}
@@ -110,6 +111,7 @@ export const PhoneEnd = ({
         {rows.map(({ player, place }, i) => {
           const isMe = player.id === me.id;
           const medal = medalOf(place);
+
           return (
             <li
               key={player.id}

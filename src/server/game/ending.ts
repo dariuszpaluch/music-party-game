@@ -10,18 +10,21 @@ export const rankPlayers = (players: readonly Player[]): Standing[] => rankBySco
 /** The most cards, then the most tokens. More than one means a tie. */
 export const leadersOf = (players: readonly Player[]): string[] => {
   const [best] = [...players].sort((a, b) => b.timeline.length - a.timeline.length || b.tokens - a.tokens);
+
   return best ? players.filter((player) => sameScore(player, best)).map(({ id }) => id) : [];
 };
 
 /** Cards that came outside their own turn (a steal, a trade) count too. */
 export const targetReached = (state: GameState): boolean => {
   const target = state.table?.target ?? state.target;
+
   return state.players.some((player) => player.timeline.length >= target);
 };
 
 /** The table stays for the end screen. `shared`: players who share 1st place whatever their cards (the deck ran out in a tie-break round). */
 export const endGame = (state: GameState, shared: readonly string[] = []): GameState => {
   const rest = rankPlayers(state.players.filter(({ id }) => !shared.includes(id)));
+
   return {
     ...state,
     phase: 'ended',
@@ -36,6 +39,7 @@ export const setTarget = (state: GameState, target: number): GameState => {
   if (state.phase !== 'lobby') {
     return refuse('already-started');
   }
+
   return { ...state, target: Math.min(MAX_TARGET, Math.max(MIN_TARGET, target)) };
 };
 
@@ -48,6 +52,7 @@ export const restart = (state: GameState): GameState => {
   if (state.phase === 'lobby') {
     return refuse('not-playing');
   }
+
   return {
     phase: 'lobby',
     players: state.players.map((player) => ({

@@ -9,6 +9,7 @@ const connectSpotify = async (host: Page): Promise<void> => {
 
 const openSettings = async (host: Page) => {
   await host.getByTestId('settings-open').click();
+
   return host.getByTestId('lobby-settings');
 };
 

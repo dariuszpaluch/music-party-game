@@ -23,6 +23,7 @@ export const Select = ({
 }: SelectProps): ReactNode => {
   const autoId = useId();
   const selectId = id ?? autoId;
+
   return (
     <div className={[styles.field, className].filter(Boolean).join(' ')}>
       {label && (

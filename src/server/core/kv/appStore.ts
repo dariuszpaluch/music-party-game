@@ -36,10 +36,13 @@ export const getAppStore = (env: NodeJS.ProcessEnv = process.env): KvStore => {
   if (singleton) {
     return singleton.store;
   }
+
   const directory = resolveDataDir(env);
   let store: KvStore | undefined;
+
   try {
     mkdirSync(directory, { recursive: true });
+
     if (
       env.NODE_ENV === 'production' &&
       env.ALLOW_DATA_IN_CONTAINER !== '1' &&
@@ -50,18 +53,23 @@ export const getAppStore = (env: NodeJS.ProcessEnv = process.env): KvStore => {
           'Mount a volume there, or set ALLOW_DATA_IN_CONTAINER=1 to keep the data in the container on purpose',
       );
     }
+
     accessSync(directory, constants.W_OK);
     const file = join(directory, STORE_FILE);
+
     if (existsSync(file)) {
       accessSync(file, constants.W_OK);
     }
+
     store = new KvStore(file);
     const backupDir = env.BACKUP_DIR || undefined;
     const maintenance = backupDir ? scheduleMaintenance(store, backupDir) : undefined;
     singleton = { store, backupDir, maintenance };
+
     return store;
   } catch (error) {
     store?.close();
+
     throw new Error(
       `Cannot open the store in DATA_DIR=${directory}: ${error instanceof Error ? error.message : String(error)}`,
     );
@@ -71,6 +79,7 @@ export const getAppStore = (env: NodeJS.ProcessEnv = process.env): KvStore => {
 /** Describes the singleton's file and backup destination for the startup log. */
 export const describeAppStore = (): string => {
   const store = getAppStore();
+
   return `SQLite ${store.path}, ${singleton?.backupDir ? `backups to ${singleton.backupDir}` : 'no backups (BACKUP_DIR not set)'}`;
 };
 
@@ -79,6 +88,7 @@ export const closeAppStore = (): void => {
   if (!singleton) {
     return;
   }
+
   singleton.maintenance?.stop();
   singleton.store.close();
   singleton = undefined;

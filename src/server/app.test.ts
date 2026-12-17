@@ -33,6 +33,7 @@ describe('app', () => {
     });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
+
   const stop = async (): Promise<void> => {
     stopApp(app);
     streams.splice(0).forEach((stream) => stream.close());
@@ -68,9 +69,11 @@ describe('app', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, avatar }),
     });
+
   const seatOf = async (name: string): Promise<Seat> => {
     const res = await join(name);
     expect(res.status).toBe(200);
+
     return (await res.json()) as Seat;
   };
 
@@ -82,22 +85,30 @@ describe('app', () => {
     const reader = res.body!.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+
     const next = async (): Promise<unknown> => {
       for (;;) {
         const match = buffer.match(/event: view\ndata: (.*)\n\n/);
+
         if (match?.index !== undefined) {
           buffer = buffer.slice(match.index + match[0].length);
+
           return JSON.parse(match[1]);
         }
+
         const { value, done } = await reader.read();
+
         if (done) {
           throw new Error('stream ended');
         }
+
         buffer += decoder.decode(value, { stream: true });
       }
     };
+
     const stream = { next, close: () => abort.abort() };
     streams.push(stream);
+
     return stream;
   };
 
@@ -193,6 +204,7 @@ describe('app', () => {
         for (const path of ['/api/host/session', '/api/host/events', '/api/host/join', '/api/host/decks']) {
           expect([path, (await get(path)).status]).toEqual([path, 401]);
         }
+
         const page = await get('/admin');
         expect(page.status).toBe(401);
         expect(await page.text()).toContain(PAGE_ASSETS.js);
@@ -223,6 +235,7 @@ describe('app', () => {
 
       it('stops guessing: the tries per minute are capped', async () => {
         const statuses: number[] = [];
+
         for (let i = 0; i < 12; i++) {
           statuses.push((await sendKey('nope')).status);
         }
@@ -359,6 +372,7 @@ describe('app', () => {
           }),
         ]),
       );
+
       for (const icon of manifest.icons) {
         expect((await get(icon.src)).status).toBe(200);
       }

@@ -8,9 +8,12 @@ const isAllowedCover = (url: string): boolean => {
   if (!URL.canParse(url)) {
     return false;
   }
+
   const { protocol, hostname } = new URL(url);
+
   return protocol === 'https:' && (hostname === 'i.scdn.co' || hostname.endsWith('.spotifycdn.com'));
 };
+
 const TIMEOUT_MS = 3_000;
 /** Size codes in Spotify album image ids: oEmbed gives the 300 px one, the same image exists at 640 px. */
 const COVER_300 = 'ab67616d00001e02';
@@ -26,29 +29,38 @@ const answerSchema = z.object({ thumbnail_url: z.string() });
 /** Cached: each song is asked once. `clear` drops the cache (a game's Spotify data must not outlive it). */
 export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
   const cache = new Map<string, string>();
+
   const lookup = async (trackId: string): Promise<string | null> => {
     const cached = cache.get(trackId);
+
     if (cached) {
       return cached;
     }
+
     try {
       const page = `https://open.spotify.com/track/${trackId}`;
       const res = await fetchFn(`${OEMBED_URL}?${new URLSearchParams({ url: page })}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
+
       if (!res.ok) {
         return null;
       }
+
       const parsed = answerSchema.safeParse(await res.json());
+
       if (!parsed.success || !isAllowedCover(parsed.data.thumbnail_url)) {
         return null;
       }
+
       const cover = largeCover(parsed.data.thumbnail_url);
       cache.set(trackId, cover);
+
       return cover;
     } catch {
       return null;
     }
   };
+
   return Object.assign(lookup, { clear: () => cache.clear() });
 };

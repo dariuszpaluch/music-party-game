@@ -173,10 +173,12 @@ export const Intro = ({
   const [current, setCurrent] = useState(0);
   // The scene the loop started from: a new value restarts the animations (the keys below) from that scene
   const [start, setStart] = useState(0);
+
   const show = (i: number): void => {
     setCurrent(i);
     setStart(i);
   };
+
   return (
     <div
       className={styles.intro}

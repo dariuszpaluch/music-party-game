@@ -38,19 +38,23 @@ export const PhoneScreen = (): ReactNode => {
     if (!seat) {
       return;
     }
+
     void seatExists(seat.token).then((exists) => (exists ? setCookieToken(undefined) : forgetSeat()));
   }, [seat, forgetSeat]);
   useEffect(() => {
     if (!seat || cookieToken === seat.token) {
       return undefined;
     }
+
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+
     const open = (): void => {
       void openSession(seat.token).then((result) => {
         if (stopped) {
           return;
         }
+
         if (result === 'ok') {
           setCookieToken(seat.token);
         } else if (result === 'gone') {
@@ -60,7 +64,9 @@ export const PhoneScreen = (): ReactNode => {
         }
       });
     };
+
     open();
+
     return () => {
       stopped = true;
       clearTimeout(retry);
@@ -86,6 +92,7 @@ export const PhoneScreen = (): ReactNode => {
       setRules(false);
     }
   }, [inGame, removed]);
+
   const joined = (next: Seat): void => {
     saveSeat(next);
     // The join answer set the cookie

@@ -63,35 +63,46 @@ export const createMusicRoutes = ({
     if (!(await music.connected())) {
       throw new MusicError('not-connected');
     }
+
     const { speaker } = await settings.get();
+
     if (!speaker) {
       throw new MusicError('no-speaker');
     }
+
     const device = (await music.player.devices()).find((d) => d.id === speaker.id);
+
     if (!device) {
       throw new MusicError('speaker-offline');
     }
+
     if (device.restricted) {
       throw new MusicError('speaker-restricted');
     }
+
     if (needsVolume && !device.supportsVolume) {
       throw new MusicError('no-volume');
     }
+
     return device;
   };
 
   const status = async (): Promise<MusicStatus> => {
     const { speaker, volume, guessVolume } = await settings.get();
+
     try {
       const devices = await music.player.devices();
       const gone = speaker && !devices.some((d) => d.id === speaker.id);
       const problem = gone ? 'speaker-offline' : null;
+
       return { connected: true, fake: music.fake, speaker, volume, guessVolume, devices, problem };
     } catch (error) {
       if (!(error instanceof MusicError)) {
         throw error;
       }
+
       const connected = error.code !== 'not-connected' && error.code !== 'token-invalid';
+
       return { connected, fake: music.fake, speaker, volume, guessVolume, devices: [], problem: error.code };
     }
   };
@@ -102,9 +113,11 @@ export const createMusicRoutes = ({
   host.post('/music/speaker', async (req, res) => {
     const { deviceId } = parseWith(speakerSchema, req.body);
     const device = (await music.player.devices()).find((d) => d.id === deviceId);
+
     if (!device) {
       throw new MusicError('speaker-offline');
     }
+
     const speaker: SpeakerChoice = { id: device.id, name: device.name };
     await settings.update((current) => ({ ...current, speaker }));
     res.json(await status());
@@ -115,21 +128,26 @@ export const createMusicRoutes = ({
     async (req, res) => {
       const { percent } = parseWith(volumeSchema, req.body);
       const { speaker } = await settings.update((current) => ({ ...current, [key]: percent }));
+
       if (speaker && (await guessing()) === (key === 'guessVolume')) {
         const device = await usableSpeaker(true);
         await music.player.setVolume(percent, device.id);
       }
+
       res.json(await status());
     };
+
   host.post('/music/volume', volumeRoute('volume'));
   host.post('/music/guess-volume', volumeRoute('guessVolume'));
 
   host.post('/music/test', async (_req, res) => {
     const device = await usableSpeaker(false);
+
     // The saved volume first (Spotify does not order calls sent together); a speaker without volume just plays
     if (device.supportsVolume) {
       await music.player.setVolume((await settings.get()).volume, device.id);
     }
+
     await music.player.play(TEST_TRACK_URI, device.id);
     res.status(204).end();
   });
@@ -139,6 +157,7 @@ export const createMusicRoutes = ({
     if (music.requiresPublicUrl && !loginOrigin) {
       return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
     }
+
     const time = now();
     pendingStates.forEach((expiresAt, state) => expiresAt < time && pendingStates.delete(state));
     const state = randomBytes(LOGIN_STATE_BYTES).toString('base64url');
@@ -154,20 +173,26 @@ export const createMusicRoutes = ({
   const callback: RequestHandler = async (req, res) => {
     const { state, code } = req.query;
     const expiresAt = typeof state === 'string' ? pendingStates.get(state) : undefined;
+
     if (typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
       throw new HttpError(400, 'bad-state');
     }
+
     pendingStates.delete(state);
+
     // `error=access_denied` (the host said no) comes without a code: back to the screen, still not connected
     if (typeof code !== 'string') {
       return void res.redirect('/admin');
     }
+
     try {
       await music.completeLogin(code, redirectUriOf(req));
     } catch (error) {
       console.error('[music-party] Spotify login failed:', error instanceof Error ? error.message : error);
+
       return void res.redirect(`/admin?${LOGIN_PARAM}=failed`);
     }
+
     res.redirect('/admin');
   };
 

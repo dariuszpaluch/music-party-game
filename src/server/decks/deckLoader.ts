@@ -28,6 +28,7 @@ const within = <T>(promise: Promise<T>, ms: number): Promise<T> => {
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('late')), ms);
   });
+
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 };
 
@@ -53,10 +54,13 @@ const inGame = (state: GameState, trackId: string): boolean =>
  */
 export const takeLoaded = (state: GameState, trackId: string, card: Card | null): GameState => {
   const table = state.table;
+
   if (state.phase !== 'playing' || table?.upcoming[0] !== trackId) {
     return state;
   }
+
   const add = card && !inGame(state, trackId) ? [card] : [];
+
   return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
 };
 
@@ -93,6 +97,7 @@ export const createDeckLoader = ({
     if ((await years.map())[trackId]) {
       return spotifyYear;
     }
+
     const verdict: Verdict = await within(
       musicBrainz.searchRecordings(title, artist, { retry: false }),
       lookupWaitMs,
@@ -101,6 +106,7 @@ export const createDeckLoader = ({
       () => ({ status: 'unsure', year: spotifyYear, reason: 'lookup-failed' }),
     );
     await years.save(trackId, (entry) => (entry ? undefined : verdict));
+
     return verdict.status === 'ok' ? verdict.year : spotifyYear;
   };
 
@@ -112,13 +118,17 @@ export const createDeckLoader = ({
     if (isComplete(card)) {
       return toCard(card);
     }
+
     const data = await track(card.trackId);
+
     if (!data) {
       return null;
     }
+
     const title = card.title || data.title;
     const artist = card.artist || data.artist;
     const year = card.year ?? (await lookUpYear(card.trackId, title, artist, data.year));
+
     return { trackId: card.trackId, title, artist, year, spotify: true };
   };
 
@@ -131,27 +141,35 @@ export const createDeckLoader = ({
     // shortcut: the deck is read once per fill (it parses every CSV file), so a song switched off while a fill runs can
     // still load once; the next fill drops it
     const deck = await cards();
+
     for (;;) {
       const { phase, table } = await game.get();
+
       if (phase !== 'playing' || !table || table.deck.length >= min || !table.upcoming.length) {
         return 'done';
       }
+
       const trackId = table.upcoming[0];
       // Switched off or no longer in the picked editions: dropped
       const card = deck.find((deckCard) => deckCard.trackId === trackId);
       let loaded: Card | null = null;
+
       try {
         loaded = card ? await loadCard(card) : null;
       } catch (error) {
         if (!(error instanceof MusicError)) {
           throw error;
         }
+
         failures += 1;
+
         if (failures >= MAX_FAILURES) {
           return 'stopped';
         }
+
         continue;
       }
+
       failures = 0;
       await saveChange((state) => takeLoaded(state, trackId, loaded));
     }
@@ -162,6 +180,7 @@ export const createDeckLoader = ({
     filling ??= fillTo(min).finally(() => {
       filling = undefined;
     });
+
     return filling;
   };
 
@@ -174,34 +193,43 @@ export const createDeckLoader = ({
       if (deck.every(isComplete)) {
         return { dealt: deck.map(toCard), upcoming: [] };
       }
+
       const total = players + 1 + LOOK_AHEAD;
       const dealt: Card[] = [];
       let next = 0;
       let failures = 0;
       progress = { done: 0, total };
+
       try {
         while (next < deck.length && dealt.length < total) {
           const card = await loadCard(deck[next]).catch((error: unknown) => {
             if (!(error instanceof MusicError)) {
               throw error;
             }
+
             failures += 1;
+
             return failures >= MAX_FAILURES ? refuse('spotify-failed') : undefined;
           });
+
           // A failed request: the same card again
           if (card === undefined) {
             continue;
           }
+
           failures = 0;
           next += 1;
+
           if (card) {
             dealt.push(card);
           }
+
           progress = { done: dealt.length, total };
         }
       } finally {
         progress = null;
       }
+
       return { dealt, upcoming: deck.slice(next).map(({ trackId }) => trackId) };
     },
     /** Loading cards before the start: how many of how many. Null when no start is loading. */
@@ -217,14 +245,18 @@ export const createDeckLoader = ({
      */
     ready: async (): Promise<void> => {
       let stopped = false;
+
       for (;;) {
         const { phase, table } = await game.get();
+
         if (phase !== 'playing' || !table || table.deck.length || !table.upcoming.length) {
           return;
         }
+
         if (stopped) {
           return refuse('spotify-failed');
         }
+
         stopped = (await fill(1)) === 'stopped';
       }
     },

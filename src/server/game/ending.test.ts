@@ -24,9 +24,11 @@ const lobby = (names: string[], target = 5): GameState =>
   names.reduce(
     (state, name, i) => {
       const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+
       if (!result.ok) {
         throw new Error(result.error);
       }
+
       return result.state;
     },
     setTarget(newGame(), target),
@@ -39,8 +41,10 @@ const refusal = (rule: () => unknown): string => {
     if (error instanceof HttpError) {
       return error.message;
     }
+
     throw error;
   }
+
   throw new Error('not refused');
 };
 
@@ -48,6 +52,7 @@ const refusal = (rule: () => unknown): string => {
 const play = (state: GameState): GameState => {
   const table = state.table!;
   const active = state.players.find(({ id }) => id === table.turn.playerId)!;
+
   return reveal(lockIn(state, active.id, active.timeline.length));
 };
 
@@ -149,14 +154,18 @@ describe('the tie-break', () => {
   const finishRound = (state: GameState): GameState => {
     let current = state;
     const round = current.table!.round;
+
     while (current.phase === 'playing' && current.table!.round === round) {
       current = next(play(current));
     }
+
     return current;
   };
+
   /** Three players at 4 cards: p1 and p2 with 2 tokens, p3 behind. Each gets one more card in the round. */
   const tied = (cards = DECK) => {
     const started = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards, editions: [], random: FIRST });
+
     return ['p1', 'p2'].reduce((state, id) => score(state, id, 4, 2), score(started, 'p3', 1, 2));
   };
 
@@ -178,10 +187,12 @@ describe('the tie-break', () => {
     // Both play right: still tied, p3 never gets a turn
     const turns: string[] = [];
     let current = second;
+
     while (current.table?.round === 2) {
       turns.push(current.table.turn.playerId);
       current = next(play(current));
     }
+
     expect(turns.slice().sort()).toEqual(['p1', 'p2']);
     expect(current.table?.round).toBe(3);
     expect(current.table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
@@ -199,6 +210,7 @@ describe('the tie-break', () => {
 
   it('shows on the host view and goes back with undo across the start of the tie-break', () => {
     let last = tied();
+
     for (let guard = 0; guard < 10 && last.table!.round === 1; guard += 1) {
       const revealed = play(last);
       const after = next(revealed);
@@ -290,6 +302,7 @@ describe('play again', () => {
   const ended = (() => {
     const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, editions: ['aaae0001'], random: FIRST });
     const last = score(play(started), 'p1', 6, 4);
+
     return endGame({ ...last, removed: [{ id: 'gone', token: 'x' }] });
   })();
 
@@ -324,6 +337,7 @@ describe('play again', () => {
   it('makes a late player a normal player', () => {
     const playing = start(lobby(['Kasia']), { cards: DECK, editions: [], random: FIRST });
     const joined = joinLobby(playing, { name: 'Ola', id: 'p2', token: 't2', joinedAt: AT });
+
     if (!joined.ok) {
       throw new Error(joined.error);
     }

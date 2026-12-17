@@ -61,9 +61,11 @@ describe('undo routes (a real window of 400 ms)', () => {
   /** Three players, started. Returns the seats and which one is active. */
   const started = async (noPhone: string[] = []) => {
     const seats = [await join('Kasia'), await join('Ola'), await join('Tomek')];
+
     for (const name of noPhone) {
       await send('/api/host/players', { name });
     }
+
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
@@ -74,8 +76,10 @@ describe('undo routes (a real window of 400 ms)', () => {
     const active = seats.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
     const timeline = state.players.find(({ id }) => id === active.playerId)!.timeline;
     const wrong = [0, 1].find((gap) => !placementIsRight(timeline, gap, state.table!.turn.card.year))!;
+
     return { seats, active, others: seats.filter((seat) => seat !== active), wrong };
   };
+
   /**
    * The stored game without the undo stack and the deck: what the host and the phones depend on. Only the name of the
    * turn clock: an undo starts it again with its full time.
@@ -83,22 +87,28 @@ describe('undo routes (a real window of 400 ms)', () => {
   const snapshotOf = async () => {
     const { undo, table, ...rest } = await createGameDocument(store).get();
     const turn = { ...table!.turn, clock: table!.turn.clock?.name };
+
     return { rest, table: { ...table!, deck: undefined, turn }, undo: undo.length };
   };
+
   const host = async (path: string) =>
     path === 'undo'
       ? send('/api/host/game/undo', (await hostSteps()).undo ?? { move: 'next', depth: 1 })
       : send(`/api/host/game/${path}`);
+
   const hostSteps = async (): Promise<HostView> => {
     // The stream sends the current view first; read it and close
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
     let text = '';
+
     while (!text.includes('event: view')) {
       text += new TextDecoder().decode((await reader.read()).value);
     }
+
     abort.abort();
+
     return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as HostView;
   };
 

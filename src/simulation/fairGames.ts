@@ -65,31 +65,39 @@ const playToTheEnd = async (
 ): Promise<number> => {
   const [quick, full] = [fairStep(typist, true), fairStep(typist)];
   let turns = 0;
+
   for (let step = 0; step < bound * MAX_STEPS_PER_TURN; step += 1) {
     const state = await latestGame(sim);
+
     if (state.phase !== 'playing') {
       return turns;
     }
+
     if (state.table?.turn.step === 'guessing') {
       turns += 1;
     }
+
     await (step % FULL_CHECK_EVERY === FULL_CHECK_EVERY - 1 ? full : quick).run({}, sim);
   }
+
   return turns;
 };
 
 export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<FairGame>) =>
   fc.asyncProperty(games, async (game) => {
     const sim = await startSim(game.setup, decksDir, allInvariants);
+
     try {
       for (let played = 1; played <= (game.setup.stealWindow ? 2 : 1); played += 1) {
         const start = await sim.game();
         const bound = turnsOfFairGame(game, start.table?.deck.length ?? 0);
         const turns = await playToTheEnd(sim, game.typist, bound);
         const end = await sim.game();
+
         if (end.phase !== 'ended' || turns !== bound) {
           throw new Error(`game ${played}: phase ${end.phase} after ${turns} turns, it must end after ${bound}`);
         }
+
         // The end is taken back and comes again the same way
         await undoTheEnd.run({}, sim);
         await playAgain.run({}, sim);

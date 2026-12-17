@@ -7,15 +7,20 @@ export const watchStage = (turn: TurnView, meId: string): WatchStage => {
   if (turn.reveal) {
     return 'reveal';
   }
+
   const { steal } = turn;
+
   if (!steal) {
     return turn.pickedGap === null ? 'picking' : 'typing';
   }
+
   if (!steal.thief) {
     return 'stealopen';
   }
+
   if (steal.thief.playerId !== meId) {
     return 'othersteals';
   }
+
   return steal.thief.picking ? 'isteal' : 'stealdone';
 };

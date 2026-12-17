@@ -28,6 +28,7 @@ describe('KvStore', () => {
     for (const opened of stores) {
       opened.close();
     }
+
     for (const directory of directories) {
       rmSync(directory, { recursive: true, force: true });
     }
@@ -36,6 +37,7 @@ describe('KvStore', () => {
   function tempFile(name: string): string {
     const directory = mkdtempSync(join(tmpdir(), 'kv-store-'));
     directories.push(directory);
+
     return join(directory, name);
   }
 
@@ -56,10 +58,12 @@ describe('KvStore', () => {
 
   test('rejects keys that do not match the pattern with KvKeyError', async () => {
     expect(KV_KEY_PATTERN.source).toBe('^[A-Za-z0-9._:-]{1,200}$');
+
     for (const key of ['', 'a/b', 'x'.repeat(201), 'a\n']) {
       await expect(store.get(key)).rejects.toBeInstanceOf(KvKeyError);
       await expect(store.put(key, 1)).rejects.toMatchObject({ key });
     }
+
     await expect(store.put('x'.repeat(200), 1)).resolves.toEqual({ version: 1 });
     await expect(store.put('A_z.0:-', 1)).resolves.toEqual({ version: 1 });
   });
@@ -103,11 +107,13 @@ describe('KvStore', () => {
     await store.put('a', { a: 2 });
     await store.backupTo(file);
     let copy = new KvStore(file);
+
     try {
       expect(await copy.get('a')).toEqual(await store.get('a'));
     } finally {
       copy.close();
     }
+
     writeFileSync(file, 'an existing file');
     await store.put('a', { a: 3 });
     await store.backupTo(file);
@@ -142,6 +148,7 @@ describe('KvStore', () => {
        setTimeout(() => { database.exec('COMMIT'); database.close(); }, 200);`,
       { eval: true, workerData: file },
     );
+
     try {
       await once(worker, 'message');
       const opened = new KvStore(file);
@@ -157,6 +164,7 @@ describe('KvStore', () => {
     const opened = new KvStore(file);
     stores.push(opened);
     const database = new DatabaseSync(file);
+
     try {
       database.exec(`
         CREATE TRIGGER abort_write BEFORE INSERT ON kv WHEN NEW.key = 'blocked'
@@ -165,6 +173,7 @@ describe('KvStore', () => {
     } finally {
       database.close();
     }
+
     await expect(opened.put('blocked', 1)).rejects.toThrow('write aborted');
     expect(await opened.get('blocked')).toBeNull();
     await expect(opened.put('a', 1)).resolves.toEqual({ version: 1 });
@@ -180,6 +189,7 @@ describe('KvStore', () => {
     stores.push(reopened);
     expect(await reopened.get('a')).toEqual({ value: 2, version: 2, updatedAt: '2026-10-17T10:00:00.001Z' });
     const database = new DatabaseSync(file);
+
     try {
       expect(database.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
       expect(database.prepare('PRAGMA journal_mode').get()).toEqual({ journal_mode: 'wal' });
@@ -209,6 +219,7 @@ describe('KvStore', () => {
     upgraded.close();
     expect(readFileSync(file).includes('Old Spotify Title')).toBe(false);
     const database = new DatabaseSync(file);
+
     try {
       const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
       expect(tables).toEqual([{ name: 'kv' }]);

@@ -37,6 +37,7 @@ describe('createMusicBrainz', () => {
       sleep: async (ms) => void (sleeps.push(ms), (time += ms)),
       now: () => time,
     });
+
     return { client, fetchMock, sleeps };
   };
 

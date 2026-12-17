@@ -19,14 +19,18 @@ const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title:
 const guessing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+
     if (!result.ok) {
       throw new Error(result.error);
     }
+
     return result.state;
   }, newGame());
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
+
   return settleClock(start(lobby, { cards, editions: [], random: () => 0 }), NOW);
 };
+
 const turnOf = (state: GameState) => state.table!.turn;
 /** What the timer does at `at`: the rule of the clock that ran out, or the same state. */
 const tick = (state: GameState, at: number): GameState => finishClocks(state, at)?.state ?? state;
@@ -256,9 +260,11 @@ describe('the auto-advance clock', () => {
   /** The gap pick ran out at `END`: revealed with no verdict to wait for. */
   const END = NOW + GAP_PICK_MS;
   const revealed = (): GameState => settleClock(finishClocks(guessing(), END)!.state, END);
+
   /** The title ran out: the reveal waits for the host's verdict. */
   const pending = (): GameState => {
     const typing = settleClock(answerAsk(settleClock(pickGap(guessing(), 'p2', 1), NOW), 'p2', true, NOW), NOW);
+
     return settleClock(finishClocks(typing, NOW + 20_000, 0)!.state, NOW + 20_000);
   };
 

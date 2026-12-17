@@ -29,6 +29,7 @@ export const Tokens = ({
   className,
 }: TokensProps): ReactNode => {
   const held = Math.min(count, max);
+
   return (
     <span
       className={[styles.tokens, styles[size], className].filter(Boolean).join(' ')}

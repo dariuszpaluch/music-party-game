@@ -61,6 +61,7 @@ export const StealPick = ({
     if (gap === null || inFlight.current) {
       return;
     }
+
     inFlight.current = true;
     setSending(true);
     void postAction('/api/player/steal', { gap }, { [TOKEN_HEADER]: token }).then((refused) => {
@@ -73,6 +74,7 @@ export const StealPick = ({
 
   const gapRow = (index: number): ReactNode => {
     const bounds = gapBounds(timeline, index);
+
     if (index === lockedGap) {
       return (
         <div className={styles.locked} data-testid="steal-gap-locked">
@@ -81,7 +83,9 @@ export const StealPick = ({
         </div>
       );
     }
+
     const picked = gap === index;
+
     return (
       <GapSlot
         dir="h"

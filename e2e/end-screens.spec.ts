@@ -107,6 +107,7 @@ const expectFitsScreen = async (host: Page): Promise<void> => {
       .filter((el) => {
         const box = el.getBoundingClientRect();
         const card = el.closest('[data-testid="end-winner"], [data-testid="end-runner"]')!.getBoundingClientRect();
+
         return (
           box.width > 0 && (box.left < card.left - 1 || box.right > card.right + 1 || box.bottom > card.bottom + 1)
         );
@@ -145,10 +146,13 @@ for (const size of TV_SIZES) {
     await expect(rows.nth(1).getByTestId('end-right')).toHaveText('9');
     await expect(rows.nth(1).getByTestId('end-steals')).toHaveText('1');
     await expect(rows.nth(1).getByTestId('end-tokens')).toHaveText('4');
+
     const right = async (target: Locator): Promise<number> => {
       const box = await target.boundingBox();
+
       return box ? box.x + box.width : Number.NaN;
     };
+
     expect(await right(rows.nth(1).getByTestId('end-tokens'))).toBeLessThanOrEqual(await right(rows.nth(1)));
     expect(await right(host.getByTestId('end-chart').getByText('Żetony'))).toBeLessThanOrEqual(
       await right(rows.nth(1)),
@@ -360,11 +364,13 @@ for (const hero of HEROES) {
         await expect(page.getByTestId('phone-end-title')).toHaveText(hero.title);
         await expect(card).toContainText(hero.sub);
         const notes = page.getByTestId('phone-end-notes');
+
         if (hero.notes) {
           await expect(notes).toHaveAttribute('data-count', String(hero.notes));
         } else {
           await expect(notes).toHaveCount(0);
         }
+
         const items = page.getByTestId('phone-end-list').locator('li');
         await expect(items).toHaveCount(10);
         await expect(items.first().getByTestId('phone-end-place')).toHaveText('1');

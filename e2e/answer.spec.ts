@@ -39,6 +39,7 @@ test(
     // The title clock runs on the screen and the turn stays open until "Wyślij"
     await expect(active.getByTestId('title-clock')).toBeVisible();
     await expect(host.getByTestId('reveal')).toBeHidden();
+
     for (const received of [
       await receivedBy(host, answers.host),
       await receivedBy(phones.Kasia, answers.Kasia),
@@ -46,6 +47,7 @@ test(
     ]) {
       [card.title, card.artist, typedTitle, typedArtist].forEach((secret) => expect(received).not.toContain(secret));
     }
+
     await active.getByTestId('lock-in').click();
 
     await expect(host.getByTestId('reveal-answer-text')).toHaveText(`„${typedTitle}” · „${typedArtist}”`);

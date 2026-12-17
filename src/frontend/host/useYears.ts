@@ -11,9 +11,11 @@ const request = async (path: string, post: boolean, body?: unknown): Promise<Yea
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+
   if (!res.ok) {
     throw new Error(String(res.status));
   }
+
   return (await res.json()) as YearsStatus;
 };
 
@@ -37,12 +39,15 @@ export const useYears = () => {
     if (!running) {
       return undefined;
     }
+
     const timer = setInterval(() => void run(request('', false)), POLL_MS);
+
     return () => clearInterval(timer);
   }, [running, run]);
 
   /** A checked song is looked up again; without a list, every unchecked song without ids is queued. */
   const start = useCallback((trackIds?: string[]) => run(request('/check', true, { trackIds })), [run]);
   const stop = useCallback(() => run(request('/stop', true)), [run]);
+
   return { status, failed, start, stop };
 };

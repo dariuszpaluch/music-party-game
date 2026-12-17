@@ -8,10 +8,13 @@ const SEAT_KEY = 'music-party-seat';
 export const readSeat = (): Seat | undefined => {
   try {
     const seat: unknown = JSON.parse(localStorage.getItem(SEAT_KEY) ?? 'null');
+
     if (typeof seat !== 'object' || seat === null) {
       return undefined;
     }
+
     const { playerId, token } = seat as Partial<Seat>;
+
     return typeof playerId === 'string' && typeof token === 'string' ? { playerId, token } : undefined;
   } catch {
     return undefined;

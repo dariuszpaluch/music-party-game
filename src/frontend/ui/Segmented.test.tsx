@@ -21,6 +21,7 @@ const onChange = jest.fn<void, [Lang]>();
 /** A screen that keeps the value, like the real ones do. */
 const Screen = (): ReactNode => {
   const [lang, setLang] = useState<Lang>('pl');
+
   return (
     <Segmented
       options={OPTIONS}

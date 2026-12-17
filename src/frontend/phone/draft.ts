@@ -8,6 +8,7 @@ const EMPTY: Draft = { title: '', artist: '' };
 export const loadDraft = (turnKey: string): Draft => {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as ({ turnKey: string } & Draft) | null;
+
     return saved?.turnKey === turnKey ? { title: saved.title, artist: saved.artist } : EMPTY;
   } catch {
     return EMPTY;

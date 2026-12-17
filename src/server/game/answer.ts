@@ -23,6 +23,7 @@ const distance = (a: string, b: string): number => {
     });
     row = next;
   });
+
   return row[b.length];
 };
 
@@ -47,5 +48,6 @@ export const checkAnswer = (answer: Answer, card: { title: string; artist: strin
   const typedArtists = [...artistNames(answer.artist), normalizeArtist(answer.artist)];
   const cardArtists = [...artistNames(card.artist), normalizeArtist(card.artist)];
   const artistOk = typedArtists.some((typed) => cardArtists.some((target) => close(typed, target)));
+
   return { titleOk, artistOk, correct: titleOk && artistOk };
 };

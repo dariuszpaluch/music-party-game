@@ -22,6 +22,7 @@ export const OtherSteals = ({
   const picking = steal.thief?.picking ?? false;
   const timedOut = !picking && !steal.picks.some(({ playerId }) => playerId === steal.thief?.playerId);
   const title = !thief ? t.stealSomeone : timedOut ? t.stealThiefTimedOut(thief.name) : t.stealingName(thief.name);
+
   return (
     <InfoScreen
       data-testid="steal-challenger"

@@ -12,9 +12,11 @@ let root: Root;
 const render = (node: ReactNode): HTMLButtonElement => {
   act(() => root.render(node));
   const button = container.querySelector('button');
+
   if (!button) {
     throw new Error('no button rendered');
   }
+
   return button;
 };
 

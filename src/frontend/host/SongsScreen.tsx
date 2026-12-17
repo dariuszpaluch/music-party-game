@@ -50,6 +50,7 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
       setQ(search);
       setPage(1);
     }, SEARCH_DEBOUNCE_MS);
+
     return () => clearTimeout(timeout);
   }, [search]);
 

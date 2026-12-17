@@ -30,6 +30,7 @@ export const Modal = ({
       ref.current.showModal();
     }
   }, []);
+
   return (
     <dialog
       ref={ref}

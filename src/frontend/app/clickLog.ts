@@ -15,11 +15,14 @@ const nameOf = (element: Element): string =>
 
 const viewOf = (element: Element): string => {
   let outer = '';
+
   for (let node: Element | null = element; node; node = node.parentElement) {
     outer = node.getAttribute('data-testid') ?? outer;
   }
+
   const dialog = element.closest('dialog, [role="dialog"], [role="alertdialog"]');
   const dialogName = dialog && (dialog.getAttribute('aria-label') || dialog.getAttribute('data-testid') || 'dialog');
+
   return [outer, dialogName].filter(Boolean).join(' > ');
 };
 
@@ -31,6 +34,7 @@ export const installClickLog = (screen: 'host' | 'phone'): void => {
       if (!(event.target instanceof Element)) {
         return;
       }
+
       const element = event.target.closest(CLICKABLE) ?? event.target;
       const body = {
         screen: `${screen}/${viewOf(element)}`,

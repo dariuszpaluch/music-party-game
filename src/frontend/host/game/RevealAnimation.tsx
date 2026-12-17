@@ -50,6 +50,7 @@ export const RevealAnimation = ({
   done.current = onDone;
   useEffect(() => {
     const timer = setTimeout(() => done.current(), still ? REVEAL_STILL_MS : REVEAL_SHOW_MS[kind]);
+
     return () => clearTimeout(timer);
   }, [kind, still]);
 

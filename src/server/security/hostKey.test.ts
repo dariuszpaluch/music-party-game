@@ -33,6 +33,7 @@ describe('requireHostKey', () => {
     const res = {
       status: (code: number) => {
         out.status = code;
+
         return res;
       },
       json: (body: unknown) => {
@@ -42,6 +43,7 @@ describe('requireHostKey', () => {
     requireHostKey(key)(req, res, (() => {
       out.passed = true;
     }) as NextFunction);
+
     return out;
   };
 

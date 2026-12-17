@@ -16,11 +16,14 @@ const version = require('lucide-static/package.json').version;
  */
 const bodyOf = (name) => {
   const file = path.join(iconsDir, `${name}.svg`);
+
   if (!fs.existsSync(file)) {
     throw new Error(`Unknown Lucide icon "${name}" (lucide-static ${version})`);
   }
+
   const svg = fs.readFileSync(file, 'utf8');
   const inner = svg.slice(svg.indexOf('>', svg.indexOf('<svg')) + 1, svg.lastIndexOf('</svg>'));
+
   return inner.replace(/\s+/g, ' ').replace(/> </g, '><').trim();
 };
 

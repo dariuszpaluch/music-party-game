@@ -22,6 +22,7 @@ export const MeBar = ({
 }): ReactNode => {
   const hintId = useId();
   const cards = me.timeline.length;
+
   return (
     <>
       <span id={hintId} hidden>

@@ -33,10 +33,13 @@ export const createHub = (
   /** Ends the stream when the viewer has no seat any more. */
   const send = (res: Response, viewer: Viewer, state: GameState): void => {
     const view = viewOf(state, viewer, now());
+
     if (!view) {
       clients.delete(res);
+
       return void res.end();
     }
+
     res.write(`event: ${VIEW_EVENT}\ndata: ${JSON.stringify(view)}\n\n`);
   };
 
@@ -44,8 +47,10 @@ export const createHub = (
     open: (req, res, viewer, state) => {
       if (clients.size >= maxStreams) {
         log(`stream refused: ${clients.size} are open`);
+
         return void res.status(HTTP_UNAVAILABLE).json({ error: 'busy' });
       }
+
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         // no-transform: the core gzip middleware skips the stream, so each event leaves at once

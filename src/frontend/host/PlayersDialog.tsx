@@ -36,12 +36,15 @@ export const PlayersDialog = ({
         if (res.ok) {
           return null;
         }
+
         const answer = (await res.json().catch(() => ({}))) as { error?: unknown };
+
         return GAME_ERRORS.find((code) => code === answer.error) ?? 'failed';
       })
       .catch((): GameProblem => 'failed')
       .then((refused) => {
         setRemoveProblem(refused);
+
         // A removal that went through closes both windows; a refusal stays to show why
         if (!refused) {
           onClose();
@@ -55,15 +58,19 @@ export const PlayersDialog = ({
 
   const add = (event: FormEvent): void => {
     event.preventDefault();
+
     if (busy) {
       return;
     }
+
     setBusy(true);
     void addPlayer(name).then((refused) => {
       setProblem(refused);
+
       if (!refused) {
         setName('');
       }
+
       setBusy(false);
     });
   };

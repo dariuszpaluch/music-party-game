@@ -207,9 +207,11 @@ export const HostPlayPanel = ({
 
 export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: HostPlay): RowActionProps => {
   const { turn, paused } = table;
+
   if (player.phone || paused) {
     return {};
   }
+
   const canSteal =
     turn.step === 'stealing' &&
     turn.steal !== null &&
@@ -219,6 +221,7 @@ export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: H
     !table.pending.includes(player.id);
   // The active player has locked in: nothing on their timeline may change before the reveal
   const canTrade = player.tokens >= TRADE_COST && !(turn.step === 'stealing' && player.id === turn.playerId);
+
   return {
     stealAction: canSteal ? 'can' : undefined,
     onSteal: () => hostPlay.act('steal/claim', { playerId: player.id }),

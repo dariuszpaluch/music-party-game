@@ -62,6 +62,7 @@ export const SongControls = ({
   const setPlaying = guessVolume ? setGuessVolume : setVolume;
   const noVolume = !status?.speaker || status.devices.some((d) => d.id === status.speaker?.id && !d.supportsVolume);
   const step = (change: number) => () => void setPlaying(Math.min(VOLUME_MAX, Math.max(0, volume + change)));
+
   return (
     <div className={styles.group} role="group" aria-label={t.songControls}>
       <div className={styles.now}>

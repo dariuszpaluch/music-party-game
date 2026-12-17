@@ -40,9 +40,11 @@ type PlayerRouteOptions = {
 /** Throws 404 `no-seat` when the token is missing or unknown: the phone shows the join form. */
 export const requireSeat = (state: GameState, token: unknown): Player => {
   const player = typeof token === 'string' ? findPlayerByToken(state, token) : undefined;
+
   if (!player) {
     throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
   }
+
   return player;
 };
 
@@ -51,7 +53,9 @@ const seatIdOf = (state: GameState, token: unknown): string => {
   if (typeof token !== 'string') {
     throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
   }
+
   const removed = state.removed.find((seat) => seat.token === token);
+
   return removed?.id ?? requireSeat(state, token).id;
 };
 
@@ -74,8 +78,10 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     await changeGame((state) => {
       const input = { name, id: seat.playerId, token: seat.token, joinedAt: now().toISOString(), phone, avatar };
       const result = joinLobby(state, input);
+
       return result.ok ? result.state : refuse(result.error);
     });
+
     return seat;
   };
 
@@ -84,6 +90,7 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     if (!joins.take()) {
       throw new HttpError(HTTP_TOO_MANY_REQUESTS, 'too-many-joins');
     }
+
     const { name, avatar } = parseWith(joinSchema, req.body);
     const seat = await seatPlayer(name, true, avatar);
     setSeatCookie(res, seat.token);
@@ -135,8 +142,10 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     const after = await changeGame((state) => {
       before = state.table?.turn.card.trackId;
       hadOrder = Boolean(state.table?.order.length);
+
       return removePlayer(state, req.params.id);
     });
+
     // The active player went: the next turn has a new song
     if (after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before) {
       await effects.playTurn();
@@ -145,7 +154,9 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     else if (after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length)) {
       await effects.pauseTurn();
     }
+
     res.status(204).end();
   });
+
   return { player: router, host };
 };

@@ -18,14 +18,18 @@ const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title:
 const guessing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+
     if (!result.ok) {
       throw new Error(result.error);
     }
+
     return result.state;
   }, newGame());
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
+
   return settleClock(start(lobby, { cards, editions: [], random: () => 0 }), NOW);
 };
+
 const turnOf = (state: GameState) => state.table!.turn;
 /** Ola confirms gap 1 at NOW: the ask step. */
 const asking = (): GameState => settleClock(pickGap(guessing(), 'p2', 1, NOW), NOW);

@@ -23,6 +23,7 @@ const ELEMENT_TAG = /^[a-z][a-z0-9-]*(?=[#.[]|$)/i;
  */
 const elementTag = (message) => {
   const last = typeof message === 'string' ? message.split(' > ').pop() : undefined;
+
   return last?.match(ELEMENT_TAG)?.[0];
 };
 
@@ -35,15 +36,19 @@ const elementTag = (message) => {
 const scrubBreadcrumb = (breadcrumb) => {
   const { message, ...rest } = breadcrumb;
   const crumb = UI_CATEGORY.test(breadcrumb.category ?? '') ? { ...rest, message: elementTag(message) } : breadcrumb;
+
   if (!crumb.data) {
     return crumb;
   }
+
   const data = { ...crumb.data };
+
   for (const key of BREADCRUMB_URL_KEYS) {
     if (key in data) {
       data[key] = stripUrl(data[key]);
     }
   }
+
   return { ...crumb, data };
 };
 
@@ -56,8 +61,10 @@ const scrubEvent = (event) => {
   if (!event.request) {
     return event;
   }
+
   const { query_string: _query, headers, ...request } = event.request;
   const kept = Object.fromEntries(Object.entries(headers ?? {}).filter(([name]) => name.toLowerCase() !== 'referer'));
+
   return { ...event, request: { ...request, url: stripUrl(request.url), headers: kept } };
 };
 
@@ -81,6 +88,7 @@ const start = (scope, json) => {
   if (!scope.Sentry || !json) {
     return;
   }
+
   scope.Sentry.init({
     ...JSON.parse(json),
     integrations: selectIntegrations,

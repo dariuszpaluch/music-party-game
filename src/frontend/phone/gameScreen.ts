@@ -37,34 +37,43 @@ const resultScreen = (reveal: RevealView | null, meId: string): GameScreen => {
   if (reveal?.stolenBy === meId) {
     return 'swin';
   }
+
   return reveal?.steals.some(({ playerId }) => playerId === meId) ? 'sbad' : 'reveal';
 };
 
 export const gameScreen = (view: GameView, asking: SpendAction | null = null): GameScreen => {
   const { me, table } = view;
   const { turn } = table;
+
   if (table.paused) {
     return 'paused';
   }
+
   if (turn.playerId === me.id) {
     if (turn.step === 'stealing') {
       return turn.steal?.thief ? 'osteal' : 'ownsteal';
     }
+
     if (turn.step !== 'guessing') {
       return turn.reveal?.outcome === 'right' ? 'good' : 'bad';
     }
+
     if (turn.ask === 'open') {
       return 'ask';
     }
+
     if (turn.pickedGap !== null) {
       return view.answerMode === 'voice' ? 'say' : 'type';
     }
+
     // The skip question exists only on the gap pick, and only while I can pay for it
     return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'pick';
   }
+
   if (asking === 'trade' && canTrade(view)) {
     return 'exch';
   }
+
   switch (watchStage(turn, me.id)) {
     case 'picking':
     case 'typing':

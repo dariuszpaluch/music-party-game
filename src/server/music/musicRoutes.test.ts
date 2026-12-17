@@ -34,10 +34,12 @@ describe('music routes (host settings, fake speaker)', () => {
     });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
+
   const stop = async (): Promise<void> => {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   };
+
   const host = (path: string, method = 'GET', body?: unknown) =>
     fetch(`${url}${path}`, {
       method,
@@ -46,6 +48,7 @@ describe('music routes (host settings, fake speaker)', () => {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const status = async (): Promise<MusicStatus> => (await host('/api/host/music')).json() as Promise<MusicStatus>;
+
   /** The whole login: the host's browser follows the redirects. */
   const login = async (): Promise<void> => {
     const toSpotify = await host('/api/host/spotify/login');
@@ -128,6 +131,7 @@ describe('music routes (host settings, fake speaker)', () => {
     music.completeLogin = async () => {
       throw new MusicError('failed');
     };
+
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const toSpotify = await host('/api/host/spotify/login');
     const callback = new URL(toSpotify.headers.get('location')!);
@@ -201,6 +205,7 @@ describe('music routes (host settings, fake speaker)', () => {
     await host('/api/host/music/volume', 'POST', { percent: 70 });
 
     expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 70 }]);
+
     for (const percent of [-1, 101, 5.5, 'x']) {
       expect((await host('/api/host/music/volume', 'POST', { percent })).status).toBe(400);
     }
@@ -237,6 +242,7 @@ describe('music routes (host settings, fake speaker)', () => {
     if (setup) {
       await login();
     }
+
     if (setup && setup !== 'login') {
       await host('/api/host/music/speaker', 'POST', { deviceId: setup });
     }

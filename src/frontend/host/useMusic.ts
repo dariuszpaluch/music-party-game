@@ -7,6 +7,7 @@ const REFRESH_EVENT = 'focus';
 
 const problemOf = async (res: Response): Promise<MusicProblem> => {
   const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+
   return MUSIC_PROBLEMS.find((code) => code === body.error) ?? 'failed';
 };
 
@@ -24,6 +25,7 @@ export const useMusic = () => {
   useEffect(() => {
     refresh();
     window.addEventListener(REFRESH_EVENT, refresh);
+
     return () => window.removeEventListener(REFRESH_EVENT, refresh);
   }, [refresh]);
 
@@ -40,6 +42,7 @@ export const useMusic = () => {
       } catch {
         setActionProblem('failed');
       }
+
       refresh();
     },
     [refresh],

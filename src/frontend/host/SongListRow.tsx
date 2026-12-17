@@ -35,6 +35,7 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
       </span>
     );
   }
+
   if (check === 'queued') {
     return (
       <span className={styles.waiting} data-testid="song-source">
@@ -43,6 +44,7 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
       </span>
     );
   }
+
   if (song.unsure) {
     return (
       <Chip
@@ -58,6 +60,7 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
       </Chip>
     );
   }
+
   return (
     <span className={styles[`source-${song.source}`]} data-testid="song-source">
       {song.source === 'musicbrainz' && <Icon name="check" size={16} strokeWidth={2.6} />}
@@ -71,7 +74,9 @@ const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'ch
   if (song.source === 'card' || song.source === 'manual') {
     return null;
   }
+
   const checked = isChecked(song);
+
   return (
     <Button
       variant="tonal"

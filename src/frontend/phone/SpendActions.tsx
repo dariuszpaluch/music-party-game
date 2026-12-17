@@ -54,17 +54,21 @@ export const useSpend = ({
     setProblem(null);
     setAsking(action);
   };
+
   const confirm = (action: SpendAction): void => {
     if (inFlight.current) {
       return;
     }
+
     inFlight.current = true;
     setSending(true);
     void postAction(`/api/player/${action}`, {}, { [TOKEN_HEADER]: token }).then((refused) => {
       setProblem(refused);
+
       if (!refused && action === 'skip') {
         onSkipped?.();
       }
+
       inFlight.current = false;
       setSending(false);
       setAsking(null);

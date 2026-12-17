@@ -3,8 +3,10 @@ import { createCoverLookup } from './cover';
 describe('cover lookup (Spotify oEmbed)', () => {
   let asked: string[];
   let answer: () => Response;
+
   const fakeFetch: typeof fetch = async (input) => {
     asked.push(String(input));
+
     return answer();
   };
 
@@ -54,9 +56,11 @@ describe('cover lookup (Spotify oEmbed)', () => {
     expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
     answer = () => Response.json({ thumbnail_url: 'http://image-cdn-ak.spotifycdn.com/x' });
     expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
+
     answer = () => {
       throw new TypeError('fetch failed');
     };
+
     expect(await createCoverLookup(fakeFetch)('a')).toBeNull();
   });
 });

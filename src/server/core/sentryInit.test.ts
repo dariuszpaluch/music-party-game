@@ -32,6 +32,7 @@ const run = (sentry: FakeSentry | undefined, json: string | undefined = JSON.str
 const started = (): InitOptions => {
   const init = jest.fn();
   run({ init });
+
   return init.mock.calls[0][0] as InitOptions;
 };
 

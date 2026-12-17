@@ -20,10 +20,13 @@ const sendKey = async (key: string): Promise<KeyProblem | null> => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key }),
     });
+
     if (res.ok) {
       return null;
     }
+
     const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+
     return isKeyProblem(body.error) ? body.error : 'failed';
   } catch {
     return 'failed';
@@ -33,10 +36,12 @@ const sendKey = async (key: string): Promise<KeyProblem | null> => {
 const KeyForm = ({ onUnlocked }: { onUnlocked: () => void }): ReactNode => {
   const [key, setKey] = useState('');
   const [problem, setProblem] = useState<KeyProblem>();
+
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     void sendKey(key).then((next) => (next ? setProblem(next) : onUnlocked()));
   };
+
   return (
     <form className={styles.form} onSubmit={submit}>
       <h1 className={styles.title}>{t.hostKeyTitle}</h1>
@@ -70,8 +75,10 @@ export const HostGate = (): ReactNode => {
       .then((res) => setState(res.status === HTTP_UNAUTHORIZED ? 'locked' : 'open'))
       .catch(() => setState('open'));
   }, []);
+
   if (state === 'checking') {
     return null;
   }
+
   return state === 'locked' ? <KeyForm onUnlocked={() => setState('open')} /> : <HostScreen />;
 };

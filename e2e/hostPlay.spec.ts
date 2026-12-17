@@ -15,11 +15,13 @@ const startWithoutPhones = async (party: Party, names: string[]) => {
   await picked;
   await host.getByTestId('deck-aaae0002').click();
   await expect(host.getByTestId('decks-summary')).toHaveText('2 talie · 4 piosenki');
+
   for (const name of names) {
     await host.getByTestId('quick-add-name').fill(name);
     await host.getByTestId('quick-add').click();
     await expect(host.getByTestId('player-chip').filter({ hasText: name })).toBeVisible();
   }
+
   await startGame(host);
   const active = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
   const card = (await (await host.request.get('/__e2e/turn-card')).json()) as {
@@ -31,6 +33,7 @@ const startWithoutPhones = async (party: Party, names: string[]) => {
     await host.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
   );
   const right = card.year >= startYear ? 1 : 0;
+
   return { host, active, other: names.find((name) => name !== active) ?? '', card, right };
 };
 

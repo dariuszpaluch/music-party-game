@@ -14,15 +14,19 @@ const clockFor = (turn: Turn): ClockName | null => {
   if (turn.step === 'revealed') {
     return turn.answer?.verdict === 'pending' || turn.autoNextStopped ? null : 'autoNext';
   }
+
   if (turn.step === 'stealing') {
     return turn.thief?.picking ? 'thiefPick' : null;
   }
+
   if (turn.step !== 'guessing') {
     return null;
   }
+
   if (turn.gap === null) {
     return 'gapPick';
   }
+
   return turn.ask === 'open' ? 'ask' : 'title';
 };
 
@@ -33,6 +37,7 @@ const clockFor = (turn: Turn): ClockName | null => {
 const dropCard = (state: GameState): GameState => {
   const table = tableOf(state);
   const { turn } = table;
+
   return {
     ...state,
     table: {
@@ -49,6 +54,7 @@ const dropCard = (state: GameState): GameState => {
  */
 const lockInWithoutAnswer = (state: GameState, nowMs: number, stealMs?: number): GameState => {
   const { turn } = tableOf(state);
+
   return startSteal(lockIn(state, turn.playerId, turn.selected ?? turn.gap ?? 0), nowMs, stealMs);
 };
 
@@ -68,22 +74,28 @@ const CLOCK_ENDS: Record<
 /** A clock that runs already keeps its time. Call it after every change (the app's `changeGame` does). */
 export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): GameState => {
   const table = state.phase === 'playing' ? state.table : null;
+
   if (!table) {
     return state;
   }
+
   const { turn } = table;
   const name = clockFor(turn);
+
   if ((turn.clock?.name ?? null) === name) {
     return state;
   }
+
   if (!name) {
     return withTurn(state, { clock: null });
   }
+
   const ms = fixedMs ?? clockMs(state, name);
   // A turn that starts in a paused game waits with its full time until "Wznów"
   const clock: Clock = table.paused
     ? { name, endsAt: null, leftMs: ms, ms }
     : { name, endsAt: nowMs + ms, leftMs: null, ms };
+
   return withTurn(state, { clock });
 };
 
@@ -92,6 +104,7 @@ export const stopAutoNext = (state: GameState): GameState => {
   if (tableOf(state).turn.step !== 'revealed') {
     return refuse('not-revealed');
   }
+
   return withTurn(state, { autoNextStopped: true, clock: null });
 };
 
@@ -103,12 +116,15 @@ export const pauseClock = (clock: Clock, paused: boolean, nowMs: number): Clock 
 /** None while paused. */
 export const nextDeadline = (state: GameState): number | null => {
   const table = state.phase === 'playing' ? state.table : null;
+
   if (!table || table.paused) {
     return null;
   }
+
   const { turn } = table;
   const deadlines = [turn.step === 'stealing' ? turn.stealEndsAt : null, turn.clock?.endsAt ?? null];
   const due = deadlines.filter((at): at is number => at !== null);
+
   return due.length ? Math.min(...due) : null;
 };
 
@@ -124,20 +140,27 @@ export const finishClocks = (
   stealMs?: number,
 ): { state: GameState; move: UndoMove | null } | null => {
   const revealed = finishSteal(state, nowMs);
+
   if (revealed !== state) {
     return { state: revealed, move: 'reveal' };
   }
+
   const table = state.phase === 'playing' ? state.table : null;
   const clock = table?.turn.clock;
+
   if (!table || table.paused || clock?.endsAt == null || clock.endsAt > nowMs) {
     return null;
   }
+
   const { selected } = table.turn;
+
   // Like a tap on "Zatwierdź miejsce", which is not a move to undo either
   if (clock.name === 'gapPick' && selected !== null) {
     return { state: confirmGap(state, selected), move: null };
   }
+
   const { move, end } = CLOCK_ENDS[clock.name];
+
   return { state: end(state, nowMs, stealMs), move };
 };
 

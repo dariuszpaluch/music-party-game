@@ -28,6 +28,7 @@ const lanUrl = (port: number): string | undefined => {
   const address = Object.values(os.networkInterfaces())
     .flat()
     .find((entry) => entry?.family === 'IPv4' && !entry.internal)?.address;
+
   return address && `http://${address}:${port}`;
 };
 
@@ -40,10 +41,13 @@ export const joinUrl = (): string | undefined =>
  */
 const musicFromEnv = (store: Kv): MusicBackend => {
   const { spotifyClientId: clientId, spotifyClientSecret: clientSecret } = config;
+
   if (!clientId || !clientSecret) {
     console.warn(`[${NAME}] SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET is not set: using a fake speaker`);
+
     return { ...createFakeMusic(), fake: true };
   }
+
   return createSpotifyMusic({ store, clientId, clientSecret });
 };
 
@@ -57,6 +61,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
   requireEnv(['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET']);
   const store = getAppStore();
   console.info(`[${NAME}] Storage: ${describeAppStore()}`);
+
   return createApp({
     store,
     rootDir: config.rootDir,

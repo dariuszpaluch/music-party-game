@@ -19,6 +19,7 @@ const svgOf = ({ size, share, radius, stroke, glow }) => {
   const width = size * share;
   const height = (width * MARK_H) / MARK_W;
   const f = (id) => (glow ? ` filter="url(#${id})"` : '');
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
 <defs>
   <filter id="pink" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -46,6 +47,7 @@ const ICONS = [
 
 (async () => {
   fs.writeFileSync(path.join(DIR, 'icon-source.svg'), svgOf(ICONS[0]));
+
   for (const { file, ...icon } of ICONS) {
     await sharp(Buffer.from(svgOf(icon)))
       .png()

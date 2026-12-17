@@ -11,6 +11,7 @@ export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
   if (!table) {
     return;
   }
+
   const placed = [...table.deck, ...table.discard, ...players.flatMap(({ timeline }) => timeline)];
   const { card } = table.turn;
   // A card that is guessed is only in the turn. A revealed card must already be placed: never count the turn for it
@@ -21,11 +22,13 @@ export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
   const twice = places.filter((id) => {
     const again = seen.has(id);
     seen.add(id);
+
     return again;
   });
   // A queued card whose data Spotify cannot give leaves the game
   const lost = [...cards].filter((id) => !seen.has(id) && !spotifyFails(id));
   const extra = [...seen].filter((id) => !cards.has(id));
+
   if (twice.length || lost.length || extra.length) {
     throw new Error(`cards: twice ${twice.join(',')} | lost ${lost.join(',')} | not of this game ${extra.join(',')}`);
   }

@@ -36,6 +36,7 @@ export const SongCard = ({
   const classes = [styles.card, styles[size], hidden && styles.back, glow && styles.glow, className]
     .filter(Boolean)
     .join(' ');
+
   return (
     <div
       {...rest}

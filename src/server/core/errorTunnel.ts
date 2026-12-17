@@ -34,10 +34,13 @@ export type ErrorTunnelOptions = {
  */
 export const envelopeUrl = (dsn: string): string => {
   const parsed = parseDsn(dsn);
+
   if (!parsed) {
     throw new Error('Invalid DSN');
   }
+
   const { protocol, host, port, pathPrefix, projectId } = parsed;
+
   return `${protocol}://${host}${port ? `:${port}` : ''}${pathPrefix}/api/${projectId}/envelope/`;
 };
 
@@ -48,11 +51,14 @@ export const envelopeUrl = (dsn: string): string => {
  */
 export const envelopeDsn = (body: Buffer): string | undefined => {
   const end = body.indexOf(NEWLINE);
+
   try {
     const header: unknown = JSON.parse(body.subarray(0, end === -1 ? body.length : end).toString('utf8'));
+
     if (typeof header !== 'object' || header === null || !('dsn' in header)) {
       return undefined;
     }
+
     return typeof header.dsn === 'string' ? header.dsn : undefined;
   } catch {
     return undefined;
@@ -67,6 +73,7 @@ export const envelopeDsn = (body: Buffer): string | undefined => {
 const copyBackoffHeaders = (from: Response, to: express.Response): void => {
   for (const name of BACKOFF_HEADERS) {
     const value = from.headers.get(name);
+
     if (value) {
       to.setHeader(name, value);
     }
@@ -105,10 +112,13 @@ export const createErrorTunnel = (
   /** Checks the envelope header, then sends the envelope on and copies the status of GlitchTip's answer. */
   router.post(ERROR_TUNNEL_PATH, limiter, rawBody, (req, res) => {
     const body: unknown = req.body;
+
     if (!Buffer.isBuffer(body) || envelopeDsn(body) !== dsn) {
       res.status(HTTP_BAD_REQUEST).json({ error: 'Invalid envelope' });
+
       return;
     }
+
     fetchImpl(upstream, {
       method: 'POST',
       // A copy, because the DOM `BodyInit` (the e2e tsconfig type-checks this file with the DOM lib) takes no Buffer
@@ -130,5 +140,6 @@ export const createErrorTunnel = (
         res.status(timedOut ? HTTP_GATEWAY_TIMEOUT : HTTP_BAD_GATEWAY).end();
       });
   });
+
   return router;
 };

@@ -13,6 +13,7 @@ export const plain = (text: string): string =>
 /** Cuts brackets, " - 2004 Remaster" and "feat. ...". Keeps the original text when nothing else is left. */
 const withoutExtras = (text: string): string => {
   const cut = text.replace(BRACKETS, '').replace(AFTER_DASH, '').replace(FEATURING, '').trim();
+
   return cut || text;
 };
 

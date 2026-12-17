@@ -120,6 +120,7 @@ describe('song list routes (host)', () => {
     });
   const list = async (query = ''): Promise<SongsPage> =>
     (await (await fetch(`${url}/api/host/songs${query}`)).json()) as SongsPage;
+
   const join = async (names: string[]): Promise<void> => {
     for (const name of names) {
       await fetch(`${url}/api/join`, {
@@ -129,6 +130,7 @@ describe('song list routes (host)', () => {
       });
     }
   };
+
   const login = async (): Promise<void> => {
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, {
       redirect: 'manual',
@@ -285,6 +287,7 @@ describe('song list routes (host)', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+
     const startGame = async (): Promise<void> => {
       await join(['Kasia', 'Ola']);
       await login();
@@ -310,6 +313,7 @@ describe('song list routes (host)', () => {
         if (key === 'songEdits') {
           return Promise.reject(new Error('disk full'));
         }
+
         return realPut.call(store, key, ...rest);
       });
       const body = { title: 'Nowy', artist: 'Zespół', year: 1980, confirmed: true };

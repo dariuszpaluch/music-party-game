@@ -61,7 +61,9 @@ function withVerdict(raw: unknown): unknown {
   if (typeof raw !== 'object' || raw === null || !('correct' in raw) || 'verdict' in raw) {
     return raw;
   }
+
   const { correct, ...rest } = raw;
+
   return { ...rest, verdict: correct ? 'given' : 'none' };
 }
 
@@ -219,6 +221,7 @@ export const settingsSchema = z.object({
 /** An older saved colour becomes the new colour of the same index; other colours stay. */
 const newPlayerColor = (color: string): string => {
   const index = OLD_PLAYER_COLORS.findIndex((old) => old.toLowerCase() === color.toLowerCase());
+
   return index === -1 ? color : PLAYER_COLORS[index];
 };
 
@@ -227,6 +230,7 @@ const mapPlayers = (raw: unknown, fn: (player: object) => unknown): unknown => {
   if (typeof raw !== 'object' || raw === null) {
     return raw;
   }
+
   const each = (players: unknown): unknown =>
     Array.isArray(players) ? players.map((p: unknown) => (typeof p === 'object' && p !== null ? fn(p) : p)) : players;
   const undo =
@@ -242,6 +246,7 @@ const mapPlayers = (raw: unknown, fn: (player: object) => unknown): unknown => {
             : step,
         )
       : undefined;
+
   return { ...raw, ...('players' in raw ? { players: each(raw.players) } : {}), ...(undo ? { undo } : {}) };
 };
 
@@ -257,14 +262,18 @@ const withAvatars = (raw: unknown): unknown => {
   if (typeof raw !== 'object' || raw === null || !('players' in raw) || !Array.isArray(raw.players)) {
     return raw;
   }
+
   const players = raw.players as { avatar?: unknown }[];
+
   if (players.every((player) => isAvatarId(player.avatar))) {
     return raw;
   }
+
   const taken = new Set(players.map((player) => player.avatar));
   // shortcut: a game never has more than 10 players, so the 12 avatars are enough
   const free = AVATARS.filter((id) => !taken.has(id));
   const given = players.map((player) => (isAvatarId(player.avatar) ? player : { ...player, avatar: free.shift() }));
+
   return { ...raw, players: given, undo: [] };
 };
 

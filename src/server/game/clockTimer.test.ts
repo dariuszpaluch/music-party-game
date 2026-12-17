@@ -29,14 +29,18 @@ describe('clock timer: the steal window', () => {
   /** Makes a timer over the game. A second one on the same game stands for a restart. */
   const timerOf = () => {
     const saved = createChangeGame(game, createHub());
+
     // Like the app: every change starts the clock its step needs
     const changeGame: ChangeGame = async (change) => {
       if (refusals > 0) {
         refusals -= 1;
+
         throw new Error('spotify-failed');
       }
+
       return saved((state) => settleClock(change(state), clock));
     };
+
     const music = createFakeMusic();
     const effects = createTurnEffects({
       game,
@@ -49,18 +53,25 @@ describe('clock timer: the steal window', () => {
     });
     const realReveal = effects.revealTurn;
     const realPlay = effects.playTurn;
+
     effects.playTurn = async () => {
       playCalls += 1;
+
       return realPlay();
     };
+
     effects.revealTurn = async () => {
       revealCalls += 1;
+
       return realReveal();
     };
+
     return createClockTimer({ game, changeGame, effects, now: () => clock });
   };
+
   const turn = async () => (await game.get()).table!.turn;
   const step = async () => (await game.get()).table!.turn.step;
+
   const advance = async (ms: number) => {
     clock += ms;
     await jest.advanceTimersByTimeAsync(ms);
@@ -76,9 +87,11 @@ describe('clock timer: the steal window', () => {
     refusals = 0;
     const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
       const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+
       if (!result.ok) {
         throw new Error(result.error);
       }
+
       return result.state;
     }, newGame());
     // Order p2 (Ola, active), p1
@@ -200,6 +213,7 @@ describe('clock timer: the steal window', () => {
       await game.update((state) => {
         const table = state.table!;
         const turn = { ...table.turn, step: 'guessing' as const, gap: null, stealEndsAt: null, clock: null };
+
         return settleClock({ ...state, table: { ...table, turn } }, clock);
       });
     });

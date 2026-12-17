@@ -8,6 +8,7 @@ describe('KvDocument', () => {
       if (typeof raw !== 'number') {
         throw new Error('expected number');
       }
+
       return raw;
     },
   };
@@ -111,6 +112,7 @@ describe('KvDocument', () => {
     await expect(
       objectDocument.update((current) => {
         current.songs.push('phantom lunch');
+
         return current;
       }),
     ).rejects.toThrow('disk full');
@@ -120,6 +122,7 @@ describe('KvDocument', () => {
     expect(
       await objectDocument.update((current) => {
         current.songs.push('b');
+
         return current;
       }),
     ).toEqual({ songs: ['a', 'b'] });

@@ -45,21 +45,27 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
     if (!trade || trade.id < seen.current) {
       seen.current = trade?.id ?? 0;
       setShown(null);
+
       return undefined;
     }
+
     if (trade.id === seen.current) {
       return undefined;
     }
+
     seen.current = trade.id;
     setShown(trade);
     const timer = setTimeout(() => setShown(null), TRADE_NOTICE_MS);
+
     return () => clearTimeout(timer);
     // A new view brings a new `trade` object for the same trade: only the id says it is a new one
   }, [id]);
   const trader = players.find((player) => player.id === shown?.playerId);
+
   if (!shown || !trader) {
     return null;
   }
+
   return (
     <div className={styles.tradeNotice} role="status" data-testid="trade-notice">
       <Icon name="refresh-cw" size={26} strokeWidth={2.5} />
@@ -78,10 +84,13 @@ const SpeakerStatus = ({
   revealed: boolean;
 }): ReactNode => {
   const { inputProps } = useSlider(status?.volume ?? 0, (percent) => void setVolume(percent));
+
   if (!status?.speaker) {
     return null;
   }
+
   const noVolume = status.devices.some((device) => device.id === status.speaker?.id && !device.supportsVolume);
+
   return (
     <div className={styles.speaker} data-testid="speaker-status">
       <Icon name={revealed ? 'volume-2' : 'volume-1'} size={20} />
@@ -128,6 +137,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
     if (!turn.reveal) {
       return;
     }
+
     setSending(true);
     // The turn id keeps a late click from judging the next turn
     postAction('/api/host/game/answer', { accepted, turnId: turn.reveal.turnId })
@@ -144,10 +154,12 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       action === 'next' || action === 'disable-song' || action === 'repeat-turn' || action === 'stop-auto-next'
         ? { turnId: view.turnId }
         : {};
+
     return postAction(`/api/host/game/${action}`, body)
       .then(setProblem)
       .finally(() => setSending(false));
   };
+
   // "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it
   const guessing = turn.step === 'guessing';
   // Same rule as the speaker (turnEffects): every step before the reveal plays the guess volume

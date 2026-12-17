@@ -12,6 +12,7 @@ const EM_PER_LETTER = 1;
 export const rowsOf = (players: readonly PublicPlayer[], standings: readonly Standing[]): Row[] =>
   standings.flatMap(({ playerId, place }): Row[] => {
     const player = players.find(({ id }) => id === playerId);
+
     return player ? [{ player, place }] : [];
   });
 

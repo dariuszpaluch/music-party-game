@@ -63,8 +63,10 @@ export const createYears = ({
     if (!fresh && cached && Date.now() - cached.at < TRACKS_TTL_MS) {
       return cached.tracks;
     }
+
     const list = await readTracks();
     cached = { at: Date.now(), tracks: list };
+
     return list;
   };
 
@@ -80,7 +82,9 @@ export const createYears = ({
           if (!title || !artist || year === undefined) {
             return;
           }
+
           const known = byId.get(trackId);
+
           if (known) {
             known.printed ||= printed;
           }
@@ -90,12 +94,14 @@ export const createYears = ({
           }
         }),
       );
+
     return [...byId.values()];
   };
 
   const status = async (): Promise<YearsStatus> => {
     const [all, map] = await Promise.all([tracks(), years.get()]);
     const lookups = all.filter(({ printed }) => !printed);
+
     return {
       job: {
         running: running !== undefined,
@@ -118,10 +124,12 @@ export const createYears = ({
         const { trackId, title, artist, csvYear } = track;
         const redo = again.delete(trackId);
         const entry = (await years.get())[trackId];
+
         // Fixed by hand while it waited, or looked up meanwhile: no request
         if (entry?.status === 'fixed' || (entry && !redo)) {
           continue;
         }
+
         const verdict = assessYear({ title, artist }, csvYear, await client.searchRecordings(title, artist));
         // Any change made during the request (a hand fix, a MusicBrainz year the host picked in the editor) stays
         await years.update((map) =>
@@ -143,9 +151,11 @@ export const createYears = ({
     if (running) {
       return;
     }
+
     stopped = false;
     running = drain().finally(() => {
       running = undefined;
+
       if (queue.length) {
         start();
       }
@@ -155,19 +165,23 @@ export const createYears = ({
   const enqueue = async (ids: string[] | undefined): Promise<void> => {
     const [all, map] = await Promise.all([tracks(true), years.get()]);
     const known = new Map(all.map((track) => [track.trackId, track]));
+
     if (ids?.some((id) => !known.has(id))) {
       throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
     }
+
     const wanted = ids ?? all.filter(({ trackId }) => !map[trackId]).map(({ trackId }) => trackId);
     wanted
       .filter((id) => !known.get(id)?.printed && map[id]?.status !== 'fixed')
       .filter((id) => id !== current?.trackId && !queue.some(({ trackId }) => trackId === id))
       .forEach((id) => {
         queue.push(known.get(id)!);
+
         if (map[id]) {
           again.add(id);
         }
       });
+
     if (queue.length) {
       start();
     }
@@ -186,6 +200,7 @@ export const createYears = ({
     again.clear();
     res.json(await status());
   });
+
   /**
    * Decides and saves the year entry of one song (the song editor), in one write, so the decision reads the entry
    * that is replaced. The song also leaves the check queue: a look-up must not replace the host's choice.
@@ -197,19 +212,26 @@ export const createYears = ({
     let result: YearEntry | 'conflict' | undefined;
     await years.update((map) => {
       result = decide(map[trackId]);
+
       return result && result !== 'conflict' ? { ...map, [trackId]: result } : map;
     });
+
     if (result === 'conflict') {
       return result;
     }
+
     const waiting = queue.findIndex((track) => track.trackId === trackId);
+
     if (waiting >= 0) {
       queue.splice(waiting, 1);
     }
+
     again.delete(trackId);
     cached = undefined;
+
     return result;
   };
+
   return {
     host,
     map: (): Promise<YearsMap> => years.get(),

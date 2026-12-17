@@ -16,6 +16,7 @@ const show = (mode: 'type' | 'voice' = 'type'): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);
   act(() => createRoot(host).render(<TitleAsk t={t} token="seat" mode={mode} titleMs={20_000} clock={CLOCK} />));
+
   return host;
 };
 

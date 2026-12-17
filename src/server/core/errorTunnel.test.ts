@@ -15,6 +15,7 @@ const UPSTREAM = 'http://glitchtip:3000/api/7/envelope/';
  */
 const envelope = (dsn: string, padTo = 0): string => {
   const text = `${JSON.stringify({ event_id: 'e1', dsn })}\n{"type":"event"}\n{"message":"boom"}`;
+
   return padTo ? text + 'x'.repeat(padTo - Buffer.byteLength(text)) : text;
 };
 
@@ -44,8 +45,10 @@ describe('error tunnel', () => {
       const listening = app.listen(0, () => resolve(listening));
     });
     servers.push(server);
+
     return `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   };
+
   /**
    * Starts the shared app server, with or without a DSN.
    * @param sentryDsn - DSN, or undefined for "off".
@@ -184,11 +187,13 @@ describe('error tunnel', () => {
 
   it('has no route without a DSN, and no route with a malformed one', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
     for (const dsn of [undefined, 'not a dsn']) {
       const url = await start(dsn);
       expect((await post(url, envelope(DSN))).status).toBe(404);
       expect((await fetch(`${url}/vendor/sentry.js`)).status).toBe(404);
     }
+
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

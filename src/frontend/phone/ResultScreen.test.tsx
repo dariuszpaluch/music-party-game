@@ -49,8 +49,10 @@ const render = (screen: ResultKind, reveal: Partial<RevealView> = {}, active = K
       />,
     ),
   );
+
   return host;
 };
+
 const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="${id}"]`);
 const sign = (host: HTMLElement, name: string) => host.querySelector(`[aria-label="${name}"]`);
 

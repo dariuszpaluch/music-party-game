@@ -32,6 +32,7 @@ export const contentSecurityPolicy = (extra: CspSources = {}): string =>
     .map(([directive, sources]) => {
       const added = extra[directive] ?? [];
       const all = added.length ? [...sources.filter((source) => source !== "'none'"), ...added] : sources;
+
       return `${directive} ${all.join(' ')}`;
     })
     .join('; ');
@@ -45,6 +46,7 @@ export const securityHeaders = (csp: CspSources = {}): RequestHandler => {
   const policy = contentSecurityPolicy(csp);
   // Old browsers know only X-Frame-Options; keep it in line with frame-ancestors
   const frameOptions = csp['frame-ancestors']?.length ? 'SAMEORIGIN' : 'DENY';
+
   return (_req, res, next) => {
     res.setHeader('Content-Security-Policy', policy);
     res.setHeader('X-Content-Type-Options', 'nosniff');

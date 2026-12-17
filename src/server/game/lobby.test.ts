@@ -6,9 +6,11 @@ const AT = '2026-12-07T18:00:00.000Z';
 
 const join = (state: GameState, name: string, n = state.players.length + 1): GameState => {
   const result = joinLobby(state, { name, id: `p${n}`, token: `t${n}`, joinedAt: AT });
+
   if (!result.ok) {
     throw new Error(`join refused: ${result.error}`);
   }
+
   return result.state;
 };
 
@@ -110,6 +112,7 @@ describe('joinLobby', () => {
       joinedAt: AT,
       avatar: 'avatar-12',
     });
+
     if (!state.ok) {
       throw new Error('join refused');
     }
@@ -172,6 +175,7 @@ describe('joinLobby', () => {
 
   it('is full when every colour is taken', () => {
     let state = newGame();
+
     for (let n = 1; n <= PLAYER_COLORS.length; n++) {
       state = join(state, `Gracz ${n}`, n);
     }

@@ -49,9 +49,11 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
   useEffect(() => setText(String(saved)), [saved]);
   const flush = useCallback((): void => {
     clearTimeout(timeout.current);
+
     if (pending.current === undefined) {
       return;
     }
+
     void postAction(SETTINGS_URL, { times: { [timer]: pending.current } });
     pending.current = undefined;
   }, [timer]);
@@ -60,6 +62,7 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
   const id = `time-${timer}`;
   const { label, hint } = t.times[timer];
   const valid = validTime(Number(text));
+
   return (
     <div className={styles.timeRow}>
       <label htmlFor={id} className={styles.timeLabel}>
@@ -84,12 +87,14 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
             setText(next);
             clearTimeout(timeout.current);
             pending.current = validTime(Number(next)) && Number(next) !== saved ? Number(next) : undefined;
+
             if (pending.current !== undefined) {
               timeout.current = setTimeout(flush, TYPE_DEBOUNCE_MS);
             }
           }}
           onBlur={() => {
             flush();
+
             if (!valid) {
               setText(String(saved));
             }
@@ -130,6 +135,7 @@ const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void
     if (listOpen) {
       return;
     }
+
     fetch('/api/host/songs/disabled-count')
       .then((res) =>
         res.ok ? (res.json() as Promise<{ count: number }>) : Promise.reject(new Error(String(res.status))),
@@ -137,6 +143,7 @@ const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void
       .then(({ count }) => setOff(count))
       .catch(() => setOff(undefined));
   }, [listOpen]);
+
   return (
     <Button
       variant="tonal"
@@ -173,9 +180,11 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
 
   const send = (action: 'replay' | 'restart'): Promise<GameProblem | null> => {
     setBusy(true);
+
     return postAction(`/api/host/game/${action}`)
       .then((refused) => {
         setProblem(refused);
+
         return refused;
       })
       .finally(() => setBusy(false));

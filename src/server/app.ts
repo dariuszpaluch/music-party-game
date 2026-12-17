@@ -115,6 +115,7 @@ export const createApp = ({
   const game = createGameDocument(store);
   const hub = createHub(() => now().getTime(), log);
   const saveChange = createChangeGame(game, hub, log);
+
   // Every change may start, freeze or end a clock: the step gets its clock, and the timer arms for the new deadline.
   // A deck that loads its cards from Spotify gets them around the change: the rules never wait for the network.
   // `waitForCards: false` is for the change that ends the game: it never waits for Spotify.
@@ -124,13 +125,17 @@ export const createApp = ({
       if (waitForCards) {
         await deckLoader.ready();
       }
+
       const next = await saveChange((state) => settleClock(change(state), now().getTime(), clockMs));
       await clockTimer.sync();
+
       if (next.table?.upcoming.length && next.table.deck.length < LOOK_AHEAD) {
         deckLoader.refill().catch((error: unknown) => console.error(`[${NAME}] deck loading failed`, error));
       }
+
       return next;
     };
+
   const changeGame = changeWith(true);
   const endGameChange = changeWith(false);
 
@@ -154,11 +159,13 @@ export const createApp = ({
     musicBrainz,
     years,
   });
+
   /** The Spotify data of a finished game: the unsure years and the cached covers. */
   const forgetSpotifyData = async (): Promise<void> => {
     covers.clear?.();
     await deckLoader.forget();
   };
+
   const musicRoutes = createMusicRoutes({
     music,
     store,
@@ -166,6 +173,7 @@ export const createApp = ({
     loginOrigin,
     guessing: async () => {
       const { phase, table } = await game.get();
+
       return phase === 'playing' && table?.turn.step !== 'revealed';
     },
     now: () => now().getTime(),
@@ -198,6 +206,7 @@ export const createApp = ({
       if (state.phase === 'ended') {
         await endGameChange(restart);
       }
+
       if (state.phase !== 'playing') {
         await forgetSpotifyData();
       }
@@ -225,9 +234,11 @@ export const createApp = ({
     changeGame,
     preview: async (trackId) => {
       const device = await musicRoutes.speaker();
+
       if (device.supportsVolume) {
         await music.player.setVolume(await musicRoutes.volume(), device.id);
       }
+
       await music.player.play(`spotify:track:${trackId}`, device.id);
     },
     stopPreview: async () => music.player.pause((await musicRoutes.speaker()).id),
@@ -262,8 +273,10 @@ export const createApp = ({
     if (!hostKeyHeld(req, hostKey)) {
       res.status(HTTP_UNAUTHORIZED);
     }
+
     renderShell(req, res, next);
   });
   app.use(jsonErrorHandler);
+
   return app;
 };

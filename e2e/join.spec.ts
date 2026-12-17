@@ -157,7 +157,9 @@ test(
       if (failed) {
         return route.continue();
       }
+
       failed = true;
+
       return route.fulfill({ status: 404, body: '' });
     });
     await host.reload();

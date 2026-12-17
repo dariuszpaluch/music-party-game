@@ -61,28 +61,36 @@ describe('game routes (start, lock-in, next)', () => {
   const songId = async (): Promise<string> => (await hostView()).turnId ?? 'none';
   const turnId = async (): Promise<string> => (await hostView()).table!.turn.reveal?.turnId ?? 'none';
   const join = async (name: string): Promise<Seat> => (await (await send('/api/join', { name }, {})).json()) as Seat;
+
   const hostView = async (): Promise<HostView> => {
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
     let text = '';
+
     while (!text.includes('event: view')) {
       text += new TextDecoder().decode((await reader.read()).value);
     }
+
     const match = /event: view\ndata: (.*)\n\n/.exec(text)!;
     abort.abort();
+
     return JSON.parse(match[1]) as HostView;
   };
+
   const phoneView = async (seat: Seat): Promise<PlayerView> =>
     (await (await fetch(`${url}/api/player/view`, { headers: { 'X-Player-Token': seat.token } })).json()) as PlayerView;
+
   const login = async (): Promise<void> => {
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
   };
+
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   /** The stored turn card: what no browser may see before the reveal. */
   const secretCard = async () => (await createGameDocument(store).get()).table!.turn.card;
+
   /** Two players, Spotify on, Sonos Salon picked, editions 0001 + 0002 (4 cards). */
   const ready = async () => {
     const kasia = await join('Kasia');
@@ -90,6 +98,7 @@ describe('game routes (start, lock-in, next)', () => {
     await login();
     await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
     await send('/api/host/decks', { picked: ['aaae0001', 'aaae0002'] });
+
     return { kasia, ola };
   };
 
@@ -136,6 +145,7 @@ describe('game routes (start, lock-in, next)', () => {
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
       { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${secret.trackId}`, positionMs: 30_000 },
     ]);
+
     // Nothing of the song in any answer before the reveal
     for (const view of [started, await phoneView(kasia), await phoneView(ola)]) {
       const json = JSON.stringify(view);
@@ -660,6 +670,7 @@ describe('game routes (start, lock-in, next)', () => {
     const tokensOf = (view: HostView, id: string) => view.players.find((p) => p.id === id)!.tokens;
     /** A bigger deck (13 cards), so skips and trades do not use it up. */
     const bigDeck = () => send('/api/host/decks', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+
     /** The active phone locks in with the right title and artist: a token at the reveal (3 tokens). */
     const earnToken = async (seat: Seat) => {
       const { title, artist } = await secretCard();
@@ -906,11 +917,13 @@ describe('game routes (start, lock-in, next)', () => {
   describe('game end', () => {
     const SALON = { deviceId: 'sonos-salon' };
     const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
+
     /** The active player locks in the first gap and the host presses "Next". */
     const playTurn = async (seats: Seat[]): Promise<number> => {
       const view = await hostView();
       const active = seats.find(({ playerId }) => playerId === view.table!.turn.playerId)!;
       await send('/api/player/lock-in', { gap: 0 }, as(active));
+
       return (await send('/api/host/game/next')).status;
     };
 

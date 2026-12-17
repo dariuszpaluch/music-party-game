@@ -13,13 +13,17 @@ const DEFAULT_DECKS_DIR = './decks';
  */
 const urlOf = (name: string): string | undefined => {
   const value = process.env[name];
+
   if (!value) {
     return undefined;
   }
+
   if (URL.canParse(value)) {
     return value;
   }
+
   console.warn(`[music-party] ${name} "${value}" is not a URL, ignored`);
+
   return undefined;
 };
 

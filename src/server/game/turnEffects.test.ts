@@ -25,10 +25,13 @@ describe('turn effects (fake speaker)', () => {
 
   const setUp = async (cards: Card[]) => {
     const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', token: 't1', joinedAt: AT });
+
     if (!joined.ok) {
       throw new Error(joined.error);
     }
+
     await game.set(start(joined.state, { cards, editions: [], random: () => 0 }));
+
     return createTurnEffects({
       game,
       changeGame: createChangeGame(game, createHub()),
@@ -38,10 +41,12 @@ describe('turn effects (fake speaker)', () => {
       guessVolume: async () => 35,
       cover: async (trackId) => {
         covers.push(trackId);
+
         return `https://i.scdn.co/image/${trackId}`;
       },
     });
   };
+
   const turn = async () => (await game.get()).table!.turn;
 
   beforeEach(async () => {
@@ -77,8 +82,10 @@ describe('turn effects (fake speaker)', () => {
   it('keeps the song length the speaker reports, for the host view', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     const play = music.player.play;
+
     music.player.play = async (trackUri, deviceId) => {
       await play(trackUri, deviceId);
+
       return 225_000;
     };
 
@@ -102,8 +109,10 @@ describe('turn effects (fake speaker)', () => {
     await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
+
     speaker = async () => {
       await gate;
+
       return SALON;
     };
 
@@ -123,11 +132,13 @@ describe('turn effects (fake speaker)', () => {
     const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)]);
     await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
     const setVolume = music.player.setVolume;
+
     // The reveal volume call is slow; the next song must wait for it
     music.player.setVolume = async (percent, deviceId) => {
       if (percent === 70) {
         await new Promise((resolve) => setTimeout(resolve, 30));
       }
+
       return setVolume(percent, deviceId);
     };
 
@@ -159,6 +170,7 @@ describe('turn effects (fake speaker)', () => {
     music.player.play = async () => {
       throw new MusicError('track-unavailable');
     };
+
     const effects = await setUp([card('start', 1980), ...Array.from({ length: 10 }, (_, i) => card(`bad-${i}`, 1990))]);
 
     await effects.playTurn();
@@ -169,6 +181,7 @@ describe('turn effects (fake speaker)', () => {
 
   it('keeps the card when the speaker is the problem, shows it, and clears it after a working retry', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
+
     speaker = async () => {
       throw new MusicError('speaker-offline');
     };
@@ -192,6 +205,7 @@ describe('turn effects (fake speaker)', () => {
   it('turns an unexpected error into "failed", never a crash', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
     speaker = async () => {
       throw new TypeError('boom');
     };
@@ -214,8 +228,10 @@ describe('turn effects (fake speaker)', () => {
 
   it('stays silent when the host pauses while the speaker is being asked', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
+
     speaker = async () => {
       await game.update((state: GameState) => setPaused(state, true));
+
       return SALON;
     };
 

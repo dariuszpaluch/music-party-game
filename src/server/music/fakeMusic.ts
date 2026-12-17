@@ -44,13 +44,17 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
     if (!connected) {
       throw new MusicError('not-connected');
     }
+
     const device = DEVICES.find((d) => d.id === call.deviceId);
+
     if (!device || device.id === ASLEEP_ID) {
       throw new MusicError('speaker-offline');
     }
+
     if (device.restricted) {
       throw new MusicError('speaker-restricted');
     }
+
     calls.push(call);
   };
 
@@ -63,6 +67,7 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
     },
     track: async (trackId) => {
       await trackGate?.();
+
       return `spotify:track:${trackId}` === FAKE_UNAVAILABLE_TRACK ? null : fakeTrack(trackId);
     },
     player: {
@@ -70,13 +75,16 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
         if (!connected) {
           throw new MusicError('not-connected');
         }
+
         return DEVICES;
       },
       play: async (trackUri, deviceId, positionMs = 0) => {
         if (trackUri === FAKE_UNAVAILABLE_TRACK) {
           throw new MusicError('track-unavailable');
         }
+
         await command({ action: 'play', deviceId, trackUri, positionMs });
+
         return null;
       },
       setVolume: (percent, deviceId) => command({ action: 'setVolume', deviceId, percent }),

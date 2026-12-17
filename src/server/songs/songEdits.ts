@@ -14,6 +14,7 @@ export type SongEditsStore = ReturnType<typeof createSongEdits>;
 
 export const createSongEdits = ({ store }: { store: Kv }) => {
   const doc = new KvDocument<SongEdits>(store, 'songEdits', editsSchema, () => ({}));
+
   return {
     get: (): Promise<SongEdits> => doc.get(),
     /** Adds the changed fields to the earlier edit of the song. */

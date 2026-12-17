@@ -14,6 +14,7 @@ const MS_PER_S = 1_000;
 /** The 52 px ring of the ask clock; a component of its own so the countdown re-renders only the ring. */
 const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
   const left = useCountdown(clock);
+
   return (
     <TimerRing
       size="sm"
@@ -50,6 +51,7 @@ export const TitleAsk = ({
     if (inFlight.current) {
       return;
     }
+
     inFlight.current = true;
     setSending(true);
     setProblem(null);
@@ -57,6 +59,7 @@ export const TitleAsk = ({
       if (!refused) {
         return;
       }
+
       inFlight.current = false;
       setSending(false);
       setProblem(refused);

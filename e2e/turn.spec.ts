@@ -58,15 +58,18 @@ test(
     const tapFocuses = await other.getByTestId('focus-probe').evaluate((el) => {
       const focused = document.activeElement === el;
       el.remove();
+
       return focused;
     });
     await meBar(other).click();
     await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
     await other.getByTestId('my-timeline-close').click();
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
+
     if (browserName !== 'webkit' || !tapFocuses) {
       expect(await meBar(other).evaluate((el) => el.matches(':focus-visible'))).toBe(false);
     }
+
     await meBar(other).click();
     await other.keyboard.press('Escape');
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
@@ -99,12 +102,14 @@ test(
     const artist = (await host.getByTestId('reveal-artist').textContent()) ?? '';
     const year = (await host.getByTestId('reveal-year').textContent()) ?? '';
     expect(year).toMatch(/^\d{4}$/);
+
     for (const received of Object.values(beforeReveal)) {
       expect(received).toContain('"phase":"playing"');
       [title, artist, `"year":${year}`, ...FIXTURE_TRACK_IDS].forEach((secret) =>
         expect(received).not.toContain(secret),
       );
     }
+
     const outcome = await host.getByTestId('reveal').getAttribute('data-outcome');
     await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobra luka' : 'zła luka');
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
@@ -212,10 +217,12 @@ test.describe('with motion', () => {
         const flips = { count: 0 };
         Object.assign(window, { flips });
         const animate = Element.prototype.animate;
+
         Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
           if ((this as HTMLElement).dataset.flip === 'mystery') {
             flips.count += 1;
           }
+
           return animate.apply(this, args);
         };
       });

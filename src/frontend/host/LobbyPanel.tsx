@@ -22,11 +22,14 @@ const t = DICTIONARY.pl;
 const takeLoginProblem = (): LoginProblem | undefined => {
   const url = new URL(window.location.href);
   const reason = LOGIN_PROBLEMS.find((code) => code === url.searchParams.get(LOGIN_PARAM));
+
   if (!url.searchParams.has(LOGIN_PARAM)) {
     return undefined;
   }
+
   url.searchParams.delete(LOGIN_PARAM);
   window.history.replaceState(null, '', url);
+
   return reason;
 };
 
@@ -55,6 +58,7 @@ export const LobbyPanel = ({
     deckSize: decks.status?.deckSize,
     players: players.length,
   });
+
   return (
     <aside className={styles.panel} aria-labelledby="settings-title" data-testid="settings">
       <div className={styles.head}>

@@ -24,6 +24,7 @@ const isAsset = (file) => !file.endsWith('.ts') && !path.basename(file).startsWi
 const copyAssets = (appDir, dirs) => {
   for (const dir of dirs) {
     const from = path.join(appDir, 'src', dir);
+
     if (fs.existsSync(from)) {
       fs.cpSync(from, path.join(appDir, 'build', dir), { recursive: true, filter: isAsset });
     }

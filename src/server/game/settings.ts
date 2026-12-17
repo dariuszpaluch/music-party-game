@@ -13,9 +13,11 @@ export const clockMs = (state: GameState, clock: ClockName): number => {
   if (clock === 'ask') {
     return ASK_MS;
   }
+
   if (clock === 'title') {
     return timerMs(state, state.settings.answerMode === 'voice' ? 'titleVoice' : 'titleType');
   }
+
   return timerMs(state, clock);
 };
 

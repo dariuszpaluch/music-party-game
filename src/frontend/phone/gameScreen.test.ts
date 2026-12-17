@@ -49,6 +49,7 @@ const REVEALED: TurnView = { ...STEALING, step: 'revealed', steal: null, reveal:
 
 const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameView => {
   const me = player('Ola', tokens);
+
   return {
     phase: 'playing',
     answerMode: 'voice',
@@ -72,6 +73,7 @@ const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameV
     },
   };
 };
+
 const MY_TURN: TurnView = { ...GAP_PICK, playerId: 'Ola' };
 
 describe('gameScreen', () => {
@@ -84,6 +86,7 @@ describe('gameScreen', () => {
     for (const turn of [GAP_PICK, MY_TURN, STEALING, REVEALED]) {
       expect(gameScreen(view(turn, 3, { paused: true }), 'trade')).toBe('paused');
     }
+
     expect(gameScreen(view(TITLE_STEP, 3, { paused: false }), 'trade')).toBe('exch');
   });
 
@@ -131,6 +134,7 @@ describe('gameScreen', () => {
 
     it('is good when I was right and bad on every other outcome of my turn', () => {
       expect(gameScreen(revealed({ outcome: 'right' }, 'Ola'))).toBe('good');
+
       for (const outcome of ['wrong', 'timeout', 'ended'] as const) {
         expect(gameScreen(revealed({ outcome }, 'Ola'))).toBe('bad');
       }

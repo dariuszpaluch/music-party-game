@@ -31,6 +31,7 @@ export const UndoButton = ({
     if (!undo) {
       return;
     }
+
     setSending(true);
     // The step is sent back: if a phone or the timer made another move meanwhile, the server refuses
     postAction('/api/host/game/undo', { move: undo.move, depth: undo.depth })

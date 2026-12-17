@@ -9,8 +9,10 @@ export const useFullscreen = () => {
     if (!supported) {
       return undefined;
     }
+
     const sync = (): void => setActive(document.fullscreenElement !== null);
     document.addEventListener('fullscreenchange', sync);
+
     return () => document.removeEventListener('fullscreenchange', sync);
   }, [supported]);
 

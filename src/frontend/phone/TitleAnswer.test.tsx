@@ -16,6 +16,7 @@ const show = (tokens: number): HTMLElement => {
   act(() =>
     createRoot(host).render(<TypeScreen t={t} token="seat" gap={1} turnKey="1-p1" clock={null} tokens={tokens} />),
   );
+
   return host;
 };
 

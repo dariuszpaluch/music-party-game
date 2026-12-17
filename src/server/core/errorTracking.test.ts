@@ -28,8 +28,10 @@ const sdkDsn = (): ((dsn: string) => string | undefined) => {
     dsnFromString: (dsn: string) => unknown;
     dsnToString: (dsn: unknown) => string;
   };
+
   return (dsn) => {
     const parsed = dsnFromString(dsn);
+
     return parsed ? dsnToString(parsed) : undefined;
   };
 };
@@ -46,6 +48,7 @@ describe('getSentryDsn', () => {
 
   it('accepts the shapes that Sentry keeps unchanged, and returns them as they are', () => {
     const dsnFromString = sdkDsn();
+
     for (const good of [
       DSN,
       'https://abc123@example.com/42',
@@ -74,6 +77,7 @@ describe('getSentryDsn', () => {
     for (const bad of ['not a url', 'ftp://key@host/1', 'http://host/1', 'http://key@host/']) {
       expect(getSentryDsn({ SENTRY_DSN: bad })).toBeUndefined();
     }
+
     expect(console.warn).toHaveBeenCalled();
   });
 });
@@ -175,6 +179,7 @@ describe('lazy SDK loading', () => {
     jest.isolateModules(() => {
       jest.doMock('@sentry/node', () => {
         state.loaded = true;
+
         return {
           init: state.init,
           getClient: () => undefined,
@@ -184,6 +189,7 @@ describe('lazy SDK loading', () => {
       });
       tracking = require('./errorTracking') as typeof import('./errorTracking');
     });
+
     return { state, tracking: tracking as typeof import('./errorTracking') };
   };
 
@@ -201,9 +207,11 @@ describe('lazy SDK loading', () => {
   it('does not load @sentry/node without a DSN, with an empty or with a malformed one', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { state, tracking } = isolated();
+
     for (const env of [{}, { SENTRY_DSN: '  ' }, { SENTRY_DSN: 'nonsense' }]) {
       expect(tracking.initErrorTracking(options, env)).toBe(false);
     }
+
     expect(state.loaded).toBe(false);
   });
 
@@ -212,6 +220,7 @@ describe('lazy SDK loading', () => {
     jest.isolateModules(() => {
       jest.doMock('@sentry/node', () => {
         loaded = true;
+
         return {};
       });
       require('./index');
@@ -274,6 +283,7 @@ describe('real SDK with the real options', () => {
   const startSdk = () => {
     jest.spyOn(process, 'on').mockImplementation(((event: string, handler: Handler) => {
       handlers[event] = handler;
+
       return process;
     }) as typeof process.on);
     Sentry.init({
@@ -281,6 +291,7 @@ describe('real SDK with the real options', () => {
       transport: (transportOptions) =>
         Sentry.createTransport(transportOptions, async (request) => {
           bodies.push(typeof request.body === 'string' ? request.body : Buffer.from(request.body).toString());
+
           return { statusCode: 200 };
         }),
     });
@@ -306,6 +317,7 @@ describe('real SDK with the real options', () => {
   const lastEvent = (): SentEvent => {
     const lines = bodies.join('\n').split('\n');
     const at = lines.map((line) => line === '{"type":"event"}').lastIndexOf(true);
+
     return JSON.parse(lines[at + 1]) as SentEvent;
   };
 

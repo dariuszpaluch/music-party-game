@@ -24,8 +24,10 @@ const plPlural = (n: number, [one, few, many]: [string, string, string]): string
   if (n === 1) {
     return one;
   }
+
   const lastTwo = n % 100;
   const last = n % 10;
+
   return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;
 };
 
@@ -367,6 +369,7 @@ const pl = {
       disable: 'wyłączenie piosenki',
       repeat: 'powtórzenie tury',
     };
+
     return `Cofnąć: ${moves[move]}?`;
   },
   undoLead: 'Gra wróci do stanu sprzed tego ruchu: karty, żetony i tura. Możesz cofać kolejne ruchy.',
@@ -974,6 +977,7 @@ const en: Dictionary = {
       disable: 'the disabling of the song',
       repeat: 'the repeat of the turn',
     };
+
     return `Undo ${moves[move]}?`;
   },
   undoLead: 'The game goes back to before this move: cards, tokens and the turn. You can undo more moves.',
@@ -1252,6 +1256,7 @@ const isLang = (value: unknown): value is Lang => LANGS.some((lang) => lang === 
 const readLang = (): Lang => {
   try {
     const stored = localStorage.getItem(LANG_KEY);
+
     return isLang(stored) ? stored : 'pl';
   } catch {
     return 'pl';
@@ -1265,11 +1270,13 @@ export const useLang = (): [Lang, (lang: Lang) => void] => {
   }, [lang]);
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
+
     try {
       localStorage.setItem(LANG_KEY, next);
     } catch {
       // The switch still works for this visit
     }
   }, []);
+
   return [lang, setLang];
 };

@@ -34,6 +34,7 @@ export const userAgentOf = (contact: string | undefined): string =>
 
 const toRecording = (raw: RawRecording): MbRecording => {
   const year = Number(raw['first-release-date']?.slice(0, 4));
+
   return {
     title: raw.title ?? '',
     artist: (raw['artist-credit'] ?? []).map(({ name = '', joinphrase = '' }) => name + joinphrase).join(''),
@@ -69,21 +70,27 @@ export const createMusicBrainz = ({
   const request = async (url: string, retry: boolean): Promise<RawRecording[]> => {
     for (let attempt = 0; ; attempt += 1) {
       const wait = lastRequest + MIN_GAP_MS - now();
+
       if (wait > 0) {
         await sleep(wait);
       }
+
       lastRequest = now();
       const res = await doFetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+
       // This track's query is refused for good (400, 404, ...): no hits, so it becomes unsure and the job goes on
       if (res.status >= HTTP_CLIENT_ERROR_MIN && res.status <= HTTP_CLIENT_ERROR_MAX && !RETRYABLE.has(res.status)) {
         return [];
       }
+
       if (res.ok) {
         return ((await res.json()) as { recordings?: RawRecording[] }).recordings ?? [];
       }
+
       if (!retry || !RETRYABLE.has(res.status) || attempt >= RETRY_WAITS_MS.length) {
         throw new Error(`MusicBrainz answered ${res.status}`);
       }
+
       await sleep(RETRY_WAITS_MS[attempt]);
       lastRequest = now();
     }
@@ -93,14 +100,17 @@ export const createMusicBrainz = ({
     searchRecordings: (title, artist, { retry = true } = {}) => {
       // Cleaned text has no quotes or Lucene operators, so it is safe inside the quoted phrases
       const [cleanTitle, cleanArtist] = [normalizeTitle(title), primaryArtistWords(artist)];
+
       // An empty phrase is a bad query (400) and would never succeed: no hits
       if (!cleanTitle || !cleanArtist) {
         return Promise.resolve([]);
       }
+
       const query = `recording:"${cleanTitle}" AND artist:"${cleanArtist}"`;
       const url = `${API}?${new URLSearchParams({ query, fmt: 'json', limit: String(SEARCH_LIMIT) })}`;
       const result = queue.then(() => request(url, retry));
       queue = result.catch(() => undefined);
+
       return result.then((recordings) => recordings.map(toRecording));
     },
   };

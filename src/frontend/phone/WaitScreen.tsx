@@ -32,6 +32,7 @@ export const WaitScreen = ({
 }): ReactNode => {
   const titleStep = turn.pickedGap !== null;
   const titleSub = mode === 'voice' ? t.waitSaying : t.waitTyping;
+
   return (
     <InfoScreen
       data-testid="their-turn"

@@ -58,6 +58,7 @@ export const FloatingNotes = ({
         animationDuration: `${(seconds + (i % 4) * 0.45).toFixed(2)}s`,
         animationDelay: `${((i * 0.41) % seconds).toFixed(2)}s`,
       } as CSSProperties;
+
       return (
         <i key={i} style={style}>
           <svg viewBox="0 0 24 24" width="100%" height="100%">

@@ -39,6 +39,7 @@ const RevealTimeline = ({
   const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
   const size = cardSizeOf(cards.length, tall ? 'tall' : low ? 'low' : 'mid');
+
   return (
     <div
       className={`${turnStyles.timelineBox} ${stolen ? styles.stolenBox : styles.outlined}`}
@@ -89,10 +90,12 @@ const AnswerRow = ({
   if (!answer) {
     return null;
   }
+
   const { verdict, mode } = answer;
   const voice = mode === 'voice';
   const typed = [answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ');
   const spokenText = verdict === 'pending' ? t.answerSpokenAsk : verdict === 'given' ? t.verdictGiven : t.verdictNone;
+
   return (
     <div
       className={verdict === 'pending' ? `${styles.answer} ${styles.answerOpen}` : styles.answer}
@@ -147,13 +150,16 @@ const AnswerRow = ({
 
 const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicPlayer[] }): ReactNode => {
   const { steals, stolenBy } = reveal;
+
   if (!steals.length) {
     return null;
   }
+
   const losers = steals.map((steal) => players.find(({ id }) => id === steal.playerId)).filter((p) => p !== undefined);
   // The thief comes first: the others only lost a token
   const rows = [...losers.filter(({ id }) => id === stolenBy), ...losers.filter(({ id }) => id !== stolenBy)];
   const title = reveal.outcome === 'right' ? t.stealFailedTitle : t.stealNobodyTitle;
+
   return (
     <div className={styles.stealPanel} data-testid="reveal-steal" data-stolen-by={stolenBy ?? 'none'}>
       {!stolenBy && (
@@ -167,6 +173,7 @@ const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicP
       <ul className={styles.lost}>
         {rows.map((loser) => {
           const thief = loser.id === stolenBy;
+
           return (
             <li key={loser.id} className={styles.lostItem} data-testid="reveal-token-lost">
               <Avatar
@@ -204,14 +211,17 @@ const shownTimeline = (
   gap: number,
 ): { owner: PublicPlayer; cards: { card: PublicCard; role?: CardRole }[] } => {
   const plain = (cards: PublicCard[]) => cards.map((other) => ({ card: other }));
+
   // A stolen card does not fall off: the stealer's timeline shows it flying in
   if (stealer) {
     const isNew = (other: PublicCard) => other.title === card.title && other.year === card.year;
+
     return {
       owner: stealer,
       cards: stealer.timeline.map((other) => ({ card: other, role: isNew(other) ? ('flying' as const) : undefined })),
     };
   }
+
   switch (outcome) {
     case 'right':
       return {
@@ -261,6 +271,7 @@ export const RevealMain = ({
   const gapText = t.gapShort(gapBounds(before, gap));
   const stealer = players.find(({ id }) => id === reveal.stolenBy);
   const { owner, cards } = shownTimeline(active, stealer, reveal, gap);
+
   return (
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
       <section className={turnStyles.left}>

@@ -41,6 +41,7 @@ let sentryModule: SentryModule | undefined;
  */
 const loadSentry = (): SentryModule => {
   sentryModule ??= require('@sentry/node') as SentryModule;
+
   return sentryModule;
 };
 
@@ -53,18 +54,22 @@ const loadSentry = (): SentryModule => {
  */
 export const getSentryDsn = (env: NodeJS.ProcessEnv = process.env): string | undefined => {
   const dsn = env[SENTRY_DSN_ENV]?.trim();
+
   if (!dsn) {
     return undefined;
   }
+
   if (parseDsn(dsn)) {
     return dsn;
   }
+
   if (!warnedDsns.has(dsn)) {
     warnedDsns.add(dsn);
     console.warn(
       `[ErrorTracking] ${SENTRY_DSN_ENV} is not a valid DSN (http(s)://key@host[/prefix]/project-id, numeric, no password, query or hash). Error tracking is off.`,
     );
   }
+
   return undefined;
 };
 
@@ -81,10 +86,13 @@ export type ParsedDsn = { protocol: string; host: string; port: string; pathPref
  */
 export const parseDsn = (dsn: string): ParsedDsn | undefined => {
   const match = DSN_PATTERN.exec(dsn);
+
   if (!match) {
     return undefined;
   }
+
   const [, protocol, , host, port = '', path = '', projectId] = match;
+
   return { protocol, host, port, pathPrefix: path ? `/${path.slice(0, -1)}` : '', projectId };
 };
 
@@ -109,27 +117,33 @@ const redactValue = (value: unknown): unknown => (typeof value === 'string' ? re
 export const scrubEvent = <T extends Sentry.ErrorEvent>(event: T): T => {
   const crumbs = event.breadcrumbs?.map(scrubBreadcrumb);
   const base = crumbs ? { ...event, breadcrumbs: crumbs } : event;
+
   if (!base.request) {
     return base;
   }
+
   const { headers, cookies: _cookies, data: _data, ...request } = base.request;
   const cleaned = {
     ...request,
     ...(request.url ? { url: redactQuery(request.url) } : {}),
     ...(typeof request.query_string === 'string' ? { query_string: redactQuery(request.query_string) } : {}),
   };
+
   if (!headers) {
     return { ...base, request: cleaned };
   }
+
   const kept = Object.fromEntries(
     Object.entries(headers).filter(([name]) => !['authorization', 'cookie'].includes(name.toLowerCase())),
   );
+
   return { ...base, request: { ...cleaned, headers: kept } };
 };
 
 /** Redacts the URLs of a breadcrumb (`url`, `from`, `to`) and its message (a request line holds the URL). */
 export const scrubBreadcrumb = <T extends Sentry.Breadcrumb>(breadcrumb: T): T => {
   const { data, message } = breadcrumb;
+
   return {
     ...breadcrumb,
     ...(message ? { message: redactQuery(message) } : {}),
@@ -152,6 +166,7 @@ const DROPPED_INTEGRATIONS = ['Console', 'OnUnhandledRejection', 'ProcessSession
  */
 export const selectIntegrations = (defaults: Integration[]): Integration[] => {
   const sentry = loadSentry();
+
   return [
     ...defaults.filter(({ name }) => !DROPPED_INTEGRATIONS.includes(name)),
     sentry.onUnhandledRejectionIntegration({ mode: 'strict' }),
@@ -194,10 +209,13 @@ export const initErrorTracking = (
   } = {},
 ): boolean => {
   const dsn = getSentryDsn(env);
+
   if (!dsn || isRunning()) {
     return false;
   }
+
   init(buildNodeOptions(options, dsn, env));
+
   return true;
 };
 
@@ -224,5 +242,6 @@ export const browserErrorTracking = (
   env: NodeJS.ProcessEnv = process.env,
 ): BrowserErrorTracking | null => {
   const dsn = getSentryDsn(env);
+
   return dsn ? { dsn, release, tunnel: ERROR_TUNNEL_PATH, dataCollection: PRIVATE_DATA_COLLECTION } : null;
 };

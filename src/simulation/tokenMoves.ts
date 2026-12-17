@@ -20,6 +20,7 @@ const pickSeat = <T extends { playerId: string }>(
   able: boolean,
 ): T | undefined => {
   const pool = able ? seats.filter(may) : seats;
+
   return pool.length ? pool[index % pool.length] : undefined;
 };
 
@@ -31,23 +32,31 @@ const skipChange =
   (playerId: string): NonNullable<Sent['changes']> =>
   (before, after) => {
     const [was, now] = [before.table, after.table];
+
     if (!was || !now) {
       throw new Error('no table');
     }
+
     tokensChangedOnly(before, after, playerId, tokensOf(before, playerId) - SKIP_COST);
+
     if (!now.discard.some(({ trackId }) => trackId === was.turn.card.trackId)) {
       throw new Error('the skipped song is not on the discard pile');
     }
+
     if (now.discard.length !== was.discard.length + 1) {
       throw new Error('the discard pile did not grow by one card');
     }
+
     if (now.turn.card.trackId !== was.deck[0]?.trackId) {
       throw new Error('the new song is not the top card of the deck');
     }
+
     if (queueIds(now).length !== queueIds(was).length - 1) {
       throw new Error('the deck did not lose one card');
     }
+
     const { turn } = now;
+
     if (turn.playerId !== was.turn.playerId || turn.step !== 'guessing' || turn.gap !== null || turn.answer) {
       throw new Error(`the new turn is ${turn.playerId} in ${turn.step}, gap ${turn.gap}, answer ${!!turn.answer}`);
     }
@@ -59,6 +68,7 @@ const skipChange =
  */
 const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }): SimCommand => {
   const once = skipOnce(seat, able);
+
   return able
     ? {
         check: () => true,
@@ -83,10 +93,13 @@ const skipOnce = (seat: number, able: boolean): SimCommand =>
       table.deck.length > 0;
     // A skip has no host route: a player without a phone cannot skip
     const who = pickSeat(sim.seats, seat, may, able);
+
     if (!who) {
       return null;
     }
+
     const res = await sendAs(sim, state, who.playerId, 'skip');
+
     return { res, expect: may(who) ? 'ok' : 'refused', changes: skipChange(who.playerId) } satisfies Sent;
   });
 
@@ -102,32 +115,41 @@ export const tradeChange =
       before.players.find(({ id }) => id === playerId),
       after.players.find(({ id }) => id === playerId),
     ];
+
     if (!card || !was || !now) {
       throw new Error('no card to trade');
     }
+
     tokensChangedOnly(before, after, playerId, was.tokens - TRADE_COST);
+
     if (
       now.timeline.length !== was.timeline.length + 1 ||
       !now.timeline.some(({ trackId }) => trackId === card.trackId)
     ) {
       throw new Error(`the top card of the deck is not on the timeline of ${playerId}`);
     }
+
     for (const player of before.players.filter(({ id }) => id !== playerId)) {
       if (after.players.find(({ id }) => id === player.id)?.timeline.length !== player.timeline.length) {
         throw new Error(`the timeline of ${player.id} changed`);
       }
     }
+
     if (!after.table || !before.table || queueIds(after.table).length !== queueIds(before.table).length - 1) {
       throw new Error('the deck did not lose one card');
     }
+
     if (after.table?.turn.card.trackId !== before.table?.turn.card.trackId) {
       throw new Error('a trade changed the song');
     }
+
     // A new card shifts the gaps: the active player who traded while guessing (also in the title step) must pick again,
     // with the gap-pick clock. Any other trade leaves the turn as it was.
     const [turnWas, turn] = [before.table?.turn, after.table?.turn];
+
     if (turnWas?.playerId === playerId && turnWas.step === 'guessing') {
       activeTradeCounts[turnWas.gap === null ? 'guessing' : 'title'] += 1;
+
       if (turn?.gap !== null || turn?.clock?.name !== 'gapPick') {
         throw new Error(`the trade of the active player left the gap ${turn?.gap} and the clock ${turn?.clock?.name}`);
       }
@@ -148,6 +170,7 @@ export const resetActiveTradeCounts = (): void => {
  */
 export const mayTrade = (state: GameState, playerId: string): boolean => {
   const table = runningTable(state);
+
   return (
     !!table &&
     table.deck.length > 0 &&
@@ -159,10 +182,13 @@ export const mayTrade = (state: GameState, playerId: string): boolean => {
 const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) =>
   move(`trade(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
     const who = pickSeat(actorsOf(sim, state), seat, ({ playerId }) => mayTrade(state, playerId), able);
+
     if (!who) {
       return null;
     }
+
     const res = await sendAs(sim, state, who.playerId, 'trade');
+
     return {
       res,
       expect: mayTrade(state, who.playerId) ? 'ok' : 'refused',
@@ -184,30 +210,40 @@ const activeTrade = (picked: boolean): SimCommand => ({
     for (let i = 0; i < MAX_ACTIVE_TRADE_STEPS; i += 1) {
       const state = await latestGame(sim);
       const id = state.table?.turn.playerId ?? '';
+
       if (state.table?.turn.step !== 'guessing' || !mayTrade(state, id)) {
         if (state.phase !== 'playing') {
           return;
         }
+
         await fairStep('first', true).run(model, sim);
         continue;
       }
+
       if (picked && state.table.turn.gap === null) {
         const gap = gapOf(state, 'right');
+
         if (!mayChooseGap(state, gap)) {
           return;
         }
+
         await move('pick(active)', async (s, now) => {
           const res = await sendGap(s, now, 'pick', { gap });
+
           return { res, expect: 'ok', changes: gapChange('pick', gap) } satisfies Sent;
         }).run(model, sim);
       }
+
       await move('trade(active)', async (s, now) => {
         if (!mayTrade(now, id)) {
           return null;
         }
+
         const res = await sendAs(s, now, id, 'trade');
+
         return { res, expect: 'ok', changes: tradeChange(id) } satisfies Sent;
       }).run(model, sim);
+
       return;
     }
   },
@@ -226,12 +262,15 @@ const verdictMove = fc
       const open =
         state.phase === 'playing' && table?.turn.step === 'revealed' && table.turn.answer?.verdict === 'pending';
       const turnId = table && !stale ? table.turn.id : 'old';
+
       // An `able` verdict waits for an answer that waits for it: nothing is sent before
       if (able && !open) {
         return null;
       }
+
       // A game with no running turn has no id to send: the request still must be refused
       const res = await sim.send('/host/game/answer', { accepted, turnId });
+
       return { res, expect: open && !stale ? 'ok' : 'refused', changes: verdictChange(accepted) } satisfies Sent;
     }),
   );
@@ -254,32 +293,44 @@ const playOnMove = fc
   .map(({ gap: choice, answer, accepted }) =>
     move(`playOn(gap=${choice}, answer=${answer}, ${accepted ? '+1' : 'no'})`, async (sim, state) => {
       const table = runningTable(state);
+
       if (!table) {
         return null;
       }
+
       const { turn } = table;
+
       if (turn.step === 'guessing') {
         const gap = gapOf(state, choice);
+
         if (!mayChooseGap(state, gap)) {
           return null;
         }
+
         const res = await sendGap(sim, state, 'lock-in', { gap, ...answerOf(state, answer) });
+
         return { res, expect: 'ok', kind: 'lock-in', changes: gapChange('lock-in', gap) } satisfies Sent;
       }
+
       if (turn.step === 'stealing') {
         if (turn.thief?.picking || !(await sim.clockRunsOut())) {
           return null;
         }
+
         return { expect: 'ok', kind: 'stealWindowEnds', changes: revealGivesCardOnce } satisfies Sent;
       }
+
       if (turn.answer?.verdict === 'pending') {
         const res = await sim.send('/host/game/answer', { accepted, turnId: turn.id });
+
         return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) } satisfies Sent;
       }
+
       // The host removed everybody: "Następny" waits for a new player (the move `next` sends it and expects the refusal)
       if (!table.order.length && !table.pending.length) {
         return null;
       }
+
       return { res: await sim.send('/host/game/next'), expect: 'ok', kind: 'next', changes: nextChange } satisfies Sent;
     }),
   );

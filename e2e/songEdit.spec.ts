@@ -14,6 +14,7 @@ const openEditor = async (host: Page, from: 'pencil' | 'chip' = 'chip') => {
   await row.getByTestId('song-check').click();
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
   await row.getByTestId(from === 'chip' ? 'song-source' : 'song-edit').click();
+
   return { songs, row, dialog: host.getByTestId('song-edit-dialog') };
 };
 

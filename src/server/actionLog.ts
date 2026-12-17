@@ -26,6 +26,7 @@ export const actionLine = ({ who, method, action, body, status, error, ms }: Act
   const logged = SONG_EDIT.test(action) && body && typeof body === 'object' ? { keys: Object.keys(body) } : body;
   const payload = JSON.stringify(logged ?? {}, redact);
   const shown = payload === '{}' || payload === undefined ? '' : ` ${payload}`;
+
   return `${who} ${method} ${action}${shown} -> ${status}${error ? ` ${error}` : ''} ${ms}ms`;
 };
 
@@ -40,21 +41,26 @@ export const requestLog =
   (req, res, next) => {
     const started = Date.now();
     const action = `${req.baseUrl}${req.path}`.replace(/^\/api\//, '');
+
     // The hub logs the streams
     if (req.path.endsWith('/events')) {
       return next();
     }
+
     let error: string | undefined;
     const send = res.json.bind(res);
     res.json = ((body: unknown) => {
       error = errorOf(body);
+
       return send(body);
     }) as typeof res.json;
     res.on('close', () => {
       const ms = Date.now() - started;
+
       if (req.method === 'GET') {
         return log(`${req.method} ${req.baseUrl}${req.path} ${res.statusCode} ${ms}ms`);
       }
+
       const token = req.get('X-Player-Token');
       // The player's name is read after the answer: a join has no seat before it
       void (action.startsWith('host/') ? Promise.resolve('host') : whoOf(token))

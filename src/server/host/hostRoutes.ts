@@ -24,5 +24,6 @@ export const createHostRoutes = ({ game, hub, publicUrl }: HostRouteOptions) => 
     const link: JoinLink = { url, qrSvg: await QRCode.toString(url, { type: 'svg', margin: 0, color: QR_COLORS }) };
     res.json(link);
   });
+
   return router;
 };

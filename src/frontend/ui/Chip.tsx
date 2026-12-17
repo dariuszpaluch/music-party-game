@@ -41,6 +41,7 @@ export const Chip = ({
   );
   const classes = (extra?: string): string =>
     [styles.chip, styles[tone], styles[size], solid && styles.solid, extra, native.className].filter(Boolean).join(' ');
+
   return native.onClick ? (
     <button {...native} type="button" className={classes(styles.button)}>
       {content}

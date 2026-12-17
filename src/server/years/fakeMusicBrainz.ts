@@ -6,14 +6,17 @@ export const createFakeMusicBrainz = (
   delayMs = 0,
 ): MusicBrainzClient & { asked: string[] } => {
   const asked: string[] = [];
+
   return {
     asked,
     searchRecordings: async (title, artist) => {
       const key = `${title}|${artist}`;
       asked.push(key);
+
       if (delayMs) {
         await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
+
       return answers[key] ?? [];
     },
   };

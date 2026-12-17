@@ -10,10 +10,13 @@ const t = DICTIONARY.pl;
 
 export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): ReactNode => {
   const { status, failed, start } = useYears();
+
   if (!status) {
     return failed ? <p className={styles.problem}>{t.yearsFailed}</p> : null;
   }
+
   const { job } = status;
+
   return (
     <section className={styles.years} data-testid="years">
       <p className={styles.summary}>{t.yearsHint}</p>

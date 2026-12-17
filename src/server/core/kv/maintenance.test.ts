@@ -28,6 +28,7 @@ describe('maintenance', () => {
     const result = await runMaintenance(store, { backupDir, now: new Date(2026, 9, 18, 0, 30) });
     expect(result).toEqual({ backup: join(backupDir, 'store-2026-10-18.sqlite'), removed: [] });
     const backup = new KvStore(result.backup);
+
     try {
       expect(await backup.get('a')).toMatchObject({ value: { saved: true } });
     } finally {
@@ -39,6 +40,7 @@ describe('maintenance', () => {
     for (let day = 1; day <= 16; day++) {
       writeFileSync(join(directory, `store-2026-10-${String(day).padStart(2, '0')}.sqlite`), 'old backup');
     }
+
     writeFileSync(join(directory, 'unrelated.sqlite'), 'keep');
     writeFileSync(join(directory, 'store-manual.sqlite'), 'keep');
     mkdirSync(join(directory, 'store-directory.sqlite'));

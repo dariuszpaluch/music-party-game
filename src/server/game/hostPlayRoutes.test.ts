@@ -52,29 +52,37 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     });
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   const state = () => createGameDocument(store).get();
+
   const hostView = async (): Promise<HostView> => {
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
     let text = '';
+
     while (!text.includes('event: view')) {
       text += new TextDecoder().decode((await reader.read()).value);
     }
+
     abort.abort();
+
     return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as HostView;
   };
+
   /** What a host click carries: the id of the song of the turn (the same hash as the views). */
   const turnId = async (): Promise<string> => (await hostView()).turnId ?? 'none';
 
   /** Spotify, speaker and decks set, then the given players added (no phone) or joined (phone), and the game started. */
   const started = async (noPhone: string[], phone: string[] = []) => {
     const seats: Seat[] = [];
+
     for (const name of phone) {
       seats.push((await (await send('/api/join', { name }, {})).json()) as Seat);
     }
+
     for (const name of noPhone) {
       await send('/api/host/players', { name });
     }
+
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
@@ -86,6 +94,7 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     const timeline = game.players.find(({ id }) => id === turn.playerId)!.timeline;
     const right = [0, 1].find((gap) => placementIsRight(timeline, gap, turn.card.year))!;
     const other = game.players.find(({ id }) => id !== turn.playerId)!;
+
     return { seats, activeId: turn.playerId, card: turn.card, right, otherId: other.id };
   };
 
@@ -139,6 +148,7 @@ describe('host-play routes (a turn of a player without a phone)', () => {
       expect((await send('/api/host/game/undo', { move, depth: undo?.depth })).status).toBe(204);
       expect((await state()).table!.turn.step).toBe(step);
     }
+
     expect((await state()).table!.turn.gap).toBe(right);
   });
 

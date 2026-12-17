@@ -15,6 +15,7 @@ const forceLockIn = (phone: Page): Promise<[number, string]> =>
       body: JSON.stringify({ gap: 0 }),
     });
     const body = (await res.json().catch(() => ({}))) as { error?: string };
+
     return [res.status, body.error ?? ''];
   });
 

@@ -73,10 +73,12 @@ export const TurnMain = ({
   const shownGap = gap ?? selectedGap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
   const mysteryGap = hostPicks ? null : shownGap;
   const pointed = gap === null && mysteryGap !== null;
+
   const clickGap = (index: number): void => {
     if (!hostPlay) {
       return;
     }
+
     if (turnStep === 'place') {
       setSelected(index);
     } else if (turnStep === 'title') {
@@ -85,6 +87,7 @@ export const TurnMain = ({
       hostPlay.act('steal', { playerId: thief.playerId, gap: index });
     }
   };
+
   const gapClickable = hostPicks || !!thiefHostPicks;
   const picks = steal?.picks ?? [];
   // Many cards (the "?" card, unless it is a slot, and each stolen gap take a place too): smaller cards keep the timeline in two rows
@@ -97,16 +100,21 @@ export const TurnMain = ({
   const playerOf = (id: string) => players.find((player) => player.id === id);
   const left = useRef<HTMLElement>(null);
   useFlip(left);
+
   const gapAt = (index: number): ReactNode => {
     const stealer = ((pick) => pick && playerOf(pick.playerId))(pickAt(index));
+
     // The steal is confirmed: the thief has paid the token, the card goes into this gap
     if (stealer) {
       return <StealCard thief={stealer} size={size} className={styles.inGap} />;
     }
+
     if (!gapClickable) {
       return <span className={styles.spacer} />;
     }
+
     const picked = hostPicks && index === shownGap;
+
     return (
       <GapSlot
         className={styles.slotButton}
@@ -122,6 +130,7 @@ export const TurnMain = ({
       </GapSlot>
     );
   };
+
   const mystery = (inGap: boolean): ReactNode => (
     <MysteryCard
       player={inGap ? active : undefined}
@@ -132,20 +141,26 @@ export const TurnMain = ({
   );
   // A small screen has no room for the 140 px ring next to two rows of cards
   const ring = low ? 'md' : 'lg';
+
   const heroClock = (): ReactNode => {
     if (turnStep === 'place' || turnStep === 'title') {
       return <HostStepTile step={turnStep} clock={clock && clock.name !== 'thiefPick' ? clock : null} />;
     }
+
     if (clock?.name === 'thiefPick' && steal) {
       return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={ring} />;
     }
+
     if (steal) {
       return <TurnClock kind="steal" clock={steal} size={ring} />;
     }
+
     const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick', ask: 'ask' };
     const kind = clock && kinds[clock.name];
+
     return clock && kind && <TurnClock kind={kind} clock={clock} size={ring} answerMode={answerMode} />;
   };
+
   return (
     <main className={styles.main}>
       <section className={styles.left} ref={left} data-host-panel={!!(hostPlay && turnStep)}>

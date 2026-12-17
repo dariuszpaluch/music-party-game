@@ -52,12 +52,14 @@ const watch = (page: Page, problems: string[]): void => {
     if (CANCELLED_FETCH.test(error.message)) {
       return;
     }
+
     problems.push(`page error: ${error.message}`);
   });
   page.on('console', (message) => {
     if (message.type() !== 'error' || IGNORED_CONSOLE.some((ignored) => ignored.test(message.text()))) {
       return;
     }
+
     problems.push(`console error: ${message.text()} (${message.location().url})`);
   });
   page.on('response', (response) => {
@@ -70,6 +72,7 @@ const watch = (page: Page, problems: string[]): void => {
 const postJoin = async (request: APIRequestContext, name: string): Promise<Seat> => {
   const res = await request.post('/api/join', { data: { name } });
   expect(res.ok(), `join ${name}`).toBe(true);
+
   return (await res.json()) as Seat;
 };
 
@@ -122,6 +125,7 @@ export const test = base.extend<{
       if (host) {
         return host;
       }
+
       host = await browser.newContext({
         baseURL: url,
         viewport: HOST_VIEWPORT,
@@ -129,10 +133,13 @@ export const test = base.extend<{
         reducedMotion: motion ? 'no-preference' : 'reduce',
       });
       await host.addCookies([cookie]);
+
       if (!motion && !stillShow) {
         await host.addInitScript(skipRevealShow);
       }
+
       contexts.push(host);
+
       return host;
     };
 
@@ -141,6 +148,7 @@ export const test = base.extend<{
         const hostPage = await (await hostContext()).newPage();
         watch(hostPage, problems);
         await hostPage.goto('/admin');
+
         return hostPage;
       },
       joinByApi: async (name) => postJoin((await hostContext()).request, name),
@@ -160,6 +168,7 @@ export const test = base.extend<{
         const phone = await context.newPage();
         watch(phone, problems);
         await phone.goto('/');
+
         return phone;
       },
       dropStreams: async () => {
@@ -206,6 +215,7 @@ export const myTimelineYears = async (phone: Page): Promise<number[]> => {
   const years = await sheet.locator('[data-testid="phone-card"] > span:first-child').allTextContents();
   await sheet.getByTestId('my-timeline-close').click();
   await expect(sheet).toBeHidden();
+
   return years.map(Number);
 };
 
@@ -217,9 +227,11 @@ export const expectWholeRing = async (avatar: Locator): Promise<void> => {
   await expect(avatar).toBeVisible();
   const filters = await avatar.evaluate((img) => {
     const found: string[] = [];
+
     for (let el: Element | null = img; el; el = el.parentElement) {
       found.push(getComputedStyle(el).filter);
     }
+
     return found;
   });
   expect(filters.every((filter) => filter === 'none')).toBe(true);

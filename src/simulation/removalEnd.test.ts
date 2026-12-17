@@ -22,18 +22,24 @@ const removeWhen = async (
   ready: (state: GameState) => boolean,
 ): Promise<GameState | undefined> => {
   const sim = await startSim(setup, decksDir, allInvariants);
+
   try {
     for (let step = 0; step < MAX_STEPS; step += 1) {
       const state = await sim.game();
+
       if (state.phase !== 'playing') {
         return undefined;
       }
+
       if (state.table?.turn.step === 'guessing' && ready(state)) {
         await removal('remove(active)', activeId).run({}, sim);
+
         return sim.game();
       }
+
       await fairStep(typist).run({}, sim);
     }
+
     return undefined;
   } finally {
     await sim.stop();
@@ -49,6 +55,7 @@ describe('a removal of the active player that ends the game', () => {
 
   it('ends it at the target when the round is over and one player leads, and ranks the players', async () => {
     const results: (GameState | undefined)[] = [];
+
     for (const appSeed of SEEDS) {
       const setup = {
         players: 3,
@@ -61,10 +68,12 @@ describe('a removal of the active player that ends the game', () => {
       results.push(
         await removeWhen(decksDir, setup, 'first', ({ table, players }) => {
           const last = table?.order.at(-1) === table?.turn.playerId;
+
           return last && players.some(({ timeline }) => timeline.length >= MIN_TARGET);
         }),
       );
     }
+
     expect(results.every(Boolean)).toBe(true);
     // When the first seat (who leads on tokens) is not the one who goes, the rest of the table has a leader
     expect(results.filter((state) => state?.phase === 'ended').length).toBeGreaterThan(0);
@@ -72,6 +81,7 @@ describe('a removal of the active player that ends the game', () => {
 
   it('ends it when the deck is used up, and ranks the players', async () => {
     const results: (GameState | undefined)[] = [];
+
     for (const appSeed of SEEDS) {
       const setup = {
         players: 3,
@@ -83,6 +93,7 @@ describe('a removal of the active player that ends the game', () => {
       };
       results.push(await removeWhen(decksDir, setup, 'none', ({ table }) => table?.deck.length === 0));
     }
+
     expect(results.map((state) => state?.phase)).toEqual(SEEDS.map(() => 'ended'));
   });
 });

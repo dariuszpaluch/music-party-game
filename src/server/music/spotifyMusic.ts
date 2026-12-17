@@ -63,6 +63,7 @@ const forbiddenSchema = z.object({ error: z.object({ reason: z.string() }) });
 /** A 403 for a missing Premium plan is not the speaker's fault; any other 403 is the device refusing commands. */
 const problemOf403 = async (res: Response): Promise<MusicError['code']> => {
   const body = forbiddenSchema.safeParse(await res.json().catch(() => undefined));
+
   return body.success && body.data.error.reason === 'PREMIUM_REQUIRED' ? 'premium-required' : 'speaker-restricted';
 };
 
@@ -97,9 +98,11 @@ export const createSpotifyMusic = ({
   /** Reads a JSON answer; an answer of the wrong shape is a failed call, not a crash. */
   const parseAnswer = async <T>(res: Response, schema: z.ZodType<T>): Promise<T> => {
     const parsed = schema.safeParse(await res.json().catch(() => undefined));
+
     if (!parsed.success) {
       throw new MusicError('failed');
     }
+
     return parsed.data;
   };
 
@@ -113,38 +116,48 @@ export const createSpotifyMusic = ({
       },
       body: new URLSearchParams(params).toString(),
     });
+
     if (res.status === 400 || res.status === 401) {
       throw new MusicError('token-invalid');
     }
+
     if (!res.ok) {
       throw new MusicError('failed');
     }
+
     return parseAnswer(res, tokenAnswerSchema);
   };
 
   const saveToken = async (answer: z.infer<typeof tokenAnswerSchema>, oldRefreshToken?: string): Promise<string> => {
     const refreshToken = answer.refresh_token ?? oldRefreshToken;
+
     if (!refreshToken) {
       throw new MusicError('failed');
     }
+
     await auth.set({ refreshToken, accessToken: answer.access_token, expiresAt: now() + answer.expires_in * 1000 });
+
     return answer.access_token;
   };
 
   /** A valid access token. Refreshes when it is about to expire (or `force`), once at a time. */
   const accessToken = async (force = false): Promise<string> => {
     const saved = await auth.get();
+
     if (!saved) {
       throw new MusicError('not-connected');
     }
+
     if (!force && saved.expiresAt - now() > REFRESH_MARGIN_MS) {
       return saved.accessToken;
     }
+
     refreshing ??= requestToken({ grant_type: 'refresh_token', refresh_token: saved.refreshToken })
       .then((answer) => saveToken(answer, saved.refreshToken))
       .finally(() => {
         refreshing = undefined;
       });
+
     return refreshing;
   };
 
@@ -157,6 +170,7 @@ export const createSpotifyMusic = ({
         body: body ? JSON.stringify(body) : undefined,
       });
     const res = await send(await accessToken());
+
     return res.status === 401 ? send(await accessToken(true)) : res;
   };
 
@@ -164,9 +178,11 @@ export const createSpotifyMusic = ({
   const call = async (method: string, path: string, query: Record<string, string> = {}, body?: unknown) => {
     const search = Object.keys(query).length ? `?${new URLSearchParams(query)}` : '';
     const res = await request(method, `${API}${path}${search}`, body);
+
     if (res.ok) {
       return res;
     }
+
     throw new MusicError(res.status === 403 ? await problemOf403(res) : (PROBLEM_OF_STATUS[res.status] ?? 'failed'));
   };
 
@@ -177,7 +193,9 @@ export const createSpotifyMusic = ({
     if (!res.ok) {
       return null;
     }
+
     const answer = trackAnswerSchema.safeParse(await res.json().catch(() => undefined));
+
     return answer.success ? answer.data : null;
   };
 
@@ -187,6 +205,7 @@ export const createSpotifyMusic = ({
    */
   const trackUnavailable = async (trackUri: string): Promise<boolean> => {
     const res = await requestTrack(trackUri);
+
     return res.status === 404 || (await trackOf(res))?.is_playable === false;
   };
 
@@ -197,12 +216,15 @@ export const createSpotifyMusic = ({
   const trackAnswer = async (trackId: string): Promise<Response> => {
     for (let attempt = 0; ; attempt += 1) {
       const res = await requestTrack(trackId).catch(() => null);
+
       if (res && res.status !== 429 && res.status < 500) {
         return res;
       }
+
       if (attempt) {
         throw new MusicError('failed');
       }
+
       const retryAfterMs = Number(res?.headers.get('Retry-After')) * 1000;
       await sleep(Math.min(retryAfterMs || RETRY_PAUSE_MS, MAX_RETRY_WAIT_MS));
     }
@@ -231,18 +253,24 @@ export const createSpotifyMusic = ({
     },
     track: async (trackId) => {
       const res = await trackAnswer(trackId);
+
       if (res.status === 404) {
         return null;
       }
+
       // Any other refusal (a 401, a 403) says nothing about the track either
       if (!res.ok) {
         throw new MusicError('failed');
       }
+
       const parsed = trackDataSchema.safeParse(await res.json().catch(() => undefined));
+
       if (!parsed.success || parsed.data.is_playable === false) {
         return null;
       }
+
       const { name, artists, album } = parsed.data;
+
       return {
         title: name,
         artist: artists.map((artist) => artist.name).join(', '),
@@ -252,6 +280,7 @@ export const createSpotifyMusic = ({
     player: {
       devices: async (): Promise<SpeakerDevice[]> => {
         const { devices } = await parseAnswer(await call('GET', '/devices'), devicesAnswerSchema);
+
         return devices.map((d) => ({
           id: d.id,
           name: d.name,
@@ -264,11 +293,14 @@ export const createSpotifyMusic = ({
           await call('PUT', '/play', { device_id: deviceId }, { uris: [trackUri], position_ms: positionMs });
         } catch (error) {
           const maybeTrack = error instanceof MusicError && MAYBE_TRACK_PROBLEMS.includes(error.code);
+
           if (maybeTrack && (await trackUnavailable(trackUri))) {
             throw new MusicError('track-unavailable');
           }
+
           throw error;
         }
+
         return trackLengthMs(trackUri);
       },
       setVolume: async (percent, deviceId) => {
@@ -277,9 +309,11 @@ export const createSpotifyMusic = ({
       seekBy: async (deltaMs, deviceId) => {
         // Spotify only seeks to an absolute position, so the current one is read first. 204 = nothing plays.
         const res = await call('GET', '');
+
         if (res.status === 204) {
           throw new MusicError('speaker-offline');
         }
+
         const { progress_ms, item } = await parseAnswer(res, playbackSchema);
         const end = item ? item.duration_ms - SEEK_END_MARGIN_MS : Infinity;
         await call('PUT', '/seek', { position_ms: String(Math.min(progress_ms + deltaMs, end)), device_id: deviceId });

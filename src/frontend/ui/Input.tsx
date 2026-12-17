@@ -42,10 +42,12 @@ export const Input = ({
   const length = rest.value === undefined ? typed : String(rest.value).length;
   const showCounter = counter && rest.maxLength !== undefined;
   const describedBy = [rest['aria-describedby'], note ? hintId : undefined].filter(Boolean).join(' ') || undefined;
+
   const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setTyped(event.target.value.length);
     onChange?.(event);
   };
+
   return (
     <div className={[styles.field, styles[size], className].filter(Boolean).join(' ')}>
       {label && (

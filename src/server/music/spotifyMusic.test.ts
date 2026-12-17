@@ -20,8 +20,10 @@ describe('Spotify music adapter', () => {
       body: init?.body as string | undefined,
     });
     const { status, json, headers } = answers.shift() ?? { status: 204 };
+
     return new Response(json === undefined ? null : JSON.stringify(json), { status, headers });
   };
+
   const build = (fetchFn: typeof fetch = fakeFetch, timeoutMs?: number) =>
     createSpotifyMusic({
       store,
@@ -139,13 +141,17 @@ describe('Spotify music adapter', () => {
         answers = [{ status: 503 }, { status: 200, json: track }];
         expect(await music.track('abc')).toEqual(card);
         let failed = false;
+
         const flaky: typeof fetch = async (...args) => {
           if (failed) {
             return fakeFetch(...args);
           }
+
           failed = true;
+
           throw new TypeError('fetch failed');
         };
+
         answers = [{ status: 200, json: track }];
         expect(await build(flaky).track('abc')).toEqual(card);
       });

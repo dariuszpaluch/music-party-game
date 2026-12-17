@@ -34,6 +34,7 @@ export const GapSlot = ({
   ...rest
 }: GapSlotProps): ReactNode => {
   const stealing = state === 'steal' || state === 'stealing';
+
   return (
     <button
       type="button"

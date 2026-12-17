@@ -32,6 +32,7 @@ const mockChangingMotion = (): ((reduce: boolean) => void) => {
     addEventListener: (_: string, listener: () => void) => listeners.add(listener),
     removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
   })) as unknown as typeof window.matchMedia;
+
   return (next) => {
     reduce = next;
     listeners.forEach((listener) => listener());
@@ -113,6 +114,7 @@ describe('NeonSign', () => {
       configurable: true,
       value: { load: () => new Promise<void>((resolve) => (loaded = resolve)) },
     });
+
     try {
       act(() => root.render(<NeonSign tone="hit" word="hit" />));
       expect(container.querySelector('.pending')).not.toBeNull();

@@ -19,27 +19,35 @@ export const useViewStream = <T>(
     // A new stream (e.g. a fresh join) must not show the view of the previous one
     setView(undefined);
     setLive(false);
+
     if (!url) {
       return undefined;
     }
+
     let source: EventSource | undefined;
     let reopen: ReturnType<typeof setTimeout> | undefined;
+
     const open = (): void => {
       source = new EventSource(url);
       source.addEventListener(VIEW_EVENT, (event) => {
         setView(JSON.parse(event.data) as T);
         setLive(true);
       });
+
       source.onerror = () => {
         setLive(false);
+
         if (source?.readyState !== EventSource.CLOSED) {
           return;
         }
+
         refused.current?.();
         reopen = setTimeout(open, REOPEN_MS);
       };
     };
+
     open();
+
     return () => {
       source?.close();
       clearTimeout(reopen);

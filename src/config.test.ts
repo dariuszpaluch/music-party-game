@@ -1,11 +1,13 @@
 const load = (env: Record<string, string>) => {
   const saved = { ...process.env };
   Object.assign(process.env, { MUSIC_PARTY_PUBLIC_URL: '', MUSIC_PARTY_LOGIN_URL: '', ...env });
+
   try {
     let loaded: typeof import('./config') | undefined;
     jest.isolateModules(() => {
       loaded = require('./config');
     });
+
     return loaded!.config;
   } finally {
     process.env = saved;

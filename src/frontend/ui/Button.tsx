@@ -97,6 +97,7 @@ export const Button = ({
   ]
     .filter(Boolean)
     .join(' ');
+
   return (
     <button
       {...rest}
@@ -110,6 +111,7 @@ export const Button = ({
         if (loading) {
           return event.preventDefault();
         }
+
         onClick?.(event);
       }}
     >

@@ -5,10 +5,12 @@ import type { LoadedEdition } from './loadEditions';
 
 export const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
   const result = [...items];
+
   for (let i = result.length - 1; i > 0; i -= 1) {
     const j = Math.floor(random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
+
   return result;
 };
 
@@ -20,6 +22,7 @@ export const printedYears = (editions: readonly LoadedEdition[]): Map<string, nu
     .forEach(({ rows }) =>
       rows.forEach(({ trackId, year }) => year === undefined || printed.has(trackId) || printed.set(trackId, year)),
     );
+
   return printed;
 };
 
@@ -31,15 +34,19 @@ export const resolveYear = (
 ): { year: number | undefined; source: SongSource; unsure: boolean } => {
   const entry = years[trackId];
   const printedYear = printed.get(trackId);
+
   if (entry?.status === 'fixed') {
     return { year: entry.year, source: 'manual', unsure: false };
   }
+
   if (printedYear !== undefined) {
     return { year: printedYear, source: 'card', unsure: false };
   }
+
   if (entry?.status === 'ok') {
     return { year: entry.year, source: 'musicbrainz', unsure: false };
   }
+
   return { year: csvYear, source: 'spotify', unsure: entry?.status === 'unsure' };
 };
 
@@ -70,7 +77,9 @@ export const buildDeck = (
         if (disabled.includes(trackId)) {
           return;
         }
+
         const card = byTrack.get(trackId);
+
         if (card) {
           card.editions.push(code);
         } else {
@@ -78,5 +87,6 @@ export const buildDeck = (
         }
       });
     });
+
   return { cards: shuffle([...byTrack.values()], random), skipped };
 };

@@ -26,6 +26,7 @@ const render = (me: string, places: number[]): HTMLElement => {
   const standings = players.map(({ id }, i) => ({ playerId: id, place: places[i]! }));
   const host = document.createElement('div');
   act(() => createRoot(host).render(<PhoneEnd t={DICTIONARY.pl} view={view} table={table} standings={standings} />));
+
   return host;
 };
 

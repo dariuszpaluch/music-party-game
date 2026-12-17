@@ -14,16 +14,21 @@ const footerProblems = (host: Page): Promise<string[]> =>
   host.evaluate(() => {
     const problems: string[] = [];
     const footer = document.querySelector('footer');
+
     if (!footer) {
       return ['no footer'];
     }
+
     if (footer.scrollWidth > footer.clientWidth) {
       problems.push(`footer scrolls: ${footer.scrollWidth}`);
     }
+
     const tops = [...footer.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top));
+
     if (new Set(tops).size > 1) {
       problems.push(`buttons are not on one row: ${tops.join(',')}`);
     }
+
     return problems;
   });
 

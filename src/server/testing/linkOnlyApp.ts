@@ -54,11 +54,13 @@ export const startLinkOnlyApp = async ({
       body: JSON.stringify(body),
     });
   const post = (route: string, body?: unknown, headers?: Record<string, string>) => send('POST', route, body, headers);
+
   const login = async (): Promise<void> => {
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' });
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' });
   };
+
   /** Two players, the host logged in, a speaker picked. */
   const readyToStart = async (): Promise<void> => {
     await post('/join', { name: 'Kasia' });
@@ -66,6 +68,7 @@ export const startLinkOnlyApp = async ({
     await login();
     await post('/host/music/speaker', { deviceId: 'sonos-salon' });
   };
+
   return {
     app,
     store,

@@ -41,6 +41,7 @@ export const Record = ({
   const small = size < SMALL_BELOW;
   const avatarSize = Math.round(size * AVATAR_SHARE);
   const style = { width: size, height: size, ...(color && { '--tone': color }) } as CSSProperties;
+
   return (
     <div
       className={[styles.record, styles[tone], small && styles.small, className].filter(Boolean).join(' ')}

@@ -22,12 +22,14 @@ const fakeStream = () => {
     end: () => undefined,
     status: (code: number) => {
       sent.status = code;
+
       return res;
     },
     json: (body: unknown) => {
       sent.body = body;
     },
   } as unknown as Response;
+
   return { req, res, sent };
 };
 

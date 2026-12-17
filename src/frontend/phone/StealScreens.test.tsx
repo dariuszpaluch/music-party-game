@@ -36,6 +36,7 @@ const show = (node: React.ReactNode): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);
   act(() => createRoot(host).render(node));
+
   return host;
 };
 
@@ -68,6 +69,7 @@ describe('StealOffer', () => {
 
   it('stands still while the window is frozen', () => {
     jest.useFakeTimers();
+
     try {
       const host = offer(1, { frozen: true });
       act(() => jest.advanceTimersByTime(3_000));
@@ -103,6 +105,7 @@ describe('StealPassed', () => {
 
 const PickHolder = ({ paused = false }: { paused?: boolean }) => {
   const [gap, setGap] = useState<number | null>(null);
+
   return (
     <StealPick
       t={t}

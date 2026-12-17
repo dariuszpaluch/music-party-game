@@ -28,12 +28,15 @@ export const StartButton = ({
   const [intro, setIntro] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
   const inFlight = useRef(false);
+
   const startGame = (): void => {
     setIntro(false);
+
     // `starting` lags a render behind: two taps in one tick would both pass it
     if (inFlight.current) {
       return;
     }
+
     inFlight.current = true;
     setStarting(true);
     postAction('/api/host/game/start')
@@ -43,6 +46,7 @@ export const StartButton = ({
         setStarting(false);
       });
   };
+
   return (
     <div className={styles.startBox}>
       {problem && (

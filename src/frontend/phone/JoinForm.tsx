@@ -27,6 +27,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
       const pick = avatar && !now.includes(avatar) ? avatar : rollAvatar(now, undefined);
       setTaken(now);
       setAvatar(pick);
+
       return { now, pick };
     });
   useEffect(() => {
@@ -41,17 +42,21 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
+
     if (busy) {
       return;
     }
+
     setBusy(true);
     // Another phone may have taken the pick since the list was read: look again before the join
     void refreshTaken().then(({ pick }) => {
       if (chosen && pick !== avatar) {
         setProblem('avatar-taken');
         setBusy(false);
+
         return;
       }
+
       joinGame(name, pick)
         .then(onJoined)
         .catch((error: unknown) => {
@@ -100,6 +105,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
           {AVATARS.map((id, i) => {
             const isTaken = taken.includes(id);
             const picked = id === avatar;
+
             return (
               <button
                 key={id}

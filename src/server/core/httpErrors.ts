@@ -47,9 +47,11 @@ export const formatZodError = (error: ZodError): string =>
  */
 export const parseWith = <T>(schema: ZodType<T>, value: unknown): T => {
   const parsed = schema.safeParse(value);
+
   if (!parsed.success) {
     throw new HttpError(HTTP_BAD_REQUEST, formatZodError(parsed.error));
   }
+
   return parsed.data;
 };
 
@@ -62,7 +64,9 @@ export const clientErrorStatus = (error: unknown): number | undefined => {
   if (typeof error !== 'object' || error === null) {
     return undefined;
   }
+
   const status = 'status' in error ? error.status : 'statusCode' in error ? error.statusCode : undefined;
+
   return typeof status === 'number' && status >= FIRST_CLIENT_ERROR && status <= LAST_CLIENT_ERROR ? status : undefined;
 };
 
@@ -77,26 +81,37 @@ export const jsonErrorHandler: ErrorRequestHandler = (error, _req, res, next) =>
   if (res.headersSent) {
     return next(error);
   }
+
   if (error instanceof HttpError) {
     res.status(error.status).json({ error: error.message });
+
     return;
   }
+
   if (error instanceof KvValueTooLargeError) {
     console.error('[Server] kv value too large:', error.message);
     captureError(error);
     res.status(HTTP_TOO_LARGE).json({ error: DATA_TOO_LARGE_MESSAGE });
+
     return;
   }
+
   const status = BODY_ERROR_STATUS[error?.type];
+
   if (status) {
     res.status(status).json({ error: BODY_ERROR_MESSAGE[status] });
+
     return;
   }
+
   const clientStatus = clientErrorStatus(error);
+
   if (clientStatus) {
     res.status(clientStatus).json({ error: STATUS_CODES[clientStatus] ?? 'Bad request' });
+
     return;
   }
+
   console.error('[Server] unhandled error:', error);
   captureError(error);
   res.status(HTTP_SERVER_ERROR).json({ error: 'Internal server error' });

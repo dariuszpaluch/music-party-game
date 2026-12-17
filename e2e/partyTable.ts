@@ -37,11 +37,13 @@ const record = async (page: Page): Promise<string[]> => {
     if (!res.url().includes('/api/') || !res.headers()['content-type']?.includes('json')) {
       return;
     }
+
     void res.text().then(
       (text) => received.push(text),
       () => undefined,
     );
   });
+
   return received;
 };
 
@@ -56,12 +58,15 @@ export const expectHidden = (
   received: Record<string, string[]>,
 ): void => {
   const secrets = [card.title, card.trackId, cover];
+
   if (!shown.some(({ artist }) => artist === card.artist)) {
     secrets.push(card.artist);
   }
+
   if (!shown.some(({ year }) => year === card.year)) {
     secrets.push(`"year":${card.year}`);
   }
+
   Object.entries(received).forEach(([who, list]) => {
     const text = list.join('\n');
     secrets.forEach((secret) => {
@@ -83,10 +88,12 @@ export const gapsFor = async (phone: Page, year: number): Promise<{ right: numbe
   ).map(Number);
   const right: number[] = [];
   const wrong: number[] = [];
+
   for (let gap = 0; gap <= years.length; gap += 1) {
     const fits = (gap === 0 || years[gap - 1] <= year) && (gap === years.length || year <= years[gap]);
     (fits ? right : wrong).push(gap);
   }
+
   return { right, wrong };
 };
 
@@ -100,11 +107,14 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
       await phone.getByTestId(`gap-${gap}`).click();
       await phone.getByTestId('gap-confirm').click();
     }
+
     await knowTitle(phone);
   }
+
   if (!answer) {
     return;
   }
+
   await phone.getByTestId('answer-title').fill(answer.title);
   await phone.getByTestId('answer-artist').fill(answer.artist);
 };
@@ -129,18 +139,22 @@ export const openParty = async (party: Party, page: Page) => {
   received.host = await record(host);
   await host.reload();
   const phones: Record<string, Page> = { Kasia: page, Ola: await party.openPhone(), Tomek: await party.openPhone() };
+
   for (const [name, phone] of Object.entries(phones)) {
     received[name] = await record(phone);
   }
+
   await phones.Ola.reload();
   await phones.Tomek.reload();
 
   const joinUrl = (await host.getByTestId('join-url').textContent()) ?? '';
   await expect(host.getByTestId('join-qr')).toBeVisible();
+
   for (const [name, phone] of Object.entries(phones)) {
     await phone.goto(joinUrl);
     await joinAs(phone, name);
   }
+
   await expect(host.getByTestId('player-count')).toContainText('3 gracze');
   await host.getByTestId('spotify-connect').click();
   await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
@@ -162,6 +176,7 @@ export const openParty = async (party: Party, page: Page) => {
   const start = await turnInfo(page);
   // Every start card is on a screen from the first view on
   const shown: Card[] = [...start.timelines];
+
   return {
     host,
     phones,
@@ -176,6 +191,7 @@ export const openParty = async (party: Party, page: Page) => {
     waitFor: async (name: string): Promise<Page> => {
       await expect(phones[name].getByTestId('my-turn')).toBeVisible();
       await expect(host.getByTestId('active-player')).toHaveText(name);
+
       return phones[name];
     },
     next: async (card: Card): Promise<void> => {

@@ -38,19 +38,24 @@ const startDev = async (): Promise<void> => {
     ...requestGuards({ publicUrl: joinUrl(), loginUrl: config.loginUrl }),
     express.json(),
   ];
+
   const logClick: RequestHandler = (req, res) => {
     const click = clickSchema.safeParse(req.body);
+
     if (click.success) {
       devLog(`click ${click.data.screen}: "${click.data.name}" (${click.data.role})`);
     }
+
     res.status(click.success ? 204 : 400).end();
   };
+
   root.post('/api/dev/click', clickGuards, logClick);
   // Spotify sends the host back to 127.0.0.1: keep the browser there, so the page keeps one origin
   root.use((req, res, next) => {
     if (req.hostname !== 'localhost') {
       return next();
     }
+
     res.redirect(307, `http://${LOOPBACK_HOST}:${port}${req.originalUrl}`);
   });
   root.use(app);

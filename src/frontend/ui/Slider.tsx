@@ -34,6 +34,7 @@ export const Slider = ({
 }: SliderProps): ReactNode => {
   const fallbackId = useId();
   const inputId = id ?? fallbackId;
+
   return (
     <div className={[styles.slider, compact && styles.sliderCompact, className].filter(Boolean).join(' ')}>
       <div className={styles.sliderHead}>

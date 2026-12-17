@@ -21,10 +21,12 @@ export const newestBackupAt = async (backupDir: string): Promise<Date | null> =>
       if (error.code === 'ENOENT') {
         return [];
       }
+
       throw error;
     },
   );
   const times = await Promise.all(names.map(async (name) => (await stat(join(backupDir, name))).mtime));
+
   return times.reduce<Date | null>((newest, time) => (!newest || time > newest ? time : newest), null);
 };
 
@@ -47,9 +49,11 @@ export const runMaintenance = async (
   const removed = files
     .slice(0, Math.max(0, files.length - (opts.keep ?? BACKUP_KEEP)))
     .map((file) => join(opts.backupDir, file));
+
   for (const file of removed) {
     await unlink(file);
   }
+
   return { backup, removed };
 };
 

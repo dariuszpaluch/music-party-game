@@ -20,6 +20,7 @@ export const PhoneTiles = ({
   const cards = me.timeline.length;
   // Past the target (the last round may run on) every card still gets a bar
   const bars = Math.max(target, cards);
+
   return (
     <div className={styles.tiles} data-testid="phone-tiles">
       <div className={styles.tile} data-testid="tile-tokens" aria-label={t.tokensOf(me.tokens, MAX_TOKENS)}>

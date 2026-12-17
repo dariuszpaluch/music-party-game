@@ -12,6 +12,7 @@ describe('sendCoreScript', () => {
 
   afterEach(() => {
     server?.close();
+
     if (tmp) {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -79,6 +80,7 @@ describe('createAppServer static files', () => {
 
   afterEach(() => {
     server?.close();
+
     if (tmp) {
       rmSync(tmp, { recursive: true, force: true });
     }

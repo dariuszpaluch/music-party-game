@@ -80,6 +80,7 @@ describe('appStore', () => {
     const mountinfo = (...mountPoints: string[]) => {
       const read = fs.readFileSync;
       const text = ['/', ...mountPoints].map((point, i) => `${i} 1 0:1 / ${point} rw - ext4 /dev/sda rw`).join('\n');
+
       return jest
         .spyOn(fs, 'readFileSync')
         .mockImplementation(((file: fs.PathOrFileDescriptor, ...rest: [never]) =>

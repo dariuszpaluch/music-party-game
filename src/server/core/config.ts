@@ -9,7 +9,9 @@ export const requireEnv = (names: readonly string[], env: NodeJS.ProcessEnv = pr
   if (env.NODE_ENV !== 'production') {
     return;
   }
+
   const missing = names.filter((name) => !env[name]);
+
   if (missing.length) {
     throw new Error(`Missing env variables: ${missing.join(', ')}`);
   }

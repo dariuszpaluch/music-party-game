@@ -31,9 +31,11 @@ const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5
 const lobby = (...names: string[]): GameState =>
   names.reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+
     if (!result.ok) {
       throw new Error(result.error);
     }
+
     return result.state;
   }, newGame());
 
@@ -44,8 +46,10 @@ const refusal = (rule: () => unknown): string => {
     if (error instanceof HttpError) {
       return error.message;
     }
+
     throw error;
   }
+
   throw new Error('not refused');
 };
 
@@ -245,6 +249,7 @@ describe('a full turn: lock-in, reveal, next', () => {
 describe('the deadline of the gap pick', () => {
   const clocked = (endsAt: number | null): GameState => {
     const state = start(lobby('Kasia', 'Ola'), { cards: DECK, editions: [], random: FIRST });
+
     return withTurn(state, { clock: { name: 'gapPick', endsAt, leftMs: endsAt === null ? 5_000 : null, ms: 60_000 } });
   };
 

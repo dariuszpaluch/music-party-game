@@ -71,6 +71,7 @@ const view = ({
     lastRound: false,
     tieBreak: null,
   };
+
   return {
     phase: 'playing',
     undo: null,
@@ -247,6 +248,7 @@ const timelineLayoutOf = (host: Page) =>
         []),
     ];
     const root = document.documentElement;
+
     return {
       rows: new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size,
       timelineScrolls: !!box && box.scrollHeight > box.clientHeight,
@@ -254,10 +256,12 @@ const timelineLayoutOf = (host: Page) =>
       inside: items.every((item) => {
         const rect = item.getBoundingClientRect();
         const bounds = box?.getBoundingClientRect();
+
         return !!bounds && rect.left >= bounds.left && rect.right <= bounds.right && rect.bottom <= bounds.bottom;
       }),
       onScreen: items.every((item) => {
         const rect = item.getBoundingClientRect();
+
         return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
       }),
     };

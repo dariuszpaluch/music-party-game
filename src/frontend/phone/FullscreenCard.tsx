@@ -24,14 +24,17 @@ export const useFullscreenLeft = (active: boolean): boolean => {
   useEffect(() => {
     if (wasActive.current && !active) {
       setLeft(true);
+
       try {
         sessionStorage.setItem(LEFT_KEY, '1');
       } catch {
         // Not remembered: the state above keeps it for this page
       }
     }
+
     wasActive.current = active;
   }, [active]);
+
   return left;
 };
 

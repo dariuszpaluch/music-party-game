@@ -41,6 +41,7 @@ export const createDecks = ({
       saved === null
         ? available.slice(0, 1)
         : savedCodes(saved, loaded.editions).filter((code) => available.includes(code));
+
     return { ...loaded, picked };
   };
 
@@ -48,6 +49,7 @@ export const createDecks = ({
     const { folderFound, editions, picked } = await current();
     const off = await disabled();
     const { cards, skipped } = buildDeck(editions, picked, Math.random, await years(), off);
+
     return {
       folderFound,
       editions: editions.map(({ rows, skipped: left, ...edition }) => ({
@@ -67,6 +69,7 @@ export const createDecks = ({
   ): Promise<{ cards: DeckCard[]; skipped: number; picked: EditionCode[]; names: string[] }> => {
     const { editions, picked } = await current();
     const names = editions.filter(({ code }) => picked.includes(code)).map(({ name }) => name);
+
     return { ...buildDeck(editions, picked, random, await years(), await disabled()), picked, names };
   };
 
@@ -75,12 +78,15 @@ export const createDecks = ({
   host.post('/decks', async (req, res) => {
     const { picked } = parseWith(pickSchema, req.body);
     const { editions } = await loadEditions(dir);
+
     // The picked ones are all valid when each has a file
     if (!picked.every((code) => editions.some((edition) => edition.code === code && edition.available))) {
       throw new HttpError(HTTP_BAD_REQUEST, 'deck-missing');
     }
+
     await settings.set({ picked: [...new Set(picked)] });
     res.json(await status());
   });
+
   return { host, buildGameDeck, catalog: current };
 };

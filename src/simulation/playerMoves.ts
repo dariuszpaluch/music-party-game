@@ -29,11 +29,14 @@ const joining = (phone: boolean): SimCommand =>
     if (state.players.length + 2 > sim.cards.size) {
       return null;
     }
+
     const name = guestName(sim);
     const res = await (phone ? sim.send('/join', { name }) : sim.send('/host/players', { name }));
+
     if (phone && res.ok) {
       sim.seats.push(JSON.parse(await res.clone().text()) as Seat);
     }
+
     return { res, expect: mayJoin(state) ? 'ok' : 'refused', changes: joinChange(phone) } satisfies Sent;
   });
 const joinMove = fc.boolean().map(joining);
@@ -43,6 +46,7 @@ export const removal = (label: string, pick: (state: GameState) => string): SimC
     const id = pick(state);
     const res = await sim.send(`/host/players/${id}`, {}, undefined, 'DELETE');
     const may = state.phase !== 'ended' && state.players.some((player) => player.id === id);
+
     return { res, expect: may ? 'ok' : 'refused', changes: removeChange(id) } satisfies Sent;
   });
 
@@ -57,9 +61,11 @@ const removeMove = fc
       if (who === 'active') {
         return activeId(state);
       }
+
       if (who === 'gone') {
         return state.removed[0]?.id ?? 'nobody';
       }
+
       return state.players[index % (state.players.length || 1)]?.id ?? 'nobody';
     }),
   );
@@ -69,15 +75,19 @@ const REMOVED_ROUTES: PlayerRoute[] = ['select', 'pick', 'lock-in', 'claim', 'st
 const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
   move(`removedPhone(${route})`, async (sim, state) => {
     const gone = sim.seats.filter(({ playerId }) => !state.players.some(({ id }) => id === playerId));
+
     if (!gone.length) {
       return null;
     }
+
     const res = await sendAs(sim, state, gone[0].playerId, route, { gap: 0 });
     const text = await res.clone().text();
+
     // A removed seat is no player: the answer must say so, not only "no"
     if (res.ok || !text.includes('no-seat')) {
       throw new Error(`a removed phone got ${res.status} ${text}`);
     }
+
     return { res, expect: 'refused' } satisfies Sent;
   }),
 );
@@ -99,14 +109,18 @@ const hostForPhoneMove = fc
             ? active
             : undefined
           : phones[index % (phones.length || 1)];
+
       if (!who || state.phase !== 'playing' || !state.table) {
         return null;
       }
+
       const res = await sendByHost(sim, state, who.id, route, { gap: 0 });
       const text = await res.clone().text();
+
       if (res.ok || !text.includes('has-phone')) {
         throw new Error(`the host played for a phone: ${res.status} ${text}`);
       }
+
       return { res, expect: 'refused' } satisfies Sent;
     }),
   );
@@ -130,6 +144,7 @@ export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 
     ]) {
       await part.run(model, sim);
     }
+
     await removeWho(`remove(${who} in the window)`, (state) =>
       who === 'active' ? activeId(state) : state.table?.turn.thief?.playerId,
     ).run(model, sim);
@@ -145,21 +160,27 @@ const everybodyLeaves: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
     const first = await sim.game();
+
     if (first.phase !== 'playing' || !first.table) {
       return;
     }
+
     for (let state = first; state.phase === 'playing' && state.players.length; state = await sim.game()) {
       const other = state.players.find(({ id }) => id !== activeId(state));
       await removeWho('remove(everybody)', () => other?.id ?? activeId(state)).run(model, sim);
     }
+
     const left = await sim.game();
+
     if (left.phase !== 'playing' || left.players.length) {
       return;
     }
+
     // The game waits: "Następny" is refused (the next move of the fair steps adds the player first)
     await fairStep('none').run(model, sim);
     await fairStep('none').run(model, sim);
     const now = await sim.game();
+
     if (now.phase === 'playing' && now.table?.turn.step === 'guessing' && now.players.length === 1) {
       playerCounts.everybodyThenAdd += 1;
     }
@@ -171,19 +192,25 @@ const MAX_TRADE_STEPS = 60;
 
 const rightLockIn = move('rightLockIn', async (sim, state) => {
   const gap = gapOf(state, 'right');
+
   if (!mayChooseGap(state, gap)) {
     return null;
   }
+
   const res = await sendGap(sim, state, 'lock-in', { gap, ...answerOf(state, 'right') });
+
   return { res, expect: 'ok', changes: gapChange('lock-in', gap) } satisfies Sent;
 });
 
 const rightPick = move('pick(host)', async (sim, state) => {
   const gap = gapOf(state, 'right');
+
   if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
     return null;
   }
+
   const res = await sendGap(sim, state, 'pick', { gap });
+
   return { res, expect: 'ok', changes: gapChange('pick', gap) } satisfies Sent;
 });
 
@@ -198,20 +225,27 @@ const hostTrade: SimCommand = {
     if ((await sim.game()).players.every(({ phone }) => phone)) {
       await joining(false).run(model, sim);
     }
+
     for (let i = 0; i < MAX_TRADE_STEPS; i += 1) {
       const state = await sim.game();
       const guest = state.players.find(({ phone, id }) => !phone && mayTrade(state, id));
+
       if (state.phase !== 'playing' || !state.table || !state.players.some(({ phone }) => !phone)) {
         return;
       }
+
       if (guest) {
         await move('trade(host)', async (s, now) => {
           const res = await sendAs(s, now, guest.id, 'trade');
+
           return { res, expect: 'ok', changes: tradeChange(guest.id) } satisfies Sent;
         }).run(model, sim);
+
         return;
       }
+
       const active = state.players.find(({ id }) => id === activeId(state));
+
       // The turn of a seat without a phone gets the right answer; other steps go on the fair way
       if (active && !active.phone && state.table.turn.step === 'guessing' && !state.table.paused) {
         await rightPick.run(model, sim);
@@ -231,16 +265,21 @@ const lateJoinRound = (phone: boolean): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     const first = await sim.game();
+
     if (first.phase !== 'playing' || !first.table) {
       return;
     }
+
     const { round } = first.table;
     await joining(phone).run(model, sim);
+
     for (let i = 0; i < MAX_ROUND_STEPS; i += 1) {
       const state = await sim.game();
+
       if (state.phase !== 'playing' || (state.table?.round ?? round) > round) {
         return;
       }
+
       await fairStep('none', true).run(model, sim);
     }
   },

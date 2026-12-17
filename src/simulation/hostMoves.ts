@@ -17,10 +17,13 @@ export const resetHostCounts = (): void => {
 
 const passPart = async (sim: Sim, state: GameState, quarters: number): Promise<boolean> => {
   const at = nextDeadline(state);
+
   if (at === null) {
     return false;
   }
+
   await sim.passTime(Math.floor(((at - sim.now()) * quarters) / 4));
+
   return true;
 };
 
@@ -33,6 +36,7 @@ const pauseMove = fc.constantFrom(0, 0, 1, 2, 3).map((quarters) =>
     if (quarters) {
       await passPart(sim, state, quarters);
     }
+
     return {
       res: await sim.send('/host/game/pause'),
       expect: playingTable(state) ? 'ok' : 'refused',
@@ -67,24 +71,31 @@ const pauseBreak = (quarters: number, seconds: number): SimCommand =>
     if (!playingTable(state) || playingTable(state)?.paused) {
       return null;
     }
+
     if (quarters) {
       await passPart(sim, state, quarters);
     }
+
     const pausedAt = sim.now();
     const paused = await sim.send('/host/game/pause');
+
     if (!paused.ok) {
       throw new Error(`pause answered ${paused.status} ${await paused.text()}`);
     }
+
     const mid = await sim.game();
     pauseChange(pausedAt)(state, mid);
     // The rules of every move hold in the paused game too (a quick check: the views follow at the end of the move)
     await checkInvariants(mid, sim, state, true);
     await sim.passTime(seconds * 1000);
+
     if (await sim.clockRunsOut()) {
       throw new Error('a clock ran out in a paused game');
     }
+
     await probePaused(sim, mid);
     const resumedAt = sim.now();
+
     return {
       res: await sim.send('/host/game/resume'),
       expect: 'ok',
@@ -98,9 +109,11 @@ const pauseBreakMove = fc
 
 const toTitle = move('toTitle', async (sim, state) => {
   const gap = gapOf(state, 'right');
+
   if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
     return null;
   }
+
   return {
     res: await sendGap(sim, state, 'pick', { gap }),
     expect: 'ok',
@@ -110,9 +123,11 @@ const toTitle = move('toTitle', async (sim, state) => {
 
 const toWindow = move('toWindow', async (sim, state) => {
   const gap = gapOf(state, 'right');
+
   if (!mayChooseGap(state, gap)) {
     return null;
   }
+
   return {
     res: await sendGap(sim, state, 'lock-in', { gap }),
     expect: 'ok',
@@ -145,7 +160,9 @@ const pauseAtMove = fc
       for (const part of PREPARE[step]) {
         await part.run(model, sim);
       }
+
       const table = playingTable(await sim.game());
+
       if (table && !table.paused && stepOf(table.turn) === step) {
         await pauseBreak(quarters, seconds).run(model, sim);
       }
@@ -163,27 +180,36 @@ const newSongChange =
   (nowMs: number): NonNullable<Sent['changes']> =>
   (before, after) => {
     const [was, now] = [before.table, after.table];
+
     if (!was || !now) {
       throw new Error('no table');
     }
+
     const [top] = was.deck;
     const ids = (cards: readonly { trackId: string }[]) => cards.map(({ trackId }) => trackId);
+
     if (now.turn.card.trackId !== top?.trackId) {
       throw new Error('the new song is not the top card of the deck');
     }
+
     if (!isDeepStrictEqual(queueIds(now), queueIds(was).slice(1))) {
       throw new Error('the deck lost more than its top card');
     }
+
     if (!isDeepStrictEqual(ids(now.discard), [...ids(was.discard), was.turn.card.trackId])) {
       throw new Error('the old song is not the last card of the discard pile');
     }
+
     if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'guessing' || now.turn.gap !== null) {
       throw new Error(`the new turn is ${now.turn.playerId} in ${now.turn.step} with gap ${now.turn.gap}`);
     }
+
     if (!isDeepStrictEqual(before.players, after.players)) {
       throw new Error('a player changed: it must cost nothing');
     }
+
     const { clock } = now.turn;
+
     if (clock?.name !== 'gapPick' || clock.endsAt !== nowMs + clock.ms) {
       throw new Error(`the new turn has the clock ${JSON.stringify(clock)}, not a gap pick of the full time`);
     }
@@ -200,15 +226,19 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
         const may = !!table && !table.paused && table.turn.step === 'guessing' && table.deck.length > 0 && !stale;
         // The list of disabled songs grows by the song of the turn and only for a disable that was accepted
         const want = before + (may && disables ? 1 : 0);
+
         if ((await disabledCount(sim)) !== want) {
           throw new Error(`${label}: the disabled songs are not ${want}`);
         }
+
         return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;
       });
+
       // `ready`: first bring the turn to the gap pick, the only step where the move works
       if (!ready) {
         return command;
       }
+
       return {
         check: () => true,
         run: async (model, sim) => {
@@ -227,24 +257,30 @@ const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) 
   move(`stopAutoNext${stale ? '(stale)' : ''}`, async (sim, state) => {
     const table = playingTable(state);
     const res = await sim.send('/host/game/stop-auto-next', { turnId: turnIdFor(state, stale) });
+
     if (!table || stale) {
       return { res, expect: 'ok', changes: unchanged } satisfies Sent;
     }
+
     if (table.turn.step !== 'revealed') {
       return { res, expect: 'refused' } satisfies Sent;
     }
+
     // After the stop no clock runs: not even when the simulator's time moves on by an hour
     if (res.ok && (await sim.clockRunsOut())) {
       throw new Error('a clock ran out after the host stopped the auto-advance');
     }
+
     if (res.ok) {
       await sim.passTime(60 * 60 * 1000);
     }
+
     return {
       res,
       expect: 'ok',
       changes: (before, after) => {
         const stopped = { ...table, turn: { ...table.turn, autoNextStopped: true, clock: null } };
+
         if (!isDeepStrictEqual(after, { ...before, table: stopped })) {
           throw new Error('the stop changed more than the auto-advance (or recorded an undo step)');
         }

@@ -29,12 +29,15 @@ const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState
 const playing = (): GameState => {
   const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+
     if (!result.ok) {
       throw new Error(result.error);
     }
+
     return result.state;
   }, newGame());
   const started = start(lobby, { cards: DECK, editions: [], random: FIRST });
+
   return { ...started, players: started.players.map((player) => ({ ...player, tokens: 3 })) };
 };
 
@@ -45,6 +48,7 @@ const withoutNotice = (state: GameState): GameState => ({
   ...bare(state),
   table: state.table && { ...state.table, lastTrade: null },
 });
+
 const refusal = (rule: () => unknown): string => {
   try {
     rule();
@@ -52,8 +56,10 @@ const refusal = (rule: () => unknown): string => {
     if (error instanceof HttpError) {
       return error.message;
     }
+
     throw error;
   }
+
   throw new Error('not refused');
 };
 
@@ -182,6 +188,7 @@ describe('undo: the stack', () => {
 
   it('keeps only the last moves', () => {
     let state = { ...playing(), players: playing().players.map((p) => ({ ...p, tokens: 3 })) };
+
     for (let i = 0; i < UNDO_LIMIT + 5; i += 1) {
       state = recordUndo(state, 'steal', 'p1', { ...state, players: [...state.players] });
     }
@@ -197,9 +204,11 @@ describe('undo: the stack', () => {
     const lobby = restart(ended);
     expect(lobby.undo).toEqual([]);
     const result = joinLobby(lobby, { name: 'X', id: 'p9', token: 't9', joinedAt: AT });
+
     if (!result.ok) {
       throw new Error(result.error);
     }
+
     expect(start(result.state, { cards: DECK, editions: [], random: FIRST }).undo).toEqual([]);
   });
 

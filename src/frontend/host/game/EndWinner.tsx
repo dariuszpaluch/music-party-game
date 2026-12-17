@@ -37,6 +37,7 @@ export const WinnerCard = ({ player, place }: Row): ReactNode => {
   const recordSize = short ? RECORD_SIZE.short : tall ? RECORD_SIZE.tall : RECORD_SIZE.normal;
   const name = player.name.toLocaleUpperCase('pl');
   const { cards, steals, right } = { cards: player.timeline.length, ...player.stats };
+
   return (
     <div className={styles.winner} data-testid="end-winner" data-place={place}>
       <FloatingNotes
@@ -67,6 +68,7 @@ const MEDAL_CLASS: Record<Medal, string> = { gold: styles.gold!, silver: styles.
 
 export const RunnerCard = ({ player, place, delay }: Row & { delay: number }): ReactNode => {
   const medal = medalOf(place) ?? 'bronze';
+
   return (
     <div
       className={`${styles.runner} ${MEDAL_CLASS[medal]}`}

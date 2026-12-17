@@ -24,11 +24,14 @@ const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5
 const playing = (cards: Card[] = DECK): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+
     if (!result.ok) {
       throw new Error(result.error);
     }
+
     return result.state;
   }, newGame());
+
   return start(lobby, { cards, editions: [], random: FIRST });
 };
 
@@ -45,8 +48,10 @@ const refusal = (rule: () => unknown): string => {
     if (error instanceof HttpError) {
       return error.message;
     }
+
     throw error;
   }
+
   throw new Error('not refused');
 };
 
@@ -129,6 +134,7 @@ describe('trade', () => {
   const placed = (years: number[], top: number): number[] => {
     const deck = [...DECK.slice(0, 3), card(9, top)];
     const state = withPlayer(playing(deck), 'p1', { tokens: 3, timeline: years.map((year, i) => card(10 + i, year)) });
+
     return yearsOf(trade(state, 'p1'), 'p1');
   };
 

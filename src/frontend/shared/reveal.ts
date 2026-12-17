@@ -8,9 +8,11 @@ export const revealKind = ({ outcome, stolenBy }: Pick<RevealView, 'outcome' | '
   if (stolenBy) {
     return 'stolen';
   }
+
   if (outcome === 'right') {
     return 'hit';
   }
+
   return outcome === 'wrong' ? 'miss' : null;
 };
 

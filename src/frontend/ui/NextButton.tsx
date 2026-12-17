@@ -39,6 +39,7 @@ export const NextButton = ({
   ...rest
 }: NextButtonProps): ReactNode => {
   const t = DICTIONARY[lang];
+
   if (state === 'locked') {
     return (
       <Button
@@ -54,6 +55,7 @@ export const NextButton = ({
       </Button>
     );
   }
+
   return (
     <Button
       {...rest}

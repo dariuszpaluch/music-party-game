@@ -34,9 +34,11 @@ export const resetRefusalCounts = (): void => {
  */
 const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promise<Response>) | null => {
   const table = playingTable(state);
+
   if (!table) {
     return null;
   }
+
   const { turn } = table;
   const active = activeId(state);
   const others = actorsOf(sim, state).filter(({ playerId }) => playerId !== active);
@@ -64,6 +66,7 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     skip: guessing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
     trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),
   };
+
   return requests[kind] || null;
 };
 
@@ -73,14 +76,18 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
  */
 const probePausedUndo = async (sim: Sim): Promise<void> => {
   const top = stackOf(sim).at(-1);
+
   if (!top) {
     return;
   }
+
   const res = await sim.send('/host/game/undo', { move: top.move, depth: stackOf(sim).length });
   const body = await res.text();
+
   if (res.ok || !body.includes('paused')) {
     throw new Error(`an undo of a paused game answered ${res.status} ${body}`);
   }
+
   undoCounts.refused.paused += 1;
 };
 
@@ -91,19 +98,25 @@ const probePausedUndo = async (sim: Sim): Promise<void> => {
 export const probePaused = async (sim: Sim, state: GameState): Promise<void> => {
   for (const kind of PHONE_KINDS) {
     const request = phoneRequest(sim, state, kind);
+
     if (!request) {
       continue;
     }
+
     const res = await request();
     const body = await res.text();
+
     if (res.ok) {
       throw new Error(`${kind} of a phone was accepted in a paused game`);
     }
+
     if (!body.includes('paused')) {
       throw new Error(`${kind} of a phone was refused in a paused game, but not for the pause: ${body}`);
     }
+
     pausedRefusals[kind] += 1;
   }
+
   await probePausedUndo(sim);
   unchanged(state, await sim.game());
 };

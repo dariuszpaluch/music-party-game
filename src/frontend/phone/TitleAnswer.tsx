@@ -42,6 +42,7 @@ const useLockIn = (
     if (inFlight.current) {
       return;
     }
+
     inFlight.current = true;
     setSending(true);
     setProblem(null);
@@ -49,20 +50,24 @@ const useLockIn = (
     void postAction('/api/player/lock-in', { gap, ...answer, mode }, { [TOKEN_HEADER]: token }).then((refused) => {
       // "Not your turn" on my screen means the live view is a moment behind: it moves on by itself
       setProblem(refused === 'not-your-turn' ? null : refused);
+
       // A refused lock-in leaves the turn open: the typed words are still needed
       if (refused) {
         saveDraft(turnKey, answer);
       }
+
       inFlight.current = false;
       setSending(false);
     });
   };
+
   return { sending, problem, send };
 };
 
 /** The seconds left as a big neon number; a component of its own so the countdown re-renders only the number. */
 const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
   const seconds = secondsLeft(useCountdown(clock));
+
   return (
     <span className={styles.seconds} role="timer" aria-label={t.sayLeft(seconds)} data-testid="title-clock">
       {seconds}
@@ -85,6 +90,7 @@ const TitleRing = ({ clock }: { clock: ClockView }): ReactNode => (
 /** The host judges what was said; "Gotowe" is the lock-in with no text and ends the time at once. */
 export const SayScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): ReactNode => {
   const { sending, problem, send } = useLockIn(token, gap, 'voice', turnKey);
+
   return (
     <>
       <div className={styles.say} data-testid="voice-screen">
