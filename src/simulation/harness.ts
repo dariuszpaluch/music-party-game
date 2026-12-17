@@ -178,12 +178,15 @@ export type Sim = {
    * player: the phone is still there, and its moves must be refused. Players without a phone have no seat.
    */
   seats: Seat[];
-  cards: ReadonlySet<string>;
+  readonly cards: ReadonlySet<string>;
+  /** The songs of the game that the invariants count: a new game replaces them. */
+  setCards: (cards: ReadonlySet<string>) => void;
   invariants: readonly Invariant[];
   /** Whether the lock-in may open a steal window in this game (the set-up: a game with none reveals at once). */
   stealWindow: boolean;
   /** The kind of the move that runs or ran last (its label before the first `(`): a rule may treat one kind of move apart. */
-  lastMove: string;
+  readonly lastMove: string;
+  setLastMove: (kind: string) => void;
   game: () => Promise<GameState>;
   read: (apiPath: string, token?: string) => Promise<string>;
   /** A POST to the API (`method` DELETE for the host's removals); with a token it is a phone's request, without one the host's. */
@@ -343,12 +346,24 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
       await new Promise((resolve) => setTimeout(resolve, 0));
     };
 
+    let cards: ReadonlySet<string> = cardsOf(await game());
+    let lastMove = '';
     const sim: Sim = {
       seats,
-      cards: cardsOf(await game()),
+      get cards() {
+        return cards;
+      },
+      setCards: (next) => {
+        cards = next;
+      },
       invariants,
       stealWindow: setup.stealWindow,
-      lastMove: '',
+      get lastMove() {
+        return lastMove;
+      },
+      setLastMove: (kind) => {
+        lastMove = kind;
+      },
       game,
       read,
       send,
@@ -423,12 +438,12 @@ export const move = (
     // Only moves change the game, so the game after the last move is the game before this one (one read less)
     const before = lastSeen.get(sim) ?? (await sim.game());
     lastSeen.delete(sim);
-    sim.lastMove = label.split('(')[0];
+    sim.setLastMove(label.split('(')[0]);
     const sent = await act(sim, before);
     await sim.settle();
 
     if (sent?.kind) {
-      sim.lastMove = sent.kind;
+      sim.setLastMove(sent.kind);
     }
 
     // The game after the move, read once: reading the stored game is the slowest part of a move

@@ -188,7 +188,7 @@ const startAgainMove = move('startAgain', async (sim, state) => {
   const res = await sim.send('/host/game/start');
 
   if (res.ok) {
-    sim.cards = cardsOf(await sim.game());
+    sim.setCards(cardsOf(await sim.game()));
   }
 
   return {

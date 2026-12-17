@@ -11,6 +11,7 @@
     "typescript/no-import-type-side-effects": "error",
     "curly": ["error", "all"],
     "no-nested-ternary": "error",
+    "no-param-reassign": ["error", { "props": true }],
     "@stylistic/padding-line-between-statements": [
       "error",
       { "blankLine": "always", "prev": "*", "next": ["return", "throw"] },

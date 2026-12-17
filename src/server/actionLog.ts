@@ -49,6 +49,7 @@ export const requestLog =
 
     let error: string | undefined;
     const send = res.json.bind(res);
+    // oxlint-disable-next-line no-param-reassign -- Express offers no hook for the JSON body: the only way to read it is to wrap `res.json`
     res.json = ((body: unknown) => {
       error = errorOf(body);
 

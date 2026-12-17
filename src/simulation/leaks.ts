@@ -58,28 +58,22 @@ export const leaksIn = (secrets: readonly string[], views: Record<string, string
     secrets.filter((secret) => text.includes(secret)).map((s) => `${who}: ${s}`),
   );
 
-const follow = (memory: Memory, { table }: GameState): void => {
+const follow = (memory: Memory, { table }: GameState): Memory => {
   if (!table) {
     // The lobby after "play again": the next game is a new one and may hold the songs of this one
-    memory.current = null;
-    memory.gone = [];
-    memory.revealed.clear();
-
-    return;
+    return { ...memory, current: null, gone: [], revealed: new Set() };
   }
 
   const { card, step, cover } = table.turn;
   const { current } = memory;
+  const lost = current && current.card.trackId !== card.trackId && !memory.revealed.has(current.card.trackId);
 
-  if (current && current.card.trackId !== card.trackId && !memory.revealed.has(current.card.trackId)) {
-    memory.gone.push(current);
-  }
-
-  if (step === 'revealed') {
-    memory.revealed.add(card.trackId);
-  }
-
-  memory.current = step === 'revealed' ? null : { card, cover };
+  return {
+    ...memory,
+    current: step === 'revealed' ? null : { card, cover },
+    gone: lost ? [...memory.gone, current] : memory.gone,
+    revealed: step === 'revealed' ? new Set(memory.revealed).add(card.trackId) : memory.revealed,
+  };
 };
 
 const shownCards = ({ players, table }: GameState): Card[] => [
@@ -88,25 +82,32 @@ const shownCards = ({ players, table }: GameState): Card[] => [
   ...(table?.lastTrade ? [table.lastTrade.card] : []),
 ];
 
-export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) => {
-  const memory = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [], history: [] };
-  memories.set(sim, memory);
-
-  if (sim.lastMove === 'undo') {
-    const back = memory.history.pop();
+const withHistory = (known: Memory, { lastMove }: Sim, state: GameState, before: GameState | undefined): Memory => {
+  if (lastMove === 'undo') {
+    const back = known.history.at(-1);
 
     if (!back) {
       throw new Error('simulator: an undo came with no memory of a game to go back to');
     }
 
-    Object.assign(memory, back);
-  } else if (!state.undo.length) {
-    memory.history = [];
-  } else if (before && recordedStep(before, state)) {
-    memory.history = [...memory.history, snapshotOf(memory)].slice(-UNDO_LIMIT);
+    return { ...back, history: known.history.slice(0, -1) };
   }
 
-  follow(memory, state);
+  if (!state.undo.length) {
+    return { ...known, history: [] };
+  }
+
+  if (before && recordedStep(before, state)) {
+    return { ...known, history: [...known.history, snapshotOf(known)].slice(-UNDO_LIMIT) };
+  }
+
+  return known;
+};
+
+export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) => {
+  const known = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [], history: [] };
+  const memory = follow(withHistory(known, sim, state, before), state);
+  memories.set(sim, memory);
   const hidden = [...(memory.current ? [memory.current] : []), ...memory.gone];
 
   // A quick move only follows the game: the views are read at the next full check

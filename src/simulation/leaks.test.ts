@@ -58,7 +58,17 @@ describe('noSongBeforeReveal', () => {
     }),
   });
   const simWith = (phone: () => string): Sim =>
-    ({ seats: [{ playerId: 'p1', token: 't' }], read: async () => phone(), now: () => 0 }) as unknown as Sim;
+    ({
+      seats: [{ playerId: 'p1', token: 't' }],
+      read: async () => phone(),
+      now: () => 0,
+      lastMove: '',
+    }) as unknown as Sim;
+
+  const setLastMove = (sim: Sim, kind: string): void => {
+    Object.assign(sim, { lastMove: kind });
+  };
+
   const leakingPhone = '{"x":"Song-0005"}';
 
   it('passes while the screens hold nothing of the song', async () => {
@@ -126,9 +136,9 @@ describe('noSongBeforeReveal', () => {
     const step = { undo: [{} as GameState['undo'][number]] };
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
     await noSongBeforeReveal({ ...stateOf(other, 'guessing'), ...step }, sim, stateOf(song.card, 'guessing'));
-    sim.lastMove = 'undo';
+    setLastMove(sim, 'undo');
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim, { ...stateOf(other, 'guessing'), ...step });
-    sim.lastMove = 'pause';
+    setLastMove(sim, 'pause');
     const paused = stateOf(song.card, 'guessing');
 
     if (paused.table) {
@@ -143,7 +153,7 @@ describe('noSongBeforeReveal', () => {
   it('throws on an undo with nothing to go back to', async () => {
     const sim = simWith(() => '{}');
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
-    sim.lastMove = 'undo';
+    setLastMove(sim, 'undo');
     await expect(noSongBeforeReveal(stateOf(song.card, 'guessing'), sim)).rejects.toThrow('undo');
   });
 });
