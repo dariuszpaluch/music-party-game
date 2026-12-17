@@ -1,0 +1,6 @@
+# Autofix commits: git blame skips them (git config blame.ignoreRevsFile .git-blame-ignore-revs)
+
+# style: add braces to every if, for and while
+46f6fb4eca8c1b974364a7c04ac7d5bf6855e9df
+# style: add blank lines around blocks and before return and throw
+1057e1cdb97e26d5c4344a60eb94f7ae9096d2fd
