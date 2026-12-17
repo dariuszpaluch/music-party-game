@@ -102,7 +102,9 @@ describe('request log of the app', () => {
   const lineOf = async (action: string): Promise<string> => {
     for (let tries = 0; tries < 50; tries += 1) {
       const line = lines.find((entry) => entry.includes(` POST ${action} `));
-      if (line) return line;
+      if (line) {
+        return line;
+      }
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     throw new Error(`no line for ${action}: ${lines.join('\n')}`);

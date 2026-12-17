@@ -21,7 +21,11 @@ const LIMITS = {
 /** More places mean smaller cards: the timeline stays in its box. The "?" card and each steal card take a place too. */
 export const cardSizeOf = (places: number, tier: ScreenTier, withSlots = false): MarkSize => {
   const [big, middle, small] = LIMITS[withSlots ? 'host' : 'phone'][tier];
-  if (places <= big) return 'md';
-  if (places <= middle) return 'sm';
+  if (places <= big) {
+    return 'md';
+  }
+  if (places <= middle) {
+    return 'sm';
+  }
   return places <= small ? 'xs' : 'xxs';
 };

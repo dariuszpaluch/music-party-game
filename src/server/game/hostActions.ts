@@ -11,7 +11,9 @@ import { drawCard, moveTo, newTurn, nextTable, tieShare, skipUnavailable, tableO
  */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {
   const table = tableOf(state);
-  if (table.paused === paused) return state;
+  if (table.paused === paused) {
+    return state;
+  }
   const { turn } = table;
   const clock = turn.clock && pauseClock(turn.clock, paused, nowMs);
   const timing =
@@ -30,9 +32,15 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
  */
 export const repeatTurn = (state: GameState): GameState => {
   const table = tableOf(state);
-  if (table.paused) return refuse('paused');
-  if (table.turn.step !== 'guessing') return refuse('not-guessing');
-  if (!table.deck.length) return refuse('deck-empty');
+  if (table.paused) {
+    return refuse('paused');
+  }
+  if (table.turn.step !== 'guessing') {
+    return refuse('not-guessing');
+  }
+  if (!table.deck.length) {
+    return refuse('deck-empty');
+  }
   return skipUnavailable(state, table.turn.card.trackId);
 };
 
@@ -42,7 +50,9 @@ export const disableSong = repeatTurn;
 /** The host acts only for seats without a phone (turn steps, steal and trade). */
 export const requireNoPhone = (state: GameState, playerId: string): void => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
-  if (player.phone) refuse('has-phone');
+  if (player.phone) {
+    refuse('has-phone');
+  }
 };
 
 /**
@@ -61,7 +71,9 @@ export const removePlayer = (state: GameState, playerId: string): GameState => (
 /** The rules of `removePlayer`, before the undo stack is cleared. */
 const removeSeat = (state: GameState, playerId: string): GameState => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
-  if (state.phase === 'ended') return refuse('not-playing');
+  if (state.phase === 'ended') {
+    return refuse('not-playing');
+  }
   // The turn ends without a reveal when the active player goes: the tokens of the steals come back.
   // Only while the window is open - after the reveal the challengers have paid for good.
   const { table: current } = state;
@@ -82,7 +94,9 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
     removed: [...state.removed, { id: player.id, token: player.token }],
   };
   const { table } = state;
-  if (!table) return left;
+  if (!table) {
+    return left;
+  }
   const index = table.order.indexOf(playerId);
   const { turn } = table;
   const base = {

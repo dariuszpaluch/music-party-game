@@ -83,7 +83,10 @@ describe('buildIntroScenes', () => {
   });
 
   it('takes the colours of the rules from the tokens, not from hex values', () => {
-    for (const lang of ['pl', 'en'] as const)
-      for (const { color } of buildRules(lang, times, 10)) expect(color).toMatch(/^var\(--[a-z-]+\)$/);
+    for (const lang of ['pl', 'en'] as const) {
+      for (const { color } of buildRules(lang, times, 10)) {
+        expect(color).toMatch(/^var\(--[a-z-]+\)$/);
+      }
+    }
   });
 });

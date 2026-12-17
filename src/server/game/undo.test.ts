@@ -29,7 +29,9 @@ const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState
 const playing = (): GameState => {
   const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
     return result.state;
   }, newGame());
   const started = start(lobby, { cards: DECK, editions: [], random: FIRST });
@@ -47,7 +49,9 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) return error.message;
+    if (error instanceof HttpError) {
+      return error.message;
+    }
     throw error;
   }
   throw new Error('not refused');
@@ -193,7 +197,9 @@ describe('undo: the stack', () => {
     const lobby = restart(ended);
     expect(lobby.undo).toEqual([]);
     const result = joinLobby(lobby, { name: 'X', id: 'p9', token: 't9', joinedAt: AT });
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
     expect(start(result.state, { cards: DECK, editions: [], random: FIRST }).undo).toEqual([]);
   });
 

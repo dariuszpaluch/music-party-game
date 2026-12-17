@@ -28,7 +28,9 @@ export const Switch = ({ checked, onChange, onLabel, offLabel, className, ...res
     className={[styles.switch, className].filter(Boolean).join(' ')}
     onClick={(event) => {
       rest.onClick?.(event);
-      if (!event.defaultPrevented) onChange(!checked);
+      if (!event.defaultPrevented) {
+        onChange(!checked);
+      }
     }}
   >
     <span className={styles.track}>

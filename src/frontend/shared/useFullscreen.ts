@@ -6,7 +6,9 @@ export const useFullscreen = () => {
   const [active, setActive] = useState(() => supported && document.fullscreenElement !== null);
 
   useEffect(() => {
-    if (!supported) return undefined;
+    if (!supported) {
+      return undefined;
+    }
     const sync = (): void => setActive(document.fullscreenElement !== null);
     document.addEventListener('fullscreenchange', sync);
     return () => document.removeEventListener('fullscreenchange', sync);

@@ -38,8 +38,12 @@ export const createHostKeyRoutes = (key: string | undefined, now: () => number =
   const tries = createWindowLimit(MAX_HOST_KEY_TRIES_PER_MINUTE, MINUTE_MS, now);
   const router = express.Router();
   router.post('/host-key', (req, res) => {
-    if (key === undefined) return void res.status(204).end();
-    if (!tries.take()) return void res.status(HTTP_TOO_MANY_REQUESTS).json({ error: 'too-many-tries' });
+    if (key === undefined) {
+      return void res.status(204).end();
+    }
+    if (!tries.take()) {
+      return void res.status(HTTP_TOO_MANY_REQUESTS).json({ error: 'too-many-tries' });
+    }
     if (!hostKeyMatches(parseWith(keySchema, req.body).key, key)) {
       return void res.status(HTTP_UNAUTHORIZED).json({ error: 'wrong-key' });
     }

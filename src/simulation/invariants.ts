@@ -8,7 +8,9 @@ import { spotifyFails, type Invariant } from './harness';
  * pile yet (so a revealed card that was placed nowhere is reported as lost, whatever made the step `revealed`).
  */
 export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
-  if (!table) return;
+  if (!table) {
+    return;
+  }
   const placed = [...table.deck, ...table.discard, ...players.flatMap(({ timeline }) => timeline)];
   const { card } = table.turn;
   // A card that is guessed is only in the turn. A revealed card must already be placed: never count the turn for it
@@ -39,7 +41,9 @@ export const timelinesSorted: Invariant = ({ players }) => {
 
 export const tokensInRange: Invariant = ({ players }) => {
   players.forEach(({ name, tokens }) => {
-    if (tokens < 0 || tokens > MAX_TOKENS) throw new Error(`${name} has ${tokens} tokens`);
+    if (tokens < 0 || tokens > MAX_TOKENS) {
+      throw new Error(`${name} has ${tokens} tokens`);
+    }
   });
 };
 

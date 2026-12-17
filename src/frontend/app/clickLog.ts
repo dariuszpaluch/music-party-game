@@ -28,7 +28,9 @@ export const installClickLog = (screen: 'host' | 'phone'): void => {
   document.addEventListener(
     'click',
     (event) => {
-      if (!(event.target instanceof Element)) return;
+      if (!(event.target instanceof Element)) {
+        return;
+      }
       const element = event.target.closest(CLICKABLE) ?? event.target;
       const body = {
         screen: `${screen}/${viewOf(element)}`,

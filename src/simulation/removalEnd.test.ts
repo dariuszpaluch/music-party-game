@@ -25,7 +25,9 @@ const removeWhen = async (
   try {
     for (let step = 0; step < MAX_STEPS; step += 1) {
       const state = await sim.game();
-      if (state.phase !== 'playing') return undefined;
+      if (state.phase !== 'playing') {
+        return undefined;
+      }
       if (state.table?.turn.step === 'guessing' && ready(state)) {
         await removal('remove(active)', activeId).run({}, sim);
         return sim.game();

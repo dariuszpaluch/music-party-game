@@ -33,7 +33,9 @@ export const endGame = (state: GameState, shared: readonly string[] = []): GameS
 };
 
 export const setTarget = (state: GameState, target: number): GameState => {
-  if (state.phase !== 'lobby') return refuse('already-started');
+  if (state.phase !== 'lobby') {
+    return refuse('already-started');
+  }
   return { ...state, target: Math.min(MAX_TARGET, Math.max(MIN_TARGET, target)) };
 };
 
@@ -43,7 +45,9 @@ export const setTarget = (state: GameState, target: number): GameState => {
  * normal players now.
  */
 export const restart = (state: GameState): GameState => {
-  if (state.phase === 'lobby') return refuse('not-playing');
+  if (state.phase === 'lobby') {
+    return refuse('not-playing');
+  }
   return {
     phase: 'lobby',
     players: state.players.map((player) => ({

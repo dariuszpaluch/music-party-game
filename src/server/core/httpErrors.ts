@@ -47,7 +47,9 @@ export const formatZodError = (error: ZodError): string =>
  */
 export const parseWith = <T>(schema: ZodType<T>, value: unknown): T => {
   const parsed = schema.safeParse(value);
-  if (!parsed.success) throw new HttpError(HTTP_BAD_REQUEST, formatZodError(parsed.error));
+  if (!parsed.success) {
+    throw new HttpError(HTTP_BAD_REQUEST, formatZodError(parsed.error));
+  }
   return parsed.data;
 };
 
@@ -57,7 +59,9 @@ export const parseWith = <T>(schema: ZodType<T>, value: unknown): T => {
  * @returns the status when it is a 4xx, otherwise undefined.
  */
 export const clientErrorStatus = (error: unknown): number | undefined => {
-  if (typeof error !== 'object' || error === null) return undefined;
+  if (typeof error !== 'object' || error === null) {
+    return undefined;
+  }
   const status = 'status' in error ? error.status : 'statusCode' in error ? error.statusCode : undefined;
   return typeof status === 'number' && status >= FIRST_CLIENT_ERROR && status <= LAST_CLIENT_ERROR ? status : undefined;
 };
@@ -70,7 +74,9 @@ export const clientErrorStatus = (error: unknown): number | undefined => {
  * Register it after all routes.
  */
 export const jsonErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
-  if (res.headersSent) return next(error);
+  if (res.headersSent) {
+    return next(error);
+  }
   if (error instanceof HttpError) {
     res.status(error.status).json({ error: error.message });
     return;

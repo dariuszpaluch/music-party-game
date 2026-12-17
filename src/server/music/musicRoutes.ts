@@ -60,13 +60,23 @@ export const createMusicRoutes = ({
   const redirectUriOf = (req: Request): string => new URL(CALLBACK_PATH, joinUrlOf(req, loginOrigin)).href;
 
   const usableSpeaker = async (needsVolume: boolean): Promise<SpeakerDevice> => {
-    if (!(await music.connected())) throw new MusicError('not-connected');
+    if (!(await music.connected())) {
+      throw new MusicError('not-connected');
+    }
     const { speaker } = await settings.get();
-    if (!speaker) throw new MusicError('no-speaker');
+    if (!speaker) {
+      throw new MusicError('no-speaker');
+    }
     const device = (await music.player.devices()).find((d) => d.id === speaker.id);
-    if (!device) throw new MusicError('speaker-offline');
-    if (device.restricted) throw new MusicError('speaker-restricted');
-    if (needsVolume && !device.supportsVolume) throw new MusicError('no-volume');
+    if (!device) {
+      throw new MusicError('speaker-offline');
+    }
+    if (device.restricted) {
+      throw new MusicError('speaker-restricted');
+    }
+    if (needsVolume && !device.supportsVolume) {
+      throw new MusicError('no-volume');
+    }
     return device;
   };
 
@@ -78,7 +88,9 @@ export const createMusicRoutes = ({
       const problem = gone ? 'speaker-offline' : null;
       return { connected: true, fake: music.fake, speaker, volume, guessVolume, devices, problem };
     } catch (error) {
-      if (!(error instanceof MusicError)) throw error;
+      if (!(error instanceof MusicError)) {
+        throw error;
+      }
       const connected = error.code !== 'not-connected' && error.code !== 'token-invalid';
       return { connected, fake: music.fake, speaker, volume, guessVolume, devices: [], problem: error.code };
     }
@@ -90,7 +102,9 @@ export const createMusicRoutes = ({
   host.post('/music/speaker', async (req, res) => {
     const { deviceId } = parseWith(speakerSchema, req.body);
     const device = (await music.player.devices()).find((d) => d.id === deviceId);
-    if (!device) throw new MusicError('speaker-offline');
+    if (!device) {
+      throw new MusicError('speaker-offline');
+    }
     const speaker: SpeakerChoice = { id: device.id, name: device.name };
     await settings.update((current) => ({ ...current, speaker }));
     res.json(await status());
@@ -113,14 +127,18 @@ export const createMusicRoutes = ({
   host.post('/music/test', async (_req, res) => {
     const device = await usableSpeaker(false);
     // The saved volume first (Spotify does not order calls sent together); a speaker without volume just plays
-    if (device.supportsVolume) await music.player.setVolume((await settings.get()).volume, device.id);
+    if (device.supportsVolume) {
+      await music.player.setVolume((await settings.get()).volume, device.id);
+    }
     await music.player.play(TEST_TRACK_URI, device.id);
     res.status(204).end();
   });
 
   host.get('/spotify/login', (req, res) => {
     // Behind a proxy `req.protocol` is http, so the guessed redirect address would not match the one in the Spotify app
-    if (music.requiresPublicUrl && !loginOrigin) return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
+    if (music.requiresPublicUrl && !loginOrigin) {
+      return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
+    }
     const time = now();
     pendingStates.forEach((expiresAt, state) => expiresAt < time && pendingStates.delete(state));
     const state = randomBytes(LOGIN_STATE_BYTES).toString('base64url');
@@ -141,7 +159,9 @@ export const createMusicRoutes = ({
     }
     pendingStates.delete(state);
     // `error=access_denied` (the host said no) comes without a code: back to the screen, still not connected
-    if (typeof code !== 'string') return void res.redirect('/admin');
+    if (typeof code !== 'string') {
+      return void res.redirect('/admin');
+    }
     try {
       await music.completeLogin(code, redirectUriOf(req));
     } catch (error) {

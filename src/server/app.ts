@@ -121,7 +121,9 @@ export const createApp = ({
   const changeWith =
     (waitForCards: boolean): ChangeGame =>
     async (change) => {
-      if (waitForCards) await deckLoader.ready();
+      if (waitForCards) {
+        await deckLoader.ready();
+      }
       const next = await saveChange((state) => settleClock(change(state), now().getTime(), clockMs));
       await clockTimer.sync();
       if (next.table?.upcoming.length && next.table.deck.length < LOOK_AHEAD) {
@@ -193,8 +195,12 @@ export const createApp = ({
   // "Zakończ grę" leaves it; a game in the lobby only forgets the years.
   endGameChange((state) => state)
     .then(async (state) => {
-      if (state.phase === 'ended') await endGameChange(restart);
-      if (state.phase !== 'playing') await forgetSpotifyData();
+      if (state.phase === 'ended') {
+        await endGameChange(restart);
+      }
+      if (state.phase !== 'playing') {
+        await forgetSpotifyData();
+      }
     })
     .catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
   const gameRoutes = createGameRoutes({
@@ -219,7 +225,9 @@ export const createApp = ({
     changeGame,
     preview: async (trackId) => {
       const device = await musicRoutes.speaker();
-      if (device.supportsVolume) await music.player.setVolume(await musicRoutes.volume(), device.id);
+      if (device.supportsVolume) {
+        await music.player.setVolume(await musicRoutes.volume(), device.id);
+      }
       await music.player.play(`spotify:track:${trackId}`, device.id);
     },
     stopPreview: async () => music.player.pause((await musicRoutes.speaker()).id),
@@ -251,7 +259,9 @@ export const createApp = ({
   app.get('/', renderShell);
   // The shell holds no secret, and the key form is part of it: without the key the status is 401 and the page still loads
   app.get('/admin', (req, res, next) => {
-    if (!hostKeyHeld(req, hostKey)) res.status(HTTP_UNAUTHORIZED);
+    if (!hostKeyHeld(req, hostKey)) {
+      res.status(HTTP_UNAUTHORIZED);
+    }
     renderShell(req, res, next);
   });
   app.use(jsonErrorHandler);

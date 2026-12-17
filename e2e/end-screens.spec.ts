@@ -360,8 +360,11 @@ for (const hero of HEROES) {
         await expect(page.getByTestId('phone-end-title')).toHaveText(hero.title);
         await expect(card).toContainText(hero.sub);
         const notes = page.getByTestId('phone-end-notes');
-        if (hero.notes) await expect(notes).toHaveAttribute('data-count', String(hero.notes));
-        else await expect(notes).toHaveCount(0);
+        if (hero.notes) {
+          await expect(notes).toHaveAttribute('data-count', String(hero.notes));
+        } else {
+          await expect(notes).toHaveCount(0);
+        }
         const items = page.getByTestId('phone-end-list').locator('li');
         await expect(items).toHaveCount(10);
         await expect(items.first().getByTestId('phone-end-place')).toHaveText('1');

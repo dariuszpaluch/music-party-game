@@ -74,10 +74,16 @@ export const TurnMain = ({
   const mysteryGap = hostPicks ? null : shownGap;
   const pointed = gap === null && mysteryGap !== null;
   const clickGap = (index: number): void => {
-    if (!hostPlay) return;
-    if (turnStep === 'place') setSelected(index);
-    else if (turnStep === 'title') hostPlay.act('pick', { gap: index });
-    else if (thiefHostPicks && thief) hostPlay.act('steal', { playerId: thief.playerId, gap: index });
+    if (!hostPlay) {
+      return;
+    }
+    if (turnStep === 'place') {
+      setSelected(index);
+    } else if (turnStep === 'title') {
+      hostPlay.act('pick', { gap: index });
+    } else if (thiefHostPicks && thief) {
+      hostPlay.act('steal', { playerId: thief.playerId, gap: index });
+    }
   };
   const gapClickable = hostPicks || !!thiefHostPicks;
   const picks = steal?.picks ?? [];
@@ -94,8 +100,12 @@ export const TurnMain = ({
   const gapAt = (index: number): ReactNode => {
     const stealer = ((pick) => pick && playerOf(pick.playerId))(pickAt(index));
     // The steal is confirmed: the thief has paid the token, the card goes into this gap
-    if (stealer) return <StealCard thief={stealer} size={size} className={styles.inGap} />;
-    if (!gapClickable) return <span className={styles.spacer} />;
+    if (stealer) {
+      return <StealCard thief={stealer} size={size} className={styles.inGap} />;
+    }
+    if (!gapClickable) {
+      return <span className={styles.spacer} />;
+    }
     const picked = hostPicks && index === shownGap;
     return (
       <GapSlot
@@ -129,7 +139,9 @@ export const TurnMain = ({
     if (clock?.name === 'thiefPick' && steal) {
       return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={ring} />;
     }
-    if (steal) return <TurnClock kind="steal" clock={steal} size={ring} />;
+    if (steal) {
+      return <TurnClock kind="steal" clock={steal} size={ring} />;
+    }
     const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick', ask: 'ask' };
     const kind = clock && kinds[clock.name];
     return clock && kind && <TurnClock kind={kind} clock={clock} size={ring} answerMode={answerMode} />;

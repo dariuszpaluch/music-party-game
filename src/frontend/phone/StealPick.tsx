@@ -51,12 +51,16 @@ export const StealPick = ({
   // "Kradnę!" removed the button that had the focus: move it to the first free gap
   // Not after a pause: the thief may have picked already, and focus must not jump away from it
   useEffect(() => {
-    if (gap === null) listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+    if (gap === null) {
+      listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, []);
 
   const confirm = (): void => {
-    if (gap === null || inFlight.current) return;
+    if (gap === null || inFlight.current) {
+      return;
+    }
     inFlight.current = true;
     setSending(true);
     void postAction('/api/player/steal', { gap }, { [TOKEN_HEADER]: token }).then((refused) => {

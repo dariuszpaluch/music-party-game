@@ -49,15 +49,21 @@ export const OPEN_STEAL_MS = 600_000;
 
 const watch = (page: Page, problems: string[]): void => {
   page.on('pageerror', (error) => {
-    if (CANCELLED_FETCH.test(error.message)) return;
+    if (CANCELLED_FETCH.test(error.message)) {
+      return;
+    }
     problems.push(`page error: ${error.message}`);
   });
   page.on('console', (message) => {
-    if (message.type() !== 'error' || IGNORED_CONSOLE.some((ignored) => ignored.test(message.text()))) return;
+    if (message.type() !== 'error' || IGNORED_CONSOLE.some((ignored) => ignored.test(message.text()))) {
+      return;
+    }
     problems.push(`console error: ${message.text()} (${message.location().url})`);
   });
   page.on('response', (response) => {
-    if (response.status() >= 500) problems.push(`${response.status()} ${response.url()}`);
+    if (response.status() >= 500) {
+      problems.push(`${response.status()} ${response.url()}`);
+    }
   });
 };
 
@@ -113,7 +119,9 @@ export const test = base.extend<{
     watch(page, problems);
 
     const hostContext = async (): Promise<BrowserContext> => {
-      if (host) return host;
+      if (host) {
+        return host;
+      }
       host = await browser.newContext({
         baseURL: url,
         viewport: HOST_VIEWPORT,
@@ -121,7 +129,9 @@ export const test = base.extend<{
         reducedMotion: motion ? 'no-preference' : 'reduce',
       });
       await host.addCookies([cookie]);
-      if (!motion && !stillShow) await host.addInitScript(skipRevealShow);
+      if (!motion && !stillShow) {
+        await host.addInitScript(skipRevealShow);
+      }
       contexts.push(host);
       return host;
     };
@@ -207,7 +217,9 @@ export const expectWholeRing = async (avatar: Locator): Promise<void> => {
   await expect(avatar).toBeVisible();
   const filters = await avatar.evaluate((img) => {
     const found: string[] = [];
-    for (let el: Element | null = img; el; el = el.parentElement) found.push(getComputedStyle(el).filter);
+    for (let el: Element | null = img; el; el = el.parentElement) {
+      found.push(getComputedStyle(el).filter);
+    }
     return found;
   });
   expect(filters.every((filter) => filter === 'none')).toBe(true);

@@ -6,9 +6,13 @@ import 'dotenv/config';
  * @param names - Env variables the app cannot work without.
  */
 export const requireEnv = (names: readonly string[], env: NodeJS.ProcessEnv = process.env): void => {
-  if (env.NODE_ENV !== 'production') return;
+  if (env.NODE_ENV !== 'production') {
+    return;
+  }
   const missing = names.filter((name) => !env[name]);
-  if (missing.length) throw new Error(`Missing env variables: ${missing.join(', ')}`);
+  if (missing.length) {
+    throw new Error(`Missing env variables: ${missing.join(', ')}`);
+  }
 };
 
 export const getPort = (defaultPort: number): number => parseInt(process.env.PORT || String(defaultPort), 10);

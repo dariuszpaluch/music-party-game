@@ -259,7 +259,9 @@ describe('deck loader', () => {
     it('refuses a change with "spotify-failed" when the deck is empty and the fill stopped, without a walk through the queue', async () => {
       const { loader } = setUp();
       deck = ['A', 'B', 'C', 'D'].map(linkOnly);
-      for (const id of ['A', 'B', 'C', 'D']) outage.set(id, forever);
+      for (const id of ['A', 'B', 'C', 'D']) {
+        outage.set(id, forever);
+      }
       await game.set(playing([], ['A', 'B', 'C', 'D']));
       await expect(loader.ready()).rejects.toMatchObject({ message: 'spotify-failed' });
       expect(asked).toHaveLength(2);
@@ -424,7 +426,9 @@ describe('a server start with a finished game', () => {
     await store.put('years', { L01: { status: 'unsure', year: 1990, reason: 'no-match' } });
     const app = await startLinkOnlyApp({ store });
     const years = async () => (await store.get<YearsMap>('years'))?.value;
-    for (let i = 0; i < 100 && (await years())?.L01; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (let i = 0; i < 100 && (await years())?.L01; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     expect(await years()).toEqual({});
     expect(await app.stored()).toMatchObject({ phase: 'lobby', table: null });
     await app.stop();
@@ -461,7 +465,9 @@ describe('the store file after a link-only game', () => {
     await app.post('/host/game/restart');
     await app.stop();
     const stored = readFileSync(file).toString('latin1');
-    for (const id of LINK_ONLY_IDS) expect(stored).not.toContain(fakeTrack(id).title);
+    for (const id of LINK_ONLY_IDS) {
+      expect(stored).not.toContain(fakeTrack(id).title);
+    }
     rmSync(dir, { recursive: true });
   });
 });
@@ -489,7 +495,9 @@ describe('"Start gry" while Spotify is down', () => {
     const music = createFakeMusic();
     const { track } = music;
     music.track = async (trackId) => {
-      if (down) throw new MusicError('failed');
+      if (down) {
+        throw new MusicError('failed');
+      }
       return track(trackId);
     };
     app = await startLinkOnlyApp({ music });
@@ -514,7 +522,9 @@ describe('"Start gry" while Spotify is down', () => {
     const token = players.find((p) => p.id === table!.turn.playerId)!.token;
     down = true;
     // Two draws empty the deck of 2 cards; the third finds the queue unreachable
-    for (let i = 0; i < 3; i += 1) await app.post('/player/skip', {}, { 'X-Player-Token': token });
+    for (let i = 0; i < 3; i += 1) {
+      await app.post('/player/skip', {}, { 'X-Player-Token': token });
+    }
     const started = Date.now();
     expect((await app.post('/host/game/restart')).status).toBe(204);
     expect(Date.now() - started).toBeLessThan(1_000);
@@ -544,7 +554,9 @@ describe('"Start gry" with a deck of Spotify links only', () => {
   afterEach(() => app.stop());
 
   const loadingStarted = async (): Promise<void> => {
-    for (let i = 0; i < 100 && !asked.length; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (let i = 0; i < 100 && !asked.length; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
   };
 
   it('does not fetch twice when "Start gry" is clicked twice at once', async () => {
@@ -559,7 +571,9 @@ describe('"Start gry" with a deck of Spotify links only', () => {
   it('gets more cards when players join during the loading screen, so the deck still covers them', async () => {
     const started = app.post('/host/game/start');
     await loadingStarted();
-    for (const name of ['Ewa', 'Jan', 'Adam', 'Zofia']) await app.post('/join', { name });
+    for (const name of ['Ewa', 'Jan', 'Adam', 'Zofia']) {
+      await app.post('/join', { name });
+    }
     release();
     expect((await started).status).toBe(204);
     const { phase, players, table } = await app.stored();

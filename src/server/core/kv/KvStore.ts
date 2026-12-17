@@ -31,11 +31,15 @@ export class KvStore {
     this.database = new DatabaseSync(path);
     try {
       this.database.exec('PRAGMA busy_timeout = 5000');
-      if (path !== ':memory:') this.database.exec('PRAGMA journal_mode = WAL');
+      if (path !== ':memory:') {
+        this.database.exec('PRAGMA journal_mode = WAL');
+      }
       // A replaced value must not stay in a free page of the file: the Spotify rules forbid keeping that data
       this.database.exec('PRAGMA secure_delete = ON');
       const upgraded = this.transaction('write', () => this.migrate());
-      if (upgraded && path !== ':memory:') this.database.exec('VACUUM');
+      if (upgraded && path !== ':memory:') {
+        this.database.exec('VACUUM');
+      }
 
       this.statements = {
         get: this.database.prepare('SELECT value, version, updated_at AS updatedAt FROM kv WHERE key = ?'),
@@ -97,7 +101,9 @@ export class KvStore {
   }
 
   private validateKey(key: string): void {
-    if (!KV_KEY_PATTERN.test(key)) throw new KvKeyError(key);
+    if (!KV_KEY_PATTERN.test(key)) {
+      throw new KvKeyError(key);
+    }
   }
 
   /** Checks the key and turns the value into JSON within the size limit. */
@@ -109,16 +115,22 @@ export class KvStore {
     } catch (error) {
       throw new KvValueError(key, error instanceof Error ? error.message : String(error));
     }
-    if (json === undefined) throw new KvValueError(key, 'JSON.stringify returned undefined');
+    if (json === undefined) {
+      throw new KvValueError(key, 'JSON.stringify returned undefined');
+    }
     const bytes = Buffer.byteLength(json, 'utf8');
-    if (bytes > KV_MAX_VALUE_BYTES) throw new KvValueTooLargeError(key, bytes);
+    if (bytes > KV_MAX_VALUE_BYTES) {
+      throw new KvValueTooLargeError(key, bytes);
+    }
     return json;
   }
 
   /** Creates the schema, or upgrades schema 1 (it had a history of old values, tombstones and a change cursor). */
   private migrate(): boolean {
     const schema = this.database.prepare('PRAGMA user_version').get();
-    if (schema?.user_version === SCHEMA_VERSION) return false;
+    if (schema?.user_version === SCHEMA_VERSION) {
+      return false;
+    }
     if (schema?.user_version === 0) {
       this.database.exec(`
         CREATE TABLE kv (
@@ -131,7 +143,9 @@ export class KvStore {
       `);
       return false;
     }
-    if (schema?.user_version !== 1) throw new Error(`Unsupported KV schema version: ${schema?.user_version}`);
+    if (schema?.user_version !== 1) {
+      throw new Error(`Unsupported KV schema version: ${schema?.user_version}`);
+    }
     this.database.exec(`
       DROP TABLE IF EXISTS kv_history;
       DROP TABLE IF EXISTS kv_meta;
@@ -144,14 +158,18 @@ export class KvStore {
   }
 
   private transaction<T>(mode: 'read' | 'write', operation: () => T): T {
-    if (this.database.isTransaction) return operation();
+    if (this.database.isTransaction) {
+      return operation();
+    }
     this.database.exec(mode === 'write' ? 'BEGIN IMMEDIATE' : 'BEGIN');
     try {
       const result = operation();
       this.database.exec('COMMIT');
       return result;
     } catch (error) {
-      if (this.database.isTransaction) this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) {
+        this.database.exec('ROLLBACK');
+      }
       throw error;
     }
   }

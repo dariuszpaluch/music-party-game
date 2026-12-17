@@ -24,7 +24,9 @@ export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: numbe
   let repeated = 0;
   records.forEach(({ artist = '', title = '', year = '', spotify = '' }) => {
     const trackId = TRACK_LINK.exec(spotify)?.[1];
-    if (!trackId || (year !== '' && !YEAR.test(year))) return;
+    if (!trackId || (year !== '' && !YEAR.test(year))) {
+      return;
+    }
     if (seen.has(trackId)) {
       repeated += 1;
       return;

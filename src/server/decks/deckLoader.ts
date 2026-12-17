@@ -53,7 +53,9 @@ const inGame = (state: GameState, trackId: string): boolean =>
  */
 export const takeLoaded = (state: GameState, trackId: string, card: Card | null): GameState => {
   const table = state.table;
-  if (state.phase !== 'playing' || table?.upcoming[0] !== trackId) return state;
+  if (state.phase !== 'playing' || table?.upcoming[0] !== trackId) {
+    return state;
+  }
   const add = card && !inGame(state, trackId) ? [card] : [];
   return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
 };
@@ -88,7 +90,9 @@ export const createDeckLoader = ({
   /** The original year by MusicBrainz, saved like a check result but without the Spotify year (`csvYear`). */
   const lookUpYear = async (trackId: string, title: string, artist: string, spotifyYear: number): Promise<number> => {
     // An unsure year from earlier in this game: no new look-up
-    if ((await years.map())[trackId]) return spotifyYear;
+    if ((await years.map())[trackId]) {
+      return spotifyYear;
+    }
     const verdict: Verdict = await within(
       musicBrainz.searchRecordings(title, artist, { retry: false }),
       lookupWaitMs,
@@ -105,9 +109,13 @@ export const createDeckLoader = ({
    * throws: it is no verdict on the track).
    */
   const loadCard = async (card: DeckCard): Promise<Card | null> => {
-    if (isComplete(card)) return toCard(card);
+    if (isComplete(card)) {
+      return toCard(card);
+    }
     const data = await track(card.trackId);
-    if (!data) return null;
+    if (!data) {
+      return null;
+    }
     const title = card.title || data.title;
     const artist = card.artist || data.artist;
     const year = card.year ?? (await lookUpYear(card.trackId, title, artist, data.year));
@@ -125,7 +133,9 @@ export const createDeckLoader = ({
     const deck = await cards();
     for (;;) {
       const { phase, table } = await game.get();
-      if (phase !== 'playing' || !table || table.deck.length >= min || !table.upcoming.length) return 'done';
+      if (phase !== 'playing' || !table || table.deck.length >= min || !table.upcoming.length) {
+        return 'done';
+      }
       const trackId = table.upcoming[0];
       // Switched off or no longer in the picked editions: dropped
       const card = deck.find((deckCard) => deckCard.trackId === trackId);
@@ -133,9 +143,13 @@ export const createDeckLoader = ({
       try {
         loaded = card ? await loadCard(card) : null;
       } catch (error) {
-        if (!(error instanceof MusicError)) throw error;
+        if (!(error instanceof MusicError)) {
+          throw error;
+        }
         failures += 1;
-        if (failures >= MAX_FAILURES) return 'stopped';
+        if (failures >= MAX_FAILURES) {
+          return 'stopped';
+        }
         continue;
       }
       failures = 0;
@@ -157,7 +171,9 @@ export const createDeckLoader = ({
      * their data, in the deck order; the rest stays queued. A deck of complete cards is dealt as it is.
      */
     prepare: async (deck: DeckCard[], players: number): Promise<{ dealt: Card[]; upcoming: string[] }> => {
-      if (deck.every(isComplete)) return { dealt: deck.map(toCard), upcoming: [] };
+      if (deck.every(isComplete)) {
+        return { dealt: deck.map(toCard), upcoming: [] };
+      }
       const total = players + 1 + LOOK_AHEAD;
       const dealt: Card[] = [];
       let next = 0;
@@ -166,15 +182,21 @@ export const createDeckLoader = ({
       try {
         while (next < deck.length && dealt.length < total) {
           const card = await loadCard(deck[next]).catch((error: unknown) => {
-            if (!(error instanceof MusicError)) throw error;
+            if (!(error instanceof MusicError)) {
+              throw error;
+            }
             failures += 1;
             return failures >= MAX_FAILURES ? refuse('spotify-failed') : undefined;
           });
           // A failed request: the same card again
-          if (card === undefined) continue;
+          if (card === undefined) {
+            continue;
+          }
           failures = 0;
           next += 1;
-          if (card) dealt.push(card);
+          if (card) {
+            dealt.push(card);
+          }
           progress = { done: dealt.length, total };
         }
       } finally {
@@ -197,14 +219,20 @@ export const createDeckLoader = ({
       let stopped = false;
       for (;;) {
         const { phase, table } = await game.get();
-        if (phase !== 'playing' || !table || table.deck.length || !table.upcoming.length) return;
-        if (stopped) return refuse('spotify-failed');
+        if (phase !== 'playing' || !table || table.deck.length || !table.upcoming.length) {
+          return;
+        }
+        if (stopped) {
+          return refuse('spotify-failed');
+        }
         stopped = (await fill(1)) === 'stopped';
       }
     },
     /** Resolves when no background fill runs (tests that read the game between changes). */
     idle: async (): Promise<void> => {
-      while (filling) await filling;
+      while (filling) {
+        await filling;
+      }
     },
     /** Deletes the data the game got from Spotify that outlives the game: the unsure years with a Spotify year. */
     forget: (): Promise<void> => years.forget(),

@@ -47,7 +47,9 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
       setShown(null);
       return undefined;
     }
-    if (trade.id === seen.current) return undefined;
+    if (trade.id === seen.current) {
+      return undefined;
+    }
     seen.current = trade.id;
     setShown(trade);
     const timer = setTimeout(() => setShown(null), TRADE_NOTICE_MS);
@@ -55,7 +57,9 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
     // A new view brings a new `trade` object for the same trade: only the id says it is a new one
   }, [id]);
   const trader = players.find((player) => player.id === shown?.playerId);
-  if (!shown || !trader) return null;
+  if (!shown || !trader) {
+    return null;
+  }
   return (
     <div className={styles.tradeNotice} role="status" data-testid="trade-notice">
       <Icon name="refresh-cw" size={26} strokeWidth={2.5} />
@@ -74,7 +78,9 @@ const SpeakerStatus = ({
   revealed: boolean;
 }): ReactNode => {
   const { inputProps } = useSlider(status?.volume ?? 0, (percent) => void setVolume(percent));
-  if (!status?.speaker) return null;
+  if (!status?.speaker) {
+    return null;
+  }
   const noVolume = status.devices.some((device) => device.id === status.speaker?.id && !device.supportsVolume);
   return (
     <div className={styles.speaker} data-testid="speaker-status">
@@ -119,7 +125,9 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const { paused } = table;
 
   const judge = (accepted: boolean): void => {
-    if (!turn.reveal) return;
+    if (!turn.reveal) {
+      return;
+    }
     setSending(true);
     // The turn id keeps a late click from judging the next turn
     postAction('/api/host/game/answer', { accepted, turnId: turn.reveal.turnId })

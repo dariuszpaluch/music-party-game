@@ -45,8 +45,8 @@ describe('deck routes (host settings, fixture editions)', () => {
     await start(FIXTURES);
     const status = (await (await host('GET')).json()) as DecksStatus;
     expect(status.folderFound).toBe(true);
-    expect(status.editions).toEqual([
-      ...[
+    expect(status.editions).toEqual(
+      [
         { code: 'aaae0001', name: 'Original', color: '#FFD23F', icon: 'vinyl', printed: true, cards: 3, skipped: 2 },
         {
           code: 'aaae0002',
@@ -59,7 +59,7 @@ describe('deck routes (host settings, fixture editions)', () => {
         },
         { code: 'aaae0004', name: 'Summer Party', color: '#FFA43A', icon: 'sun', printed: true, cards: 10, skipped: 0 },
       ].map((edition) => ({ ...edition, available: true, broken: false })),
-    ]);
+    );
     expect(status).toMatchObject({ picked: ['aaae0001'], deckSize: 3, skipped: 2 });
     expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);
   });

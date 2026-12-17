@@ -22,9 +22,13 @@ export class KvDocument<T> {
    * The returned value must not be mutated; use update() to change it.
    */
   get(): Promise<T> {
-    if (this.reading) return this.reading;
+    if (this.reading) {
+      return this.reading;
+    }
     const reading = this.enqueue(() => this.load()).finally(() => {
-      if (this.reading === reading) this.reading = undefined;
+      if (this.reading === reading) {
+        this.reading = undefined;
+      }
     });
     this.reading = reading;
     return reading;
@@ -53,7 +57,9 @@ export class KvDocument<T> {
   }
 
   private async load(): Promise<T> {
-    if (this.cached) return this.cached.value;
+    if (this.cached) {
+      return this.cached.value;
+    }
     const entry = await this.store.get<unknown>(this.key);
     let value: T;
     if (entry === null) {

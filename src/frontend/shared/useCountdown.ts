@@ -9,7 +9,9 @@ export const useCountdown = (steal: Running | null): number => {
   const [left, setLeft] = useState(steal?.remainingMs ?? 0);
   useEffect(() => {
     setLeft(steal?.remainingMs ?? 0);
-    if (!steal || steal.frozen) return undefined;
+    if (!steal || steal.frozen) {
+      return undefined;
+    }
     const arrived = performance.now();
     const timer = setInterval(() => setLeft(Math.max(0, steal.remainingMs - (performance.now() - arrived))), TICK_MS);
     return () => clearInterval(timer);

@@ -40,13 +40,17 @@ type PlayerRouteOptions = {
 /** Throws 404 `no-seat` when the token is missing or unknown: the phone shows the join form. */
 export const requireSeat = (state: GameState, token: unknown): Player => {
   const player = typeof token === 'string' ? findPlayerByToken(state, token) : undefined;
-  if (!player) throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
+  if (!player) {
+    throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
+  }
   return player;
 };
 
 /** Also finds the seat of a player the host has removed (the phone then gets the "removed" view). */
 const seatIdOf = (state: GameState, token: unknown): string => {
-  if (typeof token !== 'string') throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
+  if (typeof token !== 'string') {
+    throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
+  }
   const removed = state.removed.find((seat) => seat.token === token);
   return removed?.id ?? requireSeat(state, token).id;
 };
@@ -77,7 +81,9 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
 
   const joins = createWindowLimit(MAX_JOINS_PER_MINUTE, MINUTE_MS, () => now().getTime());
   router.post('/join', async (req, res) => {
-    if (!joins.take()) throw new HttpError(HTTP_TOO_MANY_REQUESTS, 'too-many-joins');
+    if (!joins.take()) {
+      throw new HttpError(HTTP_TOO_MANY_REQUESTS, 'too-many-joins');
+    }
     const { name, avatar } = parseWith(joinSchema, req.body);
     const seat = await seatPlayer(name, true, avatar);
     setSeatCookie(res, seat.token);
@@ -132,7 +138,9 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
       return removePlayer(state, req.params.id);
     });
     // The active player went: the next turn has a new song
-    if (after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before) await effects.playTurn();
+    if (after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before) {
+      await effects.playTurn();
+    }
     // Nobody is left to play, or the game ended: the state is not paused, but the song must stop
     else if (after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length)) {
       await effects.pauseTurn();

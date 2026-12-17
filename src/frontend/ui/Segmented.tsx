@@ -54,11 +54,15 @@ export const Segmented = <V extends string>({
 
   const pick = (index: number): void => {
     const next = options[index].value;
-    if (next !== value) onChange(next);
+    if (next !== value) {
+      onChange(next);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent, index: number): void => {
-    if (enabled.length === 0) return;
+    if (enabled.length === 0) {
+      return;
+    }
     const at = enabled.indexOf(index);
     const target =
       event.key === 'Home'
@@ -68,7 +72,9 @@ export const Segmented = <V extends string>({
           : event.key in STEPS
             ? enabled[(at + STEPS[event.key] + enabled.length) % enabled.length]
             : undefined;
-    if (target === undefined) return;
+    if (target === undefined) {
+      return;
+    }
     event.preventDefault();
     pick(target);
     buttons.current[target]?.focus();

@@ -33,7 +33,9 @@ const useJoinLink = (): JoinLink | undefined => {
         .then((res) => (res.ok ? (res.json() as Promise<JoinLink>) : Promise.reject(new Error(String(res.status)))))
         .then((next) => !stopped && setLink(next))
         .catch(() => {
-          if (!stopped) retry = setTimeout(load, RETRY_MS);
+          if (!stopped) {
+            retry = setTimeout(load, RETRY_MS);
+          }
         });
     };
     load();
@@ -59,7 +61,9 @@ export const HostScreen = (): ReactNode => {
       />
     );
   }
-  if (view?.table) return <HostGame view={{ ...view, table: view.table }} />;
+  if (view?.table) {
+    return <HostGame view={{ ...view, table: view.table }} />;
+  }
   return <HostLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;
 };
 

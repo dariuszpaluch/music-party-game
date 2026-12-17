@@ -40,7 +40,9 @@ const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5
 const playing = (): GameState => {
   const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
     return result.state;
   }, newGame());
   return start(lobby, { cards: DECK, editions: [], random: FIRST });
@@ -63,7 +65,9 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) return error.message;
+    if (error instanceof HttpError) {
+      return error.message;
+    }
     throw error;
   }
   throw new Error('not refused');

@@ -46,18 +46,30 @@ export const assessYear = (
     mbYear,
   });
   const hits = matching(song, recordings);
-  if (hits.length === 0) return unsure('no-match');
+  if (hits.length === 0) {
+    return unsure('no-match');
+  }
   const years = hits.map(({ year }) => year);
   const mbYear = Math.min(...years);
-  if (mbYear > csvYear) return unsure('later-than-csv', mbYear);
+  if (mbYear > csvYear) {
+    return unsure('later-than-csv', mbYear);
+  }
   // MusicBrainz confirms the CSV year as the earliest; later covers and live versions do not matter
-  if (mbYear === csvYear) return { status: 'ok', year: mbYear, mbYear };
+  if (mbYear === csvYear) {
+    return { status: 'ok', year: mbYear, mbYear };
+  }
   // Before the spread check: one lone hit has no spread, but it cannot confirm a big gap either
-  if (hits.length === 1 && csvYear - mbYear > MAX_PLAIN_GAP) return unsure('single-hit-far', mbYear);
-  if (Math.max(...years) - mbYear <= MAX_SPREAD) return { status: 'ok', year: mbYear, mbYear };
+  if (hits.length === 1 && csvYear - mbYear > MAX_PLAIN_GAP) {
+    return unsure('single-hit-far', mbYear);
+  }
+  if (Math.max(...years) - mbYear <= MAX_SPREAD) {
+    return { status: 'ok', year: mbYear, mbYear };
+  }
   if (csvYear - mbYear > MAX_PLAIN_GAP && years.filter((year) => year === mbYear).length < 2) {
     return unsure('candidates-disagree', mbYear);
   }
-  if (hits[0].year !== mbYear) return unsure('no-clear-earliest', mbYear);
+  if (hits[0].year !== mbYear) {
+    return unsure('no-clear-earliest', mbYear);
+  }
   return { status: 'ok', year: mbYear, mbYear };
 };

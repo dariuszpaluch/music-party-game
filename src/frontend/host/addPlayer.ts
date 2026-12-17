@@ -8,7 +8,9 @@ export const addPlayer = async (name: string): Promise<JoinProblem | null> => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name }),
     });
-    if (res.ok) return null;
+    if (res.ok) {
+      return null;
+    }
     const answer = (await res.json().catch(() => ({}))) as { error?: unknown };
     return JOIN_ERRORS.find((code) => code === answer.error) ?? 'failed';
   } catch {

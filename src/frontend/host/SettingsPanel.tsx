@@ -34,7 +34,9 @@ export const useSlider = (saved: number, onChange: (value: number) => void) => {
   /** Sends the last moved value now. Called on release, so a reload right after the move loses nothing. */
   const flush = (): void => {
     clearTimeout(timer.current);
-    if (pending.current === undefined) return;
+    if (pending.current === undefined) {
+      return;
+    }
     onChange(pending.current);
     pending.current = undefined;
   };

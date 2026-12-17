@@ -24,7 +24,9 @@ export const DeckLoading = (): ReactNode => {
     const timer = setInterval(read, POLL_MS);
     return () => clearInterval(timer);
   }, []);
-  if (!progress) return null;
+  if (!progress) {
+    return null;
+  }
   return (
     <div className={styles.loading} role="status" data-testid="deck-loading">
       <p className={styles.title}>{t.deckLoading}</p>

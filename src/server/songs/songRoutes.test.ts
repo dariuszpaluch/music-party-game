@@ -307,7 +307,9 @@ describe('song list routes (host)', () => {
     it('keeps the year when a text save fails after it, and a retry finishes the save', async () => {
       const { put: realPut } = store;
       const failing = jest.spyOn(store, 'put').mockImplementation((key, ...rest) => {
-        if (key === 'songEdits') return Promise.reject(new Error('disk full'));
+        if (key === 'songEdits') {
+          return Promise.reject(new Error('disk full'));
+        }
         return realPut.call(store, key, ...rest);
       });
       const body = { title: 'Nowy', artist: 'Zespół', year: 1980, confirmed: true };

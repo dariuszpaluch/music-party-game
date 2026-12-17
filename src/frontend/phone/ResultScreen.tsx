@@ -33,16 +33,24 @@ const SIGNS = {
 } as const;
 
 const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief: PublicPlayer | undefined): string => {
-  if (reveal.outcome === 'timeout') return t.resultTimeoutLead;
-  if (reveal.outcome === 'ended') return t.resultEndedLead;
+  if (reveal.outcome === 'timeout') {
+    return t.resultTimeoutLead;
+  }
+  if (reveal.outcome === 'ended') {
+    return t.resultEndedLead;
+  }
   const gap = t.gapShort(rightGapBounds(active.timeline, reveal.card.year));
   return thief ? t.resultBadStolenLead(gap, thief.name) : t.resultBadLead(gap);
 };
 
 /** The host has not decided yet, or the token cap stopped the token. Nothing for no answer, a "Nie" or a granted token. */
 const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => {
-  if (!answer) return null;
-  if (answer.verdict === 'given') return answer.tokenGranted ? null : t.answerTokensFull;
+  if (!answer) {
+    return null;
+  }
+  if (answer.verdict === 'given') {
+    return answer.tokenGranted ? null : t.answerTokensFull;
+  }
   const said = answer.mode === 'voice' || answer.title !== '' || answer.artist !== '';
   return answer.verdict === 'pending' && said ? t.answerJudging : null;
 };

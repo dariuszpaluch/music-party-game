@@ -140,7 +140,9 @@ describe('Spotify music adapter', () => {
         expect(await music.track('abc')).toEqual(card);
         let failed = false;
         const flaky: typeof fetch = async (...args) => {
-          if (failed) return fakeFetch(...args);
+          if (failed) {
+            return fakeFetch(...args);
+          }
           failed = true;
           throw new TypeError('fetch failed');
         };

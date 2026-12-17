@@ -32,7 +32,9 @@ export const PlayerList = ({
   const passed = turn.steal?.passed ?? [];
   const stealTagOf = (id: string): string | undefined => {
     const pick = turn.steal?.picks.find(({ playerId }) => playerId === id);
-    if (pick) return t.stealTag(t.gapRange(gapBounds(active.timeline, pick.gap)));
+    if (pick) {
+      return t.stealTag(t.gapRange(gapBounds(active.timeline, pick.gap)));
+    }
     return thief?.playerId === id && thief.picking ? t.stealTagPicking : undefined;
   };
   return (

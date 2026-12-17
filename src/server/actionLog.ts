@@ -41,7 +41,9 @@ export const requestLog =
     const started = Date.now();
     const action = `${req.baseUrl}${req.path}`.replace(/^\/api\//, '');
     // The hub logs the streams
-    if (req.path.endsWith('/events')) return next();
+    if (req.path.endsWith('/events')) {
+      return next();
+    }
     let error: string | undefined;
     const send = res.json.bind(res);
     res.json = ((body: unknown) => {
@@ -50,7 +52,9 @@ export const requestLog =
     }) as typeof res.json;
     res.on('close', () => {
       const ms = Date.now() - started;
-      if (req.method === 'GET') return log(`${req.method} ${req.baseUrl}${req.path} ${res.statusCode} ${ms}ms`);
+      if (req.method === 'GET') {
+        return log(`${req.method} ${req.baseUrl}${req.path} ${res.statusCode} ${ms}ms`);
+      }
       const token = req.get('X-Player-Token');
       // The player's name is read after the answer: a join has no seat before it
       void (action.startsWith('host/') ? Promise.resolve('host') : whoOf(token))

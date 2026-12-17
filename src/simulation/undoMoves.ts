@@ -10,13 +10,17 @@ import { stackOf, undoCounts, type UndoMark } from './undoRules';
 type Refusal = keyof typeof undoCounts.refused;
 
 const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
-  if (isDeepStrictEqual(a, b)) return null;
+  if (isDeepStrictEqual(a, b)) {
+    return null;
+  }
   const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
   if (isObject(a) && isObject(b) && Array.isArray(a) === Array.isArray(b)) {
     const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
     for (const key of keys) {
       const inner = differsAt(a[key], b[key], Array.isArray(a) ? `${path}[${key}]` : path ? `${path}.${key}` : key);
-      if (inner) return inner;
+      if (inner) {
+        return inner;
+      }
     }
   }
   return path || 'the game';
@@ -53,26 +57,38 @@ const undoRestores =
       withoutDeadlines(want, want.table?.deck.length ?? 0),
       withoutDeadlines(after, want.table?.deck.length ?? 0),
     );
-    if (where) throw new Error(`the game is not as it was before the undone ${mark.move}: ${where} differs`);
+    if (where) {
+      throw new Error(`the game is not as it was before the undone ${mark.move}: ${where} differs`);
+    }
     const [was, turn] = [want.table?.turn, after.table?.turn];
-    if (!was || !turn) return;
-    if (after.table?.paused) throw new Error('the game is paused after an undo');
+    if (!was || !turn) {
+      return;
+    }
+    if (after.table?.paused) {
+      throw new Error('the game is paused after an undo');
+    }
     const clock = was.clock && { name: was.clock.name, endsAt: nowMs + was.clock.ms, leftMs: null, ms: was.clock.ms };
-    if (!isDeepStrictEqual(turn.clock, clock ?? null))
+    if (!isDeepStrictEqual(turn.clock, clock ?? null)) {
       throw new Error(`the clock is ${JSON.stringify(turn.clock)}, not ${JSON.stringify(clock)} (a full time)`);
+    }
     // A window that was open starts again with its full length; a thief who picks keeps it frozen as it was
     const open = was.step === 'stealing' && !was.thief?.picking;
     const [ends, left] = open ? [nowMs + was.stealMs, null] : [was.stealEndsAt, was.stealRemaining];
-    if (turn.stealEndsAt !== ends || turn.stealRemaining !== left)
+    if (turn.stealEndsAt !== ends || turn.stealRemaining !== left) {
       throw new Error(`the steal window is ${turn.stealEndsAt}/${turn.stealRemaining}, not ${ends}/${left}`);
+    }
   };
 
 const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | null): Promise<Sent> => {
   const stack = stackOf(sim);
   const top = stack.at(-1);
   const body = { move: top?.move ?? 'next', depth: stack.length || 1 };
-  if (stale === 'depth') body.depth += 1;
-  if (stale === 'move') body.move = UNDO_MOVES[(UNDO_MOVES.indexOf(body.move) + 1) % UNDO_MOVES.length];
+  if (stale === 'depth') {
+    body.depth += 1;
+  }
+  if (stale === 'move') {
+    body.move = UNDO_MOVES[(UNDO_MOVES.indexOf(body.move) + 1) % UNDO_MOVES.length];
+  }
   // The game checks in this order: nothing to undo, a step that is not the one confirmed, a paused game
   const refusal: Refusal | null = !top
     ? 'nothing-to-undo'
@@ -84,19 +100,26 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
   const disabledBefore = top?.move === 'disable' ? await disabledCount(sim) : null;
   const nowMs = sim.now();
   const res = await sim.send('/host/game/undo', body);
-  if (res.ok && disabledBefore !== null && (await disabledCount(sim)) !== disabledBefore - 1)
+  if (res.ok && disabledBefore !== null && (await disabledCount(sim)) !== disabledBefore - 1) {
     throw new Error('the undo of a disable did not give the song back to the list of playable songs');
+  }
   if (refusal) {
     const text = await res.clone().text();
-    if (!res.ok && !text.includes(refusal)) throw new Error(`the undo was refused with ${text}, not ${refusal}`);
-    if (!res.ok) undoCounts.refused[refusal] += 1;
+    if (!res.ok && !text.includes(refusal)) {
+      throw new Error(`the undo was refused with ${text}, not ${refusal}`);
+    }
+    if (!res.ok) {
+      undoCounts.refused[refusal] += 1;
+    }
     return { res, expect: 'refused' };
   }
   return {
     res,
     expect: 'ok',
     changes: (before, after) => {
-      if (!top) return;
+      if (!top) {
+        return;
+      }
       undoRestores(top, nowMs)(before, after);
       undoCounts.undone[top.move] += 1;
     },
@@ -122,17 +145,22 @@ export const undoTheEnd: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
     const ended = await sim.game();
-    if (ended.phase !== 'ended' || stackOf(sim).at(-1)?.move !== 'next') return;
+    if (ended.phase !== 'ended' || stackOf(sim).at(-1)?.move !== 'next') {
+      return;
+    }
     await move('undo', (s, state) => sendUndo(s, state, null)).run(model, sim);
     await move('next(again)', async (s) => ({
       res: await s.send('/host/game/next'),
       expect: 'ok',
       changes: (_before, after) => {
-        if (after.phase !== 'ended' || !isDeepStrictEqual(after.result, ended.result))
+        if (after.phase !== 'ended' || !isDeepStrictEqual(after.result, ended.result)) {
           throw new Error(
             `the game ended again with ${JSON.stringify(after.result)}, not ${JSON.stringify(ended.result)}`,
           );
-        if (!isDeepStrictEqual(after.players, ended.players)) throw new Error('the players differ after the end again');
+        }
+        if (!isDeepStrictEqual(after.players, ended.players)) {
+          throw new Error('the players differ after the end again');
+        }
         undoCounts.endedAgain += 1;
       },
     })).run(model, sim);
@@ -151,8 +179,9 @@ export const undoAfter = (command: SimCommand): SimCommand => ({
     await command.run(model, sim);
     const now = stackOf(sim).at(-1);
     // A game that this move ended stays ended: "play again" needs ended games (a plain undo may still take the end back)
-    if (now && now !== top && (await sim.game()).phase !== 'ended')
+    if (now && now !== top && (await sim.game()).phase !== 'ended') {
       await move('undo', (s, state) => sendUndo(s, state, null)).run(model, sim);
+    }
   },
   toString: () => `${command}+undo`,
 });

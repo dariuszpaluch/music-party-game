@@ -11,7 +11,9 @@ const request = async (path: string, post: boolean, body?: unknown): Promise<Yea
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(String(res.status));
+  if (!res.ok) {
+    throw new Error(String(res.status));
+  }
   return (await res.json()) as YearsStatus;
 };
 
@@ -32,7 +34,9 @@ export const useYears = () => {
 
   useEffect(() => void run(request('', false)), [run]);
   useEffect(() => {
-    if (!running) return undefined;
+    if (!running) {
+      return undefined;
+    }
     const timer = setInterval(() => void run(request('', false)), POLL_MS);
     return () => clearInterval(timer);
   }, [running, run]);

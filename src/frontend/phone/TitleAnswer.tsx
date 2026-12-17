@@ -39,7 +39,9 @@ const useLockIn = (
   const inFlight = useRef(false);
 
   const send = (answer: Draft): void => {
-    if (inFlight.current) return;
+    if (inFlight.current) {
+      return;
+    }
     inFlight.current = true;
     setSending(true);
     setProblem(null);
@@ -48,7 +50,9 @@ const useLockIn = (
       // "Not your turn" on my screen means the live view is a moment behind: it moves on by itself
       setProblem(refused === 'not-your-turn' ? null : refused);
       // A refused lock-in leaves the turn open: the typed words are still needed
-      if (refused) saveDraft(turnKey, answer);
+      if (refused) {
+        saveDraft(turnKey, answer);
+      }
       inFlight.current = false;
       setSending(false);
     });

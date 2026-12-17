@@ -26,7 +26,9 @@ export const useSongTime = (
 ): { elapsedMs: number; add: (ms: number) => void } => {
   const [counted, setCounted] = useState({ songId, ms: startMs });
   useEffect(() => {
-    if (paused) return undefined;
+    if (paused) {
+      return undefined;
+    }
     const timer = setInterval(
       () => setCounted((last) => ({ songId, ms: (last.songId === songId ? last.ms : startMs) + SECOND_MS })),
       SECOND_MS,

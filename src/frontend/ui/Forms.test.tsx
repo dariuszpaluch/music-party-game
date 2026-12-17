@@ -16,7 +16,9 @@ const render = (node: ReactNode): void => act(() => root.render(node));
 
 const byId = (id: string): HTMLElement => {
   const element = document.getElementById(id);
-  if (!element) throw new Error(`no element ${id}`);
+  if (!element) {
+    throw new Error(`no element ${id}`);
+  }
   return element;
 };
 

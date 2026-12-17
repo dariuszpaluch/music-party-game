@@ -33,7 +33,9 @@ export const isMountPoint = (directory: string, mountinfo: string): boolean =>
  * mounted volume: data in the container layer is lost on the next redeploy. ALLOW_DATA_IN_CONTAINER=1 skips this.
  */
 export const getAppStore = (env: NodeJS.ProcessEnv = process.env): KvStore => {
-  if (singleton) return singleton.store;
+  if (singleton) {
+    return singleton.store;
+  }
   const directory = resolveDataDir(env);
   let store: KvStore | undefined;
   try {
@@ -50,7 +52,9 @@ export const getAppStore = (env: NodeJS.ProcessEnv = process.env): KvStore => {
     }
     accessSync(directory, constants.W_OK);
     const file = join(directory, STORE_FILE);
-    if (existsSync(file)) accessSync(file, constants.W_OK);
+    if (existsSync(file)) {
+      accessSync(file, constants.W_OK);
+    }
     store = new KvStore(file);
     const backupDir = env.BACKUP_DIR || undefined;
     const maintenance = backupDir ? scheduleMaintenance(store, backupDir) : undefined;
@@ -72,7 +76,9 @@ export const describeAppStore = (): string => {
 
 /** Stops maintenance, closes the store and forgets the singleton. */
 export const closeAppStore = (): void => {
-  if (!singleton) return;
+  if (!singleton) {
+    return;
+  }
   singleton.maintenance?.stop();
   singleton.store.close();
   singleton = undefined;

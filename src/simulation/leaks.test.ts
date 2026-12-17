@@ -96,7 +96,9 @@ describe('noSongBeforeReveal', () => {
     phone = leakingPhone;
     // The views are read again only when the game changed (here: a pause)
     const paused = stateOf(other, 'revealed');
-    if (paused.table) paused.table.paused = true;
+    if (paused.table) {
+      paused.table.paused = true;
+    }
     await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
   });
 
@@ -107,7 +109,9 @@ describe('noSongBeforeReveal', () => {
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
     expect(read).toHaveBeenCalledTimes(1);
     const paused = stateOf(song.card, 'guessing');
-    if (paused.table) paused.table.paused = true;
+    if (paused.table) {
+      paused.table.paused = true;
+    }
     await noSongBeforeReveal(paused, sim);
     expect(read).toHaveBeenCalledTimes(2);
   });
@@ -122,7 +126,9 @@ describe('noSongBeforeReveal', () => {
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim, { ...stateOf(other, 'guessing'), ...step });
     sim.lastMove = 'pause';
     const paused = stateOf(song.card, 'guessing');
-    if (paused.table) paused.table.paused = true;
+    if (paused.table) {
+      paused.table.paused = true;
+    }
     phone = leakingPhone;
     await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
     await expect(noSongBeforeReveal(stateOf(song.card, 'revealed'), sim)).resolves.toBeUndefined();

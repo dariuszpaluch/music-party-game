@@ -74,4 +74,6 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
   });
 };
 
-if (require.main === module) listen(createMusicParty(), config.port, NAME);
+if (require.main === module) {
+  listen(createMusicParty(), config.port, NAME);
+}

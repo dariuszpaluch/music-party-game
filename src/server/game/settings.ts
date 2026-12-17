@@ -10,8 +10,12 @@ export const timerMs = (state: GameState, timer: Timer): number => state.setting
 
 /** The title clock takes the time of the answer mode at its start; the ask clock has a fixed time. */
 export const clockMs = (state: GameState, clock: ClockName): number => {
-  if (clock === 'ask') return ASK_MS;
-  if (clock === 'title') return timerMs(state, state.settings.answerMode === 'voice' ? 'titleVoice' : 'titleType');
+  if (clock === 'ask') {
+    return ASK_MS;
+  }
+  if (clock === 'title') {
+    return timerMs(state, state.settings.answerMode === 'voice' ? 'titleVoice' : 'titleType');
+  }
   return timerMs(state, clock);
 };
 

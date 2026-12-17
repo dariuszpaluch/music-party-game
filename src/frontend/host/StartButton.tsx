@@ -31,7 +31,9 @@ export const StartButton = ({
   const startGame = (): void => {
     setIntro(false);
     // `starting` lags a render behind: two taps in one tick would both pass it
-    if (inFlight.current) return;
+    if (inFlight.current) {
+      return;
+    }
     inFlight.current = true;
     setStarting(true);
     postAction('/api/host/game/start')

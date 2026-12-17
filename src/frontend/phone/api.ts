@@ -26,7 +26,9 @@ export const joinGame = async (name: string, avatar?: AvatarId): Promise<Seat> =
     throw new JoinFailure('failed');
   }
   const body: unknown = await res.json().catch(() => undefined);
-  if (res.ok) return body as Seat;
+  if (res.ok) {
+    return body as Seat;
+  }
   const code = typeof body === 'object' && body !== null && 'error' in body ? body.error : undefined;
   throw new JoinFailure(isJoinError(code) ? code : 'failed');
 };

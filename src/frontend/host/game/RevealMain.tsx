@@ -86,7 +86,9 @@ const AnswerRow = ({
   judging: boolean;
   hostPlays: boolean;
 }): ReactNode => {
-  if (!answer) return null;
+  if (!answer) {
+    return null;
+  }
   const { verdict, mode } = answer;
   const voice = mode === 'voice';
   const typed = [answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ');
@@ -145,7 +147,9 @@ const AnswerRow = ({
 
 const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicPlayer[] }): ReactNode => {
   const { steals, stolenBy } = reveal;
-  if (!steals.length) return null;
+  if (!steals.length) {
+    return null;
+  }
   const losers = steals.map((steal) => players.find(({ id }) => id === steal.playerId)).filter((p) => p !== undefined);
   // The thief comes first: the others only lost a token
   const rows = [...losers.filter(({ id }) => id === stolenBy), ...losers.filter(({ id }) => id !== stolenBy)];

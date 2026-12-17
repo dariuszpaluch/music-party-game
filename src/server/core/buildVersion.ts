@@ -12,7 +12,9 @@ const VERSION_LENGTH = 12;
  * @returns a short hex id, or 'dev' when the folder is missing.
  */
 export const buildVersion = (dir: string): string => {
-  if (!fs.existsSync(dir)) return 'dev';
+  if (!fs.existsSync(dir)) {
+    return 'dev';
+  }
   const hash = createHash('sha256');
   const walk = (folder: string): void => {
     // Plain code-point order: the same on every machine, unlike a locale compare.

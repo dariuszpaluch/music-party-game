@@ -20,11 +20,15 @@ const QuickAdd = (): ReactNode => {
   const [problem, setProblem] = useState<JoinProblem | null>(null);
   const add = (event: FormEvent): void => {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     void addPlayer(name).then((refused) => {
       setProblem(refused);
-      if (!refused) setName('');
+      if (!refused) {
+        setName('');
+      }
       setBusy(false);
     });
   };

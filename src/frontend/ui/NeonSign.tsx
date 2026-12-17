@@ -64,7 +64,9 @@ const SPARKS = [
 const useNeonFont = (): boolean => {
   const [ready, setReady] = useState(() => typeof document.fonts?.load !== 'function');
   useEffect(() => {
-    if (ready) return;
+    if (ready) {
+      return;
+    }
     const done = (): void => setReady(true);
     document.fonts.load('1em Monoton').then(done, done);
   }, [ready]);

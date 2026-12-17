@@ -37,9 +37,15 @@ const lastRead = new WeakMap<Sim, string>();
 export const secretsOf = ({ card, cover }: Hidden, shown: readonly Card[]): string[] => {
   const inJson = (text: string): string => JSON.stringify(text).slice(1, -1);
   const secrets = [inJson(card.title), card.trackId];
-  if (cover) secrets.push(inJson(cover));
-  if (!shown.some(({ artist }) => artist === card.artist)) secrets.push(inJson(card.artist));
-  if (!shown.some(({ year }) => year === card.year)) secrets.push(`"year":${card.year}`);
+  if (cover) {
+    secrets.push(inJson(cover));
+  }
+  if (!shown.some(({ artist }) => artist === card.artist)) {
+    secrets.push(inJson(card.artist));
+  }
+  if (!shown.some(({ year }) => year === card.year)) {
+    secrets.push(`"year":${card.year}`);
+  }
   return secrets;
 };
 
@@ -61,7 +67,9 @@ const follow = (memory: Memory, { table }: GameState): void => {
   if (current && current.card.trackId !== card.trackId && !memory.revealed.has(current.card.trackId)) {
     memory.gone.push(current);
   }
-  if (step === 'revealed') memory.revealed.add(card.trackId);
+  if (step === 'revealed') {
+    memory.revealed.add(card.trackId);
+  }
   memory.current = step === 'revealed' ? null : { card, cover };
 };
 
@@ -76,7 +84,9 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   memories.set(sim, memory);
   if (sim.lastMove === 'undo') {
     const back = memory.history.pop();
-    if (!back) throw new Error('simulator: an undo came with no memory of a game to go back to');
+    if (!back) {
+      throw new Error('simulator: an undo came with no memory of a game to go back to');
+    }
     Object.assign(memory, back);
   } else if (!state.undo.length) {
     memory.history = [];
@@ -86,7 +96,9 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   follow(memory, state);
   const hidden = [...(memory.current ? [memory.current] : []), ...memory.gone];
   // A quick move only follows the game: the views are read at the next full check
-  if (quick) return;
+  if (quick) {
+    return;
+  }
   if (!hidden.length) {
     lastRead.delete(sim);
     return;
@@ -104,7 +116,9 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
     state.removed.length,
   ]);
   // An undo always reads: it rebuilds the game from a stored copy
-  if (sim.lastMove !== 'undo' && lastRead.get(sim) === fingerprint) return;
+  if (sim.lastMove !== 'undo' && lastRead.get(sim) === fingerprint) {
+    return;
+  }
   lastRead.set(sim, fingerprint);
   const views: Record<string, string> = { host: JSON.stringify(hostView(state, sim.now())) };
   await Promise.all(
@@ -116,5 +130,7 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   const leaks = hidden.flatMap((song) =>
     leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.card.trackId})`),
   );
-  if (leaks.length) throw new Error(`a screen got a song before its reveal: ${leaks.join(' | ')}`);
+  if (leaks.length) {
+    throw new Error(`a screen got a song before its reveal: ${leaks.join(' | ')}`);
+  }
 };

@@ -26,7 +26,9 @@ export const Modal = ({
   const titleId = useId();
   useEffect(() => {
     // Strict mode runs effects twice: opening an open dialog throws
-    if (ref.current && !ref.current.open) ref.current.showModal();
+    if (ref.current && !ref.current.open) {
+      ref.current.showModal();
+    }
   }, []);
   return (
     <dialog

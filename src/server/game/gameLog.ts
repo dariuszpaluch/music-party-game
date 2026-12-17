@@ -32,10 +32,14 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
   }
 
   const table = next.table;
-  if (!table || next.phase !== 'playing') return lines;
+  if (!table || next.phase !== 'playing') {
+    return lines;
+  }
   const before = prev.table?.turn;
   const turn = table.turn;
-  if (prev.table?.paused !== table.paused && prev.table) lines.push(table.paused ? 'game paused' : 'game resumed');
+  if (prev.table?.paused !== table.paused && prev.table) {
+    lines.push(table.paused ? 'game paused' : 'game resumed');
+  }
 
   const sameTurn = before?.playerId === turn.playerId && before.card.trackId === turn.card.trackId;
   if (!before || !sameTurn) {

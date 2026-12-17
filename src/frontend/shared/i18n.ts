@@ -21,7 +21,9 @@ export type GameProblem = GameError | 'failed';
 const LANG_KEY = 'music-party-lang';
 
 const plPlural = (n: number, [one, few, many]: [string, string, string]): string => {
-  if (n === 1) return one;
+  if (n === 1) {
+    return one;
+  }
   const lastTwo = n % 100;
   const last = n % 10;
   return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;

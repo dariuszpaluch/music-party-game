@@ -87,10 +87,14 @@ describe('requestGuards', () => {
       result.passed = true;
     };
     for (const guard of requestGuards({ publicUrl, loginUrl })) {
-      if (result.status) break;
+      if (result.status) {
+        break;
+      }
       result.passed = false;
       guard(req, res, next);
-      if (!result.passed) break;
+      if (!result.passed) {
+        break;
+      }
     }
     return result;
   };

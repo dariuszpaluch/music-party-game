@@ -25,8 +25,12 @@ describe('KvStore', () => {
   });
 
   afterEach(() => {
-    for (const opened of stores) opened.close();
-    for (const directory of directories) rmSync(directory, { recursive: true, force: true });
+    for (const opened of stores) {
+      opened.close();
+    }
+    for (const directory of directories) {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   function tempFile(name: string): string {

@@ -41,10 +41,16 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
 
   /** Records the command, or fails like Spotify does for a sleeping or locked device. */
   const command = async (call: FakeCall): Promise<void> => {
-    if (!connected) throw new MusicError('not-connected');
+    if (!connected) {
+      throw new MusicError('not-connected');
+    }
     const device = DEVICES.find((d) => d.id === call.deviceId);
-    if (!device || device.id === ASLEEP_ID) throw new MusicError('speaker-offline');
-    if (device.restricted) throw new MusicError('speaker-restricted');
+    if (!device || device.id === ASLEEP_ID) {
+      throw new MusicError('speaker-offline');
+    }
+    if (device.restricted) {
+      throw new MusicError('speaker-restricted');
+    }
     calls.push(call);
   };
 
@@ -61,11 +67,15 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
     },
     player: {
       devices: async () => {
-        if (!connected) throw new MusicError('not-connected');
+        if (!connected) {
+          throw new MusicError('not-connected');
+        }
         return DEVICES;
       },
       play: async (trackUri, deviceId, positionMs = 0) => {
-        if (trackUri === FAKE_UNAVAILABLE_TRACK) throw new MusicError('track-unavailable');
+        if (trackUri === FAKE_UNAVAILABLE_TRACK) {
+          throw new MusicError('track-unavailable');
+        }
         await command({ action: 'play', deviceId, trackUri, positionMs });
         return null;
       },

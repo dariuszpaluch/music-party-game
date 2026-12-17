@@ -34,7 +34,9 @@ const record = async (page: Page): Promise<string[]> => {
     };
   });
   page.on('response', (res) => {
-    if (!res.url().includes('/api/') || !res.headers()['content-type']?.includes('json')) return;
+    if (!res.url().includes('/api/') || !res.headers()['content-type']?.includes('json')) {
+      return;
+    }
     void res.text().then(
       (text) => received.push(text),
       () => undefined,
@@ -54,8 +56,12 @@ export const expectHidden = (
   received: Record<string, string[]>,
 ): void => {
   const secrets = [card.title, card.trackId, cover];
-  if (!shown.some(({ artist }) => artist === card.artist)) secrets.push(card.artist);
-  if (!shown.some(({ year }) => year === card.year)) secrets.push(`"year":${card.year}`);
+  if (!shown.some(({ artist }) => artist === card.artist)) {
+    secrets.push(card.artist);
+  }
+  if (!shown.some(({ year }) => year === card.year)) {
+    secrets.push(`"year":${card.year}`);
+  }
   Object.entries(received).forEach(([who, list]) => {
     const text = list.join('\n');
     secrets.forEach((secret) => {
@@ -96,7 +102,9 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
     }
     await knowTitle(phone);
   }
-  if (!answer) return;
+  if (!answer) {
+    return;
+  }
   await phone.getByTestId('answer-title').fill(answer.title);
   await phone.getByTestId('answer-artist').fill(answer.artist);
 };
@@ -121,7 +129,9 @@ export const openParty = async (party: Party, page: Page) => {
   received.host = await record(host);
   await host.reload();
   const phones: Record<string, Page> = { Kasia: page, Ola: await party.openPhone(), Tomek: await party.openPhone() };
-  for (const [name, phone] of Object.entries(phones)) received[name] = await record(phone);
+  for (const [name, phone] of Object.entries(phones)) {
+    received[name] = await record(phone);
+  }
   await phones.Ola.reload();
   await phones.Tomek.reload();
 

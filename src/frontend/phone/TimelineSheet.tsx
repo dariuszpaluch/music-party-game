@@ -21,7 +21,9 @@ export const TimelineSheet = ({
   const byKey = useRef(false);
   useEffect(() => {
     // Strict mode runs effects twice: opening an open dialog throws
-    if (ref.current && !ref.current.open) ref.current.showModal();
+    if (ref.current && !ref.current.open) {
+      ref.current.showModal();
+    }
     // iOS Safari scrolls the page behind a modal dialog: freeze it while the sheet is open
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';

@@ -90,7 +90,9 @@ describe('app', () => {
           return JSON.parse(match[1]);
         }
         const { value, done } = await reader.read();
-        if (done) throw new Error('stream ended');
+        if (done) {
+          throw new Error('stream ended');
+        }
         buffer += decoder.decode(value, { stream: true });
       }
     };
@@ -221,7 +223,9 @@ describe('app', () => {
 
       it('stops guessing: the tries per minute are capped', async () => {
         const statuses: number[] = [];
-        for (let i = 0; i < 12; i++) statuses.push((await sendKey('nope')).status);
+        for (let i = 0; i < 12; i++) {
+          statuses.push((await sendKey('nope')).status);
+        }
 
         expect(statuses.slice(-2)).toEqual([429, 429]);
       });
@@ -355,7 +359,9 @@ describe('app', () => {
           }),
         ]),
       );
-      for (const icon of manifest.icons) expect((await get(icon.src)).status).toBe(200);
+      for (const icon of manifest.icons) {
+        expect((await get(icon.src)).status).toBe(200);
+      }
     });
   });
 });

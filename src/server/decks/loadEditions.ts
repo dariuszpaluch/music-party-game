@@ -31,7 +31,9 @@ export type LoadedEdition = EditionInfo & {
 /** A bad `.json` is logged and gives the defaults, so a typo in the description never hides the songs. */
 const readInfo = async (dir: string, file: string): Promise<z.infer<typeof infoSchema>> => {
   const text = await readFile(path.join(dir, file), 'utf8').catch(() => undefined);
-  if (text === undefined) return {};
+  if (text === undefined) {
+    return {};
+  }
   try {
     return infoSchema.parse(JSON.parse(text));
   } catch (error) {
@@ -48,7 +50,9 @@ type EditionRows = Pick<LoadedEdition, 'available' | 'broken' | 'rows' | 'skippe
 /** Parses one CSV; an empty or unreadable file is not available, a malformed one is broken. Only its own edition. */
 const readRows = async (dir: string, file: string): Promise<EditionRows> => {
   const text = await readFile(path.join(dir, file), 'utf8').catch(() => '');
-  if (text === '') return { available: false, broken: false, rows: [], skipped: 0, printed: false };
+  if (text === '') {
+    return { available: false, broken: false, rows: [], skipped: 0, printed: false };
+  }
   try {
     return { available: true, broken: false, ...parseEditionCsv(text) };
   } catch (error) {

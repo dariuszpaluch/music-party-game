@@ -104,14 +104,24 @@ export const createGameRoutes = ({
   // Set before the first await: a second click while the first one loads its cards is refused
   let starting = false;
   host.post('/game/start', async (_req, res) => {
-    if (starting) refuse('already-started');
+    if (starting) {
+      refuse('already-started');
+    }
     starting = true;
     try {
       const state = await game.get();
-      if (state.phase !== 'lobby') refuse('already-started');
-      if (!state.players.length) refuse('no-players');
-      if (!(await music.connected())) refuse('not-connected');
-      if (!(await speakerPicked())) refuse('no-speaker');
+      if (state.phase !== 'lobby') {
+        refuse('already-started');
+      }
+      if (!state.players.length) {
+        refuse('no-players');
+      }
+      if (!(await music.connected())) {
+        refuse('not-connected');
+      }
+      if (!(await speakerPicked())) {
+        refuse('no-speaker');
+      }
       const { cards, names } = await buildGameDeck(random);
       // A game that ended without "Zagraj jeszcze raz" (a restart of the server) leaves its Spotify years
       await deckLoader.forget();
@@ -158,7 +168,9 @@ export const createGameRoutes = ({
       moved = !stale;
       return stale ? state : recordUndo(state, 'next', null, next(state));
     });
-    if (moved) await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
+    if (moved) {
+      await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
+    }
     res.status(204).end();
   });
   // "Zatrzymaj" on the countdown of "Następny": the game waits for the host's "Następny". Not a move to undo
@@ -172,7 +184,9 @@ export const createGameRoutes = ({
   });
   host.post('/game/restart', async (_req, res) => {
     // Before the change: the pause needs the turn, and the lobby has none
-    if ((await game.get()).phase === 'playing') await effects.pauseTurn();
+    if ((await game.get()).phase === 'playing') {
+      await effects.pauseTurn();
+    }
     await endGameChange(restart);
     await deckLoader.forget();
     res.status(204).end();
@@ -183,7 +197,9 @@ export const createGameRoutes = ({
     await changeGame((state) => {
       const { turn } = tableOf(state);
       // A click from an old reveal must not judge the next one
-      if (turn.step === 'revealed' && turn.id !== turnId) refuse('stale-turn');
+      if (turn.step === 'revealed' && turn.id !== turnId) {
+        refuse('stale-turn');
+      }
       return recordUndo(state, 'answer', turn.playerId, judgeAnswer(state, accepted));
     });
     res.status(204).end();
@@ -206,7 +222,9 @@ export const createGameRoutes = ({
       const { turn } = tableOf(state);
       trackId = turn.card.trackId;
       // A double click must not disable the song of the next turn
-      if (turn.id !== turnId) refuse('stale-turn');
+      if (turn.id !== turnId) {
+        refuse('stale-turn');
+      }
       return recordUndo(state, 'disable', null, disableSong(state));
     });
     await disabledSongs.add(trackId);
@@ -216,14 +234,18 @@ export const createGameRoutes = ({
   host.post('/game/repeat-turn', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
     await changeGame((state) => {
-      if (tableOf(state).turn.id !== turnId) refuse('stale-turn');
+      if (tableOf(state).turn.id !== turnId) {
+        refuse('stale-turn');
+      }
       return recordUndo(state, 'repeat', null, repeatTurn(state));
     });
     await effects.playTurn();
     res.status(204).end();
   });
   host.post('/game/seek', async (_req, res) => {
-    if ((await game.get()).table?.paused) refuse('paused');
+    if ((await game.get()).table?.paused) {
+      refuse('paused');
+    }
     await effects.seekTurn(SEEK_STEP_MS);
     res.status(204).end();
   });
@@ -232,7 +254,9 @@ export const createGameRoutes = ({
   // passed to the gap and title rules: a click that arrives before the clock timer fires is never refused as late.
   const checkTurnId = (state: GameState, turnId: string): void => {
     // A click from an old turn must not act on the next one
-    if (tableOf(state).turn.id !== turnId) refuse('stale-turn');
+    if (tableOf(state).turn.id !== turnId) {
+      refuse('stale-turn');
+    }
   };
   /** The turn is the one of `turnId` and its active player has no phone. */
   const hostTurn = (state: GameState, turnId: string): void => {
@@ -253,7 +277,9 @@ export const createGameRoutes = ({
       hostTurn(state, turnId);
       return lockInAndOpenWindow(state, tableOf(state).turn.playerId, gap, { title, artist, mode });
     });
-    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    if (after.table?.turn.step === 'revealed') {
+      await effects.revealTurn();
+    }
     res.status(204).end();
   });
   host.post('/game/host-play/steal/claim', async (req, res) => {
@@ -272,7 +298,9 @@ export const createGameRoutes = ({
       requireNoPhone(state, playerId);
       return recordUndo(state, 'steal', playerId, steal(state, playerId, gap, now()));
     });
-    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    if (after.table?.turn.step === 'revealed') {
+      await effects.revealTurn();
+    }
     res.status(204).end();
   });
   host.post('/game/host-play/end-steal', async (req, res) => {
@@ -308,25 +336,37 @@ export const createGameRoutes = ({
       };
       return undoLast(state, now(), expected);
     });
-    if (enable) await disabledSongs.remove(enable);
+    if (enable) {
+      await disabledSongs.remove(enable);
+    }
     const turn = after.table?.turn;
     // The same song is still playing when the move did not touch it (a judge, a trade, a steal or a late reveal undone)
     const sameSong = !!turn && turn.card.trackId === before.trackId && !before.ended;
-    if (!sameSong) await effects.replayTurn();
-    else if (turn.step === 'revealed') await effects.revealTurn();
-    else if (before.step === 'revealed') await effects.levelTurn();
-    if (!sameSong && turn?.step === 'revealed') await effects.revealTurn();
+    if (!sameSong) {
+      await effects.replayTurn();
+    } else if (turn.step === 'revealed') {
+      await effects.revealTurn();
+    } else if (before.step === 'revealed') {
+      await effects.levelTurn();
+    }
+    if (!sameSong && turn?.step === 'revealed') {
+      await effects.revealTurn();
+    }
     res.status(204).end();
   });
   // "Zagraj od nowa": the song of the turn from the start, at the volume of its step (also on a new speaker)
   host.post('/game/replay', async (_req, res) => {
-    if ((await game.get()).table?.paused) refuse('paused');
+    if ((await game.get()).table?.paused) {
+      refuse('paused');
+    }
     await effects.replayTurn();
     res.status(204).end();
   });
   host.post('/game/retry', async (_req, res) => {
     // Retry would start the music again
-    if ((await game.get()).table?.paused) refuse('paused');
+    if ((await game.get()).table?.paused) {
+      refuse('paused');
+    }
     // A restart between the saved reveal and its music leaves the volume at half and no cover
     const step = (await game.get()).table?.turn.step;
     await (step === 'revealed' ? effects.revealTurn() : effects.playTurn());
@@ -353,14 +393,18 @@ export const createGameRoutes = ({
     const after = await changeGame((state) =>
       recordUndo(state, knows ? 'ask-yes' : 'ask-no', id, answerAsk(state, id, knows, now(), windowMs())),
     );
-    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    if (after.table?.turn.step === 'revealed') {
+      await effects.revealTurn();
+    }
     res.status(204).end();
   });
   player.post('/player/lock-in', async (req, res) => {
     const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
     const { id } = requireSeat(await game.get(), tokenOf(req));
     const after = await changeGame((state) => lockInAndOpenWindow(state, id, gap, { title, artist, mode }, now()));
-    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    if (after.table?.turn.step === 'revealed') {
+      await effects.revealTurn();
+    }
     res.status(204).end();
   });
   player.post('/player/steal/claim', async (req, res) => {
@@ -375,7 +419,9 @@ export const createGameRoutes = ({
       const passed = passSteal(state, id, now());
       return recordUndo(state, 'pass', id, endIfAllPassed(passed));
     });
-    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    if (after.table?.turn.step === 'revealed') {
+      await effects.revealTurn();
+    }
     res.status(204).end();
   });
   player.post('/player/steal', async (req, res) => {
@@ -383,7 +429,9 @@ export const createGameRoutes = ({
     const { id } = requireSeat(await game.get(), tokenOf(req));
     const after = await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, gap, now())));
     // The last pick can end the window early
-    if (after.table?.turn.step === 'revealed') await effects.revealTurn();
+    if (after.table?.turn.step === 'revealed') {
+      await effects.revealTurn();
+    }
     res.status(204).end();
   });
   player.post('/player/skip', async (req, res) => {

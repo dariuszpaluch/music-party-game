@@ -29,7 +29,9 @@ const DECK = [
 const lobby = (...names: string[]): GameState =>
   names.reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
     return result.state;
   }, newGame());
 
@@ -41,7 +43,9 @@ const playing = (...names: string[]): GameState => {
 
 const joinLate = (state: GameState, name: string, id: string): GameState => {
   const result = joinLobby(state, { name, id, token: `t-${id}`, joinedAt: AT });
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
   return result.state;
 };
 
@@ -49,7 +53,9 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) return error.message;
+    if (error instanceof HttpError) {
+      return error.message;
+    }
     throw error;
   }
   return 'no refusal';

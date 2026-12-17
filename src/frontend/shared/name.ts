@@ -5,6 +5,8 @@ import { NAME_MAX_LENGTH } from '../../shared/game';
  */
 export const shapeName = (typed: string): string => {
   const chars = [...typed.trimStart()].slice(0, NAME_MAX_LENGTH);
-  if (!chars.length) return '';
+  if (!chars.length) {
+    return '';
+  }
   return [chars[0].toLocaleUpperCase('pl'), ...chars.slice(1)].join('');
 };

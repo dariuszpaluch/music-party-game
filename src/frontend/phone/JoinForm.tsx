@@ -41,7 +41,9 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     // Another phone may have taken the pick since the list was read: look again before the join
     void refreshTaken().then(({ pick }) => {

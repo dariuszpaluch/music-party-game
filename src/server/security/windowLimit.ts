@@ -10,7 +10,9 @@ export const createWindowLimit = (max: number, windowMs: number, now: () => numb
     take: () => {
       const current = now();
       times = times.filter((time) => time > current - windowMs);
-      if (times.length >= max) return false;
+      if (times.length >= max) {
+        return false;
+      }
       times.push(current);
       return true;
     },

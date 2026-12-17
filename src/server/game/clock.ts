@@ -11,10 +11,18 @@ import { confirmGap, lockIn, next, tableOf, withTurn } from './turn';
 
 const clockFor = (turn: Turn): ClockName | null => {
   // The auto-advance waits for the host's verdict, and does not run after a stop
-  if (turn.step === 'revealed') return turn.answer?.verdict === 'pending' || turn.autoNextStopped ? null : 'autoNext';
-  if (turn.step === 'stealing') return turn.thief?.picking ? 'thiefPick' : null;
-  if (turn.step !== 'guessing') return null;
-  if (turn.gap === null) return 'gapPick';
+  if (turn.step === 'revealed') {
+    return turn.answer?.verdict === 'pending' || turn.autoNextStopped ? null : 'autoNext';
+  }
+  if (turn.step === 'stealing') {
+    return turn.thief?.picking ? 'thiefPick' : null;
+  }
+  if (turn.step !== 'guessing') {
+    return null;
+  }
+  if (turn.gap === null) {
+    return 'gapPick';
+  }
   return turn.ask === 'open' ? 'ask' : 'title';
 };
 
@@ -60,11 +68,17 @@ const CLOCK_ENDS: Record<
 /** A clock that runs already keeps its time. Call it after every change (the app's `changeGame` does). */
 export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): GameState => {
   const table = state.phase === 'playing' ? state.table : null;
-  if (!table) return state;
+  if (!table) {
+    return state;
+  }
   const { turn } = table;
   const name = clockFor(turn);
-  if ((turn.clock?.name ?? null) === name) return state;
-  if (!name) return withTurn(state, { clock: null });
+  if ((turn.clock?.name ?? null) === name) {
+    return state;
+  }
+  if (!name) {
+    return withTurn(state, { clock: null });
+  }
   const ms = fixedMs ?? clockMs(state, name);
   // A turn that starts in a paused game waits with its full time until "Wznów"
   const clock: Clock = table.paused
@@ -75,7 +89,9 @@ export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): 
 
 /** The host stops the auto-advance of the reveal: "Następny" goes on by hand. A new turn starts it again. */
 export const stopAutoNext = (state: GameState): GameState => {
-  if (tableOf(state).turn.step !== 'revealed') return refuse('not-revealed');
+  if (tableOf(state).turn.step !== 'revealed') {
+    return refuse('not-revealed');
+  }
   return withTurn(state, { autoNextStopped: true, clock: null });
 };
 
@@ -87,7 +103,9 @@ export const pauseClock = (clock: Clock, paused: boolean, nowMs: number): Clock 
 /** None while paused. */
 export const nextDeadline = (state: GameState): number | null => {
   const table = state.phase === 'playing' ? state.table : null;
-  if (!table || table.paused) return null;
+  if (!table || table.paused) {
+    return null;
+  }
   const { turn } = table;
   const deadlines = [turn.step === 'stealing' ? turn.stealEndsAt : null, turn.clock?.endsAt ?? null];
   const due = deadlines.filter((at): at is number => at !== null);
@@ -106,13 +124,19 @@ export const finishClocks = (
   stealMs?: number,
 ): { state: GameState; move: UndoMove | null } | null => {
   const revealed = finishSteal(state, nowMs);
-  if (revealed !== state) return { state: revealed, move: 'reveal' };
+  if (revealed !== state) {
+    return { state: revealed, move: 'reveal' };
+  }
   const table = state.phase === 'playing' ? state.table : null;
   const clock = table?.turn.clock;
-  if (!table || table.paused || clock?.endsAt == null || clock.endsAt > nowMs) return null;
+  if (!table || table.paused || clock?.endsAt == null || clock.endsAt > nowMs) {
+    return null;
+  }
   const { selected } = table.turn;
   // Like a tap on "Zatwierdź miejsce", which is not a move to undo either
-  if (clock.name === 'gapPick' && selected !== null) return { state: confirmGap(state, selected), move: null };
+  if (clock.name === 'gapPick' && selected !== null) {
+    return { state: confirmGap(state, selected), move: null };
+  }
   const { move, end } = CLOCK_ENDS[clock.name];
   return { state: end(state, nowMs, stealMs), move };
 };

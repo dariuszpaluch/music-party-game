@@ -4,7 +4,9 @@ import type { Request } from 'express';
 export const readCookie = (req: Request, name: string): string | undefined => {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const at = part.indexOf('=');
-    if (at === -1 || part.slice(0, at).trim() !== name) continue;
+    if (at === -1 || part.slice(0, at).trim() !== name) {
+      continue;
+    }
     try {
       return decodeURIComponent(part.slice(at + 1).trim());
     } catch {

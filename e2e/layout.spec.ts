@@ -9,18 +9,27 @@ const layoutProblems = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const problems: string[] = [];
     const root = document.documentElement;
-    if (root.scrollWidth > root.clientWidth) problems.push(`page scrolls sideways: ${root.scrollWidth}px`);
+    if (root.scrollWidth > root.clientWidth) {
+      problems.push(`page scrolls sideways: ${root.scrollWidth}px`);
+    }
     for (const button of document.querySelectorAll('button')) {
       const { height, width } = button.getBoundingClientRect();
-      if (height < 44 || width < 44) problems.push(`button "${button.textContent}" is ${width}x${height}`);
+      if (height < 44 || width < 44) {
+        problems.push(`button "${button.textContent}" is ${width}x${height}`);
+      }
       // An icon-only button (an avatar with its check mark) has no text to cut or break
-      if (!button.textContent?.trim()) continue;
-      if (button.scrollWidth > button.clientWidth) problems.push(`button "${button.textContent}" is cut`);
+      if (!button.textContent?.trim()) {
+        continue;
+      }
+      if (button.scrollWidth > button.clientWidth) {
+        problems.push(`button "${button.textContent}" is cut`);
+      }
       const lineHeight = parseFloat(getComputedStyle(button).lineHeight) || 24;
       const range = document.createRange();
       range.selectNodeContents(button);
-      if (range.getClientRects().length > 1 && range.getBoundingClientRect().height > lineHeight * 1.5)
+      if (range.getClientRects().length > 1 && range.getBoundingClientRect().height > lineHeight * 1.5) {
         problems.push(`button "${button.textContent}" breaks into lines`);
+      }
     }
     return problems;
   });

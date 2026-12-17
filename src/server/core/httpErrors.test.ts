@@ -34,7 +34,9 @@ describe('formatZodError and parseWith', () => {
   it('joins path and message, using "body" for the root', () => {
     const nested = schema.safeParse({ until: 1, days: { off: 'x' } });
     const root = schema.safeParse(null);
-    if (nested.success || root.success) throw new Error('expected failures');
+    if (nested.success || root.success) {
+      throw new Error('expected failures');
+    }
     const text = formatZodError(nested.error);
     expect(text).toContain('until: ');
     expect(text).toContain('days.off: ');

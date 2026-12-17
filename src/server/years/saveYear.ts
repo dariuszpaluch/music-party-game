@@ -21,8 +21,14 @@ export const saveYear = (
   { entry, csvYear, shown }: YearState,
   { year, confirmed }: YearSave,
 ): YearEntry | 'conflict' | undefined => {
-  if (entry?.mbYear === year) return { ...entry, csvYear, year, status: 'ok', reason: undefined };
-  if (hasConflict(entry) && !confirmed) return 'conflict';
-  if (year === shown && (!confirmed || csvYear === undefined)) return undefined;
+  if (entry?.mbYear === year) {
+    return { ...entry, csvYear, year, status: 'ok', reason: undefined };
+  }
+  if (hasConflict(entry) && !confirmed) {
+    return 'conflict';
+  }
+  if (year === shown && (!confirmed || csvYear === undefined)) {
+    return undefined;
+  }
   return { csvYear, mbYear: entry?.mbYear, year, status: 'fixed' };
 };

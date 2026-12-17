@@ -41,7 +41,9 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
         setLoadFailed(false);
       })
       .catch((error: unknown) => {
-        if (!abort.signal.aborted) setLoadFailed(true);
+        if (!abort.signal.aborted) {
+          setLoadFailed(true);
+        }
         return error;
       });
     return () => abort.abort();
@@ -81,7 +83,9 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
       setVersion((current) => current + 1);
       return 'conflict';
     }
-    if (!res?.ok) return t.songEdit.failed;
+    if (!res?.ok) {
+      return t.songEdit.failed;
+    }
     setVersion((current) => current + 1);
     return null;
   }, []);

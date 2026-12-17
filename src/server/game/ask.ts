@@ -19,8 +19,14 @@ export const answerAsk = (
   stealMs?: number,
 ): GameState => {
   const { turn, paused } = tableOf(state);
-  if (paused) return refuse('paused');
-  if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.ask !== 'open') return refuse('not-your-turn');
-  if (turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) return refuse('time-over');
+  if (paused) {
+    return refuse('paused');
+  }
+  if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.ask !== 'open') {
+    return refuse('not-your-turn');
+  }
+  if (turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {
+    return refuse('time-over');
+  }
   return knows ? withTurn(state, { ask: 'yes' }) : giveUp(state, nowMs, stealMs);
 };

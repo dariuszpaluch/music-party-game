@@ -207,7 +207,9 @@ export const HostPlayPanel = ({
 
 export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: HostPlay): RowActionProps => {
   const { turn, paused } = table;
-  if (player.phone || paused) return {};
+  if (player.phone || paused) {
+    return {};
+  }
   const canSteal =
     turn.step === 'stealing' &&
     turn.steal !== null &&

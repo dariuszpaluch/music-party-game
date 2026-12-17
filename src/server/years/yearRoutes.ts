@@ -60,7 +60,9 @@ export const createYears = ({
   let cached: { at: number; tracks: Track[] } | undefined;
 
   const tracks = async (fresh = false): Promise<Track[]> => {
-    if (!fresh && cached && Date.now() - cached.at < TRACKS_TTL_MS) return cached.tracks;
+    if (!fresh && cached && Date.now() - cached.at < TRACKS_TTL_MS) {
+      return cached.tracks;
+    }
     const list = await readTracks();
     cached = { at: Date.now(), tracks: list };
     return list;
@@ -75,11 +77,17 @@ export const createYears = ({
       .forEach(({ rows, printed }) =>
         rows.forEach(({ trackId, title, artist, year }) => {
           // No text or year in the file: the game gets them from Spotify and looks the year up then (`deckLoader.ts`)
-          if (!title || !artist || year === undefined) return;
+          if (!title || !artist || year === undefined) {
+            return;
+          }
           const known = byId.get(trackId);
-          if (known) known.printed ||= printed;
+          if (known) {
+            known.printed ||= printed;
+          }
           // A printed year beats a Spotify year even when a Spotify edition comes first
-          else byId.set(trackId, { trackId, title, artist, csvYear: year, printed });
+          else {
+            byId.set(trackId, { trackId, title, artist, csvYear: year, printed });
+          }
         }),
       );
     return [...byId.values()];
@@ -111,7 +119,9 @@ export const createYears = ({
         const redo = again.delete(trackId);
         const entry = (await years.get())[trackId];
         // Fixed by hand while it waited, or looked up meanwhile: no request
-        if (entry?.status === 'fixed' || (entry && !redo)) continue;
+        if (entry?.status === 'fixed' || (entry && !redo)) {
+          continue;
+        }
         const verdict = assessYear({ title, artist }, csvYear, await client.searchRecordings(title, artist));
         // Any change made during the request (a hand fix, a MusicBrainz year the host picked in the editor) stays
         await years.update((map) =>
@@ -130,27 +140,37 @@ export const createYears = ({
 
   /** Starts the worker when it is idle. A track queued while the worker was ending starts it again. */
   const start = (): void => {
-    if (running) return;
+    if (running) {
+      return;
+    }
     stopped = false;
     running = drain().finally(() => {
       running = undefined;
-      if (queue.length) start();
+      if (queue.length) {
+        start();
+      }
     });
   };
 
   const enqueue = async (ids: string[] | undefined): Promise<void> => {
     const [all, map] = await Promise.all([tracks(true), years.get()]);
     const known = new Map(all.map((track) => [track.trackId, track]));
-    if (ids?.some((id) => !known.has(id))) throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+    if (ids?.some((id) => !known.has(id))) {
+      throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+    }
     const wanted = ids ?? all.filter(({ trackId }) => !map[trackId]).map(({ trackId }) => trackId);
     wanted
       .filter((id) => !known.get(id)?.printed && map[id]?.status !== 'fixed')
       .filter((id) => id !== current?.trackId && !queue.some(({ trackId }) => trackId === id))
       .forEach((id) => {
         queue.push(known.get(id)!);
-        if (map[id]) again.add(id);
+        if (map[id]) {
+          again.add(id);
+        }
       });
-    if (queue.length) start();
+    if (queue.length) {
+      start();
+    }
   };
 
   const host = express.Router();
@@ -179,9 +199,13 @@ export const createYears = ({
       result = decide(map[trackId]);
       return result && result !== 'conflict' ? { ...map, [trackId]: result } : map;
     });
-    if (result === 'conflict') return result;
+    if (result === 'conflict') {
+      return result;
+    }
     const waiting = queue.findIndex((track) => track.trackId === trackId);
-    if (waiting >= 0) queue.splice(waiting, 1);
+    if (waiting >= 0) {
+      queue.splice(waiting, 1);
+    }
     again.delete(trackId);
     cached = undefined;
     return result;

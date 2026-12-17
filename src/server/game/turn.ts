@@ -59,9 +59,15 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
 });
 
 export const start = (state: GameState, { cards, editions, random }: StartInput): GameState => {
-  if (state.phase !== 'lobby') return refuse('already-started');
-  if (!state.players.length) return refuse('no-players');
-  if (!deckIsEnough(cards.length, state.players.length)) return refuse('deck-empty');
+  if (state.phase !== 'lobby') {
+    return refuse('already-started');
+  }
+  if (!state.players.length) {
+    return refuse('no-players');
+  }
+  if (!deckIsEnough(cards.length, state.players.length)) {
+    return refuse('deck-empty');
+  }
   const order = shuffle(
     state.players.map(({ id }) => id),
     random,
@@ -115,12 +121,20 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
   const { turn, paused } = tableOf(state);
   // The pause check of every phone action. The steal, skip and trade tickets add theirs here too, and the steal
   // countdown must stop while `paused` is set.
-  if (paused) refuse('paused');
-  if (turn.playerId !== playerId || turn.step !== 'guessing') refuse('not-your-turn');
+  if (paused) {
+    refuse('paused');
+  }
+  if (turn.playerId !== playerId || turn.step !== 'guessing') {
+    refuse('not-your-turn');
+  }
   // A paused clock has `endsAt` null: it has no running deadline
-  if (nowMs !== undefined && turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) refuse('time-over');
+  if (nowMs !== undefined && turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {
+    refuse('time-over');
+  }
   const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
-  if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) refuse('bad-gap');
+  if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) {
+    refuse('bad-gap');
+  }
 };
 
 /**
@@ -180,7 +194,9 @@ const addToken = (player: Player, by: 1 | -1): Player => ({
 const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): GameState => {
   const { turn } = tableOf(state);
   const { answer } = turn;
-  if (!answer) return refuse('no-answer');
+  if (!answer) {
+    return refuse('no-answer');
+  }
   const active = state.players.find(({ id }) => id === turn.playerId);
   const tokenGranted = verdict === 'given' && (active?.tokens ?? MAX_TOKENS) < MAX_TOKENS;
   return withTurn(
@@ -200,9 +216,15 @@ const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): G
  */
 export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
   const { turn } = tableOf(state);
-  if (turn.step !== 'revealed') return refuse('not-revealed');
-  if (!turn.answer) return refuse('no-answer');
-  if (turn.answer.verdict !== 'pending') return refuse('verdict-decided');
+  if (turn.step !== 'revealed') {
+    return refuse('not-revealed');
+  }
+  if (!turn.answer) {
+    return refuse('no-answer');
+  }
+  if (turn.answer.verdict !== 'pending') {
+    return refuse('verdict-decided');
+  }
   return settleAnswer(state, accepted ? 'given' : 'none');
 };
 
@@ -213,7 +235,9 @@ export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
 export const reveal = (state: GameState): GameState => {
   const table = tableOf(state);
   const { turn } = table;
-  if ((turn.step !== 'guessing' && turn.step !== 'stealing') || turn.gap === null) return refuse('not-your-turn');
+  if ((turn.step !== 'guessing' && turn.step !== 'stealing') || turn.gap === null) {
+    return refuse('not-your-turn');
+  }
   const active = state.players.find(({ id }) => id === turn.playerId);
   const right = placementIsRight(active?.timeline ?? [], turn.gap, turn.card.year);
   const stealer = right
@@ -234,7 +258,9 @@ export const reveal = (state: GameState): GameState => {
           stats: { ...player.stats, right: player.stats.right + 1 },
         };
       }
-      if (player.id !== stealer?.playerId) return player;
+      if (player.id !== stealer?.playerId) {
+        return player;
+      }
       return {
         ...player,
         timeline: insertSorted(player.timeline, turn.card),
@@ -270,7 +296,9 @@ export const drawCard = (deck: readonly Card[]): { card: Card; deck: Card[] } | 
 export const moveTo = (table: Table, index: number): Table => {
   const plays = (id: string): boolean => !table.tieBreak?.length || table.tieBreak.includes(id);
   const found = table.order.findIndex((id, i) => i >= index && plays(id));
-  if (found !== -1) return { ...table, turnIndex: found };
+  if (found !== -1) {
+    return { ...table, turnIndex: found };
+  }
   const order = [...table.order, ...table.pending];
   return { ...table, order, pending: [], turnIndex: Math.max(0, order.findIndex(plays)), round: table.round + 1 };
 };
@@ -282,8 +310,12 @@ export const moveTo = (table: Table, index: number): Table => {
  */
 export const nextTable = (state: GameState, table: Table, index: number): Table | undefined => {
   const moved = moveTo(table, index);
-  if (moved.round === table.round) return moved;
-  if (!table.tieBreak && !targetReached(state)) return moved;
+  if (moved.round === table.round) {
+    return moved;
+  }
+  if (!table.tieBreak && !targetReached(state)) {
+    return moved;
+  }
   const leaders = leadersOf(state.players);
   return leaders.length < 2 ? undefined : moveTo({ ...table, tieBreak: leaders }, table.order.length);
 };
@@ -299,12 +331,20 @@ export const tieShare = (table: Table, index: number): string[] | undefined =>
  */
 export const next = (state: GameState): GameState => {
   const table = tableOf(state);
-  if (table.paused) return refuse('paused');
-  if (table.turn.step !== 'revealed') return refuse('not-revealed');
+  if (table.paused) {
+    return refuse('paused');
+  }
+  if (table.turn.step !== 'revealed') {
+    return refuse('not-revealed');
+  }
   const drawn = drawCard(table.deck);
   const moved = drawn && nextTable(state, table, table.turnIndex + 1);
-  if (!drawn) return endGame(state, tieShare(table, table.turnIndex + 1));
-  if (!moved) return endGame(state);
+  if (!drawn) {
+    return endGame(state, tieShare(table, table.turnIndex + 1));
+  }
+  if (!moved) {
+    return endGame(state);
+  }
   const playerId = moved.order[moved.turnIndex] ?? refuse('no-players');
   return { ...state, table: { ...moved, deck: drawn.deck, turn: newTurn(playerId, drawn.card) } };
 };
@@ -321,10 +361,14 @@ const isCurrent = (state: GameState, trackId: string, step: Turn['step']): boole
  * With no card left the card stays and the host sees the problem. Returns the same object when the turn moved on.
  */
 export const skipUnavailable = (state: GameState, trackId: string): GameState => {
-  if (!isCurrent(state, trackId, 'guessing')) return state;
+  if (!isCurrent(state, trackId, 'guessing')) {
+    return state;
+  }
   const table = tableOf(state);
   const drawn = drawCard(table.deck);
-  if (!drawn) return withTurn(state, { problem: 'track-unavailable' });
+  if (!drawn) {
+    return withTurn(state, { problem: 'track-unavailable' });
+  }
   return {
     ...state,
     table: {

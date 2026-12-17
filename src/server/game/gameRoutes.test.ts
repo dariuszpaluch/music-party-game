@@ -66,7 +66,9 @@ describe('game routes (start, lock-in, next)', () => {
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
     let text = '';
-    while (!text.includes('event: view')) text += new TextDecoder().decode((await reader.read()).value);
+    while (!text.includes('event: view')) {
+      text += new TextDecoder().decode((await reader.read()).value);
+    }
     const match = /event: view\ndata: (.*)\n\n/.exec(text)!;
     abort.abort();
     return JSON.parse(match[1]) as HostView;

@@ -8,6 +8,7 @@
   },
   "rules": {
     "typescript/no-import-type-side-effects": "error",
+    "curly": ["error", "all"],
     "no-unused-vars": ["warn", { "fix": { "imports": "safe-fix" } }]
   },
   "ignorePatterns": ["vendor/sentry-browser.min.js"]

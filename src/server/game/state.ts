@@ -58,7 +58,9 @@ export type Player = z.infer<typeof playerSchema>;
  * `false` is `none`.
  */
 function withVerdict(raw: unknown): unknown {
-  if (typeof raw !== 'object' || raw === null || !('correct' in raw) || 'verdict' in raw) return raw;
+  if (typeof raw !== 'object' || raw === null || !('correct' in raw) || 'verdict' in raw) {
+    return raw;
+  }
   const { correct, ...rest } = raw;
   return { ...rest, verdict: correct ? 'given' : 'none' };
 }
@@ -222,7 +224,9 @@ const newPlayerColor = (color: string): string => {
 
 /** Applies `fn` to every player of the game and of every undo step. */
 const mapPlayers = (raw: unknown, fn: (player: object) => unknown): unknown => {
-  if (typeof raw !== 'object' || raw === null) return raw;
+  if (typeof raw !== 'object' || raw === null) {
+    return raw;
+  }
   const each = (players: unknown): unknown =>
     Array.isArray(players) ? players.map((p: unknown) => (typeof p === 'object' && p !== null ? fn(p) : p)) : players;
   const undo =
@@ -250,9 +254,13 @@ const withNewColors = (raw: unknown): unknown =>
  * without an avatar too, so they go (the seats changed anyway).
  */
 const withAvatars = (raw: unknown): unknown => {
-  if (typeof raw !== 'object' || raw === null || !('players' in raw) || !Array.isArray(raw.players)) return raw;
+  if (typeof raw !== 'object' || raw === null || !('players' in raw) || !Array.isArray(raw.players)) {
+    return raw;
+  }
   const players = raw.players as { avatar?: unknown }[];
-  if (players.every((player) => isAvatarId(player.avatar))) return raw;
+  if (players.every((player) => isAvatarId(player.avatar))) {
+    return raw;
+  }
   const taken = new Set(players.map((player) => player.avatar));
   // shortcut: a game never has more than 10 players, so the 12 avatars are enough
   const free = AVATARS.filter((id) => !taken.has(id));

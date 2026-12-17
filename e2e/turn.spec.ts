@@ -213,7 +213,9 @@ test.describe('with motion', () => {
         Object.assign(window, { flips });
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-          if ((this as HTMLElement).dataset.flip === 'mystery') flips.count += 1;
+          if ((this as HTMLElement).dataset.flip === 'mystery') {
+            flips.count += 1;
+          }
           return animate.apply(this, args);
         };
       });

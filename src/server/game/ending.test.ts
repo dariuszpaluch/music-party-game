@@ -24,7 +24,9 @@ const lobby = (names: string[], target = 5): GameState =>
   names.reduce(
     (state, name, i) => {
       const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
-      if (!result.ok) throw new Error(result.error);
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
       return result.state;
     },
     setTarget(newGame(), target),
@@ -34,7 +36,9 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) return error.message;
+    if (error instanceof HttpError) {
+      return error.message;
+    }
     throw error;
   }
   throw new Error('not refused');
@@ -145,7 +149,9 @@ describe('the tie-break', () => {
   const finishRound = (state: GameState): GameState => {
     let current = state;
     const round = current.table!.round;
-    while (current.phase === 'playing' && current.table!.round === round) current = next(play(current));
+    while (current.phase === 'playing' && current.table!.round === round) {
+      current = next(play(current));
+    }
     return current;
   };
   /** Three players at 4 cards: p1 and p2 with 2 tokens, p3 behind. Each gets one more card in the round. */
@@ -318,7 +324,9 @@ describe('play again', () => {
   it('makes a late player a normal player', () => {
     const playing = start(lobby(['Kasia']), { cards: DECK, editions: [], random: FIRST });
     const joined = joinLobby(playing, { name: 'Ola', id: 'p2', token: 't2', joinedAt: AT });
-    if (!joined.ok) throw new Error(joined.error);
+    if (!joined.ok) {
+      throw new Error(joined.error);
+    }
 
     expect(restart(endGame(joined.state)).players.map(({ id }) => id)).toEqual(['p1', 'p2']);
   });

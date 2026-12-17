@@ -30,7 +30,9 @@ describe('the reveal of a window whose thief the host removed', () => {
         const open = await sim.game();
         const thiefId = open.table?.turn.steals[0]?.playerId;
         // Some first cards fit every gap: no wrong lock-in is possible there, and the case does not start
-        if (!thiefId) continue;
+        if (!thiefId) {
+          continue;
+        }
         expect(open.players.some(({ id }) => id === thiefId)).toBe(false);
         expect(open.table?.turn.step).toBe('stealing');
         await windowEnds.run({}, sim);

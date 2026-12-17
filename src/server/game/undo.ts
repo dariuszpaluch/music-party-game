@@ -5,7 +5,9 @@ import type { GameState, UndoEntry } from './state';
 
 /** Call it with the state before the move and the state the move made. Returns `before` itself when the move changed nothing. */
 export const recordUndo = (before: GameState, move: UndoMove, playerId: string | null, after: GameState): GameState => {
-  if (after === before) return before;
+  if (after === before) {
+    return before;
+  }
   const deckBefore = before.table?.deck ?? [];
   const deckAfter = after.table?.deck ?? [];
   const entry: UndoEntry = {
@@ -35,7 +37,9 @@ export const nextUndo = ({ undo }: GameState): UndoView | null => {
 export const keepDrawn = (before: GameState, after: GameState): GameState => {
   const taken = (before.table?.deck.length ?? 0) - (after.table?.deck.length ?? 0);
   const last = after.undo.at(-1);
-  if (taken <= 0 || !last) return after;
+  if (taken <= 0 || !last) {
+    return after;
+  }
   return {
     ...after,
     undo: [...after.undo.slice(0, -1), { ...last, drawn: [...last.drawn, ...before.table!.deck.slice(0, taken)] }],
@@ -49,11 +53,17 @@ export const keepDrawn = (before: GameState, after: GameState): GameState => {
  */
 export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoView, 'move' | 'depth'>): GameState => {
   const entry = state.undo.at(-1);
-  if (!entry) return refuse('nothing-to-undo');
+  if (!entry) {
+    return refuse('nothing-to-undo');
+  }
   // A phone or the steal timer moved on between the host's question and this request
-  if (expected && (expected.move !== entry.move || expected.depth !== state.undo.length)) return refuse('stale-undo');
+  if (expected && (expected.move !== entry.move || expected.depth !== state.undo.length)) {
+    return refuse('stale-undo');
+  }
   // The speaker is paused: a new song would start only at "Wznów", and the old one would resume instead
-  if (state.table?.paused) return refuse('paused');
+  if (state.table?.paused) {
+    return refuse('paused');
+  }
   const { snapshot } = entry;
   const table = snapshot.table && {
     ...snapshot.table,

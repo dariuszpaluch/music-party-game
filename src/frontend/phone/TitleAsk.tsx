@@ -47,12 +47,16 @@ export const TitleAsk = ({
 
   /** Sends the answer. On success the live view moves the phone on, so only a refusal frees the buttons. */
   const answer = (knows: boolean): void => {
-    if (inFlight.current) return;
+    if (inFlight.current) {
+      return;
+    }
     inFlight.current = true;
     setSending(true);
     setProblem(null);
     void postAction('/api/player/ask', { knows }, { [TOKEN_HEADER]: token }).then((refused) => {
-      if (!refused) return;
+      if (!refused) {
+        return;
+      }
       inFlight.current = false;
       setSending(false);
       setProblem(refused);

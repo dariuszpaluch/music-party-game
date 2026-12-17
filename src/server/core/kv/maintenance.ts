@@ -18,7 +18,9 @@ export const newestBackupAt = async (backupDir: string): Promise<Date | null> =>
   const names = await readdir(backupDir, { withFileTypes: true }).then(
     (files) => files.filter((file) => file.isFile() && BACKUP_FILE.test(file.name)).map((file) => file.name),
     (error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return [];
+      if (error.code === 'ENOENT') {
+        return [];
+      }
       throw error;
     },
   );
@@ -45,7 +47,9 @@ export const runMaintenance = async (
   const removed = files
     .slice(0, Math.max(0, files.length - (opts.keep ?? BACKUP_KEEP)))
     .map((file) => join(opts.backupDir, file));
-  for (const file of removed) await unlink(file);
+  for (const file of removed) {
+    await unlink(file);
+  }
   return { backup, removed };
 };
 

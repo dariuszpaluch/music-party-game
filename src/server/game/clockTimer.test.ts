@@ -76,7 +76,9 @@ describe('clock timer: the steal window', () => {
     refusals = 0;
     const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
       const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
-      if (!result.ok) throw new Error(result.error);
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
       return result.state;
     }, newGame());
     // Order p2 (Ola, active), p1

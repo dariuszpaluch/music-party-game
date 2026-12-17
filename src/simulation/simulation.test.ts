@@ -136,8 +136,12 @@ describe('game simulator', () => {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
             const { phase, table } = await sim.game();
             games.played += 1;
-            if (phase === 'ended') games.ended += 1;
-            if (phase === 'ended' && table?.deck.length === 0) games.deckRanOut += 1;
+            if (phase === 'ended') {
+              games.ended += 1;
+            }
+            if (phase === 'ended' && table?.deck.length === 0) {
+              games.deckRanOut += 1;
+            }
           } finally {
             await sim.stop();
           }
@@ -157,15 +161,18 @@ describe('game simulator', () => {
         console.log(
           `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; undone: ${JSON.stringify(undoCounts)}; host plays: ${JSON.stringify(hostPlayCounts)}; table: ${JSON.stringify(playerCounts)}`,
         );
-        if (checksCoverage) expectCoverage();
+        if (checksCoverage) {
+          expectCoverage();
+        }
         return;
       }
       // Stopped by the time limit before any game failed: there is nothing to replay
-      if (details.interrupted && details.counterexample === null)
+      if (details.interrupted && details.counterexample === null) {
         throw new Error(
           `The run took too long (over ${Math.round((runs * MS_PER_GAME * SHRINK_SHARE) / 1000)} s) and found no counterexample. ` +
             'The machine may be slow: run it again, or with fewer SIM_RUNS.',
         );
+      }
       const report = fc.defaultReportMessage(details) ?? '';
       const replay = /replayPath="([^"]+)"/.exec(report)?.[1];
       const { errorInstance } = details;
@@ -184,8 +191,9 @@ describe('game simulator', () => {
   (path === undefined && replayPath === undefined ? it : it.skip)(
     'ends fair games in the turns the rules give, a tie-break and the cap of tokens among them',
     async () => {
-      for (const games of Object.values(fairGameKinds))
+      for (const games of Object.values(fairGameKinds)) {
         await fc.assert(fairGamesEndInKnownTurns(decksDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
+      }
       // Each kind of fair game drives its case, so these hold on every seed
       expect(unseen(endCounts)).toEqual([]);
       // A right answer at 5 tokens gave no token: the first seat of a `target` game wins 4 verdicts in a row

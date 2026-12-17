@@ -76,7 +76,9 @@ export const StealOffer = ({
   const inFlight = useRef(false);
   /** "Kradnę!" (claim: pays the token and makes me the thief) or "Nie kradnę" (pass: final). */
   const send = (path: string): void => {
-    if (inFlight.current) return;
+    if (inFlight.current) {
+      return;
+    }
     inFlight.current = true;
     setSending(true);
     void postAction(path, {}, { [TOKEN_HEADER]: token }).then((refused) => {

@@ -63,7 +63,9 @@ describe('steal routes (a real window of 400 ms)', () => {
   /** Three players, started. Returns the seats and which one is active. */
   const started = async (noPhone: string[] = []) => {
     const seats = [await join('Kasia'), await join('Ola'), await join('Tomek')];
-    for (const name of noPhone) await send('/api/host/players', { name });
+    for (const name of noPhone) {
+      await send('/api/host/players', { name });
+    }
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });

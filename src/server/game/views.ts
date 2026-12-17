@@ -107,7 +107,9 @@ export const playerView = (
   nowMs: number = Date.now(),
 ): PlayerView | RemovedView | undefined => {
   const me = state.players.find((player) => player.id === playerId);
-  if (!me) return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;
+  if (!me) {
+    return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;
+  }
   return {
     phase: state.phase,
     answerMode: state.settings.answerMode,

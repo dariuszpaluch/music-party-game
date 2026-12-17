@@ -234,8 +234,12 @@ describe('music routes (host settings, fake speaker)', () => {
     ['on a speaker that is asleep', 'sonos-lazienka', 'speaker-offline'],
     ['on a restricted speaker', 'garaz-locked', 'speaker-restricted'],
   ])('answers the test %s with %s', async (_name, setup, error) => {
-    if (setup) await login();
-    if (setup && setup !== 'login') await host('/api/host/music/speaker', 'POST', { deviceId: setup });
+    if (setup) {
+      await login();
+    }
+    if (setup && setup !== 'login') {
+      await host('/api/host/music/speaker', 'POST', { deviceId: setup });
+    }
 
     const res = await host('/api/host/music/test', 'POST');
 

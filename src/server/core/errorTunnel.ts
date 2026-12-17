@@ -34,7 +34,9 @@ export type ErrorTunnelOptions = {
  */
 export const envelopeUrl = (dsn: string): string => {
   const parsed = parseDsn(dsn);
-  if (!parsed) throw new Error('Invalid DSN');
+  if (!parsed) {
+    throw new Error('Invalid DSN');
+  }
   const { protocol, host, port, pathPrefix, projectId } = parsed;
   return `${protocol}://${host}${port ? `:${port}` : ''}${pathPrefix}/api/${projectId}/envelope/`;
 };
@@ -48,7 +50,9 @@ export const envelopeDsn = (body: Buffer): string | undefined => {
   const end = body.indexOf(NEWLINE);
   try {
     const header: unknown = JSON.parse(body.subarray(0, end === -1 ? body.length : end).toString('utf8'));
-    if (typeof header !== 'object' || header === null || !('dsn' in header)) return undefined;
+    if (typeof header !== 'object' || header === null || !('dsn' in header)) {
+      return undefined;
+    }
     return typeof header.dsn === 'string' ? header.dsn : undefined;
   } catch {
     return undefined;
@@ -63,7 +67,9 @@ export const envelopeDsn = (body: Buffer): string | undefined => {
 const copyBackoffHeaders = (from: Response, to: express.Response): void => {
   for (const name of BACKOFF_HEADERS) {
     const value = from.headers.get(name);
-    if (value) to.setHeader(name, value);
+    if (value) {
+      to.setHeader(name, value);
+    }
   }
 };
 

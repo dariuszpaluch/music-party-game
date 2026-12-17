@@ -65,7 +65,9 @@ describe('year routes (fake MusicBrainz)', () => {
   const untilIdle = async (): Promise<YearsStatus> => {
     for (let i = 0; i < 100; i += 1) {
       const status = await years();
-      if (!status.job.running) return status;
+      if (!status.job.running) {
+        return status;
+      }
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     throw new Error('check did not end');
@@ -171,7 +173,9 @@ describe('year routes (fake MusicBrainz)', () => {
     const started = (await (await call('POST', 'years/check')).json()) as YearsStatus;
     expect(started.job.running).toBe(true);
     // The tracks are asked in file order: CLEAR first, then UNKNOWN, LATE
-    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) await new Promise((r) => setTimeout(r, 5));
+    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
     const running = (await years()).job;
     expect(running.current).toEqual({
       trackId: 'CLEAR',
@@ -205,7 +209,9 @@ describe('year routes (fake MusicBrainz)', () => {
 
   it('continues with the missing tracks after a stop and keeps what was saved', async () => {
     musicBrainz.searchRecordings = async (title, artist) => {
-      if (title === 'Late Song') throw new Error('network down');
+      if (title === 'Late Song') {
+        throw new Error('network down');
+      }
       return ANSWERS[`${title}|${artist}` as keyof typeof ANSWERS] ?? [];
     };
     const stopped = await runCheck();
@@ -227,7 +233,9 @@ describe('year routes (fake MusicBrainz)', () => {
       return [hit('Bad, Bad Leroy Brown', 'Jim Croce', 1973)];
     };
     await call('POST', 'years/check', { trackIds: ['CLEAR'] });
-    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) await new Promise((r) => setTimeout(r, 5));
+    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
     await fix('CLEAR', 1999);
     release();
     await untilIdle();
@@ -292,7 +300,9 @@ describe('year routes (fake MusicBrainz)', () => {
       return [];
     };
     await call('POST', 'years/check');
-    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) await new Promise((r) => setTimeout(r, 5));
+    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
     expect((await years()).job.queued).toEqual(['UNKNOWN', 'LATE']);
     // Saved while queued: it leaves the queue. Saved while running (CLEAR): the answer must not replace it.
     await call('PUT', 'songs/UNKNOWN', { title: 'Unknown Song', artist: 'Nobody', year: 2011 });
@@ -318,7 +328,9 @@ describe('year routes (fake MusicBrainz)', () => {
     };
     musicBrainz.asked.length = 0;
     await call('POST', 'years/check', { trackIds: ['CLEAR', 'LATE'] });
-    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) await new Promise((r) => setTimeout(r, 5));
+    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
     expect((await years()).job.queued).toEqual(['LATE']);
     await call('PUT', 'songs/LATE', { title: 'Late Song', artist: 'Late', year: 1995 });
     release();

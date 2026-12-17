@@ -25,7 +25,9 @@ describe('turn effects (fake speaker)', () => {
 
   const setUp = async (cards: Card[]) => {
     const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', token: 't1', joinedAt: AT });
-    if (!joined.ok) throw new Error(joined.error);
+    if (!joined.ok) {
+      throw new Error(joined.error);
+    }
     await game.set(start(joined.state, { cards, editions: [], random: () => 0 }));
     return createTurnEffects({
       game,
@@ -123,7 +125,9 @@ describe('turn effects (fake speaker)', () => {
     const setVolume = music.player.setVolume;
     // The reveal volume call is slow; the next song must wait for it
     music.player.setVolume = async (percent, deviceId) => {
-      if (percent === 70) await new Promise((resolve) => setTimeout(resolve, 30));
+      if (percent === 70) {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
       return setVolume(percent, deviceId);
     };
 

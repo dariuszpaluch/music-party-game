@@ -41,11 +41,14 @@ export const undoCounts = {
 };
 
 export const resetUndoCounts = (): void => {
-  for (const kind of Object.keys(undoCounts.undone) as UndoMove[]) undoCounts.undone[kind] = 0;
+  for (const kind of Object.keys(undoCounts.undone) as UndoMove[]) {
+    undoCounts.undone[kind] = 0;
+  }
   undoCounts.cleared = 0;
   undoCounts.endedAgain = 0;
-  for (const reason of Object.keys(undoCounts.refused) as (keyof typeof undoCounts.refused)[])
+  for (const reason of Object.keys(undoCounts.refused) as (keyof typeof undoCounts.refused)[]) {
     undoCounts.refused[reason] = 0;
+  }
 };
 
 export const recordedStep = (before: GameState, after: GameState): boolean =>
@@ -103,7 +106,9 @@ const STEP_OF: Record<string, UndoMove> = {
  */
 const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
   const clock = before.table?.turn.clock?.name;
-  if (clock === 'gapPick') return before.table?.turn.selected === null ? 'reveal' : 'none';
+  if (clock === 'gapPick') {
+    return before.table?.turn.selected === null ? 'reveal' : 'none';
+  }
   const steps: Partial<Record<string, UndoMove>> = {
     ask: 'ask-no',
     title: 'lock-in',
@@ -118,20 +123,24 @@ const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
  * move that sends different routes names the one it sent (`Sent.kind`).
  */
 const expectedStep = (kind: string, before: GameState): UndoMove | 'none' => {
-  if (NO_STEP.has(kind)) return 'none';
+  if (NO_STEP.has(kind)) {
+    return 'none';
+  }
   const step = kind === 'clockRunsOut' ? stepOfClock(before) : STEP_OF[kind];
-  if (!step)
+  if (!step) {
     throw new Error(
       `simulator: the undo rules do not know the move "${kind}" (clock ${before.table?.turn.clock?.name})`,
     );
+  }
   return step;
 };
 
 const nothingToUndo = async (sim: Sim): Promise<void> => {
   const res = await sim.send('/host/game/undo', { move: 'next', depth: 1 });
   const body = await res.text();
-  if (res.status !== 400 || !body.includes('nothing-to-undo'))
+  if (res.status !== 400 || !body.includes('nothing-to-undo')) {
     throw new Error(`after ${sim.lastMove} an undo answered ${res.status} ${body}, not nothing-to-undo`);
+  }
 };
 
 /**
@@ -151,23 +160,34 @@ export const undoSteps: Invariant = async (state, sim, before) => {
   if (kind === 'undo') {
     stack.pop();
   } else if (CLEARING_MOVES.has(kind)) {
-    if (state.undo.length) throw new Error(`${kind} left ${state.undo.length} undo steps`);
+    if (state.undo.length) {
+      throw new Error(`${kind} left ${state.undo.length} undo steps`);
+    }
     undoCounts.cleared += stack.length ? 1 : 0;
     stack.length = 0;
     await nothingToUndo(sim);
   } else {
-    if (!state.undo.length && before.undo.length) throw new Error(`${kind} cleared the undo steps`);
+    if (!state.undo.length && before.undo.length) {
+      throw new Error(`${kind} cleared the undo steps`);
+    }
     const want = expectedStep(kind, before);
     const recorded = recordedStep(before, state);
     const made = state.undo.at(-1)?.move;
-    if (want === 'none' && !isDeepStrictEqual(state.undo, before.undo))
+    if (want === 'none' && !isDeepStrictEqual(state.undo, before.undo)) {
       throw new Error(`${kind} changed the undo steps`);
-    if (want !== 'none' && (!recorded || made !== want))
+    }
+    if (want !== 'none' && (!recorded || made !== want)) {
       throw new Error(`${kind} made the undo step ${recorded ? made : 'none'}, not ${want}`);
-    if (recorded) stack.push({ before, move: made as UndoMove });
-    if (stack.length > UNDO_LIMIT) stack.shift();
+    }
+    if (recorded) {
+      stack.push({ before, move: made as UndoMove });
+    }
+    if (stack.length > UNDO_LIMIT) {
+      stack.shift();
+    }
   }
   const [stored, seen] = [state.undo.map(({ move }) => move), stack.map(({ move }) => move)];
-  if (!isDeepStrictEqual(stored, seen))
+  if (!isDeepStrictEqual(stored, seen)) {
     throw new Error(`the host can undo [${stored.join(', ')}], the simulator saw [${seen.join(', ')}]`);
+  }
 };

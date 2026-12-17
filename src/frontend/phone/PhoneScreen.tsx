@@ -35,19 +35,29 @@ export const PhoneScreen = (): ReactNode => {
   // The stream's cookie is set from the token in localStorage: after a reload, and again when the stream was refused
   const [cookieToken, setCookieToken] = useState<string>();
   const checkSeat = useCallback(() => {
-    if (!seat) return;
+    if (!seat) {
+      return;
+    }
     void seatExists(seat.token).then((exists) => (exists ? setCookieToken(undefined) : forgetSeat()));
   }, [seat, forgetSeat]);
   useEffect(() => {
-    if (!seat || cookieToken === seat.token) return undefined;
+    if (!seat || cookieToken === seat.token) {
+      return undefined;
+    }
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     const open = (): void => {
       void openSession(seat.token).then((result) => {
-        if (stopped) return;
-        if (result === 'ok') setCookieToken(seat.token);
-        else if (result === 'gone') forgetSeat();
-        else retry = setTimeout(open, SESSION_RETRY_MS);
+        if (stopped) {
+          return;
+        }
+        if (result === 'ok') {
+          setCookieToken(seat.token);
+        } else if (result === 'gone') {
+          forgetSeat();
+        } else {
+          retry = setTimeout(open, SESSION_RETRY_MS);
+        }
       });
     };
     open();
@@ -63,14 +73,18 @@ export const PhoneScreen = (): ReactNode => {
   // The draft is keyed by round and player: it would show an old gap in the next game ("play again")
   const phase = view && !('removed' in view) ? view.phase : undefined;
   useEffect(() => {
-    if (phase && phase !== 'playing') clearDraft();
+    if (phase && phase !== 'playing') {
+      clearDraft();
+    }
   }, [phase]);
   // During the game the phone has no header: "me" is on top of the game screens
   const inGame = !!view && !('removed' in view) && !!view.table && view.phase !== 'ended';
   const removed = !!view && 'removed' in view;
   // The rules of the lobby must not come back over the end or the removed screen
   useEffect(() => {
-    if (inGame || removed) setRules(false);
+    if (inGame || removed) {
+      setRules(false);
+    }
   }, [inGame, removed]);
   const joined = (next: Seat): void => {
     saveSeat(next);

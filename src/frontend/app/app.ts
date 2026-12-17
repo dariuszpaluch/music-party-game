@@ -13,5 +13,6 @@ if (root) {
   createRoot(root).render(createElement(StrictMode, null, createElement(screen)));
 }
 // `pnpm dev` only: a build drops this branch and the module
-if (import.meta.env.DEV)
+if (import.meta.env.DEV) {
   void import('./clickLog').then(({ installClickLog }) => installClickLog(isHost ? 'host' : 'phone'));
+}

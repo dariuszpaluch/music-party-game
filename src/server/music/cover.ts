@@ -5,7 +5,9 @@ const OEMBED_URL = 'https://open.spotify.com/oembed';
 export const COVER_SOURCES = ['https://i.scdn.co', 'https://*.spotifycdn.com'];
 
 const isAllowedCover = (url: string): boolean => {
-  if (!URL.canParse(url)) return false;
+  if (!URL.canParse(url)) {
+    return false;
+  }
   const { protocol, hostname } = new URL(url);
   return protocol === 'https:' && (hostname === 'i.scdn.co' || hostname.endsWith('.spotifycdn.com'));
 };
@@ -26,15 +28,21 @@ export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
   const cache = new Map<string, string>();
   const lookup = async (trackId: string): Promise<string | null> => {
     const cached = cache.get(trackId);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
     try {
       const page = `https://open.spotify.com/track/${trackId}`;
       const res = await fetchFn(`${OEMBED_URL}?${new URLSearchParams({ url: page })}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        return null;
+      }
       const parsed = answerSchema.safeParse(await res.json());
-      if (!parsed.success || !isAllowedCover(parsed.data.thumbnail_url)) return null;
+      if (!parsed.success || !isAllowedCover(parsed.data.thumbnail_url)) {
+        return null;
+      }
       const cover = largeCover(parsed.data.thumbnail_url);
       cache.set(trackId, cover);
       return cover;

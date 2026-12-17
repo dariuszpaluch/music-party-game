@@ -68,7 +68,9 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
 
 /** Nothing for a year the check never touches (printed card, fixed by hand): the "Rok z" column says where it comes from. */
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
-  if (song.source === 'card' || song.source === 'manual') return null;
+  if (song.source === 'card' || song.source === 'manual') {
+    return null;
+  }
   const checked = isChecked(song);
   return (
     <Button

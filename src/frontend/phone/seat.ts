@@ -8,7 +8,9 @@ const SEAT_KEY = 'music-party-seat';
 export const readSeat = (): Seat | undefined => {
   try {
     const seat: unknown = JSON.parse(localStorage.getItem(SEAT_KEY) ?? 'null');
-    if (typeof seat !== 'object' || seat === null) return undefined;
+    if (typeof seat !== 'object' || seat === null) {
+      return undefined;
+    }
     const { playerId, token } = seat as Partial<Seat>;
     return typeof playerId === 'string' && typeof token === 'string' ? { playerId, token } : undefined;
   } catch {
@@ -18,8 +20,11 @@ export const readSeat = (): Seat | undefined => {
 
 export const saveSeat = (seat: Seat | undefined): void => {
   try {
-    if (seat) localStorage.setItem(SEAT_KEY, JSON.stringify(seat));
-    else localStorage.removeItem(SEAT_KEY);
+    if (seat) {
+      localStorage.setItem(SEAT_KEY, JSON.stringify(seat));
+    } else {
+      localStorage.removeItem(SEAT_KEY);
+    }
   } catch {
     // Without storage the seat lasts until the page reloads
   }

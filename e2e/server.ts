@@ -83,7 +83,9 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
       MUSICBRAINZ_DELAY_MS,
     ),
   });
-  if (!got.clockTimer) throw new Error('createApp did not give the clock timer');
+  if (!got.clockTimer) {
+    throw new Error('createApp did not give the clock timer');
+  }
   return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer, releaseTracks };
 };
 
@@ -92,7 +94,9 @@ const tenantOf = (cookie: string | undefined): string | undefined =>
 
 const main = (): void => {
   const port = Number(process.env.E2E_PORT);
-  if (!Number.isInteger(port)) throw new Error('E2E_PORT is not set');
+  if (!Number.isInteger(port)) {
+    throw new Error('E2E_PORT is not set');
+  }
   const tenants = new Map<string, Tenant>();
   // Pages, files and /healthz are the same for every tenant. WebKit loads some files without cookies.
   const files = createTenant();
@@ -119,20 +123,26 @@ const main = (): void => {
   });
   server.post('/__e2e/streams/drop', (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
-    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    if (!tenant) {
+      return void res.sendStatus(HTTP_NOT_FOUND);
+    }
     tenant.streams.forEach((stream) => stream.socket?.destroy());
     tenant.streams.clear();
     res.sendStatus(204);
   });
   server.post('/__e2e/tracks/release', (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
-    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    if (!tenant) {
+      return void res.sendStatus(HTTP_NOT_FOUND);
+    }
     tenant.releaseTracks();
     res.sendStatus(204);
   });
   server.post('/__e2e/steal-ms', (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
-    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    if (!tenant) {
+      return void res.sendStatus(HTTP_NOT_FOUND);
+    }
     tenant.window.ms = Number(req.query.ms) || 0;
     res.sendStatus(204);
   });
@@ -140,18 +150,26 @@ const main = (): void => {
   // window that never ends by itself, so the clicks of a slow phone never race the reveal.
   server.post('/__e2e/steal/end', async (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
-    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    if (!tenant) {
+      return void res.sendStatus(HTTP_NOT_FOUND);
+    }
     const turn = (await createGameDocument(tenant.store).get()).table?.turn;
-    if (turn?.step !== 'stealing' || turn.stealEndsAt == null) return void res.status(HTTP_CONFLICT).end();
+    if (turn?.step !== 'stealing' || turn.stealEndsAt == null) {
+      return void res.status(HTTP_CONFLICT).end();
+    }
     tenant.clock.offset += Math.max(0, turn.stealEndsAt - (Date.now() + tenant.clock.offset));
     await tenant.clockTimer.sync();
     res.sendStatus(204);
   });
   server.post('/__e2e/clock/end', async (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
-    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    if (!tenant) {
+      return void res.sendStatus(HTTP_NOT_FOUND);
+    }
     const endsAt = (await createGameDocument(tenant.store).get()).table?.turn.clock?.endsAt;
-    if (endsAt == null) return void res.status(HTTP_CONFLICT).end();
+    if (endsAt == null) {
+      return void res.status(HTTP_CONFLICT).end();
+    }
     tenant.clock.offset += Math.max(0, endsAt - (Date.now() + tenant.clock.offset));
     await tenant.clockTimer.sync();
     res.sendStatus(204);
@@ -160,7 +178,9 @@ const main = (): void => {
   // and the cards every phone can see: a leak check must not take their years and artists for a leak
   server.get('/__e2e/turn-card', async (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
-    if (!tenant) return void res.sendStatus(HTTP_NOT_FOUND);
+    if (!tenant) {
+      return void res.sendStatus(HTTP_NOT_FOUND);
+    }
     const state = await createGameDocument(tenant.store).get();
     const { title, artist, year, trackId } = state.table?.turn.card ?? {};
     const byId = new Map(state.players.map((player) => [player.id, player.name]));
@@ -178,7 +198,9 @@ const main = (): void => {
   server.use((req, res, next) => {
     const id = tenantOf(req.headers.cookie);
     const tenant = id ? tenants.get(id) : req.path.startsWith('/api/') ? undefined : files;
-    if (!tenant) return void res.status(HTTP_NOT_FOUND).json({ error: 'Unknown tenant' });
+    if (!tenant) {
+      return void res.status(HTTP_NOT_FOUND).json({ error: 'Unknown tenant' });
+    }
     if (req.path.endsWith('/events')) {
       tenant.streams.add(res);
       res.on('close', () => tenant.streams.delete(res));

@@ -11,7 +11,9 @@ export const createFakeMusicBrainz = (
     searchRecordings: async (title, artist) => {
       const key = `${title}|${artist}`;
       asked.push(key);
-      if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+      if (delayMs) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
       return answers[key] ?? [];
     },
   };

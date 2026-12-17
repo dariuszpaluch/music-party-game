@@ -44,7 +44,9 @@ export const HostEnd = ({
     postAction('/api/host/game/restart')
       .then((error) => {
         setProblem(error);
-        if (!error) setAsking(false);
+        if (!error) {
+          setAsking(false);
+        }
       })
       .finally(() => setSending(false));
   };

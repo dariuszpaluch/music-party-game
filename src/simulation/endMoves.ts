@@ -27,7 +27,9 @@ const fairAct =
   async (sim: Sim, state: GameState): Promise<Sent | null> => {
     const kind = goOn(state);
     const { table } = state;
-    if (!table || state.phase !== 'playing' || !kind) return null;
+    if (!table || state.phase !== 'playing' || !kind) {
+      return null;
+    }
     if (kind === 'resume') {
       const res = await sim.send('/host/game/resume');
       return {
@@ -37,8 +39,9 @@ const fairAct =
         changes: (_b, { table: now }) => assertThat(!now?.paused, 'still paused'),
       };
     }
-    if (kind === 'endGame')
+    if (kind === 'endGame') {
       return { res: await sim.send('/host/game/restart'), expect: 'ok', kind: 'playAgain', changes: cleanLobby };
+    }
     if (kind === 'addPlayer') {
       const res = await sim.send('/host/players', { name: guestName(sim) });
       return { res, expect: 'ok', kind: 'join', changes: joinChange(false) };
@@ -50,7 +53,9 @@ const fairAct =
       return { res, expect: 'ok', kind: 'lock-in', changes: gapChange('lock-in', gap) };
     }
     if (kind === 'windowEnds' || kind === 'thiefClock') {
-      if (!(await sim.clockRunsOut())) throw new Error('simulator: a clock must run in this step');
+      if (!(await sim.clockRunsOut())) {
+        throw new Error('simulator: a clock must run in this step');
+      }
       // A thief clock that ends the last chance to steal reveals at once
       const windowRunsOn: NonNullable<Sent['changes']> = ({ table: was }, { table: now }) =>
         now?.turn.step === 'revealed' && was
@@ -71,7 +76,9 @@ const fairAct =
   };
 
 const assertThat = (ok: boolean, message: string): void => {
-  if (!ok) throw new Error(message);
+  if (!ok) {
+    throw new Error(message);
+  }
 };
 
 export const fairStep = (typist: Typist, quick = false): SimCommand =>
@@ -84,7 +91,9 @@ export const toGuessing: SimCommand = {
   run: async (model, sim) => {
     for (let i = 0; i < MAX_ADVANCE_STEPS; i += 1) {
       const { phase, table } = await latestGame(sim);
-      if (phase !== 'playing' || !table || table.paused || table.turn.step === 'guessing') return;
+      if (phase !== 'playing' || !table || table.paused || table.turn.step === 'guessing') {
+        return;
+      }
       await fairStep('none', true).run(model, sim);
     }
   },
@@ -105,8 +114,9 @@ const fairRunMove = fc
       check: () => true,
       run: async (model, sim) => {
         // The costly rules look at every 4th step and at the last one
-        for (let i = 0; i < steps && (await latestGame(sim)).phase === 'playing'; i += 1)
+        for (let i = 0; i < steps && (await latestGame(sim)).phase === 'playing'; i += 1) {
           await (i % FULL_CHECK_EVERY === FULL_CHECK_EVERY - 1 || i === steps - 1 ? full : quick).run(model, sim);
+        }
       },
       toString: () => `fairRun(steps=${steps}, typist=${typist})`,
     };
@@ -117,11 +127,15 @@ const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
   const clean = after.players.every(
     ({ tokens, timeline, stats }) => tokens === START_TOKENS && !timeline.length && !stats.steals && !stats.right,
   );
-  if (after.phase !== 'lobby' || after.table || after.result || after.removed.length || after.undo.length || !clean)
+  if (after.phase !== 'lobby' || after.table || after.result || after.removed.length || after.undo.length || !clean) {
     throw new Error('the lobby is not clean');
-  if (!isDeepStrictEqual(before.players.map(seat), after.players.map(seat))) throw new Error('the players changed');
-  if (after.target !== before.table?.target || !isDeepStrictEqual(after.settings, before.settings))
+  }
+  if (!isDeepStrictEqual(before.players.map(seat), after.players.map(seat))) {
+    throw new Error('the players changed');
+  }
+  if (after.target !== before.table?.target || !isDeepStrictEqual(after.settings, before.settings)) {
     throw new Error(`the target is ${after.target}, not ${before.table?.target}, or the settings changed`);
+  }
 };
 
 const playAgainPools = new WeakMap<Sim, number>();
@@ -133,7 +147,9 @@ const hasSongsForAnotherGame = async (sim: Sim, players: number): Promise<boolea
 };
 
 const restartMove = move('playAgain', async (sim, state) => {
-  if (state.phase !== 'ended' || !(await hasSongsForAnotherGame(sim, state.players.length))) return null;
+  if (state.phase !== 'ended' || !(await hasSongsForAnotherGame(sim, state.players.length))) {
+    return null;
+  }
   return {
     res: await sim.send('/host/game/restart'),
     expect: 'ok',
@@ -143,18 +159,24 @@ const restartMove = move('playAgain', async (sim, state) => {
 
 const startAgainMove = move('startAgain', async (sim, state) => {
   // No player (the host removed them all and ended the game), or too many players for the songs: the host must add or remove first
-  if (state.phase !== 'lobby' || !state.players.length || !(await hasSongsForAnotherGame(sim, state.players.length)))
+  if (state.phase !== 'lobby' || !state.players.length || !(await hasSongsForAnotherGame(sim, state.players.length))) {
     return null;
+  }
   const res = await sim.send('/host/game/start');
-  if (res.ok) sim.cards = cardsOf(await sim.game());
+  if (res.ok) {
+    sim.cards = cardsOf(await sim.game());
+  }
   return {
     res,
     expect: 'ok',
     changes: (before, { phase, table, players }) => {
       const fresh = players.every(({ tokens, timeline }) => tokens === START_TOKENS && timeline.length === 1);
-      if (phase !== 'playing' || !table || !fresh || table.round !== 1 || table.tieBreak || table.discard.length)
+      if (phase !== 'playing' || !table || !fresh || table.round !== 1 || table.tieBreak || table.discard.length) {
         throw new Error('the new game is not a fresh game');
-      if (table.target !== before.target || table.turn.step !== 'guessing') throw new Error('wrong target or turn');
+      }
+      if (table.target !== before.target || table.turn.step !== 'guessing') {
+        throw new Error('wrong target or turn');
+      }
     },
   } satisfies Sent;
 });

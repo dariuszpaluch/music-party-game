@@ -78,7 +78,9 @@ const GapPicker = ({
   const [problem, setProblem] = useState<GameProblem | null>(null);
 
   useEffect(() => {
-    if (!selecting.current) setSelected(selectedGap);
+    if (!selecting.current) {
+      setSelected(selectedGap);
+    }
   }, [selectedGap]);
 
   const select = (next: number): void => {
@@ -91,7 +93,9 @@ const GapPicker = ({
     });
   };
   const confirm = (): void => {
-    if (selected === null) return;
+    if (selected === null) {
+      return;
+    }
     setProblem(null);
     void postAction('/api/player/pick', { gap: selected }, { [TOKEN_HEADER]: token }).then(setProblem);
   };
@@ -177,7 +181,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
   const stealGap = stealPick.key === stealKey ? stealPick.gap : null;
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    if (URGENT.has(screen)) setSheet(false);
+    if (URGENT.has(screen)) {
+      setSheet(false);
+    }
   }, [screen]);
   const notices = [
     table.pending.includes(me.id) && (
@@ -256,7 +262,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       case 'say':
       case 'type': {
         // `say` and `type` exist only while a gap is confirmed
-        if (turn.pickedGap === null) return null;
+        if (turn.pickedGap === null) {
+          return null;
+        }
         const props = { t, token, gap: turn.pickedGap, turnKey: `${table.round}-${turn.playerId}`, clock: turn.clock };
         return screen === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} tokens={me.tokens} />;
       }
@@ -358,7 +366,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
             setSheet(false);
             // Safari does not focus a tapped button, so the dialog gives the focus to the page. Only a keyboard user
             // needs it back on the bar: after a tap a focus ring there would look like a bug
-            if (byKey) opener.current?.focus();
+            if (byKey) {
+              opener.current?.focus();
+            }
           }}
         />
       )}

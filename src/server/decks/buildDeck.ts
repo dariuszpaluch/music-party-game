@@ -31,9 +31,15 @@ export const resolveYear = (
 ): { year: number | undefined; source: SongSource; unsure: boolean } => {
   const entry = years[trackId];
   const printedYear = printed.get(trackId);
-  if (entry?.status === 'fixed') return { year: entry.year, source: 'manual', unsure: false };
-  if (printedYear !== undefined) return { year: printedYear, source: 'card', unsure: false };
-  if (entry?.status === 'ok') return { year: entry.year, source: 'musicbrainz', unsure: false };
+  if (entry?.status === 'fixed') {
+    return { year: entry.year, source: 'manual', unsure: false };
+  }
+  if (printedYear !== undefined) {
+    return { year: printedYear, source: 'card', unsure: false };
+  }
+  if (entry?.status === 'ok') {
+    return { year: entry.year, source: 'musicbrainz', unsure: false };
+  }
   return { year: csvYear, source: 'spotify', unsure: entry?.status === 'unsure' };
 };
 
@@ -61,10 +67,15 @@ export const buildDeck = (
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
       rows.forEach(({ trackId, year, ...song }) => {
-        if (disabled.includes(trackId)) return;
+        if (disabled.includes(trackId)) {
+          return;
+        }
         const card = byTrack.get(trackId);
-        if (card) card.editions.push(code);
-        else byTrack.set(trackId, { trackId, ...song, year: yearOf(trackId, year), editions: [code] });
+        if (card) {
+          card.editions.push(code);
+        } else {
+          byTrack.set(trackId, { trackId, ...song, year: yearOf(trackId, year), editions: [code] });
+        }
       });
     });
   return { cards: shuffle([...byTrack.values()], random), skipped };

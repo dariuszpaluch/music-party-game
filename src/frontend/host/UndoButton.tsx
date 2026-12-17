@@ -22,11 +22,15 @@ export const UndoButton = ({
 
   // The stack can be cleared under an open question (a join or a removal): do not ask again for the next move
   useEffect(() => {
-    if (!undo) setAsking(false);
+    if (!undo) {
+      setAsking(false);
+    }
   }, [undo]);
 
   const confirm = (): void => {
-    if (!undo) return;
+    if (!undo) {
+      return;
+    }
     setSending(true);
     // The step is sent back: if a phone or the timer made another move meanwhile, the server refuses
     postAction('/api/host/game/undo', { move: undo.move, depth: undo.depth })

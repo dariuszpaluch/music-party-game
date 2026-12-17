@@ -67,9 +67,12 @@ const shownCards = ({ players, table }: GameState): Card[] => [
  */
 export const listedRow = (row: DeckRow, state: GameState): (DeckRow & { year: number }) | undefined => {
   const { phase, table } = state;
-  if (phase === 'playing' && table?.turn.step !== 'revealed' && table?.turn.card.trackId === row.trackId)
+  if (phase === 'playing' && table?.turn.step !== 'revealed' && table?.turn.card.trackId === row.trackId) {
     return undefined;
-  if (row.title && row.artist && row.year !== undefined) return { ...row, year: row.year };
+  }
+  if (row.title && row.artist && row.year !== undefined) {
+    return { ...row, year: row.year };
+  }
   const shown = shownCards(state).find(({ trackId }) => trackId === row.trackId);
   return (
     shown && {
@@ -110,10 +113,14 @@ export const createSongRoutes = ({
     inScope.forEach(({ code, rows }) =>
       rows.forEach((deckRow) => {
         const listed = listedRow(deckRow, state);
-        if (!listed) return;
+        if (!listed) {
+          return;
+        }
         const { trackId, title, artist, year } = listed;
         const row = byTrack.get(trackId);
-        if (row) return void row.editions.push(code);
+        if (row) {
+          return void row.editions.push(code);
+        }
         const resolved = resolveYear(printed, yearMap, trackId, year);
         const entry = yearMap[trackId];
         byTrack.set(trackId, {
@@ -160,12 +167,15 @@ export const createSongRoutes = ({
   host.post('/songs/:trackId', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
     const { enabled } = parseWith(switchSchema, req.body);
-    if (enabled) await disabledSongs.remove(trackId);
-    else {
+    if (enabled) {
+      await disabledSongs.remove(trackId);
+    } else {
       await disabledSongs.add(trackId);
       // Out of the cards still to come. The song in play now keeps its turn ("Pomiń piosenkę" swaps it); a song switched
       // on again is not put back before the next game.
-      if (!(await game.get()).table) return void res.status(204).end();
+      if (!(await game.get()).table) {
+        return void res.status(204).end();
+      }
       await changeGame((state) =>
         state.table
           ? {
@@ -192,7 +202,9 @@ export const createSongRoutes = ({
     // A track without a year in its file has the year of the game, once a screen has shown it
     const listed = csv && listedRow(csv, await game.get());
     const csvYear = csv && (csv.year ?? listed?.year);
-    if (!csv || csvYear === undefined) throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+    if (!csv || csvYear === undefined) {
+      throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+    }
     const shownText = listed ?? csv;
     // The 409 check and the write happen in one update. A failed text write after it leaves a year that a retry
     // saves again with the same result.
@@ -200,12 +212,18 @@ export const createSongRoutes = ({
       const shown = resolveYear(printed, { ...(entry && { [trackId]: entry }) }, trackId, csvYear).year ?? csvYear;
       return saveYear({ entry, csvYear: csv.year, shown }, { year, confirmed });
     });
-    if (saved === 'conflict') throw new HttpError(HTTP_CONFLICT, 'year-conflict');
+    if (saved === 'conflict') {
+      throw new HttpError(HTTP_CONFLICT, 'year-conflict');
+    }
     // Only what the host changed: the rest may be Spotify data (a song with only a link), which is not kept
     const edit = { ...(title !== shownText.title && { title }), ...(artist !== shownText.artist && { artist }) };
-    if (Object.keys(edit).length) await songEdits.set(trackId, edit);
+    if (Object.keys(edit).length) {
+      await songEdits.set(trackId, edit);
+    }
     // The cards still to come and the song in play get the new text and year too (the answer check and the hit check read the turn card)
-    if (!(await game.get()).table) return void res.status(204).end();
+    if (!(await game.get()).table) {
+      return void res.status(204).end();
+    }
     const retitle = <T extends { trackId: string }>(card: T): T =>
       card.trackId === trackId ? { ...card, title, artist, year } : card;
     await changeGame((state) =>
@@ -226,13 +244,17 @@ export const createSongRoutes = ({
   host.post('/songs/:trackId/preview', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
     // The speaker belongs to the turn while a game runs
-    if ((await game.get()).phase === 'playing') refuse('already-started');
+    if ((await game.get()).phase === 'playing') {
+      refuse('already-started');
+    }
     await preview(trackId);
     res.status(204).end();
   });
 
   host.post('/songs/preview/stop', async (_req, res) => {
-    if ((await game.get()).phase === 'playing') refuse('already-started');
+    if ((await game.get()).phase === 'playing') {
+      refuse('already-started');
+    }
     await stopPreview();
     res.status(204).end();
   });

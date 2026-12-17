@@ -40,7 +40,9 @@ export const sendCoreScript = (res: Response, file: string): void => {
  */
 export const errorTrackingScripts = (release: string, dsn: string | undefined): string => {
   const settings = browserErrorTracking(release, { SENTRY_DSN: dsn });
-  if (!settings) return '';
+  if (!settings) {
+    return '';
+  }
   return (
     `<script src="${SENTRY_BROWSER_PATH}"></script>\n` +
     `<script src="${SENTRY_INIT_PATH}" data-sentry="${escapeXML(JSON.stringify(settings))}"></script>`

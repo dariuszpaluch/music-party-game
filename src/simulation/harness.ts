@@ -158,7 +158,9 @@ const seededRandom = (seed: number): (() => number) => {
 export type Invariant = (state: GameState, sim: Sim, before?: GameState, quick?: boolean) => void | Promise<void>;
 
 export const checkInvariants = async (state: GameState, sim: Sim, before?: GameState, quick = false): Promise<void> => {
-  for (const invariant of sim.invariants) await invariant(state, sim, before, quick);
+  for (const invariant of sim.invariants) {
+    await invariant(state, sim, before, quick);
+  }
 };
 
 export type Sim = {
@@ -255,7 +257,9 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
   const read = async (apiPath: string, token?: string): Promise<string> => {
     const res = await fetch(`${url}/api${apiPath}`, { headers: token ? { 'X-Player-Token': token } : {} });
     const body = await res.text();
-    if (res.status >= HTTP_BAD_REQUEST) throw new Error(`GET ${apiPath} answered ${res.status} ${body}`);
+    if (res.status >= HTTP_BAD_REQUEST) {
+      throw new Error(`GET ${apiPath} answered ${res.status} ${body}`);
+    }
     return body;
   };
   // A fresh document each time: the app's own document caches, this one reads what is stored
@@ -264,7 +268,9 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     const done = await res;
     // Read the body in every case: an unread undici body keeps its connection open
     const body = await done.text();
-    if (done.status >= HTTP_BAD_REQUEST) throw new Error(`set-up failed: ${done.url} ${done.status} ${body}`);
+    if (done.status >= HTTP_BAD_REQUEST) {
+      throw new Error(`set-up failed: ${done.url} ${done.status} ${body}`);
+    }
     return body;
   };
 
@@ -273,7 +279,9 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     for (let i = 0; i < setup.players; i += 1) {
       seats.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as Seat);
     }
-    for (let i = 0; i < setup.phoneless; i += 1) await ok(send('/host/players', { name: `Stół ${i + 1}` }));
+    for (let i = 0; i < setup.phoneless; i += 1) {
+      await ok(send('/host/players', { name: `Stół ${i + 1}` }));
+    }
     const login = await fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' });
     await login.text();
     const callback = new URL(login.headers.get('location') ?? '');
@@ -286,15 +294,20 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
 
     const clockRunsOut = async (): Promise<boolean> => {
       const at = nextDeadline(await game());
-      if (at === null) return false;
-      if (!timer) throw new Error('simulator: the game has a deadline but the app armed no clock timer');
+      if (at === null) {
+        return false;
+      }
+      if (!timer) {
+        throw new Error('simulator: the game has a deadline but the app armed no clock timer');
+      }
       nowMs = Math.max(nowMs, at);
       await timer.sync();
       // The timer fires on a 0 ms timeout and its work is all in memory: it is done before this later timeout
       await new Promise((resolve) => setTimeout(resolve, 0));
       const left = nextDeadline(await game());
-      if (left !== null && left <= nowMs)
+      if (left !== null && left <= nowMs) {
         throw new Error('the clock timer did not apply the rule of the clock that ran out');
+      }
       return true;
     };
 
@@ -386,7 +399,9 @@ export const move = (
     sim.lastMove = label.split('(')[0];
     const sent = await act(sim, before);
     await sim.settle();
-    if (sent?.kind) sim.lastMove = sent.kind;
+    if (sent?.kind) {
+      sim.lastMove = sent.kind;
+    }
     // The game after the move, read once: reading the stored game is the slowest part of a move
     let after: GameState | undefined;
     const readAfter = async (): Promise<GameState> => (after ??= await sim.game());
@@ -394,10 +409,16 @@ export const move = (
       const { res, expect, changes } = sent;
       const status = res?.status ?? 200;
       const answer = `${label} answered ${status} ${(await res?.text()) ?? ''}`;
-      if (status >= HTTP_SERVER_ERROR) throw new Error(answer);
+      if (status >= HTTP_SERVER_ERROR) {
+        throw new Error(answer);
+      }
       const refused = status >= HTTP_BAD_REQUEST;
-      if (refused !== (expect === 'refused')) throw new Error(`${answer}, expected: ${expect}`);
-      if (refused && !isDeepStrictEqual(await readAfter(), before)) throw new Error(`${answer}, but the game changed`);
+      if (refused !== (expect === 'refused')) {
+        throw new Error(`${answer}, expected: ${expect}`);
+      }
+      if (refused && !isDeepStrictEqual(await readAfter(), before)) {
+        throw new Error(`${answer}, but the game changed`);
+      }
       if (!refused && changes) {
         try {
           changes(before, await readAfter());

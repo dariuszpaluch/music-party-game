@@ -12,10 +12,16 @@ const changePlayer = (state: GameState, playerId: string, change: (player: Playe
 export const skip = (state: GameState, playerId: string): GameState => {
   const table = tableOf(state);
   const { turn } = table;
-  if (table.paused) return refuse('paused');
-  if (turn.playerId !== playerId || turn.step !== 'guessing') return refuse('not-your-turn');
+  if (table.paused) {
+    return refuse('paused');
+  }
+  if (turn.playerId !== playerId || turn.step !== 'guessing') {
+    return refuse('not-your-turn');
+  }
   const me = state.players.find(({ id }) => id === playerId);
-  if (!me || me.tokens < SKIP_COST) return refuse('no-tokens');
+  if (!me || me.tokens < SKIP_COST) {
+    return refuse('no-tokens');
+  }
   const drawn = drawCard(table.deck) ?? refuse('deck-empty');
   const paid = changePlayer(state, playerId, (player) => ({ ...player, tokens: player.tokens - SKIP_COST }));
   return {
@@ -32,11 +38,17 @@ export const skip = (state: GameState, playerId: string): GameState => {
 /** Any player pays 3 tokens, at any time of a running game, and the top card of the deck goes into the right place of their timeline. No guessing. */
 export const trade = (state: GameState, playerId: string): GameState => {
   const table = tableOf(state);
-  if (table.paused) return refuse('paused');
+  if (table.paused) {
+    return refuse('paused');
+  }
   const me = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
   // The active player has locked in: nothing on their timeline may change before the reveal
-  if (table.turn.step === 'stealing' && table.turn.playerId === playerId) return refuse('locked-in');
-  if (me.tokens < TRADE_COST) return refuse('no-tokens');
+  if (table.turn.step === 'stealing' && table.turn.playerId === playerId) {
+    return refuse('locked-in');
+  }
+  if (me.tokens < TRADE_COST) {
+    return refuse('no-tokens');
+  }
   // The song of the turn is not in the deck, so a trade never draws it
   const drawn = drawCard(table.deck) ?? refuse('deck-empty');
   const paid = changePlayer(state, playerId, (player) => ({

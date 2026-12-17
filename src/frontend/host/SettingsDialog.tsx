@@ -49,7 +49,9 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
   useEffect(() => setText(String(saved)), [saved]);
   const flush = useCallback((): void => {
     clearTimeout(timeout.current);
-    if (pending.current === undefined) return;
+    if (pending.current === undefined) {
+      return;
+    }
     void postAction(SETTINGS_URL, { times: { [timer]: pending.current } });
     pending.current = undefined;
   }, [timer]);
@@ -82,11 +84,15 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
             setText(next);
             clearTimeout(timeout.current);
             pending.current = validTime(Number(next)) && Number(next) !== saved ? Number(next) : undefined;
-            if (pending.current !== undefined) timeout.current = setTimeout(flush, TYPE_DEBOUNCE_MS);
+            if (pending.current !== undefined) {
+              timeout.current = setTimeout(flush, TYPE_DEBOUNCE_MS);
+            }
           }}
           onBlur={() => {
             flush();
-            if (!valid) setText(String(saved));
+            if (!valid) {
+              setText(String(saved));
+            }
           }}
         />
         {t.timesUnit}
@@ -121,7 +127,9 @@ const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode =
 const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
   const [off, setOff] = useState<number>();
   useEffect(() => {
-    if (listOpen) return;
+    if (listOpen) {
+      return;
+    }
     fetch('/api/host/songs/disabled-count')
       .then((res) =>
         res.ok ? (res.json() as Promise<{ count: number }>) : Promise.reject(new Error(String(res.status))),

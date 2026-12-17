@@ -134,8 +134,9 @@ test(
   { tag: '@phone-only' },
   async ({ page, party: _game }) => {
     await page.addInitScript(() => {
-      if (!localStorage.getItem('music-party-seat'))
+      if (!localStorage.getItem('music-party-seat')) {
         localStorage.setItem('music-party-seat', JSON.stringify({ playerId: 'gone', token: 'gone-token' }));
+      }
     });
     await page.goto('/');
 
@@ -153,7 +154,9 @@ test(
     const host = await party.openHost();
     let failed = false;
     await host.route('**/api/host/join', (route) => {
-      if (failed) return route.continue();
+      if (failed) {
+        return route.continue();
+      }
       failed = true;
       return route.fulfill({ status: 404, body: '' });
     });

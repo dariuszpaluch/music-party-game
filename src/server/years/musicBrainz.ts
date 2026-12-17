@@ -69,14 +69,18 @@ export const createMusicBrainz = ({
   const request = async (url: string, retry: boolean): Promise<RawRecording[]> => {
     for (let attempt = 0; ; attempt += 1) {
       const wait = lastRequest + MIN_GAP_MS - now();
-      if (wait > 0) await sleep(wait);
+      if (wait > 0) {
+        await sleep(wait);
+      }
       lastRequest = now();
       const res = await doFetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
       // This track's query is refused for good (400, 404, ...): no hits, so it becomes unsure and the job goes on
       if (res.status >= HTTP_CLIENT_ERROR_MIN && res.status <= HTTP_CLIENT_ERROR_MAX && !RETRYABLE.has(res.status)) {
         return [];
       }
-      if (res.ok) return ((await res.json()) as { recordings?: RawRecording[] }).recordings ?? [];
+      if (res.ok) {
+        return ((await res.json()) as { recordings?: RawRecording[] }).recordings ?? [];
+      }
       if (!retry || !RETRYABLE.has(res.status) || attempt >= RETRY_WAITS_MS.length) {
         throw new Error(`MusicBrainz answered ${res.status}`);
       }
@@ -90,7 +94,9 @@ export const createMusicBrainz = ({
       // Cleaned text has no quotes or Lucene operators, so it is safe inside the quoted phrases
       const [cleanTitle, cleanArtist] = [normalizeTitle(title), primaryArtistWords(artist)];
       // An empty phrase is a bad query (400) and would never succeed: no hits
-      if (!cleanTitle || !cleanArtist) return Promise.resolve([]);
+      if (!cleanTitle || !cleanArtist) {
+        return Promise.resolve([]);
+      }
       const query = `recording:"${cleanTitle}" AND artist:"${cleanArtist}"`;
       const url = `${API}?${new URLSearchParams({ query, fmt: 'json', limit: String(SEARCH_LIMIT) })}`;
       const result = queue.then(() => request(url, retry));
