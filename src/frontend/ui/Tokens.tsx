@@ -18,6 +18,18 @@ export type TokensProps = {
   className?: string;
 };
 
+const tokenClass = (index: number, held: number, spend: number, spendClassName: string | undefined): string => {
+  if (index < held) {
+    return styles.token;
+  }
+
+  if (index < held + spend) {
+    return [styles.token, spendClassName].filter(Boolean).join(' ');
+  }
+
+  return styles.empty;
+};
+
 /** Screen readers get "2 z 5 żetonów". */
 export const Tokens = ({
   count,
@@ -37,16 +49,7 @@ export const Tokens = ({
       aria-label={DICTIONARY[lang].tokensOf(held, max)}
     >
       {Array.from({ length: max }, (_, i) => (
-        <span
-          key={i}
-          className={
-            i < held
-              ? styles.token
-              : i < held + spend
-                ? [styles.token, spendClassName].filter(Boolean).join(' ')
-                : styles.empty
-          }
-        />
+        <span key={i} className={tokenClass(i, held, spend, spendClassName)} />
       ))}
     </span>
   );

@@ -75,6 +75,14 @@ const useNeonFont = (): boolean => {
   return ready;
 };
 
+const lifecycleClass = (fontReady: boolean, reduced: boolean): string => {
+  if (!fontReady) {
+    return styles.pending;
+  }
+
+  return reduced ? styles.still : styles.live;
+};
+
 /** Only colour and shadow animate, so the width never changes. With reduced motion it shows lit and still
  * (a broken sign hangs tilted). Screen readers read the word, not the letters. */
 export const NeonSign = ({
@@ -102,13 +110,8 @@ export const NeonSign = ({
     '--drop': `${delay + DROP_AFTER_S}s`,
     '--faulty': `${delay + FAULTY_AFTER_S}s`,
   } as CSSProperties;
-  const classes = [
-    styles.sign,
-    styles[tone],
-    mode === 'tube' && styles.tube,
-    !fontReady ? styles.pending : reduced ? styles.still : styles.live,
-    className,
-  ];
+  const lifecycle = lifecycleClass(fontReady, reduced);
+  const classes = [styles.sign, styles[tone], mode === 'tube' && styles.tube, lifecycle, className];
 
   return (
     <span role="img" aria-label={text} lang={lang} className={classes.filter(Boolean).join(' ')} style={style}>

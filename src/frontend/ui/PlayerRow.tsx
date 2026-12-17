@@ -39,6 +39,31 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   lang?: Lang;
 };
 
+const lookOf = ({ active, gained, steal }: Pick<PlayerRowProps, 'active' | 'gained' | 'steal'>): string | undefined => {
+  if (active) {
+    return styles.active;
+  }
+
+  if (gained) {
+    return styles.gained;
+  }
+
+  return steal ? styles.stealing : undefined;
+};
+
+const RING_BY_GAIN = { steal: 'steal', hit: 'teal' } as const;
+
+const ringOf = (
+  active: boolean | undefined,
+  gained: PlayerRowProps['gained'],
+): ComponentProps<typeof Avatar>['ring'] => {
+  if (active) {
+    return 'player';
+  }
+
+  return gained && RING_BY_GAIN[gained];
+};
+
 /** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-pending`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
 export const PlayerRow = ({
   player,
@@ -66,7 +91,7 @@ export const PlayerRow = ({
   const tv = size === 'tv';
   const cards = player.timeline.length;
   const medal = medalOf(place);
-  const look = active ? styles.active : gained ? styles.gained : steal ? styles.stealing : undefined;
+  const look = lookOf({ active, gained, steal });
 
   return (
     <div
@@ -88,7 +113,7 @@ export const PlayerRow = ({
         name={player.name}
         color={player.color}
         size={tv ? 56 : 40}
-        ring={active ? 'player' : gained === 'steal' ? 'steal' : gained === 'hit' ? 'teal' : undefined}
+        ring={ringOf(active, gained)}
         ringGap="var(--raised)"
       />
       <div className={styles.info}>

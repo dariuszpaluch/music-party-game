@@ -29,6 +29,18 @@ export type SegmentedProps<V extends string> = {
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
+const targetOf = (key: string, at: number, enabled: number[]): number | undefined => {
+  if (key === 'Home') {
+    return enabled[0];
+  }
+
+  if (key === 'End') {
+    return enabled[enabled.length - 1];
+  }
+
+  return key in STEPS ? enabled[(at + STEPS[key] + enabled.length) % enabled.length] : undefined;
+};
+
 /** A radio group: the arrow keys move the choice and the focus (wrapping around), Home and End jump to the ends.
  * Only the chosen option is in the tab order. A disabled option (or group) is skipped. */
 export const Segmented = <V extends string>({
@@ -66,14 +78,7 @@ export const Segmented = <V extends string>({
     }
 
     const at = enabled.indexOf(index);
-    const target =
-      event.key === 'Home'
-        ? enabled[0]
-        : event.key === 'End'
-          ? enabled[enabled.length - 1]
-          : event.key in STEPS
-            ? enabled[(at + STEPS[event.key] + enabled.length) % enabled.length]
-            : undefined;
+    const target = targetOf(event.key, at, enabled);
 
     if (target === undefined) {
       return;
