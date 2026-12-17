@@ -20,6 +20,29 @@ export type GameProblem = GameError | 'failed';
 
 const LANG_KEY = 'music-party-lang';
 
+type GapWords = {
+  between: (before: number, after: number) => string;
+  after: (before: number) => string;
+  before: (after: number) => string;
+  empty: string;
+};
+
+const gapText = ({ before, after }: GapBounds, words: GapWords): string => {
+  if (before !== null && after !== null) {
+    return words.between(before, after);
+  }
+
+  if (before !== null) {
+    return words.after(before);
+  }
+
+  if (after !== null) {
+    return words.before(after);
+  }
+
+  return words.empty;
+};
+
 const plPlural = (n: number, [one, few, many]: [string, string, string]): string => {
   if (n === 1) {
     return one;
@@ -263,24 +286,27 @@ const pl = {
   hostClockLine: { place: 'Wybór luki', title: 'Tytuł i wykonawca' },
   songPlays: 'piosenka gra',
   stealClockStands: (seconds: number) => `zegar kradzieży stoi · zostało ${seconds} s`,
-  gapShort: ({ before, after }: GapBounds) =>
-    before !== null && after !== null
-      ? `${before} - ${after}`
-      : before !== null
-        ? `po ${before}`
-        : after !== null
-          ? `przed ${after}`
-          : 'na pustej osi',
-  gapLabel: ({ before, after }: GapBounds) =>
-    before !== null && after !== null
-      ? `Między ${before} a ${after}`
-      : before !== null
-        ? `Po ${before}`
-        : after !== null
-          ? `Przed ${after}`
-          : 'Tutaj',
-  gapPicked: ({ before, after }: GapBounds) =>
-    before !== null ? `Tutaj, po ${before}` : after !== null ? `Tutaj, przed ${after}` : 'Tutaj',
+  gapShort: (bounds: GapBounds) =>
+    gapText(bounds, {
+      between: (before, after) => `${before} - ${after}`,
+      after: (before) => `po ${before}`,
+      before: (after) => `przed ${after}`,
+      empty: 'na pustej osi',
+    }),
+  gapLabel: (bounds: GapBounds) =>
+    gapText(bounds, {
+      between: (before, after) => `Między ${before} a ${after}`,
+      after: (before) => `Po ${before}`,
+      before: (after) => `Przed ${after}`,
+      empty: 'Tutaj',
+    }),
+  gapPicked: (bounds: GapBounds) =>
+    gapText(bounds, {
+      between: (before) => `Tutaj, po ${before}`,
+      after: (before) => `Tutaj, po ${before}`,
+      before: (after) => `Tutaj, przed ${after}`,
+      empty: 'Tutaj',
+    }),
   timelineTitle: (name: string, n: number) => `Oś czasu · ${name} · ${n} ${plPlural(n, ['karta', 'karty', 'kart'])}`,
   olderNewer: 'starsze ← → nowsze',
   gapHere: 'Tutaj',
@@ -289,14 +315,13 @@ const pl = {
   untilWin: (n: number) => `kolejność tur · do wygranej ${n}`,
   placeLabel: 'Miejsce w rankingu',
   nextBadge: 'następny',
-  gapRange: ({ before, after }: GapBounds) =>
-    before !== null && after !== null
-      ? `${before}–${after}`
-      : before !== null
-        ? `po ${before}`
-        : after !== null
-          ? `przed ${after}`
-          : 'na pustej osi',
+  gapRange: (bounds: GapBounds) =>
+    gapText(bounds, {
+      between: (before, after) => `${before}–${after}`,
+      after: (before) => `po ${before}`,
+      before: (after) => `przed ${after}`,
+      empty: 'na pustej osi',
+    }),
   stealTag: (range: string) => `kradnie ${range}`,
   stealTagPicking: 'kradnie · wybiera lukę…',
   stealCardLabel: 'Kradzież',
@@ -871,24 +896,27 @@ const en: Dictionary = {
   hostClockLine: { place: 'Gap pick', title: 'Title and artist' },
   songPlays: 'song is playing',
   stealClockStands: (seconds: number) => `steal clock stands · ${seconds} s left`,
-  gapShort: ({ before, after }: GapBounds) =>
-    before !== null && after !== null
-      ? `${before} - ${after}`
-      : before !== null
-        ? `after ${before}`
-        : after !== null
-          ? `before ${after}`
-          : 'on an empty timeline',
-  gapLabel: ({ before, after }: GapBounds) =>
-    before !== null && after !== null
-      ? `Between ${before} and ${after}`
-      : before !== null
-        ? `After ${before}`
-        : after !== null
-          ? `Before ${after}`
-          : 'Here',
-  gapPicked: ({ before, after }: GapBounds) =>
-    before !== null ? `Here, after ${before}` : after !== null ? `Here, before ${after}` : 'Here',
+  gapShort: (bounds: GapBounds) =>
+    gapText(bounds, {
+      between: (before, after) => `${before} - ${after}`,
+      after: (before) => `after ${before}`,
+      before: (after) => `before ${after}`,
+      empty: 'on an empty timeline',
+    }),
+  gapLabel: (bounds: GapBounds) =>
+    gapText(bounds, {
+      between: (before, after) => `Between ${before} and ${after}`,
+      after: (before) => `After ${before}`,
+      before: (after) => `Before ${after}`,
+      empty: 'Here',
+    }),
+  gapPicked: (bounds: GapBounds) =>
+    gapText(bounds, {
+      between: (before) => `Here, after ${before}`,
+      after: (before) => `Here, after ${before}`,
+      before: (after) => `Here, before ${after}`,
+      empty: 'Here',
+    }),
   timelineTitle: (name: string, n: number) => `Timeline · ${name} · ${n} ${n === 1 ? 'card' : 'cards'}`,
   olderNewer: 'older ← → newer',
   gapHere: 'Here',
@@ -897,14 +925,13 @@ const en: Dictionary = {
   untilWin: (n: number) => `turn order · ${n} to win`,
   placeLabel: 'Place in the ranking',
   nextBadge: 'next',
-  gapRange: ({ before, after }: GapBounds) =>
-    before !== null && after !== null
-      ? `${before}–${after}`
-      : before !== null
-        ? `after ${before}`
-        : after !== null
-          ? `before ${after}`
-          : 'on an empty timeline',
+  gapRange: (bounds: GapBounds) =>
+    gapText(bounds, {
+      between: (before, after) => `${before}–${after}`,
+      after: (before) => `after ${before}`,
+      before: (after) => `before ${after}`,
+      empty: 'on an empty timeline',
+    }),
   stealTag: (range: string) => `steals ${range}`,
   stealTagPicking: 'steals · picking a gap…',
   stealCardLabel: 'Steal',
