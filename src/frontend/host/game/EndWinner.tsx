@@ -31,10 +31,18 @@ const NOTE_COLORS = [
 const NOTE_COUNT = 16;
 const NOTE_SECONDS = 4.2;
 
+const recordSizeOf = ({ short, tall }: { short: boolean; tall: boolean }): number => {
+  if (short) {
+    return RECORD_SIZE.short;
+  }
+
+  return tall ? RECORD_SIZE.tall : RECORD_SIZE.normal;
+};
+
 export const WinnerCard = ({ player, place }: Row): ReactNode => {
   const short = useMediaQuery(SHORT_SCREEN);
   const tall = useMediaQuery(TALL_SCREEN);
-  const recordSize = short ? RECORD_SIZE.short : tall ? RECORD_SIZE.tall : RECORD_SIZE.normal;
+  const recordSize = recordSizeOf({ short, tall });
   const name = player.name.toLocaleUpperCase('pl');
   const { cards, steals, right } = { cards: player.timeline.length, ...player.stats };
 

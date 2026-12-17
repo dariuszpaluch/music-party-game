@@ -12,12 +12,42 @@ import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import { MysteryCard, StealCard } from './TimelineMarks';
 import { HostStepTile, TurnClock, type ClockKind } from './TurnClock';
-import { cardSizeOf, LOW_SCREEN, TALL_SCREEN } from './turnLayout';
+import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout';
 import styles from './TurnMain.module.css';
 import { useFlip } from './useFlip';
 
 const t = DICTIONARY.pl;
 const MS_PER_S = 1_000;
+
+const askStateOf = ({
+  ask,
+  name,
+  answering,
+  isStealing,
+}: {
+  ask: AskStep | null | undefined;
+  name: string;
+  answering: string;
+  isStealing: boolean;
+}): string | null => {
+  if (ask === 'open') {
+    return t.askTv(name);
+  }
+
+  if (ask === 'no') {
+    return t.noTitleTv(name);
+  }
+
+  return ask === 'yes' && !isStealing ? answering : null;
+};
+
+const slotStateOf = (isPicked: boolean, isHostPicking: boolean): 'picked' | 'idle' | 'steal' => {
+  if (isPicked) {
+    return 'picked';
+  }
+
+  return isHostPicking ? 'idle' : 'steal';
+};
 
 export const TurnMain = ({
   active,
@@ -57,19 +87,14 @@ export const TurnMain = ({
   const turnStep = hostTurn ? step : undefined;
   const answering = answerMode === 'voice' ? t.sayingTv(active.name) : t.typingTitleTv(active.name);
   // TAK shows the title step; once the steal window opens, the line goes
-  const askState =
-    ask === 'open'
-      ? t.askTv(active.name)
-      : ask === 'no'
-        ? t.noTitleTv(active.name)
-        : ask === 'yes' && !steal
-          ? answering
-          : null;
+  const askState = askStateOf({ ask, name: active.name, answering, isStealing: steal !== null });
   // The host picks the gap on the timeline: the picked gap shows as a slot with the player's name, not as the "?" card
   const hostPicks = turnStep === 'place' || turnStep === 'title';
   const thief = steal?.thief;
   const thiefHostPicks =
     step === 'steal' && thief?.picking && players.find(({ id }) => id === thief.playerId)?.phone === false;
+  const hostStatus = { place: t.hostStatus.place(active.name), title: t.hostStatus.title, steal: t.hostStatus.steal };
+  const turnState = turnStep ? hostStatus[turnStep] : askState;
   const shownGap = gap ?? selectedGap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
   const mysteryGap = hostPicks ? null : shownGap;
   const pointed = gap === null && mysteryGap !== null;
@@ -93,7 +118,7 @@ export const TurnMain = ({
   // Many cards (the "?" card, unless it is a slot, and each stolen gap take a place too): smaller cards keep the timeline in two rows
   const size = cardSizeOf(
     timeline.length + (hostPicks ? 0 : 1) + picks.length,
-    tall ? 'tall' : low ? 'low' : 'mid',
+    screenTierOf({ tall, low }),
     gapClickable,
   );
   const pickAt = (index: number) => picks.find((pick) => pick.gap === index);
@@ -114,11 +139,13 @@ export const TurnMain = ({
     }
 
     const picked = hostPicks && index === shownGap;
+    const slotState = slotStateOf(picked, hostPicks);
+    const slotLabel = { picked: active.name, idle: t.gapHere, steal: t.rowSteal }[slotState];
 
     return (
       <GapSlot
         className={styles.slotButton}
-        state={picked ? 'picked' : hostPicks ? 'idle' : 'steal'}
+        state={slotState}
         color={active.color}
         tag={picked ? active.name : undefined}
         data-testid={`host-gap-${index}`}
@@ -126,7 +153,7 @@ export const TurnMain = ({
         disabled={hostPlay?.busy}
         onClick={() => clickGap(index)}
       >
-        {picked ? active.name : hostPicks ? t.gapHere : t.rowSteal}
+        {slotLabel}
       </GapSlot>
     );
   };
@@ -176,15 +203,7 @@ export const TurnMain = ({
             {(turnStep || askState) && (
               <div className={styles.state}>
                 <Icon name="audio-lines" size={22} />
-                <span data-testid="turn-state">
-                  {turnStep === 'place'
-                    ? t.hostStatus.place(active.name)
-                    : turnStep === 'title'
-                      ? t.hostStatus.title
-                      : turnStep === 'steal'
-                        ? t.hostStatus.steal
-                        : askState}
-                </span>
+                <span data-testid="turn-state">{turnState}</span>
               </div>
             )}
           </div>

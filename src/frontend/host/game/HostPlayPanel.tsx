@@ -29,10 +29,23 @@ export type HostPlay = {
 /** The steps of the host's turn. The fourth (the check) is on the reveal screen. */
 export type HostStep = 'place' | 'title' | 'steal';
 
-export const hostStepOf = (pickedGap: number | null, steal: StealWindow | null): HostStep =>
-  steal ? 'steal' : pickedGap === null ? 'place' : 'title';
+export const hostStepOf = (pickedGap: number | null, steal: StealWindow | null): HostStep => {
+  if (steal) {
+    return 'steal';
+  }
+
+  return pickedGap === null ? 'place' : 'title';
+};
 
 export const STEP_NUMBER: Record<HostStep, number> = { place: 1, title: 2, steal: 3 };
+
+const stealLeadOf = (thiefPlayer: PublicPlayer | undefined, thief: StealWindow['thief'] | null): string => {
+  if (thiefPlayer && !thiefPlayer.phone && thief?.picking) {
+    return t.hostThiefPicking(thiefPlayer.name);
+  }
+
+  return thief ? '' : t.hostStealLead;
+};
 
 export const StepTag = ({ n }: { n: number }): ReactNode => (
   <Chip tone="yellow" solid size="sm" data-testid="host-step">
@@ -66,6 +79,7 @@ export const HostPlayPanel = ({
   const { act, busy } = hostPlay;
   const { thief } = steal ?? { thief: null };
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
+  const stealLead = stealLeadOf(thiefPlayer, thief);
   const stealers = players.filter(
     (player) => !player.phone && player.id !== active.id && player.tokens >= STEAL_COST && !pending.includes(player.id),
   );
@@ -167,13 +181,7 @@ export const HostPlayPanel = ({
               gapWidth={3}
             />
           )}
-          <span className={styles.lead}>
-            {thiefPlayer && !thiefPlayer.phone && thief?.picking
-              ? t.hostThiefPicking(thiefPlayer.name)
-              : thief
-                ? ''
-                : t.hostStealLead}
-          </span>
+          <span className={styles.lead}>{stealLead}</span>
           {!thief &&
             stealers.map((player) => (
               <Button

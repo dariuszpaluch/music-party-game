@@ -16,7 +16,7 @@ import { CoverCredit } from './CoverCredit';
 import { StepTag } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
-import { cardSizeOf, LOW_SCREEN, TALL_SCREEN } from './turnLayout';
+import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout';
 import turnStyles from './TurnMain.module.css';
 
 const t = DICTIONARY.pl;
@@ -38,7 +38,7 @@ const RevealTimeline = ({
 }): ReactNode => {
   const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
-  const size = cardSizeOf(cards.length, tall ? 'tall' : low ? 'low' : 'mid');
+  const size = cardSizeOf(cards.length, screenTierOf({ tall, low }));
 
   return (
     <div
@@ -75,6 +75,28 @@ const RevealTimeline = ({
   );
 };
 
+const spokenTextOf = (verdict: AnswerView['verdict']): string => {
+  if (verdict === 'pending') {
+    return t.answerSpokenAsk;
+  }
+
+  return verdict === 'given' ? t.verdictGiven : t.verdictNone;
+};
+
+const shownAnswerOf = (answer: AnswerView): { className: string; text: string } => {
+  if (answer.mode === 'voice') {
+    return { className: styles.answerTyped, text: spokenTextOf(answer.verdict) };
+  }
+
+  if (!answer.title && !answer.artist) {
+    return { className: styles.answerNone, text: t.answerNone };
+  }
+
+  const typed = [answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ');
+
+  return { className: styles.answerTyped, text: typed };
+};
+
 /** Only an answer the app did not accept (spoken, empty, wrong, no time) waits for the host. */
 const AnswerRow = ({
   answer,
@@ -93,8 +115,7 @@ const AnswerRow = ({
 
   const { verdict, mode } = answer;
   const voice = mode === 'voice';
-  const typed = [answer.title, answer.artist].map((part) => (part ? `„${part}”` : '-')).join(' · ');
-  const spokenText = verdict === 'pending' ? t.answerSpokenAsk : verdict === 'given' ? t.verdictGiven : t.verdictNone;
+  const shown = shownAnswerOf(answer);
 
   return (
     <div
@@ -106,19 +127,9 @@ const AnswerRow = ({
     >
       <div className={styles.answerText}>
         <span className={styles.answerLabel}>{voice ? t.answerSpokenLabel : t.answerRowLabel}</span>
-        {voice ? (
-          <span className={styles.answerTyped} data-testid="reveal-answer-text">
-            {spokenText}
-          </span>
-        ) : answer.title || answer.artist ? (
-          <span className={styles.answerTyped} data-testid="reveal-answer-text">
-            {typed}
-          </span>
-        ) : (
-          <span className={styles.answerNone} data-testid="reveal-answer-text">
-            {t.answerNone}
-          </span>
-        )}
+        <span className={shown.className} data-testid="reveal-answer-text">
+          {shown.text}
+        </span>
       </div>
       {verdict === 'pending' && (
         <>
@@ -243,6 +254,16 @@ const shownTimeline = (
   }
 };
 
+type Gained = { id: string; tone: 'hit' | 'steal' };
+
+const gainedOf = (stolenBy: string | null, isRight: boolean, activeId: string): Gained | undefined => {
+  if (stolenBy) {
+    return { id: stolenBy, tone: 'steal' };
+  }
+
+  return isRight ? { id: activeId, tone: 'hit' } : undefined;
+};
+
 export const RevealMain = ({
   active,
   players,
@@ -329,9 +350,7 @@ export const RevealMain = ({
         players={players}
         table={table}
         rowActions={rowActions}
-        gained={
-          reveal.stolenBy ? { id: reveal.stolenBy, tone: 'steal' } : right ? { id: active.id, tone: 'hit' } : undefined
-        }
+        gained={gainedOf(reveal.stolenBy, right, active.id)}
       />
     </main>
   );

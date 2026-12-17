@@ -69,6 +69,14 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
   );
 };
 
+const checkLabel = (check: CheckState, checked: boolean): string => {
+  if (check === 'queued') {
+    return t.songsQueued;
+  }
+
+  return checked ? t.songsRecheck : t.songsCheck;
+};
+
 /** Nothing for a year the check never touches (printed card, fixed by hand): the "Rok z" column says where it comes from. */
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
   if (song.source === 'card' || song.source === 'manual') {
@@ -87,7 +95,7 @@ const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'ch
       data-testid="song-check"
       onClick={() => onCheck(song)}
     >
-      {check === 'queued' ? t.songsQueued : checked ? t.songsRecheck : t.songsCheck}
+      {checkLabel(check, checked)}
     </Button>
   );
 };

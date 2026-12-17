@@ -6,6 +6,14 @@ export const LOW_SCREEN = '(max-height: 780px)';
 
 export type ScreenTier = 'tall' | 'mid' | 'low';
 
+export const screenTierOf = ({ tall, low }: { tall: boolean; low: boolean }): ScreenTier => {
+  if (tall) {
+    return 'tall';
+  }
+
+  return low ? 'low' : 'mid';
+};
+
 /**
  * Most places per card size: [big cards, middle cards, small cards]; more places get the smallest cards. A big card
  * fills one row on a laptop. `tall` and `mid` hold two rows of 16 places (target 15: 14 cards, the "?" card and a steal

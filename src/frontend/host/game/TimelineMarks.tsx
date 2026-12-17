@@ -12,6 +12,8 @@ const t = DICTIONARY.pl;
 /** Same sizes as `SongCard`: md 132x150, sm 92x118, xs 80x96, xxs 60x64. */
 export type MarkSize = 'md' | 'sm' | 'xs' | 'xxs';
 
+const STEAL_AVATAR_SIZE: { [S in MarkSize]: number } = { md: 48, sm: 36, xs: 36, xxs: 24 };
+
 const BAR_COLORS = ['purple', 'orange', 'pink', 'teal', 'yellow', 'blue', 'green'] as const;
 
 export const MysteryCard = ({
@@ -72,7 +74,7 @@ export const StealCard = ({
       avatar={thief.avatar}
       name={thief.name}
       color={thief.color}
-      size={size === 'md' ? 48 : size === 'xxs' ? 24 : 36}
+      size={STEAL_AVATAR_SIZE[size]}
       ring="steal"
       ringGap="var(--steal-label)"
       ringWidth={2}

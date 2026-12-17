@@ -5,7 +5,7 @@ import { FIXED_YEAR_MAX, FIXED_YEAR_MIN } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
-import { Chip } from '../ui/Chip';
+import { Chip, type ChipTone } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { Record } from '../ui/Record';
@@ -18,6 +18,8 @@ const t = DICTIONARY.pl;
 const e = t.songEdit;
 
 export type YearStatus = 'musicbrainz' | 'manual' | 'conflict';
+
+const STATUS_TONE: { [S in YearStatus]: ChipTone } = { musicbrainz: 'teal', manual: 'blue', conflict: 'orange' };
 
 export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean): YearStatus | null => {
   // Same order as the server (`saveYear`): the MusicBrainz year wins, also with the box ticked
@@ -183,7 +185,7 @@ export const SongEditDialog = ({
               </label>
               {status && (
                 <Chip
-                  tone={status === 'musicbrainz' ? 'teal' : status === 'manual' ? 'blue' : 'orange'}
+                  tone={STATUS_TONE[status]}
                   icon={status === 'conflict' ? 'triangle-alert' : 'check'}
                   data-testid="song-edit-status"
                   data-status={status}

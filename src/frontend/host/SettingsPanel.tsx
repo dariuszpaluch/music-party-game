@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
-import { VOLUME_MAX, type MusicStatus } from '../../shared/music';
+import { VOLUME_MAX, type MusicStatus, type SpeakerDevice } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
 import { Select } from '../ui/Select';
 import { Slider } from '../ui/Slider';
@@ -92,6 +92,14 @@ export const RangeControl = ({
   );
 };
 
+const deviceNote = (device: SpeakerDevice): string => {
+  if (device.restricted) {
+    return ` (${t.speakerLocked})`;
+  }
+
+  return device.supportsVolume ? '' : ` (${t.speakerNoVolume})`;
+};
+
 export const SpeakerControls = ({
   status,
   pickSpeaker,
@@ -126,7 +134,7 @@ export const SpeakerControls = ({
           {status.devices.map((device) => (
             <option key={device.id} value={device.id}>
               {device.name}
-              {device.restricted ? ` (${t.speakerLocked})` : !device.supportsVolume ? ` (${t.speakerNoVolume})` : ''}
+              {deviceNote(device)}
             </option>
           ))}
         </Select>
