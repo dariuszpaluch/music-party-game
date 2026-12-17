@@ -65,9 +65,21 @@ export const clientErrorStatus = (error: unknown): number | undefined => {
     return undefined;
   }
 
-  const status = 'status' in error ? error.status : 'statusCode' in error ? error.statusCode : undefined;
+  const status = statusFieldOf(error);
 
   return typeof status === 'number' && status >= FIRST_CLIENT_ERROR && status <= LAST_CLIENT_ERROR ? status : undefined;
+};
+
+const statusFieldOf = (error: object): unknown => {
+  if ('status' in error) {
+    return error.status;
+  }
+
+  if ('statusCode' in error) {
+    return error.statusCode;
+  }
+
+  return undefined;
 };
 
 /**

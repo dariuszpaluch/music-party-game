@@ -109,9 +109,17 @@ export const createSongRoutes = ({
     const printed = printedYears(editions);
     const yearMap = await years();
     const state = await game.get();
-    const inScope = editions.filter(({ code, available }) =>
-      deck === 'all' ? available : deck === 'picked' ? picked.includes(code) : code === deck,
-    );
+    const inScope = editions.filter(({ code, available }) => {
+      if (deck === 'all') {
+        return available;
+      }
+
+      if (deck === 'picked') {
+        return picked.includes(code);
+      }
+
+      return code === deck;
+    });
     // The first edition that holds a song names it, like in the deck
     const byTrack = new Map<string, SongRow>();
     inScope.forEach(({ code, rows }) =>

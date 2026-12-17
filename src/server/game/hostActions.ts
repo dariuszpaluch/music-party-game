@@ -18,14 +18,21 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
 
   const { turn } = table;
   const clock = turn.clock && pauseClock(turn.clock, paused, nowMs);
-  const timing =
-    turn.step !== 'stealing' || turn.thief?.picking // a picking thief: the window is frozen already
-      ? {}
-      : paused
-        ? { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null }
-        : { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
+  const timing = stealTiming(turn, paused, nowMs);
 
   return { ...state, table: { ...table, paused, turn: { ...turn, ...timing, clock } } };
+};
+
+const stealTiming = (turn: Turn, paused: boolean, nowMs: number) => {
+  if (turn.step !== 'stealing' || turn.thief?.picking) {
+    return {}; // a picking thief: the window is frozen already
+  }
+
+  if (paused) {
+    return { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null };
+  }
+
+  return { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
 };
 
 /**
