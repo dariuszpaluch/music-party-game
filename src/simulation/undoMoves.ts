@@ -9,6 +9,14 @@ import { stackOf, undoCounts, type UndoMark } from './undoRules';
 
 type Refusal = keyof typeof undoCounts.refused;
 
+const childPath = (path: string, key: string, isArray: boolean): string => {
+  if (isArray) {
+    return `${path}[${key}]`;
+  }
+
+  return path ? `${path}.${key}` : key;
+};
+
 const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
   if (isDeepStrictEqual(a, b)) {
     return null;
@@ -20,7 +28,7 @@ const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
     const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
 
     for (const key of keys) {
-      const inner = differsAt(a[key], b[key], Array.isArray(a) ? `${path}[${key}]` : path ? `${path}.${key}` : key);
+      const inner = differsAt(a[key], b[key], childPath(path, key, Array.isArray(a)));
 
       if (inner) {
         return inner;
@@ -92,6 +100,26 @@ const undoRestores =
     }
   };
 
+const refusalOf = ({
+  hasUndo,
+  isStale,
+  isPaused,
+}: {
+  hasUndo: boolean;
+  isStale: boolean;
+  isPaused: boolean;
+}): Refusal | null => {
+  if (!hasUndo) {
+    return 'nothing-to-undo';
+  }
+
+  if (isStale) {
+    return 'stale-undo';
+  }
+
+  return isPaused ? 'paused' : null;
+};
+
 const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | null): Promise<Sent> => {
   const stack = stackOf(sim);
   const top = stack.at(-1);
@@ -106,13 +134,7 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
   }
 
   // The game checks in this order: nothing to undo, a step that is not the one confirmed, a paused game
-  const refusal: Refusal | null = !top
-    ? 'nothing-to-undo'
-    : stale
-      ? 'stale-undo'
-      : state.table?.paused
-        ? 'paused'
-        : null;
+  const refusal = refusalOf({ hasUndo: top !== undefined, isStale: stale !== null, isPaused: !!state.table?.paused });
   const disabledBefore = top?.move === 'disable' ? await disabledCount(sim) : null;
   const nowMs = sim.now();
   const res = await sim.send('/host/game/undo', body);

@@ -217,7 +217,8 @@ const main = (): void => {
   server.get('/__e2e/cover/:file', (_req, res) => void res.type('png').send(PIXEL));
   server.use((req, res, next) => {
     const id = tenantOf(req.headers.cookie);
-    const tenant = id ? tenants.get(id) : req.path.startsWith('/api/') ? undefined : files;
+    const sharedTenant = req.path.startsWith('/api/') ? undefined : files;
+    const tenant = id ? tenants.get(id) : sharedTenant;
 
     if (!tenant) {
       return void res.status(HTTP_NOT_FOUND).json({ error: 'Unknown tenant' });

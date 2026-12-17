@@ -55,8 +55,13 @@ export const fairGameKinds: Record<string, fc.Arbitrary<FairGame>> = {
  * - `tieBreaker`: nobody leads, a tie-break round of every player follows, and its first player wins on tokens.
  * - `none`: everybody stays level, so only the deck ends the game: its cards, and the first card of the turn.
  */
-export const turnsOfFairGame = ({ setup: { players, target }, typist }: FairGame, deck: number): number =>
-  typist === 'first' ? players * (target - 1) : typist === 'tieBreaker' ? players * target : deck + 1;
+export const turnsOfFairGame = ({ setup: { players, target }, typist }: FairGame, deck: number): number => {
+  if (typist === 'first') {
+    return players * (target - 1);
+  }
+
+  return typist === 'tieBreaker' ? players * target : deck + 1;
+};
 
 const playToTheEnd = async (
   sim: Awaited<ReturnType<typeof startSim>>,

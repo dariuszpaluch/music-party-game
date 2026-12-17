@@ -103,12 +103,8 @@ const hostForPhoneMove = fc
       const phones = state.players.filter(({ phone }) => phone);
       const active = state.players.find(({ id }) => id === activeId(state));
       // The turn routes act for the active player, the others name a player
-      const who =
-        route === 'pick' || route === 'lock-in'
-          ? active?.phone
-            ? active
-            : undefined
-          : phones[index % (phones.length || 1)];
+      const activeWithPhone = active?.phone ? active : undefined;
+      const who = route === 'pick' || route === 'lock-in' ? activeWithPhone : phones[index % (phones.length || 1)];
 
       if (!who || state.phase !== 'playing' || !state.table) {
         return null;

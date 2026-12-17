@@ -170,8 +170,16 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
     return;
   }
 
-  endCounts[!was.deck.length ? 'deck' : was.tieBreak ? 'tieBreak' : 'target'] += 1;
+  endCounts[endKindOf(was)] += 1;
   await expectRanking(state, sim, was);
+};
+
+const endKindOf = ({ deck, tieBreak }: Pick<Table, 'deck' | 'tieBreak'>): 'deck' | 'tieBreak' | 'target' => {
+  if (!deck.length) {
+    return 'deck';
+  }
+
+  return tieBreak ? 'tieBreak' : 'target';
 };
 
 export type GoOn =
@@ -220,7 +228,11 @@ export const goOn = (state: GameState): GoOn | null => {
   }
 
   if (turn.step === 'stealing') {
-    return nextDeadline(state) === null ? null : turn.thief?.picking ? 'thiefClock' : 'windowEnds';
+    if (nextDeadline(state) === null) {
+      return null;
+    }
+
+    return turn.thief?.picking ? 'thiefClock' : 'windowEnds';
   }
 
   return turn.answer?.verdict === 'pending' ? 'verdict' : 'next';

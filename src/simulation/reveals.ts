@@ -11,6 +11,14 @@ export const fits = (timeline: readonly { year: number }[], gap: number, year: n
 
 export const revealCounts = { active: 0, thief: 0, discard: 0, wrongThief: 0 };
 
+const revealKindOf = (activeRight: boolean, thiefRight: boolean): 'active' | 'thief' | 'discard' => {
+  if (activeRight) {
+    return 'active';
+  }
+
+  return thiefRight ? 'thief' : 'discard';
+};
+
 /**
  * What the reveal after a steal window must do with the card, as the game rules say: the active player when their gap is
  * right, else the thief when their gap is right and the thief is still at the table (the host may have removed them),
@@ -28,7 +36,8 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   const pick = turn.steals.find(({ playerId }) => before.players.some(({ id }) => id === playerId));
   const activeRight = fits(timeline, turn.gap, turn.card.year);
   const thiefRight = !activeRight && !!pick && fits(timeline, pick.gap, turn.card.year);
-  const receiver = activeRight ? turn.playerId : thiefRight ? pick.playerId : null;
+  const thiefId = thiefRight ? pick.playerId : null;
+  const receiver = activeRight ? turn.playerId : thiefId;
   const lengthOf = (state: GameState, id: string) => state.players.find((player) => player.id === id)?.timeline.length;
 
   for (const { id, timeline: cards } of before.players) {
@@ -62,7 +71,7 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
     revealCounts.wrongThief += 1;
   }
 
-  revealCounts[activeRight ? 'active' : thiefRight ? 'thief' : 'discard'] += 1;
+  revealCounts[revealKindOf(activeRight, thiefRight)] += 1;
   const stolenBy = thiefRight ? pick.playerId : null;
 
   if (next.turn.stolenBy !== stolenBy) {
