@@ -61,6 +61,24 @@ const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => 
   return answer.verdict === 'pending' && said ? t.answerJudging : null;
 };
 
+const FX_BY_SCREEN: { [S in Exclude<ResultKind, 'reveal'>]: 'teal' | 'lime' | 'grey' } = {
+  good: 'teal',
+  bad: 'grey',
+  swin: 'lime',
+  sbad: 'grey',
+};
+
+const revealLineOf = (
+  t: Dictionary,
+  { thief, outcome, active }: { thief: PublicPlayer | undefined; outcome: RevealView['outcome']; active: PublicPlayer },
+): string => {
+  if (thief) {
+    return t.resultTaken(thief.name);
+  }
+
+  return outcome === 'right' ? t.resultKept(active.name) : t.resultDropped(active.name);
+};
+
 export const ResultScreen = ({
   t,
   screen,
@@ -78,11 +96,7 @@ export const ResultScreen = ({
   const thief = players.find(({ id }) => id === reveal.stolenBy);
 
   if (screen === 'reveal') {
-    const line = thief
-      ? t.resultTaken(thief.name)
-      : outcome === 'right'
-        ? t.resultKept(active.name)
-        : t.resultDropped(active.name);
+    const line = revealLineOf(t, { thief, outcome, active });
 
     return (
       <InfoScreen
@@ -114,7 +128,7 @@ export const ResultScreen = ({
       title={<NeonSign {...sign} lang={t.lang} size={size} />}
       sub={<span data-testid="result-lead">{lead}</span>}
     >
-      <ResultCard card={card} fx={screen === 'good' ? 'teal' : screen === 'swin' ? 'lime' : 'grey'} />
+      <ResultCard card={card} fx={FX_BY_SCREEN[screen]} />
       <div className={styles.chips}>
         {screen === 'good' && <Chip tone="teal">{t.revealPlusCard}</Chip>}
         {screen === 'swin' && <Chip tone="steal">{t.revealPlusCard}</Chip>}

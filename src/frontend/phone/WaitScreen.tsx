@@ -33,6 +33,14 @@ export const WaitScreen = ({
   const titleStep = turn.pickedGap !== null;
   const titleSub = mode === 'voice' ? t.waitSaying : t.waitTyping;
 
+  const waitingFor = (): string => {
+    if (turn.ask === 'open') {
+      return t.waitAsking;
+    }
+
+    return titleStep ? titleSub : t.waitPicking;
+  };
+
   return (
     <InfoScreen
       data-testid="their-turn"
@@ -49,7 +57,7 @@ export const WaitScreen = ({
         />
       }
       title={t.theirTurn(active.name)}
-      sub={turn.ask === 'open' ? t.waitAsking : titleStep ? titleSub : t.waitPicking}
+      sub={waitingFor()}
     >
       {turn.clock && (
         <div className={styles.clock} data-testid="watch-clock" data-frozen={turn.clock.frozen}>

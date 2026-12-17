@@ -100,6 +100,48 @@ export const PhoneScreen = (): ReactNode => {
     setSeat(next);
   };
 
+  const screen = (): ReactNode => {
+    if (rules && !inGame) {
+      return (
+        // The phone gets neither the times nor the target of the lobby: the defaults, and the real target once the game runs
+        <PhoneRules
+          lang={lang}
+          times={DEFAULT_SETTINGS.times}
+          target={view && !('removed' in view) && view.table ? view.table.target : DEFAULT_TARGET}
+          title={t.rulesTitle}
+          backLabel={t.rulesBack}
+          onBack={() => setRules(false)}
+        />
+      );
+    }
+
+    if (!seat) {
+      return (
+        <>
+          {fullscreen.supported && !fullscreen.active && !fullscreenLeft && (
+            <FullscreenCard texts={t} onEnable={fullscreen.toggle} />
+          )}
+          <JoinForm t={t} onJoined={joined} />
+        </>
+      );
+    }
+
+    if (view && 'removed' in view) {
+      // The seat is gone on the server: "Dołącz ponownie" forgets it and shows the join form
+      return <PhoneRemoved t={t} onRejoin={forgetSeat} />;
+    }
+
+    if (view?.phase === 'ended' && view.table && view.standings) {
+      return <PhoneEnd t={t} view={view} table={view.table} standings={view.standings} />;
+    }
+
+    if (view?.table) {
+      return <PhoneGame t={t} view={{ ...view, table: view.table }} token={seat.token} />;
+    }
+
+    return view ? <PhoneLobby t={t} view={view} /> : <p className={styles.connecting}>{t.connecting}</p>;
+  };
+
   return (
     <div className={styles.phone}>
       {!inGame && (
@@ -112,35 +154,7 @@ export const PhoneScreen = (): ReactNode => {
           onInfo={seat && view && !('removed' in view) ? () => setRules(true) : undefined}
         />
       )}
-      {rules && !inGame ? (
-        // The phone gets neither the times nor the target of the lobby: the defaults, and the real target once the game runs
-        <PhoneRules
-          lang={lang}
-          times={DEFAULT_SETTINGS.times}
-          target={view && !('removed' in view) && view.table ? view.table.target : DEFAULT_TARGET}
-          title={t.rulesTitle}
-          backLabel={t.rulesBack}
-          onBack={() => setRules(false)}
-        />
-      ) : !seat ? (
-        <>
-          {fullscreen.supported && !fullscreen.active && !fullscreenLeft && (
-            <FullscreenCard texts={t} onEnable={fullscreen.toggle} />
-          )}
-          <JoinForm t={t} onJoined={joined} />
-        </>
-      ) : view && 'removed' in view ? (
-        // The seat is gone on the server: "Dołącz ponownie" forgets it and shows the join form
-        <PhoneRemoved t={t} onRejoin={forgetSeat} />
-      ) : view?.phase === 'ended' && view.table && view.standings ? (
-        <PhoneEnd t={t} view={view} table={view.table} standings={view.standings} />
-      ) : view?.table ? (
-        <PhoneGame t={t} view={{ ...view, table: view.table }} token={seat.token} />
-      ) : view ? (
-        <PhoneLobby t={t} view={view} />
-      ) : (
-        <p className={styles.connecting}>{t.connecting}</p>
-      )}
+      {screen()}
     </div>
   );
 };

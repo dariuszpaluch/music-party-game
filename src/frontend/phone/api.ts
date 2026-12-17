@@ -53,7 +53,13 @@ export const openSession = (token: string): Promise<'ok' | 'gone' | 'failed'> =>
     method: 'POST',
     headers: { 'Content-Type': 'application/json', [TOKEN_HEADER]: token },
   })
-    .then((res) => (res.ok ? 'ok' : res.status === HTTP_NOT_FOUND ? 'gone' : 'failed'))
+    .then(({ ok, status }) => {
+      if (ok) {
+        return 'ok';
+      }
+
+      return status === HTTP_NOT_FOUND ? 'gone' : 'failed';
+    })
     .catch(() => 'failed');
 
 /** None when the server cannot be reached (the join then checks the pick again). */

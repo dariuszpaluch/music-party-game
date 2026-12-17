@@ -50,10 +50,18 @@ const Letters = ({ text }: { text: string }): ReactNode => (
   </span>
 );
 
+const heroSubOf = (t: Dictionary, place: number, medal: ReturnType<typeof medalOf>): string => {
+  if (place === 1) {
+    return t.endHero.winner.sub;
+  }
+
+  return medal ? t.endHero.top3.sub : t.endHero.other.sub;
+};
+
 /** The colour follows the real place, so a shared place gets the same record. */
 const Hero = ({ t, player, place }: { t: Dictionary; player: Row['player']; place: number }): ReactNode => {
   const medal = medalOf(place);
-  const sub = place === 1 ? t.endHero.winner.sub : medal ? t.endHero.top3.sub : t.endHero.other.sub;
+  const sub = heroSubOf(t, place, medal);
   const title = place === 1 ? t.endHero.winner.title : t.endPhonePlace(place);
 
   return (
