@@ -5,7 +5,7 @@ const config: Config = {
   collectCoverage: false,
   coverageDirectory: 'coverage',
   setupFiles: ['<rootDir>/jest.setup.ts'],
-  roots: ['<rootDir>/src'],
+  roots: ['<rootDir>/src', '<rootDir>/scripts'],
   moduleNameMapper: {
     '\\.module\\.css$': 'identity-obj-proxy',
     '^(\\.{1,2}/.*)\\.js$': '$1',
