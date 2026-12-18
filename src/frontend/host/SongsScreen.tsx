@@ -16,11 +16,9 @@ import { useYears } from './useYears';
 import { YearsBand } from './YearsBand';
 
 const t = DICTIONARY.pl;
-/** A typed search is sent this long after the last key. */
 const SEARCH_DEBOUNCE_MS = 250;
 
 type SongsScreenProps = {
-  /** False in a running game (the speaker plays the turn). */
   canPreview: boolean;
   onClose: () => void;
   initialTab?: SongTab;
@@ -35,7 +33,6 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
   const [editing, setEditing] = useState<SongRow | null>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
-  // A result saved by the check changes the rows and the counts: read the page again
   const refreshKey = job ? `${job.running}|${job.current?.trackId}|${job.done}|${job.unsure}` : undefined;
   const { data, loadFailed, problem, toggle, preview, stopPreview, save } = useSongs({
     q,

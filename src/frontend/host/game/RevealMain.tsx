@@ -20,7 +20,6 @@ import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout'
 import turnStyles from './TurnMain.module.css';
 
 const t = DICTIONARY.pl;
-/** The summary shows after the show: its KRADNIE! tube strikes on when the panel pops in. */
 const STEAL_SIGN_DELAY_S = 0.4;
 
 type CardRole = 'landed' | 'falling' | 'flying';
@@ -51,7 +50,6 @@ const RevealTimeline = ({
       </div>
       <div className={turnStyles.timeline} data-size={size}>
         {cards.map(({ card, role }, i) => (
-          // The list only grows by one card per turn; the index is a stable enough key
           <div key={i} className={turnStyles.slot}>
             <span className={turnStyles.spacer} />
             <SongCard
@@ -97,7 +95,6 @@ const shownAnswerOf = (answer: AnswerView): { className: string; text: string } 
   return { className: styles.answerTyped, text: typed };
 };
 
-/** Only an answer the app did not accept (spoken, empty, wrong, no time) waits for the host. */
 const AnswerRow = ({
   answer,
   onJudge,
@@ -167,8 +164,7 @@ const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicP
   }
 
   const losers = steals.map((steal) => players.find(({ id }) => id === steal.playerId)).filter((p) => p !== undefined);
-  // The thief comes first: the others only lost a token
-  const rows = [...losers.filter(({ id }) => id === stolenBy), ...losers.filter(({ id }) => id !== stolenBy)];
+  const thiefFirstRows = [...losers.filter(({ id }) => id === stolenBy), ...losers.filter(({ id }) => id !== stolenBy)];
   const title = reveal.outcome === 'right' ? t.stealFailedTitle : t.stealNobodyTitle;
 
   return (
@@ -182,7 +178,7 @@ const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicP
         </div>
       )}
       <ul className={styles.lost}>
-        {rows.map((loser) => {
+        {thiefFirstRows.map((loser) => {
           const thief = loser.id === stolenBy;
 
           return (
@@ -223,7 +219,6 @@ const shownTimeline = (
 ): { owner: PublicPlayer; cards: { card: PublicCard; role?: CardRole }[] } => {
   const plain = (cards: PublicCard[]) => cards.map((other) => ({ card: other }));
 
-  // A stolen card does not fall off: the stealer's timeline shows it flying in
   if (stealer) {
     const isNew = (other: PublicCard) => other.title === card.title && other.year === card.year;
 
@@ -287,9 +282,8 @@ export const RevealMain = ({
 }): ReactNode => {
   const { card, cover, outcome } = reveal;
   const right = outcome === 'right';
-  // On a right gap the card is in the timeline at the gap; on a wrong one the timeline is as before the turn
-  const before = right ? active.timeline.filter((_, i) => i !== gap) : active.timeline;
-  const gapText = t.gapShort(gapBounds(before, gap));
+  const timelineBeforeTurn = right ? active.timeline.filter((_, i) => i !== gap) : active.timeline;
+  const gapText = t.gapShort(gapBounds(timelineBeforeTurn, gap));
   const stealer = players.find(({ id }) => id === reveal.stolenBy);
   const { owner, cards } = shownTimeline(active, stealer, reveal, gap);
 

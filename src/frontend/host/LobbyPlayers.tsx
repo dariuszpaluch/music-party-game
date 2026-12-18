@@ -13,6 +13,7 @@ import { addPlayer } from './addPlayer';
 import styles from './LobbyPlayers.module.css';
 
 const t = DICTIONARY.pl;
+const SHORT_TV = '(max-height: 900px)';
 
 const QuickAdd = (): ReactNode => {
   const [name, setName] = useState('');
@@ -87,7 +88,7 @@ const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolea
 
 export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; onManage: () => void }): ReactNode => {
   // A TV lower than the 1080 px of the design: smaller cards, so two rows still fit
-  const compact = useMediaQuery('(max-height: 900px)');
+  const compact = useMediaQuery(SHORT_TV);
 
   return (
     <section className={styles.table} aria-labelledby="table-title">

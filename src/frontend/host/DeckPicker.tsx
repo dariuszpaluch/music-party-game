@@ -10,7 +10,6 @@ import type { useDecks } from './useDecks';
 
 const t = DICTIONARY.pl;
 
-/** The name, colour and icon of a tile come from the deck's `.json`. */
 const GROUPS = [
   {
     id: 'printed',
@@ -51,7 +50,6 @@ export const DeckPicker = ({
   return (
     <div className={styles.decks} data-testid="decks">
       {GROUPS.map(({ id, title, label, source, holds }) => {
-        // An empty file is not shown; a damaged one is, so the host knows to fix it
         const shown = status.editions.filter((edition) => holds(edition) && (edition.available || edition.broken));
 
         if (shown.length === 0) {
@@ -86,7 +84,6 @@ export const DeckPicker = ({
                     color={color}
                     on={on}
                     data-testid={`deck-${code}`}
-                    // A second tap while a save runs would compute from the old pick
                     disabled={saving || !edition.available}
                     onClick={() => toggle(code, !on)}
                   />

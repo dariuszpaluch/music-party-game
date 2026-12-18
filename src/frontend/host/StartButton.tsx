@@ -12,7 +12,7 @@ import type { Missing } from './startMissing';
 
 const t = DICTIONARY.pl;
 
-/** "Start gry" first plays the intro on the TV and sends the start when it ends, so the first song and the clock start only after the guests have seen the rules. */
+/** Plays the intro on the TV first and sends the start when it ends. */
 export const StartButton = ({
   missing,
   target,
@@ -32,7 +32,6 @@ export const StartButton = ({
   const startGame = (): void => {
     setIntro(false);
 
-    // `starting` lags a render behind: two taps in one tick would both pass it
     if (inFlight.current) {
       return;
     }

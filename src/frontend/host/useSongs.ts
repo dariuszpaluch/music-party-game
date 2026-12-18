@@ -25,7 +25,6 @@ const problemText = async (res: Response | undefined): Promise<string> => {
   return music[code] ?? game[code] ?? t.gameErrors.failed;
 };
 
-/** A change is saved on the server first, then the page is read again, so the tabs and the counts stay true. */
 export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
   const [data, setData] = useState<SongsPage>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -84,7 +83,6 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
     }).catch(() => undefined);
 
     if (res?.status === 409 && ((await res.json().catch(() => ({}))) as { error?: string }).error === 'year-conflict') {
-      // The row may be stale: read the page again for the MusicBrainz year
       setVersion((current) => current + 1);
 
       return 'conflict';

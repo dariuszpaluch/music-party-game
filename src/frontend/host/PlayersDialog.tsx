@@ -45,7 +45,6 @@ export const PlayersDialog = ({
       .then((refused) => {
         setRemoveProblem(refused);
 
-        // A removal that went through closes both windows; a refusal stays to show why
         if (!refused) {
           onClose();
         }

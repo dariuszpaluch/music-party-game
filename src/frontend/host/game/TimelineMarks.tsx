@@ -9,7 +9,6 @@ import styles from './TimelineMarks.module.css';
 
 const t = DICTIONARY.pl;
 
-/** Same sizes as `SongCard`: md 132x150, sm 92x118, xs 80x96, xxs 60x64. */
 export type MarkSize = 'md' | 'sm' | 'xs' | 'xxs';
 
 const STEAL_AVATAR_SIZE: { [S in MarkSize]: number } = { md: 48, sm: 36, xs: 36, xxs: 24 };

@@ -47,7 +47,6 @@ export const TurnClock = ({
 }: {
   kind: ClockKind;
   clock: Running & { durationMs: number };
-  /** The ring: 140 px, or 128 px on a small screen. */
   size?: 'md' | 'lg';
   stealWindow?: Running;
   answerMode?: AnswerMode;

@@ -35,13 +35,11 @@ export type GameView = HostView & { table: TableView };
 
 const TRADE_NOTICE_MS = 7_000;
 
-/** A trade that was already there when the screen opened is not announced again. */
 const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: PublicPlayer[] }): ReactNode => {
   const [shown, setShown] = useState<TradeView | null>(null);
   const seen = useRef(trade?.id ?? 0);
   const id = trade?.id;
   useEffect(() => {
-    // An undone trade takes the id back (or clears it): hide its notice, and the next trade is new again
     if (!trade || trade.id < seen.current) {
       seen.current = trade?.id ?? 0;
       setShown(null);
@@ -58,7 +56,6 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
     const timer = setTimeout(() => setShown(null), TRADE_NOTICE_MS);
 
     return () => clearTimeout(timer);
-    // A new view brings a new `trade` object for the same trade: only the id says it is a new one
   }, [id]);
   const trader = players.find((player) => player.id === shown?.playerId);
 
@@ -141,7 +138,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const [sending, setSending] = useState(false);
   const autoNext = turn.clock?.name === 'autoNext' ? turn.clock : null;
   const autoNextLeft = useCountdown(autoNext);
-  // The show of a reveal plays once per turn. A screen that opens on a reveal already there (a reload) skips it.
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const kind = turn.reveal ? revealKind(turn.reveal) : null;
   const showReveal = turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId;
@@ -159,7 +155,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
     }
 
     setSending(true);
-    // The turn id keeps a late click from judging the next turn
     postAction('/api/host/game/answer', { accepted, turnId: turn.reveal.turnId })
       .then(setProblem)
       .finally(() => setSending(false));
@@ -169,7 +164,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
     action: 'next' | 'stop-auto-next' | 'retry' | 'pause' | 'resume' | 'disable-song' | 'repeat-turn' | 'seek',
   ): Promise<void> => {
     setSending(true);
-    // The turn id keeps a double click from acting on the next song
     const body =
       action === 'next' || action === 'disable-song' || action === 'repeat-turn' || action === 'stop-auto-next'
         ? { turnId: view.turnId }
@@ -180,16 +174,12 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       .finally(() => setSending(false));
   };
 
-  // "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it
   const guessing = turn.step === 'guessing';
-  // Same rule as the speaker (turnEffects): every step before the reveal plays the guess volume
   const guessVolume = turn.step !== 'revealed';
-  // The host's moves for players without a phone (turn steps, steal and trade): each goes to `/host-play/<action>`
   const hostPlay: HostPlay = {
     busy: sending,
     act: (action, body = {}) => {
       setSending(true);
-      // The turn id keeps a late click from acting on the next turn
       void postAction(`/api/host/game/host-play/${action}`, { ...body, turnId: view.turnId })
         .then(setProblem)
         .finally(() => setSending(false));

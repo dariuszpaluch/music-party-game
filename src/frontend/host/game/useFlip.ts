@@ -10,7 +10,13 @@ const placesIn = (box: HTMLElement): Map<string, DOMRect> =>
     ]),
   );
 
-/** FLIP: measure, then animate the difference back to zero. An element with the same `data-flip` key in a new place counts as the same one, even when React made it anew. */
+const cancelMoves = (box: HTMLElement): void =>
+  box.querySelectorAll('[data-flip]').forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+
+const isMoving = (box: HTMLElement): boolean =>
+  [...box.querySelectorAll('[data-flip]')].some((el) => el.getAnimations().length > 0);
+
+/** An element with the same `data-flip` key in a new place counts as the same one, even when React made it anew. */
 export const useFlip = (box: RefObject<HTMLElement | null>): void => {
   const places = useRef(new Map<string, DOMRect>());
   useLayoutEffect(() => {
@@ -19,8 +25,7 @@ export const useFlip = (box: RefObject<HTMLElement | null>): void => {
     }
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // A move still running would shift the measured place
-    box.current.querySelectorAll('[data-flip]').forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+    cancelMoves(box.current);
     const next = placesIn(box.current);
     box.current.querySelectorAll<HTMLElement>('[data-flip]').forEach((element) => {
       const rect = next.get(element.dataset.flip ?? '');
@@ -45,8 +50,6 @@ export const useFlip = (box: RefObject<HTMLElement | null>): void => {
     places.current = next;
   });
 
-  // The layout can change without a render (the page loads fonts, a scrollbar comes, the window resizes). Remember
-  // the new places then, or the next render slides the elements in from where they stood before.
   useEffect(() => {
     const element = box.current;
 
@@ -55,8 +58,7 @@ export const useFlip = (box: RefObject<HTMLElement | null>): void => {
     }
 
     const observer = new ResizeObserver(() => {
-      // A running slide is mid-way; the place saved at its start is already its end
-      if ([...element.querySelectorAll('[data-flip]')].some((el) => el.getAnimations().length)) {
+      if (isMoving(element)) {
         return;
       }
 

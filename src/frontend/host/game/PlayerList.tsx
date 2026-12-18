@@ -22,7 +22,6 @@ export const PlayerList = ({
   players: PublicPlayer[];
   table: TableView;
   rowActions?: (player: PublicPlayer) => RowActionProps;
-  /** Their count ticks up with a "+1". */
   gained?: { id: string; tone: 'hit' | 'steal' };
 }): ReactNode => {
   const { pending, turn } = table;

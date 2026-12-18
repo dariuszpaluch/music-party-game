@@ -79,16 +79,13 @@ export const TurnMain = ({
   rowActions?: (player: PublicPlayer) => RowActionProps;
 }): ReactNode => {
   const { timeline } = active;
-  // The gap the host clicked in step 1 is not sent before "Zatwierdź miejsce"
   const [selected, setSelected] = useState<number | null>(null);
   const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
   const step = hostPlay && hostStepOf(pickedGap, steal);
   const turnStep = hostTurn ? step : undefined;
   const answering = answerMode === 'voice' ? t.sayingTv(active.name) : t.typingTitleTv(active.name);
-  // TAK shows the title step; once the steal window opens, the line goes
   const askState = askStateOf({ ask, name: active.name, answering, isStealing: steal !== null });
-  // The host picks the gap on the timeline: the picked gap shows as a slot with the player's name, not as the "?" card
   const hostPicks = turnStep === 'place' || turnStep === 'title';
   const thief = steal?.thief;
   const thiefHostPicks =
@@ -115,7 +112,6 @@ export const TurnMain = ({
 
   const gapClickable = hostPicks || !!thiefHostPicks;
   const picks = steal?.picks ?? [];
-  // Many cards (the "?" card, unless it is a slot, and each stolen gap take a place too): smaller cards keep the timeline in two rows
   const size = cardSizeOf(
     timeline.length + (hostPicks ? 0 : 1) + picks.length,
     screenTierOf({ tall, low }),
@@ -129,7 +125,6 @@ export const TurnMain = ({
   const gapAt = (index: number): ReactNode => {
     const stealer = ((pick) => pick && playerOf(pick.playerId))(pickAt(index));
 
-    // The steal is confirmed: the thief has paid the token, the card goes into this gap
     if (stealer) {
       return <StealCard thief={stealer} size={size} className={styles.inGap} />;
     }
@@ -166,8 +161,7 @@ export const TurnMain = ({
       className={inGap ? styles.inGap : undefined}
     />
   );
-  // A small screen has no room for the 140 px ring next to two rows of cards
-  const ring = low ? 'md' : 'lg';
+  const clockSize = low ? 'md' : 'lg';
 
   const heroClock = (): ReactNode => {
     if (turnStep === 'place' || turnStep === 'title') {
@@ -175,17 +169,17 @@ export const TurnMain = ({
     }
 
     if (clock?.name === 'thiefPick' && steal) {
-      return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={ring} />;
+      return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={clockSize} />;
     }
 
     if (steal) {
-      return <TurnClock kind="steal" clock={steal} size={ring} />;
+      return <TurnClock kind="steal" clock={steal} size={clockSize} />;
     }
 
     const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick', ask: 'ask' };
     const kind = clock && kinds[clock.name];
 
-    return clock && kind && <TurnClock kind={kind} clock={clock} size={ring} answerMode={answerMode} />;
+    return clock && kind && <TurnClock kind={kind} clock={clock} size={clockSize} answerMode={answerMode} />;
   };
 
   return (
@@ -220,7 +214,6 @@ export const TurnMain = ({
           </div>
           <div className={styles.timeline} data-testid="tv-timeline" data-size={size}>
             {timeline.map((card, i) => (
-              // The list only grows by one card per turn; the index is a stable enough key
               <div key={i} className={styles.slot}>
                 {i === mysteryGap ? mystery(true) : gapAt(i)}
                 <SongCard card={card} size={size} data-testid="tv-card" data-flip={`card-${i}`} />

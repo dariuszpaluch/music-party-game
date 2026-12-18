@@ -51,7 +51,6 @@ const EQ_COLORS = [
 ];
 const WIN_COLORS = [...Array(10).keys()].map((year) => yearColor(year));
 
-/** Its animation delays come from `--i`, which the scene section sets. */
 const PICTURES: Record<SceneId, () => ReactNode> = {
   listen: () => (
     <div className={styles.listen}>
@@ -171,12 +170,11 @@ export const Intro = ({
   const scenes = buildIntroScenes('pl', settings.times, target);
   const reduced = useReducedMotion();
   const [current, setCurrent] = useState(0);
-  // The scene the loop started from: a new value restarts the animations (the keys below) from that scene
-  const [start, setStart] = useState(0);
+  const [loopStart, setLoopStart] = useState(0);
 
   const show = (i: number): void => {
     setCurrent(i);
-    setStart(i);
+    setLoopStart(i);
   };
 
   return (
@@ -186,19 +184,18 @@ export const Intro = ({
       aria-label={t.introTitle}
       data-testid="intro"
       data-led="off"
-      style={{ '--start': start } as Vars}
+      style={{ '--start': loopStart } as Vars}
     >
       <header className={styles.header}>
         <div className={styles.headTitle}>
           <Logo sign={false} />
           <span>{t.introTitle}</span>
         </div>
-        <ol key={start} className={styles.steps} aria-label={t.introSteps}>
+        <ol key={loopStart} className={styles.steps} aria-label={t.introSteps}>
           {scenes.map((scene, i) => (
             <li key={scene.id} className={styles.dot} style={{ '--i': i } as Vars}>
               <button
                 type="button"
-                // With motion the bars fill by themselves; only the still intro marks the shown step
                 className={reduced && current === i ? `${styles.dotButton} ${styles.dotActive}` : styles.dotButton}
                 aria-current={reduced && current === i ? 'step' : undefined}
                 aria-label={t.introStep(i + 1, scene.title)}
@@ -212,7 +209,7 @@ export const Intro = ({
           ))}
         </ol>
       </header>
-      <div key={start} className={styles.stage}>
+      <div key={loopStart} className={styles.stage}>
         {scenes.map((scene, i) => (
           <section
             key={scene.id}

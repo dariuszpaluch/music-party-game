@@ -17,11 +17,9 @@ import { RulesScreen } from './RulesScreen';
 import { useDecks } from './useDecks';
 import { useMusic } from './useMusic';
 
-/** The host screen is in Polish: the TV is for everyone at the table. */
 const t = DICTIONARY.pl;
 
-/** Wait before the join link is asked for again after a failure (the server may still be starting). */
-const RETRY_MS = 2_000;
+const JOIN_LINK_RETRY_MS = 2_000;
 
 const useJoinLink = (): JoinLink | undefined => {
   const [link, setLink] = useState<JoinLink>();
@@ -35,7 +33,7 @@ const useJoinLink = (): JoinLink | undefined => {
         .then((next) => !stopped && setLink(next))
         .catch(() => {
           if (!stopped) {
-            retry = setTimeout(load, RETRY_MS);
+            retry = setTimeout(load, JOIN_LINK_RETRY_MS);
           }
         });
     };
@@ -137,7 +135,6 @@ const HostLobby = ({
           </section>
           <LobbyPlayers players={players} onManage={() => setManaging(true)} />
         </div>
-        {/* The slider keeps the value it starts with, so it waits for the first view */}
         {target !== undefined && settings && (
           <LobbyPanel target={target} settings={settings} music={music} decks={decks} players={players} />
         )}

@@ -18,7 +18,6 @@ type SongListRowProps = {
   song: SongRow;
   deckName: string;
   check: CheckState;
-  /** False in a running game: the speaker plays the turn. */
   canPreview: boolean;
   onToggle: (song: SongRow) => void;
   onPreview: (song: SongRow) => void;
@@ -77,7 +76,6 @@ const checkLabel = (check: CheckState, checked: boolean): string => {
   return checked ? t.songsRecheck : t.songsCheck;
 };
 
-/** Nothing for a year the check never touches (printed card, fixed by hand): the "Rok z" column says where it comes from. */
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
   if (song.source === 'card' || song.source === 'manual') {
     return null;

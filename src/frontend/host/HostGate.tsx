@@ -12,7 +12,6 @@ const HTTP_UNAUTHORIZED = 401;
 type KeyProblem = keyof typeof t.hostKeyProblems;
 const isKeyProblem = (value: unknown): value is KeyProblem => typeof value === 'string' && value in t.hostKeyProblems;
 
-/** The server answers 204 when the key is right, 401 `wrong-key` or 429 `too-many-tries` otherwise. */
 const sendKey = async (key: string): Promise<KeyProblem | null> => {
   try {
     const res = await fetch('/api/host-key', {
@@ -63,14 +62,10 @@ const KeyForm = ({ onUnlocked }: { onUnlocked: () => void }): ReactNode => {
   );
 };
 
-/**
- * Shows the host screen, or the key form when the server has a `HOST_KEY` and this browser has no key cookie.
- * The check is one request: a server without a key answers 204 at once.
- */
+/** Shows the key form when the server has a `HOST_KEY` and this browser has no key cookie. */
 export const HostGate = (): ReactNode => {
   const [state, setState] = useState<'checking' | 'locked' | 'open'>('checking');
   useEffect(() => {
-    // A failed request opens the screen: it retries on its own and shows its own "connecting" state
     fetch('/api/host/session')
       .then((res) => setState(res.status === HTTP_UNAUTHORIZED ? 'locked' : 'open'))
       .catch(() => setState('open'));

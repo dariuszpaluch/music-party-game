@@ -103,7 +103,6 @@ describe('SongListRow', () => {
     render({});
     const year = container.querySelector('[data-testid="song-year"]');
     expect(year?.textContent).toBe('2006');
-    // The colour layer must sit behind the text, or it hides the year
     expect(year?.firstElementChild?.className).toContain('yearFill');
   });
 

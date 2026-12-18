@@ -8,10 +8,9 @@ import { Record } from '../../ui/Record';
 import styles from './SongControls.module.css';
 
 const t = DICTIONARY.pl;
-/** One press of "Ciszej" / "Głośniej" in percent points. */
 export const VOLUME_STEP = 10;
 
-/** The volume is the one that plays now: the guess volume while players guess, the maximum one otherwise. */
+/** The volume slider changes the volume that plays now: the guess volume until the reveal, the maximum one after. */
 export const SongControls = ({
   status,
   guessVolume,
@@ -32,14 +31,12 @@ export const SongControls = ({
   onSkip,
 }: {
   status: MusicStatus | undefined;
-  /** The volume that plays now: the guess volume until the reveal, the maximum volume at the reveal. */
   guessVolume: boolean;
   setVolume: (percent: number) => Promise<void>;
   setGuessVolume: (percent: number) => Promise<void>;
   paused: boolean;
-  /** Names the song of the turn: a new song starts the time at `startMs`. */
+  /** A new song restarts the shown time at `startMs`. */
   songId: string | null;
-  /** Where the speaker starts a song, in ms (the song start of the settings). */
   startMs: number;
   /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
   durationMs: number | null;
@@ -54,7 +51,6 @@ export const SongControls = ({
   onRepeat: () => void;
   onSkip: () => void;
 }): ReactNode => {
-  // The time ticks here, not in the game screen: a render every second would redraw the whole TV
   const song = useSongTime(songId, paused, startMs);
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const statusText = revealed ? `${t.songReveal} · ${time}` : time;

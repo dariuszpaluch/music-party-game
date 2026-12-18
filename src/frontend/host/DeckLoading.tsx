@@ -8,10 +8,7 @@ const POLL_MS = 500;
 
 type Progress = { done: number; total: number };
 
-/**
- * The loading screen between "Start gry" and the first turn, while the server gets the card data of a deck with only
- * Spotify links. Polls the progress; shows nothing for a deck that needs no loading (the server answers null).
- */
+/** Shows nothing for a deck that needs no loading (the server answers null). */
 export const DeckLoading = (): ReactNode => {
   const [progress, setProgress] = useState<Progress | null>(null);
   useEffect(() => {

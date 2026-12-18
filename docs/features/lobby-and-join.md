@@ -37,3 +37,5 @@ Design notes:
 - `POST /api/player/session` sets the seat cookie again: a reloaded phone has its token in `localStorage` and may have lost the cookie. The cookie path is `/api/player`, so it never goes to the host routes.
 - `POST /api/host/players` adds a player without a phone, with the same name rules and the same late-join rule as a phone join.
 - `seatIdIncludingRemoved` also finds the seat of a removed player: that phone then gets the "removed" view.
+- `LobbyPanel` reads the one-shot `?spotify=<reason>` of the login callback and removes it from the address, so a reload does not show it again. The problem "not connected" is only the red alert above, not a second message. `startMissing` asks for the speaker only after Spotify is connected, because the speaker list needs Spotify.
+- `useMusic` reads the speaker list again on window focus: the host may have switched the speaker on in another app.

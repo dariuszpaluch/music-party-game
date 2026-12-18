@@ -22,7 +22,6 @@ export type YearStatus = 'musicbrainz' | 'manual' | 'conflict';
 const STATUS_TONE: { [S in YearStatus]: ChipTone } = { musicbrainz: 'teal', manual: 'blue', conflict: 'orange' };
 
 export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean): YearStatus | null => {
-  // Same order as the server (`saveYear`): the MusicBrainz year wins, also with the box ticked
   if (song.mbYear !== undefined && yearText === String(song.mbYear)) {
     return 'musicbrainz';
   }
@@ -59,7 +58,6 @@ export const reasonLineOf = (song: SongRow): string => {
 
 type SongEditDialogProps = {
   song: SongRow;
-  /** False in a running game (the speaker plays the turn). */
   canPreview: boolean;
   /** Saves the edit. Resolves to `conflict` for a refused year, a text for another failure, null when saved. */
   onSave: (song: SongRow, edit: SongEdit) => Promise<'conflict' | string | null>;
@@ -68,7 +66,6 @@ type SongEditDialogProps = {
   onClose: () => void;
 };
 
-/** A year in conflict cannot be saved by mistake: the first "Zapisz" blocks and rings the year, the MusicBrainz button and the "Potwierdź dane" box in orange until one of them settles it. */
 export const SongEditDialog = ({
   song,
   canPreview,
@@ -82,7 +79,6 @@ export const SongEditDialog = ({
   const [yearText, setYearText] = useState(String(song.year));
   const [confirmed, setConfirmed] = useState(false);
   const [tried, setTried] = useState(false);
-  // A 409 means a conflict even when the row was opened before the look-up ended as one
   const [refused, setRefused] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
@@ -98,7 +94,6 @@ export const SongEditDialog = ({
   const reason = reasonLineOf(song);
   const yearRow = useRef<HTMLDivElement>(null);
 
-  // The blocked "Zapisz" turns disabled while it has the focus: the focus goes to the way out
   useEffect(() => {
     if (blocked) {
       yearRow.current?.querySelector('button')?.focus();

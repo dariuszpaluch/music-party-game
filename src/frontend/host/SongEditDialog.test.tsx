@@ -122,7 +122,6 @@ describe('SongEditDialog', () => {
   });
 
   it('shows the block when the server refuses a year the dialog did not know to be in conflict', async () => {
-    // The row was opened before the look-up ended as a conflict: the snapshot has no conflict, the server answers 409
     const stale = { conflict: false, mbYear: undefined, unsure: false };
     render(stale);
     onSave.mockResolvedValueOnce('conflict');
@@ -130,7 +129,6 @@ describe('SongEditDialog', () => {
     expect(el('song-edit-blocked')).not.toBeNull();
     expect((el('song-edit-save') as HTMLButtonElement).disabled).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
-    // The list reads the page again and passes the fresh row: the MusicBrainz button appears
     render();
     expect(el('song-edit-use-mb')).not.toBeNull();
     click('song-edit-use-mb');

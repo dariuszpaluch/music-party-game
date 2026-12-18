@@ -12,7 +12,7 @@ type ModalProps = {
   children: ReactNode;
 };
 
-/** A native `<dialog>` opened with `showModal`, so focus stays inside and Esc closes it. Mount it to open it, unmount it to close it. */
+/** Mount it to open it, unmount it to close it. */
 export const Modal = ({
   title,
   onClose,
@@ -25,7 +25,6 @@ export const Modal = ({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
-    // Strict mode runs effects twice: opening an open dialog throws
     if (ref.current && !ref.current.open) {
       ref.current.showModal();
     }
@@ -38,7 +37,6 @@ export const Modal = ({
       aria-labelledby={titleId}
       data-testid={testId}
       data-led="off"
-      // React passes the `close` of a nested dialog up to this one: Esc in an inner window must close only that window
       onClose={(event) => event.target === event.currentTarget && onClose()}
     >
       <div className={styles.head}>

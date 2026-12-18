@@ -12,7 +12,6 @@ import styles from './EndWinner.module.css';
 
 const t = DICTIONARY.pl;
 
-/** The winner's record is 270 px; it shrinks on a short screen (a 720 px laptop) so the card fits, and grows on a 1080 px TV. */
 const SHORT_SCREEN = '(max-height: 800px)';
 const TALL_SCREEN = '(min-height: 1000px)';
 const RECORD_SIZE = { tall: 340, normal: 270, short: 190 } as const;
@@ -95,7 +94,6 @@ export const RunnerCard = ({ player, place, delay }: Row & { delay: number }): R
   );
 };
 
-/** First runner appears this many seconds after the screen opens; the next ones follow every 0.25 s. */
 const RUNNER_START_S = 0.9;
 const RUNNER_STEP_S = 0.25;
 

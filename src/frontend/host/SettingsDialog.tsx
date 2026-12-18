@@ -34,14 +34,12 @@ import type { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
 const t = DICTIONARY.pl;
-/** A typed time is saved this long after the last key, not on every digit. */
 const TYPE_DEBOUNCE_MS = 400;
 const SETTINGS_URL = '/api/host/game/settings';
 
 const validTime = (seconds: number): boolean =>
   Number.isInteger(seconds) && seconds >= TIMER_MIN_S && seconds <= TIMER_MAX_S;
 
-/** A valid value is saved a moment after the last key and when the field or the dialog closes; an invalid one goes back to the saved value on blur. */
 const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode => {
   const [text, setText] = useState(String(saved));
   const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -57,7 +55,6 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
     void postAction(SETTINGS_URL, { times: { [timer]: pending.current } });
     pending.current = undefined;
   }, [timer]);
-  // Closing the dialog right after typing must not lose the value
   useEffect(() => flush, [flush]);
   const id = `time-${timer}`;
   const { label, hint } = t.times[timer];
@@ -168,7 +165,6 @@ type SettingsDialogProps = {
   onClose: () => void;
 } & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
 
-/** The speaker picker of the lobby is in its side panel, next to Spotify, so the lobby window has only the volumes; the game window has the picker too. */
 export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const { settings, onClose } = props;
   const [busy, setBusy] = useState(false);
@@ -302,7 +298,6 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
           title={t.confirmEndGame}
           lead={t.confirmEndGameLead}
           busy={busy}
-          // The lobby replaces this screen, so the dialog closes with it; a refusal shows in the settings
           onConfirm={() => void send('restart').then(() => setConfirming(false))}
           onCancel={() => setConfirming(false)}
         />

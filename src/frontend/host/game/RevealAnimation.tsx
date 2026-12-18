@@ -45,11 +45,10 @@ export const RevealAnimation = ({
   const stolen = kind === 'stolen' && thief !== undefined;
   const color = yearColor(card.year);
   const still = useReducedMotion();
-  // The parent re-renders every 100 ms with a new `onDone`: the timer must not restart with it
-  const done = useRef(onDone);
-  done.current = onDone;
+  const latestOnDone = useRef(onDone);
+  latestOnDone.current = onDone;
   useEffect(() => {
-    const timer = setTimeout(() => done.current(), still ? REVEAL_STILL_MS : REVEAL_SHOW_MS[kind]);
+    const timer = setTimeout(() => latestOnDone.current(), still ? REVEAL_STILL_MS : REVEAL_SHOW_MS[kind]);
 
     return () => clearTimeout(timer);
   }, [kind, still]);
@@ -91,7 +90,6 @@ export const RevealAnimation = ({
               </div>
             </div>
           </div>
-          {/* Outside the shaking wrapper: the sign stays lit when the card drops and turns grey */}
           <span className={hit ? styles.hitSign : styles.missSign}>
             {hit ? (
               <NeonSign tone="hit" word="hit" size={58} delay={REVEAL_AT_S.verdictSign} />

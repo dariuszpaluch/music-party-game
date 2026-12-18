@@ -112,7 +112,6 @@ describe('RevealAnimation', () => {
     jest.useFakeTimers();
     const onDone = jest.fn();
     const root = createRoot(document.createElement('div'));
-    // A new `onDone` on every render, like the host screen does every 100 ms
     const show = () => (
       <RevealAnimation
         kind="hit"

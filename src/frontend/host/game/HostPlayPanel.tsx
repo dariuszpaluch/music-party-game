@@ -26,7 +26,6 @@ export type HostPlay = {
   busy: boolean;
 };
 
-/** The steps of the host's turn. The fourth (the check) is on the reveal screen. */
 export type HostStep = 'place' | 'title' | 'steal';
 
 export const hostStepOf = (pickedGap: number | null, steal: StealWindow | null): HostStep => {
@@ -227,7 +226,6 @@ export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: H
     player.id !== turn.playerId &&
     player.tokens >= STEAL_COST &&
     !table.pending.includes(player.id);
-  // The active player has locked in: nothing on their timeline may change before the reveal
   const canTrade = player.tokens >= TRADE_COST && !(turn.step === 'stealing' && player.id === turn.playerId);
 
   return {
