@@ -166,7 +166,7 @@ const endKindOf = ({ deck, tieBreak }: Pick<Table, 'deck' | 'tieBreak'>): 'deck'
 
 export type GoOn =
   | 'start'
-  | 'playAgain'
+  | 'endFinishedGame'
   | 'addPlayer'
   | 'endGame'
   | 'resume'
@@ -182,7 +182,7 @@ export const goOn = (state: GameState): GoOn | null => {
   }
 
   if (state.phase === 'ended') {
-    return 'playAgain';
+    return 'endFinishedGame';
   }
 
   const table = state.table;

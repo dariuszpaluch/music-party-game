@@ -1,5 +1,5 @@
 import { HttpError } from '../core';
-import { finishGame, rankPlayers, restart, setTarget, targetReached } from './ending';
+import { finishGame, rankPlayers, endGame, setTarget, targetReached } from './ending';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
@@ -288,7 +288,7 @@ describe('the ranking', () => {
   });
 });
 
-describe('play again', () => {
+describe('endGame', () => {
   const ended = (() => {
     const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: ['aaae0001'], random: FIRST });
     const last = score(play(started), 'p1', 6, 4);
@@ -297,7 +297,7 @@ describe('play again', () => {
   })();
 
   it('goes back to the lobby with the same players, fresh cards, tokens and stats, and the same target', () => {
-    const lobbyAgain = restart(ended);
+    const lobbyAgain = endGame(ended);
 
     expect(lobbyAgain).toMatchObject({ phase: 'lobby', table: null, result: null, removed: [], target: 5 });
     expect(lobbyAgain.players.map(({ id }) => id)).toEqual(['p1', 'p2']);
@@ -307,21 +307,21 @@ describe('play again', () => {
     expect(lobbyAgain.players[0].playerKey).toBe('t1');
   });
 
-  it('can start again at once', () => {
-    const again = start(restart(ended), { cards: DECK, collections: [], random: FIRST });
+  it('can start the next game at once', () => {
+    const again = start(endGame(ended), { cards: DECK, collections: [], random: FIRST });
 
     expect(again.phase).toBe('playing');
     expect(again.players.every((p) => p.timeline.length === 1)).toBe(true);
   });
 
   it('is refused in the lobby', () => {
-    expect(refusal(() => restart(lobby(['Kasia'])))).toBe('not-playing');
+    expect(refusal(() => endGame(lobby(['Kasia'])))).toBe('not-playing');
   });
 
   it('ends a running game too', () => {
     const playing = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: [], random: FIRST });
 
-    expect(restart(playing)).toMatchObject({ phase: 'lobby', table: null, result: null, undo: [] });
+    expect(endGame(playing)).toMatchObject({ phase: 'lobby', table: null, result: null, undo: [] });
   });
 
   it('ends the Turn skip of a player', () => {
@@ -332,7 +332,7 @@ describe('play again', () => {
       throw new Error(joined.error);
     }
 
-    expect(restart(finishGame(joined.state)).players.map(({ id }) => id)).toEqual(['p1', 'p2']);
+    expect(endGame(finishGame(joined.state)).players.map(({ id }) => id)).toEqual(['p1', 'p2']);
   });
 });
 

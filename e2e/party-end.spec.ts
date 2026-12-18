@@ -4,7 +4,7 @@ import { expect, expectTokens, meBar, OPEN_STEAL_MS, startGame, test } from './s
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
 test(
-  'a game from the lobby to the end screen, and "Zagraj jeszcze raz"',
+  'a game from the lobby to the end screen, and "Zakończ grę"',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones, order, checkHidden, waitFor, next, skipTurn } = await openParty(party, page);
@@ -72,7 +72,7 @@ test(
       await expect(phone.getByTestId('phone-end')).toBeVisible();
     }
 
-    await host.getByTestId('play-again').click();
+    await host.getByTestId('ranking-end-game').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('player-count')).toContainText('3 gracze');
     await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);

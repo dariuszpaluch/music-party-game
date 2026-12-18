@@ -59,7 +59,7 @@ export const recordedStep = (before: GameState, after: GameState): boolean =>
     !isDeepStrictEqual(after.undo.at(-1), before.undo.at(-1)));
 
 /** A snapshot would bring back a game that is gone. The kind is the label of a move before its first `(`. */
-export const CLEARING_MOVES: ReadonlySet<string> = new Set(['playAgain', 'startAgain', 'join', 'remove']);
+export const CLEARING_MOVES: ReadonlySet<string> = new Set(['endGame', 'startNextGame', 'join', 'remove']);
 
 const NO_STEP = new Set([
   'select',

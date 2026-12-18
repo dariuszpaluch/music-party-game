@@ -38,9 +38,9 @@ export const HostEnd = ({
   const rows = rowsOf(players, standings);
   const [winner, ...others] = rows;
 
-  const playAgain = (): void => {
+  const endGame = (): void => {
     setSending(true);
-    postAction('/api/host/game/restart')
+    postAction('/api/host/game/end-game')
       .then((error) => {
         setProblem(error);
 
@@ -83,17 +83,17 @@ export const HostEnd = ({
           </span>
         )}
         <UndoButton undo={undo} onProblem={setProblem} />
-        <Button variant="primary" icon="rotate-ccw" data-testid="play-again" onClick={() => setAsking(true)}>
-          {t.playAgain}
+        <Button variant="primary" icon="rotate-ccw" data-testid="ranking-end-game" onClick={() => setAsking(true)}>
+          {t.rankingEndGame}
         </Button>
       </footer>
 
       {asking && (
         <ConfirmDialog
-          title={t.playAgainTitle}
-          lead={t.playAgainLead}
+          title={t.rankingEndGameTitle}
+          lead={t.rankingEndGameLead}
           busy={sending}
-          onConfirm={playAgain}
+          onConfirm={endGame}
           onCancel={() => setAsking(false)}
         />
       )}

@@ -11,7 +11,7 @@ import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
 import { answerAsk } from './ask';
 import { stopAutoNext } from './clock';
-import { restart, setTarget } from './ending';
+import { endGame, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import { disableSong, repeatTurn, requirePhoneless, setPaused } from './hostActions';
 import { setSettings } from './settings';
@@ -184,12 +184,12 @@ export const createGameRoutes = ({
     );
     res.status(204).end();
   });
-  host.post('/game/restart', async (_req, res) => {
+  host.post('/game/end-game', async (_req, res) => {
     if ((await game.get()).phase === 'playing') {
       await effects.pauseTurn();
     }
 
-    await endGameChange(restart);
+    await endGameChange(endGame);
     await deckLoader.forget();
     res.status(204).end();
   });

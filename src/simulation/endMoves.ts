@@ -44,7 +44,7 @@ const fairAct =
     }
 
     if (kind === 'endGame') {
-      return { res: await sim.send('/host/game/restart'), expect: 'ok', kind: 'playAgain', changes: cleanLobby };
+      return { res: await sim.send('/host/game/end-game'), expect: 'ok', kind: 'endGame', changes: cleanLobby };
     }
 
     if (kind === 'addPlayer') {
@@ -159,28 +159,28 @@ const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
   }
 };
 
-const playAgainPools = new WeakMap<Sim, number>();
+const endGamePools = new WeakMap<Sim, number>();
 
 const hasSongsForAnotherGame = async (sim: Sim, players: number): Promise<boolean> => {
-  const pool = playAgainPools.get(sim) ?? sim.cards.size;
-  playAgainPools.set(sim, pool);
+  const pool = endGamePools.get(sim) ?? sim.cards.size;
+  endGamePools.set(sim, pool);
 
   return pool - (await disabledCount(sim)) > players;
 };
 
-const restartMove = move('playAgain', async (sim, state) => {
+const endGameMove = move('endGame', async (sim, state) => {
   if (state.phase !== 'ended' || !(await hasSongsForAnotherGame(sim, state.players.length))) {
     return null;
   }
 
   return {
-    res: await sim.send('/host/game/restart'),
+    res: await sim.send('/host/game/end-game'),
     expect: 'ok',
     changes: cleanLobby,
   } satisfies Sent;
 });
 
-const startAgainMove = move('startAgain', async (sim, state) => {
+const startNextGameMove = move('startNextGame', async (sim, state) => {
   if (state.phase !== 'lobby' || !state.players.length || !(await hasSongsForAnotherGame(sim, state.players.length))) {
     return null;
   }
@@ -208,20 +208,20 @@ const startAgainMove = move('startAgain', async (sim, state) => {
   } satisfies Sent;
 });
 
-export const playAgain: SimCommand = {
+export const endGameAndStart: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
-    await restartMove.run(model, sim);
-    await startAgainMove.run(model, sim);
+    await endGameMove.run(model, sim);
+    await startNextGameMove.run(model, sim);
   },
-  toString: () => 'playAgainAndStart',
+  toString: () => 'endGameAndStart',
 };
-const playAgainMove = fc.constant(playAgain);
+const endGameAndStartMove = fc.constant(endGameAndStart);
 
-/** Fair turns and "play again" cost many requests, so they take a small part of a slot of `playOn`. */
+/** Fair turns and End game cost many requests, so they take a small part of a slot of `playOn`. */
 export const withEndMoves = (playOn: fc.Arbitrary<SimCommand>): fc.Arbitrary<SimCommand> =>
   fc.oneof(
     { arbitrary: playOn, weight: 6 },
     { arbitrary: fairRunMove, weight: 2 },
-    { arbitrary: playAgainMove, weight: 1 },
+    { arbitrary: endGameAndStartMove, weight: 1 },
   );

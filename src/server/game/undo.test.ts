@@ -1,6 +1,6 @@
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { HttpError } from '../core';
-import { restart } from './ending';
+import { endGame } from './ending';
 import { disableSong, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
@@ -190,12 +190,12 @@ describe('undo: the stack', () => {
     expect(state.undo).toHaveLength(UNDO_LIMIT);
   });
 
-  it('is empty after Start and after "Zagraj jeszcze raz"', () => {
+  it('is empty after Start and after End game', () => {
     const s = recordUndo(playing(), 'trade', 'p1', trade(playing(), 'p1'));
     expect(s.undo).toHaveLength(1);
 
     const ended = { ...s, phase: 'ended' as const };
-    const lobby = restart(ended);
+    const lobby = endGame(ended);
     expect(lobby.undo).toEqual([]);
     const result = joinLobby(lobby, { name: 'X', id: 'p9', playerKey: 't9', joinedAt: AT });
 

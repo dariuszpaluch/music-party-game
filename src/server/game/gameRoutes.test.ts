@@ -651,7 +651,7 @@ describe('game routes (start, lock-in, next)', () => {
       await ready();
       await send('/api/host/game/start');
 
-      expect((await send('/api/host/game/restart')).status).toBe(204);
+      expect((await send('/api/host/game/end-game')).status).toBe(204);
 
       expect(music.calls.at(-1)).toEqual({ action: 'pause', ...SALON });
       const lobby = await hostView();
@@ -824,7 +824,7 @@ describe('game routes (start, lock-in, next)', () => {
           trackUri: `spotify:track:${second.trackId}`,
           positionMs: 30_000,
         });
-        await send('/api/host/game/restart');
+        await send('/api/host/game/end-game');
         await send('/api/host/game/start');
         const game = await createGameDocument(store).get();
         const cards = [game.table!.turn.card, ...game.table!.deck, ...game.players.flatMap((p) => p.timeline)];
@@ -988,13 +988,13 @@ describe('game routes (start, lock-in, next)', () => {
       await playTurn(joinedPlayers);
       expect((await hostView()).phase).toBe('ended');
 
-      expect((await send('/api/host/game/restart')).status).toBe(204);
+      expect((await send('/api/host/game/end-game')).status).toBe(204);
 
       const lobby = await hostView();
       expect(lobby).toMatchObject({ phase: 'lobby', table: null, standings: null });
       expect(lobby.players.map(({ timeline }) => timeline.length)).toEqual([0, 0]);
       expect((await phoneView(joinedPlayers[0])).me.id).toBe(joinedPlayers[0].playerId);
-      expect(await errorOf(await send('/api/host/game/restart'))).toEqual([400, 'not-playing']);
+      expect(await errorOf(await send('/api/host/game/end-game'))).toEqual([400, 'not-playing']);
       expect((await send('/api/host/game/start')).status).toBe(204);
       expect((await hostView()).phase).toBe('playing');
     });

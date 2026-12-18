@@ -7,7 +7,7 @@ import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
 import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
-import { restart } from './game/ending';
+import { endGame } from './game/ending';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
@@ -192,7 +192,7 @@ export const createApp = ({
   endGameChange((state) => state)
     .then(async (state) => {
       if (state.phase === 'ended') {
-        await endGameChange(restart);
+        await endGameChange(endGame);
       }
 
       if (state.phase !== 'playing') {

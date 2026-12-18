@@ -2,7 +2,7 @@ import fc from 'fast-check';
 
 import { MAX_TARGET, MIN_TARGET } from '../shared/game';
 import { allInvariants } from './allInvariants';
-import { fairStep, playAgain, type Typist } from './endMoves';
+import { fairStep, endGameAndStart, type Typist } from './endMoves';
 import { latestGame, startSim, type GameSetup } from './harness';
 import { undoTheEnd } from './undoMoves';
 
@@ -99,7 +99,7 @@ export const fairGamesEndInKnownTurns = (collectionsDir: string, games: fc.Arbit
         }
 
         await undoTheEnd.run({}, sim);
-        await playAgain.run({}, sim);
+        await endGameAndStart.run({}, sim);
       }
     } finally {
       await sim.stop();

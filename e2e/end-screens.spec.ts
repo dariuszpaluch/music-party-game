@@ -94,7 +94,7 @@ const TV_SIZES = [
 
 const expectFitsScreen = async (host: Page): Promise<void> => {
   expect(await host.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
-  await expect(host.getByTestId('play-again')).toBeInViewport();
+  await expect(host.getByTestId('ranking-end-game')).toBeInViewport();
   const outside = await host.evaluate(() =>
     [...document.querySelectorAll('[data-testid="end-winner"] *, [data-testid="end-runner"] *')]
       .filter((el) => !el.closest('[data-testid="end-notes"]'))

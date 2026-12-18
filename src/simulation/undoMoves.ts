@@ -198,7 +198,7 @@ export const undoTheEnd: SimCommand = {
   toString: () => 'undoTheEnd',
 };
 
-/** Undoes the move when it made a step. A game that the move ended stays ended: "play again" needs ended games. */
+/** Undoes the move when it made a step. A game that the move ended stays ended: End game needs ended games. */
 export const undoAfter = (command: SimCommand): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {

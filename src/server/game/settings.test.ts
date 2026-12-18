@@ -1,4 +1,4 @@
-import { restart } from './ending';
+import { endGame } from './ending';
 import { joinLobby } from './lobby';
 import { setSettings, timerMs } from './settings';
 import { gameSchema, newGame, type Card, type GameState } from './state';
@@ -66,7 +66,7 @@ describe('game settings', () => {
 
   it('stay after the game ends and the host plays again', () => {
     const changed = setSettings(playing(), { times: { steal: 25 } });
-    expect(restart(changed).settings.times.steal).toBe(25);
+    expect(endGame(changed).settings.times.steal).toBe(25);
   });
 
   it('give the steal window its time; a change during the window applies from the next window', () => {

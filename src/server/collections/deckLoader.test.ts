@@ -421,7 +421,7 @@ describe('a game with a deck of Spotify links only (routes)', () => {
 
     const years = async () => (await store.get<Record<string, YearEntry>>('years'))?.value;
     expect((await years())?.[shuffled[0]]).toMatchObject({ status: 'unsure', reason: 'no-match' });
-    expect((await post('/host/game/restart')).status).toBe(204);
+    expect((await post('/host/game/end-game')).status).toBe(204);
     expect(await years()).toEqual({});
     expect((await stored()).table).toBeNull();
   });
@@ -476,7 +476,7 @@ describe('the store file after a link-only game', () => {
     const { players, table } = await app.stored();
     const token = players.find((player) => player.id === table!.turn.playerId)!.playerKey;
     await app.post('/player/skip', {}, { 'X-Player-Key': token });
-    await app.post('/host/game/restart');
+    await app.post('/host/game/end-game');
     await app.stop();
     const stored = readFileSync(file).toString('latin1');
 
@@ -489,14 +489,14 @@ describe('the store file after a link-only game', () => {
 });
 
 describe('the cover cache of a link-only game', () => {
-  it('is cleared at the start, with "Zagraj jeszcze raz" or "Zakończ grę", and at the server start', async () => {
+  it('is cleared at the start, with End game (on the end screen or in a game), and at the server start', async () => {
     const clear = jest.fn();
     const app = await startLinkOnlyApp({ covers: Object.assign(async () => null, { clear }) });
     await app.readyToStart();
     await app.post('/host/game/start');
     const afterStart = clear.mock.calls.length;
     expect(afterStart).toBeGreaterThan(0);
-    await app.post('/host/game/restart');
+    await app.post('/host/game/end-game');
     expect(clear.mock.calls.length).toBeGreaterThan(afterStart);
     await app.stop();
   });
@@ -546,7 +546,7 @@ describe('"Start gry" while Spotify is down', () => {
     }
 
     const started = Date.now();
-    expect((await app.post('/host/game/restart')).status).toBe(204);
+    expect((await app.post('/host/game/end-game')).status).toBe(204);
     expect(Date.now() - started).toBeLessThan(1_000);
     expect((await app.stored()).phase).toBe('lobby');
   });

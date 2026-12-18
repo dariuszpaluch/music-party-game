@@ -42,7 +42,7 @@ export const setTarget = (state: GameState, target: number): GameState => {
 };
 
 /** Back to the lobby with the same players, collections and target. Removed players are forgotten; a Turn skip ends. */
-export const restart = (state: GameState): GameState => {
+export const endGame = (state: GameState): GameState => {
   if (state.phase === 'lobby') {
     return refuse('not-playing');
   }

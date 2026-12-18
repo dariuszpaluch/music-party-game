@@ -174,7 +174,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
 
-  const send = (action: 'replay' | 'restart'): Promise<GameProblem | null> => {
+  const send = (action: 'replay' | 'end-game'): Promise<GameProblem | null> => {
     setBusy(true);
 
     return postAction(`/api/host/game/${action}`)
@@ -298,7 +298,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
           title={t.confirmEndGame}
           lead={t.confirmEndGameLead}
           busy={busy}
-          onConfirm={() => void send('restart').then(() => setConfirming(false))}
+          onConfirm={() => void send('end-game').then(() => setConfirming(false))}
           onCancel={() => setConfirming(false)}
         />
       )}

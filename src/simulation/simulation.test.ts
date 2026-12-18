@@ -39,7 +39,7 @@ const BASIC_MOVES = ['select', 'pick', 'askYes', 'askNo', 'lock-in', 'next', 'cl
 const STEAL_MOVES = ['claim', 'pass', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 const END_MOVES = ['fairStep'];
-const PLAY_AGAIN_MOVES = ['playAgain', 'startAgain'];
+const END_GAME_MOVES = ['endGame', 'startNextGame'];
 const UNDO_KINDS = ['undo'];
 const PLAYER_MOVES = ['join', 'remove'];
 const REFUSED_MOVES = ['hostForPhone', 'removedPhone'];
@@ -185,7 +185,7 @@ describe('game simulator', () => {
 
       expect(unseen(endCounts)).toEqual([]);
       expect(capCounts.given).toBeGreaterThan(0);
-      expect(PLAY_AGAIN_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted)).toEqual([]);
+      expect(END_GAME_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted)).toEqual([]);
       expect(undoCounts.cleared).toBeGreaterThan(0);
       expect(undoCounts.endedAgain).toBeGreaterThan(0);
     },
