@@ -1,5 +1,6 @@
 import { KvDocument } from './KvDocument';
 import { KvStore } from './KvStore';
+import type { DocumentRenames } from './savedData';
 
 describe('KvDocument', () => {
   let store: KvStore;
@@ -148,5 +149,38 @@ describe('KvDocument', () => {
     await expect(failed).rejects.toThrow('disk full');
     expect(await next).toBe(7);
     expect(await store.get('count')).toMatchObject({ value: 7 });
+  });
+
+  describe('old saved data', () => {
+    const settingsSchema = {
+      parse(raw: unknown): { quietVolume: number } {
+        if (typeof raw !== 'object' || raw === null || !('quietVolume' in raw) || typeof raw.quietVolume !== 'number') {
+          throw new Error('expected quietVolume');
+        }
+
+        return { quietVolume: raw.quietVolume };
+      },
+    };
+    const renames: DocumentRenames = { formerKey: 'sound', steps: [[{ key: 'guessVolume', to: 'quietVolume' }]] };
+    const settingsDocument = () => new KvDocument(store, 'music', settingsSchema, () => ({ quietVolume: 0 }), renames);
+
+    test('an old value reads with the new key, and a write saves it with its version', async () => {
+      await store.put('music', { guessVolume: 20 });
+      const settings = settingsDocument();
+      expect(await settings.get()).toEqual({ quietVolume: 20 });
+      await settings.update((current) => current);
+      expect(await store.get('music')).toMatchObject({ value: { dataVersion: 1, data: { quietVolume: 20 } } });
+      expect(await settingsDocument().get()).toEqual({ quietVolume: 20 });
+    });
+
+    test('a document without a value under its key reads its former key', async () => {
+      await store.put('sound', { guessVolume: 30 });
+      expect(await settingsDocument().get()).toEqual({ quietVolume: 30 });
+    });
+
+    test('a document with no renames is stored as it is', async () => {
+      await document.set(3);
+      expect(await store.get('count')).toMatchObject({ value: 3 });
+    });
   });
 });
