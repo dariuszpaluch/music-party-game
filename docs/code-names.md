@@ -15,7 +15,7 @@ Some code still uses old words for the terms of [GLOSSARY.md](../GLOSSARY.md). T
 | `DECKS_DIR` | `COLLECTIONS_DIR` | GS 03 | The app still reads `DECKS_DIR` when `COLLECTIONS_DIR` is not set. |
 | `SongsScreen` | `SongListScreen` | GS 03 | |
 | `DeckCard` (a song of a collection file) | `Song` | GS 04 | |
-| `trackId` (`revealedTrackId`, `/songs/:trackId`) | `spotifyId` (`revealedSpotifyId`, `/songs/:spotifyId`) | GS 04 | |
+| `trackId` (`revealedTrackId`, `/songs/:trackId`) | `spotifyId` (`revealedSpotifyId`, `/songs/:spotifyId`) | GS 04 | The kv `game` document saves it in each Card: see Song keys. |
 | `track` for a Song (`track-unavailable`) | `song` (`song-unavailable`) | GS 04 | |
 | `disabled` / `enabled` for a Song (`disabledSongs`, `DisabledSongs`, `disabledCount`, `/songs/disabled-count`) | `switchedOff` / `switchedOn` (`switchedOffSongs`, `SwitchedOffSongs`, `switchedOffCount`, `/songs/switched-off-count`) | GS 04 | |
 | song source `card` in the code (`SONG_SOURCES`, `source: 'card'`) | `printed` | GS 04 | The collection CSV files do not change: see Exceptions. |
@@ -92,7 +92,9 @@ These keep the old word:
 
 ## Song keys
 
-`songEdits`, `disabledSongs` and `years` find a song by its Spotify id: the id in the `spotify` link of the collection file (`parseCsv.ts`). `songEdits` and `years` are objects with the Spotify id as the key. `disabledSongs` is a list of Spotify ids. So the rename of `trackId` changes no saved data.
+`songEdits`, `disabledSongs` and `years` find a song by its Spotify id: the id in the `spotify` link of the collection file (`parseCsv.ts`). `songEdits` and `years` are objects with the Spotify id as the key. `disabledSongs` is a list of Spotify ids. So the rename of `trackId` needs no step for these documents.
+
+The kv `game` document saves each Card with its `trackId` key, so the rename needs a step there. Cards are in `players[].timeline`, `table.deck`, `table.discard`, `table.turn.card`, `table.lastTrade.card`, `undo[].drawn`, and in the same places of `undo[].snapshot`. The step `{ key: '**.trackId', to: 'spotifyId' }` reaches all of them.
 
 ## Name check
 
@@ -108,6 +110,13 @@ The check cannot see these old words, because the new code uses the same word: `
 
 ## Old saved data
 
-`KvDocument` reads each kv document through its renames in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`). This covers `game` (also the snapshots of its undo steps), `decks`, `songEdits`, `disabledSongs`, `years` and `music`.
+`KvDocument` reads each kv document through its renames in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`). This covers `game` (also the snapshots of its undo steps), `decks`, `songEdits`, `disabledSongs`, `years`, `music` and `spotify-auth`. A new kv document needs a row there: the key of `KvDocument` must be a key of `SAVED_RENAMES`.
 
-A ticket that renames a saved key or value adds one new step to the list of the document: `{ key: 'table.pending', to: 'turnSkip' }` or `{ value: 'table.turn.step', from: 'guessing', to: 'placing' }`. `*` in a path is every item of a list or every value of an object. Never change a step that is already there. A document is saved with the number of its steps, so a read applies only the steps that came after the save. So a name that gets a new meaning later (move `answer`) is safe. When a document gets a new kv key, rename its entry and set `formerKey` to the old key.
+A ticket that renames a saved key or value adds one new step to the list of the document: `{ key: 'table.pending', to: 'turnSkip' }` or `{ value: 'table.turn.step', from: 'guessing', to: 'placing' }`. `*` in a path is every item of a list or every value of an object. `**` is every depth: `{ key: '**.trackId', to: 'spotifyId' }` renames the key in every place that holds it. Use `**` only for a key with one meaning in the whole document. Never change a step that is already there. A document is saved with the number of its steps, so a read applies only the steps that came after the save. So a name that gets a new meaning later (move `answer`) is safe. When a document gets a new kv key, rename its entry and set `formerKey` to the old key.
+
+The reader refuses these documents, as it refuses a document that fails its schema:
+
+- A `dataVersion` that is not a whole number from 0 to the number of steps. A newer build saved it, and a write would make it older. So after a newer build saved data, do not go back to a build with fewer steps.
+- A rename onto a key that is already there.
+
+A step must not rename a key of a `copies` path (`undo`, `snapshot`): later steps then do not find the copies.
