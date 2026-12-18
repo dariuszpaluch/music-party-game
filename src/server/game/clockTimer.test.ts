@@ -238,7 +238,7 @@ describe('clock timer: the steal window', () => {
       expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'next', player: null });
     });
 
-    it('keeps the time left over a pause and a restart', async () => {
+    it('keeps the time left over a pause and a server restart', async () => {
       await timerOf().sync();
       await advance(20_000);
       await game.update((state) => setPaused(state, true, clock));

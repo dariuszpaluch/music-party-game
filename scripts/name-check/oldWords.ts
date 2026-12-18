@@ -67,7 +67,7 @@ export const OLD_WORDS = [
   { word: '/game/replay', ticket: 'GS 07', match: /\/game\/replay\b(?!-)/ },
   { word: "move 'repeat'", ticket: 'GS 07', match: /'repeat'/ },
   { word: 'auto next', ticket: 'GS 07' },
-  { word: 'undo move', ticket: 'GS 07' },
+  { word: 'UndoMove', ticket: 'GS 07', match: /\b(UndoMove|UNDO_MOVES)\b/ },
 
   { word: 'gap', ticket: 'GS 08, GS 09' },
   { word: 'slot', ticket: 'GS 08, GS 09' },
@@ -186,6 +186,13 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     words: ['restart'],
     text: /\bserver restart(s|ed)?\b|\b(across|after) a restart\b|\ba restart leaves\b|\brestarts the (app|shown time)\b|\bby every restart\b|\(a restart, a new game\)/gi,
   },
+  { words: ['restart'], files: /^docker-compose\.yml$/, text: /^\s*restart: unless-stopped$/g },
+  // The old saved names of the moves and of the Auto-advance that the old-data reader still reads.
+  {
+    words: ["move 'disable'", "move 'repeat'", 'auto next'],
+    files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
+    text: /'disable'|'repeat'|\bautoNext(Stopped)?\b/g,
+  },
   { words: ['guess', 'guessed'], text: /\bguess a key\b|\bnot guessed from it\b/g },
   { words: ['timer'], files: /clockTimer(\.test)?\.ts$/ },
   {
@@ -213,17 +220,6 @@ export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
   'later than csv': 'anywhere',
   'years job status': 'anywhere',
   'years check': 'anywhere',
-
-  'disable song': 'anywhere',
-  "move 'disable'": 'anywhere',
-  restart: 'anywhere',
-  'play again': 'anywhere',
-  'start again': 'anywhere',
-  'replay turn': 'anywhere',
-  '/game/replay': 'anywhere',
-  "move 'repeat'": 'anywhere',
-  'auto next': 'anywhere',
-  'undo move': 'anywhere',
 
   gap: 'anywhere',
   slot: 'anywhere',

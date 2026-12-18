@@ -89,7 +89,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
-  it('the answer verdict (the token goes away and the verdict is open again)', () => {
+  it('the Verdict (the token goes away and the Verdict is open again)', () => {
     const before = playFor(playing(), 1, { title: '', artist: '', mode: 'voice' });
     const after = recordUndo(before, 'verdict', 'p2', judgeAnswer(before, true));
     const tokens = (state: GameState) => state.players[1].tokens;
