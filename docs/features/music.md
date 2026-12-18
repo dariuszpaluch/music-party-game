@@ -4,8 +4,8 @@
 
 - The app plays the songs through Spotify Connect on a speaker (for example Sonos). It needs a Spotify Premium account.
 - The host logs in once ("Połącz" in the lobby alert), picks the speaker in the lobby and tests it. A speaker shows up in Spotify Connect only when a Spotify app is active on it.
-- Two volumes (kv key `music`): `volume` (the most the speaker plays: the reveal, the test, "Ciszej" / "Głośniej") and `guessVolume` (while players guess, default 25, so people can talk). The steal window uses the guess volume. The reveal sets `volume`, with no new play call.
-- A song of a turn starts at the "Piosenka gra od" second (default 30), at the guess volume. Volume is set first, then the play (Spotify does not keep the order of calls sent together).
+- Two volumes (kv key `music`): the Reveal volume `revealVolume` (the most the speaker plays: the reveal, the test, "Ciszej" / "Głośniej") and the Quiet volume `quietVolume` (before the reveal, default 25, so people can talk). The steal window uses the Quiet volume. The reveal sets the Reveal volume, with no new play call.
+- A song of a turn starts at the "Piosenka gra od" second (default 30), at the Quiet volume. Volume is set first, then the play (Spotify does not keep the order of calls sent together).
 - Covers come from Spotify oEmbed, asked by the server only after the reveal. The 300 px URL is swapped for the 640 px one so the TV is sharp. Only `https://i.scdn.co` and `https://*.spotifycdn.com` are allowed (also in the CSP `img-src`). Without an answer the reveal shows a placeholder.
 - A track Spotify cannot play (`track-unavailable`) is swapped for the next card (see `turn.md`). The adapter maps a 404/403 of the play to it when `GET /v1/tracks/{id}?market=from_token` says 404 or `is_playable: false`. A failed check counts as playable.
 - Other problems (offline speaker, expired login, no Premium, rate limit) keep the card. The host sees the text and "Spróbuj ponownie". A music failure never stops the game and is never an error answer: it is saved in the turn (`problem`).

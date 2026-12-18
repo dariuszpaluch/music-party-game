@@ -141,7 +141,10 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['decks'], text: /\bDECKS_DIR\b/g },
   { words: ['decks'], files: /^\.dockerignore$/, text: /^decks$/g },
   // The old kv keys that the old-data reader still reads.
-  { words: ['decks', 'edition', 'pending'], text: /\bold (kv )?key `(decks|table\.editions|table\.pending)`/g },
+  {
+    words: ['decks', 'edition', 'pending', 'discard'],
+    text: /\bold (kv )?key `(decks|table\.editions|table\.pending|table\.discard)`/g,
+  },
   {
     words: ['decks', 'edition'],
     files: /^src\/server\/(core\/kv\/savedData|collections\/collectionRoutes\.test|game\/state\.test)\.ts$/,
@@ -171,6 +174,13 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     words: ['pending'],
     files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
     text: /'table\.pending'|\bpending: \[|\brename pending to\b/g,
+  },
+  // The old saved names of the Answer step, the turn step, the Dropped cards and the Quiet volume that the old-data reader
+  // still reads.
+  {
+    words: ['guess', 'guessing', 'title voice', 'title type', 'discard'],
+    files: /^src\/server\/(core\/kv\/savedData|game\/state\.test|music\/musicRoutes\.test)\.ts$/,
+    text: /'guessing'|\b(guessVolume|titleVoice|titleType)\b|'table\.discard'|\bdiscard: dropped\b/g,
   },
   {
     words: ['restart'],
@@ -203,23 +213,6 @@ export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
   'later than csv': 'anywhere',
   'years job status': 'anywhere',
   'years check': 'anywhere',
-
-  guess: 'anywhere',
-  guessing: 'anywhere',
-  guessed: 'anywhere',
-  'title step': 'anywhere',
-  'title ms': 'anywhere',
-  'title voice': 'anywhere',
-  'title type': 'anywhere',
-  'to title': 'anywhere',
-  'title ask': 'anywhere',
-  'title answer': 'anywhere',
-  'title clock': 'anywhere',
-  'title countdown': 'anywhere',
-  VOLUME_DEFAULT: 'anywhere',
-  '/music/volume': 'anywhere',
-  discard: 'anywhere',
-  discarded: 'anywhere',
 
   'disable song': 'anywhere',
   "move 'disable'": 'anywhere',

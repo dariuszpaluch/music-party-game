@@ -11,9 +11,9 @@
 
 - The players, `removed`, the lobby target and `table.paused` keep what is now. Removing a player and every join clear the stack, so a removed player never comes back and a new player never vanishes. Start and "Zagraj jeszcze raz" clear it too.
 - A restored steal window, thief clock or turn clock gets its full length again, not the time left at the snapshot.
-- A restored turn after a lock-in goes back to the title step with the full time. An undone "Następny" brings the reveal back with a full auto-advance countdown.
+- A restored turn after a lock-in goes back to the Answer step with the full time. An undone "Następny" brings the reveal back with a full auto-advance countdown.
 - Undoing "Pomiń piosenkę" removes the song from the disabled list.
-- Music after an undo: the restored song plays from the start (guess volume while guessing or stealing, host volume when revealed). A revealed turn of the song that already plays only runs the reveal effect.
+- Music after an undo: the restored song plays from the start (the Quiet volume in the placing or the stealing step, the Reveal volume when revealed). A revealed turn of the song that already plays only runs the reveal effect.
 - The host sends `depth` with the move (guard: `../architecture.md`, Invariants).
 
 ## Design

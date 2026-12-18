@@ -5,8 +5,8 @@
 - Each player starts with 2 tokens and never holds more than 5 (`START_TOKENS`, `MAX_TOKENS`). A token is never given above the cap.
 - Ways to get a token: a right typed answer, or a host verdict "+1 żeton" (see `turn.md`).
 - Ways to spend tokens (costs: `SKIP_COST`, `TRADE_COST`, `STEAL_COST`):
-  - Skip ("Pomiń", 1): only the active player, in the gap pick. The song goes to the discard pile, the same player gets the next card, no gap, no answer. The new song plays from the start position at the guess volume.
-  - Trade ("Wymień", 3): any player, any time of a running game (not paused). The top card of the deck goes into the right place of the timeline. No guessing.
+  - Skip ("Pomiń", 1): only the active player, in the gap pick. The song is a Dropped card, the same player gets the next card, no gap, no answer. The new song plays from the start position at the Quiet volume.
+  - Trade ("Wymień", 3): any player, any time of a running game (not paused). The top card of the deck goes into the right place of the timeline. No gap to choose and no answer.
   - Steal (1): other players, in the steal window (`steal.md`).
 - A refused action costs nothing.
 - A trade shows a notice on the TV for 7 s.

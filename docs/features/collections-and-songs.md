@@ -6,7 +6,7 @@
 - Until the host chooses, the first Collection by `order` is picked. The host may switch every Collection off. Then "Start gry" is disabled.
 - The Song list ("Lista piosenek", in the lobby settings and the game settings) lists all songs of the picked Collections, with search, filters and a preview. The preview plays on the speaker from 0 s and is refused in a running game.
 - A song switched off is kept off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. A song switched on in a game comes back from the next game.
-- "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also patches the Deck still to come and the card in play. Cards already on a timeline or in the discard pile keep the old text.
+- "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also patches the Deck still to come and the card in play. Cards already on a timeline and Dropped cards keep the old text.
 - The host's "Pomiń piosenkę" switches the song of the turn off for good (`host-controls.md`).
 - The Song list never shows the song of the turn before its reveal (the TV shows the list).
 
@@ -16,7 +16,7 @@
 - After "Start gry" (and the intro) a loading screen shows "N z M" while the server gets the data of one start card per player, the first turn card and 2 cards ahead, in the shuffled order. During the game the deck keeps 2 cards ready in the background.
 - A card whose data cannot be fetched (Spotify cannot play it, a failed request) leaves the deck. The rules only ever get complete cards.
 - A row without a year gets one MusicBrainz look-up when it is loaded (`years.md`).
-- The Song list shows such a song only after a screen has shown it (a timeline, or the reveal of its turn), with the game's text and year. A song on the discard pile is not listed: it was skipped or removed unrevealed, or it was missed and its turn is over. In the lobby the list shows none of them.
+- The Song list shows such a song only after a screen has shown it (a timeline, or the reveal of its turn), with the game's text and year. A song of a Dropped card is not listed: it was skipped or removed unrevealed, or it was missed and its turn is over. In the lobby the list shows none of them.
 
 ## Design
 

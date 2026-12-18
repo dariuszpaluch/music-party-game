@@ -5,7 +5,7 @@
 - The host adds a player by typing a name ("Dodaj gracza bez telefonu"). This is a **Phoneless player** (`phone: false`): nobody holds its Player key.
 - When that player is active, the TV shows a host panel in 4 steps ("Krok N z 4") and a chip "host gra za <name>". The host acts for the player:
   1. **Miejsce.** Click a gap on the TV, then "Zatwierdź miejsce". The gap-pick clock runs as for everyone. The host may click another gap later.
-  2. **Tytuł.** Type the title and artist the player said and press "Dalej", or press "Na głos" (the host judges after the reveal). The title clock runs as for everyone.
+  2. **Czas na odpowiedź.** Type the title and artist the player said and press "Dalej", or press "Na głos" (the host judges after the reveal). The Answer step clock runs as for everyone.
   3. **Kradzież.** The steal window opens. "Kradnij za <name>" (or "Kradnij" on the player's row) for a Phoneless player, then click the gap that player chose. Phone players press "Kradnę!" on their phones. "Nikt nie kradnie" or "Odsłoń kartę" ends the window now.
   4. **Sprawdzenie.** The card is revealed. When the app did not accept the answer, the host presses "Dobrze · +1 żeton" or "Źle". "Następny" goes on.
 - On the row of a Phoneless player, "3 → karta" trades 3 tokens at any time.

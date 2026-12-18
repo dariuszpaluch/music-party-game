@@ -71,7 +71,7 @@ const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNod
   );
 };
 
-const TitleRing = ({ clock }: { clock: ClockView }): ReactNode => (
+const AnswerStepRing = ({ clock }: { clock: ClockView }): ReactNode => (
   <TimerRing
     size="sm"
     tone="title"
@@ -135,7 +135,7 @@ export const TypeScreen = ({ t, playerKey, gap, turnKey, clock, tokens }: TypePr
           <h1 className={styles.headTitle}>{t.typeHead}</h1>
           {tokens < MAX_TOKENS && <span className={styles.headSub}>{t.typeSub}</span>}
         </div>
-        {clock && <TitleRing clock={clock} />}
+        {clock && <AnswerStepRing clock={clock} />}
       </div>
       <div className={styles.fields}>
         <Input

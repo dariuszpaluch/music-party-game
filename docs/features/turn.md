@@ -5,14 +5,14 @@ One player at a time is active. The phone of the active player gives the gap and
 ## What it does
 
 1. **Gap pick.** The active player gets a hidden song and taps a gap (gap 0 = before the first card). A tap is only a selection (the TV shows a dashed "?" card, and a reload keeps it). "Zatwierdź miejsce" confirms it.
-2. **Ask** ("Znasz tytuł i wykonawcę?", phone turns only). NIE, or no answer in 10 s, locks the gap in with no answer and no token, and the steal window opens at once. TAK starts the title step.
-3. **Title.** The host setting "Tytuł na telefonie" decides for all players: typed or out loud. Time out locks the gap in with no answer.
+2. **Ask** ("Znasz tytuł i wykonawcę?", phone turns only). NIE, or no answer in 10 s, locks the gap in with no answer and no token, and the steal window opens at once. TAK starts the Answer step.
+3. **Answer step.** The host setting "Tytuł na telefonie" decides for all players: typed or out loud. Time out locks the gap in with no answer.
 4. **Steal window.** See `steal.md`. With nobody who can steal, the reveal comes at once.
 5. **Reveal.** The TV plays the reveal show, then the summary. The host judges an answer if needed. "Następny" (or the auto-advance) starts the next turn, the next round, a tie-break or the end (`game-end.md`). Players with a Turn skip join the order when a new round starts.
 
 Reveal rules:
 - A card with the same year fits just before or just after a card of that year. A right gap puts the card exactly in the locked gap.
-- A wrong gap gives the card to the first thief whose pick is right, or discards it. The phone then hints: "Ta piosenka jest z 1988 - miejsce było między 1983 a 1992."
+- A wrong gap gives the card to the first thief whose pick is right, or it is a Dropped card. The phone then hints: "Ta piosenka jest z 1988 - miejsce było między 1983 a 1992."
 
 Answer rules:
 - A typed answer is checked by the app (`checkAnswer`): title and artist must both match, small typos pass (none below 4 characters, so very short texts must match exactly). The cleaning is in `text/normalize.ts`.
@@ -25,7 +25,7 @@ Answer rules:
 
 Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 - Gap pick ends: the selected gap counts as confirmed. With no selection the card drops (outcome `timeout`, no token, no steal window).
-- Ask ends as NIE. Title ends as a lock-in with no answer. Auto-advance ends as "Następny". Steal clocks: `steal.md`.
+- Ask step ends as NIE. Answer step ends as a lock-in with no answer. Auto-advance ends as "Następny". Steal clocks: `steal.md`.
 - A clock reads its time when it starts and keeps it. A settings change applies from the next clock.
 - A new song (skip, "Powtórz turę", "Pomiń piosenkę") starts the gap-pick clock again. So does a trade by the active player, which also clears the gap and the selection.
 - A lock-in after the deadline is refused (`time-over`). The timer fires a little after the deadline, and a pick that comes too late must not win.
@@ -36,32 +36,33 @@ Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 
 Design notes:
 - The TV reveal uses the layout of the turn: song panel and result on top, timeline full width, player list on the right. A stolen card shows the stealer's timeline.
-- No progress pills on the TV turn clock. The title clock is blue (not yellow).
+- No progress pills on the TV turn clock. The Answer step clock is blue (not yellow).
 - Texts avoid gendered verbs and genitive names ("tura: Kasia"). Do not decline a player name in code.
 - After the reveal show, a card that landed on my timeline is marked there and not shown as a separate row on my phone. Other phones see the song as a row.
 - The reveal show does not replay on a repeated turn (same turn id). It and the intro do not pause the game. It ends within 7 s (`MAX_SHOW_S`), because the room waits for the summary.
 
 ## Code
 
+- The turn steps are `placing` (the gap pick, the Ask step and the Answer step), `stealing` and `revealed`.
 - `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
 
 ## Decisions and limits
 
 - The phone does not show which part of the answer failed.
 - The picked gap and the typed answer survive a reload: they are kept in `sessionStorage` (one slot, keyed by round and active player) and cleared at the lock-in.
-- The player's skip works in the gap pick on the phone. The server also allows it in the title step.
-- "Powtórz turę" and "Pomiń piosenkę" work while the player guesses (also in the title step), not after the lock-in.
-- A song that Spotify cannot play (`track-unavailable`) goes to the discard pile and the same player gets the next card, up to 5 in a row. Speaker and login problems keep the card and the host sees "Spróbuj ponownie".
-- In the title step the view shows the confirmed gap as `pickedGap` and a newer tap as `selectedGap` (`views.ts`). The title timeout locks the selected gap, as the gap pick does: after "Wróć" the phone may point at another gap than the confirmed one.
+- The player's skip works in the gap pick on the phone. The server also allows it in the Answer step.
+- "Powtórz turę" and "Pomiń piosenkę" work in the placing step (also in the Answer step), not after the lock-in.
+- A song that Spotify cannot play (`track-unavailable`) is a Dropped card and the same player gets the next card, up to 5 in a row. Speaker and login problems keep the card and the host sees "Spróbuj ponownie".
+- In the Answer step the view shows the confirmed gap as `pickedGap` and a newer tap as `selectedGap` (`views.ts`). The Answer step timeout locks the selected gap, as the gap pick does: after "Wróć" the phone may point at another gap than the confirmed one.
 - `checkAnswer` also tries the title with the bracket text kept, because the cleaning cuts a bracket part and some titles have it in the name ("(I Can't Get No) Satisfaction").
 - `createClockTimer` arms one timer for the next deadline and arms again after every fire, because a timer can fire a millisecond early. When a clock change is refused (Spotify is down), the deadline stays in the past, so the timer tries again after `RETRY_MS`. The timer is `unref`ed: a clock that still runs must not keep a test or a shutting-down server alive.
 - A clock that ends in "Następny" is recorded as a host move in the undo stack, not as a move of the player whose turn it was.
 - A turn that starts in a paused game waits with its full time until "Wznów".
 - Text matching (`text/normalize.ts`): "ł" has no accent form, so it is mapped by hand. The cleaning cuts brackets, " - 2004 Remaster" and "feat. ...", but keeps the original text when nothing else is left. A leading "The" is dropped from an artist. `primaryArtistWords` is for a search query ("Jay-Z & Alicia Keys" gives "jay z"). A typed answer and a card use the same artist list, so one artist in common is enough.
 - On the phone a tap on a gap only selects it: the server keeps it for a reload and for the timeout, and the TV shows it as a dashed preview. "Zatwierdź" starts the ask step. When the gap pick runs out with a gap selected, the server confirms it. The phone shows the tap at once; the selection of the server wins once no tap waits for its answer (a reload, an undo, a skip).
-- The open timeline sheet would cover what a player must do in time, so `MeBar` is disabled on the screens in `URGENT` ("Kradnę!", the steal pick, the ask and the title). `say` and `type` exist only while a gap is confirmed.
+- The open timeline sheet would cover what a player must do in time, so `MeBar` is disabled on the screens in `URGENT` ("Kradnę!", the steal pick, the Ask step and the Answer step). `say` and `type` exist only while a gap is confirmed.
 - The skip question ("Tak / Nie", `useSpend`) lives on the gap pick only, and only while the player can pay for it. It closes when the turn or its step changes (`turnKey`), when the gap is confirmed, or when the action stops being possible (a pause keeps it, tokens spent elsewhere close it).
 - `TypeScreen` keeps the typed answer for a reload (`draft.ts`: one slot, `sessionStorage`) and does not send it when the time runs out. A refused lock-in leaves the turn open, so the draft is saved again. "Not your turn" on a phone means the live view is a moment behind: it shows no error and moves on by itself. The draft is cleared when the game is not `playing`, because it is keyed by round and player and would show an old answer in the next game ("Zagraj jeszcze raz"). The bonus line under the title field is hidden at the token cap, because a good answer wins no token there.
 - The result screen shows the token for a title only once it is granted, not while the host's verdict is open. `answerNote` shows a note when the host has not decided yet or the token cap stopped the token, and nothing for no answer, a "Nie" or a granted token.
-- `AskStepScreen`: TAK starts the title step; NIE locks the gap in with no answer, and the steal window opens. The small ring over the chip is the 10 s of the question.
+- `AskStepScreen`: TAK starts the Answer step; NIE locks the gap in with no answer, and the steal window opens. The small ring over the chip is the 10 s of the question.
 - In a tie-break only the tied leaders take turns (`nextPlayerOf` in `turnList.ts`); a player with a Turn skip goes last in the turn order.

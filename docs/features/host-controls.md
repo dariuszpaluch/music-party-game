@@ -7,8 +7,8 @@ The host screen (`/admin`, on the TV). How to run a party: [`../party.md`](../pa
 **Footer and music bar** (in the game)
 - "Następny" has four states: `locked` (before the reveal), `counting` (auto-advance), `waiting` (a verdict is open), `ready`. The host can still press it while a verdict waits.
 - "Pauza" stops the music, all clocks and the phones (a banner on the phones). "Następny" is refused while paused. Removing the last player pauses the speaker.
-- "Powtórz turę": the active player gets a new song for free. The old song stays enabled. Only while the player guesses and the game runs.
-- "Pomiń piosenkę": the song is bad (wrong year, does not play). It is disabled for good and the player gets a new card for free. Only while the player guesses.
+- "Powtórz turę": the active player gets a new song for free. The old song stays enabled. Only in the placing step and while the game runs.
+- "Pomiń piosenkę": the song is bad (wrong year, does not play). It is disabled for good and the player gets a new card for free. Only in the placing step.
 - Full screen: a button in the header of the TV and of the phones. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
 
 **Settings window** ("Ustawienia", lobby and game)
@@ -40,11 +40,11 @@ Design notes:
 - A verdict, "Pomiń piosenkę" and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`).
 - `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards. The route sets its `starting` flag before its first `await`, so two fast clicks cannot both pass.
 - "Zakończ grę" and the restart use `endGameChange`, which does not wait for the deck loader, so they work while Spotify is down. The restart pauses the speaker before the change, because the pause needs a turn and the lobby has none.
-- Removing the active player (`removePlayer`) discards the card, starts the next player's turn at once with a new card and ends a pause. When nobody is left, the turn stays revealed with outcome `ended`, with no clock, until the host adds a player. An empty deck or a new round with someone at the target ends the game, as "Następny" does.
+- Removing the active player (`removePlayer`) drops the card, starts the next player's turn at once with a new card and ends a pause. When nobody is left, the turn stays revealed with outcome `ended`, with no clock, until the host adds a player. An empty deck or a new round with someone at the target ends the game, as "Następny" does.
 - `Modal` opens the dialog only when it is not open yet: Strict Mode runs the effect twice, and `showModal` on an open dialog throws.
 - `TimeField` (settings dialog) saves a valid time 400 ms after the last key, and at once when the field or the dialog closes, so closing right after typing loses nothing. An invalid value goes back to the saved one on blur. `useSlider` sends a volume 300 ms after the last move and at once on release, so a reload right after the move loses nothing.
 - The lobby settings window has only the volumes: the speaker picker is in the lobby side panel, next to Spotify. The game window has the picker too. A picked speaker that Spotify no longer lists stays in the picker, so the host sees what is wrong. In the lobby panel the first option names the list, so the label is for screen readers only. "Zakończ grę" in the settings closes the dialog with the screen (the restart replaces it with the lobby); a refusal shows in the settings.
-- "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it. Every step before the reveal plays the guess volume, as the speaker does (`turnEffects`); `SongControls` follows the same rule.
+- "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it. Every step before the reveal plays the Quiet volume, as the speaker does (`turnEffects`); `SongControls` follows the same rule.
 - `HostGate` opens the host screen when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. The host screen is in Polish, because the TV is for everyone at the table. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.
 - `SongControls` ticks the song time inside itself, not in the game screen: a render every second would redraw the whole TV.
 - `TradeNotice` does not announce a trade that was there when the screen opened. A trade that is undone takes its id back (or clears it): the notice hides, and the next trade is new again. The effect depends on the id only, because every view brings a new `trade` object for the same trade.

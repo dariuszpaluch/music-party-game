@@ -20,7 +20,7 @@ A map of the code, the rules it must keep and the parts every feature shares. It
 ## Invariants
 
 - Only the server changes the game. A screen sends a request (`postAction`) and shows the next view. Every change goes through `changeGame`; a change that throws (`refuse`) saves nothing.
-- No view holds the current song before the reveal: not the title, artist, year, cover or Spotify id, and not the answer text. The Deck (`deck`, `upcoming`), the discard pile and the Player keys are in no view. The host's song list leaves the song of the turn out until the reveal (`listedRow`).
+- No view holds the current song before the reveal: not the title, artist, year, cover or Spotify id, and not the answer text. The Deck (`deck`, `upcoming`), the Dropped cards and the Player keys are in no view. The host's song list leaves the song of the turn out until the reveal (`listedRow`).
 - The rules get only complete cards (title, artist, year). Cards a collection file gives only as a Spotify link are loaded outside the rules (`deckLoader.ts`); a failed one leaves the deck. The loader writes the game with `saveChange`, without `changeGame`: it touches no clock and no view.
 - Spotify data does not outlive the game: it lives only in the game's cards, and the unsure years with a Spotify year are deleted when the host leaves the game or starts a new one (`forgetSpotifyYears`). The action log writes a card with Spotify data as its track id only (`describeChange`). Code: `views.ts`. Test: `simulation/leaks.ts` (`noSongBeforeReveal`) and the party specs.
 - A phone view never holds `problem` (the music error): the host fixes it. The gap the active player selects is public on purpose: the table of every view shows it.
