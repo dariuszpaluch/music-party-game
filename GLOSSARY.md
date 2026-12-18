@@ -2,94 +2,119 @@
 
 A music party game: players place songs they hear on a timeline by year. The TV hosts the game and each player plays on a phone.
 
+The `_PL_` line of a term gives the word of the Polish UI. A term with no `_PL_` line is not shown in the UI. Some code still uses old words: [docs/code-names.md](docs/code-names.md) gives the new code word for each.
+
 ## Language
 
 ### Game
 
 **Lobby**:
 The time before a game starts. Players join, and the **Host** picks the **Collections** and sets the **Target**.
+_PL_: lobby
 
 **End game**:
 The **Host** ends the game, and everyone goes back to the **Lobby** with the same **Players**, **Target** and **Collections**. The **Cards** and **Tokens** of the game are lost.
 _Avoid_: restart, play again
+_PL_: zakończ grę
 
 ### Songs and cards
 
 **Collection**:
 A named set of **Songs** that the host can pick for a game. A **Song** can be in more than one collection.
 _Avoid_: edition, deck, playlist
+_PL_: kolekcja
 
 **Song**:
 An entry of a **Collection**: one recording with its title, artist and year. The host can switch it off or edit it.
 _Avoid_: track
+_PL_: piosenka
 
 **Switched-off song**:
 A **Song** that the host switched off. It is in no **Deck** of a later game until the host switches it on again.
 _Avoid_: disabled song
+_PL_: wyłączona piosenka
 
 **Song list**:
 The host's list of all **Songs** of the picked **Collections**, where the host can search, play, edit and switch off **Songs**.
+_PL_: lista piosenek
 
 **Song start**:
 The second of the recording at which the **Song** of a **Turn** starts to play.
+_PL_: start piosenki
 
 **Card**:
 An entry of a **Deck**: a copy of a **Song** for one game. A card leaves the **Deck** when it is drawn, and goes into a **Turn**. Then it lands on a **Timeline** or becomes a **Dropped card**. An edit of its **Song** does not change a card that already landed or dropped.
 _Avoid_: song (for the game piece), track
+_PL_: karta
 
 **Deck**:
 The shuffled pile of **Cards** that a game draws from. The game builds it at the start from the **Collections** the host picked.
 _Avoid_: draw pile, pile
+_PL_: talia
 
 **Dropped card**:
 A **Card** that left the game without landing on a **Timeline**.
 _Avoid_: discard pile, discarded card, lost card
+_PL_: karta odpada
 
 **Timeline**:
 A player's face-up **Cards**, in order of year.
+_PL_: oś czasu
 
 **Starting card**:
 The one **Card** that a **Player** gets on their **Timeline** at the start of the game, or when they join a running game.
+_PL_: karta na start
 
 ### Years
 
 **Printed year**:
 The year printed on the card of a **Song** in a printed **Collection**. It is never checked.
+_PL_: rok z karty
 
 **Year check**:
 The host's look-up of the **Original year** of **Songs** in MusicBrainz.
+_PL_: sprawdzanie lat
 
 **Original year**:
 The year of the first release of a **Song**, found by a **Year check**.
+_PL_: rok z MusicBrainz
 
 **Unsure year**:
 A **Year check** result that the host must look at: no match, or a year that does not agree with the **Collection**.
+_PL_: niepewny rok
 
 **Fixed year**:
 A year that the host set by hand. A **Year check** never changes it.
+_PL_: rok ustawiony ręcznie
 
 ### Players
 
 **Player**:
 A person who plays in a game. A player plays on a phone, or is a **Phoneless player**. A player who joins during a running game is a normal player who gets a **Turn skip** until the next **Round**.
 _Avoid_: seat, late player, pending player
+_PL_: gracz
 
 **Host**:
 The person who runs the game on the **TV** and acts for every **Phoneless player**.
+_PL_: host
 
 **Active player**:
 The **Player** whose **Turn** it is.
+_PL_: teraz gra
 
 **Removed player**:
 A **Player** that the host took out of the game. A removed player has no more **Turns** and is not in the **Ranking**.
 _Avoid_: player who left, kicked player
+_PL_: usunięty gracz
 
 **Phoneless player**:
 A **Player** that the host added without a phone. The host acts for this player on the **TV**.
 _Avoid_: player without a phone, host-added player
+_PL_: gracz bez telefonu
 
 **Join link**:
 The QR code and the address that a guest opens on a **Phone** to join the game.
+_PL_: link do dołączenia
 
 **Player key**:
 The secret that a **Phone** keeps, so that it gets the same **Player** back after a reload.
@@ -100,144 +125,185 @@ _Avoid_: seat token, seat
 **TV**:
 The big screen of the game. The **Host** runs the game on it, and everyone watches it.
 _Avoid_: host screen, admin
+_PL_: telewizor
 
 **Phone**:
 The screen of one **Player**.
+_PL_: telefon
 
 **Speaker**:
 The device that plays the music of the game.
+_PL_: głośnik
 
 **Quiet volume**:
 The volume of the **Speaker** while the players choose, so that people can talk.
 _Avoid_: guess volume
+_PL_: głośność w tle
 
 **Reveal volume**:
 The volume of the **Speaker** at the **Reveal**. It is the highest volume of the game.
+_PL_: głośność maksymalna
 
 **Music problem**:
 The reason why a **Song** does not play. Only the **Host** sees it and fixes it.
+_PL_: problem z muzyką
 
 ### Turns
 
 **Turn**:
 The part of a game in which one player places one **Card** on their own **Timeline**.
+_PL_: tura
 
 **Round**:
 One **Turn** for each **Player** in the **Turn order**.
+_PL_: runda
 
 **Turn order**:
 The order in which **Players** take their **Turns** in a **Round**.
+_PL_: kolejność tur
 
 **Turn skip**:
 A **Round** in which a **Player** gets no **Turn**: the player joined during the round, or lost the **Tie-break**. The player still plays, for example with a **Steal**.
 _Avoid_: out of game, sitting out, skipped turn
+_PL_: runda bez tury
 
 **Position**:
 A place on a **Timeline** where a **Card** can go: before the first card, between two cards or after the last card.
 _Avoid_: gap, slot, spot
+_PL_: miejsce
 
 **Selection**:
 The **Position** that a player chose for the **Card** but that is not final yet. The player can still change it. When the clock runs out, the game takes the selection as the player's choice.
+_PL_: wybór
 
 **Confirmed selection**:
 The final **Position** of a player for the **Card**. The **Active player** has it after the answer step, with or without an **Answer**. A **Thief** has it when they confirm the position.
 _Avoid_: pick, lock-in
+_PL_: zatwierdzony wybór
 
 **Ask step**:
 The step after the **Active player**'s **Selection** on a **Phone**: the phone asks if the player knows the title and the artist.
+_PL_: pytanie o tytuł
 
 **Answer step**:
 The time in which the **Active player** gives an **Answer**.
+_PL_: czas na odpowiedź
 
 **Answer mode**:
 The **Host**'s choice for all players: an **Answer** is typed on the **Phone** or said out loud.
+_PL_: tryb odpowiedzi
 
 **Clock**:
 The time limit of one step of a **Turn**. A **Pause** freezes every clock.
 _Avoid_: timer
+_PL_: zegar
 
 **Answer**:
 The title and the artist that the **Active player** gives for the **Card** of the **Turn**, typed or said out loud. A right answer earns a **Token**, also when the **Position** is wrong.
 _Avoid_: guess
+_PL_: odpowiedź
 
 **Verdict**:
 The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No".
+_PL_: ocena
 
 **Reveal**:
 The moment when the **Card** of the **Turn** is shown and the turn ends: placed, stolen or dropped.
+_PL_: odsłona
 
 **Next**:
 The **Host**'s action that ends a **Reveal** and starts the next **Turn**, or ends the game.
+_PL_: dalej
 
 **Auto-advance**:
 A **Clock** after the **Reveal** that does **Next** by itself. The **Host** can stop it.
+_PL_: automatyczne przejście
 
 **Skip**:
 A player pays one **Token** in their own **Turn** to get the next **Card** instead of the current one. The **Song** stays switched on.
+_PL_: pomiń piosenkę
 
 **Omit song**:
 The host replaces the **Card** of the **Turn** with the next one and switches its **Song** off for all later games.
 _Avoid_: skip, song skip (for the host's action)
+_PL_: wyłącz piosenkę
 
 **Repeat turn**:
 The **Host** gives the **Active player** a new **Card** for free. The **Song** stays switched on.
+_PL_: powtórz turę
 
 **Replay song**:
 The **Host** plays the **Song** of the **Turn** again from its **Song start**.
+_PL_: zagraj od nowa
 
 **Pause**:
 The **Host** stops the music, every **Clock** and every **Phone**, until the host resumes the game.
+_PL_: pauza
 
 **Move**:
 One action of a player or of the **Host** that changes the game and that the host can take back with **Undo**.
+_PL_: ruch
 
 **Undo**:
 The **Host** takes back the last **Move**. The host can do it again for earlier moves.
 _Avoid_: revert
+_PL_: cofnij ruch
 
 ### Tokens
 
 **Token**:
 The currency of the game. A player earns it with a right **Answer** and spends it on a **Skip**, a **Trade** or a **Steal**.
 _Avoid_: żeton (in English text), coin, seat token
+_PL_: żeton
 
 **Token cap**:
 The most **Tokens** that one player can hold. A right **Answer** at the cap gives no **Token**.
+_PL_: komplet żetonów
 
 **Trade**:
 A player pays three **Tokens**, and the top **Card** of the **Deck** goes into the right place on their **Timeline**, with no guessing.
 _Avoid_: exchange
+_PL_: wymiana
 
 ### Steals
 
 **Steal window**:
 The time after the **Active player**'s **Confirmed selection** in which the other players may claim a **Steal**. It opens only when another player has a **Token**.
+_PL_: okno kradzieży
 
 **Thief**:
 The one player who claims a **Steal** first in a **Steal window**.
 _Avoid_: challenger, stealer
+_PL_: złodziej
 
 **Steal**:
 A **Thief**'s try to take the **Card** of another player's **Turn**: the claim, paid with one **Token**, and a **Confirmed selection** on the **Active player**'s **Timeline**. A steal can win or fail.
 _Avoid_: steal attempt
+_PL_: kradzież
 
 **Stolen card**:
 A **Card** that a winning **Steal** puts on the **Thief**'s **Timeline**.
+_PL_: ukradziona karta
 
 **Pass**:
 A player's final choice to make no **Steal** in this **Steal window**. A player with no **Token** counts as passed.
+_PL_: nie kradnę
 
 ### Game end
 
 **Target**:
 The number of **Cards** on a **Timeline** that ends the game at the end of a **Round**.
+_PL_: cel
 
 **Last round**:
 The **Round** that is played after a player reaches the **Target**.
+_PL_: ostatnia runda
 
 **Tie-break**:
 Extra **Rounds** at the end of the game. Only the tied leaders take turns in them, and the others get a **Turn skip**.
 _Avoid_: overtime
+_PL_: dogrywka
 
 **Ranking**:
 The order of **Players** at the end of the game: most **Cards**, then most **Tokens**. Players who are equal on both share a place.
+_PL_: ranking

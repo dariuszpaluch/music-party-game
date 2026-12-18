@@ -5,6 +5,13 @@
 - Docs live in `docs/features/<feature>.md` (index: `docs/features/README.md`). `docs/architecture.md` is the map of the code. `docs/party.md` is a how-to for the host at a party.
 - When the app differs from the intended design on purpose, write it in the `Design notes` list of the feature doc.
 
+## Words
+
+- [GLOSSARY.md](GLOSSARY.md) names the terms of the game. Use its words in code, UI text, tests and docs. Do not use its _Avoid_ words.
+- The Polish UI uses the `_PL_` word of a term.
+- Add a new term to the glossary before you use it.
+- Some code still uses old words. [docs/code-names.md](docs/code-names.md) gives the new code word for each.
+
 ## Code style
 
 Run `pnpm check` before you commit, and fix every error your change added.
