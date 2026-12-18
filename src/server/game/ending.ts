@@ -20,7 +20,7 @@ export const targetReached = (state: GameState): boolean => {
 };
 
 /** The table stays for the end screen. `shared`: players who share 1st place whatever their cards. */
-export const endGame = (state: GameState, shared: readonly string[] = []): GameState => {
+export const finishGame = (state: GameState, shared: readonly string[] = []): GameState => {
   const rest = rankPlayers(state.players.filter(({ id }) => !shared.includes(id)));
 
   return {

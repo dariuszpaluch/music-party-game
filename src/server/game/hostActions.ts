@@ -1,6 +1,6 @@
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
 import { pauseClock } from './clock';
-import { endGame } from './ending';
+import { finishGame } from './ending';
 import { refuse } from './gameStore';
 import type { GameState, Turn } from './state';
 import { drawCard, moveTo, newTurn, nextTable, tieShare, skipUnavailable, tableOf } from './turn';
@@ -143,7 +143,7 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
   if (!drawn || !after) {
     const over: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended', ask: null, clock: null };
 
-    return endGame(
+    return finishGame(
       { ...left, table: { ...withDropped, paused: false, turn: over } },
       drawn ? undefined : tieShare(withDropped, index),
     );

@@ -4,7 +4,7 @@ import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS, type AnswerMode, type
 import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../collections/buildDeck';
 import { checkAnswer, type Answer } from './answer';
-import { endGame, leadersOf, targetReached } from './ending';
+import { finishGame, leadersOf, targetReached } from './ending';
 import { refuse } from './gameStore';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
@@ -332,11 +332,11 @@ export const next = (state: GameState): GameState => {
   const moved = drawn && nextTable(state, table, table.turnIndex + 1);
 
   if (!drawn) {
-    return endGame(state, tieShare(table, table.turnIndex + 1));
+    return finishGame(state, tieShare(table, table.turnIndex + 1));
   }
 
   if (!moved) {
-    return endGame(state);
+    return finishGame(state);
   }
 
   const playerId = moved.order[moved.turnIndex] ?? refuse('no-players');

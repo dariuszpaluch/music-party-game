@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
-import { endGame } from './ending';
+import { finishGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
 import {
@@ -273,7 +273,7 @@ describe('views', () => {
       ...playing,
       table: { ...playing.table!, target: 1 },
     };
-    const ended = endGame(atTarget);
+    const ended = finishGame(atTarget);
 
     expect(hostView(playing).table?.lastRound).toBe(false);
     expect(hostView(atTarget).table?.lastRound).toBe(true);
