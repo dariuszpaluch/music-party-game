@@ -20,3 +20,6 @@ dev-logs/
 decks/*
 !decks/README.md
 !decks/sample*
+
+# Personal Claude Code settings
+.claude/settings.local.json
