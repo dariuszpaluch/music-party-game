@@ -14,7 +14,7 @@ import { LobbyPanel } from './LobbyPanel';
 import { LobbyPlayers } from './LobbyPlayers';
 import { PlayersDialog } from './PlayersDialog';
 import { RulesScreen } from './RulesScreen';
-import { useDecks } from './useDecks';
+import { useCollections } from './useCollections';
 import { useMusic } from './useMusic';
 
 const t = DICTIONARY.pl;
@@ -83,7 +83,7 @@ const HostLobby = ({
 }): ReactNode => {
   const link = useJoinLink();
   const music = useMusic();
-  const decks = useDecks();
+  const collections = useCollections();
   const fullscreen = useFullscreen();
   const [managing, setManaging] = useState(false);
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
@@ -136,7 +136,7 @@ const HostLobby = ({
           <LobbyPlayers players={players} onManage={() => setManaging(true)} />
         </div>
         {target !== undefined && settings && (
-          <LobbyPanel target={target} settings={settings} music={music} decks={decks} players={players} />
+          <LobbyPanel target={target} settings={settings} music={music} collections={collections} players={players} />
         )}
       </div>
       {guide === 'rules' && settings && target !== undefined && (

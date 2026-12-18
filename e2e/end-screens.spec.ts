@@ -29,7 +29,7 @@ const table: TableView = {
   round: 9,
   target: 10,
   order: [],
-  editions: [],
+  collections: [],
   turn: {
     playerId: 'p0',
     step: 'revealed',

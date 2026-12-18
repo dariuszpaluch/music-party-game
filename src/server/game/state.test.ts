@@ -1,4 +1,6 @@
 import { OLD_PLAYER_COLORS, PLAYER_COLORS } from '../../shared/game';
+import { KvStore } from '../core';
+import { createGameDocument } from './gameStore';
 import { gameSchema, newGame } from './state';
 import { start } from './turn';
 
@@ -72,7 +74,7 @@ describe('gameSchema', () => {
       stolenBy: null,
     };
     const table = {
-      editions: [],
+      collections: [],
       deck: [],
       discard: [],
       order: ['p1'],
@@ -127,7 +129,7 @@ describe('gameSchema', () => {
     };
     const started = start(gameSchema.parse(lobby), {
       cards: Array.from({ length: 30 }, (_, n) => card(n)),
-      editions: [],
+      collections: [],
       random: () => 0.5,
     });
     const { id, ...withoutId } = started.table!.turn;
@@ -139,5 +141,38 @@ describe('gameSchema', () => {
 
     expect(old.table?.turn.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(gameSchema.parse(started).table?.turn.id).toBe(id);
+  });
+});
+
+describe('the saved game document', () => {
+  it('reads the Collections of a game saved under the old key `table.editions`, also in the undo steps', async () => {
+    const lobby = gameSchema.parse({
+      ...newGame(),
+      players: [{ ...player('p1', 'avatar-1'), phone: true, tokens: 2, timeline: [] }],
+    });
+    const started = start(lobby, {
+      cards: Array.from({ length: 30 }, (_, n) => ({
+        trackId: `t${n}`,
+        title: `Song ${n}`,
+        artist: 'Band',
+        year: 1990,
+      })),
+      collections: ['Original'],
+      random: () => 0.5,
+    });
+    const { collections, ...table } = started.table!;
+    const oldTable = { ...table, editions: collections };
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      ...started,
+      table: oldTable,
+      undo: [{ move: 'skip', player: null, snapshot: { ...started, table: oldTable, undo: [] }, drawn: [] }],
+    });
+
+    const game = await createGameDocument(store).get();
+
+    expect(game.table?.collections).toEqual(['Original']);
+    expect(game.undo[0].snapshot.table?.collections).toEqual(['Original']);
+    store.close();
   });
 });

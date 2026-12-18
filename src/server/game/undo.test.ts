@@ -33,7 +33,7 @@ const playing = (): GameState => {
 
     return result.state;
   }, newGame());
-  const started = start(lobby, { cards: DECK, editions: [], random: FIRST });
+  const started = start(lobby, { cards: DECK, collections: [], random: FIRST });
 
   return { ...started, players: started.players.map((player) => ({ ...player, tokens: 3 })) };
 };
@@ -203,7 +203,7 @@ describe('undo: the stack', () => {
       throw new Error(result.error);
     }
 
-    expect(start(result.state, { cards: DECK, editions: [], random: FIRST }).undo).toEqual([]);
+    expect(start(result.state, { cards: DECK, collections: [], random: FIRST }).undo).toEqual([]);
   });
 
   it('is cleared when a player is removed or joins late, so nobody comes back or vanishes', () => {

@@ -45,7 +45,7 @@ describe('year routes (fake MusicBrainz)', () => {
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
-      decksDir: dir,
+      collectionsDir: dir,
       musicBrainz,
     });
     server = await new Promise<Server>((resolve) => {
@@ -83,9 +83,10 @@ describe('year routes (fake MusicBrainz)', () => {
     return untilIdle();
   };
 
-  const songs = async (query = '?deck=all'): Promise<SongsPage> =>
+  const songs = async (query = '?collection=all'): Promise<SongsPage> =>
     (await (await call('GET', `songs${query}`)).json()) as SongsPage;
-  const row = async (trackId: string) => (await songs('?deck=all')).items.find((item) => item.trackId === trackId)!;
+  const row = async (trackId: string) =>
+    (await songs('?collection=all')).items.find((item) => item.trackId === trackId)!;
 
   const fix = async (trackId: string, year: number): Promise<Response> => {
     const { title, artist } = await row(trackId);
@@ -130,7 +131,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(musicBrainz.asked.some((asked) => asked.startsWith('Printed|'))).toBe(false);
   });
 
-  it('leaves out a track the deck file has no title, artist or year for: the game looks it up', async () => {
+  it('leaves out a track the collection file has no title, artist or year for: the game looks it up', async () => {
     appendFileSync(path.join(dir, 'aaae0002.csv'), `5,,,,,${link('LINKONLY')}\n6,Some,Song,,,${link('NOYEAR')}\n`);
     expect((await years()).job.total).toBe(3);
     expect((await runCheck()).job.done).toBe(3);
@@ -283,9 +284,9 @@ describe('year routes (fake MusicBrainz)', () => {
 
   it('a fixed year leaves the unsure tab; a bad year or track is refused', async () => {
     await runCheck();
-    expect((await songs('?deck=all&tab=unsure')).total).toBe(2);
+    expect((await songs('?collection=all&tab=unsure')).total).toBe(2);
     await fix('UNKNOWN', 2008);
-    const left = await songs('?deck=all&tab=unsure');
+    const left = await songs('?collection=all&tab=unsure');
     expect(left.items.map(({ trackId }) => trackId)).toEqual(['LATE']);
     expect(left.unsure).toBe(1);
     expect((await years()).job.unsure).toBe(1);

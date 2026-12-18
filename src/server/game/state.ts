@@ -117,7 +117,7 @@ export type Turn = z.infer<typeof turnSchema>;
 export const tableSchema = z.object({
   paused: z.boolean().default(false),
   pending: z.array(z.string()).default([]),
-  editions: z.array(z.string()),
+  collections: z.array(z.string()),
   deck: z.array(cardSchema),
   upcoming: z.array(z.string()).default([]),
   discard: z.array(cardSchema),

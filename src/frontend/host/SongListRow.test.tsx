@@ -16,7 +16,7 @@ const SONG: SongRow = {
   unsure: false,
   csvYear: 2006,
   conflict: false,
-  editions: ['aaae0002'],
+  collections: ['aaae0002'],
   enabled: true,
 };
 
@@ -30,7 +30,7 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
     root.render(
       <SongListRow
         song={{ ...SONG, ...song }}
-        deckName="Original 2nd edition"
+        collectionName="Original 2nd edition"
         check={check}
         canPreview
         onToggle={jest.fn()}

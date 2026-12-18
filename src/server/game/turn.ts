@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 
 import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS, type AnswerMode, type Verdict } from '../../shared/game';
 import type { MusicProblem } from '../../shared/music';
-import { shuffle } from '../decks/buildDeck';
+import { shuffle } from '../collections/buildDeck';
 import { checkAnswer, type Answer } from './answer';
 import { endGame, leadersOf, targetReached } from './ending';
 import { refuse } from './gameStore';
@@ -26,7 +26,7 @@ export const insertSorted = <T extends { year: number }>(timeline: readonly T[],
 
 type StartInput = {
   cards: readonly Card[];
-  editions: Table['editions'];
+  collections: Table['collections'];
   random: () => number;
 };
 
@@ -54,7 +54,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   clock: null,
 });
 
-export const start = (state: GameState, { cards, editions, random }: StartInput): GameState => {
+export const start = (state: GameState, { cards, collections, random }: StartInput): GameState => {
   if (state.phase !== 'lobby') {
     return refuse('already-started');
   }
@@ -82,7 +82,7 @@ export const start = (state: GameState, { cards, editions, random }: StartInput)
     table: {
       paused: false,
       pending: [],
-      editions,
+      collections,
       deck: cards.slice(order.length + 1),
       upcoming: [],
       discard: [],

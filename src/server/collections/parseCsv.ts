@@ -10,7 +10,7 @@ const YEAR = /^\d{4}$/;
  * Only the Spotify track link is required. A row without it, or with a year that is not four digits, is left out and
  * counted in `skipped`. The first row of a repeated track wins. Throws when the CSV is malformed.
  */
-export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: number; printed: boolean } => {
+export const parseCollectionCsv = (text: string): { rows: DeckRow[]; skipped: number; printed: boolean } => {
   const records = parse(text, {
     columns: (names: string[]) => names.map((name) => name.trim().toLowerCase()),
     skip_empty_lines: true,

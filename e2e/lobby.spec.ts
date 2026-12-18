@@ -11,7 +11,7 @@ const overflow = (host: Page): Promise<{ page: number; startInView: boolean }> =
   });
 
 test(
-  'Start is off and says what is missing, until Spotify, a speaker, a deck and a player are there',
+  'Start is off and says what is missing, until Spotify, a speaker, a collection and a player are there',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
@@ -30,8 +30,8 @@ test(
     await expect(missing).toHaveCount(0);
     await expect(host.getByTestId('start-game')).toBeEnabled();
 
-    await host.getByTestId('deck-aaae0001').click();
-    await expect(missing).toHaveText('Brakuje: wybranej talii');
+    await host.getByTestId('collection-aaae0001').click();
+    await expect(missing).toHaveText('Brakuje: wybranej kolekcji');
     await expect(host.getByTestId('start-game')).toBeDisabled();
   },
 );

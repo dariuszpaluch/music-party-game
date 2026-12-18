@@ -92,7 +92,7 @@ describe('clock timer: the steal window', () => {
       return result.state;
     }, newGame());
     await game.set(
-      start(lobby, { cards: [card(1, 1980), card(2, 1970), card(3, 1990)], editions: [], random: () => 0 }),
+      start(lobby, { cards: [card(1, 1980), card(2, 1970), card(3, 1990)], collections: [], random: () => 0 }),
     );
     await game.update((state) => startSteal(lockIn(state, 'p2', 1), clock));
   });

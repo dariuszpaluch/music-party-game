@@ -77,7 +77,7 @@ describe('request log of the app', () => {
       rootDir: path.join(__dirname, '..'),
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
-      decksDir: path.join(__dirname, 'decks/fixtures'),
+      collectionsDir: path.join(__dirname, 'collections/fixtures'),
       log: (line) => lines.push(line),
     });
     server = await new Promise<Server>((resolve) => {

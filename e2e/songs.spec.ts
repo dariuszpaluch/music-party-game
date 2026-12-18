@@ -20,13 +20,13 @@ test(
 
     await songs.getByTestId('songs-search').fill('kombi');
     await expect(rows).toHaveCount(0);
-    await songs.getByTestId('songs-deck').selectOption('all');
+    await songs.getByTestId('songs-collection').selectOption('all');
     await expect(rows).toHaveCount(2);
     await songs.getByTestId('songs-search').fill('');
     await expect(rows).toHaveCount(13);
-    await songs.getByTestId('songs-deck').selectOption('aaae0004');
+    await songs.getByTestId('songs-collection').selectOption('aaae0004');
     await expect(rows).toHaveCount(10);
-    await songs.getByTestId('songs-deck').selectOption('picked');
+    await songs.getByTestId('songs-collection').selectOption('picked');
 
     await rows.first().getByTestId('song-switch').click();
     await expect(rows.first()).toHaveAttribute('data-off', 'true');

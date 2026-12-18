@@ -82,7 +82,7 @@ describe('the target setting', () => {
   });
 
   it('goes into the game and cannot change during it', () => {
-    const started = start(lobby(['Kasia', 'Ola'], 8), { cards: DECK, editions: [], random: FIRST });
+    const started = start(lobby(['Kasia', 'Ola'], 8), { cards: DECK, collections: [], random: FIRST });
 
     expect(started.table?.target).toBe(8);
     expect(refusal(() => setTarget(started, 6))).toBe('already-started');
@@ -90,7 +90,7 @@ describe('the target setting', () => {
 });
 
 describe('the end of the round', () => {
-  const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, editions: [], random: FIRST });
+  const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: [], random: FIRST });
 
   it('does not end the game in the middle of a round: a player at the target is not enough', () => {
     const first = play(score(started, 'p2', 5, 2));
@@ -130,7 +130,7 @@ describe('the end of the round', () => {
   });
 
   it('ends the game at "Next" when the deck is used up, even in the middle of a round', () => {
-    const small = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards: DECK.slice(0, 4), editions: [], random: FIRST });
+    const small = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards: DECK.slice(0, 4), collections: [], random: FIRST });
 
     expect(next(play(small)).phase).toBe('ended');
   });
@@ -157,7 +157,7 @@ describe('the tie-break', () => {
   };
 
   const tied = (cards = DECK) => {
-    const started = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards, editions: [], random: FIRST });
+    const started = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards, collections: [], random: FIRST });
 
     return ['p1', 'p2'].reduce((state, id) => score(state, id, 4, 2), score(started, 'p3', 1, 2));
   };
@@ -216,7 +216,7 @@ describe('the tie-break', () => {
   });
 
   it('keeps a shared place below 1st with no extra turns', () => {
-    const started = start(lobby(['Kasia', 'Ola', 'Tomek', 'Ala']), { cards: DECK, editions: [], random: FIRST });
+    const started = start(lobby(['Kasia', 'Ola', 'Tomek', 'Ala']), { cards: DECK, collections: [], random: FIRST });
     const state = [
       ['p1', 4, 2],
       ['p2', 3, 2],
@@ -290,7 +290,7 @@ describe('the ranking', () => {
 
 describe('play again', () => {
   const ended = (() => {
-    const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, editions: ['aaae0001'], random: FIRST });
+    const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: ['aaae0001'], random: FIRST });
     const last = score(play(started), 'p1', 6, 4);
 
     return endGame({ ...last, removed: [{ id: 'gone', token: 'x' }] });
@@ -308,7 +308,7 @@ describe('play again', () => {
   });
 
   it('can start again at once', () => {
-    const again = start(restart(ended), { cards: DECK, editions: [], random: FIRST });
+    const again = start(restart(ended), { cards: DECK, collections: [], random: FIRST });
 
     expect(again.phase).toBe('playing');
     expect(again.players.every((p) => p.timeline.length === 1)).toBe(true);
@@ -319,13 +319,13 @@ describe('play again', () => {
   });
 
   it('ends a running game too', () => {
-    const playing = start(lobby(['Kasia', 'Ola']), { cards: DECK, editions: [], random: FIRST });
+    const playing = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: [], random: FIRST });
 
     expect(restart(playing)).toMatchObject({ phase: 'lobby', table: null, result: null, undo: [] });
   });
 
   it('makes a late player a normal player', () => {
-    const playing = start(lobby(['Kasia']), { cards: DECK, editions: [], random: FIRST });
+    const playing = start(lobby(['Kasia']), { cards: DECK, collections: [], random: FIRST });
     const joined = joinLobby(playing, { name: 'Ola', id: 'p2', token: 't2', joinedAt: AT });
 
     if (!joined.ok) {
@@ -338,7 +338,7 @@ describe('play again', () => {
 
 describe('after the end', () => {
   it('seats a new player without a card, as in the lobby', () => {
-    const ended = endGame(start(lobby(['Kasia']), { cards: DECK, editions: [], random: FIRST }));
+    const ended = endGame(start(lobby(['Kasia']), { cards: DECK, collections: [], random: FIRST }));
     const joined = joinLobby(ended, { name: 'Ola', id: 'p2', token: 't2', joinedAt: AT });
 
     expect(joined.ok && joined.player.timeline).toEqual([]);

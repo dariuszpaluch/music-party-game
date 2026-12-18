@@ -23,7 +23,7 @@ const playing = (lobby: GameState = newGame()): GameState => {
     return result.state;
   }, lobby);
 
-  return start(joined, { cards: DECK, editions: [], random: FIRST });
+  return start(joined, { cards: DECK, collections: [], random: FIRST });
 };
 
 describe('game settings', () => {

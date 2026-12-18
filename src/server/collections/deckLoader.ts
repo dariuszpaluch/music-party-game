@@ -1,4 +1,4 @@
-import type { DeckCard } from '../../shared/decks';
+import type { DeckCard } from '../../shared/collections';
 import type { YearEntry, YearsMap } from '../../shared/years';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import type { Card, GameState } from '../game/state';

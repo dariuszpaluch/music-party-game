@@ -6,7 +6,7 @@ const openEditor = async (host: Page, from: 'pencil' | 'chip' = 'chip') => {
   await host.getByTestId('settings-open').click();
   await host.getByTestId('songs-open').click();
   const songs = host.getByTestId('songs');
-  await songs.getByTestId('songs-deck').selectOption('all');
+  await songs.getByTestId('songs-collection').selectOption('all');
   await songs.getByTestId('songs-search').fill('kombi słodkiego');
   const row = songs.getByTestId('song-row');
   await expect(row).toHaveCount(1);

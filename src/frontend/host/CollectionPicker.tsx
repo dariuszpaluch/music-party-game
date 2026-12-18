@@ -1,56 +1,58 @@
 import type { ReactNode } from 'react';
 
-import type { EditionCode, EditionStatus } from '../../shared/decks';
+import type { CollectionCode, CollectionStatus } from '../../shared/collections';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
-import { DeckTile } from '../ui/DeckTile';
+import { CollectionTile } from '../ui/CollectionTile';
 import { Icon, isIconName } from '../ui/Icon';
-import styles from './DeckPicker.module.css';
-import type { useDecks } from './useDecks';
+import styles from './CollectionPicker.module.css';
+import type { useCollections } from './useCollections';
 
 const t = DICTIONARY.pl;
 
 const GROUPS = [
   {
     id: 'printed',
-    title: t.decksPrintedTitle,
-    label: t.decksPrintedGroup,
-    source: t.decksPrintedSource,
-    holds: (edition: EditionStatus) => edition.printed,
+    title: t.collectionsPrintedTitle,
+    label: t.collectionsPrintedGroup,
+    source: t.collectionsPrintedSource,
+    holds: (collection: CollectionStatus) => collection.printed,
   },
   {
     id: 'other',
-    title: t.decksOtherTitle,
-    label: t.decksOtherGroup,
-    source: t.decksOtherSource,
-    holds: (edition: EditionStatus) => !edition.printed,
+    title: t.collectionsOtherTitle,
+    label: t.collectionsOtherGroup,
+    source: t.collectionsOtherSource,
+    holds: (collection: CollectionStatus) => !collection.printed,
   },
 ];
 
-export const DeckPicker = ({
-  decks,
+export const CollectionPicker = ({
+  collections,
   onSongs,
 }: {
-  decks: ReturnType<typeof useDecks>;
+  collections: ReturnType<typeof useCollections>;
   onSongs: () => void;
 }): ReactNode => {
-  const { status, failed, saving, pick } = decks;
+  const { status, failed, saving, pick } = collections;
 
   if (!status) {
     return failed ? (
       <p className={styles.problem} role="alert">
-        {t.decksFailed}
+        {t.collectionsFailed}
       </p>
     ) : null;
   }
 
-  const toggle = (code: EditionCode, on: boolean): void =>
+  const toggle = (code: CollectionCode, on: boolean): void =>
     void pick(on ? [...status.picked, code] : status.picked.filter((picked) => picked !== code));
 
   return (
-    <div className={styles.decks} data-testid="decks">
+    <div className={styles.collections} data-testid="collections">
       {GROUPS.map(({ id, title, label, source, holds }) => {
-        const shown = status.editions.filter((edition) => holds(edition) && (edition.available || edition.broken));
+        const shown = status.collections.filter(
+          (collection) => holds(collection) && (collection.available || collection.broken),
+        );
 
         if (shown.length === 0) {
           return null;
@@ -65,26 +67,26 @@ export const DeckPicker = ({
                 title={source}
                 role="img"
                 aria-label={source}
-                data-testid={`deck-info-${id}`}
+                data-testid={`collection-info-${id}`}
               >
                 <Icon name="info" size={16} />
               </span>
             </h3>
             <div className={styles.grid} role="group" aria-label={label}>
-              {shown.map((edition) => {
-                const { code, name, icon, color } = edition;
+              {shown.map((collection) => {
+                const { code, name, icon, color } = collection;
                 const on = status.picked.includes(code);
 
                 return (
-                  <DeckTile
+                  <CollectionTile
                     key={code}
                     name={name}
-                    sub={edition.available ? t.deckSongs(edition.cards) : t.decksFileBroken}
+                    sub={collection.available ? t.collectionSongs(collection.cards) : t.collectionsFileBroken}
                     icon={isIconName(icon) ? icon : 'vinyl'}
                     color={color}
                     on={on}
-                    data-testid={`deck-${code}`}
-                    disabled={saving || !edition.available}
+                    data-testid={`collection-${code}`}
+                    disabled={saving || !collection.available}
                     onClick={() => toggle(code, !on)}
                   />
                 );
@@ -95,21 +97,21 @@ export const DeckPicker = ({
       })}
       {status.folderFound ? (
         <div className={styles.summaryRow}>
-          <span className={styles.summary} data-testid="decks-summary">
-            {t.decksPicked(status.picked.length, status.deckSize)}
+          <span className={styles.summary} data-testid="collections-summary">
+            {t.collectionsPicked(status.picked.length, status.deckSize)}
           </span>
           <Button variant="tonal" iconRight="chevron-right" data-testid="songs-open-lobby" onClick={onSongs}>
             {t.songsLink}
           </Button>
         </div>
       ) : (
-        <p className={styles.problem} role="alert" data-testid="decks-problem">
-          {t.decksFolderMissing}
+        <p className={styles.problem} role="alert" data-testid="collections-problem">
+          {t.collectionsFolderMissing}
         </p>
       )}
       {failed && (
         <p className={styles.problem} role="alert">
-          {t.decksFailed}
+          {t.collectionsFailed}
         </p>
       )}
     </div>

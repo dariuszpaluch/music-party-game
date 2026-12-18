@@ -41,7 +41,7 @@ export const setTarget = (state: GameState, target: number): GameState => {
   return { ...state, target: Math.min(MAX_TARGET, Math.max(MIN_TARGET, target)) };
 };
 
-/** Back to the lobby with the same players, editions and target. Removed seats are forgotten; late players become normal players. */
+/** Back to the lobby with the same players, collections and target. Removed seats are forgotten; late players become normal players. */
 export const restart = (state: GameState): GameState => {
   if (state.phase === 'lobby') {
     return refuse('not-playing');

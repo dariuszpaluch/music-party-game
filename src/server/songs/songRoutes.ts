@@ -1,13 +1,13 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
-import type { EditionCode } from '../../shared/decks';
+import type { CollectionCode } from '../../shared/collections';
 import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE, type SongRow, type SongsPage } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type YearEntry, type YearsMap } from '../../shared/years';
+import { printedYears, resolveYear } from '../collections/buildDeck';
+import type { LoadedCollection } from '../collections/loadCollections';
+import type { DeckRow } from '../collections/parseCsv';
 import { HttpError, parseWith } from '../core';
-import { printedYears, resolveYear } from '../decks/buildDeck';
-import type { LoadedEdition } from '../decks/loadEditions';
-import type { DeckRow } from '../decks/parseCsv';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import type { Card, GameState } from '../game/state';
 import { MusicError } from '../music/musicPlayer';
@@ -23,7 +23,7 @@ const trackSchema = z.object({
 });
 const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
-  deck: z.string().max(100).default('picked'),
+  collection: z.string().max(100).default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
   page: z.coerce.number().int().min(1).default(1),
 });
@@ -36,7 +36,7 @@ const editSchema = z.object({
 });
 
 type SongRouteOptions = {
-  catalog: () => Promise<{ editions: LoadedEdition[]; picked: EditionCode[] }>;
+  catalog: () => Promise<{ collections: LoadedCollection[]; picked: CollectionCode[] }>;
   years: () => Promise<YearsMap>;
   disabledSongs: DisabledSongs;
   game: GameDocument;
@@ -99,22 +99,22 @@ export const createSongRoutes = ({
   };
 
   host.get('/songs', async (req, res) => {
-    const { q, deck, tab, page } = parseWith(querySchema, req.query);
-    const { editions, picked } = await catalog();
+    const { q, collection, tab, page } = parseWith(querySchema, req.query);
+    const { collections, picked } = await catalog();
     const off = new Set(await disabledSongs.list());
-    const printed = printedYears(editions);
+    const printed = printedYears(collections);
     const yearMap = await years();
     const state = await game.get();
-    const inScope = editions.filter(({ code, available }) => {
-      if (deck === 'all') {
+    const inScope = collections.filter(({ code, available }) => {
+      if (collection === 'all') {
         return available;
       }
 
-      if (deck === 'picked') {
+      if (collection === 'picked') {
         return picked.includes(code);
       }
 
-      return code === deck;
+      return code === collection;
     });
     const byTrack = new Map<string, SongRow>();
     inScope.forEach(({ code, rows }) =>
@@ -129,7 +129,7 @@ export const createSongRoutes = ({
         const row = byTrack.get(trackId);
 
         if (row) {
-          return void row.editions.push(code);
+          return void row.collections.push(code);
         }
 
         const resolved = resolveYear(printed, yearMap, trackId, year);
@@ -144,7 +144,7 @@ export const createSongRoutes = ({
           mbYear: entry?.mbYear,
           reason: resolved.unsure ? entry?.reason : undefined,
           conflict: resolved.unsure && hasConflict(entry),
-          editions: [code],
+          collections: [code],
           enabled: !off.has(trackId),
         });
       }),
@@ -168,7 +168,7 @@ export const createSongRoutes = ({
       disabled: all.filter(({ enabled }) => !enabled).length,
       unsure: all.filter(({ unsure }) => unsure).length,
       picked,
-      available: editions.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
+      available: collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
     };
     res.json(body);
   });
@@ -208,9 +208,9 @@ export const createSongRoutes = ({
   host.put('/songs/:trackId', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
     const { title, artist, year, confirmed } = parseWith(editSchema, req.body);
-    const { editions } = await catalog();
-    const printed = printedYears(editions);
-    const csv = editions.flatMap(({ rows }) => rows).find((row) => row.trackId === trackId);
+    const { collections } = await catalog();
+    const printed = printedYears(collections);
+    const csv = collections.flatMap(({ rows }) => rows).find((row) => row.trackId === trackId);
     const listed = csv && listedRow(csv, await game.get());
     const csvYear = csv && (csv.year ?? listed?.year);
 

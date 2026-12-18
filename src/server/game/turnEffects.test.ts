@@ -30,7 +30,7 @@ describe('turn effects (fake speaker)', () => {
       throw new Error(joined.error);
     }
 
-    await game.set(start(joined.state, { cards, editions: [], random: () => 0 }));
+    await game.set(start(joined.state, { cards, collections: [], random: () => 0 }));
 
     return createTurnEffects({
       game,

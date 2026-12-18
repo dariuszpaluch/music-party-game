@@ -26,8 +26,8 @@ type Container = Record<string, unknown> | unknown[];
  * steps that came after the save.
  */
 export const SAVED_RENAMES = {
-  game: { copies: ['undo.*.snapshot'], steps: [] },
-  decks: { steps: [] },
+  game: { copies: ['undo.*.snapshot'], steps: [[{ key: 'table.editions', to: 'collections' }]] },
+  collections: { formerKey: 'decks', steps: [] },
   songEdits: { steps: [] },
   disabledSongs: { steps: [] },
   years: { steps: [] },

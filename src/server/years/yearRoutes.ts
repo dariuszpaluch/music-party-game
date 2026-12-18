@@ -2,8 +2,8 @@ import express from 'express';
 import { z } from 'zod';
 
 import { UNSURE_REASONS, type YearEntry, type YearsMap, type YearsStatus } from '../../shared/years';
+import { loadCollections } from '../collections/loadCollections';
 import { HttpError, KvDocument, parseWith, type Kv } from '../core';
-import { loadEditions } from '../decks/loadEditions';
 import { applyEdits, type SongEdits } from '../songs/songEdits';
 import { assessYear } from './assess';
 import type { MusicBrainzClient } from './musicBrainz';
@@ -23,7 +23,7 @@ const checkSchema = z.object({ trackIds: z.array(z.string().max(40)).max(5_000).
 
 type Track = { trackId: string; title: string; artist: string; csvYear: number; printed: boolean };
 
-/** Drops the unsure years of tracks the deck file has no year for: their `year` is Spotify's, which must not stay after the game. */
+/** Drops the unsure years of tracks the collection file has no year for: their `year` is Spotify's, which must not stay after the game. */
 export const forgetSpotifyYears = (map: YearsMap): YearsMap =>
   Object.fromEntries(
     Object.entries(map).filter(([, entry]) => entry.csvYear !== undefined || entry.status !== 'unsure'),
@@ -61,11 +61,11 @@ export const createYears = ({
   };
 
   const readTracks = async (): Promise<Track[]> => {
-    const loaded = await loadEditions(dir);
-    const editions = applyEdits(loaded.editions, await edits());
+    const loaded = await loadCollections(dir);
+    const collections = applyEdits(loaded.collections, await edits());
     const byId = new Map<string, Track>();
-    editions
-      .filter((edition) => edition.available)
+    collections
+      .filter((collection) => collection.available)
       .forEach(({ rows, printed }) =>
         rows.forEach(({ trackId, title, artist, year }) => {
           const gameLooksItUp = !title || !artist || year === undefined;

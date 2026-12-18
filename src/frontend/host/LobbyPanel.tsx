@@ -5,15 +5,15 @@ import { LOGIN_PARAM, LOGIN_PROBLEMS, type LoginProblem } from '../../shared/mus
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import { DeckPicker } from './DeckPicker';
+import { CollectionPicker } from './CollectionPicker';
 import styles from './LobbyPanel.module.css';
 import { SettingsDialog } from './SettingsDialog';
 import { SpeakerControls } from './SettingsPanel';
 import panelStyles from './SettingsPanel.module.css';
-import { SongsScreen } from './SongsScreen';
+import { SongListScreen } from './SongListScreen';
 import { StartButton } from './StartButton';
 import { startMissing } from './startMissing';
-import type { useDecks } from './useDecks';
+import type { useCollections } from './useCollections';
 import type { useMusic } from './useMusic';
 
 const t = DICTIONARY.pl;
@@ -36,13 +36,13 @@ export const LobbyPanel = ({
   target,
   settings,
   music,
-  decks,
+  collections,
   players,
 }: {
   target: number;
   settings: GameSettings;
   music: ReturnType<typeof useMusic>;
-  decks: ReturnType<typeof useDecks>;
+  collections: ReturnType<typeof useCollections>;
   players: PublicPlayer[];
 }): ReactNode => {
   const { status, problem, pickSpeaker, setVolume, setGuessVolume, test } = music;
@@ -53,8 +53,8 @@ export const LobbyPanel = ({
   const missing = startMissing({
     spotifyConnected: connected,
     speakerPicked: status?.speaker != null,
-    decksPicked: decks.status?.picked.length,
-    deckSize: decks.status?.deckSize,
+    collectionsPicked: collections.status?.picked.length,
+    deckSize: collections.status?.deckSize,
     players: players.length,
   });
 
@@ -120,7 +120,7 @@ export const LobbyPanel = ({
         </p>
       )}
       <div className={styles.scroll}>
-        <DeckPicker decks={decks} onSongs={() => setDialog('songs')} />
+        <CollectionPicker collections={collections} onSongs={() => setDialog('songs')} />
       </div>
       <StartButton missing={missing} target={target} settings={settings} onSettings={() => setDialog('settings')} />
       {dialog === 'settings' && (
@@ -134,7 +134,7 @@ export const LobbyPanel = ({
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog === 'songs' && <SongsScreen canPreview onClose={() => setDialog(null)} />}
+      {dialog === 'songs' && <SongListScreen canPreview onClose={() => setDialog(null)} />}
     </aside>
   );
 };

@@ -18,7 +18,7 @@ const SONG: SongRow = {
   conflict: true,
   source: 'spotify',
   unsure: true,
-  editions: ['aaae0002'],
+  collections: ['aaae0002'],
   enabled: true,
 };
 

@@ -63,7 +63,7 @@ export type Timer = (typeof TIMERS)[number];
 export const TIMER_MIN_S = 5;
 export const TIMER_MAX_S = 180;
 export const TIMER_STEP_S = 5;
-/** The max stays well under the length of any song in the decks, so the song start needs no check against the song length. */
+/** The max stays well under the length of any song in the collections, so the song start needs no check against the song length. */
 export const SONG_START_MAX_S = 90;
 export const SONG_START_STEP_S = 5;
 export const ANSWER_MODES = ['type', 'voice'] as const;
@@ -178,7 +178,7 @@ export type TableView = {
   round: number;
   target: number;
   order: string[];
-  editions: string[];
+  collections: string[];
   turn: TurnView;
   trade: TradeView | null;
   lastRound: boolean;

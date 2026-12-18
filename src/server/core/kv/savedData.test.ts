@@ -89,7 +89,7 @@ describe('readSavedData', () => {
 describe('renames of each kv document', () => {
   test('the table holds every kv document of the app', () => {
     expect(Object.keys(SAVED_RENAMES).sort()).toEqual([
-      'decks',
+      'collections',
       'disabledSongs',
       'game',
       'music',
@@ -125,7 +125,7 @@ describe('renames of each kv document', () => {
     });
   });
 
-  test('decks, music: a key at the top renames', () => {
+  test('collections, music: a key at the top renames', () => {
     const renamed: DocumentRenames = { steps: [[{ key: 'guessVolume', to: 'quietVolume' }]] };
 
     expect(readSavedData({ volume: 60, guessVolume: 20 }, renamed)).toEqual({ volume: 60, quietVolume: 20 });

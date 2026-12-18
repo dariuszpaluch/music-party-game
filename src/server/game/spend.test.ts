@@ -27,7 +27,7 @@ const playing = (cards: Card[] = DECK): GameState => {
     return result.state;
   }, newGame());
 
-  return start(lobby, { cards, editions: [], random: FIRST });
+  return start(lobby, { cards, collections: [], random: FIRST });
 };
 
 const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({

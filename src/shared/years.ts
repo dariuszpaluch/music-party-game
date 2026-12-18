@@ -11,7 +11,7 @@ export type UnsureReason = (typeof UNSURE_REASONS)[number];
 /** `fixed`: the host set the year by hand and it is never looked up again. */
 export type YearStatus = 'ok' | 'unsure' | 'fixed';
 
-/** `year` is the one the deck uses. No `csvYear`: the deck file has no year, so the game used the Spotify year (`deckLoader.ts`). */
+/** `year` is the one the deck uses. No `csvYear`: the collection file has no year, so the game used the Spotify year (`deckLoader.ts`). */
 export type YearEntry = { csvYear?: number; mbYear?: number; year: number; status: YearStatus; reason?: UnsureReason };
 
 export type YearsMap = Record<string, YearEntry>;

@@ -4,7 +4,7 @@ import { rm } from 'fs/promises';
 import { allInvariants } from './allInvariants';
 import { endCounts, resetEndCounts } from './endRules';
 import { fairGameKinds, fairGamesEndInKnownTurns } from './fairGames';
-import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
+import { gameSetupArb, moveCounts, startSim, writeTestCollections } from './harness';
 import { hostMoves, rareHostMoves, resetHostCounts } from './hostMoves';
 import { pausedRefusals } from './pauseProbes';
 import { pauseCounts, resumeCounts } from './pauseRules';
@@ -77,11 +77,11 @@ const expectCoverage = (): void => {
 };
 
 describe('game simulator', () => {
-  let decksDir: string;
+  let collectionsDir: string;
   beforeAll(async () => {
-    decksDir = await writeTestDecks();
+    collectionsDir = await writeTestCollections();
   });
-  afterAll(() => rm(decksDir, { recursive: true, force: true }));
+  afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
   beforeEach(() => {
     moveCounts.clear();
     Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
@@ -114,7 +114,7 @@ describe('game simulator', () => {
         ),
         gameSetupArb,
         async (moves, setup) => {
-          const sim = await startSim(setup, decksDir, allInvariants);
+          const sim = await startSim(setup, collectionsDir, allInvariants);
 
           try {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
@@ -180,7 +180,7 @@ describe('game simulator', () => {
     'ends fair games in the turns the rules give, a tie-break and the cap of tokens among them',
     async () => {
       for (const games of Object.values(fairGameKinds)) {
-        await fc.assert(fairGamesEndInKnownTurns(decksDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
+        await fc.assert(fairGamesEndInKnownTurns(collectionsDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
       }
 
       expect(unseen(endCounts)).toEqual([]);

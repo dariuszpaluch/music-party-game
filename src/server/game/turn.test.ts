@@ -103,7 +103,7 @@ describe('insertSorted', () => {
 });
 
 describe('start', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, editions: ['aaae0001'], random: FIRST });
+  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['aaae0001'], random: FIRST });
 
   it('sets a random turn order and deals one face-up starting card per player in that order', () => {
     const table = started.table!;
@@ -145,24 +145,24 @@ describe('start', () => {
     });
     expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(table.discard).toEqual([]);
-    expect(table.editions).toEqual(['aaae0001']);
+    expect(table.collections).toEqual(['aaae0001']);
   });
 
   it('refuses without players, with too few cards and when the game runs already', () => {
-    expect(refusal(() => start(newGame(), { cards: DECK, editions: [], random: FIRST }))).toBe('no-players');
-    expect(refusal(() => start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 2), editions: [], random: FIRST }))).toBe(
-      'deck-empty',
-    );
-    expect(refusal(() => start(started, { cards: DECK, editions: [], random: FIRST }))).toBe('already-started');
+    expect(refusal(() => start(newGame(), { cards: DECK, collections: [], random: FIRST }))).toBe('no-players');
+    expect(
+      refusal(() => start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 2), collections: [], random: FIRST })),
+    ).toBe('deck-empty');
+    expect(refusal(() => start(started, { cards: DECK, collections: [], random: FIRST }))).toBe('already-started');
   });
 
   it('lets one player play alone', () => {
-    expect(start(lobby('Kasia'), { cards: DECK, editions: [], random: FIRST }).table!.order).toEqual(['p1']);
+    expect(start(lobby('Kasia'), { cards: DECK, collections: [], random: FIRST }).table!.order).toEqual(['p1']);
   });
 });
 
 describe('a full turn: lock-in, reveal, next', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, editions: ['aaae0001'], random: FIRST });
+  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['aaae0001'], random: FIRST });
   const timelineOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.timeline;
 
   it('keeps the card on a right gap', () => {
@@ -177,7 +177,7 @@ describe('a full turn: lock-in, reveal, next', () => {
   });
 
   it('puts a same-year card exactly into the locked gap', () => {
-    const sameYear = start(lobby('Kasia'), { cards: [card(1, 1990), card(2, 1990)], editions: [], random: FIRST });
+    const sameYear = start(lobby('Kasia'), { cards: [card(1, 1990), card(2, 1990)], collections: [], random: FIRST });
 
     expect(timelineOf(reveal(lockIn(sameYear, 'p1', 0)), 'p1')).toEqual([card(2, 1990), card(1, 1990)]);
   });
@@ -205,7 +205,7 @@ describe('a full turn: lock-in, reveal, next', () => {
     expect(next(revealedThird).phase).toBe('ended');
     const longer = start(lobby('Kasia', 'Ola', 'Tomek'), {
       cards: [...DECK, card(7, 2001)],
-      editions: [],
+      collections: [],
       random: FIRST,
     });
     const round2 = [0, 1, 2].reduce((state) => next(reveal(lockIn(state, state.table!.turn.playerId, 0))), longer);
@@ -244,7 +244,7 @@ describe('a full turn: lock-in, reveal, next', () => {
 
 describe('the deadline of the gap pick', () => {
   const clocked = (endsAt: number | null): GameState => {
-    const state = start(lobby('Kasia', 'Ola'), { cards: DECK, editions: [], random: FIRST });
+    const state = start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST });
 
     return withTurn(state, { clock: { name: 'gapPick', endsAt, leftMs: endsAt === null ? 5_000 : null, ms: 60_000 } });
   };
@@ -266,7 +266,7 @@ describe('the deadline of the gap pick', () => {
 });
 
 describe('song problems and the cover', () => {
-  const started = start(lobby('Kasia', 'Ola'), { cards: DECK, editions: [], random: FIRST });
+  const started = start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST });
 
   it('skips a track Spotify cannot play: the card is discarded and the same player gets the next one, free', () => {
     const skipped = skipUnavailable(setProblem(started, 'track-3', 'speaker-offline'), 'track-3');
@@ -284,7 +284,7 @@ describe('song problems and the cover', () => {
   });
 
   it('keeps the card and shows the problem when the deck has no card left to swap in', () => {
-    const lastCard = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), editions: [], random: FIRST });
+    const lastCard = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), collections: [], random: FIRST });
 
     const stuck = skipUnavailable(lastCard, 'track-3');
 
@@ -305,7 +305,7 @@ describe('song problems and the cover', () => {
 });
 
 describe('tokens and the title and artist answer', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, editions: [], random: FIRST });
+  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: [], random: FIRST });
   const right = { title: 'song 4', artist: 'ARTIST 4' };
   const tokensOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.tokens;
   const withTokens = (state: GameState, tokens: number): GameState => ({

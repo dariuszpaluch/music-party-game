@@ -27,7 +27,7 @@ const join = (state: GameState, name: string): GameState => {
 
 describe('describeChange', () => {
   const lobby = join(join(newGame(), 'Kasia'), 'Ola');
-  const started = start(lobby, { cards: DECK, editions: ['aaae0001'], random: FIRST });
+  const started = start(lobby, { cards: DECK, collections: ['aaae0001'], random: FIRST });
   const turn = started.table!.turn;
   const active = started.players.find(({ id }) => id === turn.playerId)!.name;
 
@@ -39,7 +39,7 @@ describe('describeChange', () => {
   it('logs only the track id of a card with data from Spotify, so the log keeps no Spotify data', () => {
     const fromSpotify = start(lobby, {
       cards: DECK.map((c) => ({ ...c, spotify: true })),
-      editions: ['x'],
+      collections: ['x'],
       random: FIRST,
     });
     const [, round] = describeChange(lobby, fromSpotify);

@@ -253,7 +253,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         ) : (
           <div className={styles.pills}>
             <Chip data-testid="round">{t.round(table.round)}</Chip>
-            <Chip>{table.editions.join(' + ')}</Chip>
+            <Chip>{table.collections.join(' + ')}</Chip>
             {active && !active.phone && (
               <Chip tone="yellow" icon="user-check" data-testid="host-plays-for">
                 {t.hostPlaysFor(active.name)}

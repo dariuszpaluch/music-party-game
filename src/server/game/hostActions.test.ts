@@ -37,7 +37,7 @@ const lobby = (...names: string[]): GameState =>
   }, newGame());
 
 const playing = (...names: string[]): GameState => {
-  const started = start(lobby(...names), { cards: DECK, editions: [], random: FIRST });
+  const started = start(lobby(...names), { cards: DECK, collections: [], random: FIRST });
 
   return started;
 };
@@ -245,7 +245,7 @@ describe('removePlayer', () => {
   });
 
   it('ends the game when the next turn has no card to draw', () => {
-    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), editions: [], random: FIRST });
+    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), collections: [], random: FIRST });
     const after = removePlayer(state, 'p2');
 
     expect(after.phase).toBe('ended');
@@ -253,7 +253,7 @@ describe('removePlayer', () => {
   });
 
   it('ends the game when the active player leaves at the end of a round and someone is at the target', () => {
-    const state = start({ ...lobby('Kasia', 'Ola'), target: 2 }, { cards: DECK, editions: [], random: FIRST });
+    const state = start({ ...lobby('Kasia', 'Ola'), target: 2 }, { cards: DECK, collections: [], random: FIRST });
     const second = next(reveal(lockIn(state, 'p2', 1)));
     const lastTurn = lockIn(second, 'p1', 1);
 
@@ -261,7 +261,7 @@ describe('removePlayer', () => {
   });
 
   it('refuses to remove a player after the game has ended', () => {
-    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), editions: [], random: FIRST });
+    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), collections: [], random: FIRST });
     const ended = removePlayer(state, 'p2');
 
     expect(refusal(() => removePlayer(ended, 'p1'))).toBe('not-playing');
@@ -301,7 +301,7 @@ describe('late player', () => {
   it('refuses the name of a player in the game and an eleventh player', () => {
     const state = start(lobby('Kasia', 'Ola'), {
       cards: Array.from({ length: 20 }, (_, i) => card(i + 1, 1950 + i)),
-      editions: [],
+      collections: [],
       random: FIRST,
     });
 
@@ -317,7 +317,7 @@ describe('late player', () => {
   });
 
   it('is refused when the deck has no card left for the starting card', () => {
-    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 4), editions: [], random: FIRST });
+    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 4), collections: [], random: FIRST });
     const afterNext = next(reveal(lockIn(state, 'p2', 0)));
 
     expect(joinLobby(afterNext, { name: 'Tomek', id: 'x', token: 'x', joinedAt: AT })).toEqual({

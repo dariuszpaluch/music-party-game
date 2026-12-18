@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { SONG_TABS, SONGS_PAGE_SIZE, type SongDeckFilter, type SongRow, type SongTab } from '../../shared/songs';
+import { SONG_TABS, SONGS_PAGE_SIZE, type SongCollectionFilter, type SongRow, type SongTab } from '../../shared/songs';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -10,7 +10,7 @@ import { Modal } from './Modal';
 import { SongEditDialog } from './SongEditDialog';
 import { SongListRow, type CheckState } from './SongListRow';
 import listStyles from './SongListRow.module.css';
-import styles from './SongsScreen.module.css';
+import styles from './SongListScreen.module.css';
 import { useSongs } from './useSongs';
 import { useYears } from './useYears';
 import { YearsBand } from './YearsBand';
@@ -18,16 +18,16 @@ import { YearsBand } from './YearsBand';
 const t = DICTIONARY.pl;
 const SEARCH_DEBOUNCE_MS = 250;
 
-type SongsScreenProps = {
+type SongListScreenProps = {
   canPreview: boolean;
   onClose: () => void;
   initialTab?: SongTab;
 };
 
-export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsScreenProps): ReactNode => {
+export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: SongListScreenProps): ReactNode => {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
-  const [deck, setDeck] = useState<SongDeckFilter>('picked');
+  const [collection, setCollection] = useState<SongCollectionFilter>('picked');
   const [tab, setTab] = useState<SongTab>(initialTab);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<SongRow | null>(null);
@@ -36,7 +36,7 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
   const refreshKey = job ? `${job.running}|${job.current?.trackId}|${job.done}|${job.unsure}` : undefined;
   const { data, loadFailed, problem, toggle, preview, stopPreview, save } = useSongs({
     q,
-    deck,
+    collection,
     tab,
     page,
     refreshKey,
@@ -77,25 +77,25 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
           data-testid="songs-search"
           onChange={(event) => setSearch(event.target.value)}
         />
-        <label htmlFor="deck-filter" className={styles.deckLabel}>
-          {t.songsDeckLabel}
+        <label htmlFor="collection-filter" className={styles.collectionLabel}>
+          {t.songsCollectionLabel}
         </label>
         <Select
-          id="deck-filter"
-          value={deck}
-          data-testid="songs-deck"
+          id="collection-filter"
+          value={collection}
+          data-testid="songs-collection"
           onChange={(event) => {
-            setDeck(event.target.value as SongDeckFilter);
+            setCollection(event.target.value as SongCollectionFilter);
             setPage(1);
           }}
         >
-          <option value="picked">{t.songsDeckPicked(data?.picked.length ?? 0)}</option>
+          <option value="picked">{t.songsCollectionPicked(data?.picked.length ?? 0)}</option>
           {(data?.available ?? []).map(({ code, name }) => (
             <option key={code} value={code}>
               {name}
             </option>
           ))}
-          <option value="all">{t.songsDeckAll}</option>
+          <option value="all">{t.songsCollectionAll}</option>
         </Select>
         <Segmented
           aria-label={t.songsShow}
@@ -132,7 +132,7 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
           <span>{t.songsColumns.year}</span>
           <span>{t.songsColumns.title}</span>
           <span>{t.songsColumns.artist}</span>
-          <span>{t.songsColumns.deck}</span>
+          <span>{t.songsColumns.collection}</span>
           <span>{t.songsColumns.source}</span>
           <span className={styles.lastHead}>{t.songsColumns.preview}</span>
         </div>
@@ -140,7 +140,9 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
           <SongListRow
             key={song.trackId}
             song={song}
-            deckName={data.available.find(({ code }) => code === song.editions[0])?.name ?? song.editions[0]}
+            collectionName={
+              data.available.find(({ code }) => code === song.collections[0])?.name ?? song.collections[0]
+            }
             check={checkOf(song.trackId)}
             canPreview={canPreview}
             onToggle={(row) => void toggle(row)}

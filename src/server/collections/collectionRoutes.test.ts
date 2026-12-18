@@ -4,25 +4,25 @@ import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import type { DecksStatus } from '../../shared/decks';
+import type { CollectionPickStatus } from '../../shared/collections';
 import { createApp, stopApp } from '../app';
 import { KvDocument, KvStore } from '../core';
-import { createDecks } from './deckRoutes';
+import { createCollections } from './collectionRoutes';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 
-describe('deck routes (host settings, fixture editions)', () => {
+describe('collection routes (host settings, fixture collections)', () => {
   let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
 
-  const start = async (decksDir: string): Promise<void> => {
+  const start = async (collectionsDir: string): Promise<void> => {
     app = createApp({
       store: new KvStore(':memory:'),
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
-      decksDir,
+      collectionsDir,
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
@@ -31,7 +31,7 @@ describe('deck routes (host settings, fixture editions)', () => {
   };
 
   const host = (method: string, body?: unknown) =>
-    fetch(`${url}/api/host/decks`, {
+    fetch(`${url}/api/host/collections`, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -42,11 +42,11 @@ describe('deck routes (host settings, fixture editions)', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  it('lists the editions of the folder with counts; picks the first one until the host chooses', async () => {
+  it('lists the collections of the folder with counts; picks the first one until the host chooses', async () => {
     await start(FIXTURES);
-    const status = (await (await host('GET')).json()) as DecksStatus;
+    const status = (await (await host('GET')).json()) as CollectionPickStatus;
     expect(status.folderFound).toBe(true);
-    expect(status.editions).toEqual(
+    expect(status.collections).toEqual(
       [
         { code: 'aaae0001', name: 'Original', color: '#FFD23F', icon: 'vinyl', printed: true, cards: 3, skipped: 2 },
         {
@@ -59,7 +59,7 @@ describe('deck routes (host settings, fixture editions)', () => {
           skipped: 2,
         },
         { code: 'aaae0004', name: 'Summer Party', color: '#FFA43A', icon: 'sun', printed: true, cards: 10, skipped: 0 },
-      ].map((edition) => ({ ...edition, available: true, broken: false })),
+      ].map((collection) => ({ ...collection, available: true, broken: false })),
     );
     expect(status).toMatchObject({ picked: ['aaae0001'], deckSize: 3, skipped: 2 });
     expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);
@@ -80,14 +80,14 @@ describe('deck routes (host settings, fixture editions)', () => {
 
   it('starts without the folder and says so', async () => {
     await start(path.join(FIXTURES, 'missing'));
-    const status = (await (await host('GET')).json()) as DecksStatus;
+    const status = (await (await host('GET')).json()) as CollectionPickStatus;
     expect(status).toMatchObject({ folderFound: false, picked: [], deckSize: 0 });
-    expect(status.editions.every((edition) => !edition.available)).toBe(true);
+    expect(status.collections.every((collection) => !collection.available)).toBe(true);
     expect((await host('POST', { picked: ['aaae0001'] })).status).toBe(400);
   });
 
-  it('answers with the edition marked broken when one file is malformed, not with a 500', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+  it('answers with the collection marked broken when one file is malformed, not with a 500', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {
@@ -95,8 +95,8 @@ describe('deck routes (host settings, fixture editions)', () => {
       await start(dir);
       const res = await host('GET');
       expect(res.status).toBe(200);
-      const status = (await res.json()) as DecksStatus;
-      expect(status.editions[0]).toMatchObject({ code: 'aaae0001', available: false, broken: true });
+      const status = (await res.json()) as CollectionPickStatus;
+      expect(status.collections[0]).toMatchObject({ code: 'aaae0001', available: false, broken: true });
     } finally {
       error.mockRestore();
       rmSync(dir, { recursive: true });
@@ -104,30 +104,48 @@ describe('deck routes (host settings, fixture editions)', () => {
   });
 });
 
-describe('createDecks with a pick saved under an old code', () => {
+describe('createCollections with a pick saved under an old code', () => {
   it('reads the old code (file name up to the first -) as the whole file name', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+    const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
 
     try {
       writeFileSync(path.join(dir, 'my-rock.csv'), readFileSync(path.join(FIXTURES, 'aaae0002.csv')));
       const store = new KvStore(':memory:');
-      await new KvDocument(store, 'decks', { parse: (raw: unknown) => raw }, () => null).set({ picked: ['my'] });
-      const decks = createDecks({
+      await new KvDocument(store, 'collections', { parse: (raw: unknown) => raw }, () => null).set({ picked: ['my'] });
+      const collections = createCollections({
         store,
         dir,
         years: async () => ({}),
         disabled: async () => [],
         edits: async () => ({}),
       });
-      expect((await decks.catalog()).picked).toEqual(['my-rock']);
+      expect((await collections.catalog()).picked).toEqual(['my-rock']);
     } finally {
       rmSync(dir, { recursive: true });
     }
   });
 });
 
-describe('createDecks with the host edits', () => {
-  const edited = createDecks({
+describe('createCollections with a pick saved under the old kv key', () => {
+  const collectionsOf = (store: KvStore) =>
+    createCollections({
+      store,
+      dir: FIXTURES,
+      years: async () => ({}),
+      disabled: async () => [],
+      edits: async () => ({}),
+    });
+
+  it('reads the pick saved under the old key `decks`', async () => {
+    const store = new KvStore(':memory:');
+    await store.put('decks', { picked: ['aaae0002'] });
+
+    expect((await collectionsOf(store).catalog()).picked).toEqual(['aaae0002']);
+  });
+});
+
+describe('createCollections with the host edits', () => {
+  const edited = createCollections({
     store: new KvStore(':memory:'),
     dir: FIXTURES,
     years: async () => ({ AAAAAAAAAAAAAAAAAAAAA1: { csvYear: 1973, year: 1975, status: 'fixed' } }),
@@ -137,8 +155,8 @@ describe('createDecks with the host edits', () => {
   const EDITED = { trackId: 'AAAAAAAAAAAAAAAAAAAAA1', title: 'Edited Title', artist: 'Edited Artist', year: 1975 };
 
   it('current() returns the edited title and artist', async () => {
-    const { editions } = await edited.catalog();
-    const row = editions.flatMap(({ rows }) => rows).find(({ trackId }) => trackId === EDITED.trackId);
+    const { collections } = await edited.catalog();
+    const row = collections.flatMap(({ rows }) => rows).find(({ trackId }) => trackId === EDITED.trackId);
     expect(row).toMatchObject({ title: EDITED.title, artist: EDITED.artist });
   });
 

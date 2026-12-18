@@ -2,9 +2,9 @@ import express, { type Express } from 'express';
 import path from 'path';
 
 import { requestLog } from './actionLog';
+import { createCollections } from './collections/collectionRoutes';
+import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
 import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from './core';
-import { createDeckLoader, LOOK_AHEAD } from './decks/deckLoader';
-import { createDecks } from './decks/deckRoutes';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
 import { restart } from './game/ending';
@@ -60,7 +60,7 @@ export type AppOptions = {
   version?: string;
   pageAssets?: () => PageAssets;
   music?: MusicBackend;
-  decksDir: string;
+  collectionsDir: string;
   musicBrainz?: MusicBrainzClient;
   /** Fixed length of the steal window in ms; 0 = no window. A function is read at each lock-in. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
@@ -91,7 +91,7 @@ export const createApp = ({
   version = buildVersion(path.join(rootDir, 'public')),
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
   music = createFakeMusic(),
-  decksDir,
+  collectionsDir,
   musicBrainz = createFakeMusicBrainz(),
   stealMs,
   clockMs,
@@ -135,11 +135,11 @@ export const createApp = ({
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByToken(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
-  const years = createYears({ store, dir: decksDir, client: musicBrainz, edits: songEdits.get });
+  const years = createYears({ store, dir: collectionsDir, client: musicBrainz, edits: songEdits.get });
   const disabledSongs = createDisabledSongs({ store });
-  const decks = createDecks({
+  const collections = createCollections({
     store,
-    dir: decksDir,
+    dir: collectionsDir,
     years: years.map,
     disabled: disabledSongs.list,
     edits: songEdits.get,
@@ -147,7 +147,7 @@ export const createApp = ({
   const deckLoader = createDeckLoader({
     game,
     saveChange,
-    cards: async () => (await decks.buildGameDeck()).cards,
+    cards: async () => (await collections.buildGameDeck()).cards,
     track: music.track,
     musicBrainz,
     years,
@@ -206,7 +206,7 @@ export const createApp = ({
     endGameChange,
     music,
     speakerPicked: musicRoutes.speakerPicked,
-    buildGameDeck: decks.buildGameDeck,
+    buildGameDeck: collections.buildGameDeck,
     deckLoader: { ...deckLoader, forget: forgetSpotifyData },
     disabledSongs,
     effects,
@@ -215,7 +215,7 @@ export const createApp = ({
     random,
   });
   const songRoutes = createSongRoutes({
-    catalog: decks.catalog,
+    catalog: collections.catalog,
     years: years.map,
     disabledSongs,
     game,
@@ -242,7 +242,7 @@ export const createApp = ({
     createHostRoutes({ game, hub, publicUrl }),
     playerRoutes.host,
     musicRoutes.host,
-    decks.host,
+    collections.host,
     songRoutes.host,
     years.host,
     gameRoutes.host,

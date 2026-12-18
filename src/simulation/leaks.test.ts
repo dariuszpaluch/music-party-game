@@ -46,7 +46,7 @@ describe('noSongBeforeReveal', () => {
     phase: 'playing',
     players: [playerOfTheFakePhone],
     table: tableSchema.parse({
-      editions: [],
+      collections: [],
       deck: [],
       discard: [],
       order: [],

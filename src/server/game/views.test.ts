@@ -82,7 +82,7 @@ const STARTERS = [
   { trackId: 'start-1', title: 'Baśka', artist: 'Wilki', year: 1992 },
   { trackId: 'start-2', title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 },
 ];
-const playing = start(STATE, { cards: [...STARTERS, SECRET], editions: ['aaae0001'], random: () => 0 });
+const playing = start(STATE, { cards: [...STARTERS, SECRET], collections: ['aaae0001'], random: () => 0 });
 
 const expectNoSecret = (view: unknown): void => {
   const json = JSON.stringify(view);
@@ -143,7 +143,7 @@ describe('views', () => {
       lastRound: false,
       tieBreak: null,
       order: ['p2', 'p1'],
-      editions: ['aaae0001'],
+      collections: ['aaae0001'],
       turn: {
         playerId: 'p2',
         step: 'guessing',
@@ -286,7 +286,7 @@ describe('views', () => {
 
   it('never shows the undo snapshots after a skip: the snapshot holds the hidden song and `drawn` holds the card that took its place', () => {
     const drawn = { trackId: 'DrawnTrack456', title: 'Drawn Title', artist: 'Drawn Artist', year: 1955 };
-    const game = start(STATE, { cards: [...STARTERS, SECRET, drawn], editions: ['aaae0001'], random: () => 0 });
+    const game = start(STATE, { cards: [...STARTERS, SECRET, drawn], collections: ['aaae0001'], random: () => 0 });
     const moved = recordUndo(game, 'skip', 'p2', skip(game, 'p2'));
     expect(moved.undo).toHaveLength(1);
 

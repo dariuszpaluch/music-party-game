@@ -29,7 +29,7 @@ describe('game routes (start, lock-in, next)', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
-      decksDir: path.join(__dirname, '../decks/fixtures'),
+      collectionsDir: path.join(__dirname, '../collections/fixtures'),
       random: () => 0,
       stealMs: 0,
       covers: async () => COVER,
@@ -92,7 +92,7 @@ describe('game routes (start, lock-in, next)', () => {
     const ola = await join('Ola');
     await login();
     await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
-    await send('/api/host/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await send('/api/host/collections', { picked: ['aaae0001', 'aaae0002'] });
 
     return { kasia, ola };
   };
@@ -128,7 +128,7 @@ describe('game routes (start, lock-in, next)', () => {
     expect(started.table).toMatchObject({
       round: 1,
       order: [ola.playerId, kasia.playerId],
-      editions: ['Original', 'Original 2nd edition'],
+      collections: ['Original', 'Original 2nd edition'],
     });
     expect(started.table!.turn).toEqual({
       playerId: ola.playerId,
@@ -663,7 +663,7 @@ describe('game routes (start, lock-in, next)', () => {
   describe('skip and trade', () => {
     const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
     const tokensOf = (view: HostView, id: string) => view.players.find((p) => p.id === id)!.tokens;
-    const bigDeck = () => send('/api/host/decks', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    const bigDeck = () => send('/api/host/collections', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
 
     const earnToken = async (seat: Seat) => {
       const { title, artist } = await secretCard();

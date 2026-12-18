@@ -16,7 +16,7 @@ export type CheckState = 'idle' | 'checking' | 'queued';
 
 type SongListRowProps = {
   song: SongRow;
-  deckName: string;
+  collectionName: string;
   check: CheckState;
   canPreview: boolean;
   onToggle: (song: SongRow) => void;
@@ -100,7 +100,7 @@ const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'ch
 
 export const SongListRow = ({
   song,
-  deckName,
+  collectionName,
   check,
   canPreview,
   onToggle,
@@ -123,9 +123,9 @@ export const SongListRow = ({
     </span>
     <span className={styles.title}>{song.title}</span>
     <span className={styles.sub}>{song.artist}</span>
-    <span className={styles.deck}>
-      {deckName}
-      {song.editions.length > 1 && ` +${song.editions.length - 1}`}
+    <span className={styles.collection}>
+      {collectionName}
+      {song.collections.length > 1 && ` +${song.collections.length - 1}`}
     </span>
     <span className={styles.source}>
       <SourceCell song={song} check={check} onEdit={onEdit} />

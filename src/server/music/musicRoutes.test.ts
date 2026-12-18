@@ -27,7 +27,7 @@ describe('music routes (host settings, fake speaker)', () => {
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
       now: () => new Date(clock),
-      decksDir: path.join(__dirname, '../decks/fixtures'),
+      collectionsDir: path.join(__dirname, '../collections/fixtures'),
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));

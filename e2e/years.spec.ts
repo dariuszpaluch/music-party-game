@@ -24,7 +24,7 @@ test(
     const songs = host.getByTestId('songs');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toBeChecked();
     const rows = songs.getByTestId('song-row');
-    await songs.getByTestId('songs-deck').selectOption('all');
+    await songs.getByTestId('songs-collection').selectOption('all');
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('Słodkiego miłego życia');
     await expect(rows.first().getByTestId('song-source')).toHaveText('niepewny');
@@ -49,7 +49,7 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await host.getByTestId('settings-open').click();
   await host.getByTestId('songs-open').click();
   const songs = host.getByTestId('songs');
-  await songs.getByTestId('songs-deck').selectOption('all');
+  await songs.getByTestId('songs-collection').selectOption('all');
   await songs.getByTestId('songs-search').fill('kombi słodkiego');
   const row = songs.getByTestId('song-row');
   await expect(row).toHaveCount(1);

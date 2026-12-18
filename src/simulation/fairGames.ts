@@ -12,12 +12,12 @@ const FAIR_TARGET = MIN_TARGET + 1;
 const FAIR_GAME_FULL_CHECK_EVERY = 6;
 const MAX_STEPS_PER_TURN = 4;
 
-const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions'], target: fc.Arbitrary<number>) =>
+const setupArb = (players: fc.Arbitrary<number>, collections: GameSetup['collections'], target: fc.Arbitrary<number>) =>
   fc.record({
     players,
     phoneless: fc.constant(0),
     target,
-    editions: fc.constant(editions),
+    collections: fc.constant(collections),
     stealWindow: fc.boolean(),
     appSeed: fc.noShrink(fc.integer()),
   });
@@ -83,9 +83,9 @@ const playToTheEnd = async (
   return turns;
 };
 
-export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<FairGame>) =>
+export const fairGamesEndInKnownTurns = (collectionsDir: string, games: fc.Arbitrary<FairGame>) =>
   fc.asyncProperty(games, async (game) => {
-    const sim = await startSim(game.setup, decksDir, allInvariants);
+    const sim = await startSim(game.setup, collectionsDir, allInvariants);
 
     try {
       for (let played = 1; played <= (game.setup.stealWindow ? 2 : 1); played += 1) {

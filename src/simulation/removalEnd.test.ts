@@ -4,7 +4,7 @@ import type { GameState } from '../server/game/state';
 import { MAX_TARGET, MIN_TARGET } from '../shared/game';
 import { allInvariants } from './allInvariants';
 import { fairStep, type Typist } from './endMoves';
-import { startSim, writeTestDecks, type GameSetup } from './harness';
+import { startSim, writeTestCollections, type GameSetup } from './harness';
 import { removal } from './playerMoves';
 import { activeId } from './turnMoves';
 
@@ -12,12 +12,12 @@ const MAX_STEPS = 200;
 const SEEDS = [1, 2, 3, 4];
 
 const removeWhen = async (
-  decksDir: string,
+  collectionsDir: string,
   setup: GameSetup,
   typist: Typist,
   ready: (state: GameState) => boolean,
 ): Promise<GameState | undefined> => {
-  const sim = await startSim(setup, decksDir, allInvariants);
+  const sim = await startSim(setup, collectionsDir, allInvariants);
 
   try {
     for (let step = 0; step < MAX_STEPS; step += 1) {
@@ -43,11 +43,11 @@ const removeWhen = async (
 };
 
 describe('a removal of the active player that ends the game', () => {
-  let decksDir: string;
+  let collectionsDir: string;
   beforeAll(async () => {
-    decksDir = await writeTestDecks();
+    collectionsDir = await writeTestCollections();
   });
-  afterAll(() => rm(decksDir, { recursive: true, force: true }));
+  afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
 
   it('ends it at the target when the round is over and one player leads, and ranks the players', async () => {
     const results: (GameState | undefined)[] = [];
@@ -57,12 +57,12 @@ describe('a removal of the active player that ends the game', () => {
         players: 3,
         phoneless: 0,
         target: MIN_TARGET,
-        editions: ['aaae0008' as const],
+        collections: ['aaae0008' as const],
         stealWindow: false,
         appSeed,
       };
       results.push(
-        await removeWhen(decksDir, setup, 'first', ({ table, players }) => {
+        await removeWhen(collectionsDir, setup, 'first', ({ table, players }) => {
           const last = table?.order.at(-1) === table?.turn.playerId;
 
           return last && players.some(({ timeline }) => timeline.length >= MIN_TARGET);
@@ -82,11 +82,11 @@ describe('a removal of the active player that ends the game', () => {
         players: 3,
         phoneless: 0,
         target: MAX_TARGET,
-        editions: ['aaae0017' as const],
+        collections: ['aaae0017' as const],
         stealWindow: false,
         appSeed,
       };
-      results.push(await removeWhen(decksDir, setup, 'none', ({ table }) => table?.deck.length === 0));
+      results.push(await removeWhen(collectionsDir, setup, 'none', ({ table }) => table?.deck.length === 0));
     }
 
     expect(results.map((state) => state?.phase)).toEqual(SEEDS.map(() => 'ended'));

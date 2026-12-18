@@ -68,13 +68,13 @@
 }
 
 .sub,
-.deck {
+.collection {
   font-size: 15px;
   color: var(--text-2);
 }
 
 .row[data-off='true'] .sub,
-.row[data-off='true'] .deck {
+.row[data-off='true'] .collection {
   color: var(--text-4);
 }
 

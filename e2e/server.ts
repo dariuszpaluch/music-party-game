@@ -16,8 +16,8 @@ const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
-const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
-const LINK_ONLY_DECKS_DIR = path.resolve(__dirname, 'decks/link-only');
+const COLLECTIONS_DIR = path.resolve(__dirname, '../src/server/collections/fixtures');
+const LINK_ONLY_COLLECTIONS_DIR = path.resolve(__dirname, 'collections/link-only');
 const MUSICBRAINZ_DELAY_MS = 400;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
 const KEEP_ALIVE_MS = 120_000;
@@ -51,7 +51,7 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
-    decksDir: linkOnly ? LINK_ONLY_DECKS_DIR : DECKS_DIR,
+    collectionsDir: linkOnly ? LINK_ONLY_COLLECTIONS_DIR : COLLECTIONS_DIR,
     music: createFakeMusic({ trackGate: linkOnly ? () => tracksReleased : undefined }),
     stealMs: () => window.ms,
     clockMs: OPEN_CLOCK_MS,
@@ -100,7 +100,7 @@ const main = (): void => {
         Number(req.query.stealMs) || 0,
         Number(req.query.seed) || 0,
         req.query.covers === '1',
-        req.query.decks === 'link-only',
+        req.query.collections === 'link-only',
       ),
     );
     res.json({ id });

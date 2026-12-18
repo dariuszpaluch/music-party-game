@@ -27,7 +27,7 @@ const guessing = (): GameState => {
   }, newGame());
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
 
-  return settleClock(start(lobby, { cards, editions: [], random: () => 0 }), NOW);
+  return settleClock(start(lobby, { cards, collections: [], random: () => 0 }), NOW);
 };
 
 const turnOf = (state: GameState) => state.table!.turn;

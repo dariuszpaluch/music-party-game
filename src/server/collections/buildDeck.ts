@@ -1,7 +1,7 @@
-import type { DeckCard, EditionCode } from '../../shared/decks';
+import type { DeckCard, CollectionCode } from '../../shared/collections';
 import type { SongSource } from '../../shared/songs';
 import type { YearsMap } from '../../shared/years';
-import type { LoadedEdition } from './loadEditions';
+import type { LoadedCollection } from './loadCollections';
 
 export const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
   const result = [...items];
@@ -14,9 +14,9 @@ export const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
   return result;
 };
 
-export const printedYears = (editions: readonly LoadedEdition[]): Map<string, number> => {
+export const printedYears = (collections: readonly LoadedCollection[]): Map<string, number> => {
   const printed = new Map<string, number>();
-  editions
+  collections
     .filter(({ printed }) => printed)
     .forEach(({ rows }) =>
       rows.forEach(({ trackId, year }) => year === undefined || printed.has(trackId) || printed.set(trackId, year)),
@@ -52,19 +52,19 @@ export const resolveYear = (
 export const isComplete = (card: DeckCard): card is DeckCard & { year: number } =>
   card.title !== '' && card.artist !== '' && card.year !== undefined;
 
-/** The first edition in the list wins for title and artist. For the year, see `resolveYear`. */
+/** The first collection in the list wins for title and artist. For the year, see `resolveYear`. */
 export const buildDeck = (
-  editions: readonly LoadedEdition[],
-  picked: readonly EditionCode[],
+  collections: readonly LoadedCollection[],
+  picked: readonly CollectionCode[],
   random: () => number = Math.random,
   years: YearsMap = {},
   disabled: readonly string[] = [],
 ): { cards: DeckCard[]; skipped: number } => {
-  const printed = printedYears(editions);
+  const printed = printedYears(collections);
   const yearOf = (trackId: string, csvYear: number | undefined) => resolveYear(printed, years, trackId, csvYear).year;
   const byTrack = new Map<string, DeckCard>();
   let skipped = 0;
-  editions
+  collections
     .filter(({ code }) => picked.includes(code))
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
@@ -76,9 +76,9 @@ export const buildDeck = (
         const card = byTrack.get(trackId);
 
         if (card) {
-          card.editions.push(code);
+          card.collections.push(code);
         } else {
-          byTrack.set(trackId, { trackId, ...song, year: yearOf(trackId, year), editions: [code] });
+          byTrack.set(trackId, { trackId, ...song, year: yearOf(trackId, year), collections: [code] });
         }
       });
     });

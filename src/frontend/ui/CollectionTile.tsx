@@ -1,9 +1,9 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
-import styles from './DeckTile.module.css';
+import styles from './CollectionTile.module.css';
 import { Icon, type IconName } from './Icon';
 
-export type DeckTileProps = Omit<ComponentProps<'button'>, 'children'> & {
+export type CollectionTileProps = Omit<ComponentProps<'button'>, 'children'> & {
   name: ReactNode;
   sub: ReactNode;
   icon: IconName;
@@ -11,12 +11,21 @@ export type DeckTileProps = Omit<ComponentProps<'button'>, 'children'> & {
   on: boolean;
 };
 
-export const DeckTile = ({ name, sub, icon, color, on, className, style, ...rest }: DeckTileProps): ReactNode => (
+export const CollectionTile = ({
+  name,
+  sub,
+  icon,
+  color,
+  on,
+  className,
+  style,
+  ...rest
+}: CollectionTileProps): ReactNode => (
   <button
     type="button"
     {...rest}
     aria-pressed={on}
-    className={[styles.deck, className].filter(Boolean).join(' ')}
+    className={[styles.collection, className].filter(Boolean).join(' ')}
     style={{ ...style, '--cover': color } as CSSProperties}
   >
     <span className={styles.cover} aria-hidden="true">

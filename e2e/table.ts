@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, startGame, type Party } from './support';
 
-/** The fixture editions aaae0001 + aaae0002. No view may ever hold one. */
+/** The fixture collections aaae0001 + aaae0002. No view may ever hold one. */
 export const FIXTURE_TRACK_IDS = [
   'AAAAAAAAAAAAAAAAAAAAA1',
   'AAAAAAAAAAAAAAAAAAAAA2',
@@ -61,12 +61,12 @@ export const setUpTable = async (party: Party, page: Page, bigDeck = false) => {
   const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
   await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await host.getByTestId('deck-aaae0002').click();
-  await expect(host.getByTestId('decks-summary')).toHaveText('2 talie · 4 piosenki');
+  await host.getByTestId('collection-aaae0002').click();
+  await expect(host.getByTestId('collections-summary')).toHaveText('2 kolekcje · 4 piosenki');
 
   if (bigDeck) {
-    await host.getByTestId('deck-aaae0004').click();
-    await expect(host.getByTestId('decks-summary')).toHaveText('3 talie · 13 piosenek');
+    await host.getByTestId('collection-aaae0004').click();
+    await expect(host.getByTestId('collections-summary')).toHaveText('3 kolekcje · 13 piosenek');
   }
 
   return { host, phones: { Kasia: page, Ola: ola } as Record<string, Page> };

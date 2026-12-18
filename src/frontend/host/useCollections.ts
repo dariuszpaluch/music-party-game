@@ -1,24 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { DecksStatus, EditionCode } from '../../shared/decks';
+import type { CollectionPickStatus, CollectionCode } from '../../shared/collections';
 
-export const useDecks = () => {
-  const [status, setStatus] = useState<DecksStatus>();
+export const useCollections = () => {
+  const [status, setStatus] = useState<CollectionPickStatus>();
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch('/api/host/decks')
-      .then((res) => (res.ok ? (res.json() as Promise<DecksStatus>) : Promise.reject(new Error(String(res.status)))))
+    fetch('/api/host/collections')
+      .then((res) =>
+        res.ok ? (res.json() as Promise<CollectionPickStatus>) : Promise.reject(new Error(String(res.status))),
+      )
       .then(setStatus)
       .catch(() => setFailed(true));
   }, []);
 
-  const pick = useCallback(async (picked: EditionCode[]): Promise<void> => {
+  const pick = useCallback(async (picked: CollectionCode[]): Promise<void> => {
     setSaving(true);
 
     try {
-      const res = await fetch('/api/host/decks', {
+      const res = await fetch('/api/host/collections', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ picked }),
@@ -28,7 +30,7 @@ export const useDecks = () => {
         throw new Error(String(res.status));
       }
 
-      setStatus((await res.json()) as DecksStatus);
+      setStatus((await res.json()) as CollectionPickStatus);
       setFailed(false);
     } catch {
       setFailed(true);

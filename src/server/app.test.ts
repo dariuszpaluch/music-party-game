@@ -25,7 +25,7 @@ describe('app', () => {
       hostKey,
       version: 'test',
       pageAssets: () => PAGE_ASSETS,
-      decksDir: path.join(__dirname, 'decks/fixtures'),
+      collectionsDir: path.join(__dirname, 'collections/fixtures'),
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
@@ -199,7 +199,7 @@ describe('app', () => {
       });
 
       it('answers 401 on every host route and on /admin (the page still loads) without the key', async () => {
-        for (const path of ['/api/host/session', '/api/host/events', '/api/host/join', '/api/host/decks']) {
+        for (const path of ['/api/host/session', '/api/host/events', '/api/host/join', '/api/host/collections']) {
           expect([path, (await get(path)).status]).toEqual([path, 401]);
         }
 

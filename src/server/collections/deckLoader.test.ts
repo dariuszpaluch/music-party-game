@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import type { DeckCard } from '../../shared/decks';
+import type { DeckCard } from '../../shared/collections';
 import type { YearEntry, YearsMap } from '../../shared/years';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
@@ -20,13 +20,19 @@ import { createYears, forgetSpotifyYears } from '../years/yearRoutes';
 import { shuffle } from './buildDeck';
 import { createDeckLoader, LOOK_AHEAD } from './deckLoader';
 
-const linkOnly = (trackId: string): DeckCard => ({ trackId, title: '', artist: '', year: undefined, editions: ['x'] });
+const linkOnly = (trackId: string): DeckCard => ({
+  trackId,
+  title: '',
+  artist: '',
+  year: undefined,
+  collections: ['x'],
+});
 const full = (trackId: string, year: number): DeckCard => ({
   trackId,
   title: `Title ${trackId}`,
   artist: `Artist ${trackId}`,
   year,
-  editions: ['x'],
+  collections: ['x'],
 });
 const spotify = (trackId: string): SpotifyTrack => ({
   title: `Song ${trackId}`,
@@ -39,7 +45,7 @@ const playing = (deck: Card[], upcoming: string[]): GameState => ({
   table: {
     paused: false,
     pending: [],
-    editions: ['x'],
+    collections: ['x'],
     deck,
     upcoming,
     discard: [],
@@ -156,7 +162,7 @@ describe('deck loader', () => {
 
   it('keeps the text and year of the file and asks Spotify only for what is missing', async () => {
     const { loader } = setUp();
-    const partial: DeckCard = { trackId: 'A', title: 'My title', artist: '', year: 1975, editions: ['x'] };
+    const partial: DeckCard = { trackId: 'A', title: 'My title', artist: '', year: 1975, collections: ['x'] };
     const { dealt } = await loader.prepare([partial, full('B', 1980)], 1);
     expect(dealt).toEqual([
       { trackId: 'A', title: 'My title', artist: 'Band A', year: 1975, spotify: true },
@@ -211,7 +217,7 @@ describe('deck loader', () => {
     expect(table.upcoming).toEqual([]);
   });
 
-  it('reads the deck files once for a fill, not once per card', async () => {
+  it('reads the collection files once for a fill, not once per card', async () => {
     const { loader } = setUp();
     deck = ['A', 'B', 'C'].map(linkOnly);
     await game.set(playing([], ['A', 'B', 'C']));
@@ -349,7 +355,7 @@ describe('a game with a deck of Spotify links only (routes)', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music: createFakeMusic({ trackGate: () => gate }),
-      decksDir: dir,
+      collectionsDir: dir,
       random: () => 0,
       stealMs: 0,
     });

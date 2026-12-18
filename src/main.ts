@@ -63,7 +63,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
     hostKey: config.hostKey,
     log,
     music: musicFromEnv(store),
-    decksDir: config.decksDir,
+    collectionsDir: config.collectionsDir,
     musicBrainz: createMusicBrainz({ contact: config.musicBrainzContact }),
     covers: createCoverLookup(),
     version,

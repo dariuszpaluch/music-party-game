@@ -64,7 +64,7 @@ const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameV
       round: 1,
       target: 10,
       order: ['Kasia', 'Ola'],
-      editions: [],
+      collections: [],
       turn,
       trade: null,
       lastRound: false,

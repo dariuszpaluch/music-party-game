@@ -2,7 +2,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { DecksStatus } from '../../shared/decks';
+import type { CollectionPickStatus } from '../../shared/collections';
 import type { SongsPage } from '../../shared/songs';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
@@ -15,7 +15,7 @@ import { startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { listedRow } from './songRoutes';
 
 const HOST: Record<string, string> = {};
-const FIXTURES = path.join(__dirname, '../decks/fixtures');
+const FIXTURES = path.join(__dirname, '../collections/fixtures');
 
 describe('listedRow', () => {
   const card = (trackId: string, title = `Song ${trackId}`): Card => ({ trackId, title, artist: 'Band', year: 1980 });
@@ -40,7 +40,7 @@ describe('listedRow', () => {
     table: {
       paused: false,
       pending: [],
-      editions: [],
+      collections: [],
       deck: [card('NEXT')],
       upcoming: ['LATER'],
       discard: [card('GONE')],
@@ -71,7 +71,7 @@ describe('listedRow', () => {
     expect(listedRow(linkOnly('START'), newGame())).toBeUndefined();
   });
 
-  it('never lists the song of the turn before its reveal, also from a full deck file', () => {
+  it('never lists the song of the turn before its reveal, also from a full collection file', () => {
     expect(listedRow(linkOnly('TURN'), game('guessing'))).toBeUndefined();
     expect(listedRow(card('TURN'), game('guessing'))).toBeUndefined();
     expect(listedRow(card('TURN'), game('revealed'))).toEqual(card('TURN'));
@@ -95,7 +95,7 @@ describe('song list routes (host)', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
-      decksDir: FIXTURES,
+      collectionsDir: FIXTURES,
       random: () => 0,
       stealMs: 0,
     });
@@ -140,7 +140,7 @@ describe('song list routes (host)', () => {
     });
   };
 
-  it('lists the songs of the picked decks by year, with the source of the year', async () => {
+  it('lists the songs of the picked collections by year, with the source of the year', async () => {
     const page = await list();
     expect(page).toMatchObject({
       page: 1,
@@ -154,7 +154,7 @@ describe('song list routes (host)', () => {
       ['Say "Yes" Tonight', 1980, 'card', true],
       ['The Whole of the Moon - 2004 Remaster', 1985, 'card', true],
     ]);
-    const both = await list('?deck=aaae0002');
+    const both = await list('?collection=aaae0002');
     expect(both.items.find(({ trackId }) => trackId === 'AAAAAAAAAAAAAAAAAAAAA2')).toMatchObject({
       year: 1985,
       source: 'card',
@@ -166,16 +166,16 @@ describe('song list routes (host)', () => {
   });
 
   it('filters by deck and searches title and artist without accents or case', async () => {
-    expect((await list('?deck=all')).total).toBe(13);
-    expect((await list('?deck=aaae0004')).total).toBe(10);
-    expect((await list('?deck=all&q=SLODKIEGO')).items.map(({ artist }) => artist)).toEqual(['Kombi']);
-    expect((await list('?deck=all&q=kombi')).total).toBe(2);
-    expect((await list('?deck=all&q=kombi 1986')).items.map(({ title }) => title)).toEqual(['Całuj mnie']);
-    expect((await list('?deck=all&q=nothing like this')).total).toBe(0);
+    expect((await list('?collection=all')).total).toBe(13);
+    expect((await list('?collection=aaae0004')).total).toBe(10);
+    expect((await list('?collection=all&q=SLODKIEGO')).items.map(({ artist }) => artist)).toEqual(['Kombi']);
+    expect((await list('?collection=all&q=kombi')).total).toBe(2);
+    expect((await list('?collection=all&q=kombi 1986')).items.map(({ title }) => title)).toEqual(['Całuj mnie']);
+    expect((await list('?collection=all&q=nothing like this')).total).toBe(0);
   });
 
   it('pages the list', async () => {
-    const page = await list('?deck=all&page=2');
+    const page = await list('?collection=all&page=2');
     expect(page).toMatchObject({ page: 2, total: 13, pageSize: 50 });
     expect(page.items).toHaveLength(0);
     expect((await fetch(`${url}/api/host/songs?page=0`)).status).toBe(400);
@@ -190,12 +190,12 @@ describe('song list routes (host)', () => {
     expect((await list('?tab=on')).total).toBe(2);
     expect(await (await fetch(`${url}/api/host/songs/disabled-count`)).json()).toEqual({ count: 1 });
     expect(
-      (await (await fetch(`${url}/api/host/decks`)).json()) as {
+      (await (await fetch(`${url}/api/host/collections`)).json()) as {
         deckSize: number;
       },
     ).toMatchObject({ deckSize: 2 });
-    const status = (await (await fetch(`${url}/api/host/decks`)).json()) as DecksStatus;
-    expect(status.editions.find(({ code }) => code === 'aaae0001')?.cards).toBe(2);
+    const status = (await (await fetch(`${url}/api/host/collections`)).json()) as CollectionPickStatus;
+    expect(status.collections.find(({ code }) => code === 'aaae0001')?.cards).toBe(2);
     expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { enabled: true })).status).toBe(204);
     expect((await list('?tab=off')).total).toBe(0);
     expect((await post('/songs/not%20an%20id', { enabled: true })).status).toBe(400);
@@ -206,7 +206,7 @@ describe('song list routes (host)', () => {
     await join(['Kasia', 'Ola']);
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
-    await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
     expect((await post('/game/start')).status).toBe(204);
     const { table } = await createGameDocument(store).get();
     const playing = table!.turn.card.trackId;
@@ -234,7 +234,7 @@ describe('song list routes (host)', () => {
       positionMs: 0,
     });
     await join(['Kasia', 'Ola']);
-    await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
     await post('/game/start');
     const before = music.calls.length;
     const refused = await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
@@ -248,7 +248,7 @@ describe('song list routes (host)', () => {
     expect((await post('/songs/preview/stop')).status).toBe(204);
     expect(music.calls.at(-1)).toEqual({ action: 'pause', deviceId: 'sonos-salon' });
     await join(['Kasia', 'Ola']);
-    await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
     await post('/game/start');
     const before = music.calls.length;
     const refused = await post('/songs/preview/stop');
@@ -260,7 +260,7 @@ describe('song list routes (host)', () => {
     await join(['Kasia', 'Ola']);
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
-    await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
     await post('/game/start');
     const { card } = (await createGameDocument(store).get()).table!.turn;
     const edit = await fetch(`${url}/api/host/songs/${card.trackId}`, {
@@ -286,7 +286,7 @@ describe('song list routes (host)', () => {
       await join(['Kasia', 'Ola']);
       await login();
       await post('/music/speaker', { deviceId: 'sonos-salon' });
-      await post('/decks', { picked: ['aaae0001', 'aaae0002'] });
+      await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
       await post('/game/start');
     };
 

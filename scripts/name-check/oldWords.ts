@@ -138,6 +138,16 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['track', 'enabled', 'manual'], files: /^renovate\.json$/ },
   { words: ['manual'], text: /redirect: 'manual'/g },
   { words: ['decks'], text: /(?<![\w/.-])decks\/|(?<![\w.-])\.?\/decks\b/g },
+  { words: ['decks'], text: /\bDECKS_DIR\b/g },
+  { words: ['decks'], files: /^\.dockerignore$/, text: /^decks$/g },
+  // The old kv keys that the old-data reader still reads.
+  { words: ['decks', 'edition'], text: /\bold (kv )?key `(decks|table\.editions)`/g },
+  {
+    words: ['decks', 'edition'],
+    files: /^src\/server\/(core\/kv\/savedData|collections\/collectionRoutes\.test|game\/state\.test)\.ts$/,
+    text: /'decks'|'table\.editions'|\beditions: collections\b/g,
+  },
+  { words: ['edition'], text: /\b2nd edition\b/g },
   { words: ['pick'], text: /\bPick</g },
   { words: ['pick'], text: /\bpick(s|ed)? (a|the|one) (speaker|avatar|free one)\b/gi },
   { words: ['pick'], files: /^GLOSSARY\.md$/, text: /\bpicks the \*\*Collections\*\*|\bcan pick for a game\b/g },
@@ -150,7 +160,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   },
   {
     words: ['late'],
-    files: /^src\/server\/decks\/deckLoader\.ts$/,
+    files: /^src\/server\/collections\/deckLoader\.ts$/,
     text: /\bconst late = new Promise\b|\bError\('late'\)|\bpromise, late\b/g,
   },
   { words: ['late'], text: /\btoo late\b|\ba late click\b/gi },
@@ -172,14 +182,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
  * check then fails where a word is still used.
  */
 export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
-  edition: 'anywhere',
-  decks: 'anywhere',
-  'deck picker': 'anywhere',
-  'deck tile': 'anywhere',
-  'song deck filter': 'anywhere',
-  'songs deck': 'anywhere',
-  'songs screen': 'anywhere',
-
   'deck card': 'anywhere',
   'track id': 'anywhere',
   track: 'anywhere',

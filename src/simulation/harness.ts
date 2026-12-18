@@ -14,7 +14,7 @@ import { createGameDocument } from '../server/game/gameStore';
 import type { GameState, Table } from '../server/game/state';
 import { createFakeMusic } from '../server/music/fakeMusic';
 import { MusicError, type MusicBackend } from '../server/music/musicPlayer';
-import type { EditionCode } from '../shared/decks';
+import type { CollectionCode } from '../shared/collections';
 import { MAX_TARGET, MIN_TARGET, type Seat } from '../shared/game';
 
 const CLOCK_MS = 60 * 60 * 1000;
@@ -25,16 +25,16 @@ const SPEAKER = 'sonos-salon';
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
 
-const TEST_DECKS: { code: EditionCode; from: number; to: number; linkOnly?: boolean }[] = [
+const TEST_COLLECTIONS: { code: CollectionCode; from: number; to: number; linkOnly?: boolean }[] = [
   { code: 'aaae0008', from: 0, to: 150 },
   { code: 'aaae0010', from: 100, to: 250 },
   { code: 'aaae0017', from: 1000, to: 1010 },
   { code: 'aaae0018', from: 2000, to: 2150, linkOnly: true },
   { code: 'aaae0019', from: 3000, to: 3010, linkOnly: true },
 ];
-const BIG_DECKS: EditionCode[] = ['aaae0008', 'aaae0010', 'aaae0018'];
-const SMALL_DECKS: EditionCode[] = ['aaae0017', 'aaae0019'];
-const MAX_SMALL_DECK_PLAYERS = 8;
+const BIG_COLLECTIONS: CollectionCode[] = ['aaae0008', 'aaae0010', 'aaae0018'];
+const SMALL_COLLECTIONS: CollectionCode[] = ['aaae0017', 'aaae0019'];
+const MAX_SMALL_COLLECTION_PLAYERS = 8;
 
 /**
  * `players` have phones; `phoneless` more players are added by the host, who plays for them on the TV.
@@ -44,7 +44,7 @@ export type GameSetup = {
   players: number;
   phoneless: number;
   target: number;
-  editions: EditionCode[];
+  collections: CollectionCode[];
   stealWindow: boolean;
   appSeed: number;
 };
@@ -63,16 +63,16 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
       { arbitrary: fc.integer({ min: MIN_TARGET, max: SMALL_TARGET }), weight: 2 },
       { arbitrary: fc.integer({ min: MIN_TARGET, max: MAX_TARGET }), weight: 1 },
     ),
-    editions: fc.oneof(
-      { arbitrary: fc.subarray(BIG_DECKS, { minLength: 1 }), weight: 4 },
-      { arbitrary: fc.constantFrom(...SMALL_DECKS.map((code) => [code])), weight: 1 },
+    collections: fc.oneof(
+      { arbitrary: fc.subarray(BIG_COLLECTIONS, { minLength: 1 }), weight: 4 },
+      { arbitrary: fc.constantFrom(...SMALL_COLLECTIONS.map((code) => [code])), weight: 1 },
     ),
     stealWindow: fc.oneof({ arbitrary: fc.constant(true), weight: 2 }, { arbitrary: fc.constant(false), weight: 1 }),
     appSeed: fc.noShrink(fc.integer()),
   })
   .map((setup) =>
-    SMALL_DECKS.includes(setup.editions[0]) && setup.players + setup.phoneless > MAX_SMALL_DECK_PLAYERS
-      ? { ...setup, phoneless: Math.max(0, MAX_SMALL_DECK_PLAYERS - setup.players) }
+    SMALL_COLLECTIONS.includes(setup.collections[0]) && setup.players + setup.phoneless > MAX_SMALL_COLLECTION_PLAYERS
+      ? { ...setup, phoneless: Math.max(0, MAX_SMALL_COLLECTION_PLAYERS - setup.players) }
       : setup,
   );
 
@@ -107,10 +107,10 @@ const createSpotifyTrack = (): MusicBackend['track'] => {
   };
 };
 
-export const writeTestDecks = async (): Promise<string> => {
+export const writeTestCollections = async (): Promise<string> => {
   const dir = await mkdtemp(path.join(tmpdir(), 'music-party-sim-'));
   await Promise.all(
-    TEST_DECKS.map(({ code, from, to, linkOnly }) => {
+    TEST_COLLECTIONS.map(({ code, from, to, linkOnly }) => {
       const rows = Array.from({ length: to - from }, (_, i) => {
         const n = from + i;
         const year = yearOf(n);
@@ -189,7 +189,11 @@ export const cardsOf = ({ table, players }: GameState): Set<string> =>
     ...(table?.upcoming ?? []),
   ]);
 
-export const startSim = async (setup: GameSetup, decksDir: string, invariants: readonly Invariant[]): Promise<Sim> => {
+export const startSim = async (
+  setup: GameSetup,
+  collectionsDir: string,
+  invariants: readonly Invariant[],
+): Promise<Sim> => {
   const store = new KvStore(':memory:');
   let nowMs = START_MS;
   let timer: ClockTimer | undefined;
@@ -199,7 +203,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     version: 'test',
     pageAssets: () => ({ js: '/x.js', css: [] }),
     music: { ...createFakeMusic(), track: createSpotifyTrack() },
-    decksDir,
+    collectionsDir,
     random: seededRandom(setup.appSeed),
     stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,
     clockMs: CLOCK_MS,
@@ -278,7 +282,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     const callback = new URL(login.headers.get('location') ?? '');
     await ok(fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' }));
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
-    await ok(send('/host/decks', { picked: setup.editions }));
+    await ok(send('/host/collections', { picked: setup.collections }));
     await ok(send('/host/game/target', { target: setup.target }));
     await ok(send('/host/game/start'));
     await settle();

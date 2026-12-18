@@ -1,10 +1,10 @@
 import { fakeTrack } from '../src/server/music/fakeMusic';
 import { expect, test } from './support';
 
-test.use({ decks: 'link-only' });
+test.use({ collections: 'link-only' });
 
 test(
-  'a deck with only Spotify links shows a loading screen after "Start gry", and the reveal shows the title from Spotify',
+  'a collection with only Spotify links shows a loading screen after "Start gry", and the reveal shows the title from Spotify',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
@@ -14,7 +14,7 @@ test(
     const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
     await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
     await picked;
-    await expect(host.getByTestId('decks-summary')).toHaveText('1 talia · 8 piosenek');
+    await expect(host.getByTestId('collections-summary')).toHaveText('1 kolekcja · 8 piosenek');
 
     await host.getByTestId('start-game').click();
     await host.getByTestId('intro-skip').click();

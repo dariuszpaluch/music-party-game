@@ -29,7 +29,7 @@ import { PlayersDialog } from './PlayersDialog';
 import styles from './SettingsDialog.module.css';
 import { RangeControl, SpeakerControls } from './SettingsPanel';
 import panelStyles from './SettingsPanel.module.css';
-import { SongsScreen } from './SongsScreen';
+import { SongListScreen } from './SongListScreen';
 import type { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
@@ -291,7 +291,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
         </Button>
       </div>
 
-      {songsTab && <SongsScreen canPreview={lobby} initialTab={songsTab} onClose={() => setSongsTab(null)} />}
+      {songsTab && <SongListScreen canPreview={lobby} initialTab={songsTab} onClose={() => setSongsTab(null)} />}
       {managing && <PlayersDialog players={props.players} table={props.table} onClose={() => setManaging(false)} />}
       {confirming && (
         <ConfirmDialog

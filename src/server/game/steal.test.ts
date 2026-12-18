@@ -42,7 +42,7 @@ const playing = (): GameState => {
     return result.state;
   }, newGame());
 
-  return start(lobby, { cards: DECK, editions: [], random: FIRST });
+  return start(lobby, { cards: DECK, collections: [], random: FIRST });
 };
 
 const window = (gap: number, state = playing(), typed?: { title: string; artist: string }): GameState =>

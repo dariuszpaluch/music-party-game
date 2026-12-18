@@ -52,7 +52,7 @@ const view = ({
     round: 4,
     target: 10,
     order: list.map(({ id }) => id),
-    editions: [],
+    collections: [],
     turn: {
       playerId: 'kasia',
       step: steal ? 'stealing' : 'guessing',

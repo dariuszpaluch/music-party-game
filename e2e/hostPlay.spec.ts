@@ -13,8 +13,8 @@ const startWithoutPhones = async (party: Party, names: string[]) => {
   const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
   await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await host.getByTestId('deck-aaae0002').click();
-  await expect(host.getByTestId('decks-summary')).toHaveText('2 talie · 4 piosenki');
+  await host.getByTestId('collection-aaae0002').click();
+  await expect(host.getByTestId('collections-summary')).toHaveText('2 kolekcje · 4 piosenki');
 
   for (const name of names) {
     await host.getByTestId('quick-add-name').fill(name);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { SongDeckFilter, SongRow, SongsPage, SongTab } from '../../shared/songs';
+import type { SongCollectionFilter, SongRow, SongsPage, SongTab } from '../../shared/songs';
 import { DICTIONARY } from '../shared/i18n';
 
 const t = DICTIONARY.pl;
@@ -12,7 +12,7 @@ export type SongEdit = { title: string; artist: string; year: number; confirmed:
 
 export type SongsQuery = {
   q: string;
-  deck: SongDeckFilter;
+  collection: SongCollectionFilter;
   tab: SongTab;
   page: number;
   /** A new value reads the page again, e.g. when the year check saved a result. */
@@ -28,7 +28,7 @@ const problemText = async (res: Response | undefined): Promise<string> => {
   return music[code] ?? game[code] ?? t.gameErrors.failed;
 };
 
-export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
+export const useSongs = ({ q, collection, tab, page, refreshKey }: SongsQuery) => {
   const [data, setData] = useState<SongsPage>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
 
   useEffect(() => {
     const abort = new AbortController();
-    const params = new URLSearchParams({ q, deck, tab, page: String(page) });
+    const params = new URLSearchParams({ q, collection, tab, page: String(page) });
     fetch(`/api/host/songs?${params}`, { signal: abort.signal })
       .then((res) => (res.ok ? (res.json() as Promise<SongsPage>) : Promise.reject(new Error(String(res.status)))))
       .then((next) => {
@@ -52,7 +52,7 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
       });
 
     return () => abort.abort();
-  }, [q, deck, tab, page, version, refreshKey]);
+  }, [q, collection, tab, page, version, refreshKey]);
 
   const toggle = useCallback(async ({ trackId, enabled }: SongRow): Promise<void> => {
     const res = await fetch(`/api/host/songs/${trackId}`, {

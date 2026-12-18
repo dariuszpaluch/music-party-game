@@ -26,7 +26,7 @@ describe('host-play routes (a turn of a player without a phone)', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music: createFakeMusic(),
-      decksDir: path.join(__dirname, '../decks/fixtures'),
+      collectionsDir: path.join(__dirname, '../collections/fixtures'),
       random: () => 0,
       stealMs: WINDOW_MS,
     });
@@ -84,7 +84,7 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
     await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
-    await send('/api/host/decks', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    await send('/api/host/collections', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
     expect((await send('/api/host/game/start')).status).toBe(204);
     const game = await state();
     const { turn } = game.table!;

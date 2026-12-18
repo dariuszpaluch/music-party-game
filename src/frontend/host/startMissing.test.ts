@@ -4,7 +4,7 @@ describe('startMissing', () => {
   const ready = {
     spotifyConnected: true,
     speakerPicked: true,
-    decksPicked: 2,
+    collectionsPicked: 2,
     deckSize: 50,
     players: 3,
   };
@@ -18,11 +18,11 @@ describe('startMissing', () => {
       startMissing({
         spotifyConnected: false,
         speakerPicked: false,
-        decksPicked: 0,
+        collectionsPicked: 0,
         deckSize: 0,
         players: 0,
       }),
-    ).toEqual(['spotify', 'deck', 'players']);
+    ).toEqual(['spotify', 'collection', 'players']);
   });
 
   it('asks for a speaker only when Spotify is connected', () => {
@@ -30,9 +30,9 @@ describe('startMissing', () => {
     expect(startMissing({ ...ready, spotifyConnected: false, speakerPicked: false })).toEqual(['spotify']);
   });
 
-  it('lists the deck when it has no more cards than players, like the server start', () => {
-    expect(startMissing({ ...ready, deckSize: 3, players: 3 })).toEqual(['deck']);
-    expect(startMissing({ ...ready, deckSize: 0 })).toEqual(['deck']);
+  it('lists a collection when the deck has no more cards than players, like the server start', () => {
+    expect(startMissing({ ...ready, deckSize: 3, players: 3 })).toEqual(['collection']);
+    expect(startMissing({ ...ready, deckSize: 0 })).toEqual(['collection']);
     expect(startMissing({ ...ready, deckSize: 4, players: 3 })).toEqual([]);
   });
 
@@ -41,7 +41,7 @@ describe('startMissing', () => {
       startMissing({
         spotifyConnected: undefined,
         speakerPicked: false,
-        decksPicked: undefined,
+        collectionsPicked: undefined,
         deckSize: undefined,
         players: 1,
       }),

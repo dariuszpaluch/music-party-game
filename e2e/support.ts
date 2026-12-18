@@ -29,7 +29,7 @@ export type Party = {
   endStealWindow: () => Promise<void>;
   /** Gap pick: the card drops. Title step: the gap is locked with no answer. */
   endClock: () => Promise<void>;
-  /** Lets the held card data requests of a link-only deck answer (`test.use({ decks: 'link-only' })`). */
+  /** Lets the held card data requests of a link-only collection answer (`test.use({ collections: 'link-only' })`). */
   releaseTracks: () => Promise<void>;
 };
 
@@ -83,19 +83,19 @@ export const test = base.extend<{
   motion: boolean;
   /** The host page does not press "Dalej" of the show at once: a spec looks at the still show. */
   stillShow: boolean;
-  /** `link-only`: one deck with only Spotify links. Its card data waits for `releaseTracks`. */
-  decks: 'fixtures' | 'link-only';
+  /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseTracks`. */
+  collections: 'fixtures' | 'link-only';
 }>({
   stealMs: [0, { option: true }],
   seed: [0, { option: true }],
   covers: [false, { option: true }],
   motion: [false, { option: true }],
   stillShow: [false, { option: true }],
-  decks: ['fixtures', { option: true }],
-  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow, decks }, use, testInfo) => {
+  collections: ['fixtures', { option: true }],
+  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow, collections }, use, testInfo) => {
     const url = baseURL ?? '';
     const created = await page.request.post(
-      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&decks=${decks}`,
+      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&collections=${collections}`,
     );
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };

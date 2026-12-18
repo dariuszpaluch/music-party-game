@@ -2,8 +2,8 @@ import { readdir, readFile } from 'fs/promises';
 import path from 'path';
 import { z } from 'zod';
 
-import type { EditionCode, EditionInfo } from '../../shared/decks';
-import { parseEditionCsv, type DeckRow } from './parseCsv';
+import type { CollectionCode, CollectionInfo } from '../../shared/collections';
+import { parseCollectionCsv, type DeckRow } from './parseCsv';
 
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';
@@ -20,7 +20,7 @@ const infoSchema = z.object({
 });
 
 /** `broken`: the CSV cannot be parsed. It has no rows and is not available. */
-export type LoadedEdition = EditionInfo & {
+export type LoadedCollection = CollectionInfo & {
   available: boolean;
   broken: boolean;
   rows: DeckRow[];
@@ -38,7 +38,7 @@ const readInfo = async (dir: string, file: string): Promise<z.infer<typeof infoS
     return infoSchema.parse(JSON.parse(text));
   } catch (error) {
     console.error(
-      `[music-party] Deck description ${file} is not valid:`,
+      `[music-party] Collection description ${file} is not valid:`,
       error instanceof Error ? error.message : error,
     );
 
@@ -46,9 +46,9 @@ const readInfo = async (dir: string, file: string): Promise<z.infer<typeof infoS
   }
 };
 
-type EditionRows = Pick<LoadedEdition, 'available' | 'broken' | 'rows' | 'skipped' | 'printed'>;
+type CollectionRows = Pick<LoadedCollection, 'available' | 'broken' | 'rows' | 'skipped' | 'printed'>;
 
-const readRows = async (dir: string, file: string): Promise<EditionRows> => {
+const readRows = async (dir: string, file: string): Promise<CollectionRows> => {
   const text = await readFile(path.join(dir, file), 'utf8').catch(() => '');
 
   if (text === '') {
@@ -56,30 +56,38 @@ const readRows = async (dir: string, file: string): Promise<EditionRows> => {
   }
 
   try {
-    return { available: true, broken: false, ...parseEditionCsv(text) };
+    return { available: true, broken: false, ...parseCollectionCsv(text) };
   } catch (error) {
-    console.error(`[music-party] Deck file ${file} cannot be read:`, error instanceof Error ? error.message : error);
+    console.error(
+      `[music-party] Collection file ${file} cannot be read:`,
+      error instanceof Error ? error.message : error,
+    );
 
     return { available: false, broken: true, rows: [], skipped: 0, printed: false };
   }
 };
 
-export const savedCodes = (saved: readonly EditionCode[], editions: readonly { code: EditionCode }[]): EditionCode[] =>
+export const savedCodes = (
+  saved: readonly CollectionCode[],
+  collections: readonly { code: CollectionCode }[],
+): CollectionCode[] =>
   saved.map(
     (code) =>
-      (editions.some((edition) => edition.code === code)
+      (collections.some((collection) => collection.code === code)
         ? code
-        : editions.find((edition) => edition.code.startsWith(`${code}-`))?.code) ?? code,
+        : collections.find((collection) => collection.code.startsWith(`${code}-`))?.code) ?? code,
   );
 
-export const loadEditions = async (dir: string): Promise<{ folderFound: boolean; editions: LoadedEdition[] }> => {
+export const loadCollections = async (
+  dir: string,
+): Promise<{ folderFound: boolean; collections: LoadedCollection[] }> => {
   const files = await readdir(dir).catch(() => undefined);
   const csvFiles = (files ?? []).filter((name) => name.endsWith('.csv')).sort();
   const loaded = await Promise.all(
     csvFiles.map(async (file) => {
       const base = file.slice(0, -'.csv'.length);
       const [info, rows] = await Promise.all([readInfo(dir, `${base}.json`), readRows(dir, file)]);
-      const edition: LoadedEdition = {
+      const collection: LoadedCollection = {
         code: base,
         name: info.name ?? base,
         color: info.color ?? DEFAULT_COLOR,
@@ -87,10 +95,10 @@ export const loadEditions = async (dir: string): Promise<{ folderFound: boolean;
         ...rows,
       };
 
-      return { order: info.order ?? ORDER_WHEN_MISSING, edition };
+      return { order: info.order ?? ORDER_WHEN_MISSING, collection };
     }),
   );
-  const editions = loaded.sort((a, b) => a.order - b.order).map(({ edition }) => edition);
+  const collections = loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection);
 
-  return { folderFound: files !== undefined, editions };
+  return { folderFound: files !== undefined, collections };
 };

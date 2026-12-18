@@ -1,24 +1,24 @@
 import { rm } from 'fs/promises';
 
 import { allInvariants } from './allInvariants';
-import { startSim, writeTestDecks } from './harness';
+import { startSim, writeTestCollections } from './harness';
 import { windowRemoval } from './playerMoves';
 import { windowEnds } from './stealMoves';
 
 describe('the reveal of a window whose thief the host removed', () => {
-  let decksDir: string;
+  let collectionsDir: string;
   beforeAll(async () => {
-    decksDir = await writeTestDecks();
+    collectionsDir = await writeTestCollections();
   });
-  afterAll(() => rm(decksDir, { recursive: true, force: true }));
+  afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
 
   it('discards the card and passes the rule, whatever the cards are', async () => {
     let played = 0;
 
     for (const appSeed of [1, 2, 3, 4, 5, 6]) {
       const sim = await startSim(
-        { players: 3, phoneless: 2, target: 5, editions: ['aaae0008'], stealWindow: true, appSeed },
-        decksDir,
+        { players: 3, phoneless: 2, target: 5, collections: ['aaae0008'], stealWindow: true, appSeed },
+        collectionsDir,
         allInvariants,
       );
 
