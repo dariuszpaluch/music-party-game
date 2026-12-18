@@ -33,14 +33,21 @@ const lineOf = (raw: string): Line => ({
     .toLowerCase(),
 });
 
-const matcherOf = ({ word, match }: OldWord): ((line: Line) => boolean) => {
+const partsPattern = (word: string, flags = ''): RegExp =>
+  new RegExp(`(?<![a-z0-9])${lineOf(word).parts.trim()}(?:s|es)?(?![a-z0-9])`, flags);
+
+const matcherOf = ({ word, match }: OldWord, oldWords: readonly OldWord[]): ((line: Line) => boolean) => {
   if (match) {
     return ({ raw }) => match.test(raw);
   }
 
-  const pattern = new RegExp(`(?<![a-z0-9])${lineOf(word).parts.trim()}(?:s|es)?(?![a-z0-9])`);
+  const pattern = partsPattern(word);
+  // The text of a longer old word that holds this one is that word only: `trackId` is "track id", not also "track".
+  const longer = oldWords
+    .filter((other) => !other.match && other.word !== word && pattern.test(lineOf(other.word).parts))
+    .map((other) => partsPattern(other.word, 'g'));
 
-  return ({ parts }) => pattern.test(parts);
+  return ({ parts }) => pattern.test(longer.reduce((rest, other) => rest.replace(other, ' '), parts));
 };
 
 const isAllowedPath = (allowed: 'anywhere' | RegExp | undefined, path: string): boolean =>
@@ -54,7 +61,7 @@ const withoutExceptions = (raw: string, exceptions: Exception[]): Line =>
 
 /** Finds the uses of old words in file paths and file texts. A `match` RegExp must not have the `g` flag. */
 export const findOldWords = (files: readonly SourceFile[], rules: NameRules): OldWordUse[] => {
-  const matchers = rules.oldWords.map((oldWord) => ({ oldWord, isIn: matcherOf(oldWord) }));
+  const matchers = rules.oldWords.map((oldWord) => ({ oldWord, isIn: matcherOf(oldWord, rules.oldWords) }));
 
   return files.flatMap(({ path, text }) => {
     const lines = [path, ...text.split('\n')].map(lineOf);

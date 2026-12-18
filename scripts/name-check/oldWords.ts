@@ -96,20 +96,32 @@ export const OLD_WORDS = [
 
 type Word = (typeof OLD_WORDS)[number]['word'];
 
+/** The game name is banned everywhere but `README.md`, also where the glossary words are skipped. */
+const GLOSSARY_WORDS = OLD_WORDS.map(({ word }) => word).filter((word) => word !== 'game name');
+
 /** The "Exceptions" of `docs/code-names.md`: an old word in another sense. */
 export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = [
-  { files: /^(pnpm-lock\.yaml|vendor\/|docs\/code-names\.md|scripts\/name-check\/)/ },
-  { files: /^GLOSSARY\.md$/, text: /^_Avoid_:.*$/g },
+  { words: GLOSSARY_WORDS, files: /^(pnpm-lock\.yaml|vendor\/|docs\/code-names\.md|scripts\/name-check\/)/ },
+  { words: GLOSSARY_WORDS, files: /^GLOSSARY\.md$/, text: /^_Avoid_:.*$/g },
   { words: ['game name'], files: /^README\.md$/ },
 
   { words: ['gap'], files: /\.css$/, text: /(?<![\w-])(row-|column-)?gap\s*:/g },
   { words: ['gap'], files: /\.tsx$/, text: /\b(rowGap|columnGap)\b/g },
   {
     words: ['disabled', 'enabled'],
-    text: /\[disabled\]|:(disabled|enabled)\b|\baria-disabled\b|\b(toBeDisabled|toBeEnabled)\b|\.disabled\b|'disabled'/g,
+    text: /\[disabled\]|:(disabled|enabled)\b|\baria-disabled\b|\b(toBeDisabled|toBeEnabled)\b|\bhasAttribute\('disabled'\)/g,
   },
-  { words: ['disabled'], files: /\.tsx$/, text: /(?<![\w-])disabled(?![\w-])/g },
-  { words: ['enabled'], files: /(Segmented|SpendActions|PhoneGame)\.tsx$|^docs\/features\/ui\.md$/ },
+  // The prop of a button and the DOM property in tests. Not a property of song data, such as `data.disabled`.
+  {
+    words: ['disabled'],
+    files: /\.tsx$/,
+    text: /(?<![\w.-])disabled(?![\w-])|\boptions\[\w+\]\.disabled\b/g,
+  },
+  { words: ['disabled'], files: /\.test\.tsx$/, text: /\.disabled\)/g },
+  { words: ['disabled'], files: /\.css$/, text: /(?<![\w.-])disabled(?![\w-])/gi },
+  { words: ['enabled'], files: /(Segmented|SpendActions)\.tsx$/, text: /\benabled\b/g },
+  { words: ['enabled'], files: /PhoneGame\.tsx$/, text: /\b(skip|spend)\.enabled\b|\{ enabled: (?=boolean|spend\.)/g },
+  { words: ['enabled'], files: /^docs\/features\/ui\.md$/, text: /\benabled (option|one)\b/g },
   { words: ['enabled'], text: /\bfullscreenEnabled\b/g },
   {
     words: ['track'],
@@ -128,15 +140,23 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['decks'], text: /(?<![\w/.-])decks\/|(?<![\w.-])\.?\/decks\b/g },
   { words: ['pick'], text: /\bPick</g },
   { words: ['pick'], text: /\bpick(s|ed)? (a|the|one) (speaker|avatar|free one)\b/gi },
+  { words: ['pick'], files: /^GLOSSARY\.md$/, text: /\bpicks the \*\*Collections\*\*|\bcan pick for a game\b/g },
   { words: ['pending'], text: /'pending'|\bverdict\W+pending\b|\bpending verdict\b/gi },
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
-  { words: ['pending'], files: /(SettingsDialog|SettingsPanel|NeonSign)\.tsx$/ },
-  { words: ['late'], files: /^src\/server\/decks\/deckLoader\.ts$/ },
+  {
+    words: ['pending'],
+    files: /(SettingsDialog|SettingsPanel|NeonSign(\.test)?)\.tsx$|NeonSign\.module\.css$/,
+    text: /\bpending(\.current\b| = useRef\b)|\bstyles\.pending\b|'\.pending'|^\.pending\b/g,
+  },
+  {
+    words: ['late'],
+    files: /^src\/server\/decks\/deckLoader\.ts$/,
+    text: /\bconst late = new Promise\b|\bError\('late'\)|\bpromise, late\b/g,
+  },
   { words: ['late'], text: /\btoo late\b|\ba late click\b/gi },
   {
     words: ['restart'],
-    files:
-      /(^|\/)(app\.test\.ts|musicRoutes\.test\.ts|deckLoader\.ts|SongControls\.tsx)$|^docs\/(party|architecture)\.md$/,
+    text: /\bserver restart(s|ed)?\b|\b(across|after) a restart\b|\ba restart leaves\b|\brestarts the (app|shown time)\b|\bby every restart\b|\(a restart, a new game\)/gi,
   },
   { words: ['guess', 'guessed'], text: /\bguess a key\b|\bnot guessed from it\b/g },
   { words: ['timer'], files: /clockTimer(\.test)?\.ts$/ },

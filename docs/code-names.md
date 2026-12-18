@@ -70,7 +70,7 @@ Some code still uses old words for the terms of [GLOSSARY.md](../GLOSSARY.md). T
 These keep the old word:
 
 - The CSS `gap` and `position` properties.
-- The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, and the `disabled` prop of a component).
+- The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, and the `disabled` prop of a component). A property of song data (`data.disabled`) is not an exception.
 - `enabled` of a button or an option (`Segmented`, `SpendActions`, `PhoneGame`) and the browser's `fullscreenEnabled`.
 - "track" in Spotify URLs and URIs (also the `TRACK_LINK` pattern of `parseCsv.ts` and `TEST_TRACK_URI`), Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
 - "track" in the music interface that talks to Spotify (`musicPlayer.ts`, `fakeMusic.ts`): `MusicBackend.track`, `SpotifyTrack`, `fakeTrack`, `trackGate`, `FAKE_UNAVAILABLE_TRACK`. `trackId` and `track-unavailable` are still renamed there.
@@ -88,7 +88,7 @@ These keep the old word:
 - `replay` of a simulator run: `SIM_REPLAY`, `replayPath`.
 - `guess` for working out a value: "guess a key", "not guessed from it".
 - JavaScript timers: `setTimeout` and its `timer`, `clockTimer.ts`, Jest fake timers, and `timerOf` and `restarted` in `clockTimer.test.ts`.
-- The `_Avoid_` lines of `GLOSSARY.md`. The check also skips this file, its own rules (`scripts/name-check/`), the lockfile and `vendor/`.
+- The `_Avoid_` lines of `GLOSSARY.md`. The check also skips this file, its own rules (`scripts/name-check/`), the lockfile and `vendor/`. The name of the game that inspired the app is still banned there.
 
 ## Song keys
 
@@ -106,7 +106,7 @@ The kv `game` document saves each Card with its `trackId` key, so the rename nee
 
 When a ticket has renamed a word, it deletes the word from `NOT_RENAMED_YET`. To keep a word only in some folders for a while, give a RegExp of these paths instead of `'anywhere'`. When the check then finds the word in another sense, add a narrow rule to `EXCEPTIONS` and a line to the Exceptions above.
 
-The check cannot see these old words, because the new code uses the same word: `endGame` of `ending.ts`, `answer` for the Verdict, the saved field `token` of a Player key, `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`. The ticket renames them by hand.
+The check cannot see these old words, because the new code uses the same word: `endGame` of `ending.ts`, `answer` for the Verdict, the saved field `token` of a Player key, `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`. The ticket renames them by hand. The check also allows a bare `disabled` name in a `.tsx` file, because it reads it as the prop of a button: GS 04 checks these names by hand.
 
 ## Old saved data
 
