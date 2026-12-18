@@ -389,7 +389,7 @@ const pl = {
       trade: `wymianę żetonów (${who})`,
       steal: `kradzież (${who})`,
       pass: `„Nie kradnę” (${who})`,
-      next: '„Dalej”',
+      next: 'przejście do następnego',
       'omit-song': 'wyłączenie piosenki',
       'repeat-turn': 'powtórzenie tury',
     };
