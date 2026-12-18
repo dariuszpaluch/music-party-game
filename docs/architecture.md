@@ -73,3 +73,9 @@ Security (`src/server/security/`):
 - `hostKeyMatches` hashes both sides with SHA-256 before `timingSafeEqual`: the lengths are equal and the length of the key leaks nothing. Compare keys only with it.
 - Why the caps are as they are: a party has about 12 phones and a few host screens, and a reconnecting phone holds two streams for a moment, so about 30 streams is the busiest real use (cap 50). 12 phones join in a minute with a few retries after a typo (cap 30, failed tries count too). 10 host key tries a minute are enough for a typo and too few to guess a key.
 - `HOST_HEADER` accepts a host name or a bracketed IP with an optional port. A Host header with user info or a path is refused. The error tunnel path is exempt from the JSON check because the browser SDK sends its own content type.
+
+Scripts and hooks (`scripts/`, `.claude/settings.json`):
+
+- `build-app.cjs` runs `tsc` from `@typescript/native`, because TypeScript 7 does not export `bin/tsc`. It copies the files that `tsc` does not emit (`public`, `views`). A failed `tsc` already printed its errors, so the script only exits with its code.
+- `generate-icons.cjs`: the maskable icon keeps the mark inside 80% of the tile, because Android crops it to a circle. The iOS icon has no corner radius and no transparency, because iOS draws the corners itself.
+- Claude Code hooks: `protect-checks.mjs` (PreToolUse) stops the agent from editing the files that define the checks. `lint-edited-file.mjs` (PostToolUse) formats and lints the edited file only, and sends lint errors back to the agent (exit 2). It skips the paths that the repo config ignores, because `oxlint` and `oxfmt` do not skip them when a file is named on the command line. `check-on-stop.mjs` (Stop) runs `pnpm check` when the turn changed code or config, and a turn that changed only docs ends at once. It does nothing when `stop_hook_active` is set: the agent already continues because of this hook, and blocking again could loop for ever.

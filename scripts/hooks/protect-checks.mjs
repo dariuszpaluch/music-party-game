@@ -1,4 +1,3 @@
-// PreToolUse (Edit|Write): the agent may not change the files that define the checks.
 import path from 'node:path';
 
 import { readInput } from './read-input.mjs';

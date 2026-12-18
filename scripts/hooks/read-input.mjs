@@ -1,4 +1,4 @@
-/** Reads the JSON that Claude Code sends to a hook on stdin. */
+/** Parses the JSON on stdin that Claude Code sends to a hook. Empty input gives `{}`. */
 export const readInput = async () => {
   const chunks = [];
 

@@ -1,4 +1,3 @@
-// Stop: runs `pnpm check` when the turn changed code or config. Docs-only turns end at once.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -7,11 +6,9 @@ import { readInput } from './read-input.mjs';
 const CODE_PATH =
   /^(src|e2e|scripts)\/|^(package\.json|tsconfig[^/]*\.json|\.oxlintrc\.json|\.oxfmtrc\.jsonc|playwright\.config\.ts|vite\.config\.mts)$/;
 const MAX_OUTPUT = 20000;
+const RENAME_OR_COPY_ENTRY = /^[RC]/;
 const root = path.resolve(import.meta.dirname, '../..');
 
-/**
- * Paths in `git status --porcelain -z`. A rename or copy entry (`R  new`) is followed by the old path.
- */
 const changedPaths = (porcelain) => {
   const entries = porcelain.split('\0').filter(Boolean);
   const paths = [];
@@ -19,7 +16,7 @@ const changedPaths = (porcelain) => {
   for (let i = 0; i < entries.length; i += 1) {
     paths.push(entries[i].slice(3));
 
-    if (/^[RC]/.test(entries[i])) {
+    if (RENAME_OR_COPY_ENTRY.test(entries[i])) {
       i += 1;
       paths.push(entries[i]);
     }
@@ -30,8 +27,9 @@ const changedPaths = (porcelain) => {
 
 const input = await readInput();
 
-// The agent already continues because of this hook. Blocking again could loop for ever.
-if (input.stop_hook_active) {
+const agentContinuesBecauseOfThisHook = input.stop_hook_active;
+
+if (agentContinuesBecauseOfThisHook) {
   process.exit(0);
 }
 
