@@ -70,10 +70,12 @@ Some code still uses old words for the terms of [GLOSSARY.md](../GLOSSARY.md). T
 These keep the old word:
 
 - The CSS `gap` and `position` properties.
-- The HTML `disabled` attribute (also `aria-disabled` and `toBeDisabled`).
-- "track" in Spotify URLs, Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
+- The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, and the `disabled` prop of a component).
+- `enabled` of a button or an option (`Segmented`, `SpendActions`, `PhoneGame`) and the browser's `fullscreenEnabled`.
+- "track" in Spotify URLs and URIs (also the `TRACK_LINK` pattern of `parseCsv.ts` and `TEST_TRACK_URI`), Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
 - "track" in the music interface that talks to Spotify (`musicPlayer.ts`, `fakeMusic.ts`): `MusicBackend.track`, `SpotifyTrack`, `fakeTrack`, `trackGate`, `FAKE_UNAVAILABLE_TRACK`. `trackId` and `track-unavailable` are still renamed there.
-- "track" of a UI control: the `track` class of `Switch` and `Forms.module.css`, the `track` prop of `Segmented`, the `track` ring of `TimerRing`.
+- "track" of a UI control: the `track` class of `Switch` and of the CSS files, the `track` prop of `Segmented`, the `track` ring of `TimerRing`.
+- `manual` of a fetch (`redirect: 'manual'`) and of `renovate.json`.
 - `positionMs` and `position_ms`: the playback position in a recording (the Spotify word). It is not a Position.
 - The collection CSV files: the `card` column (the card number of a printed Collection) and the value `year_source=card`. The parser keeps reading them, so the files on the NAS and the test fixtures do not change.
 - The `decks/` folder in the repo and on the NAS, and the `/decks` path in the container. The name check allows these paths.
@@ -86,5 +88,26 @@ These keep the old word:
 - `replay` of a simulator run: `SIM_REPLAY`, `replayPath`.
 - `guess` for working out a value: "guess a key", "not guessed from it".
 - JavaScript timers: `setTimeout` and its `timer`, `clockTimer.ts`, Jest fake timers, and `timerOf` and `restarted` in `clockTimer.test.ts`.
+- The `_Avoid_` lines of `GLOSSARY.md`. The check also skips this file, its own rules (`scripts/name-check/`), the lockfile and `vendor/`.
 
-The name check splits names at camelCase and kebab-case: `pauseAt` does not hold `seat`.
+## Song keys
+
+`songEdits`, `disabledSongs` and `years` find a song by its Spotify id: the id in the `spotify` link of the collection file (`parseCsv.ts`). `songEdits` and `years` are objects with the Spotify id as the key. `disabledSongs` is a list of Spotify ids. So the rename of `trackId` changes no saved data.
+
+## Name check
+
+`pnpm check:names` fails on an old word of this list in a file name or a line, and gives the file and the line. The rules are in `scripts/name-check/oldWords.ts`:
+
+- `OLD_WORDS`: the old words. A word matches a part of a name (camelCase, kebab-case, snake_case) or a word of prose, also in the plural: `seatToken`, `SEAT_KEY` and "seats" hold `seat`, `pauseAt` does not.
+- `EXCEPTIONS`: the Exceptions above, as narrow rules (a file, a text pattern, or both).
+- `NOT_RENAMED_YET`: the temporary list of words that are not renamed yet. They pass.
+
+When a ticket has renamed a word, it deletes the word from `NOT_RENAMED_YET`. To keep a word only in some folders for a while, give a RegExp of these paths instead of `'anywhere'`. When the check then finds the word in another sense, add a narrow rule to `EXCEPTIONS` and a line to the Exceptions above.
+
+The check cannot see these old words, because the new code uses the same word: `endGame` of `ending.ts`, `answer` for the Verdict, the saved field `token` of a Player key, `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`. The ticket renames them by hand.
+
+## Old saved data
+
+`KvDocument` reads each kv document through its renames in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`). This covers `game` (also the snapshots of its undo steps), `decks`, `songEdits`, `disabledSongs`, `years` and `music`.
+
+A ticket that renames a saved key or value adds one new step to the list of the document: `{ key: 'table.pending', to: 'turnSkip' }` or `{ value: 'table.turn.step', from: 'guessing', to: 'placing' }`. `*` in a path is every item of a list or every value of an object. Never change a step that is already there. A document is saved with the number of its steps, so a read applies only the steps that came after the save. So a name that gets a new meaning later (move `answer`) is safe. When a document gets a new kv key, rename its entry and set `formerKey` to the old key.
