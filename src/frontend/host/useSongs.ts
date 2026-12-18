@@ -5,6 +5,7 @@ import { DICTIONARY } from '../shared/i18n';
 
 const t = DICTIONARY.pl;
 
+/** `null` when the song was saved, `'conflict'` when another edit changed it first, otherwise a text for the failure. */
 export type SaveProblem = 'conflict' | string | null;
 
 export type SongEdit = { title: string; artist: string; year: number; confirmed: boolean };

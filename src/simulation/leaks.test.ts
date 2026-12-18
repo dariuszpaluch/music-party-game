@@ -55,17 +55,15 @@ describe('noSongBeforeReveal', () => {
       turn: { playerId: 'p1', card, step, gap: null, outcome: null, cover: null, problem: null },
     }),
   });
-  const simWith = (phone: () => string): Sim =>
+  const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>
     ({
       seats: [{ playerId: 'p1', token: 't' }],
       read: async () => phone(),
       now: () => 0,
-      lastMove: '',
+      get lastMove() {
+        return lastMove();
+      },
     }) as unknown as Sim;
-
-  const setLastMove = (sim: Sim, kind: string): void => {
-    Object.assign(sim, { lastMove: kind });
-  };
 
   const leakingPhone = '{"x":"Song-0005"}';
 
@@ -129,13 +127,17 @@ describe('noSongBeforeReveal', () => {
 
   it('hides a skipped song that an undo brings back, and lets it be revealed later', async () => {
     let phone = '{}';
-    const sim = simWith(() => phone);
+    let lastMove = '';
+    const sim = simWith(
+      () => phone,
+      () => lastMove,
+    );
     const step = { undo: [{} as GameState['undo'][number]] };
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
     await noSongBeforeReveal({ ...stateOf(other, 'guessing'), ...step }, sim, stateOf(song.card, 'guessing'));
-    setLastMove(sim, 'undo');
+    lastMove = 'undo';
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim, { ...stateOf(other, 'guessing'), ...step });
-    setLastMove(sim, 'pause');
+    lastMove = 'pause';
     const paused = stateOf(song.card, 'guessing');
 
     if (paused.table) {
@@ -148,9 +150,13 @@ describe('noSongBeforeReveal', () => {
   });
 
   it('throws on an undo with nothing to go back to', async () => {
-    const sim = simWith(() => '{}');
+    let lastMove = '';
+    const sim = simWith(
+      () => '{}',
+      () => lastMove,
+    );
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
-    setLastMove(sim, 'undo');
+    lastMove = 'undo';
     await expect(noSongBeforeReveal(stateOf(song.card, 'guessing'), sim)).rejects.toThrow('undo');
   });
 });

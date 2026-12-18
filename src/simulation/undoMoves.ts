@@ -1,4 +1,3 @@
-// The game must be exactly as the simulator saw it before the undone move (`undoRules.ts` keeps those games).
 import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 

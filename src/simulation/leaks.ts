@@ -1,4 +1,3 @@
-// Searches the views as text for a song before its reveal, as the party e2e tests do (`e2e/partyTable.ts`).
 import type { Card, GameState } from '../server/game/state';
 import { hostView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
