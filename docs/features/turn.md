@@ -20,7 +20,7 @@ Answer rules:
 - Several artists split on `&`, `x`, `with`, `feat.` and more. One artist in common is enough.
 - A right typed answer gives +1 token at once, also on a wrong gap.
 - Every other answer (spoken, empty, wrong) waits for the host: "+1 żeton" or "Nie" on the TV. The host decides once. "Cofnij ruch" opens the verdict again.
-- Gap pick timeout, NIE, and a player who left have no answer and no verdict.
+- Gap pick timeout, NIE, and a removed player have no answer and no verdict.
 - At the token cap a right answer shows "bez żetonu (maks.)", and the host may still reject it.
 
 Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
