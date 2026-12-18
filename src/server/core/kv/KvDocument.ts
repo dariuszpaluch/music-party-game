@@ -1,5 +1,5 @@
 import type { Kv } from './KvStore';
-import { readSavedData, renamesOf, toSavedData, type DocumentRenames } from './savedData';
+import { readSavedData, renamesOf, toSavedData, type DocumentRenames, type KvDocumentKey } from './savedData';
 
 export type KvSchema<T> = { parse(raw: unknown): T };
 
@@ -14,7 +14,7 @@ export class KvDocument<T> {
 
   constructor(
     private readonly store: Kv,
-    readonly key: string,
+    readonly key: KvDocumentKey,
     private readonly schema: KvSchema<T>,
     private readonly defaults: () => T,
     private readonly renames: DocumentRenames = renamesOf(key),

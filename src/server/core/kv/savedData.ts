@@ -1,4 +1,7 @@
-/** A dot path into a document. `*` is every item of an array or every value of an object. */
+/**
+ * A dot path into a document. `*` is every item of an array or every value of an object. `**` is the container there
+ * and every container under it, so `**.trackId` is the key at every depth.
+ */
 type Path = string;
 
 /** `key`: the path of an old key, renamed to `to`. `value`: the path of a string; the value `from` becomes `to`. */
@@ -7,7 +10,10 @@ export type Rename = { key: Path; to: string } | { value: Path; from: string; to
 export type DocumentRenames = {
   /** The kv key the document had before. It is read when the document has no value under its own key. */
   formerKey?: string;
-  /** Paths of copies of the document inside it. Each rename applies there too. */
+  /**
+   * Paths of copies of the document inside it. Each rename applies there too. A step must not rename a key of these
+   * paths: later steps then do not find the copies.
+   */
   copies?: Path[];
   /** One step per rename, oldest first. Never change a step: add a new one. */
   steps: Rename[][];
@@ -15,20 +21,22 @@ export type DocumentRenames = {
 
 type Container = Record<string, unknown> | unknown[];
 
-const NO_RENAMES: DocumentRenames = { steps: [] };
-
 /**
  * The renames of each kv document. A document is saved with the number of its steps, so the reader applies only the
  * steps that came after the save.
  */
-export const SAVED_RENAMES: Record<string, DocumentRenames> = {
+export const SAVED_RENAMES = {
   game: { copies: ['undo.*.snapshot'], steps: [] },
   decks: { steps: [] },
   songEdits: { steps: [] },
   disabledSongs: { steps: [] },
   years: { steps: [] },
   music: { steps: [] },
-};
+  'spotify-auth': { steps: [] },
+} satisfies Record<string, DocumentRenames>;
+
+/** The kv key of each document. A new document needs a row in `SAVED_RENAMES`. */
+export type KvDocumentKey = keyof typeof SAVED_RENAMES;
 
 const isContainer = (node: unknown): node is Container => typeof node === 'object' && node !== null;
 
@@ -40,10 +48,17 @@ const mapEntries = (node: Container, segment: string, change: (item: unknown) =>
     : Object.fromEntries(Object.entries(node).map(([key, item]) => [key, isHit(key) ? change(item) : item]));
 };
 
-const renameKey = (node: Container, from: string, to: string): Container =>
-  Array.isArray(node)
-    ? node
-    : Object.fromEntries(Object.entries(node).map(([key, item]) => [key === from ? to : key, item]));
+const renameKey = (node: Container, from: string, to: string): Container => {
+  if (Array.isArray(node) || !(from in node)) {
+    return node;
+  }
+
+  if (to in node) {
+    throw new Error(`cannot rename ${from} to ${to}: ${to} is already there`);
+  }
+
+  return Object.fromEntries(Object.entries(node).map(([key, item]) => [key === from ? to : key, item]));
+};
 
 /** `change` gets each container that holds the last segment of `path`. */
 const changeAt = (node: unknown, path: Path, change: (parent: Container, last: string) => Container): unknown => {
@@ -51,6 +66,12 @@ const changeAt = (node: unknown, path: Path, change: (parent: Container, last: s
 
   if (!isContainer(node)) {
     return node;
+  }
+
+  if (segment === '**') {
+    const here = changeAt(node, rest.join('.'), change);
+
+    return isContainer(here) ? mapEntries(here, '*', (child) => changeAt(child, path, change)) : here;
   }
 
   return rest.length === 0
@@ -74,18 +95,31 @@ const applyWithCopies =
       applyRename(document, rename),
     );
 
-const isVersioned = (raw: unknown): raw is { dataVersion: number; data: unknown } =>
-  isContainer(raw) &&
-  !Array.isArray(raw) &&
-  typeof raw.dataVersion === 'number' &&
-  Object.keys(raw).length === 2 &&
-  'data' in raw;
+/** A value saved before the documents had versions is not an envelope: it is version 0. */
+const isEnvelope = (raw: unknown): raw is { dataVersion: unknown; data: unknown } =>
+  isContainer(raw) && !Array.isArray(raw) && Object.keys(raw).length === 2 && 'dataVersion' in raw && 'data' in raw;
 
-export const renamesOf = (key: string): DocumentRenames => SAVED_RENAMES[key] ?? NO_RENAMES;
+/** A version this build does not know (a newer build saved it) must not be read: a write would lower it. */
+const versionOf = (dataVersion: unknown, renames: DocumentRenames): number => {
+  const last = renames.steps.length;
 
-/** Gives the stored value in the current shape. A value without a version gets every step. */
+  if (typeof dataVersion !== 'number' || !Number.isInteger(dataVersion) || dataVersion < 0 || dataVersion > last) {
+    throw new Error(`dataVersion ${String(dataVersion)} is not a whole number from 0 to ${last}`);
+  }
+
+  return dataVersion;
+};
+
+export const renamesOf = (key: KvDocumentKey): DocumentRenames => SAVED_RENAMES[key];
+
+/**
+ * Gives the stored value in the current shape. A value without a version gets every step. Throws for a version that
+ * is not from 0 to the number of steps, and for a rename onto a key that is already there.
+ */
 export const readSavedData = (raw: unknown, renames: DocumentRenames): unknown => {
-  const { version, data } = isVersioned(raw) ? { version: raw.dataVersion, data: raw.data } : { version: 0, data: raw };
+  const { version, data } = isEnvelope(raw)
+    ? { version: versionOf(raw.dataVersion, renames), data: raw.data }
+    : { version: 0, data: raw };
 
   return renames.steps
     .slice(version)

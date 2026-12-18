@@ -29,6 +29,45 @@ describe('readSavedData', () => {
     expect(raw).toEqual({ table: { pending: ['p1'] } });
   });
 
+  test('a version newer than the steps of this build is refused', () => {
+    expect(() => readSavedData({ dataVersion: 2, data: { table: { pending: [] } } }, renames)).toThrow(
+      'dataVersion 2 is not a whole number from 0 to 1',
+    );
+  });
+
+  test.each([-1, 0.5, '1', null])('a dataVersion of %p is refused', (dataVersion) => {
+    expect(() => readSavedData({ dataVersion, data: {} }, renames)).toThrow('is not a whole number from 0 to 1');
+  });
+
+  test('a rename onto a key that is already there is refused', () => {
+    expect(() => readSavedData({ table: { pending: ['p1'], turnSkip: [] } }, renames)).toThrow(
+      'cannot rename pending to turnSkip: turnSkip is already there',
+    );
+  });
+
+  test('`**` in a path is the key at every depth, also in the copies', () => {
+    const cards: DocumentRenames = { copies: ['undo.*.snapshot'], steps: [[{ key: '**.trackId', to: 'spotifyId' }]] };
+    const card = (id: string): Record<string, string> => ({ trackId: id, title: 'T' });
+    const renamed = (id: string): Record<string, string> => ({ spotifyId: id, title: 'T' });
+
+    expect(
+      readSavedData(
+        {
+          trackId: 'top',
+          players: [{ timeline: [card('a')] }],
+          table: { deck: [card('b')], lastTrade: { card: card('c') } },
+          undo: [{ drawn: [card('d')], snapshot: { table: { discard: [card('e')] } } }],
+        },
+        cards,
+      ),
+    ).toEqual({
+      spotifyId: 'top',
+      players: [{ timeline: [renamed('a')] }],
+      table: { deck: [renamed('b')], lastTrade: { card: renamed('c') } },
+      undo: [{ drawn: [renamed('d')], snapshot: { table: { discard: [renamed('e')] } } }],
+    });
+  });
+
   test('a name used again with a new meaning: only the steps after the save apply', () => {
     const moves: DocumentRenames = {
       copies: ['undo.*.snapshot'],
@@ -48,13 +87,14 @@ describe('readSavedData', () => {
 });
 
 describe('renames of each kv document', () => {
-  test('the table holds the saved documents of the game', () => {
+  test('the table holds every kv document of the app', () => {
     expect(Object.keys(SAVED_RENAMES).sort()).toEqual([
       'decks',
       'disabledSongs',
       'game',
       'music',
       'songEdits',
+      'spotify-auth',
       'years',
     ]);
   });
