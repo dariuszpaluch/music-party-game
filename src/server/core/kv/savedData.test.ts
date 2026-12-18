@@ -56,7 +56,7 @@ describe('readSavedData', () => {
           trackId: 'top',
           players: [{ timeline: [card('a')] }],
           table: { deck: [card('b')], lastTrade: { card: card('c') } },
-          undo: [{ drawn: [card('d')], snapshot: { table: { discard: [card('e')] } } }],
+          undo: [{ drawn: [card('d')], snapshot: { table: { droppedCards: [card('e')] } } }],
         },
         cards,
       ),
@@ -64,7 +64,7 @@ describe('readSavedData', () => {
       spotifyId: 'top',
       players: [{ timeline: [renamed('a')] }],
       table: { deck: [renamed('b')], lastTrade: { card: renamed('c') } },
-      undo: [{ drawn: [renamed('d')], snapshot: { table: { discard: [renamed('e')] } } }],
+      undo: [{ drawn: [renamed('d')], snapshot: { table: { droppedCards: [renamed('e')] } } }],
     });
   });
 

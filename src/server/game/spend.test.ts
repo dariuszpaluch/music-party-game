@@ -51,14 +51,14 @@ const refusal = (rule: () => unknown): string => {
 };
 
 describe('skip', () => {
-  it('costs 1 token, discards the card and gives the same player the next card', () => {
+  it('costs 1 token, drops the card and gives the same player the next card', () => {
     const before = playing();
 
     const after = skip(before, 'p2');
 
     expect(playerOf(after, 'p2').tokens).toBe(1);
     const { table } = after;
-    expect(table!.discard).toEqual([card(3, 1992)]);
+    expect(table!.droppedCards).toEqual([card(3, 1992)]);
     expect(table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(table!.turn).toMatchObject({
       playerId: 'p2',
@@ -116,7 +116,7 @@ describe('trade', () => {
     expect(yearsOf(after, 'p1')).toEqual([1983, 2018]);
     expect(after.table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(after.table!.turn.card).toEqual(card(3, 1992));
-    expect(after.table!.discard).toEqual([]);
+    expect(after.table!.droppedCards).toEqual([]);
   });
 
   it('keeps the other tokens', () => {

@@ -84,7 +84,7 @@ describe('game simulator', () => {
   afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
   beforeEach(() => {
     moveCounts.clear();
-    Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
+    Object.assign(revealCounts, { active: 0, thief: 0, dropped: 0, wrongThief: 0 });
     capCounts.given = 0;
     passCounts.early = 0;
     passCounts.afterThief = 0;

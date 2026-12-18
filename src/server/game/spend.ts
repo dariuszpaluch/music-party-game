@@ -34,7 +34,7 @@ export const skip = (state: GameState, playerId: string): GameState => {
     table: {
       ...table,
       deck: drawn.deck,
-      discard: [...table.discard, turn.card],
+      droppedCards: [...table.droppedCards, turn.card],
       turn: newTurn(playerId, drawn.card),
     },
   };

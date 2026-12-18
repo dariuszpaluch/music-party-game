@@ -12,7 +12,7 @@ describe('the reveal of a window whose thief the host removed', () => {
   });
   afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
 
-  it('discards the card and passes the rule, whatever the cards are', async () => {
+  it('drops the card and passes the rule, whatever the cards are', async () => {
     let played = 0;
 
     for (const appSeed of [1, 2, 3, 4, 5, 6]) {
@@ -37,7 +37,7 @@ describe('the reveal of a window whose thief the host removed', () => {
         const end = await sim.game();
         expect(end.table?.turn.step).toBe('revealed');
         expect(end.table?.turn.stolenBy).toBeNull();
-        expect(end.table?.discard.length).toBe((open.table?.discard.length ?? 0) + 1);
+        expect(end.table?.droppedCards.length).toBe((open.table?.droppedCards.length ?? 0) + 1);
         played += 1;
       } finally {
         await sim.stop();

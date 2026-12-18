@@ -34,12 +34,12 @@ const skipChange =
 
     tokensChangedOnly(before, after, playerId, tokensOf(before, playerId) - SKIP_COST);
 
-    if (!now.discard.some(({ trackId }) => trackId === was.turn.card.trackId)) {
-      throw new Error('the skipped song is not on the discard pile');
+    if (!now.droppedCards.some(({ trackId }) => trackId === was.turn.card.trackId)) {
+      throw new Error('the skipped song is not a Dropped card');
     }
 
-    if (now.discard.length !== was.discard.length + 1) {
-      throw new Error('the discard pile did not grow by one card');
+    if (now.droppedCards.length !== was.droppedCards.length + 1) {
+      throw new Error('the Dropped cards did not grow by one');
     }
 
     if (now.turn.card.trackId !== was.deck[0]?.trackId) {

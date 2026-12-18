@@ -104,7 +104,7 @@ const nextAfterOutsideTieBreak = (
 
 /**
  * A removal must take one player out and no one else: the removed player is remembered with the Player key, the cards of the player
- * and the card of an open turn go to the discard pile, the challengers who paid for a steal that is not played get their
+ * and the card of an open turn are dropped, the challengers who paid for a steal that is not played get their
  * token back (only when the active player goes in the window), the player leaves the order, and the undo steps are
  * gone. When the active player goes, the next one starts with a new card, or nobody is left and the turn waits.
  */
@@ -163,14 +163,16 @@ export const removeChange =
     }
 
     const ids = (cards: readonly { trackId: string }[]) => cards.map(({ trackId }) => trackId);
-    const discarded = ids([...gone.timeline, ...(open ? [turn.card] : [])]).sort();
+    const dropped = ids([...gone.timeline, ...(open ? [turn.card] : [])]).sort();
 
-    if (!isDeepStrictEqual(ids(now.discard.slice(0, table.discard.length)), ids(table.discard))) {
-      throw new Error('the discard pile lost cards');
+    if (!isDeepStrictEqual(ids(now.droppedCards.slice(0, table.droppedCards.length)), ids(table.droppedCards))) {
+      throw new Error('Dropped cards were lost');
     }
 
-    if (!isDeepStrictEqual(ids(now.discard.slice(table.discard.length)).sort(), discarded)) {
-      throw new Error(`the discard pile got ${ids(now.discard.slice(table.discard.length))}, not ${discarded}`);
+    if (!isDeepStrictEqual(ids(now.droppedCards.slice(table.droppedCards.length)).sort(), dropped)) {
+      throw new Error(
+        `the new Dropped cards are ${ids(now.droppedCards.slice(table.droppedCards.length))}, not ${dropped}`,
+      );
     }
 
     if (after.phase === 'ended') {

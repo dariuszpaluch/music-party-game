@@ -58,7 +58,7 @@ describe('the gap-pick clock', () => {
       clock: null,
       answer: null,
     });
-    expect(done.state.table!.discard).toEqual([card(3, 1990)]);
+    expect(done.state.table!.droppedCards).toEqual([card(3, 1990)]);
     expect(done.state.players.map(({ tokens, timeline }) => [tokens, timeline.length])).toEqual(
       state.players.map(({ tokens, timeline }) => [tokens, timeline.length]),
     );
@@ -82,7 +82,7 @@ describe('the gap-pick clock', () => {
       leftMs: null,
       ms: 10_000,
     });
-    expect(title.table!.discard).toEqual([]);
+    expect(title.table!.droppedCards).toEqual([]);
   });
 
   it('refuses a selection after the deadline, from another player and while paused', () => {

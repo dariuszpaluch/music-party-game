@@ -197,7 +197,7 @@ const startAgainMove = move('startAgain', async (sim, state) => {
     changes: (before, { phase, table, players }) => {
       const fresh = players.every(({ tokens, timeline }) => tokens === START_TOKENS && timeline.length === 1);
 
-      if (phase !== 'playing' || !table || !fresh || table.round !== 1 || table.tieBreak || table.discard.length) {
+      if (phase !== 'playing' || !table || !fresh || table.round !== 1 || table.tieBreak || table.droppedCards.length) {
         throw new Error('the new game is not a fresh game');
       }
 

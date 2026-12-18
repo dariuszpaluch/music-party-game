@@ -83,7 +83,7 @@ describe('gameSchema', () => {
     const table = {
       collections: [],
       deck: [],
-      discard: [],
+      droppedCards: [],
       order: ['p1'],
       turnIndex: 0,
       round: 1,
@@ -264,6 +264,28 @@ describe('the saved game document', () => {
     expect(game.table?.turn.clock?.name).toBe('answerStep');
     expect(game.undo[0].snapshot.table?.turn.clock?.name).toBe('answerStep');
     expect(game.settings.times).toMatchObject({ answerVoice: 15, answerType: 25 });
+    store.close();
+  });
+
+  it('reads the Dropped cards of a game saved under the old key `table.discard`, also in the undo steps', async () => {
+    const started = startedGame();
+    const dropped = [{ trackId: 'gone', title: 'Gone', artist: 'Band', year: 1980 }];
+    const { droppedCards: _droppedCards, ...table } = started.table!;
+    const oldTable = { ...table, discard: dropped };
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 4,
+      data: {
+        ...started,
+        table: oldTable,
+        undo: [{ move: 'skip', player: null, snapshot: { ...started, table: oldTable }, drawn: [] }],
+      },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    expect(game.table?.droppedCards).toEqual(dropped);
+    expect(game.undo[0].snapshot.table?.droppedCards).toEqual(dropped);
     store.close();
   });
 });

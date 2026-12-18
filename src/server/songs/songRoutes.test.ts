@@ -43,7 +43,7 @@ describe('listedRow', () => {
       collections: [],
       deck: [card('NEXT')],
       upcoming: ['LATER'],
-      discard: [card('GONE')],
+      droppedCards: [card('GONE')],
       order: ['p'],
       turnIndex: 0,
       round: 1,

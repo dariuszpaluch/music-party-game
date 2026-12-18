@@ -48,7 +48,7 @@ const playing = (deck: Card[], upcoming: string[]): GameState => ({
     collections: ['x'],
     deck,
     upcoming,
-    discard: [],
+    droppedCards: [],
     order: [],
     turnIndex: 0,
     round: 1,

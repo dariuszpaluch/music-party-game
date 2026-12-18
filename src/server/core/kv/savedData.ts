@@ -41,6 +41,7 @@ export const SAVED_RENAMES = {
         { key: 'settings.times.titleVoice', to: 'answerVoice' },
         { key: 'settings.times.titleType', to: 'answerType' },
       ],
+      [{ key: 'table.discard', to: 'droppedCards' }],
     ],
   },
   collections: { formerKey: 'decks', steps: [] },

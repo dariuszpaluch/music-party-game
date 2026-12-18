@@ -97,7 +97,7 @@ export type AskStep = (typeof ASK_STEPS)[number];
 export const TURN_STEPS = ['placing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
-/** Every outcome but `right` discards the card. `timeout`: the gap pick ran out. `ended`: the active player left. */
+/** Every outcome but `right` drops the card. `timeout`: the gap pick ran out. `ended`: the active player left. */
 export const OUTCOMES = ['right', 'wrong', 'timeout', 'ended'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 

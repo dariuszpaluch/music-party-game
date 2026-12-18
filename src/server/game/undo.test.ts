@@ -78,7 +78,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const restored = undoLast(revealed, NOW + 50_000);
     expect(restored.table!.turn).toMatchObject({ step: 'stealing', stealEndsAt: NOW + 50_000 + STEAL_MS });
     expect(bare(restored).players).toEqual(open.players);
-    expect(restored.table!.discard).toEqual(open.table!.discard);
+    expect(restored.table!.droppedCards).toEqual(open.table!.droppedCards);
   });
 
   it('a reveal', () => {
@@ -256,7 +256,7 @@ describe('undo: the stack', () => {
     const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.trackId));
 
     expect(swapped.table!.turn.card).not.toEqual(unplayable);
-    expect(swapped.table!.discard).toContainEqual(unplayable);
+    expect(swapped.table!.droppedCards).toContainEqual(unplayable);
     const restored = undoLast(swapped, NOW);
     expect(restored.table!.deck).toEqual(before.table!.deck);
     expect(bare(restored)).toEqual(bare(before));

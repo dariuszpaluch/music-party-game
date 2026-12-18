@@ -178,8 +178,8 @@ const newSongChange =
       throw new Error('the deck lost more than its top card');
     }
 
-    if (!isDeepStrictEqual(ids(now.discard), [...ids(was.discard), was.turn.card.trackId])) {
-      throw new Error('the old song is not the last card of the discard pile');
+    if (!isDeepStrictEqual(ids(now.droppedCards), [...ids(was.droppedCards), was.turn.card.trackId])) {
+      throw new Error('the old song is not the last Dropped card');
     }
 
     if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'placing' || now.turn.gap !== null) {

@@ -331,7 +331,7 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     }
   } else if (was.clock?.name === 'gapPick') {
     clockCounts.gapPickEmpty += 1;
-    const dropped = after.table?.discard.length === (before.table?.discard.length ?? 0) + 1;
+    const dropped = after.table?.droppedCards.length === (before.table?.droppedCards.length ?? 0) + 1;
 
     if (now.step !== 'revealed' || now.outcome !== 'timeout' || now.gap !== null || !dropped) {
       throw new Error(`the gap pick ran out with nothing selected: step ${now.step}, outcome ${now.outcome}`);

@@ -63,7 +63,7 @@ export const requirePhoneless = (state: GameState, playerId: string): void => {
 };
 
 /**
- * Their cards are discarded and the player goes to `removed`. Undo steps are cleared. When nobody is left to play, the turn
+ * Their cards are dropped and the player goes to `removed`. Undo steps are cleared. When nobody is left to play, the turn
  * stays revealed with outcome `ended` until the host adds a player.
  */
 export const removePlayer = (state: GameState, playerId: string): GameState => ({
@@ -108,7 +108,7 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
     order: table.order.filter((id) => id !== playerId),
     turnSkip: table.turnSkip.filter((id) => id !== playerId),
     tieBreak: table.tieBreak?.filter((id) => id !== playerId) ?? null,
-    discard: [...table.discard, ...player.timeline],
+    droppedCards: [...table.droppedCards, ...player.timeline],
   };
 
   if (turn.playerId !== playerId) {
@@ -117,9 +117,9 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
     return { ...left, table: { ...base, turnIndex } };
   }
 
-  const cardStillGuessed = turn.step === 'placing' || turn.step === 'stealing';
-  const discarded = cardStillGuessed ? { ...base, discard: [...base.discard, turn.card] } : base;
-  const moved = moveTo({ ...discarded, paused: false }, index);
+  const cardInPlay = turn.step === 'placing' || turn.step === 'stealing';
+  const withDropped = cardInPlay ? { ...base, droppedCards: [...base.droppedCards, turn.card] } : base;
+  const moved = moveTo({ ...withDropped, paused: false }, index);
   const playerAfter = moved.order[moved.turnIndex];
 
   if (!playerAfter) {
@@ -134,18 +134,18 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
       clock: null,
     };
 
-    return { ...left, table: { ...discarded, paused: false, turn: ended } };
+    return { ...left, table: { ...withDropped, paused: false, turn: ended } };
   }
 
   const drawn = drawCard(moved.deck);
-  const after = drawn && nextTable(left, { ...discarded, paused: false }, index);
+  const after = drawn && nextTable(left, { ...withDropped, paused: false }, index);
 
   if (!drawn || !after) {
     const over: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended', ask: null, clock: null };
 
     return endGame(
-      { ...left, table: { ...discarded, paused: false, turn: over } },
-      drawn ? undefined : tieShare(discarded, index),
+      { ...left, table: { ...withDropped, paused: false, turn: over } },
+      drawn ? undefined : tieShare(withDropped, index),
     );
   }
 

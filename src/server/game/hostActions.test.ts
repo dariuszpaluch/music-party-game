@@ -101,7 +101,7 @@ describe('disableSong', () => {
     const after = disableSong(state);
 
     expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'placing', gap: null, card: DECK[3] });
-    expect(after.table?.discard).toEqual([DECK[2]]);
+    expect(after.table?.droppedCards).toEqual([DECK[2]]);
     expect(after.players.map(({ tokens }) => tokens)).toEqual([2, 2]);
   });
 
@@ -144,7 +144,7 @@ describe('removePlayer', () => {
     expect(refusal(() => removePlayer(lobby('Kasia'), 'nope'))).toBe('no-player');
   });
 
-  it('removes a player who is not active: leaves the order, the cards go to the discard pile, the turn stays', () => {
+  it('removes a player who is not active: leaves the order, the cards are dropped, the turn stays', () => {
     const state = playing('Kasia', 'Ola', 'Tomek');
     const after = removePlayer(state, 'p1');
 
@@ -152,7 +152,7 @@ describe('removePlayer', () => {
     expect(after.table?.turn).toBe(state.table?.turn);
     expect(after.table?.turnIndex).toBe(0);
     expect(after.players.map(({ id }) => id)).toEqual(['p2', 'p3']);
-    expect(after.table?.discard).toEqual([DECK[2]]);
+    expect(after.table?.droppedCards).toEqual([DECK[2]]);
   });
 
   it('moves the pointer back when a player before it is removed', () => {
@@ -170,7 +170,7 @@ describe('removePlayer', () => {
     expect(after.table?.order).toEqual(['p3', 'p1']);
     expect(after.table?.turn).toMatchObject({ playerId: 'p3', step: 'placing', gap: null });
     expect(after.table?.turn.card).toEqual(DECK[4]);
-    expect(after.table?.discard).toEqual([DECK[0], DECK[3]]);
+    expect(after.table?.droppedCards).toEqual([DECK[0], DECK[3]]);
     expect(after.table?.round).toBe(1);
   });
 
@@ -188,11 +188,11 @@ describe('removePlayer', () => {
     expect(after.table?.paused).toBe(false);
   });
 
-  it('does not discard a card twice when the active player is removed after a right reveal', () => {
+  it('does not drop a card twice when the active player is removed after a right reveal', () => {
     const revealed = reveal(lockIn(playing('Kasia', 'Ola', 'Tomek'), 'p2', 1));
     const after = removePlayer(revealed, 'p2');
 
-    expect(after.table?.discard).toEqual([DECK[0], DECK[3]]);
+    expect(after.table?.droppedCards).toEqual([DECK[0], DECK[3]]);
   });
 
   it('closes the ask step when the active player is removed and nobody can play', () => {
@@ -241,7 +241,7 @@ describe('removePlayer', () => {
 
     expect(after.table?.turnSkip).toEqual([]);
     expect(after.table?.order).toEqual(['p2', 'p1']);
-    expect(after.table?.discard).toHaveLength(1);
+    expect(after.table?.droppedCards).toHaveLength(1);
   });
 
   it('ends the game when the next turn has no card to draw', () => {

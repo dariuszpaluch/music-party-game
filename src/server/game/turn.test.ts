@@ -144,7 +144,7 @@ describe('start', () => {
       clock: null,
     });
     expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
-    expect(table.discard).toEqual([]);
+    expect(table.droppedCards).toEqual([]);
     expect(table.collections).toEqual(['aaae0001']);
   });
 
@@ -173,7 +173,7 @@ describe('a full turn: lock-in, reveal, next', () => {
 
     expect(revealed.table!.turn).toMatchObject({ step: 'revealed', gap: 1, outcome: 'right' });
     expect(timelineOf(revealed, 'p2')).toEqual([card(1, 1977), card(4, 2018)]);
-    expect(revealed.table!.discard).toEqual([]);
+    expect(revealed.table!.droppedCards).toEqual([]);
   });
 
   it('puts a same-year card exactly into the locked gap', () => {
@@ -182,12 +182,12 @@ describe('a full turn: lock-in, reveal, next', () => {
     expect(timelineOf(reveal(lockIn(sameYear, 'p1', 0)), 'p1')).toEqual([card(2, 1990), card(1, 1990)]);
   });
 
-  it('discards the card on a wrong gap', () => {
+  it('drops the card on a wrong gap', () => {
     const revealed = reveal(lockIn(started, 'p2', 0));
 
     expect(revealed.table!.turn.outcome).toBe('wrong');
     expect(timelineOf(revealed, 'p2')).toEqual([card(1, 1977)]);
-    expect(revealed.table!.discard).toEqual([card(4, 2018)]);
+    expect(revealed.table!.droppedCards).toEqual([card(4, 2018)]);
   });
 
   it('gives the next player a new card on "Next", and a new round after the last player', () => {
@@ -198,7 +198,7 @@ describe('a full turn: lock-in, reveal, next', () => {
     const third = next(reveal(lockIn(second, 'p3', 0)));
     expect(third.table!.turn).toMatchObject({ playerId: 'p1', card: card(6, 1975) });
     expect(timelineOf(third, 'p3')).toEqual([card(2, 1983)]);
-    expect(third.table!.discard).toEqual([card(5, 1990)]);
+    expect(third.table!.droppedCards).toEqual([card(5, 1990)]);
 
     const revealedThird = reveal(lockIn(third, 'p1', 0));
     expect(timelineOf(revealedThird, 'p1')).toEqual([card(6, 1975), card(3, 1992)]);
@@ -268,11 +268,11 @@ describe('the deadline of the gap pick', () => {
 describe('song problems and the cover', () => {
   const started = start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST });
 
-  it('skips a track Spotify cannot play: the card is discarded and the same player gets the next one, free', () => {
+  it('skips a track Spotify cannot play: the card is dropped and the same player gets the next one, free', () => {
     const skipped = skipUnavailable(setProblem(started, 'track-3', 'speaker-offline'), 'track-3');
 
     expect(skipped.table!.turn).toMatchObject({ playerId: 'p2', card: card(4, 2018), step: 'placing', problem: null });
-    expect(skipped.table!.discard).toEqual([card(3, 1992)]);
+    expect(skipped.table!.droppedCards).toEqual([card(3, 1992)]);
     expect(skipped.table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(skipped.table!.turnIndex).toBe(0);
   });

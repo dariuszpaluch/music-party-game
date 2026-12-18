@@ -34,7 +34,7 @@ const dropCard = (state: GameState): GameState => {
     ...state,
     table: {
       ...table,
-      discard: [...table.discard, turn.card],
+      droppedCards: [...table.droppedCards, turn.card],
       turn: { ...turn, step: 'revealed', gap: null, selected: null, answer: null, outcome: 'timeout', clock: null },
     },
   };

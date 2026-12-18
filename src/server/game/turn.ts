@@ -85,7 +85,7 @@ export const start = (state: GameState, { cards, collections, random }: StartInp
       collections,
       deck: cards.slice(order.length + 1),
       upcoming: [],
-      discard: [],
+      droppedCards: [],
       order,
       turnIndex: 0,
       round: 1,
@@ -263,7 +263,7 @@ export const reveal = (state: GameState): GameState => {
     }),
     table: {
       ...table,
-      discard: right || stealer ? table.discard : [...table.discard, turn.card],
+      droppedCards: right || stealer ? table.droppedCards : [...table.droppedCards, turn.card],
       turn: {
         ...turn,
         step: 'revealed',
@@ -365,7 +365,7 @@ export const skipUnavailable = (state: GameState, trackId: string): GameState =>
     table: {
       ...table,
       deck: drawn.deck,
-      discard: [...table.discard, table.turn.card],
+      droppedCards: [...table.droppedCards, table.turn.card],
       turn: newTurn(table.turn.playerId, drawn.card),
     },
   };

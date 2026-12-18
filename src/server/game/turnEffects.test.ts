@@ -159,7 +159,7 @@ describe('turn effects (fake speaker)', () => {
     await effects.playTurn();
 
     expect(await turn()).toMatchObject({ playerId: 'p1', card: card('next', 1999), problem: null });
-    expect((await game.get()).table!.discard).toEqual([card(UNAVAILABLE_ID, 1976)]);
+    expect((await game.get()).table!.droppedCards).toEqual([card(UNAVAILABLE_ID, 1976)]);
     expect(music.calls.filter(({ action }) => action === 'play')).toEqual([
       { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:next', positionMs: 30_000 },
     ]);
@@ -175,7 +175,7 @@ describe('turn effects (fake speaker)', () => {
     await effects.playTurn();
 
     expect((await turn()).problem).toBe('track-unavailable');
-    expect((await game.get()).table!.discard.length).toBeLessThan(10);
+    expect((await game.get()).table!.droppedCards.length).toBeLessThan(10);
   });
 
   it('keeps the card when the speaker is the problem, shows it, and clears it after a working retry', async () => {

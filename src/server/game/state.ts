@@ -120,7 +120,7 @@ export const tableSchema = z.object({
   collections: z.array(z.string()),
   deck: z.array(cardSchema),
   upcoming: z.array(z.string()).default([]),
-  discard: z.array(cardSchema),
+  droppedCards: z.array(cardSchema),
   order: z.array(z.string()),
   turnIndex: z.number().int(),
   round: z.number().int(),

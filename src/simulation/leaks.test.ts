@@ -48,7 +48,7 @@ describe('noSongBeforeReveal', () => {
     table: tableSchema.parse({
       collections: [],
       deck: [],
-      discard: [],
+      droppedCards: [],
       order: [],
       turnIndex: 0,
       round: 1,

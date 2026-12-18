@@ -37,7 +37,7 @@ const inGame = (state: GameState, trackId: string): boolean =>
   !!state.table &&
   [
     state.table.deck,
-    state.table.discard,
+    state.table.droppedCards,
     [state.table.turn.card],
     ...state.players.map(({ timeline }) => timeline),
   ].some((cards) => cards.some((card) => card.trackId === trackId));

@@ -5,19 +5,19 @@ import { activeTimeline } from './turnMoves';
 export const fits = (timeline: readonly { year: number }[], gap: number, year: number): boolean =>
   timeline.slice(0, gap).every((card) => card.year <= year) && timeline.slice(gap).every((card) => card.year >= year);
 
-export const revealCounts = { active: 0, thief: 0, discard: 0, wrongThief: 0 };
+export const revealCounts = { active: 0, thief: 0, dropped: 0, wrongThief: 0 };
 
-const revealKindOf = (activeRight: boolean, thiefRight: boolean): 'active' | 'thief' | 'discard' => {
+const revealKindOf = (activeRight: boolean, thiefRight: boolean): 'active' | 'thief' | 'dropped' => {
   if (activeRight) {
     return 'active';
   }
 
-  return thiefRight ? 'thief' : 'discard';
+  return thiefRight ? 'thief' : 'dropped';
 };
 
 /**
  * The card goes to the active player when their gap is right, else to the thief when their gap is right and the thief
- * is still at the table, else to the discard pile. Never to two of them.
+ * is still at the table, else it is a Dropped card. Never to two of them.
  */
 export const revealGivesCardOnce = (before: GameState, after: GameState): void => {
   const turn = before.table?.turn;
@@ -47,10 +47,10 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
     }
   }
 
-  const discarded = next.discard.length - (before.table?.discard.length ?? 0);
+  const dropped = next.droppedCards.length - (before.table?.droppedCards.length ?? 0);
 
-  if (discarded !== (receiver ? 0 : 1)) {
-    throw new Error(`${discarded} cards discarded, receiver is ${receiver}`);
+  if (dropped !== (receiver ? 0 : 1)) {
+    throw new Error(`${dropped} cards dropped, receiver is ${receiver}`);
   }
 
   const placed = after.players

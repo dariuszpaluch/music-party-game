@@ -175,15 +175,15 @@ describe('the reveal with steals', () => {
     expect(playerOf(revealed, 'p3').timeline.map((c) => c.year)).toEqual([1970, 1990]);
     expect(playerOf(revealed, 'p3')).toMatchObject({ tokens: 1, stats: { steals: 1 } });
     expect(playerOf(revealed, 'p2').timeline).toHaveLength(1);
-    expect(revealed.table!.discard).toEqual([]);
+    expect(revealed.table!.droppedCards).toEqual([]);
   });
 
-  it('discards the card when the active player and every challenger were wrong', () => {
+  it('drops the card when the active player and every challenger were wrong', () => {
     const longer = withPlayer(playing(), 'p2', { timeline: [card(1, 1970), card(7, 1975), card(8, 2000)] });
     const revealed = end(steal(window(0, longer), 'p3', 3));
 
     expect(turnOf(revealed)).toMatchObject({ outcome: 'wrong', stolenBy: null });
-    expect(revealed.table!.discard).toEqual([card(4, 1990)]);
+    expect(revealed.table!.droppedCards).toEqual([card(4, 1990)]);
     expect(playerOf(revealed, 'p3').tokens).toBe(1);
     expect(playerOf(revealed, 'p3').stats.steals).toBe(0);
   });
@@ -208,7 +208,7 @@ describe('the window and other changes', () => {
 
     expect(playerOf(after, 'p3').tokens).toBe(2);
     expect(turnOf(after)).toMatchObject({ step: 'placing', playerId: 'p3', steals: [] });
-    expect(after.table!.discard).toContainEqual(card(4, 1990));
+    expect(after.table!.droppedCards).toContainEqual(card(4, 1990));
   });
 
   it('does not refund the challengers when the active player is removed after the reveal', () => {
@@ -226,7 +226,7 @@ describe('the window and other changes', () => {
     const after = end(removePlayer(steal(window(0, offline()), 'p3', 1), 'p3'));
 
     expect(turnOf(after)).toMatchObject({ outcome: 'wrong', stolenBy: null });
-    expect(after.table!.discard).toContainEqual(card(4, 1990));
+    expect(after.table!.droppedCards).toContainEqual(card(4, 1990));
   });
 
   it('shows the picks and the time left, and nothing of the song', () => {
