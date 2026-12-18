@@ -71,6 +71,17 @@ export const OLD_WORDS = [
 
   { word: 'gap', ticket: 'GS 08, GS 09' },
   { word: 'slot', ticket: 'GS 08, GS 09' },
+  { word: 'bad gap', ticket: 'GS 09' },
+  { word: 'gap taken', ticket: 'GS 09' },
+
+  // Names that GS 10 renames as a whole: GS 08 keeps their `gap`, so each saved key is renamed once.
+  { word: 'select gap', ticket: 'GS 10' },
+  { word: 'selected gap', ticket: 'GS 10' },
+  { word: 'pick gap', ticket: 'GS 10' },
+  { word: 'picked gap', ticket: 'GS 10' },
+  { word: 'confirm gap', ticket: 'GS 10' },
+  { word: 'locked gap', ticket: 'GS 10' },
+  { word: 'gap pick', ticket: 'GS 10' },
 
   { word: 'pick', ticket: 'GS 10, GS 11' },
   { word: 'picking', ticket: 'GS 10, GS 11' },
@@ -200,7 +211,27 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\b(set|clear)(Timeout|Interval)\b|\b\w*FakeTimers\b|\b\w*Timers\w*\b|\bconst timer = set\w+|\(timer\)|\bclockTimer\b|\bClockTimer\b/g,
   },
   { words: ['host end'], text: /\bhost-end-steal\b/g },
+  // The view fields and the route fields of a Position still say `gap`: the views send them, the simulator and the
+  // tests read and post them. GS 09 renames them and deletes this rule.
+  { words: ['gap'], files: /^src\/(server|simulation)\//, text: /(?<=^\s*|[{,] )gap: |"gap":/g },
+  // The old saved key `gap` of a Position that the old-data reader still reads.
+  {
+    words: ['gap'],
+    files: /^src\/server\/(core\/kv\/savedData|game\/state\.test)\.ts$/,
+    text: /'table\.turn\.(steals\.\*\.)?gap'|\bold key `gap`|'gap'/g,
+  },
+  {
+    words: ['gap'],
+    files: /^src\/server\/years\/assess(\.test)?\.ts$/,
+    text: /\bMAX_PLAIN_GAP\b|\ba big gap\b|\bthe gap is over\b/g,
+  },
+  { words: ['gap'], files: /^src\/server\/years\/musicBrainz\.ts$/, text: /\bMIN_GAP_MS\b/g },
+  { words: ['slot'], files: /^src\/server\/game\/turn\.ts$/, text: /`slotFits`/g },
+  { words: ['slot'], files: /^src\/simulation\/(undoMoves|endMoves)\.ts$/, text: /\bslot\b/g },
 ];
+
+/** Every path but the server and the simulator, and the views and the routes of the server. */
+const VIEW_PATHS = /^(?!src\/(server|simulation)\/)|^src\/server\/game\/(views|\w*Routes)(\.test)?\.ts$/;
 
 /**
  * shortcut: temporary, the last ticket of the glossary sync deletes it. A ticket deletes the words it renamed, so the
@@ -221,8 +252,18 @@ export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
   'years job status': 'anywhere',
   'years check': 'anywhere',
 
-  gap: 'anywhere',
-  slot: 'anywhere',
+  // The views, the routes and the screens: GS 09.
+  gap: VIEW_PATHS,
+  slot: VIEW_PATHS,
+  'bad gap': 'anywhere',
+  'gap taken': 'anywhere',
+  'select gap': 'anywhere',
+  'selected gap': 'anywhere',
+  'pick gap': 'anywhere',
+  'picked gap': 'anywhere',
+  'confirm gap': 'anywhere',
+  'locked gap': 'anywhere',
+  'gap pick': 'anywhere',
 
   pick: 'anywhere',
   picking: 'anywhere',
