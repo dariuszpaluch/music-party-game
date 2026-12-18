@@ -12,13 +12,13 @@ The host screen (`/admin`, on the TV). How to run a party: [`../party.md`](../pa
 - Full screen: a button in the header of the TV and of the phones. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
 
 **Settings window** ("Ustawienia", lobby and game)
-- The same window in both. The target, the two volume sliders and the year check ("Lata ze Spotify") are lobby only, because decks and target make the deck.
+- The same window in both. The target, the two volume sliders and the year check ("Lata ze Spotify") are lobby only, because the Collections and the target make the Deck.
 - Game only: the speaker picker and volumes (no "Test", it would stop the song), "Zagraj od nowa" (plays the song again from the start second, also on a new speaker) and "Zakończ grę" (asks first, pauses the speaker, back to the lobby; the score is lost).
 - A typed time is saved 400 ms after the last key or on blur. An invalid value goes back to the saved one. A time change applies from the next clock (`turn.md`).
 
 **Players window** ("Gracze"): remove a player (with a confirmation) or add one without a phone. It opens from the settings window, also in the lobby.
 
-**Song start.** A turn song starts at 30 s by default ("Piosenka gra od", 0-90 s), not 0 s: many songs have a slow intro, and a fixed value is fairer than a random one (a random place can hit a fade-out). The test track and the song list preview start at 0 s. There is no check against the song length (90 s is far under any song in the decks).
+**Song start.** A turn song starts at 30 s by default ("Piosenka gra od", 0-90 s), not 0 s: many songs have a slow intro, and a fixed value is fairer than a random one (a random place can hit a fade-out). The test track and the song list preview start at 0 s. There is no check against the song length (90 s is far under any song in the Collections).
 
 ## Design
 

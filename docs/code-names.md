@@ -10,9 +10,9 @@ Some code still uses old words for the terms of [GLOSSARY.md](../GLOSSARY.md). T
 
 | Old word | New word | Ticket | Notes |
 | --- | --- | --- | --- |
-| `edition` (`EditionCode`, `EditionInfo`, `EditionStatus`, `loadEditions`, `parseEditionCsv`) | `collection` (`CollectionCode`, `CollectionInfo`, `CollectionStatus`, `loadCollections`, `parseCollectionCsv`) | GS 03 | `CollectionStatus` is one Collection. |
-| `deck` for a Collection (`DeckPicker`, `DeckTile`, `useDecks`, `DecksStatus`, `decksDir`, `decksPicked`, `src/shared/decks.ts`, `src/server/decks/`, `/api/host/decks`, kv document `decks`, `SongDeckFilter`, test ids `decks`, `decks-summary`, `decks-problem`, `songs-deck`, `docs/features/decks-and-songs.md`) | `collection` (`CollectionPicker`, `CollectionTile`, `useCollections`, `CollectionPickStatus`, `collectionsDir`, `collectionsPicked`, `src/shared/collections.ts`, `src/server/collections/`, `/api/host/collections`, kv document `collections`, `SongCollectionFilter`, test ids `collections`, `collections-summary`, `collections-problem`, `songs-collection`, `docs/features/collections-and-songs.md`) | GS 03 | `CollectionPickStatus` is the whole picker: all Collections and the picked ones. It is not `CollectionsStatus`, which is too close to `CollectionStatus`. `deck` stays for the Deck of a game: `buildDeck`, `deckSize`, `deck-empty`, `DeckLoading`. |
-| `DECKS_DIR` | `COLLECTIONS_DIR` | GS 03 | The app still reads `DECKS_DIR` when `COLLECTIONS_DIR` is not set. |
+| `edition` (`EditionCode`, `EditionInfo`, `EditionStatus`, `loadEditions`, `parseEditionCsv`, `table.editions` of the kv `game` document) | `collection` (`CollectionCode`, `CollectionInfo`, `CollectionStatus`, `loadCollections`, `parseCollectionCsv`, `table.collections`) | GS 03 | `CollectionStatus` is one Collection. The old-data reader maps `table.editions`. |
+| `deck` for a Collection (`DeckPicker`, `DeckTile`, `useDecks`, `DecksStatus`, `decksDir`, `decksPicked`, `src/shared/decks.ts`, `src/server/decks/`, `/api/host/decks`, kv document `decks`, `SongDeckFilter`, the song list query `?deck=`, error code `deck-missing`, start reason `'deck'`, e2e option `decks`, test ids `decks`, `deck-<code>`, `deck-info-<group>`, `decks-summary`, `decks-problem`, `songs-deck`, `docs/features/decks-and-songs.md`) | `collection` (`CollectionPicker`, `CollectionTile`, `useCollections`, `CollectionPickStatus`, `collectionsDir`, `collectionsPicked`, `src/shared/collections.ts`, `src/server/collections/`, `/api/host/collections`, kv document `collections`, `SongCollectionFilter`, `?collection=`, `collection-missing`, `'collection'`, `collections`, test ids `collections`, `collection-<code>`, `collection-info-<group>`, `collections-summary`, `collections-problem`, `songs-collection`, `docs/features/collections-and-songs.md`) | GS 03 | `CollectionPickStatus` is the whole picker: all Collections and the picked ones. It is not `CollectionsStatus`, which is too close to `CollectionStatus`. `deck` stays for the Deck of a game: `buildDeck`, `deckSize`, `deck-empty`, `DeckLoading`. The kv document `collections` reads the old key `decks` (`formerKey`). |
+| `DECKS_DIR` | `COLLECTIONS_DIR` | GS 03 | The app still reads `DECKS_DIR` when `COLLECTIONS_DIR` is not set. The `Dockerfile` sets its default under the old name, so a `DECKS_DIR` set at run time still wins. |
 | `SongsScreen` | `SongListScreen` | GS 03 | |
 | `DeckCard` (a song of a collection file) | `Song` | GS 04 | |
 | `trackId` (`revealedTrackId`, `/songs/:trackId`) | `spotifyId` (`revealedSpotifyId`, `/songs/:spotifyId`) | GS 04 | The kv `game` document saves it in each Card: see Song keys. |
@@ -78,7 +78,10 @@ These keep the old word:
 - `manual` of a fetch (`redirect: 'manual'`) and of `renovate.json`.
 - `positionMs` and `position_ms`: the playback position in a recording (the Spotify word). It is not a Position.
 - The collection CSV files: the `card` column (the card number of a printed Collection) and the value `year_source=card`. The parser keeps reading them, so the files on the NAS and the test fixtures do not change.
-- The `decks/` folder in the repo and on the NAS, and the `/decks` path in the container. The name check allows these paths.
+- The `decks/` folder in the repo and on the NAS, and the `/decks` path in the container. The name check allows these paths (also the line `decks` of `.dockerignore`).
+- `DECKS_DIR`: the old name of the setting, still read when `COLLECTIONS_DIR` is not set.
+- The old kv keys `decks` and `table.editions`: the old-data reader still reads them (`savedData.ts`, its tests, and "the old key" in the docs).
+- "2nd edition": the name of a fixture Collection (a printed edition of a game).
 - The TV page address `/admin`.
 - `host` for the HTTP `Host` header (`req.get('host')`, `isAllowedHost`).
 - `pick` in other senses: a speaker, an avatar, the picked Collections, a random choice in tests and the simulator, and the TypeScript `Pick<>` type.
@@ -110,7 +113,7 @@ The check cannot see these old words, because the new code uses the same word: `
 
 ## Old saved data
 
-`KvDocument` reads each kv document through its renames in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`). This covers `game` (also the snapshots of its undo steps), `decks`, `songEdits`, `disabledSongs`, `years`, `music` and `spotify-auth`. A new kv document needs a row there: the key of `KvDocument` must be a key of `SAVED_RENAMES`.
+`KvDocument` reads each kv document through its renames in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`). This covers `game` (also the snapshots of its undo steps), `collections`, `songEdits`, `disabledSongs`, `years`, `music` and `spotify-auth`. A new kv document needs a row there: the key of `KvDocument` must be a key of `SAVED_RENAMES`.
 
 A ticket that renames a saved key or value adds one new step to the list of the document: `{ key: 'table.pending', to: 'turnSkip' }` or `{ value: 'table.turn.step', from: 'guessing', to: 'placing' }`. `*` in a path is every item of a list or every value of an object. `**` is every depth: `{ key: '**.trackId', to: 'spotifyId' }` renames the key in every place that holds it. Use `**` only for a key with one meaning in the whole document. Never change a step that is already there. A document is saved with the number of its steps, so a read applies only the steps that came after the save. So a name that gets a new meaning later (move `answer`) is safe. When a document gets a new kv key, rename its entry and set `formerKey` to the old key.
 

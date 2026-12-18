@@ -1,0 +1,51 @@
+# Collections and songs
+
+## What it does
+
+- The host picks one or more Collections in the lobby. At the game start the app builds one Deck from them: songs are unique by Spotify track id (the first Collection wins) and shuffled.
+- Until the host chooses, the first Collection by `order` is picked. The host may switch every Collection off. Then "Start gry" is disabled.
+- The Song list ("Lista piosenek", in the lobby settings and the game settings) lists all songs of the picked Collections, with search, filters and a preview. The preview plays on the speaker from 0 s and is refused in a running game.
+- A song switched off is kept off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. A song switched on in a game comes back from the next game.
+- "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also patches the Deck still to come and the card in play. Cards already on a timeline or in the discard pile keep the old text.
+- The host's "Pomiń piosenkę" switches the song of the turn off for good (`host-controls.md`).
+- The Song list never shows the song of the turn before its reveal (the TV shows the list).
+
+## Collections with only Spotify links
+
+- A row of a collection file needs only the Spotify link. Title, artist and year can be empty: the game gets them from Spotify (`GET /tracks/{id}`: name, artists, album release year). The file's text and year win over Spotify's. A row with all three makes no Spotify call for data.
+- After "Start gry" (and the intro) a loading screen shows "N z M" while the server gets the data of one start card per player, the first turn card and 2 cards ahead, in the shuffled order. During the game the deck keeps 2 cards ready in the background.
+- A card whose data cannot be fetched (Spotify cannot play it, a failed request) leaves the deck. The rules only ever get complete cards.
+- A row without a year gets one MusicBrainz look-up when it is loaded (`years.md`).
+- The Song list shows such a song only after a screen has shown it (a timeline, or the reveal of its turn), with the game's text and year. A song on the discard pile is not listed: it was skipped or removed unrevealed, or it was missed and its turn is over. In the lobby the list shows none of them.
+
+## Design
+
+Design notes:
+- The Song list is a window over the host screen, not a page. "Wróć" is in the footer.
+- The edit dialog has no cover upload. The "Zapisano w bazie" badge is not shown.
+- A hand-fixed year cannot go back to the MusicBrainz year with a button (the button shows only in a conflict).
+
+## Code
+
+- Collection files: app `README.md` ("Collection files").
+- `src/server/collections/buildDeck.ts` - `buildDeck`, `isComplete`. `collectionRoutes.ts` - `createCollections`; `current()` is the one place that feeds the Deck builder, the Song list and the status (it applies edits).
+- `src/server/collections/deckLoader.ts` - `createDeckLoader` (`prepare` before the start, `refill` and `ready` around every change, `forget`), `takeLoaded`. `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
+- `src/server/songs/songRoutes.ts` - `listedRow`: what the Song list shows during a game.
+- `src/frontend/host/CollectionPicker.tsx` - the Collection tiles of the lobby. `SongListScreen.tsx` - the Song list.
+- Host route `GET /api/host/game/loading` - the progress the loading screen (`DeckLoading`) polls.
+
+## Decisions and limits
+
+- Storage (kv keys): `collections` (the pick, `null` = first Collection), `disabledSongs`, `songEdits`. The CSV files are read only. A pick saved under the old key `decks` still loads; the next save writes it under `collections`.
+- The Collection code is the file name without `.csv`, so two files never share a code. The pick is saved by code (kv key `collections`). Do not rename a file: the saved pick loses it. A pick saved when the code was the file name up to the first `-` still works: an unknown code is read as the first Collection whose file name starts with `<code>-`. A running game stores the names of the picked Collections (`table.collections`), not the codes. A game saved under the old key `table.editions` still loads. Song keys (`years`, `disabledSongs`, `songEdits`) use the track id and do not hold a code.
+- The Deck is built on each read, not saved. The game start copies the cards it needs.
+- A song that Spotify cannot play, and that the game swapped for the next card, is not put back by an undo.
+- Spotify's Developer Terms forbid keeping its data. The data of a game lives in the game document (the cards, marked `spotify`) and goes with the table when the host leaves the game ("Zagraj jeszcze raz", "Zakończ grę"), starts a new one, or when the server starts with a finished game (it leaves the end screen the same way). The end screen of a running server keeps it: it shows the last song, and its undo can go back into the game. The unsure years that hold a Spotify year go at the same moments. The log shows only the track id of such a card. The song editor saves only the text and the year the host changed. Kept after the game: track ids, MusicBrainz years, the host's year fixes, `songEdits` and the switched-off songs. The CSV files are never written.
+- The deck is shuffled once. `table.upcoming` holds the track ids after the ready cards; the rules never read it. A change that would draw from an empty deck while a card still loads waits for it (`deckLoader.ready`), so a late card never ends the game. `MusicBackend.track` gives null when Spotify cannot play a track (the card is dropped) and throws `MusicError('failed')` when the request failed (a rate limit, an outage): the card stays queued. After 2 failures in a row a fill stops. Then `ready` refuses the change with `spotify-failed` while the deck is empty (the game stays as it is, the host can try again), and `prepare` refuses the start. "Zakończ grę" and a server start after a game never wait for Spotify.
+- A row with a year that is not four digits is skipped (a typo); an empty year is fetched.
+- The Collection tile counts only songs that are not switched off. A Collection `.json` that is not valid is logged and gives the defaults, so a typo in a description never hides the songs. An empty or unreadable CSV is "not available". A CSV that cannot be parsed is `broken`. A Collection without `order` goes after the Collections that have it.
+- The deck loader (`deckLoader.ts`) waits at most 4 s for MusicBrainz per card (it often answers 503). It looks a year up once per track: an unsure year from earlier in the game is not looked up again. A failed Spotify request keeps the track queued. After 2 failures in a row a fill stops and the queue stays as it is. `prepare` tries the same card again and refuses with `spotify-failed` after 2 failures. A request that failed says nothing about the track, but `null` (Spotify cannot play it) does.
+- One fill runs at a time, and a caller that comes while one runs waits for it. Limit: the Collections are read once per fill (each fill parses every CSV file), so a song switched off while a fill runs can still load once, and the next fill drops it. Limit: two draws at the same moment with one card left can still meet an empty deck. A lock around every change would fix it if it shows up.
+- `GET /api/host/songs?collection=` takes `picked`, `all` or a Collection code. An unknown code shows no songs. `GET /api/host/songs/disabled-count` counts the switched-off songs of all Collections (the settings link). The preview and its stop route are refused (`already-started`) while a game runs: the speaker belongs to the turn.
+- `PUT /api/host/songs/:trackId` checks the year conflict and writes the year in one update (`saveYearEntry`). When the text write fails after it, a retry saves the same year again with the same result. Only the text fields the host changed go to `songEdits`: the rest may be Spotify data. The card in play and the cards still to come get the new text and year, because the answer check and the hit check read the turn card.
+- `CollectionPicker` hides an empty Collection and shows a damaged one (`broken`), so the host knows to fix the file. A tile is disabled while a save runs: a second tap would compute from the old pick. A tile takes its name, colour and icon from the Collection's `.json`.
