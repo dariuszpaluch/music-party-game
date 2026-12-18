@@ -35,6 +35,7 @@ export const SAVED_RENAMES = {
         { key: 'removed.*.token', to: 'playerKey' },
         { key: 'table.pending', to: 'turnSkip' },
       ],
+      [{ value: 'table.turn.step', from: 'guessing', to: 'placing' }],
     ],
   },
   collections: { formerKey: 'decks', steps: [] },

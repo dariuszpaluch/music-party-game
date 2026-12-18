@@ -104,7 +104,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       'stale-turn',
     ]);
     expect((await send('/api/host/game/host-play/pick', { turnId: id, gap: right })).status).toBe(204);
-    expect((await state()).table!.turn).toMatchObject({ step: 'guessing', gap: right });
+    expect((await state()).table!.turn).toMatchObject({ step: 'placing', gap: right });
 
     const lock = { turnId: id, gap: right, title: card.title, artist: card.artist };
     expect((await send('/api/host/game/host-play/lock-in', lock)).status).toBe(204);
@@ -133,7 +133,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       ['reveal', 'stealing'],
       ['steal', 'stealing'],
       ['steal', 'stealing'],
-      ['lock-in', 'guessing'],
+      ['lock-in', 'placing'],
     ] as const) {
       const { undo } = await hostView();
       expect(undo?.move).toBe(move);

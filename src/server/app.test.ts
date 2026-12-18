@@ -231,7 +231,7 @@ describe('app', () => {
         expect((await get('/api/host/session', { Cookie: 'mp_host_key=wrong' })).status).toBe(401);
       });
 
-      it('stops guessing: the tries per minute are capped', async () => {
+      it('stops a brute-force search for the key: the tries per minute are capped', async () => {
         const statuses: number[] = [];
 
         for (let i = 0; i < 12; i++) {

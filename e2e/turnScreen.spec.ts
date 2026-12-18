@@ -55,7 +55,7 @@ const view = ({
     collections: [],
     turn: {
       playerId: 'kasia',
-      step: steal ? 'stealing' : 'guessing',
+      step: steal ? 'stealing' : 'placing',
       gap: steal ? 2 : null,
       pickedGap,
       selectedGap: null,

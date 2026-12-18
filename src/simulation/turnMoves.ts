@@ -112,7 +112,7 @@ export const gapOf = (state: GameState, choice: GapChoice): number => {
 export const mayChooseGap = (state: GameState, gap: number): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
 
-  return !!table && !table.paused && table.turn.step === 'guessing' && gap <= activeTimeline(state).length;
+  return !!table && !table.paused && table.turn.step === 'placing' && gap <= activeTimeline(state).length;
 };
 
 export const answerOf = (state: GameState, choice: AnswerChoice): { title?: string; artist?: string } => {
@@ -128,7 +128,7 @@ export const answerOf = (state: GameState, choice: AnswerChoice): { title?: stri
 export const sendGap = (sim: Sim, state: GameState, action: GapAction, body: object): Promise<Response> =>
   sendAs(sim, state, activeId(state), action, body);
 
-/** After a lock-in the turn leaves the guessing for a steal window or a reveal: `stealWindowOpens` checks which one. */
+/** After a lock-in the turn leaves the placing step for a steal window or a reveal: `stealWindowOpens` checks which one. */
 export const gapChange =
   (action: GapAction, gap: number): NonNullable<Sent['changes']> =>
   (_before, { table }) => {
@@ -138,8 +138,8 @@ export const gapChange =
       throw new Error(`selected is ${turn?.selected}, not ${gap}`);
     }
 
-    if (action === 'pick' && (turn?.gap !== gap || turn.step !== 'guessing')) {
-      throw new Error(`gap is ${turn?.gap} in step ${turn?.step}, not ${gap} in guessing`);
+    if (action === 'pick' && (turn?.gap !== gap || turn.step !== 'placing')) {
+      throw new Error(`gap is ${turn?.gap} in step ${turn?.step}, not ${gap} in placing`);
     }
 
     const opened = turn?.step === 'stealing' || (turn?.step === 'revealed' && !!turn.outcome);
@@ -174,7 +174,7 @@ export const mayAsk = (state: GameState, playerId: string): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
   const turn = table?.turn;
 
-  return !!turn && !table.paused && turn.playerId === playerId && turn.step === 'guessing' && turn.ask === 'open';
+  return !!turn && !table.paused && turn.playerId === playerId && turn.step === 'placing' && turn.ask === 'open';
 };
 
 /** NIE locks in the selected gap (after "Wróć" it may differ from the picked one) with no answer and no token. */
@@ -184,7 +184,7 @@ export const askChange =
     const [was, now] = [before.table?.turn, after.table?.turn];
 
     if (knows) {
-      if (now?.ask !== 'yes' || now.step !== 'guessing' || now.clock?.name !== 'title') {
+      if (now?.ask !== 'yes' || now.step !== 'placing' || now.clock?.name !== 'title') {
         throw new Error(`TAK left the ask ${now?.ask} in step ${now?.step} with the clock ${now?.clock?.name}`);
       }
 
@@ -194,7 +194,7 @@ export const askChange =
     const locked = was?.selected ?? was?.gap;
     const answer = now?.answer;
 
-    if (now?.ask !== 'no' || now.step === 'guessing' || now.gap !== locked) {
+    if (now?.ask !== 'no' || now.step === 'placing' || now.gap !== locked) {
       throw new Error(
         `NIE left the ask ${now?.ask} in step ${now?.step} with gap ${now?.gap}, not locked on ${locked}`,
       );
@@ -279,7 +279,7 @@ export const nextChange = (before: GameState, after: GameState): void => {
 
   const { turn } = after.table ?? {};
 
-  if (turn?.card.trackId === before.table?.turn.card.trackId || turn?.step !== 'guessing') {
+  if (turn?.card.trackId === before.table?.turn.card.trackId || turn?.step !== 'placing') {
     throw new Error(`the turn is still ${turn?.card.trackId} in step ${turn?.step}, not a new card to guess`);
   }
 };
@@ -324,7 +324,7 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     clockCounts.gapPickSelected += 1;
     const phone = before.players.find(({ id }) => id === was.playerId)?.phone;
 
-    if (now.gap !== was.selected || now.step !== 'guessing' || now.clock?.name !== (phone ? 'ask' : 'title')) {
+    if (now.gap !== was.selected || now.step !== 'placing' || now.clock?.name !== (phone ? 'ask' : 'title')) {
       throw new Error(
         `the gap pick ran out with the gap ${was.selected} selected: gap ${now.gap}, step ${now.step}, clock ${now.clock?.name}`,
       );

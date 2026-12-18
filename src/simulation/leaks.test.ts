@@ -41,7 +41,7 @@ describe('noSongBeforeReveal', () => {
     playerKey: 't',
     joinedAt: '',
   });
-  const stateOf = (card: Card, step: 'guessing' | 'revealed'): GameState => ({
+  const stateOf = (card: Card, step: 'placing' | 'revealed'): GameState => ({
     ...newGame(),
     phase: 'playing',
     players: [playerOfTheFakePhone],
@@ -70,7 +70,7 @@ describe('noSongBeforeReveal', () => {
   it('passes while the screens hold nothing of the song', async () => {
     await expect(
       noSongBeforeReveal(
-        stateOf(song.card, 'guessing'),
+        stateOf(song.card, 'placing'),
         simWith(() => '{}'),
       ),
     ).resolves.toBeUndefined();
@@ -79,7 +79,7 @@ describe('noSongBeforeReveal', () => {
   it('fails when a phone holds the title of the song in play', async () => {
     await expect(
       noSongBeforeReveal(
-        stateOf(song.card, 'guessing'),
+        stateOf(song.card, 'placing'),
         simWith(() => leakingPhone),
       ),
     ).rejects.toThrow('phone p1: Song-0005');
@@ -97,7 +97,7 @@ describe('noSongBeforeReveal', () => {
   it('keeps a song that left without a reveal hidden, also after the next song is revealed', async () => {
     let phone = '{}';
     const sim = simWith(() => phone);
-    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
+    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
     await noSongBeforeReveal(stateOf(other, 'revealed'), sim);
     phone = leakingPhone;
     const paused = stateOf(other, 'revealed');
@@ -112,10 +112,10 @@ describe('noSongBeforeReveal', () => {
   it('reads the views again only when the turn, the pause or the joined players changed', async () => {
     const read = jest.fn(() => '{}');
     const sim = simWith(read);
-    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
-    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
+    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
+    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
     expect(read).toHaveBeenCalledTimes(1);
-    const paused = stateOf(song.card, 'guessing');
+    const paused = stateOf(song.card, 'placing');
 
     if (paused.table) {
       paused.table.paused = true;
@@ -133,12 +133,12 @@ describe('noSongBeforeReveal', () => {
       () => lastMove,
     );
     const step = { undo: [{} as GameState['undo'][number]] };
-    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
-    await noSongBeforeReveal({ ...stateOf(other, 'guessing'), ...step }, sim, stateOf(song.card, 'guessing'));
+    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
+    await noSongBeforeReveal({ ...stateOf(other, 'placing'), ...step }, sim, stateOf(song.card, 'placing'));
     lastMove = 'undo';
-    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim, { ...stateOf(other, 'guessing'), ...step });
+    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim, { ...stateOf(other, 'placing'), ...step });
     lastMove = 'pause';
-    const paused = stateOf(song.card, 'guessing');
+    const paused = stateOf(song.card, 'placing');
 
     if (paused.table) {
       paused.table.paused = true;
@@ -155,8 +155,8 @@ describe('noSongBeforeReveal', () => {
       () => '{}',
       () => lastMove,
     );
-    await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
+    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
     lastMove = 'undo';
-    await expect(noSongBeforeReveal(stateOf(song.card, 'guessing'), sim)).rejects.toThrow('undo');
+    await expect(noSongBeforeReveal(stateOf(song.card, 'placing'), sim)).rejects.toThrow('undo');
   });
 });

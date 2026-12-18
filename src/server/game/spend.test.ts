@@ -63,7 +63,7 @@ describe('skip', () => {
     expect(table!.turn).toMatchObject({
       playerId: 'p2',
       card: card(4, 2018),
-      step: 'guessing',
+      step: 'placing',
       gap: null,
       answer: null,
     });
@@ -157,9 +157,9 @@ describe('trade', () => {
   });
 
   it('works for the active player while they guess, and after the reveal', () => {
-    const guessing = trade(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2');
-    expect(playerOf(guessing, 'p2').timeline).toHaveLength(2);
-    expect(guessing.table!.turn.card).toEqual(card(3, 1992));
+    const placing = trade(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2');
+    expect(playerOf(placing, 'p2').timeline).toHaveLength(2);
+    expect(placing.table!.turn.card).toEqual(card(3, 1992));
 
     const revealed = trade(reveal(lockIn(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 0)), 'p2');
     expect(playerOf(revealed, 'p2').tokens).toBe(0);

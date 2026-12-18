@@ -150,7 +150,7 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     });
 
     const activePlayerWentSoNextTurnHasNewSong =
-      after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before;
+      after.table?.turn.step === 'placing' && after.table.turn.card.trackId !== before;
     const nobodyLeftToPlay = after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length);
 
     if (activePlayerWentSoNextTurnHasNewSong) {

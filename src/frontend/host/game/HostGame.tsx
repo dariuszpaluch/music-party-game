@@ -174,7 +174,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       .finally(() => setSending(false));
   };
 
-  const guessing = turn.step === 'guessing';
+  const placing = turn.step === 'placing';
   const guessVolume = turn.step !== 'revealed';
   const hostPlay: HostPlay = {
     busy: sending,
@@ -347,8 +347,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           durationMs={view.songDurationMs}
           revealed={revealed}
           canSeek={!paused}
-          canRepeat={guessing && !paused}
-          canSkip={guessing && !paused}
+          canRepeat={placing && !paused}
+          canSkip={placing && !paused}
           disabled={sending}
           onTogglePause={() => void send(paused ? 'resume' : 'pause')}
           onSeek={() => send('seek')}

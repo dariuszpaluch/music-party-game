@@ -15,7 +15,7 @@ const clockFor = (turn: Turn): ClockName | null => {
     return turn.thief?.picking ? 'thiefPick' : null;
   }
 
-  if (turn.step !== 'guessing') {
+  if (turn.step !== 'placing') {
     return null;
   }
 

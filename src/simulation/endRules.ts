@@ -201,7 +201,7 @@ export const goOn = (state: GameState): GoOn | null => {
 
   const { turn } = table;
 
-  if (turn.step === 'guessing') {
+  if (turn.step === 'placing') {
     return 'lockIn';
   }
 

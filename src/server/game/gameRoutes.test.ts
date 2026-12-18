@@ -135,7 +135,7 @@ describe('game routes (start, lock-in, next)', () => {
     });
     expect(started.table!.turn).toEqual({
       playerId: ola.playerId,
-      step: 'guessing',
+      step: 'placing',
       gap: null,
       pickedGap: null,
       selectedGap: null,
@@ -183,7 +183,7 @@ describe('game routes (start, lock-in, next)', () => {
     const second = await hostView();
     expect(second.table!.turn).toEqual({
       playerId: kasia.playerId,
-      step: 'guessing',
+      step: 'placing',
       gap: null,
       pickedGap: null,
       selectedGap: null,
@@ -316,14 +316,14 @@ describe('game routes (start, lock-in, next)', () => {
 
       expect((await send('/api/host/game/next', { turnId: revealedId })).status).toBe(204);
       const after = await hostView();
-      expect(after.table!.turn.step).toBe('guessing');
+      expect(after.table!.turn.step).toBe('placing');
       const calls = music.calls.length;
 
       expect((await send('/api/host/game/next', { turnId: revealedId })).status).toBe(204);
       const same = (await hostView()).table!;
       expect([same.turn.playerId, same.turn.step, same.round]).toEqual([
         after.table!.turn.playerId,
-        'guessing',
+        'placing',
         after.table!.round,
       ]);
       expect(music.calls).toHaveLength(calls);
@@ -376,7 +376,7 @@ describe('game routes (start, lock-in, next)', () => {
       );
 
       expect(res.status).toBe(400);
-      expect((await hostView()).table!.turn.step).toBe('guessing');
+      expect((await hostView()).table!.turn.step).toBe('placing');
     });
   });
   describe('host turn controls', () => {
@@ -428,7 +428,7 @@ describe('game routes (start, lock-in, next)', () => {
         400,
         'time-over',
       ]);
-      expect((await hostView()).table!.turn).toMatchObject({ step: 'guessing', gap: null });
+      expect((await hostView()).table!.turn).toMatchObject({ step: 'placing', gap: null });
     });
 
     it('runs the gap-pick clock: frozen while paused, full again after an undo; "Zakończ turę" is gone', async () => {
@@ -509,7 +509,7 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await removePlayer(ola.playerId)).status).toBe(204);
 
       const view = await hostView();
-      expect(view.table!.turn).toMatchObject({ playerId: kasia.playerId, step: 'guessing' });
+      expect(view.table!.turn).toMatchObject({ playerId: kasia.playerId, step: 'placing' });
       expect((await secretCard()).trackId).not.toBe(before.trackId);
       expect(music.calls.filter(({ action }) => action === 'play')).toHaveLength(playsBefore + 1);
     });
@@ -693,7 +693,7 @@ describe('game routes (start, lock-in, next)', () => {
       expect(tokensOf(view, ola.playerId)).toBe(1);
       expect(view.table!.turn).toEqual({
         playerId: ola.playerId,
-        step: 'guessing',
+        step: 'placing',
         gap: null,
         pickedGap: null,
         selectedGap: null,

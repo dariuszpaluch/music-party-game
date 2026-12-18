@@ -32,7 +32,7 @@ const stealTiming = (turn: Turn, paused: boolean, nowMs: number) => {
   return { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
 };
 
-/** "Powtórz turę": the next card, free. The old song stays enabled. Refused unless the player is guessing and the game runs. */
+/** "Powtórz turę": the next card, free. The old song stays enabled. Refused unless the turn is in the placing step and the game runs. */
 export const repeatTurn = (state: GameState): GameState => {
   const table = tableOf(state);
 
@@ -40,8 +40,8 @@ export const repeatTurn = (state: GameState): GameState => {
     return refuse('paused');
   }
 
-  if (table.turn.step !== 'guessing') {
-    return refuse('not-guessing');
+  if (table.turn.step !== 'placing') {
+    return refuse('not-placing');
   }
 
   if (!table.deck.length) {
@@ -117,7 +117,7 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
     return { ...left, table: { ...base, turnIndex } };
   }
 
-  const cardStillGuessed = turn.step === 'guessing' || turn.step === 'stealing';
+  const cardStillGuessed = turn.step === 'placing' || turn.step === 'stealing';
   const discarded = cardStillGuessed ? { ...base, discard: [...base.discard, turn.card] } : base;
   const moved = moveTo({ ...discarded, paused: false }, index);
   const playerAfter = moved.order[moved.turnIndex];

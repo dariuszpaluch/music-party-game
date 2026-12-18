@@ -34,7 +34,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   id: randomUUID(),
   playerId,
   card,
-  step: 'guessing',
+  step: 'placing',
   gap: null,
   selected: null,
   outcome: null,
@@ -119,7 +119,7 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
     refuse('paused');
   }
 
-  if (turn.playerId !== playerId || turn.step !== 'guessing') {
+  if (turn.playerId !== playerId || turn.step !== 'placing') {
     refuse('not-your-turn');
   }
 
@@ -227,7 +227,7 @@ export const reveal = (state: GameState): GameState => {
   const table = tableOf(state);
   const { turn } = table;
 
-  if ((turn.step !== 'guessing' && turn.step !== 'stealing') || turn.gap === null) {
+  if ((turn.step !== 'placing' && turn.step !== 'stealing') || turn.gap === null) {
     return refuse('not-your-turn');
   }
 
@@ -349,7 +349,7 @@ const isCurrent = (state: GameState, trackId: string, step: Turn['step']): boole
 
 /** With no card left the card stays and the host sees the problem. Returns the same object when the turn moved on. */
 export const skipUnavailable = (state: GameState, trackId: string): GameState => {
-  if (!isCurrent(state, trackId, 'guessing')) {
+  if (!isCurrent(state, trackId, 'placing')) {
     return state;
   }
 

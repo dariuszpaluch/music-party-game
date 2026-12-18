@@ -25,7 +25,7 @@ export const answerAsk = (
     return refuse('paused');
   }
 
-  if (turn.playerId !== playerId || turn.step !== 'guessing' || turn.ask !== 'open') {
+  if (turn.playerId !== playerId || turn.step !== 'placing' || turn.ask !== 'open') {
     return refuse('not-your-turn');
   }
 

@@ -13,6 +13,13 @@ const player = (id: string, avatar?: string) => ({
   ...(avatar ? { avatar } : {}),
 });
 
+const startedGame = () =>
+  start(gameSchema.parse({ ...newGame(), players: [{ ...player('p1', 'avatar-1'), phone: true, tokens: 2 }] }), {
+    cards: Array.from({ length: 30 }, (_, n) => ({ trackId: `t${n}`, title: `Song ${n}`, artist: 'Band', year: 1990 })),
+    collections: ['Original'],
+    random: () => 0.5,
+  });
+
 describe('gameSchema', () => {
   it('gives players of a game saved before the avatars a free avatar each, and keeps the avatars that exist', () => {
     const old = {
@@ -213,6 +220,26 @@ describe('the saved game document', () => {
     expect(game.table?.turnSkip).toEqual(['p1']);
     expect(game.undo[0].snapshot.players[0].playerKey).toBe('k-p1');
     expect(game.undo[0].snapshot.table?.turnSkip).toEqual(['p1']);
+    store.close();
+  });
+
+  it('reads a game saved in the old turn step, also in the undo steps', async () => {
+    const started = startedGame();
+    const oldTable = { ...started.table!, turn: { ...started.table!.turn, step: 'guessing' } };
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 2,
+      data: {
+        ...started,
+        table: oldTable,
+        undo: [{ move: 'skip', player: null, snapshot: { ...started, table: oldTable }, drawn: [] }],
+      },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    expect(game.table?.turn.step).toBe('placing');
+    expect(game.undo[0].snapshot.table?.turn.step).toBe('placing');
     store.close();
   });
 });

@@ -50,9 +50,9 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
   } else {
     turn.steals.slice(before.steals.length).forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at gap ${s.gap}`));
 
-    if (turn.step === 'guessing' && turn.gap !== null && turn.gap !== before.gap) {
+    if (turn.step === 'placing' && turn.gap !== null && turn.gap !== before.gap) {
       lines.push(`${nameOf(turn.playerId)} picked gap ${turn.gap}`);
-    } else if (before.step === 'guessing' && turn.step !== 'guessing' && turn.gap !== null) {
+    } else if (before.step === 'placing' && turn.step !== 'placing' && turn.gap !== null) {
       lines.push(`${nameOf(turn.playerId)} locked in at gap ${turn.gap}`);
     }
 
@@ -65,7 +65,7 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
           lines.push(`reveal: ${turn.outcome}${turn.stolenBy ? `, card goes to ${nameOf(turn.stolenBy)}` : ''}`);
           break;
         default:
-          lines.push('back to guessing');
+          lines.push('back to placing');
       }
     }
   }

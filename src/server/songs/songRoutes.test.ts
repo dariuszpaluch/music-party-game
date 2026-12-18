@@ -20,7 +20,7 @@ const FIXTURES = path.join(__dirname, '../collections/fixtures');
 describe('listedRow', () => {
   const card = (trackId: string, title = `Song ${trackId}`): Card => ({ trackId, title, artist: 'Band', year: 1980 });
   const linkOnly = (trackId: string) => ({ trackId, title: '', artist: '', year: undefined });
-  const game = (step: 'guessing' | 'revealed'): GameState => ({
+  const game = (step: 'placing' | 'revealed'): GameState => ({
     ...newGame(),
     phase: 'playing',
     players: [
@@ -55,7 +55,7 @@ describe('listedRow', () => {
   });
 
   it('lists a track with only a link once a screen has shown it, with the text and year of the game', () => {
-    expect(listedRow(linkOnly('START'), game('guessing'))).toEqual({
+    expect(listedRow(linkOnly('START'), game('placing'))).toEqual({
       trackId: 'START',
       title: 'Song START',
       artist: 'Band',
@@ -65,17 +65,17 @@ describe('listedRow', () => {
   });
 
   it('does not list a track with only a link before it was played, nor in the lobby', () => {
-    expect(listedRow(linkOnly('NEXT'), game('guessing'))).toBeUndefined();
-    expect(listedRow(linkOnly('LATER'), game('guessing'))).toBeUndefined();
-    expect(listedRow(linkOnly('GONE'), game('guessing'))).toBeUndefined();
+    expect(listedRow(linkOnly('NEXT'), game('placing'))).toBeUndefined();
+    expect(listedRow(linkOnly('LATER'), game('placing'))).toBeUndefined();
+    expect(listedRow(linkOnly('GONE'), game('placing'))).toBeUndefined();
     expect(listedRow(linkOnly('START'), newGame())).toBeUndefined();
   });
 
   it('never lists the song of the turn before its reveal, also from a full collection file', () => {
-    expect(listedRow(linkOnly('TURN'), game('guessing'))).toBeUndefined();
-    expect(listedRow(card('TURN'), game('guessing'))).toBeUndefined();
+    expect(listedRow(linkOnly('TURN'), game('placing'))).toBeUndefined();
+    expect(listedRow(card('TURN'), game('placing'))).toBeUndefined();
     expect(listedRow(card('TURN'), game('revealed'))).toEqual(card('TURN'));
-    expect(listedRow(card('NEXT'), game('guessing'))).toEqual(card('NEXT'));
+    expect(listedRow(card('NEXT'), game('placing'))).toEqual(card('NEXT'));
   });
 });
 

@@ -52,9 +52,9 @@ const tableView = (
   turn: {
     playerId: turn.playerId,
     step: turn.step,
-    gap: turn.step === 'guessing' ? null : turn.gap,
-    pickedGap: turn.step === 'guessing' ? turn.gap : null,
-    selectedGap: turn.step === 'guessing' && turn.selected !== turn.gap ? turn.selected : null,
+    gap: turn.step === 'placing' ? null : turn.gap,
+    pickedGap: turn.step === 'placing' ? turn.gap : null,
+    selectedGap: turn.step === 'placing' && turn.selected !== turn.gap ? turn.selected : null,
     steal: stealWindow(turn, paused, nowMs),
     clock: clockView(turn, nowMs),
     ask: turn.ask,
@@ -114,7 +114,7 @@ export const playerView = (
     table: tableOfView(state, nowMs),
     standings: state.result,
     selectedGap:
-      state.phase === 'playing' && state.table?.turn.playerId === playerId && state.table.turn.step === 'guessing'
+      state.phase === 'playing' && state.table?.turn.playerId === playerId && state.table.turn.step === 'placing'
         ? state.table.turn.selected
         : null,
   };

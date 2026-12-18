@@ -16,7 +16,7 @@ export const skip = (state: GameState, playerId: string): GameState => {
     return refuse('paused');
   }
 
-  if (turn.playerId !== playerId || turn.step !== 'guessing') {
+  if (turn.playerId !== playerId || turn.step !== 'placing') {
     return refuse('not-your-turn');
   }
 
@@ -71,7 +71,7 @@ export const trade = (state: GameState, playerId: string): GameState => {
       deck: drawn.deck,
       lastTrade: { id: (table.lastTrade?.id ?? 0) + 1, playerId, card: drawn.card },
       turn:
-        table.turn.playerId === playerId && table.turn.step === 'guessing'
+        table.turn.playerId === playerId && table.turn.step === 'placing'
           ? { ...table.turn, gap: null, selected: null, ask: null }
           : table.turn,
     },

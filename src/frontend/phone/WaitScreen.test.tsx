@@ -21,7 +21,7 @@ const KASIA: PublicPlayer = {
 };
 const GAP_PICK: TurnView = {
   playerId: 'Kasia',
-  step: 'guessing',
+  step: 'placing',
   gap: null,
   pickedGap: null,
   selectedGap: null,

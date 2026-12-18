@@ -116,7 +116,7 @@ describe('start', () => {
     ]);
   });
 
-  it('starts round 1 with the first player of the order guessing the next card', () => {
+  it('starts round 1 with the first player of the order placing the next card', () => {
     const table = started.table!;
     expect(table.round).toBe(1);
     expect(table.turnIndex).toBe(0);
@@ -124,7 +124,7 @@ describe('start', () => {
       id: expect.any(String),
       playerId: 'p2',
       card: card(4, 2018),
-      step: 'guessing',
+      step: 'placing',
       gap: null,
       selected: null,
       outcome: null,
@@ -167,7 +167,7 @@ describe('a full turn: lock-in, reveal, next', () => {
 
   it('keeps the card on a right gap', () => {
     const locked = lockIn(started, 'p2', 1);
-    expect(locked.table!.turn).toMatchObject({ step: 'guessing', gap: 1, outcome: null });
+    expect(locked.table!.turn).toMatchObject({ step: 'placing', gap: 1, outcome: null });
 
     const revealed = reveal(locked);
 
@@ -193,7 +193,7 @@ describe('a full turn: lock-in, reveal, next', () => {
   it('gives the next player a new card on "Next", and a new round after the last player', () => {
     const second = next(reveal(lockIn(started, 'p2', 1)));
     expect(second.table).toMatchObject({ turnIndex: 1, round: 1 });
-    expect(second.table!.turn).toMatchObject({ playerId: 'p3', card: card(5, 1990), step: 'guessing', gap: null });
+    expect(second.table!.turn).toMatchObject({ playerId: 'p3', card: card(5, 1990), step: 'placing', gap: null });
 
     const third = next(reveal(lockIn(second, 'p3', 0)));
     expect(third.table!.turn).toMatchObject({ playerId: 'p1', card: card(6, 1975) });
@@ -226,7 +226,7 @@ describe('a full turn: lock-in, reveal, next', () => {
 
   it('records the picked gap (the title step), lets the player change it, and keeps it at the lock-in', () => {
     const picked = pickGap(started, 'p2', 1);
-    expect(picked.table!.turn).toMatchObject({ gap: 1, step: 'guessing' });
+    expect(picked.table!.turn).toMatchObject({ gap: 1, step: 'placing' });
     expect(pickGap(picked, 'p2', 0).table!.turn.gap).toBe(0);
 
     expect(lockIn(picked, 'p2', 1, { title: 'Abc', artist: '' }).table!.turn).toMatchObject({
@@ -271,7 +271,7 @@ describe('song problems and the cover', () => {
   it('skips a track Spotify cannot play: the card is discarded and the same player gets the next one, free', () => {
     const skipped = skipUnavailable(setProblem(started, 'track-3', 'speaker-offline'), 'track-3');
 
-    expect(skipped.table!.turn).toMatchObject({ playerId: 'p2', card: card(4, 2018), step: 'guessing', problem: null });
+    expect(skipped.table!.turn).toMatchObject({ playerId: 'p2', card: card(4, 2018), step: 'placing', problem: null });
     expect(skipped.table!.discard).toEqual([card(3, 1992)]);
     expect(skipped.table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(skipped.table!.turnIndex).toBe(0);

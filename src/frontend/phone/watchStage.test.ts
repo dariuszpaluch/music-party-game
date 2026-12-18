@@ -2,9 +2,9 @@ import type { RevealView, StealWindow, TurnView } from '../../shared/game';
 import { watchStage } from './watchStage';
 
 const ME = 'me';
-const GUESSING: TurnView = {
+const PLACING: TurnView = {
   playerId: 'kasia',
-  step: 'guessing',
+  step: 'placing',
   gap: null,
   pickedGap: null,
   selectedGap: null,
@@ -37,7 +37,7 @@ const REVEAL: RevealView = {
 };
 
 const stealing = (steal: Partial<StealWindow>): TurnView => ({
-  ...GUESSING,
+  ...PLACING,
   step: 'stealing',
   gap: 2,
   clock: null,
@@ -46,12 +46,12 @@ const stealing = (steal: Partial<StealWindow>): TurnView => ({
 
 describe('watchStage', () => {
   it('is picking while the active player looks for a gap', () => {
-    expect(watchStage(GUESSING, ME)).toBe('picking');
+    expect(watchStage(PLACING, ME)).toBe('picking');
   });
 
   it('is typing once the active player has confirmed a gap', () => {
     const typing: TurnView = {
-      ...GUESSING,
+      ...PLACING,
       pickedGap: 2,
       clock: {
         name: 'title',
@@ -98,6 +98,6 @@ describe('watchStage', () => {
   });
 
   it('is reveal once the song is shown', () => {
-    expect(watchStage({ ...GUESSING, step: 'revealed', gap: 2, clock: null, reveal: REVEAL }, ME)).toBe('reveal');
+    expect(watchStage({ ...PLACING, step: 'revealed', gap: 2, clock: null, reveal: REVEAL }, ME)).toBe('reveal');
   });
 });

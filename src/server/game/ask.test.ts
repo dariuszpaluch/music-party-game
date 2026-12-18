@@ -14,7 +14,7 @@ const ASK_MS = 10_000;
 const STEAL_MS = 15_000;
 const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title: `Song ${n}`, artist: 'x', year });
 
-const guessing = (): GameState => {
+const placing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
@@ -30,17 +30,17 @@ const guessing = (): GameState => {
 };
 
 const turnOf = (state: GameState) => state.table!.turn;
-const asking = (): GameState => settleClock(pickGap(guessing(), 'p2', 1, NOW), NOW);
+const asking = (): GameState => settleClock(pickGap(placing(), 'p2', 1, NOW), NOW);
 
 describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   it('starts when a phone confirms its gap, with a fixed 10 s clock that no setting changes', () => {
     expect(turnOf(asking())).toMatchObject({
-      step: 'guessing',
+      step: 'placing',
       gap: 1,
       ask: 'open',
       clock: { name: 'ask', endsAt: NOW + ASK_MS, leftMs: null, ms: ASK_MS },
     });
-    const slow = setSettings(guessing(), { times: { titleType: 60, titleVoice: 60, gapPick: 180 } });
+    const slow = setSettings(placing(), { times: { titleType: 60, titleVoice: 60, gapPick: 180 } });
     expect(turnOf(settleClock(pickGap(slow, 'p2', 1, NOW), NOW)).clock?.ms).toBe(ASK_MS);
   });
 
@@ -48,7 +48,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     const expected = { ask: 'open', pickedGap: 1, clock: { name: 'ask', remainingMs: 4_000, durationMs: ASK_MS } };
     expect(hostView(asking(), NOW + 6_000).table!.turn).toMatchObject(expected);
     expect(playerView(asking(), 'p1', NOW + 6_000)).toMatchObject({ table: { turn: expected } });
-    expect(hostView(guessing(), NOW).table!.turn.ask).toBeNull();
+    expect(hostView(placing(), NOW).table!.turn.ask).toBeNull();
   });
 
   it('tells the phone how long TAK gives for the title in the host mode', () => {
@@ -58,7 +58,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   });
 
   it('is skipped for a Phoneless player: the title step starts as today', () => {
-    const state = guessing();
+    const state = placing();
     const phoneless = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
 
     expect(turnOf(settleClock(pickGap(phoneless, 'p2', 1), NOW))).toMatchObject({
@@ -78,7 +78,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   it('TAK starts the title clock with the time of the host mode', () => {
     const yes = settleClock(answerAsk(asking(), 'p2', true, NOW + 3_000), NOW + 3_000);
     expect(turnOf(yes)).toMatchObject({
-      step: 'guessing',
+      step: 'placing',
       ask: 'yes',
       clock: { name: 'title', endsAt: NOW + 3_000 + 20_000, ms: 20_000 },
     });
@@ -140,7 +140,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
 
   it('refuses an answer from another player, outside the step, while paused and after the deadline', () => {
     expect(() => answerAsk(asking(), 'p1', true, NOW)).toThrow('not-your-turn');
-    expect(() => answerAsk(guessing(), 'p2', true, NOW)).toThrow('not-your-turn');
+    expect(() => answerAsk(placing(), 'p2', true, NOW)).toThrow('not-your-turn');
     const yes = settleClock(answerAsk(asking(), 'p2', true, NOW), NOW);
     expect(() => answerAsk(yes, 'p2', false, NOW)).toThrow('not-your-turn');
     expect(() => answerAsk(setPaused(asking(), true, NOW), 'p2', true, NOW)).toThrow('paused');
@@ -162,7 +162,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       expect(done.undo.at(-1)).toMatchObject({ player: 'Ola' });
       const back = settleClock(undoLast(done, NOW + 60_000), NOW + 60_000);
       expect(turnOf(back)).toMatchObject({
-        step: 'guessing',
+        step: 'placing',
         ask: 'open',
         answer: null,
         clock: { name: 'ask', endsAt: NOW + 60_000 + ASK_MS },

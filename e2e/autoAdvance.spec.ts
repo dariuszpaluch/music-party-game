@@ -37,6 +37,6 @@ test(
     await expect(host.getByTestId('next-countdown')).toBeVisible();
     await party.endClock();
     await expect(host.getByTestId('reveal')).toBeHidden();
-    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'guessing');
+    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'placing');
   },
 );

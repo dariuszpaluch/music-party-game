@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
-import { toGuessing } from './endMoves';
+import { toPlacing } from './endMoves';
 import { latestGame, move, type Sent, type SimCommand } from './harness';
 import {
   activeTimeline,
@@ -49,10 +49,10 @@ const clockCase = (kind: Case): SimCommand => ({
         gapStep('select', (state) => (picked(state) + 1) % 2),
       ],
     }[kind];
-    await toGuessing.run(model, sim);
+    await toPlacing.run(model, sim);
     const { phase, table } = await latestGame(sim);
 
-    if (phase !== 'playing' || table?.paused || table?.turn.step !== 'guessing') {
+    if (phase !== 'playing' || table?.paused || table?.turn.step !== 'placing') {
       return;
     }
 

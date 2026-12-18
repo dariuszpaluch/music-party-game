@@ -53,7 +53,7 @@ export const createTurnEffects = ({
       const { table, settings } = await game.get();
       const turn = playable(table);
 
-      if (!turn || (!anyStep && turn.step !== 'guessing')) {
+      if (!turn || (!anyStep && turn.step !== 'placing')) {
         return;
       }
 

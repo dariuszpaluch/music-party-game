@@ -2,7 +2,7 @@ import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
 import type { JoinedPlayer } from '../shared/game';
-import { toGuessing, fairStep } from './endMoves';
+import { toPlacing, fairStep } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
 import { guestName, joinChange, mayJoin, playerCounts, removeChange } from './playerRules';
 import { claim, thiefPicks, wrongLock } from './stealMoves';
@@ -119,7 +119,7 @@ export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 
   check: () => true,
   run: async (model, sim) => {
     for (const part of [
-      toGuessing,
+      toPlacing,
       wrongLock(pick === 'wrong' ? 2 : 1),
       claim(0, true),
       ...(pick === 'none' ? [] : [thiefPicks(pick === 'right')]),
@@ -158,7 +158,7 @@ const everybodyLeaves: SimCommand = {
     await fairStep('none').run(model, sim);
     const now = await sim.game();
 
-    if (now.phase === 'playing' && now.table?.turn.step === 'guessing' && now.players.length === 1) {
+    if (now.phase === 'playing' && now.table?.turn.step === 'placing' && now.players.length === 1) {
       playerCounts.everybodyThenAdd += 1;
     }
   },
@@ -218,7 +218,7 @@ const hostTrade: SimCommand = {
 
       const active = state.players.find(({ id }) => id === activeId(state));
 
-      if (active && !active.phone && state.table.turn.step === 'guessing' && !state.table.paused) {
+      if (active && !active.phone && state.table.turn.step === 'placing' && !state.table.paused) {
         await rightPick.run(model, sim);
         await rightLockIn.run(model, sim);
       } else {

@@ -31,10 +31,10 @@ export const stepOf = (turn: Turn): PauseStep => {
     return turn.thief?.picking ? 'thiefPick' : 'window';
   }
 
-  return guessingClock(turn);
+  return placingClock(turn);
 };
 
-const guessingClock = (turn: Turn): 'gapPick' | 'ask' | 'title' => {
+const placingClock = (turn: Turn): 'gapPick' | 'ask' | 'title' => {
   if (turn.gap === null) {
     return 'gapPick';
   }
@@ -152,8 +152,8 @@ export const clocksFollowPause: Invariant = ({ phase, table }) => {
 };
 
 const clockNeeded = (turn: Turn): string | null => {
-  if (turn.step === 'guessing') {
-    return guessingClock(turn);
+  if (turn.step === 'placing') {
+    return placingClock(turn);
   }
 
   if (turn.step === 'stealing') {

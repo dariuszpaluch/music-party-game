@@ -132,7 +132,7 @@ export const removeChange =
     const { table } = before;
     const turn = table?.turn;
     const wasActive = turn?.playerId === id;
-    const open = wasActive && (turn?.step === 'guessing' || turn?.step === 'stealing');
+    const open = wasActive && (turn?.step === 'placing' || turn?.step === 'stealing');
     const paidForUnplayedSteal =
       wasActive && turn?.step === 'stealing'
         ? [...turn.steals.map(({ playerId }) => playerId), ...(turn.thief?.picking ? [turn.thief.playerId] : [])]
@@ -206,7 +206,7 @@ export const removeChange =
 
     const first = nextAfterOutsideTieBreak(table.order, table.turnSkip, id);
 
-    if (now.turn.step !== 'guessing' || now.paused || now.turn.card.trackId !== table.deck[0]?.trackId) {
+    if (now.turn.step !== 'placing' || now.paused || now.turn.card.trackId !== table.deck[0]?.trackId) {
       throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.trackId}, not a new card to guess`);
     }
 

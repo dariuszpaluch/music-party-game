@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import type { GameState, Table } from '../server/game/state';
 import { SKIP_COST, TRADE_COST } from '../shared/game';
 import { clockCaseMove } from './clockMoves';
-import { fairStep, toGuessing, withEndMoves } from './endMoves';
+import { fairStep, toPlacing, withEndMoves } from './endMoves';
 import { latestGame, move, queueIds, type Sent, type SimCommand } from './harness';
 import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
@@ -52,7 +52,7 @@ const skipChange =
 
     const { turn } = now;
 
-    if (turn.playerId !== was.turn.playerId || turn.step !== 'guessing' || turn.gap !== null || turn.answer) {
+    if (turn.playerId !== was.turn.playerId || turn.step !== 'placing' || turn.gap !== null || turn.answer) {
       throw new Error(`the new turn is ${turn.playerId} in ${turn.step}, gap ${turn.gap}, answer ${!!turn.answer}`);
     }
   };
@@ -64,7 +64,7 @@ const skipMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ play
     ? {
         check: () => true,
         run: async (model, sim) => {
-          for (const part of [toGuessing, once]) {
+          for (const part of [toPlacing, once]) {
             await part.run(model, sim);
           }
         },
@@ -79,7 +79,7 @@ const skipOnce = (player: number, able: boolean): SimCommand =>
     const may = ({ playerId }: { playerId: string }): boolean =>
       !!table &&
       table.turn.playerId === playerId &&
-      table.turn.step === 'guessing' &&
+      table.turn.step === 'placing' &&
       tokensOf(state, playerId) >= SKIP_COST &&
       table.deck.length > 0;
     const who = pickJoinedPlayer(sim.joinedPlayers, player, may, able);
@@ -132,8 +132,8 @@ export const tradeChange =
 
     const [turnWas, turn] = [before.table?.turn, after.table?.turn];
 
-    if (turnWas?.playerId === playerId && turnWas.step === 'guessing') {
-      activeTradeCounts[turnWas.gap === null ? 'guessing' : 'title'] += 1;
+    if (turnWas?.playerId === playerId && turnWas.step === 'placing') {
+      activeTradeCounts[turnWas.gap === null ? 'placing' : 'title'] += 1;
 
       if (turn?.gap !== null || turn?.clock?.name !== 'gapPick') {
         throw new Error(`the trade of the active player left the gap ${turn?.gap} and the clock ${turn?.clock?.name}`);
@@ -143,10 +143,10 @@ export const tradeChange =
     }
   };
 
-export const activeTradeCounts = { guessing: 0, title: 0 };
+export const activeTradeCounts = { placing: 0, title: 0 };
 
 export const resetActiveTradeCounts = (): void => {
-  Object.assign(activeTradeCounts, { guessing: 0, title: 0 });
+  Object.assign(activeTradeCounts, { placing: 0, title: 0 });
 };
 
 /** The active player may not trade after the lock-in: the timeline must not change before the reveal. */
@@ -188,7 +188,7 @@ const activeTrade = (picked: boolean): SimCommand => ({
       const state = await latestGame(sim);
       const id = state.table?.turn.playerId ?? '';
 
-      if (state.table?.turn.step !== 'guessing' || !mayTrade(state, id)) {
+      if (state.table?.turn.step !== 'placing' || !mayTrade(state, id)) {
         if (state.phase !== 'playing') {
           return;
         }
@@ -265,7 +265,7 @@ const playOnMove = fc
 
       const { turn } = table;
 
-      if (turn.step === 'guessing') {
+      if (turn.step === 'placing') {
         const gap = gapOf(state, choice);
 
         if (!mayChooseGap(state, gap)) {

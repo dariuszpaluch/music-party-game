@@ -2,7 +2,7 @@ import fc from 'fast-check';
 
 import type { GameState, Turn } from '../server/game/state';
 import { STEAL_COST } from '../shared/game';
-import { toGuessing } from './endMoves';
+import { toPlacing } from './endMoves';
 import { move, type Invariant, type Sent, type SimCommand } from './harness';
 import { fits, noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { tokensOf } from './tokenRules';
@@ -46,10 +46,10 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
   const [was, turn] = [before?.phase === 'playing' ? before.table?.turn : undefined, table?.turn];
-  const locked = !!before && !!was && !!turn && was.card.trackId === turn.card.trackId && was.step === 'guessing';
+  const locked = !!before && !!was && !!turn && was.card.trackId === turn.card.trackId && was.step === 'placing';
   const endsTheTurnWithoutLockIn = sim.lastMove === 'undo' || sim.lastMove === 'remove';
 
-  if (!locked || endsTheTurnWithoutLockIn || turn.step === 'guessing') {
+  if (!locked || endsTheTurnWithoutLockIn || turn.step === 'placing') {
     return;
   }
 
@@ -328,7 +328,7 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
     check: () => true,
     run: async (model, sim) => {
-      for (const part of [toGuessing, wrongLock(right ? 1 : 2), claim(0, true), thiefPicks(right), windowEnds]) {
+      for (const part of [toPlacing, wrongLock(right ? 1 : 2), claim(0, true), thiefPicks(right), windowEnds]) {
         await part.run(model, sim);
       }
     },
@@ -338,7 +338,7 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
 const passRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toGuessing, wrongLock(1), ...sim.joinedPlayers.map(() => pass(0, true))]) {
+    for (const part of [toPlacing, wrongLock(1), ...sim.joinedPlayers.map(() => pass(0, true))]) {
       await part.run(model, sim);
     }
   },
@@ -348,7 +348,7 @@ const passRun = fc.constant({
 const passDuringPickRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toGuessing, wrongLock(2), claim(0, true), pass(0, true), thiefPicks(false)]) {
+    for (const part of [toPlacing, wrongLock(2), claim(0, true), pass(0, true), thiefPicks(false)]) {
       await part.run(model, sim);
     }
   },

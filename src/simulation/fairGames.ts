@@ -73,7 +73,7 @@ const playToTheEnd = async (
       return turns;
     }
 
-    if (state.table?.turn.step === 'guessing') {
+    if (state.table?.turn.step === 'placing') {
       turns += 1;
     }
 

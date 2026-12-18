@@ -105,13 +105,13 @@ describe('renames of each kv document', () => {
       steps: [
         [
           { key: 'players.*.token', to: 'playerKey' },
-          { value: 'table.turn.step', from: 'guessing', to: 'placing' },
+          { value: 'table.turn.step', from: 'placing', to: 'placing' },
           { value: 'undo.*.move', from: 'disable', to: 'omit-song' },
         ],
       ],
     };
     const players = [{ id: 'p1', token: 'secret', tokens: 2 }];
-    const table = { turn: { step: 'guessing' } };
+    const table = { turn: { step: 'placing' } };
 
     expect(readSavedData({ players, table, undo: [{ move: 'disable', snapshot: { players, table } }] }, game)).toEqual({
       players: [{ id: 'p1', playerKey: 'secret', tokens: 2 }],

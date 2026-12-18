@@ -99,20 +99,20 @@ export const fairStep = (typist: Typist, quick = false): SimCommand =>
 
 const MAX_ADVANCE_STEPS = 5;
 
-export const toGuessing: SimCommand = {
+export const toPlacing: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
     for (let i = 0; i < MAX_ADVANCE_STEPS; i += 1) {
       const { phase, table } = await latestGame(sim);
 
-      if (phase !== 'playing' || !table || table.paused || table.turn.step === 'guessing') {
+      if (phase !== 'playing' || !table || table.paused || table.turn.step === 'placing') {
         return;
       }
 
       await fairStep('none', true).run(model, sim);
     }
   },
-  toString: () => 'toGuessing',
+  toString: () => 'toPlacing',
 };
 
 const FAIR_RUN_FULL_CHECK_EVERY = 4;
@@ -201,7 +201,7 @@ const startAgainMove = move('startAgain', async (sim, state) => {
         throw new Error('the new game is not a fresh game');
       }
 
-      if (table.target !== before.target || table.turn.step !== 'guessing') {
+      if (table.target !== before.target || table.turn.step !== 'placing') {
         throw new Error('wrong target or turn');
       }
     },

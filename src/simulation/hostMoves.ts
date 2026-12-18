@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'util';
 
 import { nextDeadline } from '../server/game/clock';
 import type { GameState } from '../server/game/state';
-import { toGuessing } from './endMoves';
+import { toPlacing } from './endMoves';
 import { checkInvariants, disabledCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { probePaused, resetRefusalCounts } from './pauseProbes';
 import { pauseChange, playingTable, resetPauseCounts, resumeChange, stepOf, unchanged } from './pauseRules';
@@ -128,10 +128,10 @@ const toWindow = move('toWindow', async (sim, state) => {
 const PAUSE_AT_STEPS = ['ask', 'title', 'window', 'thiefPick'] as const;
 
 const PREPARE: Record<(typeof PAUSE_AT_STEPS)[number], SimCommand[]> = {
-  ask: [toGuessing, toTitle],
-  title: [toGuessing, toTitle, answerAsk(true, false, true)],
-  window: [toGuessing, toWindow],
-  thiefPick: [toGuessing, toWindow, claim(0, true)],
+  ask: [toPlacing, toTitle],
+  title: [toPlacing, toTitle, answerAsk(true, false, true)],
+  window: [toPlacing, toWindow],
+  thiefPick: [toPlacing, toWindow, claim(0, true)],
 };
 
 const pauseAtMove = fc
@@ -182,7 +182,7 @@ const newSongChange =
       throw new Error('the old song is not the last card of the discard pile');
     }
 
-    if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'guessing' || now.turn.gap !== null) {
+    if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'placing' || now.turn.gap !== null) {
       throw new Error(`the new turn is ${now.turn.playerId} in ${now.turn.step} with gap ${now.turn.gap}`);
     }
 
@@ -205,7 +205,7 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
         const table = playingTable(state);
         const [nowMs, before] = [sim.now(), await disabledCount(sim)];
         const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
-        const may = !!table && !table.paused && table.turn.step === 'guessing' && table.deck.length > 0 && !stale;
+        const may = !!table && !table.paused && table.turn.step === 'placing' && table.deck.length > 0 && !stale;
         const want = before + (may && disables ? 1 : 0);
 
         if ((await disabledCount(sim)) !== want) {
@@ -222,7 +222,7 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
       return {
         check: () => true,
         run: async (model, sim) => {
-          await toGuessing.run(model, sim);
+          await toPlacing.run(model, sim);
           await command.run(model, sim);
         },
         toString: () => `${command}(ready)`,

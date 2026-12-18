@@ -50,7 +50,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
       return turn.steal?.thief ? 'osteal' : 'ownsteal';
     }
 
-    if (turn.step !== 'guessing') {
+    if (turn.step !== 'placing') {
       return turn.reveal?.outcome === 'right' ? 'good' : 'bad';
     }
 

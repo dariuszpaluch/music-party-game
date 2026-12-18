@@ -100,7 +100,7 @@ describe('disableSong', () => {
     const state = playing('Kasia', 'Ola');
     const after = disableSong(state);
 
-    expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'guessing', gap: null, card: DECK[3] });
+    expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'placing', gap: null, card: DECK[3] });
     expect(after.table?.discard).toEqual([DECK[2]]);
     expect(after.players.map(({ tokens }) => tokens)).toEqual([2, 2]);
   });
@@ -108,7 +108,7 @@ describe('disableSong', () => {
   it('is refused after the lock-in, while paused, with an empty deck and in the lobby', () => {
     const started = playing('Kasia', 'Ola');
 
-    expect(refusal(() => disableSong(reveal(lockIn(started, 'p2', 0))))).toBe('not-guessing');
+    expect(refusal(() => disableSong(reveal(lockIn(started, 'p2', 0))))).toBe('not-placing');
     expect(refusal(() => disableSong(setPaused(started, true)))).toBe('paused');
     expect(refusal(() => disableSong({ ...started, table: { ...started.table!, deck: [] } }))).toBe('deck-empty');
     expect(refusal(() => disableSong(lobby('Kasia')))).toBe('not-playing');
@@ -168,7 +168,7 @@ describe('removePlayer', () => {
     const after = removePlayer(state, 'p2');
 
     expect(after.table?.order).toEqual(['p3', 'p1']);
-    expect(after.table?.turn).toMatchObject({ playerId: 'p3', step: 'guessing', gap: null });
+    expect(after.table?.turn).toMatchObject({ playerId: 'p3', step: 'placing', gap: null });
     expect(after.table?.turn.card).toEqual(DECK[4]);
     expect(after.table?.discard).toEqual([DECK[0], DECK[3]]);
     expect(after.table?.round).toBe(1);
@@ -232,7 +232,7 @@ describe('removePlayer', () => {
     const after = next(joinRunningGame(empty, 'Ola', 'p2'));
 
     expect(after.table).toMatchObject({ order: ['p2'], turnSkip: [], round: 2 });
-    expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'guessing' });
+    expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'placing' });
   });
 
   it('removes a player with a Turn skip', () => {

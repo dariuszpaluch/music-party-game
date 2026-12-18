@@ -207,7 +207,7 @@ describe('the window and other changes', () => {
     const after = removePlayer(steal(window(1, offline()), 'p3', 0), 'p2');
 
     expect(playerOf(after, 'p3').tokens).toBe(2);
-    expect(turnOf(after)).toMatchObject({ step: 'guessing', playerId: 'p3', steals: [] });
+    expect(turnOf(after)).toMatchObject({ step: 'placing', playerId: 'p3', steals: [] });
     expect(after.table!.discard).toContainEqual(card(4, 1990));
   });
 

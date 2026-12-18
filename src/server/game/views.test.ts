@@ -146,7 +146,7 @@ describe('views', () => {
       collections: ['aaae0001'],
       turn: {
         playerId: 'p2',
-        step: 'guessing',
+        step: 'placing',
         gap: null,
         pickedGap: null,
         selectedGap: null,
@@ -168,7 +168,7 @@ describe('views', () => {
 
   it('shows a picked gap as the pointed one, the locked gap after the lock-in, and no song data', () => {
     const picked = pickGap(playing, 'p2', 0);
-    expect(hostView(picked).table?.turn).toMatchObject({ step: 'guessing', gap: null, pickedGap: 0 });
+    expect(hostView(picked).table?.turn).toMatchObject({ step: 'placing', gap: null, pickedGap: 0 });
     expectNoSecret(hostView(picked));
 
     const locked = withTurn(lockIn(playing, 'p2', 0), { step: 'stealing' });

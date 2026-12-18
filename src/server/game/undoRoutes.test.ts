@@ -216,7 +216,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect((await host('undo')).status).toBe(204);
     await wait(300);
 
-    expect((await phoneView(active)).table!.turn.step).toBe('guessing');
+    expect((await phoneView(active)).table!.turn.step).toBe('placing');
     expect((await hostSteps()).undo).toBeNull();
   });
 

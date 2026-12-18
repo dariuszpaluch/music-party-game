@@ -93,8 +93,8 @@ export const ASK_MS = 10_000;
 export const ASK_STEPS = ['open', 'yes', 'no'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
 
-/** `guessing` ends with the lock-in. `stealing` is the countdown until the reveal. */
-export const TURN_STEPS = ['guessing', 'stealing', 'revealed'] as const;
+/** `placing` ends with the lock-in. `stealing` is the countdown until the reveal. */
+export const TURN_STEPS = ['placing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
 /** Every outcome but `right` discards the card. `timeout`: the gap pick ran out. `ended`: the active player left. */
@@ -256,7 +256,7 @@ export const GAME_ERRORS = [
   'no-answer',
   'verdict-decided',
   'paused',
-  'not-guessing',
+  'not-placing',
   'no-player',
   'stale-turn',
   'no-tokens',

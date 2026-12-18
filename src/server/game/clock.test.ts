@@ -15,7 +15,7 @@ const NOW = 1_000_000;
 const GAP_PICK_MS = 60_000;
 const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title: `Song ${n}`, artist: 'x', year });
 
-const guessing = (): GameState => {
+const placing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
@@ -35,9 +35,9 @@ const tick = (state: GameState, at: number): GameState => finishClocks(state, at
 
 describe('the gap-pick clock', () => {
   it('starts with the turn, with the "gap pick" setting (60 s by default)', () => {
-    expect(turnOf(guessing()).clock).toEqual({ name: 'gapPick', endsAt: NOW + GAP_PICK_MS, leftMs: null, ms: 60_000 });
+    expect(turnOf(placing()).clock).toEqual({ name: 'gapPick', endsAt: NOW + GAP_PICK_MS, leftMs: null, ms: 60_000 });
 
-    const slower = setSettings(guessing(), { times: { gapPick: 90 } });
+    const slower = setSettings(placing(), { times: { gapPick: 90 } });
     expect(turnOf(slower).clock?.endsAt).toBe(NOW + GAP_PICK_MS);
     expect(turnOf(settleClock(next(tick(slower, NOW + GAP_PICK_MS)), NOW + 70_000)).clock).toMatchObject({
       endsAt: NOW + 70_000 + 90_000,
@@ -46,7 +46,7 @@ describe('the gap-pick clock', () => {
   });
 
   it('drops the card when it runs out: nobody gets a token, the host goes on with "Następny"', () => {
-    const state = guessing();
+    const state = placing();
 
     expect(tick(state, NOW + GAP_PICK_MS - 1)).toBe(state);
     const done = finishClocks(state, NOW + GAP_PICK_MS)!;
@@ -62,11 +62,11 @@ describe('the gap-pick clock', () => {
     expect(done.state.players.map(({ tokens, timeline }) => [tokens, timeline.length])).toEqual(
       state.players.map(({ tokens, timeline }) => [tokens, timeline.length]),
     );
-    expect(turnOf(next(done.state)).step).toBe('guessing');
+    expect(turnOf(next(done.state)).step).toBe('placing');
   });
 
   it('takes the selected gap as confirmed when it runs out: the ask step starts with its full clock', () => {
-    const selected = selectGap(guessing(), 'p2', 1, NOW + 1_000);
+    const selected = selectGap(placing(), 'p2', 1, NOW + 1_000);
     expect(turnOf(selected)).toMatchObject({ gap: null, selected: 1, clock: { name: 'gapPick' } });
     expect(hostView(selected, NOW).table!.turn).toMatchObject({ gap: null, pickedGap: null, selectedGap: 1 });
     expect(playerView(selected, 'p2', NOW)).toMatchObject({ selectedGap: 1 });
@@ -75,7 +75,7 @@ describe('the gap-pick clock', () => {
     const done = finishClocks(selected, NOW + GAP_PICK_MS)!;
     expect(done.move).toBeNull();
     const title = settleClock(done.state, NOW + GAP_PICK_MS);
-    expect(turnOf(title)).toMatchObject({ step: 'guessing', gap: 1, outcome: null, ask: 'open' });
+    expect(turnOf(title)).toMatchObject({ step: 'placing', gap: 1, outcome: null, ask: 'open' });
     expect(turnOf(title).clock).toEqual({
       name: 'ask',
       endsAt: NOW + GAP_PICK_MS + 10_000,
@@ -86,22 +86,22 @@ describe('the gap-pick clock', () => {
   });
 
   it('refuses a selection after the deadline, from another player and while paused', () => {
-    const state = guessing();
+    const state = placing();
     expect(() => selectGap(state, 'p2', 0, NOW + GAP_PICK_MS)).toThrow('time-over');
     expect(() => selectGap(state, 'p1', 0, NOW)).toThrow('not-your-turn');
     expect(() => selectGap(setPaused(state, true, NOW), 'p2', 0, NOW)).toThrow('paused');
   });
 
   it('keeps the selection over an undo of the lock-in, and a new turn starts with none', () => {
-    const picked = settleClock(pickGap(selectGap(guessing(), 'p2', 1), 'p2', 0), NOW);
+    const picked = settleClock(pickGap(selectGap(placing(), 'p2', 1), 'p2', 0), NOW);
     expect(turnOf(picked)).toMatchObject({ gap: 0, selected: 0 });
     const locked = recordUndo(picked, 'lock-in', 'p2', startSteal(lockIn(picked, 'p2', 0), NOW, 0));
-    expect(turnOf(undoLast(locked, NOW))).toMatchObject({ step: 'guessing', gap: 0, selected: 0 });
+    expect(turnOf(undoLast(locked, NOW))).toMatchObject({ step: 'placing', gap: 0, selected: 0 });
     expect(turnOf(next(locked)).selected).toBeNull();
   });
 
   it('freezes while paused and runs the rest after the resume', () => {
-    const paused = setPaused(guessing(), true, NOW + 20_000);
+    const paused = setPaused(placing(), true, NOW + 20_000);
 
     expect(turnOf(paused).clock).toMatchObject({ endsAt: null, leftMs: 40_000 });
     expect(nextDeadline(paused)).toBeNull();
@@ -118,7 +118,7 @@ describe('the gap-pick clock', () => {
   });
 
   it('stops at the lock-in: the steal window has its own deadline', () => {
-    const open = settleClock(startSteal(lockIn(guessing(), 'p2', 1), NOW + 5_000, 10_000), NOW + 5_000);
+    const open = settleClock(startSteal(lockIn(placing(), 'p2', 1), NOW + 5_000, 10_000), NOW + 5_000);
 
     expect(turnOf(open)).toMatchObject({ step: 'stealing', clock: null });
     expect(nextDeadline(open)).toBe(NOW + 15_000);
@@ -126,16 +126,16 @@ describe('the gap-pick clock', () => {
   });
 
   it('starts again with its full time after an undo brings the guess back', () => {
-    const state = guessing();
+    const state = placing();
     const timedOut = recordUndo(state, 'reveal', 'p2', tick(state, NOW + GAP_PICK_MS));
 
     const back = settleClock(undoLast(timedOut, NOW + 70_000), NOW + 70_000);
 
-    expect(turnOf(back)).toMatchObject({ step: 'guessing', clock: { endsAt: NOW + 130_000, leftMs: null } });
+    expect(turnOf(back)).toMatchObject({ step: 'placing', clock: { endsAt: NOW + 130_000, leftMs: null } });
   });
 
   it('starts paused when a turn begins in a paused game, and not at all outside a game', () => {
-    const state = guessing();
+    const state = placing();
     const fresh = { ...state, table: { ...state.table!, paused: true, turn: { ...turnOf(state), clock: null } } };
 
     expect(turnOf(settleClock(fresh, NOW)).clock).toMatchObject({ endsAt: null, leftMs: GAP_PICK_MS });
@@ -148,11 +148,11 @@ describe('the title clock', () => {
   const TITLE_MS = 20_000;
   const toTitle = (state: GameState): GameState =>
     settleClock(answerAsk(settleClock(pickGap(state, 'p2', 1), TAP), 'p2', true, TAP), TAP);
-  const typing = (): GameState => toTitle(guessing());
+  const typing = (): GameState => toTitle(placing());
 
   it('starts at TAK, with the "title" setting (20 s by default), and replaces the ask clock', () => {
     expect(turnOf(typing())).toMatchObject({
-      step: 'guessing',
+      step: 'placing',
       gap: 1,
       clock: { name: 'title', endsAt: TAP + TITLE_MS, leftMs: null, ms: TITLE_MS },
     });
@@ -162,12 +162,12 @@ describe('the title clock', () => {
       frozen: false,
       durationMs: TITLE_MS,
     });
-    const slower = setSettings(guessing(), { times: { titleType: 30 } });
+    const slower = setSettings(placing(), { times: { titleType: 30 } });
     expect(turnOf(toTitle(slower)).clock?.ms).toBe(30_000);
   });
 
   it('takes the time of the answer mode: 10 s out loud, 20 s typed', () => {
-    const voice = setSettings(guessing(), { answerMode: 'voice' });
+    const voice = setSettings(placing(), { answerMode: 'voice' });
     expect(turnOf(toTitle(voice)).clock).toMatchObject({ endsAt: TAP + 10_000, ms: 10_000 });
     const tuned = setSettings(voice, { times: { titleVoice: 15, titleType: 40 } });
     expect(turnOf(toTitle(tuned)).clock?.ms).toBe(15_000);
@@ -240,7 +240,7 @@ describe('the title clock', () => {
 
     const back = settleClock(undoLast(recorded, TAP + 60_000), TAP + 60_000);
 
-    expect(turnOf(back)).toMatchObject({ step: 'guessing', gap: 1, clock: { name: 'title', endsAt: TAP + 80_000 } });
+    expect(turnOf(back)).toMatchObject({ step: 'placing', gap: 1, clock: { name: 'title', endsAt: TAP + 80_000 } });
   });
 
   it('goes back to the gap-pick clock (with its full time) when the player trades: the gap is no longer right', () => {
@@ -254,17 +254,17 @@ describe('the title clock', () => {
 describe('the auto-advance clock', () => {
   const AUTO_MS = 20_000;
   const END = NOW + GAP_PICK_MS;
-  const revealed = (): GameState => settleClock(finishClocks(guessing(), END)!.state, END);
+  const revealed = (): GameState => settleClock(finishClocks(placing(), END)!.state, END);
 
   const awaitingVerdict = (): GameState => {
-    const typing = settleClock(answerAsk(settleClock(pickGap(guessing(), 'p2', 1), NOW), 'p2', true, NOW), NOW);
+    const typing = settleClock(answerAsk(settleClock(pickGap(placing(), 'p2', 1), NOW), 'p2', true, NOW), NOW);
 
     return settleClock(finishClocks(typing, NOW + 20_000, 0)!.state, NOW + 20_000);
   };
 
   it('starts with the reveal, with the "auto-advance" setting (20 s by default)', () => {
     expect(turnOf(revealed()).clock).toEqual({ name: 'autoNext', endsAt: END + AUTO_MS, leftMs: null, ms: AUTO_MS });
-    const slower = setSettings(guessing(), { times: { autoNext: 30 } });
+    const slower = setSettings(placing(), { times: { autoNext: 30 } });
     expect(turnOf(settleClock(finishClocks(slower, END)!.state, END)).clock?.ms).toBe(30_000);
   });
 
@@ -274,7 +274,7 @@ describe('the auto-advance clock', () => {
     expect(tick(state, END + AUTO_MS - 1)).toBe(state);
     const done = finishClocks(state, END + AUTO_MS)!;
     expect(done.move).toBe('next');
-    expect(turnOf(done.state)).toMatchObject({ playerId: 'p1', step: 'guessing', gap: null, clock: null });
+    expect(turnOf(done.state)).toMatchObject({ playerId: 'p1', step: 'placing', gap: null, clock: null });
     expect(done.state.table!.turnIndex).toBe(1);
   });
 
@@ -303,7 +303,7 @@ describe('the auto-advance clock', () => {
   });
 
   it('refuses to stop outside a reveal', () => {
-    expect(() => stopAutoNext(guessing())).toThrow();
+    expect(() => stopAutoNext(placing())).toThrow();
   });
 
   it('freezes while paused and keeps the time left over the resume', () => {
