@@ -1,13 +1,13 @@
 # Code style
 
-These rules apply to all code in this repo. The formatter and the linter check the layout; this doc has the rules a tool cannot check. Read "When you plan" before you write a plan, and "When you review" during a review. The examples are in TypeScript; the rules apply to any language.
+These rules apply to all code in this repo. The formatter and the linter check the layout and a few patterns; this doc has the rules a tool cannot check. Read "When you plan" before you write a plan, and "When you review" during a review. The examples are in TypeScript; the rules apply to any language.
 
 ## This repo
 
 - TypeScript with `strict`. No `any`: derive types from the code, so they follow a change.
 - Arrow functions (regular methods in classes). `const` by default, never `var`.
 - Early returns instead of deep nesting. Small functions with one job. Prefer pure functions, and pass time and random in, so tests can control them.
-- The linter checks braces on every `if`, `for` and `while`, and blank lines around blocks and before `return` and `throw`. The formatter checks the rest of the layout (`.editorconfig`).
+- The linter checks braces on every `if`, `for` and `while`, and blank lines around blocks and before `return` and `throw`. It also rejects a ternary inside a ternary, and an assignment to an argument or to a field of an argument (it does not catch `push`, `Set.add` or `Object.assign` on an argument). The formatter checks the rest of the layout (`.editorconfig`).
 - CSS Modules for styles. Icons come from `lucide.json` (`pnpm icons:lucide`) or are drawn by hand.
 - Run `pnpm check` before you commit. It runs the name check, format, lint, typecheck and Jest.
 
@@ -24,7 +24,7 @@ These rules apply to all code in this repo. The formatter and the linter check t
 ## Comments
 
 - Do not write comments. Say it in code: a name, a variable, a function, a type or a test.
-- The only exception is the interface: a doc comment (TS: JSDoc; Python: docstring) on an exported function or module, and only when the caller needs a fact that the name and the types do not give: units, side effects, errors it throws, preconditions, what an empty value means. Without such a fact, write no doc comment.
+- The only exception is the interface: a doc comment (TS: JSDoc; Python: docstring) on an exported function, component, type or module, and only when the caller needs a fact that the name and the types do not give: units, side effects, errors it throws, preconditions, what an empty value means. Without such a fact, write no doc comment.
 - A doc comment that repeats the name or the types is noise. Delete it.
 - The history of a change goes into the commit message and the PR.
 - A rule that must hold goes into a test or a lint rule. TypeScript: `no-restricted-imports` for "module A does not import module B".
@@ -37,7 +37,7 @@ Docs (`docs/`) hold the knowledge of a whole feature or of many files. Write dow
 
 - The rules and behaviour of a feature: what must happen. Without them, nobody can tell a bug from the intended behaviour.
 - Invariants: what must never happen (for example "the phone never gets the year before the reveal").
-- Decisions and limits: why it is built this way, and where the app differs from the design on purpose.
+- Decisions and limits: why it is built this way.
 - A short map of the code: which module does what, by module and symbol names, not by lists of files.
 - Do not copy into docs what the code or the tests own: lists of props, formulas, every file.
 - Change the doc in the same commit as the behaviour.
@@ -57,7 +57,7 @@ Docs (`docs/`) hold the knowledge of a whole feature or of many files. Write dow
 - Return a named object instead of a tuple. TypeScript: `const { valid, invalid } = partition(items)`.
 - Extract a function when its name says more than its code and you can read it alone. Length alone is not a reason.
 - Merge two functions that you must read together to understand one of them.
-- Order a file top-down: exports and callers first, helpers below them.
+- Order a file bottom-up: helpers first, then the code that uses them (an arrow `const` is not hoisted).
 
 ## Types and data
 
@@ -81,7 +81,7 @@ Docs (`docs/`) hold the knowledge of a whole feature or of many files. Write dow
 - Keep general code apart from special code. Make a module as general as its uses today, and no more.
 - Each layer adds its own abstraction. Remove a layer that only passes the call on.
 - A value that goes unchanged through 3 or more layers: first move the code that uses it closer (React: composition, `children`). A shared context (React: context) holds only values the whole app needs: user, locale, theme, config.
-- Business rules do not import UI, transport or storage code; they get data and dependencies through their interface. Other modules use a module only through its public entry file. (TypeScript: dependency-cruiser checks both.)
+- Business rules do not import UI, transport or storage code; they get data and dependencies through their interface. Other modules use a module only through its public entry file. (TypeScript: dependency-cruiser can check both; it is not set up in this repo yet.)
 - A provider or an external API has one wrapper module that says what the app needs. TypeScript: `getPlaylist(id)` instead of the requests, paging and mapping in each caller. The rest of the app uses the wrapper's types. A wrapper adds meaning; one that copies the library 1:1 is not needed.
 
 ## Files
