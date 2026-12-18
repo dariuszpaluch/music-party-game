@@ -36,8 +36,8 @@ const settingsSchema = z.object({
   times: z
     .object({
       gapPick: timerSchema,
-      titleVoice: timerSchema,
-      titleType: timerSchema,
+      answerVoice: timerSchema,
+      answerType: timerSchema,
       steal: timerSchema,
       thiefPick: timerSchema,
       autoNext: timerSchema,

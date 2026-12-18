@@ -9,8 +9,8 @@ import {
   myTimelineYears,
   OPEN_STEAL_MS,
   test,
-  titleAsk,
-  titleStep,
+  askStep,
+  answerStep,
 } from './support';
 import { startThree } from './table';
 
@@ -108,11 +108,11 @@ test('NIE to "Znasz tytuł i wykonawcę?" opens the steal window at once, with n
   const table = await startThree(page, party);
   await table.active.getByTestId(`gap-${table.wrong}`).click();
   await table.active.getByTestId('gap-confirm').click();
-  await titleAsk(table.active).getByTestId('ask-no').click();
+  await askStep(table.active).getByTestId('ask-no').click();
 
   await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
   await expect(table.host.getByTestId('turn-state')).toHaveText(`${table.name} nie zna tytułu`);
-  await expect(titleStep(table.active)).toHaveCount(0);
+  await expect(answerStep(table.active)).toHaveCount(0);
   await expect(table.stealer.getByTestId('steal-button')).toBeVisible();
   await expectTokens(table.active, 2);
 
@@ -130,7 +130,7 @@ test('"Nie kradnę" is final, dims the player on the TV, and the last pass revea
   const table = await startThree(page, party);
   await table.active.getByTestId(`gap-${table.wrong}`).click();
   await table.active.getByTestId('gap-confirm').click();
-  await titleAsk(table.active).getByTestId('ask-no').click();
+  await askStep(table.active).getByTestId('ask-no').click();
   await expect(table.stealer.getByTestId('steal-button')).toBeVisible();
 
   const row = (name: string) => table.host.getByTestId('tv-player').filter({ hasText: name });

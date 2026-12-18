@@ -22,7 +22,7 @@ describe('buildRules', () => {
     expect(rules[5].text).toContain('po 20 s');
   });
 
-  it('tells about the ask step before the title: TAK gives the title time, NIE or no answer goes on to the steal', () => {
+  it('tells about the Ask step before the Answer step: TAK gives the Answer step time, NIE or no answer goes on to the steal', () => {
     const [pl, en] = [buildRules('pl', times, 10)[3].text, buildRules('en', times, 10)[3].text];
     expect(pl).toContain('„Znasz tytuł i wykonawcę?” (10 s)');
     expect(pl).toContain('NIE albo brak odpowiedzi');
@@ -37,7 +37,7 @@ describe('buildRules', () => {
   it('reads the times and the target from the settings', () => {
     const rules = buildRules(
       'pl',
-      { gapPick: 45, titleVoice: 8, titleType: 15, steal: 8, thiefPick: 12, autoNext: 30 },
+      { gapPick: 45, answerVoice: 8, answerType: 15, steal: 8, thiefPick: 12, autoNext: 30 },
       7,
     );
     expect(rules[0].text).toContain('Zbierz 7 kart');

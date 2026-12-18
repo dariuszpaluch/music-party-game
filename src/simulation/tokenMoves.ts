@@ -133,7 +133,7 @@ export const tradeChange =
     const [turnWas, turn] = [before.table?.turn, after.table?.turn];
 
     if (turnWas?.playerId === playerId && turnWas.step === 'placing') {
-      activeTradeCounts[turnWas.gap === null ? 'placing' : 'title'] += 1;
+      activeTradeCounts[turnWas.gap === null ? 'placing' : 'answerStep'] += 1;
 
       if (turn?.gap !== null || turn?.clock?.name !== 'gapPick') {
         throw new Error(`the trade of the active player left the gap ${turn?.gap} and the clock ${turn?.clock?.name}`);
@@ -143,10 +143,10 @@ export const tradeChange =
     }
   };
 
-export const activeTradeCounts = { placing: 0, title: 0 };
+export const activeTradeCounts = { placing: 0, answerStep: 0 };
 
 export const resetActiveTradeCounts = (): void => {
-  Object.assign(activeTradeCounts, { placing: 0, title: 0 });
+  Object.assign(activeTradeCounts, { placing: 0, answerStep: 0 });
 };
 
 /** The active player may not trade after the lock-in: the timeline must not change before the reveal. */
@@ -224,7 +224,7 @@ const activeTrade = (picked: boolean): SimCommand => ({
       return;
     }
   },
-  toString: () => `activeTrade(${picked ? 'title step' : 'gap pick'})`,
+  toString: () => `activeTrade(${picked ? 'answer step' : 'gap pick'})`,
 });
 
 const verdictMove = fc

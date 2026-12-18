@@ -9,7 +9,9 @@ import { Button } from '../ui/Button';
 import { GapSlot } from '../ui/GapSlot';
 import { Icon } from '../ui/Icon';
 import { TimerRing } from '../ui/TimerRing';
+import { SayScreen, TypeScreen } from './AnswerStepScreen';
 import { AskScreen } from './AskScreen';
+import { AskStepScreen } from './AskStepScreen';
 import { clearDraft } from './draft';
 import { canTrade, gameScreen, type GameScreen, type GameView } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
@@ -22,8 +24,6 @@ import { StealOffer } from './StealOffer';
 import { StealPick } from './StealPick';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
-import { SayScreen, TypeScreen } from './TitleAnswer';
-import { TitleAsk } from './TitleAsk';
 import { WaitScreen } from './WaitScreen';
 
 const PLAYER_KEY_HEADER = 'X-Player-Key';
@@ -249,7 +249,13 @@ export const PhoneGame = ({
         );
       case 'ask':
         return (
-          <TitleAsk t={t} playerKey={playerKey} mode={view.answerMode} titleMs={view.titleMs} clock={turn.clock} />
+          <AskStepScreen
+            t={t}
+            playerKey={playerKey}
+            mode={view.answerMode}
+            answerMs={view.answerMs}
+            clock={turn.clock}
+          />
         );
       case 'pick':
         return (

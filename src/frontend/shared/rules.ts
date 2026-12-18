@@ -36,7 +36,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Tytuł · +1 żeton',
-          text: `Po luce telefon pyta: „Znasz tytuł i wykonawcę?” (${ASK_S} s). TAK: masz ${times.titleVoice} s (na głos) lub ${times.titleType} s (wpisywanie) - ustawia host. NIE albo brak odpowiedzi: bez żetonu, od razu kradzież. Żeton też przy złej luce. Dobry wpis = żeton od razu, resztę ocenia host.`,
+          text: `Po luce telefon pyta: „Znasz tytuł i wykonawcę?” (${ASK_S} s). TAK: masz ${times.answerVoice} s (na głos) lub ${times.answerType} s (wpisywanie) - ustawia host. NIE albo brak odpowiedzi: bez żetonu, od razu kradzież. Żeton też przy złej luce. Dobry wpis = żeton od razu, resztę ocenia host.`,
         },
         {
           icon: 'arrow-down',
@@ -86,7 +86,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Title · +1 token',
-          text: `After the gap the phone asks: "Do you know the title and the artist?" (${ASK_S} s). Yes: you have ${times.titleVoice} s (out loud) or ${times.titleType} s (typing), the host sets it. No, or no answer: no token, the steal starts at once. You get the token even with a wrong gap. A correct typed answer gives the token at once, the host judges the rest.`,
+          text: `After the gap the phone asks: "Do you know the title and the artist?" (${ASK_S} s). Yes: you have ${times.answerVoice} s (out loud) or ${times.answerType} s (typing), the host sets it. No, or no answer: no token, the steal starts at once. You get the token even with a wrong gap. A correct typed answer gives the token at once, the host judges the rest.`,
         },
         {
           icon: 'arrow-down',
@@ -133,7 +133,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'title',
           step: 'Tytuł i wykonawca',
           title: 'Żeton za tytuł i wykonawcę',
-          text: `Masz ${times.titleVoice} s na głos albo ${times.titleType} s przy wpisywaniu (ustawia host): podaj tytuł i wykonawcę. Dobra odpowiedź to żeton (najwyżej ${MAX_TOKENS}), nawet przy złej luce.`,
+          text: `Masz ${times.answerVoice} s na głos albo ${times.answerType} s przy wpisywaniu (ustawia host): podaj tytuł i wykonawcę. Dobra odpowiedź to żeton (najwyżej ${MAX_TOKENS}), nawet przy złej luce.`,
         },
         {
           id: 'steal',
@@ -171,7 +171,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'title',
           step: 'Title and artist',
           title: 'A token for title and artist',
-          text: `You have ${times.titleVoice} s out loud or ${times.titleType} s typing (the host sets it): give the title and the artist. A good answer is a token (at most ${MAX_TOKENS}), even with a wrong gap.`,
+          text: `You have ${times.answerVoice} s out loud or ${times.answerType} s typing (the host sets it): give the title and the artist. A good answer is a token (at most ${MAX_TOKENS}), even with a wrong gap.`,
         },
         {
           id: 'steal',

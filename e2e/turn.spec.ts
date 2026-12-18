@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, expectWholeRing, knowTitle, meBar, startGame, test, titleAsk, titleStep } from './support';
+import { expect, expectWholeRing, knowTitle, meBar, startGame, test, askStep, answerStep } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
 const lockInOnSafari = async (phone: Page): Promise<void> => {
@@ -73,10 +73,10 @@ test(
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await active.getByTestId('gap-0').click();
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
-    await expect(titleStep(active)).toBeHidden();
+    await expect(answerStep(active)).toBeHidden();
     await expect(host.getByTestId('pick-countdown')).toBeVisible();
     await active.getByTestId('gap-confirm').click();
-    await expect(titleStep(active)).toBeHidden();
+    await expect(answerStep(active)).toBeHidden();
     await knowTitle(active);
 
     const beforeReveal = {
@@ -150,7 +150,7 @@ test(
     await active.getByTestId('gap-confirm').click();
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await knowTitle(active);
-    await expect(host.getByTestId('title-countdown')).toBeVisible();
+    await expect(host.getByTestId('answer-step-countdown')).toBeVisible();
     await active.getByTestId('answer-title').fill('Moja piosenka');
     await active.getByTestId('answer-artist').fill('Ktoś');
 
@@ -163,7 +163,7 @@ test(
     await expect(host.getByTestId('active-player')).toHaveText(name);
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
     await expect(other.getByTestId('their-turn')).toContainText(name);
-    await expect(titleStep(active)).toBeVisible();
+    await expect(answerStep(active)).toBeVisible();
     await active.getByTestId('lock-in').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
 
@@ -251,7 +251,7 @@ test(
 
     await party.endClock();
 
-    await expect(titleAsk(active).getByTestId('ask-clock')).toBeVisible();
+    await expect(askStep(active).getByTestId('ask-clock')).toBeVisible();
     await expect(host.getByTestId('ask-countdown')).toBeVisible();
     await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 
@@ -264,7 +264,7 @@ test(
 );
 
 test(
-  'a confirmed gap asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the title clock; when it runs out the gap is locked with no answer',
+  'a confirmed gap asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the Answer step clock; when it runs out the gap is locked with no answer',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -275,19 +275,19 @@ test(
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
 
-    await expect(titleAsk(active)).toContainText('Tak: masz 20 s, żeby wpisać.');
-    await expect(titleAsk(active).getByTestId('ask-clock')).toBeVisible();
+    await expect(askStep(active)).toContainText('Tak: masz 20 s, żeby wpisać.');
+    await expect(askStep(active).getByTestId('ask-clock')).toBeVisible();
     await expect(host.getByTestId('turn-state')).toHaveText(`${name}: zna tytuł?`);
     await expect(host.getByTestId('ask-countdown')).toBeVisible();
     await expect(other.getByTestId('their-turn')).toContainText('Myśli, czy zna tytuł.');
     await knowTitle(active);
 
-    await expect(titleStep(active)).toContainText('Wpisz tytuł i wykonawcę');
-    await expect(titleStep(active)).toContainText('Za dobrą odpowiedź: 1 żeton.');
-    await expect(active.getByTestId('title-clock')).toBeVisible();
+    await expect(answerStep(active)).toContainText('Wpisz tytuł i wykonawcę');
+    await expect(answerStep(active)).toContainText('Za dobrą odpowiedź: 1 żeton.');
+    await expect(active.getByTestId('answer-step-clock')).toBeVisible();
     await expect(active.getByTestId('lock-in')).toHaveText('Wyślij');
     await active.getByTestId('answer-title').fill('abc');
-    await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
+    await expect(host.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
     await expect(host.getByTestId('active-player')).toHaveText(name);
     await expect(host.getByTestId('pick-countdown')).toHaveCount(0);
     await expect(host.getByTestId('turn-state')).toHaveText(`${name} wpisuje tytuł`);
@@ -298,7 +298,7 @@ test(
 
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
-    await expect(titleStep(active)).toHaveCount(0);
+    await expect(answerStep(active)).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toBeVisible();
   },
 );

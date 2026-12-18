@@ -6,7 +6,7 @@ import { postAction } from '../shared/postAction';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { TimerRing } from '../ui/TimerRing';
 import { AskScreen } from './AskScreen';
-import styles from './TitleAsk.module.css';
+import styles from './AskStepScreen.module.css';
 
 const PLAYER_KEY_HEADER = 'X-Player-Key';
 const MS_PER_S = 1_000;
@@ -19,24 +19,24 @@ const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode =
       size="sm"
       leftMs={left}
       totalMs={clock.durationMs}
-      aria-label={t.titleAskClock(secondsLeft(left))}
+      aria-label={t.askStepClock(secondsLeft(left))}
       data-testid="ask-clock"
       data-frozen={clock.frozen}
     />
   );
 };
 
-export const TitleAsk = ({
+export const AskStepScreen = ({
   t,
   playerKey,
   mode,
-  titleMs,
+  answerMs,
   clock,
 }: {
   t: Dictionary;
   playerKey: string;
   mode: AnswerMode;
-  titleMs: number;
+  answerMs: number;
   clock: ClockView | null;
 }): ReactNode => {
   const [sending, setSending] = useState(false);
@@ -66,11 +66,11 @@ export const TitleAsk = ({
     <AskScreen
       t={t}
       top={clock && <AskRing t={t} clock={clock} />}
-      chip={t.titleAskChip}
-      title={t.titleAsk}
+      chip={t.askStepChip}
+      title={t.askStep}
       lead={
         <>
-          {t.titleAskLead(mode, Math.round(titleMs / MS_PER_S))}
+          {t.askStepLead(mode, Math.round(answerMs / MS_PER_S))}
           {problem && (
             <span className={styles.problem} role="alert" data-testid="ask-problem">
               {t.gameErrors[problem]}

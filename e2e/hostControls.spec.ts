@@ -64,7 +64,7 @@ test(
     await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     expect(await forceLockIn(active)).toEqual([400, 'paused']);
-    await expect(host.getByTestId('title-countdown')).toBeVisible();
+    await expect(host.getByTestId('answer-step-countdown')).toBeVisible();
 
     await host.getByTestId('pause-toggle').click();
 

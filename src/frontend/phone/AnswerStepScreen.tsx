@@ -8,8 +8,8 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { TimerRing } from '../ui/TimerRing';
+import styles from './AnswerStepScreen.module.css';
 import { clearDraft, loadDraft, saveDraft, type Draft } from './draft';
-import styles from './TitleAnswer.module.css';
 
 const PLAYER_KEY_HEADER = 'X-Player-Key';
 const EMPTY_ANSWER: Draft = { title: '', artist: '' };
@@ -65,7 +65,7 @@ const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNod
   const seconds = secondsLeft(useCountdown(clock));
 
   return (
-    <span className={styles.seconds} role="timer" aria-label={t.sayLeft(seconds)} data-testid="title-clock">
+    <span className={styles.seconds} role="timer" aria-label={t.sayLeft(seconds)} data-testid="answer-step-clock">
       {seconds}
     </span>
   );
@@ -77,7 +77,7 @@ const TitleRing = ({ clock }: { clock: ClockView }): ReactNode => (
     tone="title"
     leftMs={useCountdown(clock)}
     totalMs={clock.durationMs}
-    data-testid="title-clock"
+    data-testid="answer-step-clock"
     data-frozen={clock.frozen}
   />
 );

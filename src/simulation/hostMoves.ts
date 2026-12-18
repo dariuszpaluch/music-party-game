@@ -97,7 +97,7 @@ const pauseBreakMove = fc
   .record({ quarters: fc.constantFrom(0, 1, 2, 3), seconds: fc.integer({ min: 1, max: 3600 }) })
   .map(({ quarters, seconds }) => pauseBreak(quarters, seconds));
 
-const toTitle = move('toTitle', async (sim, state) => {
+const toAnswerStep = move('toAnswerStep', async (sim, state) => {
   const gap = gapOf(state, 'right');
 
   if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
@@ -125,11 +125,11 @@ const toWindow = move('toWindow', async (sim, state) => {
   } satisfies Sent;
 });
 
-const PAUSE_AT_STEPS = ['ask', 'title', 'window', 'thiefPick'] as const;
+const PAUSE_AT_STEPS = ['ask', 'answerStep', 'window', 'thiefPick'] as const;
 
 const PREPARE: Record<(typeof PAUSE_AT_STEPS)[number], SimCommand[]> = {
-  ask: [toPlacing, toTitle],
-  title: [toPlacing, toTitle, answerAsk(true, false, true)],
+  ask: [toPlacing, toAnswerStep],
+  answerStep: [toPlacing, toAnswerStep, answerAsk(true, false, true)],
   window: [toPlacing, toWindow],
   thiefPick: [toPlacing, toWindow, claim(0, true)],
 };

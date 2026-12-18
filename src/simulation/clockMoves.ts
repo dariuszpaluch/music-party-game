@@ -14,7 +14,7 @@ import {
   sendGap,
 } from './turnMoves';
 
-type Case = 'empty' | 'selected' | 'ask' | 'titleSame' | 'titleOther';
+type Case = 'empty' | 'selected' | 'ask' | 'answerStepSame' | 'answerStepOther';
 
 const gapStep = (action: 'select' | 'pick', gapOf: (state: GameState, count: number) => number) =>
   move(
@@ -42,8 +42,8 @@ const clockCase = (kind: Case): SimCommand => ({
       empty: [],
       selected: [gapStep('select', (_state, count) => count - 1)],
       ask: [gapStep('pick', (_state, count) => count - 1)],
-      titleSame: [gapStep('pick', (_state, count) => count - 1), answerAsk(true, false, true)],
-      titleOther: [
+      answerStepSame: [gapStep('pick', (_state, count) => count - 1), answerAsk(true, false, true)],
+      answerStepOther: [
         gapStep('pick', (_state, count) => count - 1),
         answerAsk(true, false, true),
         gapStep('select', (state) => (picked(state) + 1) % 2),
@@ -65,5 +65,5 @@ const clockCase = (kind: Case): SimCommand => ({
 
 /** A rare move (`tokenMoves.ts`): each case plays turns first. */
 export const clockCaseMove: fc.Arbitrary<SimCommand> = fc
-  .constantFrom<Case>('empty', 'selected', 'ask', 'titleSame', 'titleOther', 'titleOther')
+  .constantFrom<Case>('empty', 'selected', 'ask', 'answerStepSame', 'answerStepOther', 'answerStepOther')
   .map(clockCase);

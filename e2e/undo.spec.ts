@@ -1,4 +1,4 @@
-import { expect, knowTitle, startGame, test, titleAsk, titleStep } from './support';
+import { expect, knowTitle, startGame, test, askStep, answerStep } from './support';
 import { activePhones, setUpTable } from './table';
 
 test(
@@ -27,8 +27,8 @@ test(
     await host.getByTestId('confirm-yes').click();
 
     await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
-    await expect(titleStep(first.active)).toBeVisible();
+    await expect(host.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
+    await expect(answerStep(first.active)).toBeVisible();
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
     await expect(first.other.getByTestId('their-turn')).toContainText(`Teraz gra ${first.name}`);
     await host.getByTestId('undo').click();
@@ -55,7 +55,7 @@ test(
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await host.getByTestId('undo').click();
     await host.getByTestId('confirm-yes').click();
-    await expect(titleAsk(first.active)).toBeVisible();
+    await expect(askStep(first.active)).toBeVisible();
     await expect(host.getByTestId('undo')).toBeDisabled();
   },
 );

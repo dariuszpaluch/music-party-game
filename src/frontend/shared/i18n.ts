@@ -278,11 +278,11 @@ const pl = {
   hostPlaysFor: (name: string) => `host gra za ${name}`,
   hostStatus: {
     place: (name: string) => `Host klika za ${name} · wskaż lukę`,
-    title: 'Luka zapisana · zapytaj o tytuł',
+    answerStep: 'Luka zapisana · zapytaj o tytuł',
     steal: 'Krok 3 z 4 · kto kradnie?',
   },
-  hostStepName: { place: 'miejsce', title: 'tytuł' },
-  hostClockLine: { place: 'Wybór luki', title: 'Tytuł i wykonawca' },
+  hostStepName: { place: 'miejsce', answerStep: 'czas na odpowiedź' },
+  hostClockLine: { place: 'Wybór luki', answerStep: 'Tytuł i wykonawca' },
   songPlays: 'piosenka gra',
   stealClockStands: (seconds: number) => `zegar kradzieży stoi · zostało ${seconds} s`,
   gapShort: (bounds: GapBounds) =>
@@ -516,8 +516,8 @@ const pl = {
       label: 'Wybór luki',
       hint: 'Po tym czasie karta odpada, bez żetonu',
     },
-    titleVoice: { label: 'Tytuł · na głos', hint: 'Tytuł i wykonawca po wyborze luki, mówione' },
-    titleType: { label: 'Tytuł · wpisywanie', hint: 'Tytuł i wykonawca po wyborze luki, wpisywane' },
+    answerVoice: { label: 'Czas na odpowiedź · na głos', hint: 'Tytuł i wykonawca po wyborze luki, mówione' },
+    answerType: { label: 'Czas na odpowiedź · wpisywanie', hint: 'Tytuł i wykonawca po wyborze luki, wpisywane' },
     steal: {
       label: 'Okno kradzieży',
       hint: 'Tyle inni mogą kliknąć „Kradnę!”',
@@ -576,11 +576,11 @@ const pl = {
   rejoin: 'Dołącz ponownie',
   skip: 'Pomiń piosenkę · 1 żeton',
   skipAsk: 'Pominąć piosenkę?',
-  titleAsk: 'Znasz tytuł i wykonawcę?',
-  titleAskChip: '+1 żeton',
-  titleAskLead: (mode: AnswerMode, seconds: number) =>
+  askStep: 'Znasz tytuł i wykonawcę?',
+  askStepChip: '+1 żeton',
+  askStepLead: (mode: AnswerMode, seconds: number) =>
     mode === 'voice' ? `Tak: masz ${seconds} s, żeby powiedzieć na głos.` : `Tak: masz ${seconds} s, żeby wpisać.`,
-  titleAskClock: (seconds: number) => `Czas na odpowiedź: ${seconds} s`,
+  askStepClock: (seconds: number) => `Czas na odpowiedź: ${seconds} s`,
   skipChip: '-1 żeton',
   pickGapSub: 'Dotknij miejsca na swojej osi.',
   tradeAsk: 'Wymienić 3 żetony na kartę?',
@@ -888,11 +888,11 @@ const en: Dictionary = {
   hostPlaysFor: (name: string) => `host plays for ${name}`,
   hostStatus: {
     place: (name: string) => `Host clicks for ${name} · pick a gap`,
-    title: 'Gap saved · ask for the title',
+    answerStep: 'Gap saved · ask for the title',
     steal: 'Step 3 of 4 · who steals?',
   },
-  hostStepName: { place: 'gap', title: 'title' },
-  hostClockLine: { place: 'Gap pick', title: 'Title and artist' },
+  hostStepName: { place: 'gap', answerStep: 'answer step' },
+  hostClockLine: { place: 'Gap pick', answerStep: 'Title and artist' },
   songPlays: 'song is playing',
   stealClockStands: (seconds: number) => `steal clock stands · ${seconds} s left`,
   gapShort: (bounds: GapBounds) =>
@@ -1125,8 +1125,8 @@ const en: Dictionary = {
       label: 'Gap pick',
       hint: 'After this time the card is out, no token',
     },
-    titleVoice: { label: 'Title · out loud', hint: 'Title and artist after the gap pick, said' },
-    titleType: { label: 'Title · typing', hint: 'Title and artist after the gap pick, typed' },
+    answerVoice: { label: 'Answer step · out loud', hint: 'Title and artist after the gap pick, said' },
+    answerType: { label: 'Answer step · typing', hint: 'Title and artist after the gap pick, typed' },
     steal: {
       label: 'Steal window',
       hint: 'How long the others can press "Steal!"',
@@ -1186,11 +1186,11 @@ const en: Dictionary = {
   rejoin: 'Join again',
   skip: 'Skip the song · 1 token',
   skipAsk: 'Skip the song?',
-  titleAsk: 'Do you know the title and the artist?',
-  titleAskChip: '+1 token',
-  titleAskLead: (mode: AnswerMode, seconds: number) =>
+  askStep: 'Do you know the title and the artist?',
+  askStepChip: '+1 token',
+  askStepLead: (mode: AnswerMode, seconds: number) =>
     mode === 'voice' ? `Yes: you have ${seconds} s to say it out loud.` : `Yes: you have ${seconds} s to type it.`,
-  titleAskClock: (seconds: number) => `Time to answer: ${seconds} s`,
+  askStepClock: (seconds: number) => `Time to answer: ${seconds} s`,
   skipChip: '-1 token',
   pickGapSub: 'Tap a place on your timeline.',
   tradeAsk: 'Trade 3 tokens for a card?',

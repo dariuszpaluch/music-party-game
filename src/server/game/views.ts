@@ -108,7 +108,7 @@ export const playerView = (
   return {
     phase: state.phase,
     answerMode: state.settings.answerMode,
-    titleMs: clockMs(state, 'title'),
+    answerMs: clockMs(state, 'answerStep'),
     me: publicPlayer(me),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),

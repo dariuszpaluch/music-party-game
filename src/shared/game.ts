@@ -57,8 +57,8 @@ export const JOIN_ERRORS = [
 ] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
-/** The clocks the host sets, in seconds. The title step takes `titleVoice` or `titleType` by the answer mode. */
-export const TIMERS = ['gapPick', 'titleVoice', 'titleType', 'steal', 'thiefPick', 'autoNext'] as const;
+/** The clocks the host sets, in seconds. The Answer step takes `answerVoice` or `answerType` by the answer mode. */
+export const TIMERS = ['gapPick', 'answerVoice', 'answerType', 'steal', 'thiefPick', 'autoNext'] as const;
 export type Timer = (typeof TIMERS)[number];
 export const TIMER_MIN_S = 5;
 export const TIMER_MAX_S = 180;
@@ -75,7 +75,7 @@ export type Verdict = (typeof VERDICTS)[number];
 /** Settings stay between games. A clock reads its time when it starts, so a change applies from the next clock. `songStart` is in seconds. */
 export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode; songStart: number };
 export const DEFAULT_SETTINGS: GameSettings = {
-  times: { gapPick: 60, titleVoice: 10, titleType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+  times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
   answerMode: 'type',
   songStart: 30,
 };
@@ -85,7 +85,7 @@ export const deckIsEnough = (cards: number, players: number): boolean => cards >
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /** The clocks of a turn besides the steal window. At most one runs at a time. The step of the turn decides which. */
-export const CLOCKS = ['gapPick', 'ask', 'title', 'thiefPick', 'autoNext'] as const;
+export const CLOCKS = ['gapPick', 'ask', 'answerStep', 'thiefPick', 'autoNext'] as const;
 export type ClockName = (typeof CLOCKS)[number];
 export const ASK_MS = 10_000;
 
@@ -157,7 +157,7 @@ export type TurnView = {
   playerId: string;
   step: TurnStep;
   gap: number | null;
-  /** Confirmed but not locked in yet (the title step). */
+  /** Confirmed but not locked in yet (the Answer step). */
   pickedGap: number | null;
   /** A tapped gap that is not confirmed; the TV shows it. */
   selectedGap: number | null;
@@ -232,7 +232,7 @@ export type HostView = {
 export type PlayerView = {
   phase: Phase;
   answerMode: AnswerMode;
-  titleMs: number;
+  answerMs: number;
   me: PublicPlayer;
   players: PublicPlayer[];
   table: TableView | null;

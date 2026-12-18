@@ -41,7 +41,7 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
 };
 
 /**
- * After the lock-in (a lock-in or the end of the title step) the steal window opens only in a game that has one, and
+ * After the lock-in (a lock-in or the end of the Answer step) the steal window opens only in a game that has one, and
  * only when another player has a token to steal with. Else the card is revealed at once.
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {

@@ -27,7 +27,7 @@ export type Party = {
   /** 0 = none. */
   setStealMs: (ms: number) => Promise<void>;
   endStealWindow: () => Promise<void>;
-  /** Gap pick: the card drops. Title step: the gap is locked with no answer. */
+  /** Gap pick: the card drops. Answer step: the gap is locked with no answer. */
   endClock: () => Promise<void>;
   /** Lets the held card data requests of a link-only collection answer (`test.use({ collections: 'link-only' })`). */
   releaseTracks: () => Promise<void>;
@@ -219,12 +219,12 @@ export const expectWholeRing = async (avatar: Locator): Promise<void> => {
 
 export { expect };
 
-export const titleAsk = (phone: Page): Locator => phone.locator('[data-screen="ask"]');
+export const askStep = (phone: Page): Locator => phone.locator('[data-screen="ask"]');
 
-export const titleStep = (phone: Page): Locator => phone.locator('[data-screen="say"], [data-screen="type"]');
+export const answerStep = (phone: Page): Locator => phone.locator('[data-screen="say"], [data-screen="type"]');
 
 export const knowTitle = async (phone: Page): Promise<void> => {
-  await expect(titleAsk(phone)).toContainText('Znasz tytuł i wykonawcę?');
-  await titleAsk(phone).getByTestId('ask-yes').click();
-  await expect(titleStep(phone)).toBeVisible();
+  await expect(askStep(phone)).toContainText('Znasz tytuł i wykonawcę?');
+  await askStep(phone).getByTestId('ask-yes').click();
+  await expect(answerStep(phone)).toBeVisible();
 };

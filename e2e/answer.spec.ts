@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, expectTokens, knowTitle, startGame, test, titleAsk } from './support';
+import { expect, expectTokens, knowTitle, startGame, test, askStep } from './support';
 import { activePhones, collectAnswers, receivedBy, setUpTable } from './table';
 
 const turnCard = async (page: Page): Promise<{ title: string; artist: string }> =>
@@ -36,7 +36,7 @@ test(
     await knowTitle(active);
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
-    await expect(active.getByTestId('title-clock')).toBeVisible();
+    await expect(active.getByTestId('answer-step-clock')).toBeVisible();
     await expect(host.getByTestId('reveal')).toBeHidden();
 
     for (const received of [
@@ -79,8 +79,8 @@ test('the phone keeps the fields and "Wyślij" in reach at 320 px', { tag: '@pho
   await expect(active.getByTestId('gap-confirm')).toBeInViewport();
   await active.getByTestId('gap-0').click();
   await active.getByTestId('gap-confirm').click();
-  await expect(titleAsk(active).getByTestId('ask-no')).toBeInViewport();
-  await expect(titleAsk(active).getByTestId('ask-yes')).toBeInViewport();
+  await expect(askStep(active).getByTestId('ask-no')).toBeInViewport();
+  await expect(askStep(active).getByTestId('ask-yes')).toBeInViewport();
   expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await knowTitle(active);
   await active.getByTestId('answer-title').fill('abc');
@@ -111,17 +111,17 @@ test(
 
     await active.getByTestId('gap-0').click();
     await active.getByTestId('gap-confirm').click();
-    await expect(titleAsk(active)).toContainText('Tak: masz 10 s, żeby powiedzieć na głos.');
+    await expect(askStep(active)).toContainText('Tak: masz 10 s, żeby powiedzieć na głos.');
     await knowTitle(active);
     await expect(active.getByRole('radio')).toHaveCount(0);
     await expect(active.getByTestId('voice-screen')).toBeVisible();
     await expect(active.getByTestId('voice-screen')).toContainText('Powiedz głośno tytuł i wykonawcę');
-    await expect(active.getByTestId('title-clock')).toHaveAccessibleName(/^Zostało \d+ s$/);
+    await expect(active.getByTestId('answer-step-clock')).toHaveAccessibleName(/^Zostało \d+ s$/);
     await expect(other.getByTestId('their-turn')).toContainText('Mówi tytuł.');
     await expect(host.getByTestId('turn-state')).toHaveText(`${name} mówi tytuł`);
     await expect(active.getByTestId('answer-title')).toHaveCount(0);
     await active.setViewportSize({ width: 320, height: 568 });
-    await expect(active.getByTestId('title-clock')).toBeInViewport({ ratio: 1 });
+    await expect(active.getByTestId('answer-step-clock')).toBeInViewport({ ratio: 1 });
     await expect(active.getByTestId('lock-in')).toBeInViewport({ ratio: 1 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await expect(active.getByTestId('lock-in')).toHaveText('Gotowe');

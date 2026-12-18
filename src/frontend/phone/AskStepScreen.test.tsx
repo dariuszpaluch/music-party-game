@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 
 import type { ClockView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { TitleAsk } from './TitleAsk';
+import { AskStepScreen } from './AskStepScreen';
 
 const t = DICTIONARY.pl;
 const CLOCK: ClockView = { name: 'ask', remainingMs: 7_000, frozen: false, durationMs: 10_000 };
@@ -15,7 +15,9 @@ const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid
 const show = (mode: 'type' | 'voice' = 'type'): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);
-  act(() => createRoot(host).render(<TitleAsk t={t} playerKey="key-1" mode={mode} titleMs={20_000} clock={CLOCK} />));
+  act(() =>
+    createRoot(host).render(<AskStepScreen t={t} playerKey="key-1" mode={mode} answerMs={20_000} clock={CLOCK} />),
+  );
 
   return host;
 };
@@ -27,8 +29,8 @@ beforeEach(() => {
   Object.assign(globalThis, { fetch: fetchMock });
 });
 
-describe('TitleAsk', () => {
-  it('asks "Znasz tytuł i wykonawcę?" with the token chip, the title time of the host mode and NIE / TAK', () => {
+describe('AskStepScreen', () => {
+  it('asks "Znasz tytuł i wykonawcę?" with the token chip, the Answer step time of the host mode and NIE / TAK', () => {
     const host = show();
     expect(host.textContent).toContain('+1 żeton');
     expect(host.querySelector('h1')?.textContent).toBe('Znasz tytuł i wykonawcę?');

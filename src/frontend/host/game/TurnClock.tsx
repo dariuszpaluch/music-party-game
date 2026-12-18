@@ -12,28 +12,31 @@ import styles from './TurnClock.module.css';
 
 const t = DICTIONARY.pl;
 
-export type ClockKind = 'pick' | 'ask' | 'title' | 'steal' | 'thief';
+export type ClockKind = 'pick' | 'ask' | 'answerStep' | 'steal' | 'thief';
+
+/** Test ids are kebab-case. */
+const testIdOf = (kind: ClockKind): string => (kind === 'answerStep' ? 'answer-step' : kind);
 
 const RING_TONES: Record<ClockKind, TimerTone> = {
   pick: 'turn',
   ask: 'title',
-  title: 'title',
+  answerStep: 'title',
   steal: 'steal',
   thief: 'steal',
 };
 const CALL_COLORS: Record<ClockKind, string> = {
   pick: styles.turn,
   ask: styles.title,
-  title: styles.title,
+  answerStep: styles.title,
   steal: styles.steal,
   thief: styles.steal,
 };
 const callOf = (kind: ClockKind, answerMode: AnswerMode): string =>
-  kind === 'title' && answerMode === 'voice' ? t.sayingTvCall : CALLS[kind];
+  kind === 'answerStep' && answerMode === 'voice' ? t.sayingTvCall : CALLS[kind];
 const CALLS: Record<ClockKind, string> = {
   pick: t.gapPickTv,
   ask: t.askTvCall,
-  title: t.typingTv,
+  answerStep: t.typingTv,
   steal: t.stealTv,
   thief: t.thiefTvCall,
 };
@@ -54,7 +57,12 @@ export const TurnClock = ({
   const left = useCountdown(clock);
 
   return (
-    <div className={styles.clock} data-testid={`${kind}-countdown`} data-kind={kind} data-frozen={clock.frozen}>
+    <div
+      className={styles.clock}
+      data-testid={`${testIdOf(kind)}-countdown`}
+      data-kind={kind}
+      data-frozen={clock.frozen}
+    >
       <div className={styles.text}>
         <span className={`${styles.call} ${CALL_COLORS[kind]}`}>{callOf(kind, answerMode)}</span>
         {kind === 'thief' && stealWindow && (
@@ -76,10 +84,14 @@ export const HostStepTile = ({
   clock: (Running & { durationMs: number }) | null;
 }): ReactNode => {
   const left = useCountdown(clock);
-  const kind = step === 'place' ? 'pick' : 'title';
+  const kind = step === 'place' ? 'pick' : 'answerStep';
 
   return (
-    <div className={styles.tile} data-testid={clock ? `${kind}-countdown` : undefined} data-frozen={clock?.frozen}>
+    <div
+      className={styles.tile}
+      data-testid={clock ? `${testIdOf(kind)}-countdown` : undefined}
+      data-frozen={clock?.frozen}
+    >
       <span className={styles.q} aria-hidden="true">
         ?
       </span>
@@ -91,7 +103,7 @@ export const HostStepTile = ({
         {clock && (
           <span className={styles.tileClock}>
             <Icon name="clock" size={16} strokeWidth={2.2} />
-            {t.hostClockLine[step]} · <span data-testid={`${kind}-seconds`}>{secondsLeft(left)}</span> s
+            {t.hostClockLine[step]} · <span data-testid={`${testIdOf(kind)}-seconds`}>{secondsLeft(left)}</span> s
           </span>
         )}
       </span>

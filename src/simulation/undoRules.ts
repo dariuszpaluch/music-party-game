@@ -64,7 +64,7 @@ export const CLEARING_MOVES: ReadonlySet<string> = new Set(['playAgain', 'startA
 const NO_STEP = new Set([
   'select',
   'pick',
-  'toTitle',
+  'toAnswerStep',
   'outOfTurn',
   'pause',
   'pauseLater',
@@ -106,7 +106,7 @@ const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
 
   const steps: Partial<Record<string, UndoMove>> = {
     ask: 'ask-no',
-    title: 'lock-in',
+    answerStep: 'lock-in',
     autoNext: 'next',
     thiefPick: 'steal',
   };

@@ -86,11 +86,15 @@ export const TurnMain = ({
   const turnStep = hostTurn ? step : undefined;
   const answering = answerMode === 'voice' ? t.sayingTv(active.name) : t.typingTitleTv(active.name);
   const askState = askStateOf({ ask, name: active.name, answering, isStealing: steal !== null });
-  const hostPicks = turnStep === 'place' || turnStep === 'title';
+  const hostPicks = turnStep === 'place' || turnStep === 'answerStep';
   const thief = steal?.thief;
   const thiefHostPicks =
     step === 'steal' && thief?.picking && players.find(({ id }) => id === thief.playerId)?.phone === false;
-  const hostStatus = { place: t.hostStatus.place(active.name), title: t.hostStatus.title, steal: t.hostStatus.steal };
+  const hostStatus = {
+    place: t.hostStatus.place(active.name),
+    answerStep: t.hostStatus.answerStep,
+    steal: t.hostStatus.steal,
+  };
   const turnState = turnStep ? hostStatus[turnStep] : askState;
   const shownGap = gap ?? selectedGap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
   const mysteryGap = hostPicks ? null : shownGap;
@@ -103,7 +107,7 @@ export const TurnMain = ({
 
     if (turnStep === 'place') {
       setSelected(index);
-    } else if (turnStep === 'title') {
+    } else if (turnStep === 'answerStep') {
       hostPlay.act('pick', { gap: index });
     } else if (thiefHostPicks && thief) {
       hostPlay.act('steal', { playerId: thief.playerId, gap: index });
@@ -164,7 +168,7 @@ export const TurnMain = ({
   const clockSize = low ? 'md' : 'lg';
 
   const heroClock = (): ReactNode => {
-    if (turnStep === 'place' || turnStep === 'title') {
+    if (turnStep === 'place' || turnStep === 'answerStep') {
       return <HostStepTile step={turnStep} clock={clock && clock.name !== 'thiefPick' ? clock : null} />;
     }
 
@@ -176,7 +180,11 @@ export const TurnMain = ({
       return <TurnClock kind="steal" clock={steal} size={clockSize} />;
     }
 
-    const kinds: Partial<Record<ClockView['name'], ClockKind>> = { title: 'title', gapPick: 'pick', ask: 'ask' };
+    const kinds: Partial<Record<ClockView['name'], ClockKind>> = {
+      answerStep: 'answerStep',
+      gapPick: 'pick',
+      ask: 'ask',
+    };
     const kind = clock && kinds[clock.name];
 
     return clock && kind && <TurnClock kind={kind} clock={clock} size={clockSize} answerMode={answerMode} />;
@@ -230,7 +238,7 @@ export const TurnMain = ({
             step={turnStep}
             gap={shownGap}
             steal={steal}
-            titleSeconds={clock?.name === 'title' ? Math.round(clock.durationMs / MS_PER_S) : undefined}
+            titleSeconds={clock?.name === 'answerStep' ? Math.round(clock.durationMs / MS_PER_S) : undefined}
             hostPlay={hostPlay}
           />
         )}

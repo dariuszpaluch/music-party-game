@@ -56,27 +56,27 @@ describe('WaitScreen', () => {
     expect(host.querySelector('[data-testid="watch-clock"]')?.textContent).toContain(t.waitClock('Kasia'));
   });
 
-  it('shows the sub of the title step once the gap is confirmed', () => {
-    const titleStep: TurnView = {
+  it('shows the sub of the Answer step once the gap is confirmed', () => {
+    const answerStep: TurnView = {
       ...GAP_PICK,
       pickedGap: 1,
-      clock: { name: 'title', remainingMs: 8_000, frozen: true, durationMs: 10_000 },
+      clock: { name: 'answerStep', remainingMs: 8_000, frozen: true, durationMs: 10_000 },
     };
-    act(() => root.render(<WaitScreen t={t} turn={titleStep} active={KASIA} mode="type" />));
+    act(() => root.render(<WaitScreen t={t} turn={answerStep} active={KASIA} mode="type" />));
 
     expect(screen()?.textContent).toContain(t.waitTyping);
     expect(screen()?.textContent).not.toContain(t.waitPicking);
     expect(host.querySelector('[data-testid="watch-clock"]')?.getAttribute('data-frozen')).toBe('true');
   });
 
-  it('says the saying sub in the title step when the host chose voice', () => {
-    const titleStep: TurnView = {
+  it('says the saying sub in the Answer step when the host chose voice', () => {
+    const answerStep: TurnView = {
       ...GAP_PICK,
       pickedGap: 1,
       ask: 'yes',
-      clock: { name: 'title', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
+      clock: { name: 'answerStep', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
     };
-    act(() => root.render(<WaitScreen t={t} turn={titleStep} active={KASIA} mode="voice" />));
+    act(() => root.render(<WaitScreen t={t} turn={answerStep} active={KASIA} mode="voice" />));
 
     expect(screen()?.textContent).toContain(t.waitSaying);
   });

@@ -178,9 +178,9 @@ test('the TV shows the gap call while the player picks a gap', { tag: '@desktop-
 
 test('the TV shows the title call while the player types', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
-  await showTurn(host, view({ pickedGap: 1, clock: clockOf('title', 12_000, 20_000) }));
-  await expect(host.getByTestId('title-countdown')).toContainText('Wpisuje tytuł…');
-  await expect(host.getByTestId('title-countdown').getByRole('timer')).toHaveAccessibleName('12 s');
+  await showTurn(host, view({ pickedGap: 1, clock: clockOf('answerStep', 12_000, 20_000) }));
+  await expect(host.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
+  await expect(host.getByTestId('answer-step-countdown').getByRole('timer')).toHaveAccessibleName('12 s');
   await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 });
 
@@ -221,13 +221,13 @@ test(
 );
 
 test(
-  'the title step of a Phoneless player shows the next step and the live clock',
+  'the Answer step of a Phoneless player shows the next step and the live clock',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
-    await showTurn(host, view({ activePhone: false, pickedGap: 1, clock: clockOf('title', 12_000, 20_000) }));
-    await expect(host.getByTestId('host-step')).toHaveText('Krok 2 z 4 · tytuł');
-    await expect(host.getByTestId('title-seconds')).toHaveText('12');
+    await showTurn(host, view({ activePhone: false, pickedGap: 1, clock: clockOf('answerStep', 12_000, 20_000) }));
+    await expect(host.getByTestId('host-step')).toHaveText('Krok 2 z 4 · czas na odpowiedź');
+    await expect(host.getByTestId('answer-step-seconds')).toHaveText('12');
     await expect(host.getByTestId('host-gap-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(host.getByTestId('host-play')).toContainText('Po 20 s luka zostaje zablokowana bez odpowiedzi.');
   },

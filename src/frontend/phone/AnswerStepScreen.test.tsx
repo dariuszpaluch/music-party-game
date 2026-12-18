@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 
 import { MAX_TOKENS } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { TypeScreen } from './TitleAnswer';
+import { TypeScreen } from './AnswerStepScreen';
 
 const t = DICTIONARY.pl;
 

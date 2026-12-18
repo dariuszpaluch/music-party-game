@@ -4,7 +4,7 @@ import { watchStage } from './watchStage';
 
 export type GameView = PlayerView & { table: TableView };
 
-/** `say` and `type` are the title step (the host's answer mode). `good` / `bad`: my result, `swin` / `sbad`: my steal, `reveal`: everyone else. */
+/** `say` and `type` are the Answer step (the host's answer mode). `good` / `bad`: my result, `swin` / `sbad`: my steal, `reveal`: everyone else. */
 export type GameScreen =
   | 'paused'
   | 'wait'

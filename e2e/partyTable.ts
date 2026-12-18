@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { MIN_TARGET } from '../src/shared/game';
-import { expect, knowTitle, type Party, startGame, titleAsk, titleStep } from './support';
+import { expect, knowTitle, type Party, startGame, askStep, answerStep } from './support';
 import { joinAs } from './table';
 
 /** Fixes the deck, the turn order and the start cards. */
@@ -88,8 +88,8 @@ export const gapsFor = async (phone: Page, year: number): Promise<{ right: numbe
 
 /** A title screen or a question that is open already (the server kept the gap, e.g. after an undo) is used as it is. */
 export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'title' | 'artist'>): Promise<void> => {
-  if (!(await titleStep(phone).isVisible())) {
-    if (!(await titleAsk(phone).isVisible())) {
+  if (!(await answerStep(phone).isVisible())) {
+    if (!(await askStep(phone).isVisible())) {
       await phone.getByTestId(`gap-${gap}`).click();
       await phone.getByTestId('gap-confirm').click();
     }

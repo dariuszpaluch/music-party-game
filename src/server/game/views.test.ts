@@ -117,7 +117,7 @@ describe('views', () => {
     expect(view).toEqual({
       phase: 'lobby',
       answerMode: 'type',
-      titleMs: 20_000,
+      answerMs: 20_000,
       me: PUBLIC_PLAYERS[1],
       players: PUBLIC_PLAYERS,
       table: null,

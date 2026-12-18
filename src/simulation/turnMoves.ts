@@ -184,7 +184,7 @@ export const askChange =
     const [was, now] = [before.table?.turn, after.table?.turn];
 
     if (knows) {
-      if (now?.ask !== 'yes' || now.step !== 'placing' || now.clock?.name !== 'title') {
+      if (now?.ask !== 'yes' || now.step !== 'placing' || now.clock?.name !== 'answerStep') {
         throw new Error(`TAK left the ask ${now?.ask} in step ${now?.step} with the clock ${now?.clock?.name}`);
       }
 
@@ -324,7 +324,7 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     clockCounts.gapPickSelected += 1;
     const phone = before.players.find(({ id }) => id === was.playerId)?.phone;
 
-    if (now.gap !== was.selected || now.step !== 'placing' || now.clock?.name !== (phone ? 'ask' : 'title')) {
+    if (now.gap !== was.selected || now.step !== 'placing' || now.clock?.name !== (phone ? 'ask' : 'answerStep')) {
       throw new Error(
         `the gap pick ran out with the gap ${was.selected} selected: gap ${now.gap}, step ${now.step}, clock ${now.clock?.name}`,
       );
@@ -339,7 +339,7 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
   } else if (was.clock?.name === 'ask') {
     clockCounts.askTimeout += 1;
     askChange(false)(before, after);
-  } else if (was.clock?.name === 'title') {
+  } else if (was.clock?.name === 'answerStep') {
     const locked = was.selected ?? was.gap;
 
     if (locked !== was.gap) {
@@ -348,7 +348,7 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
 
     if (now.gap !== locked || now.answer?.title !== '' || now.answer.artist !== '') {
       throw new Error(
-        `the title step ran out with the gap ${locked}: locked ${now.gap}, answer ${JSON.stringify(now.answer)}`,
+        `the Answer step ran out with the gap ${locked}: locked ${now.gap}, answer ${JSON.stringify(now.answer)}`,
       );
     }
   }

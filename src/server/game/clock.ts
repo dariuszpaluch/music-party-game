@@ -23,7 +23,7 @@ const clockFor = (turn: Turn): ClockName | null => {
     return 'gapPick';
   }
 
-  return turn.ask === 'open' ? 'ask' : 'title';
+  return turn.ask === 'open' ? 'ask' : 'answerStep';
 };
 
 const dropCard = (state: GameState): GameState => {
@@ -52,7 +52,7 @@ const CLOCK_ENDS: Record<
 > = {
   gapPick: { move: 'reveal', end: dropCard },
   ask: { move: 'ask-no', end: giveUp },
-  title: { move: 'lock-in', end: lockInWithoutAnswer },
+  answerStep: { move: 'lock-in', end: lockInWithoutAnswer },
   thiefPick: { move: 'steal', end: thiefTimeout },
   autoNext: { move: 'next', end: (state) => next(state) },
 };

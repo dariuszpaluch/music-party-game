@@ -197,9 +197,9 @@ describe('clock timer: the steal window', () => {
     expect(revealCalls).toBe(0);
   });
 
-  describe('the gap pick and the title step', () => {
+  describe('the gap pick and the Answer step', () => {
     const GAP_PICK_MS = 60_000;
-    const TITLE_MS = 20_000;
+    const ANSWER_MS = 20_000;
     const AUTO_MS = 20_000;
     beforeEach(async () => {
       await game.update((state) => {
@@ -277,11 +277,11 @@ describe('clock timer: the steal window', () => {
       expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'ask-no', player: 'Ola' });
     });
 
-    it('locks the picked gap in with no answer when the title time is up, then the steal window runs', async () => {
+    it('locks the picked gap in with no answer when the Answer step time is up, then the steal window runs', async () => {
       await game.update((state) => settleClock(answerAsk(pickGap(state, 'p2', 1), 'p2', true, clock), clock));
       await timerOf().sync();
 
-      await advance(TITLE_MS - 1);
+      await advance(ANSWER_MS - 1);
       expect(await turn()).toMatchObject({ step: 'placing', gap: 1 });
       await advance(1);
 

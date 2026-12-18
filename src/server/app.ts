@@ -64,7 +64,7 @@ export type AppOptions = {
   musicBrainz?: MusicBrainzClient;
   /** Fixed length of the steal window in ms; 0 = no window. A function is read at each lock-in. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
-  /** Fixed length of every turn clock (the gap pick, the title step) in ms. Default: the settings. */
+  /** Fixed length of every turn clock (the gap pick, the Answer step) in ms. Default: the settings. */
   clockMs?: number;
   now?: () => Date;
   /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */

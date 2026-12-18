@@ -28,7 +28,7 @@ export const WaitScreen = ({
   active: PublicPlayer;
   mode: AnswerMode;
 }): ReactNode => {
-  const titleStep = turn.pickedGap !== null;
+  const answerStep = turn.pickedGap !== null;
   const titleSub = mode === 'voice' ? t.waitSaying : t.waitTyping;
 
   const waitingFor = (): string => {
@@ -36,7 +36,7 @@ export const WaitScreen = ({
       return t.waitAsking;
     }
 
-    return titleStep ? titleSub : t.waitPicking;
+    return answerStep ? titleSub : t.waitPicking;
   };
 
   return (
@@ -59,7 +59,7 @@ export const WaitScreen = ({
     >
       {turn.clock && (
         <div className={styles.clock} data-testid="watch-clock" data-frozen={turn.clock.frozen}>
-          <Ring clock={turn.clock} color={titleStep ? active.color : 'var(--text-2)'} />
+          <Ring clock={turn.clock} color={answerStep ? active.color : 'var(--text-2)'} />
           <span className={styles.label}>{t.waitClock(active.name)}</span>
         </div>
       )}

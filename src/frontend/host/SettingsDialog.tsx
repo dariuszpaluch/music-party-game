@@ -121,7 +121,7 @@ const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode =
       onChange={(answerMode) => void postAction(SETTINGS_URL, { answerMode })}
     />
     <span className={styles.hint}>
-      {t.answerModeHint(settings.times[settings.answerMode === 'voice' ? 'titleVoice' : 'titleType'])}
+      {t.answerModeHint(settings.times[settings.answerMode === 'voice' ? 'answerVoice' : 'answerType'])}
     </span>
   </fieldset>
 );

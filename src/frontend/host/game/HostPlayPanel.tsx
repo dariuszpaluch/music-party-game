@@ -26,17 +26,17 @@ export type HostPlay = {
   busy: boolean;
 };
 
-export type HostStep = 'place' | 'title' | 'steal';
+export type HostStep = 'place' | 'answerStep' | 'steal';
 
 export const hostStepOf = (pickedGap: number | null, steal: StealWindow | null): HostStep => {
   if (steal) {
     return 'steal';
   }
 
-  return pickedGap === null ? 'place' : 'title';
+  return pickedGap === null ? 'place' : 'answerStep';
 };
 
-export const STEP_NUMBER: Record<HostStep, number> = { place: 1, title: 2, steal: 3 };
+export const STEP_NUMBER: Record<HostStep, number> = { place: 1, answerStep: 2, steal: 3 };
 
 const stealLeadOf = (thiefPlayer: PublicPlayer | undefined, thief: StealWindow['thief'] | null): string => {
   if (thiefPlayer && !thiefPlayer.phone && thief?.picking) {
@@ -111,7 +111,7 @@ export const HostPlayPanel = ({
           </Button>
         </div>
       )}
-      {step === 'title' && (
+      {step === 'answerStep' && (
         <>
           <div className={styles.row}>
             <Chip tone="yellow">

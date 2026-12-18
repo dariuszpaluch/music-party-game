@@ -54,7 +54,7 @@ describe('watchStage', () => {
       ...PLACING,
       pickedGap: 2,
       clock: {
-        name: 'title',
+        name: 'answerStep',
         remainingMs: 14_000,
         frozen: false,
         durationMs: 20_000,

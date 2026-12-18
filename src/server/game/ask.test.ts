@@ -40,7 +40,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       ask: 'open',
       clock: { name: 'ask', endsAt: NOW + ASK_MS, leftMs: null, ms: ASK_MS },
     });
-    const slow = setSettings(placing(), { times: { titleType: 60, titleVoice: 60, gapPick: 180 } });
+    const slow = setSettings(placing(), { times: { answerType: 60, answerVoice: 60, gapPick: 180 } });
     expect(turnOf(settleClock(pickGap(slow, 'p2', 1, NOW), NOW)).clock?.ms).toBe(ASK_MS);
   });
 
@@ -52,18 +52,18 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   });
 
   it('tells the phone how long TAK gives for the title in the host mode', () => {
-    expect(playerView(asking(), 'p2', NOW)).toMatchObject({ answerMode: 'type', titleMs: 20_000 });
-    const voice = setSettings(asking(), { answerMode: 'voice', times: { titleVoice: 15 } });
-    expect(playerView(voice, 'p2', NOW)).toMatchObject({ answerMode: 'voice', titleMs: 15_000 });
+    expect(playerView(asking(), 'p2', NOW)).toMatchObject({ answerMode: 'type', answerMs: 20_000 });
+    const voice = setSettings(asking(), { answerMode: 'voice', times: { answerVoice: 15 } });
+    expect(playerView(voice, 'p2', NOW)).toMatchObject({ answerMode: 'voice', answerMs: 15_000 });
   });
 
-  it('is skipped for a Phoneless player: the title step starts as today', () => {
+  it('is skipped for a Phoneless player: the Answer step starts as today', () => {
     const state = placing();
     const phoneless = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
 
     expect(turnOf(settleClock(pickGap(phoneless, 'p2', 1), NOW))).toMatchObject({
       ask: null,
-      clock: { name: 'title' },
+      clock: { name: 'answerStep' },
     });
   });
 
@@ -75,12 +75,12 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     });
   });
 
-  it('TAK starts the title clock with the time of the host mode', () => {
+  it('TAK starts the Answer step clock with the time of the host mode', () => {
     const yes = settleClock(answerAsk(asking(), 'p2', true, NOW + 3_000), NOW + 3_000);
     expect(turnOf(yes)).toMatchObject({
       step: 'placing',
       ask: 'yes',
-      clock: { name: 'title', endsAt: NOW + 3_000 + 20_000, ms: 20_000 },
+      clock: { name: 'answerStep', endsAt: NOW + 3_000 + 20_000, ms: 20_000 },
     });
     const voice = setSettings(asking(), { answerMode: 'voice' });
     expect(turnOf(settleClock(answerAsk(voice, 'p2', true, NOW), NOW)).clock?.ms).toBe(10_000);

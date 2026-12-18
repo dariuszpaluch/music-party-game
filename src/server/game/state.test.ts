@@ -242,4 +242,28 @@ describe('the saved game document', () => {
     expect(game.undo[0].snapshot.table?.turn.step).toBe('placing');
     store.close();
   });
+
+  it('reads the Answer step clock and its times of a game saved under the old names, also in the undo steps', async () => {
+    const started = startedGame();
+    const clock = { name: 'title', endsAt: 1_000, leftMs: null, ms: 20_000 };
+    const oldTable = { ...started.table!, turn: { ...started.table!.turn, clock } };
+    const times = { gapPick: 60, titleVoice: 15, titleType: 25, steal: 10, thiefPick: 10, autoNext: 20 };
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 3,
+      data: {
+        ...started,
+        settings: { ...started.settings, times },
+        table: oldTable,
+        undo: [{ move: 'skip', player: null, snapshot: { ...started, table: oldTable }, drawn: [] }],
+      },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    expect(game.table?.turn.clock?.name).toBe('answerStep');
+    expect(game.undo[0].snapshot.table?.turn.clock?.name).toBe('answerStep');
+    expect(game.settings.times).toMatchObject({ answerVoice: 15, answerType: 25 });
+    store.close();
+  });
 });

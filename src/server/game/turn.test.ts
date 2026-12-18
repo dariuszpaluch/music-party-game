@@ -224,7 +224,7 @@ describe('a full turn: lock-in, reveal, next', () => {
     expect(refusal(() => reveal(revealed))).toBe('not-your-turn');
   });
 
-  it('records the picked gap (the title step), lets the player change it, and keeps it at the lock-in', () => {
+  it('records the picked gap (the Answer step), lets the player change it, and keeps it at the lock-in', () => {
     const picked = pickGap(started, 'p2', 1);
     expect(picked.table!.turn).toMatchObject({ gap: 1, step: 'placing' });
     expect(pickGap(picked, 'p2', 0).table!.turn.gap).toBe(0);

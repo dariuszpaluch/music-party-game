@@ -36,6 +36,11 @@ export const SAVED_RENAMES = {
         { key: 'table.pending', to: 'turnSkip' },
       ],
       [{ value: 'table.turn.step', from: 'guessing', to: 'placing' }],
+      [
+        { value: 'table.turn.clock.name', from: 'title', to: 'answerStep' },
+        { key: 'settings.times.titleVoice', to: 'answerVoice' },
+        { key: 'settings.times.titleType', to: 'answerType' },
+      ],
     ],
   },
   collections: { formerKey: 'decks', steps: [] },

@@ -143,64 +143,64 @@ describe('the gap-pick clock', () => {
   });
 });
 
-describe('the title clock', () => {
+describe('the Answer step clock', () => {
   const TAP = NOW + 10_000;
-  const TITLE_MS = 20_000;
-  const toTitle = (state: GameState): GameState =>
+  const ANSWER_MS = 20_000;
+  const toAnswerStep = (state: GameState): GameState =>
     settleClock(answerAsk(settleClock(pickGap(state, 'p2', 1), TAP), 'p2', true, TAP), TAP);
-  const typing = (): GameState => toTitle(placing());
+  const typing = (): GameState => toAnswerStep(placing());
 
-  it('starts at TAK, with the "title" setting (20 s by default), and replaces the ask clock', () => {
+  it('starts at TAK, with the Answer step setting (20 s by default), and replaces the ask clock', () => {
     expect(turnOf(typing())).toMatchObject({
       step: 'placing',
       gap: 1,
-      clock: { name: 'title', endsAt: TAP + TITLE_MS, leftMs: null, ms: TITLE_MS },
+      clock: { name: 'answerStep', endsAt: TAP + ANSWER_MS, leftMs: null, ms: ANSWER_MS },
     });
     expect(hostView(typing(), TAP).table!.turn.clock).toEqual({
-      name: 'title',
-      remainingMs: TITLE_MS,
+      name: 'answerStep',
+      remainingMs: ANSWER_MS,
       frozen: false,
-      durationMs: TITLE_MS,
+      durationMs: ANSWER_MS,
     });
-    const slower = setSettings(placing(), { times: { titleType: 30 } });
-    expect(turnOf(toTitle(slower)).clock?.ms).toBe(30_000);
+    const slower = setSettings(placing(), { times: { answerType: 30 } });
+    expect(turnOf(toAnswerStep(slower)).clock?.ms).toBe(30_000);
   });
 
   it('takes the time of the answer mode: 10 s out loud, 20 s typed', () => {
     const voice = setSettings(placing(), { answerMode: 'voice' });
-    expect(turnOf(toTitle(voice)).clock).toMatchObject({ endsAt: TAP + 10_000, ms: 10_000 });
-    const tuned = setSettings(voice, { times: { titleVoice: 15, titleType: 40 } });
-    expect(turnOf(toTitle(tuned)).clock?.ms).toBe(15_000);
+    expect(turnOf(toAnswerStep(voice)).clock).toMatchObject({ endsAt: TAP + 10_000, ms: 10_000 });
+    const tuned = setSettings(voice, { times: { answerVoice: 15, answerType: 40 } });
+    expect(turnOf(toAnswerStep(tuned)).clock?.ms).toBe(15_000);
   });
 
-  it('does not move a running title clock when the mode or a title time changes', () => {
-    const changed = setSettings(typing(), { answerMode: 'voice', times: { titleType: 60, titleVoice: 5 } });
-    expect(turnOf(settleClock(changed, TAP + 3_000)).clock).toMatchObject({ endsAt: TAP + TITLE_MS, ms: TITLE_MS });
+  it('does not move a running Answer step clock when the mode or an Answer step time changes', () => {
+    const changed = setSettings(typing(), { answerMode: 'voice', times: { answerType: 60, answerVoice: 5 } });
+    expect(turnOf(settleClock(changed, TAP + 3_000)).clock).toMatchObject({ endsAt: TAP + ANSWER_MS, ms: ANSWER_MS });
   });
 
   it('keeps its deadline when the player taps another gap', () => {
     const changed = settleClock(pickGap(typing(), 'p2', 0), TAP + 5_000);
 
-    expect(turnOf(changed)).toMatchObject({ gap: 0, clock: { name: 'title', endsAt: TAP + TITLE_MS } });
+    expect(turnOf(changed)).toMatchObject({ gap: 0, clock: { name: 'answerStep', endsAt: TAP + ANSWER_MS } });
   });
 
   it('locks the gap in with an empty answer that waits for the host when it runs out, and opens the steal window as after a lock-in', () => {
     const state = typing();
 
-    expect(tick(state, TAP + TITLE_MS - 1)).toBe(state);
-    const done = finishClocks(state, TAP + TITLE_MS, 10_000)!;
+    expect(tick(state, TAP + ANSWER_MS - 1)).toBe(state);
+    const done = finishClocks(state, TAP + ANSWER_MS, 10_000)!;
     expect(done.move).toBe('lock-in');
     expect(turnOf(done.state)).toMatchObject({
       step: 'stealing',
       gap: 1,
       answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
-      stealEndsAt: TAP + TITLE_MS + 10_000,
+      stealEndsAt: TAP + ANSWER_MS + 10_000,
     });
-    expect(turnOf(settleClock(done.state, TAP + TITLE_MS)).clock).toBeNull();
+    expect(turnOf(settleClock(done.state, TAP + ANSWER_MS)).clock).toBeNull();
   });
 
   it('reveals at once when nobody can steal (no steal window)', () => {
-    const done = finishClocks(typing(), TAP + TITLE_MS, 0)!;
+    const done = finishClocks(typing(), TAP + ANSWER_MS, 0)!;
 
     expect(turnOf(done.state)).toMatchObject({
       step: 'revealed',
@@ -213,14 +213,14 @@ describe('the title clock', () => {
     const reselected = selectGap(typing(), 'p2', 0, TAP + 5_000);
     expect(turnOf(reselected)).toMatchObject({ gap: 1, selected: 0 });
 
-    const done = finishClocks(reselected, TAP + TITLE_MS, 0)!;
+    const done = finishClocks(reselected, TAP + ANSWER_MS, 0)!;
     expect(turnOf(done.state)).toMatchObject({ step: 'revealed', gap: 0 });
   });
 
   it('freezes while paused and runs the rest after the resume', () => {
     const paused = setPaused(typing(), true, TAP + 8_000);
 
-    expect(turnOf(paused).clock).toMatchObject({ name: 'title', endsAt: null, leftMs: 12_000 });
+    expect(turnOf(paused).clock).toMatchObject({ name: 'answerStep', endsAt: null, leftMs: 12_000 });
     expect(tick(paused, TAP + 999_999)).toBe(paused);
     const resumed = setPaused(paused, false, TAP + 50_000);
     expect(nextDeadline(resumed)).toBe(TAP + 62_000);
@@ -229,18 +229,22 @@ describe('the title clock', () => {
   it('refuses a lock-in with an answer after the deadline, and accepts one before it', () => {
     const answer = { title: 'Song 3', artist: 'x' };
 
-    expect(lockIn(typing(), 'p2', 1, answer, TAP + TITLE_MS - 1).table!.turn.answer).toMatchObject(answer);
-    expect(() => lockIn(typing(), 'p2', 1, answer, TAP + TITLE_MS)).toThrow('time-over');
+    expect(lockIn(typing(), 'p2', 1, answer, TAP + ANSWER_MS - 1).table!.turn.answer).toMatchObject(answer);
+    expect(() => lockIn(typing(), 'p2', 1, answer, TAP + ANSWER_MS)).toThrow('time-over');
   });
 
-  it('undo of the lock-in (or of the timeout) brings back the title step with its full time', () => {
+  it('undo of the lock-in (or of the timeout) brings back the Answer step with its full time', () => {
     const state = typing();
-    const timedOut = finishClocks(state, TAP + TITLE_MS, 10_000)!;
+    const timedOut = finishClocks(state, TAP + ANSWER_MS, 10_000)!;
     const recorded = recordUndo(state, timedOut.move!, 'p2', timedOut.state);
 
     const back = settleClock(undoLast(recorded, TAP + 60_000), TAP + 60_000);
 
-    expect(turnOf(back)).toMatchObject({ step: 'placing', gap: 1, clock: { name: 'title', endsAt: TAP + 80_000 } });
+    expect(turnOf(back)).toMatchObject({
+      step: 'placing',
+      gap: 1,
+      clock: { name: 'answerStep', endsAt: TAP + 80_000 },
+    });
   });
 
   it('goes back to the gap-pick clock (with its full time) when the player trades: the gap is no longer right', () => {

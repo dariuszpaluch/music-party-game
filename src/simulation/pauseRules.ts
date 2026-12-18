@@ -3,13 +3,13 @@ import { isDeepStrictEqual } from 'util';
 import type { GameState, Table, Turn } from '../server/game/state';
 import type { Invariant, Sent } from './harness';
 
-const PAUSE_STEPS = ['gapPick', 'ask', 'title', 'window', 'thiefPick', 'reveal'] as const;
+const PAUSE_STEPS = ['gapPick', 'ask', 'answerStep', 'window', 'thiefPick', 'reveal'] as const;
 type PauseStep = (typeof PAUSE_STEPS)[number];
 
 const stepCounts = (): Record<PauseStep, number> => ({
   gapPick: 0,
   ask: 0,
-  title: 0,
+  answerStep: 0,
   window: 0,
   thiefPick: 0,
   reveal: 0,
@@ -34,12 +34,12 @@ export const stepOf = (turn: Turn): PauseStep => {
   return placingClock(turn);
 };
 
-const placingClock = (turn: Turn): 'gapPick' | 'ask' | 'title' => {
+const placingClock = (turn: Turn): 'gapPick' | 'ask' | 'answerStep' => {
   if (turn.gap === null) {
     return 'gapPick';
   }
 
-  return turn.ask === 'open' ? 'ask' : 'title';
+  return turn.ask === 'open' ? 'ask' : 'answerStep';
 };
 
 export const playingTable = (state: GameState): Table | undefined =>

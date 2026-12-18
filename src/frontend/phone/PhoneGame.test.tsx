@@ -45,7 +45,7 @@ const gameView = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): P
   return {
     phase: 'playing',
     answerMode: 'voice',
-    titleMs: 10_000,
+    answerMs: 10_000,
     me,
     players: [player('Kasia'), me],
     standings: null,
@@ -251,13 +251,13 @@ describe('PhoneGame frame', () => {
       show(gameView(asking));
 
       expect(host.querySelector('[data-screen="ask"]')).not.toBeNull();
-      expect(byId('ask')?.textContent).toContain(t.titleAsk);
-      expect(byId('ask')?.textContent).toContain(t.titleAskLead('voice', 10));
+      expect(byId('ask')?.textContent).toContain(t.askStep);
+      expect(byId('ask')?.textContent).toContain(t.askStepLead('voice', 10));
       expect(byId('ask-clock')).not.toBeNull();
       expect(byId('gap-picker')).toBeNull();
     });
 
-    it('closes the timeline sheet when the ask and the title steps start, so the 10 s ask clock is not hidden', () => {
+    it('closes the timeline sheet when the Ask step and the Answer step start, so the 10 s ask clock is not hidden', () => {
       show(gameView(mine));
       act(() => byId('me-bar')?.click());
       expect(byId('my-timeline-sheet')).not.toBeNull();
@@ -266,7 +266,7 @@ describe('PhoneGame frame', () => {
 
       for (const turn of [
         { ...mine, pickedGap: 1, ask: 'open', clock },
-        { ...mine, pickedGap: 1, ask: 'yes', clock: { ...clock, name: 'title' } },
+        { ...mine, pickedGap: 1, ask: 'yes', clock: { ...clock, name: 'answerStep' } },
       ] satisfies TurnView[]) {
         show(gameView(turn));
         act(() => byId('me-bar')?.click());
@@ -276,20 +276,20 @@ describe('PhoneGame frame', () => {
       }
     });
 
-    it('has no skip in the title step', () => {
+    it('has no skip in the Answer step', () => {
       show(gameView({ ...mine, pickedGap: 1, ask: 'yes' }));
 
       expect(byId('skip')).toBeNull();
     });
   });
 
-  describe('my title step', () => {
+  describe('my Answer step', () => {
     const answering: TurnView = {
       ...GAP_PICK,
       playerId: 'Ola',
       pickedGap: 1,
       ask: 'yes',
-      clock: { name: 'title', remainingMs: 7_200, frozen: false, durationMs: 10_000 },
+      clock: { name: 'answerStep', remainingMs: 7_200, frozen: false, durationMs: 10_000 },
     };
     const typing = (view: PhoneGameView): PhoneGameView => ({ ...view, answerMode: 'type' });
 
@@ -299,8 +299,8 @@ describe('PhoneGame frame', () => {
       show(gameView(answering));
 
       expect(host.querySelector('[data-screen="say"]')).not.toBeNull();
-      expect(byId('title-clock')?.textContent).toBe('8');
-      expect(byId('title-clock')?.getAttribute('aria-label')).toBe(t.sayLeft(8));
+      expect(byId('answer-step-clock')?.textContent).toBe('8');
+      expect(byId('answer-step-clock')?.getAttribute('aria-label')).toBe(t.sayLeft(8));
       expect(byId('voice-screen')?.textContent).toContain(t.sayNow);
       expect(byId('voice-screen')?.textContent).toContain(t.sayHead);
       expect(byId('lock-in')?.textContent).toBe(t.sayDone);
@@ -324,7 +324,7 @@ describe('PhoneGame frame', () => {
       expect(host.querySelector('[data-screen="type"]')).not.toBeNull();
       expect(byId('type-screen')?.textContent).toContain(t.typeHead);
       expect(byId('type-screen')?.textContent).toContain(t.typeSub);
-      expect(byId('title-clock')).not.toBeNull();
+      expect(byId('answer-step-clock')).not.toBeNull();
       expect(byId('answer-title')).not.toBeNull();
       expect(byId('answer-artist')).not.toBeNull();
       expect(byId('lock-in')?.textContent).toBe(t.typeSend);

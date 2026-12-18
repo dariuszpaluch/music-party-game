@@ -12,7 +12,7 @@ const CLOCK = { remainingMs: 7_000, frozen: false, durationMs: 20_000 };
 
 const callOf = (answerMode: 'voice' | 'type'): string => {
   const host = document.createElement('div');
-  act(() => createRoot(host).render(<TurnClock kind="title" clock={CLOCK} answerMode={answerMode} />));
+  act(() => createRoot(host).render(<TurnClock kind="answerStep" clock={CLOCK} answerMode={answerMode} />));
 
   return host.textContent ?? '';
 };

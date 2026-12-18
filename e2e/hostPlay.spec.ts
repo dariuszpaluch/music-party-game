@@ -59,7 +59,7 @@ test('a full turn of Phoneless players: gap, answer, steal, check', { tag: '@des
   await host.getByTestId(`host-gap-${right}`).click();
   await host.getByTestId('host-place-confirm').click();
 
-  await expect(step).toHaveText('Krok 2 z 4 · tytuł');
+  await expect(step).toHaveText('Krok 2 z 4 · czas na odpowiedź');
   await expect(host.getByTestId('turn-state')).toHaveText('Luka zapisana · zapytaj o tytuł');
   await expectPanelOnScreen(host);
   await host.getByTestId('host-title').fill('nie ta piosenka');
