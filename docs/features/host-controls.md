@@ -35,6 +35,7 @@ Design notes:
 
 - `POST /api/host/game/restart` also ends a running game (it pauses the speaker first). In the lobby it is refused (`not-playing`).
 - `POST /api/host/game/replay` plays the song from the start at the volume of its step. It is refused while paused.
+- `POST /api/host/game/stop-auto-next` ("Zatrzymaj") stops the auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the host screen may be late. A turn that is not revealed is refused.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
 - A verdict, "Pomiń piosenkę" and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`).
 - `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards.

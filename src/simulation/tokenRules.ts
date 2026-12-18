@@ -1,20 +1,20 @@
-// A verdict is set in two ways (a typed answer at the reveal, or the host's "+1 żeton"); this rule watches both, by
-// comparing the game after each move with the game after the move before.
 import type { GameState } from '../server/game/state';
 import { MAX_TOKENS } from '../shared/game';
 import type { Invariant, Sent } from './harness';
 
 export const capCounts = { given: 0 };
 
+/**
+ * Watches both ways a verdict is set (a typed answer at the reveal, the host's "+1 żeton") by comparing the game after
+ * each move with the game after the move before. An undo is skipped: it takes the game back.
+ */
 export const verdictRespectsCap: Invariant = (state, sim, before) => {
   const [was, now] = [before?.table?.turn, state.table?.turn];
 
-  // An undo takes the game back: the verdict it undoes is not given again
   if (sim.lastMove === 'undo' || !before || !was || !now?.answer || was.card.trackId !== now.card.trackId) {
     return;
   }
 
-  // Settled by this move: the answer had no verdict (or no answer yet) and has one now
   if (now.answer.verdict === 'pending' || (was.answer && was.answer.verdict !== 'pending')) {
     return;
   }
@@ -52,10 +52,7 @@ export const tokensChangedOnly = (before: GameState, after: GameState, who: stri
   }
 };
 
-/**
- * The host's verdict: the answer got the verdict asked for, and the active player got a token exactly when the host
- * accepted and they had less than `MAX_TOKENS`.
- */
+/** The active player gets a token exactly when the host accepted and they had less than `MAX_TOKENS`. */
 export const verdictChange =
   (accepted: boolean): NonNullable<Sent['changes']> =>
   (before, after) => {

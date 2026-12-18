@@ -1,4 +1,3 @@
-// Written here, not taken from the game (`game/lobby.ts`, `game/hostActions.ts`).
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
@@ -14,7 +13,7 @@ export const resetPlayerCounts = (): void => {
 
 const guestNumbers = new WeakMap<Sim, number>();
 
-/** A name that no player of this game has had (a name must be new, and removed players take theirs away). */
+/** Removed players take their names away, so a name is new for the whole game. */
 export const guestName = (sim: Sim): string => {
   const number = (guestNumbers.get(sim) ?? 0) + 1;
   guestNumbers.set(sim, number);
@@ -22,10 +21,7 @@ export const guestName = (sim: Sim): string => {
   return `Gość ${number}`;
 };
 
-/**
- * Whether a join is accepted: the table has a free colour, and a running game has a card in the deck for the start card
- * (after the end, and in the lobby, the player just waits).
- */
+/** A running game needs a card in the deck for the start card. After the end and in the lobby the player just waits. */
 export const mayJoin = (state: GameState): boolean =>
   state.players.length < PLAYER_COLORS.length && (state.phase !== 'playing' || (state.table?.deck.length ?? 0) > 0);
 
@@ -95,11 +91,11 @@ export const joinChange =
     }
   };
 
-/**
- * The first player of the next turn when the active player goes, from the order: the next one, or after the last one
- * the first of a new round (the waiting players join its end). Not for a tie-break round: who plays there is the game's.
- */
-const nextAfter = (order: readonly string[], pending: readonly string[], id: string): string | undefined => {
+const nextAfterOutsideTieBreak = (
+  order: readonly string[],
+  pending: readonly string[],
+  id: string,
+): string | undefined => {
   const rest = order.filter((other) => other !== id);
   const index = order.indexOf(id);
 
@@ -137,14 +133,13 @@ export const removeChange =
     const turn = table?.turn;
     const wasActive = turn?.playerId === id;
     const open = wasActive && (turn?.step === 'guessing' || turn?.step === 'stealing');
-    // A thief who picked or who is picking has paid for a steal that will not be played; one who ran out of time has not
-    const paid =
+    const paidForUnplayedSteal =
       wasActive && turn?.step === 'stealing'
         ? [...turn.steals.map(({ playerId }) => playerId), ...(turn.thief?.picking ? [turn.thief.playerId] : [])]
         : [];
 
     for (const other of before.players.filter((player) => player.id !== id)) {
-      const want = Math.min(MAX_TOKENS, other.tokens + (paid.includes(other.id) ? STEAL_COST : 0));
+      const want = Math.min(MAX_TOKENS, other.tokens + (paidForUnplayedSteal.includes(other.id) ? STEAL_COST : 0));
 
       if (tokensOf(after, other.id) !== want) {
         throw new Error(`${other.id} has ${tokensOf(after, other.id)} tokens after the removal, not ${want}`);
@@ -157,7 +152,7 @@ export const removeChange =
       }
     }
 
-    if (paid.length) {
+    if (paidForUnplayedSteal.length) {
       playerCounts.refundInWindow += 1;
     }
 
@@ -167,7 +162,6 @@ export const removeChange =
       return;
     }
 
-    // The cards of the player (and the open card of their turn) are on the discard pile, after the cards that were there
     const ids = (cards: readonly { trackId: string }[]) => cards.map(({ trackId }) => trackId);
     const discarded = ids([...gone.timeline, ...(open ? [turn.card] : [])]).sort();
 
@@ -210,7 +204,7 @@ export const removeChange =
       return;
     }
 
-    const first = nextAfter(table.order, table.pending, id);
+    const first = nextAfterOutsideTieBreak(table.order, table.pending, id);
 
     if (now.turn.step !== 'guessing' || now.paused || now.turn.card.trackId !== table.deck[0]?.trackId) {
       throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.trackId}, not a new card to guess`);
@@ -283,7 +277,6 @@ export const seatingRules: Invariant = ({ phase, table, players, removed }, sim,
   }
 };
 
-/** The removed phones that were already asked, per game: a phone is asked once after its removal. */
 const askedRemoved = new WeakMap<Sim, Set<string>>();
 
 export const removedPhonesKnow: Invariant = async (state, sim, _before, quick) => {
@@ -294,7 +287,6 @@ export const removedPhonesKnow: Invariant = async (state, sim, _before, quick) =
   const asked = askedRemoved.get(sim) ?? new Set<string>();
   askedRemoved.set(sim, asked);
 
-  // A token that is no longer removed (a new game) is asked again if it is removed again
   for (const token of asked) {
     if (!state.removed.some((seat) => seat.token === token)) {
       asked.delete(token);

@@ -11,10 +11,6 @@ import { activeId } from './turnMoves';
 const MAX_STEPS = 200;
 const SEEDS = [1, 2, 3, 4];
 
-/**
- * Plays fair steps until a state where `ready` holds, then the host removes the active player. The rules of the end
- * (`endsByTheRules`) judge the removal: the game must end exactly when the end rule of "Następny" says so.
- */
 const removeWhen = async (
   decksDir: string,
   setup: GameSetup,
@@ -75,7 +71,6 @@ describe('a removal of the active player that ends the game', () => {
     }
 
     expect(results.every(Boolean)).toBe(true);
-    // When the first seat (who leads on tokens) is not the one who goes, the rest of the table has a leader
     expect(results.filter((state) => state?.phase === 'ended').length).toBeGreaterThan(0);
   });
 

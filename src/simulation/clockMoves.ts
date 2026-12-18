@@ -16,10 +16,6 @@ import {
 
 type Case = 'empty' | 'selected' | 'ask' | 'titleSame' | 'titleOther';
 
-/**
- * The active player taps a gap, or confirms it. Nothing is sent when the move is not possible (the host has no tap for a
- * player without a phone).
- */
 const gapStep = (action: 'select' | 'pick', gapOf: (state: GameState, count: number) => number) =>
   move(
     action,
@@ -33,17 +29,12 @@ const gapStep = (action: 'select' | 'pick', gapOf: (state: GameState, count: num
       const res = await sendGap(sim, state, action, { gap });
 
       return { res, expect: 'ok', changes: gapChange(action, gap) } satisfies Sent;
-      // Quick: the clock that runs out right after is the full check
     },
     true,
   );
 
 const picked = (state: GameState): number => state.table?.turn.gap ?? 0;
 
-/**
- * In a turn that guesses the phone gets the case, and the clock runs out. Each part is nothing when its turn is not
- * there, so the move is valid on every state.
- */
 const clockCase = (kind: Case): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
@@ -51,16 +42,13 @@ const clockCase = (kind: Case): SimCommand => ({
       empty: [],
       selected: [gapStep('select', (_state, count) => count - 1)],
       ask: [gapStep('pick', (_state, count) => count - 1)],
-      // A phone says TAK first (a seat without a phone is in the title step at once)
       titleSame: [gapStep('pick', (_state, count) => count - 1), answerAsk(true, false, true)],
-      // The pick is the last gap, then TAK, "Wróć" and a tap on the first one
       titleOther: [
         gapStep('pick', (_state, count) => count - 1),
         answerAsk(true, false, true),
         gapStep('select', (state) => (picked(state) + 1) % 2),
       ],
     }[kind];
-    // Fair steps bring the turn to the guessing: the ask step made these cases too rare for random moves
     await toGuessing.run(model, sim);
     const { phase, table } = await latestGame(sim);
 
@@ -75,7 +63,7 @@ const clockCase = (kind: Case): SimCommand => ({
   toString: () => `clockCase(${kind})`,
 });
 
-/** A clock runs out with a case on the phone. It is one of the rare moves (`tokenMoves.ts`): each case plays turns first. */
+/** A rare move (`tokenMoves.ts`): each case plays turns first. */
 export const clockCaseMove: fc.Arbitrary<SimCommand> = fc
   .constantFrom<Case>('empty', 'selected', 'ask', 'titleSame', 'titleOther', 'titleOther')
   .map(clockCase);

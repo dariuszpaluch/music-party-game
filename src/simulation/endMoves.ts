@@ -11,9 +11,9 @@ import { verdictChange } from './tokenRules';
 import { gapChange, gapOf, nextChange, sendGap } from './turnMoves';
 
 /**
- * Who types the right answer in fair turns (the others say nothing and the host presses "Nie"):
- * `none` - nobody, so everybody stays level; `first` - the first seat, who then leads on tokens;
- * `tieBreaker` - the first leader of a tie-break round, so the tie-break has a winner.
+ * Who types the right answer in fair turns. The others say nothing and the host presses "Nie".
+ * `none`: nobody, so everybody stays level. `first`: the first seat, who then leads on tokens.
+ * `tieBreaker`: the first leader of a tie-break round, so the tie-break has a winner.
  */
 export type Typist = 'none' | 'first' | 'tieBreaker';
 
@@ -66,7 +66,6 @@ const fairAct =
         throw new Error('simulator: a clock must run in this step');
       }
 
-      // A thief clock that ends the last chance to steal reveals at once
       const windowRunsOn: NonNullable<Sent['changes']> = ({ table: was }, { table: now }) =>
         now?.turn.step === 'revealed' && was
           ? assertThat(noOneLeftAfterThief(state, was.turn), 'the window ended with a challenger left')
@@ -116,7 +115,7 @@ export const toGuessing: SimCommand = {
   toString: () => 'toGuessing',
 };
 
-const FULL_CHECK_EVERY = 4;
+const FAIR_RUN_FULL_CHECK_EVERY = 4;
 const MAX_FAIR_STEPS = 30;
 
 const fairRunMove = fc
@@ -130,9 +129,11 @@ const fairRunMove = fc
     return {
       check: () => true,
       run: async (model, sim) => {
-        // The costly rules look at every 4th step and at the last one
         for (let i = 0; i < steps && (await latestGame(sim)).phase === 'playing'; i += 1) {
-          await (i % FULL_CHECK_EVERY === FULL_CHECK_EVERY - 1 || i === steps - 1 ? full : quick).run(model, sim);
+          await (i % FAIR_RUN_FULL_CHECK_EVERY === FAIR_RUN_FULL_CHECK_EVERY - 1 || i === steps - 1 ? full : quick).run(
+            model,
+            sim,
+          );
         }
       },
       toString: () => `fairRun(steps=${steps}, typist=${typist})`,
@@ -180,7 +181,6 @@ const restartMove = move('playAgain', async (sim, state) => {
 });
 
 const startAgainMove = move('startAgain', async (sim, state) => {
-  // No player (the host removed them all and ended the game), or too many players for the songs: the host must add or remove first
   if (state.phase !== 'lobby' || !state.players.length || !(await hasSongsForAnotherGame(sim, state.players.length))) {
     return null;
   }
@@ -218,10 +218,7 @@ export const playAgain: SimCommand = {
 };
 const playAgainMove = fc.constant(playAgain);
 
-/**
- * A share of a slot of the move list: fair turns are a quick way to the end of a game and "play again" a way to a
- * second game, but both cost many requests, so they take a small part of a slot of `playOn`.
- */
+/** Fair turns and "play again" cost many requests, so they take a small part of a slot of `playOn`. */
 export const withEndMoves = (playOn: fc.Arbitrary<SimCommand>): fc.Arbitrary<SimCommand> =>
   fc.oneof(
     { arbitrary: playOn, weight: 6 },

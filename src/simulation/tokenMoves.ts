@@ -12,7 +12,6 @@ import { actorsOf, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendAs,
 const runningTable = (state: GameState): Table | undefined =>
   state.phase === 'playing' && state.table && !state.table.paused ? state.table : undefined;
 
-/** Picks a seat. `able`: one of the seats that pass `may`, so most moves are accepted; none: nothing is sent. */
 const pickSeat = <T extends { playerId: string }>(
   seats: readonly T[],
   index: number,
@@ -24,10 +23,6 @@ const pickSeat = <T extends { playerId: string }>(
   return pool.length ? pool[index % pool.length] : undefined;
 };
 
-/**
- * Skip: the player paid 1 token, the song went to the discard pile (not shown anywhere: `leaks.ts`), and the same
- * player guesses the top card of the deck, with no gap and no answer.
- */
 const skipChange =
   (playerId: string): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -62,10 +57,6 @@ const skipChange =
     }
   };
 
-/**
- * A player skips the song. `able`: the active player with a token, so most skips are accepted (fair steps bring the
- * turn to the guessing first); the others are raw.
- */
 const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }): SimCommand => {
   const once = skipOnce(seat, able);
 
@@ -91,7 +82,6 @@ const skipOnce = (seat: number, able: boolean): SimCommand =>
       table.turn.step === 'guessing' &&
       tokensOf(state, playerId) >= SKIP_COST &&
       table.deck.length > 0;
-    // A skip has no host route: a player without a phone cannot skip
     const who = pickSeat(sim.seats, seat, may, able);
 
     if (!who) {
@@ -103,10 +93,7 @@ const skipOnce = (seat: number, able: boolean): SimCommand =>
     return { res, expect: may(who) ? 'ok' : 'refused', changes: skipChange(who.playerId) } satisfies Sent;
   });
 
-/**
- * Trade: the player paid 3 tokens and got the top card of the deck on their timeline (still sorted: the invariant);
- * the deck lost that card, and the song of the turn did not change.
- */
+/** The deck loses the card that the player gets, and the song of the turn does not change. */
 export const tradeChange =
   (playerId: string): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -143,8 +130,6 @@ export const tradeChange =
       throw new Error('a trade changed the song');
     }
 
-    // A new card shifts the gaps: the active player who traded while guessing (also in the title step) must pick again,
-    // with the gap-pick clock. Any other trade leaves the turn as it was.
     const [turnWas, turn] = [before.table?.turn, after.table?.turn];
 
     if (turnWas?.playerId === playerId && turnWas.step === 'guessing') {
@@ -164,10 +149,7 @@ export const resetActiveTradeCounts = (): void => {
   Object.assign(activeTradeCounts, { guessing: 0, title: 0 });
 };
 
-/**
- * Whether a player may trade now: the game runs, the deck has a card, the player has 3 tokens, and is not the active player who locked in
- * (that player may not change their timeline before the reveal).
- */
+/** The active player may not trade after the lock-in: the timeline must not change before the reveal. */
 export const mayTrade = (state: GameState, playerId: string): boolean => {
   const table = runningTable(state);
 
@@ -199,11 +181,6 @@ const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat,
 
 const MAX_ACTIVE_TRADE_STEPS = 40;
 
-/**
- * The active player trades while they guess: in the gap pick, or in the title step (`picked`: the right gap is confirmed
- * first). The first seat types the right answers in fair steps until it has 3 tokens at its turn. Random moves seldom get a
- * player with 3 tokens to a gap pick. Nothing is sent when the game does not come there.
- */
 const activeTrade = (picked: boolean): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
@@ -250,10 +227,6 @@ const activeTrade = (picked: boolean): SimCommand => ({
   toString: () => `activeTrade(${picked ? 'title step' : 'gap pick'})`,
 });
 
-/**
- * The host presses "+1 żeton" or "Nie". It works once, on the answer of the revealed turn that waits for it, with the
- * id of that turn (`stale`: an old id, always refused). Not blocked by a pause: the host decides, as the code does.
- */
 const verdictMove = fc
   .record({ accepted: fc.constantFrom(true, true, true, false), stale: fc.boolean(), able: fc.boolean() })
   .map(({ accepted, stale, able }) =>
@@ -263,24 +236,16 @@ const verdictMove = fc
         state.phase === 'playing' && table?.turn.step === 'revealed' && table.turn.answer?.verdict === 'pending';
       const turnId = table && !stale ? table.turn.id : 'old';
 
-      // An `able` verdict waits for an answer that waits for it: nothing is sent before
       if (able && !open) {
         return null;
       }
 
-      // A game with no running turn has no id to send: the request still must be refused
       const res = await sim.send('/host/game/answer', { accepted, turnId });
 
       return { res, expect: open && !stale ? 'ok' : 'refused', changes: verdictChange(accepted) } satisfies Sent;
     }),
   );
 
-/**
- * Plays the turn one step on, the way a table would: the active player locks in (a typed answer, mostly the right one,
- * on the right gap or on any gap: the token does not depend on the gap), the steal window ends, the host judges an
- * answer that waits for it, else the host presses "Następny". It is the way to tokens: random moves seldom play
- * enough turns for a player to reach the cap. A paused or ended game, or a thief who picks: nothing is sent.
- */
 const playOnMove = fc
   .record({
     gap: fc.oneof(
@@ -326,7 +291,6 @@ const playOnMove = fc
         return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) } satisfies Sent;
       }
 
-      // The host removed everybody: "Następny" waits for a new player (the move `next` sends it and expects the refusal)
       if (!table.order.length && !table.pending.length) {
         return null;
       }
@@ -335,9 +299,7 @@ const playOnMove = fc
     }),
   );
 
-// Tokens come with the answers and the host's verdicts (so some players reach the cap); players spend them rarely
 export const tokenMoves: fc.Arbitrary<SimCommand>[] = [playOnMove, withEndMoves(playOnMove), verdictMove];
-/** Skip and trade: few are accepted, so the test undoes a big share of them. */
 export const rareTokenMoves: fc.Arbitrary<SimCommand>[] = [
   fc.oneof(skipMove, skipMove, tradeMove, fc.boolean().map(activeTrade), clockCaseMove),
 ];

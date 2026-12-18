@@ -8,13 +8,11 @@ type GapChoice = 'right' | number;
 type AnswerChoice = 'right' | 'wrong' | 'empty';
 export type GapAction = 'select' | 'pick' | 'lock-in';
 
-// A wrong gap more often than a right one: a wrong gap is what gives a thief a chance
 const gapArb: fc.Arbitrary<GapChoice> = fc.oneof(
   { arbitrary: fc.constant('right' as const), weight: 1 },
   { arbitrary: fc.nat({ max: 20 }), weight: 2 },
 );
 const answerArb = fc.constantFrom<AnswerChoice>('right', 'wrong', 'empty');
-// The lock-in twice: it opens the steal window, and the steal moves need that
 const actionArb = fc.constantFrom<GapAction>('select', 'pick', 'lock-in', 'lock-in');
 const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
 
@@ -31,10 +29,6 @@ const PHONE_ROUTES: Record<PlayerRoute, string> = {
   skip: '/player/skip',
   trade: '/player/trade',
 };
-/**
- * The host's route for each move of a seat without a phone. The host has none for a selection (a tap), a skip, a pass
- * and the ask step (a seat without a phone has none).
- */
 const HOST_ROUTES: Partial<Record<PlayerRoute, string>> = {
   pick: '/host/game/host-play/pick',
   'lock-in': '/host/game/host-play/lock-in',
@@ -79,7 +73,6 @@ export const sendByHost = async (
   return res;
 };
 
-// The phone of a removed player is still a seat: its move goes out too (and must be refused).
 export const sendAs = async (
   sim: Sim,
   state: GameState,
@@ -97,7 +90,7 @@ export const actorsOf = (sim: Sim, state: GameState): { playerId: string }[] => 
   ...sim.seats,
 ];
 
-/** The id of the active player (the turn keeps the id when the host removed that player and nobody was left). */
+/** The turn keeps the id when the host removed that player and nobody was left. */
 export const activeId = (state: GameState): string => state.table?.turn.playerId ?? '';
 
 export const activeTimeline = (state: GameState) =>
@@ -134,10 +127,7 @@ export const answerOf = (state: GameState, choice: AnswerChoice): { title?: stri
 export const sendGap = (sim: Sim, state: GameState, action: GapAction, body: object): Promise<Response> =>
   sendAs(sim, state, activeId(state), action, body);
 
-/**
- * What an accepted gap move must change: select stores the selected gap, pick the gap, lock-in locks the gap in and the
- * turn leaves the guessing (a steal window or a reveal; `stealWindowOpens` in `stealMoves.ts` checks which one).
- */
+/** After a lock-in the turn leaves the guessing for a steal window or a reveal: `stealWindowOpens` checks which one. */
 export const gapChange =
   (action: GapAction, gap: number): NonNullable<Sent['changes']> =>
   (_before, { table }) => {
@@ -165,7 +155,6 @@ const gapMove = fc
       const gap = gapOf(state, choice);
       const body = action === 'lock-in' ? { gap, ...answerOf(state, answer) } : { gap };
 
-      // The host has no selection for a player without a phone (it is only a tap)
       if (!canSendAs(sim, activeId(state), action)) {
         return null;
       }
@@ -187,11 +176,7 @@ export const mayAsk = (state: GameState, playerId: string): boolean => {
   return !!turn && !table.paused && turn.playerId === playerId && turn.step === 'guessing' && turn.ask === 'open';
 };
 
-/**
- * What an accepted answer to the ask step must change: TAK starts the title step; NIE locks the gap in (the selected one
- * after "Wróć") with no answer and no token, and the turn leaves the guessing (`stealWindowOpens` judges the window).
- * The ask clock that runs out must do what NIE does.
- */
+/** NIE locks in the selected gap (after "Wróć" it may differ from the picked one) with no answer and no token. */
 export const askChange =
   (knows: boolean): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -219,7 +204,6 @@ export const askChange =
     }
   };
 
-/** In the gap pick the active phone confirms the right gap first: random moves seldom stop in the ask step. */
 const pickFirst = move(
   'pick',
   async (sim, state) => {
@@ -235,7 +219,6 @@ const pickFirst = move(
   true,
 );
 
-// Nothing is sent for a seat without a phone: the host has no ask step for it.
 const askMove = fc
   .record({ knows: fc.boolean(), other: fc.oneof({ arbitrary: fc.constant(false), weight: 4 }, fc.constant(true)) })
   .map(({ knows, other }): SimCommand => ({
@@ -272,7 +255,6 @@ const outOfTurnMove = fc
   .record({ seat: fc.nat(), action: actionArb, gap: fc.nat({ max: 5 }) })
   .map(({ seat, action, gap }) =>
     move(`outOfTurn(seat=${seat}, ${action}, gap=${gap})`, async (sim, state) => {
-      // Phones only: the host's moves belong to the turn, so they name no other player
       const others = sim.seats.filter(({ playerId }) => playerId !== state.table?.turn.playerId);
 
       if (!others.length) {
@@ -300,8 +282,6 @@ export const nextChange = (before: GameState, after: GameState): void => {
 const nextMove = fc.constant(
   move('next', async (sim, state) => {
     const revealed = state.phase === 'playing' && !state.table?.paused && state.table?.turn.step === 'revealed';
-    // With nobody at the table "Następny" waits for the host to add a player, unless the deck is empty: that ends the game
-    // at once. (With nobody and a tie-break round the game ends too: no rule says what is right, so nothing is sent.)
     const { table } = state;
     const nobody = !!table && !table.order.length && !table.pending.length;
 
@@ -328,16 +308,6 @@ export const resetClockCounts = (): void => {
   Object.assign(clockCounts, { gapPickSelected: 0, gapPickEmpty: 0, askTimeout: 0, titleOtherGap: 0 });
 };
 
-/**
- * What the game must do when the gap-pick clock, the ask clock or the title clock runs out, as the rules say (the other
- * clocks only must change the step):
- * - gap pick with a gap selected: that gap is confirmed (not gap 0) and the ask step starts with its clock (the title
- *   step for a seat without a phone);
- * - ask step: what NIE does (`askChange`);
- * - gap pick with nothing selected: the card drops, nobody gets it, and the turn is `revealed` with the outcome `timeout`;
- * - title step: the gap that is selected at that moment is locked in (after "Wróć" it may differ from the picked one),
- *   with no answer; `stealWindowOpens` in `stealMoves.ts` judges the window.
- */
 const clockRuleHolds = (before: GameState, after: GameState): void => {
   const [was, now] = [before.table?.turn, after.table?.turn];
 
@@ -380,7 +350,6 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
 };
 
 export const clockRuns = move('clockRunsOut', async (sim, state) => {
-  // The clocks of the steal window have their own moves (`stealMoves.ts`)
   if (state.table?.turn.step === 'stealing') {
     return null;
   }
@@ -402,8 +371,6 @@ export const clockRuns = move('clockRunsOut', async (sim, state) => {
 });
 const clockMove = fc.constant(clockRuns);
 
-// The gap move 3 times: a turn needs a lock-in, so games move on; the ask move twice: it is a step of every turn of a
-// phone; out of turn is a small share
 export const turnMoves: fc.Arbitrary<SimCommand>[] = [
   gapMove,
   gapMove,

@@ -1,4 +1,3 @@
-// Every rule that the simulator checks after each move, in one list: the random games and the fair games use it.
 import { endsByTheRules, hostCanGoOn } from './endRules';
 import type { Invariant } from './harness';
 import { basicInvariants } from './invariants';

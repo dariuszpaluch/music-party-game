@@ -27,10 +27,6 @@ const passPart = async (sim: Sim, state: GameState, quarters: number): Promise<b
   return true;
 };
 
-/**
- * The host pauses: the game freezes. Any time, also twice (the second pause changes nothing). Often after a part of the
- * time of the clock has passed: the pause must keep the time that is left, not the full time.
- */
 const pauseMove = fc.constantFrom(0, 0, 1, 2, 3).map((quarters) =>
   move(`pause${quarters ? 'Later' : ''}`, async (sim, state) => {
     if (quarters) {
@@ -61,11 +57,6 @@ const timePassesMove = fc
     ),
   );
 
-/**
- * A short pause, all in one move: the host pauses (often after a part of the time has passed), time passes (up to an
- * hour: no clock runs out), the phones send their moves (all refused), then the host resumes and the clocks go on with
- * the time left. A pause that lasts over other moves would take many moves of a run, and the games need them.
- */
 const pauseBreak = (quarters: number, seconds: number): SimCommand =>
   move(`pauseBreak${quarters ? 'Later' : ''}`, async (sim, state) => {
     if (!playingTable(state) || playingTable(state)?.paused) {
@@ -85,7 +76,6 @@ const pauseBreak = (quarters: number, seconds: number): SimCommand =>
 
     const mid = await sim.game();
     pauseChange(pausedAt)(state, mid);
-    // The rules of every move hold in the paused game too (a quick check: the views follow at the end of the move)
     await checkInvariants(mid, sim, state, true);
     await sim.passTime(seconds * 1000);
 
@@ -144,10 +134,6 @@ const PREPARE: Record<(typeof PAUSE_AT_STEPS)[number], SimCommand[]> = {
   thiefPick: [toGuessing, toWindow, claim(0, true)],
 };
 
-/**
- * A short pause in a step that random moves seldom stop at (the title step, a steal window, a thief who picks): the moves that bring the turn there, then a `pauseBreak`
- * when the turn is there (a game with no steal window or with nobody who can steal never gets to a thief who picks).
- */
 const pauseAtMove = fc
   .record({
     step: fc.constantFrom(...PAUSE_AT_STEPS),
@@ -172,10 +158,6 @@ const pauseAtMove = fc
 
 const turnIdFor = (state: GameState, stale: boolean): string => (state.table && !stale ? state.table.turn.id : 'old');
 
-/**
- * What the host's "Powtórz turę" and "Pomiń piosenkę" must do: the same player gets the next card of the deck, free,
- * with a new gap pick (a clock of the full time); the old card goes to the discard pile; tokens and timelines stay.
- */
 const newSongChange =
   (nowMs: number): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -224,7 +206,6 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
         const [nowMs, before] = [sim.now(), await disabledCount(sim)];
         const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
         const may = !!table && !table.paused && table.turn.step === 'guessing' && table.deck.length > 0 && !stale;
-        // The list of disabled songs grows by the song of the turn and only for a disable that was accepted
         const want = before + (may && disables ? 1 : 0);
 
         if ((await disabledCount(sim)) !== want) {
@@ -234,7 +215,6 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
         return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;
       });
 
-      // `ready`: first bring the turn to the gap pick, the only step where the move works
       if (!ready) {
         return command;
       }
@@ -249,10 +229,6 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
       };
     });
 
-/**
- * "Zatrzymaj": the auto-advance of the reveal stops, nothing else changes and no move to undo is recorded. An old turn
- * id or a game that is not running is a no-op success (the host screen may be late), a turn that is not revealed is refused.
- */
 const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) =>
   move(`stopAutoNext${stale ? '(stale)' : ''}`, async (sim, state) => {
     const table = playingTable(state);
@@ -266,7 +242,6 @@ const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) 
       return { res, expect: 'refused' } satisfies Sent;
     }
 
-    // After the stop no clock runs: not even when the simulator's time moves on by an hour
     if (res.ok && (await sim.clockRunsOut())) {
       throw new Error('a clock ran out after the host stopped the auto-advance');
     }
@@ -289,8 +264,6 @@ const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) 
   }),
 );
 
-// Two slots of the many in a game: a paused game refuses every phone move, so long pauses and many host moves would
-// leave too few turns for the games to end. A short pause is one move (`pauseBreak`); a pause over other moves is rare.
 export const hostMoves: fc.Arbitrary<SimCommand>[] = [
   fc.oneof(
     { arbitrary: pauseBreakMove, weight: 4 },

@@ -33,20 +33,18 @@ describe('leaksIn', () => {
 });
 
 describe('noSongBeforeReveal', () => {
+  const playerOfTheFakePhone = playerSchema.parse({
+    id: 'p1',
+    name: 'Gracz',
+    color: PLAYER_COLORS[0],
+    avatar: AVATARS[0],
+    token: 't',
+    joinedAt: '',
+  });
   const stateOf = (card: Card, step: 'guessing' | 'revealed'): GameState => ({
     ...newGame(),
     phase: 'playing',
-    // The seat of the fake phone below has a player (a phone with no player is a removed one: no view is read)
-    players: [
-      playerSchema.parse({
-        id: 'p1',
-        name: 'Gracz',
-        color: PLAYER_COLORS[0],
-        avatar: AVATARS[0],
-        token: 't',
-        joinedAt: '',
-      }),
-    ],
+    players: [playerOfTheFakePhone],
     table: tableSchema.parse({
       editions: [],
       deck: [],
@@ -104,7 +102,6 @@ describe('noSongBeforeReveal', () => {
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
     await noSongBeforeReveal(stateOf(other, 'revealed'), sim);
     phone = leakingPhone;
-    // The views are read again only when the game changed (here: a pause)
     const paused = stateOf(other, 'revealed');
 
     if (paused.table) {

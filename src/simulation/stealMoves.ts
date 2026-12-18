@@ -14,7 +14,6 @@ const windowOf = (state: GameState): Turn | undefined => {
   return table && !table.paused && table.turn.step === 'stealing' ? table.turn : undefined;
 };
 
-/** The game as `revealGivesCardOnce` needs it for a reveal that the pick itself causes: the window with the pick in it. */
 const withPick = (state: GameState, playerId: string, gap: number): GameState =>
   state.table
     ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, gap }] } } }
@@ -42,15 +41,15 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
 };
 
 /**
- * After the lock-in (a lock-in or the end of the title step) the steal window opens only in a game that has one, and only
- * when another player has a token to steal with; else the card is revealed at once.
+ * After the lock-in (a lock-in or the end of the title step) the steal window opens only in a game that has one, and
+ * only when another player has a token to steal with. Else the card is revealed at once.
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
   const [was, turn] = [before?.phase === 'playing' ? before.table?.turn : undefined, table?.turn];
   const locked = !!before && !!was && !!turn && was.card.trackId === turn.card.trackId && was.step === 'guessing';
+  const endsTheTurnWithoutLockIn = sim.lastMove === 'undo' || sim.lastMove === 'remove';
 
-  // A removal ends the turn too (nobody left), a timeout of the gap pick drops the card: neither is a lock-in
-  if (!locked || sim.lastMove === 'undo' || sim.lastMove === 'remove' || turn.step === 'guessing') {
+  if (!locked || endsTheTurnWithoutLockIn || turn.step === 'guessing') {
     return;
   }
 
@@ -90,10 +89,7 @@ const claimChange =
     }
   };
 
-/**
- * A player presses "Kradnę!": a challenger with a token may; the active player, a second thief or a player with no
- * token may not. `able`: the move looks for a challenger who may, so most presses are accepted; the others are raw.
- */
+/** `able`: looks for a challenger who may press, so most presses are accepted. The others are raw. */
 export const claim = (seat: number, able: boolean): SimCommand =>
   move(`claim(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
     const open = windowOf(state);
@@ -106,7 +102,6 @@ export const claim = (seat: number, able: boolean): SimCommand =>
     const actors = actorsOf(sim, state);
     const ableSeats = actors.filter(mayClaim);
 
-    // An `able` press waits for a window with a challenger: nothing is sent before
     if (able && !ableSeats.length) {
       return null;
     }
@@ -121,9 +116,8 @@ const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat,
 export const passCounts = { early: 0, afterThief: 0 };
 
 /**
- * "Nie kradnę" of a phone seat: accepted for a challenger with a token who did not pass and is not the thief; the active
- * player, a second pass, the thief, a player with no token and a removed phone are refused. The pass that leaves
- * nobody who can still steal (and no thief picking) reveals at once; a seat without a phone with a token keeps the window.
+ * The pass that leaves nobody who can still steal (and no thief picking) reveals at once. A seat without a phone that
+ * has a token keeps the window open.
  */
 export const pass = (seat: number, able: boolean): SimCommand =>
   move(`pass(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
@@ -143,8 +137,7 @@ export const pass = (seat: number, able: boolean): SimCommand =>
 
     const who = (able ? ableSeats : sim.seats)[seat % (able ? ableSeats : sim.seats).length];
     const accepted = mayPass(who.playerId);
-    // Everybody but the active player has a phone and has passed, is the thief or has no token; nobody is picking
-    const ends =
+    const nobodyCanStealAnyMore =
       accepted &&
       !open?.thief?.picking &&
       state.players.every(
@@ -164,7 +157,7 @@ export const pass = (seat: number, able: boolean): SimCommand =>
       changes: (before, after) => {
         const now = after.table?.turn;
 
-        if (ends) {
+        if (nobodyCanStealAnyMore) {
           passCounts.early += 1;
 
           if (now?.step !== 'revealed') {
@@ -188,10 +181,6 @@ export const pass = (seat: number, able: boolean): SimCommand =>
   });
 const passMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => pass(seat, able));
 
-/**
- * The thief (or someone else) confirms a gap of the active player's timeline. `right`: a gap the card fits. `valid`:
- * the thief sends a free gap of the timeline, so most picks are accepted; the others are raw numbers (also too big ones).
- */
 const stealPickMove = fc
   .record({
     seat: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
@@ -207,10 +196,8 @@ const stealPickMove = fc
       async (sim, state) => {
         const turn = windowOf(state);
         const timeline = activeTimeline(state);
-        // A thief the host removed is no player any more: its pick must be refused, and a `valid` one is not sent
         const thiefId = state.players.find(({ id }) => id === turn?.thief?.playerId)?.id;
 
-        // A `valid` pick of the thief waits for a thief who picks: nothing is sent before
         if (valid && !(turn?.thief?.picking && thiefId)) {
           return null;
         }
@@ -221,7 +208,6 @@ const stealPickMove = fc
         const rightGap = timeline.filter((card) => card.year <= year).length;
         let gap = choice === 'right' ? rightGap : choice % (timeline.length + 2);
 
-        // The gap of the lock-in is taken: a valid pick goes to the next one (a timeline has 2 gaps at least)
         if (valid && gap > timeline.length) {
           gap = 0;
         }
@@ -246,7 +232,6 @@ const stealPickMove = fc
           changes: (before, after) => {
             const now = after.table?.turn;
 
-            // Everybody else passed during the pick: nobody can act any more, so the card is revealed at once
             if (ends) {
               passCounts.afterThief += 1;
 
@@ -267,7 +252,6 @@ const stealPickMove = fc
               throw new Error('the window did not run on after the pick');
             }
 
-            // The token was paid at "Kradnę!": the pick costs nothing more
             if (tokensOf(after, who) !== tokensOf(before, who)) {
               throw new Error('the pick changed tokens');
             }
@@ -295,10 +279,7 @@ const wrongGaps = (state: GameState): number[] => {
   return Array.from({ length: timeline.length + 1 }, (_, gap) => gap).filter((gap) => !fits(timeline, gap, year));
 };
 
-/**
- * The active player locks in a wrong gap, when the game runs and the timeline has `min` wrong gaps (2: a thief could
- * pick another wrong one).
- */
+/** `min`: the wrong gaps the timeline must have (2: a thief could pick another wrong one). */
 export const wrongLock = (min: number) =>
   move('wrongLock', async (sim, state) => {
     const wrong = wrongGaps(state);
@@ -341,10 +322,6 @@ export const thiefPicks = (right: boolean) =>
     } satisfies Sent;
   });
 
-/**
- * A whole window in which a challenger steals, so the card goes to the thief (a right gap) or to nobody (a wrong one).
- * Random moves seldom make a wrong lock-in and a steal in the same window. Each part is nothing when its turn is not there.
- */
 const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
     check: () => true,
@@ -376,7 +353,6 @@ const passDuringPickRun = fc.constant({
   toString: () => 'passDuringPickRun',
 } satisfies SimCommand);
 
-/** The thief-pick clock runs out: the thief keeps the loss of the token and the window runs on. */
 const thiefClockMove = fc.constant(
   move('thiefClockRunsOut', async (sim, state) => {
     const turn = windowOf(state);
@@ -412,7 +388,6 @@ const thiefClockMove = fc.constant(
           throw new Error('a thief who ran out of time got a pick');
         }
 
-        // No refund for the thief who did not pick in time (a thief the host removed has no tokens to look at)
         const thiefId = turn.thief?.playerId ?? '';
 
         if (before.players.some(({ id }) => id === thiefId) && tokensOf(after, thiefId) !== tokensOf(before, thiefId)) {
@@ -423,7 +398,6 @@ const thiefClockMove = fc.constant(
   }),
 );
 
-// The window is open only a short while: press and pick twice, so a steal happens often
 export const stealMoves: fc.Arbitrary<SimCommand>[] = [
   claimMove,
   claimMove,

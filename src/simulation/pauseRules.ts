@@ -51,10 +51,7 @@ export const unchanged = (before: GameState, after: GameState): void => {
   }
 };
 
-/**
- * What a pause must do: the game is paused, the clock of the turn and the steal window are frozen with the time they
- * had left; a thief who picks keeps the window frozen already. A game that is paused already stays as it is.
- */
+/** A thief who picks has a frozen window already. A game that is paused already must stay as it is. */
 export const pauseChange =
   (nowMs: number): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -98,7 +95,6 @@ export const pauseChange =
     pauseCounts[stepOf(was)] += 1;
   };
 
-/** What a resume must do: the clock and the steal window run on with the time they had left, counted from now. */
 export const resumeChange =
   (nowMs: number): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -138,7 +134,7 @@ export const resumeChange =
     resumeCounts[stepOf(was)] += 1;
   };
 
-/** A frozen clock is a paused game and a running one is not: the clocks and the steal window of the turn. */
+/** A clock is frozen exactly when the game is paused. */
 export const clocksFollowPause: Invariant = ({ phase, table }) => {
   if (phase !== 'playing' || !table) {
     return;
@@ -155,10 +151,6 @@ export const clocksFollowPause: Invariant = ({ phase, table }) => {
   }
 };
 
-/**
- * The clock a step needs, written again here (not taken from the game): the gap pick, the ask and the title step have their
- * clocks, a thief who picks has one, a reveal has the auto-advance unless the host stopped it or a verdict waits.
- */
 const clockNeeded = (turn: Turn): string | null => {
   if (turn.step === 'guessing') {
     return guessingClock(turn);
@@ -171,7 +163,7 @@ const clockNeeded = (turn: Turn): string | null => {
   return turn.autoNextStopped || turn.answer?.verdict === 'pending' ? null : 'autoNext';
 };
 
-/** The turn has the clock of its step: no clock is lost, none is left from an old step, and a stopped auto-advance stays stopped. */
+/** A stopped auto-advance stays stopped. */
 export const clockFitsStep: Invariant = ({ phase, table }) => {
   if (phase !== 'playing' || !table) {
     return;

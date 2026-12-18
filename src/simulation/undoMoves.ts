@@ -39,11 +39,6 @@ const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
   return path || 'the game';
 };
 
-/**
- * The game without what an undo changes on purpose: the undo steps, the pause, and the deadlines of the turn (they start
- * again, the next function checks them). A deck with only Spotify links loads cards in the background, so the cards
- * still to come are compared as a queue, and the loaded cards only as far as the other game has them.
- */
 const withoutDeadlines = (state: GameState, loaded: number): unknown => ({
   ...state,
   undo: [],
@@ -57,11 +52,6 @@ const withoutDeadlines = (state: GameState, loaded: number): unknown => ({
   },
 });
 
-/**
- * What an undo must do: the game is as it was before the move (the cards the move drew are on top of the deck again),
- * not paused, the clock of the step and the steal window start again with their full time, and the list of disabled
- * songs gives the song back when the undone move was a disable.
- */
 const undoRestores =
   (mark: UndoMark, nowMs: number): NonNullable<Sent['changes']> =>
   (_before, after) => {
@@ -91,7 +81,6 @@ const undoRestores =
       throw new Error(`the clock is ${JSON.stringify(turn.clock)}, not ${JSON.stringify(clock)} (a full time)`);
     }
 
-    // A window that was open starts again with its full length; a thief who picks keeps it frozen as it was
     const open = was.step === 'stealing' && !was.thief?.picking;
     const [ends, left] = open ? [nowMs + was.stealMs, null] : [was.stealEndsAt, was.stealRemaining];
 
@@ -133,7 +122,6 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
     body.move = UNDO_MOVES[(UNDO_MOVES.indexOf(body.move) + 1) % UNDO_MOVES.length];
   }
 
-  // The game checks in this order: nothing to undo, a step that is not the one confirmed, a paused game
   const refusal = refusalOf({ hasUndo: top !== undefined, isStale: stale !== null, isPaused: !!state.table?.paused });
   const disabledBefore = top?.move === 'disable' ? await disabledCount(sim) : null;
   const nowMs = sim.now();
@@ -171,21 +159,15 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
   };
 };
 
-/**
- * "Cofnij ruch": a plain undo, an undo of another step than the one on top (a phone or the timer moved on since the host
- * asked), or one sent when nothing can be undone or the game is paused. Every refusal changes nothing.
- */
-const undoMove = fc.constantFrom<'depth' | 'move' | null>(null, null, null, null, 'depth', 'move').map((stale) =>
-  move(`undo${stale ? `(stale ${stale})` : ''}`, async (sim, state) =>
-    // An ended game waits for "play again" (`undoTheEnd` takes its end back on purpose)
-    state.phase === 'ended' && !stale ? null : sendUndo(sim, state, stale),
-  ),
-);
+const undoMove = fc
+  .constantFrom<'depth' | 'move' | null>(null, null, null, null, 'depth', 'move')
+  .map((stale) =>
+    move(`undo${stale ? `(stale ${stale})` : ''}`, async (sim, state) =>
+      state.phase === 'ended' && !stale ? null : sendUndo(sim, state, stale),
+    ),
+  );
 
-/**
- * The host takes the end of a game back and ends it again: the undo gives the game as it was before the last "Następny",
- * and the same "Następny" ends it the same way (the same ranking).
- */
+/** The same "Następny" ends the game the same way again, with the same ranking. */
 export const undoTheEnd: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
@@ -217,10 +199,7 @@ export const undoTheEnd: SimCommand = {
   toString: () => 'undoTheEnd',
 };
 
-/**
- * Any other move, then an undo of it when it made a step (and did not end the game): the one way to undo every kind of move that the game can
- * undo, as often as that move is driven.
- */
+/** Undoes the move when it made a step. A game that the move ended stays ended: "play again" needs ended games. */
 export const undoAfter = (command: SimCommand): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
@@ -228,7 +207,6 @@ export const undoAfter = (command: SimCommand): SimCommand => ({
     await command.run(model, sim);
     const now = stackOf(sim).at(-1);
 
-    // A game that this move ended stays ended: "play again" needs ended games (a plain undo may still take the end back)
     if (now && now !== top && (await sim.game()).phase !== 'ended') {
       await move('undo', (s, state) => sendUndo(s, state, null)).run(model, sim);
     }

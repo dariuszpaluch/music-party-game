@@ -1,4 +1,3 @@
-// The end rules are written again here, not taken from the game (`game/ending.ts`).
 import { isDeepStrictEqual } from 'util';
 
 import { nextDeadline } from '../server/game/clock';
@@ -31,17 +30,12 @@ const ahead = (a: Player, b: Player): boolean => {
   return cardsA > cardsB || (cardsA === cardsB && tokensA > tokensB);
 };
 
-/** The places of a ranking: 1 and the number of players who are ahead. Equal players share a place (1, 1, 3). */
-const placesOf = (players: readonly Player[], offset = 0): Record<string, number> =>
+const sharedPlacesOf = (players: readonly Player[], offset = 0): Record<string, number> =>
   Object.fromEntries(players.map((player) => [player.id, offset + 1 + players.filter((o) => ahead(o, player)).length]));
 
 const playersLeftInRound = ({ order, turnIndex, tieBreak }: Table): string[] =>
   order.slice(turnIndex + 1).filter((id) => !tieBreak?.length || tieBreak.includes(id));
 
-/**
- * Whether "Następny" after this reveal ends the game: the deck is used up, or the round is over, someone has reached
- * the target (or it is a tie-break round) and one player leads alone.
- */
 const gameEndsAfter = (players: readonly Player[], table: Table): boolean => {
   if (!table.deck.length) {
     return true;
@@ -53,22 +47,18 @@ const gameEndsAfter = (players: readonly Player[], table: Table): boolean => {
   return playersLeftInRound(table).length === 0 && reached && leaders.length === 1;
 };
 
-/**
- * The places the end screen must show. The one exception, as the game documents it: when the deck runs out in a
- * tie-break round that is not over, the tied leaders share 1st place whatever their cards.
- */
 const expectedPlaces = (players: readonly Player[], table: Table): Record<string, number> => {
   const shared = !table.deck.length && table.tieBreak && playersLeftInRound(table).length ? table.tieBreak : [];
 
   if (!shared.length) {
-    return placesOf(players);
+    return sharedPlacesOf(players);
   }
 
   const rest = players.filter(({ id }) => !shared.includes(id));
 
   return {
     ...Object.fromEntries(shared.map((id) => [id, 1])),
-    ...placesOf(rest, shared.length),
+    ...sharedPlacesOf(rest, shared.length),
   };
 };
 
@@ -92,11 +82,6 @@ const expectRanking = async (state: GameState, sim: Sim, table: Table): Promise<
   }
 };
 
-/**
- * The host removes a player. Only the removal of the active player can end the game, and it uses the end rule of
- * "Następny": the round is over after the player who went, so the rest of the table decides. With nobody left the game
- * waits for a new player. The table to rank is the old one without the removed player.
- */
 const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): Promise<void> => {
   const table = before.phase === 'playing' ? before.table : null;
   const gone = before.players.find(({ id }) => !state.players.some((player) => player.id === id));
@@ -106,7 +91,6 @@ const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): 
   }
 
   const without = (ids: readonly string[]): string[] => ids.filter((id) => id !== gone.id);
-  // The pointer is one before the player who goes on: `playersLeftInRound` starts after it
   const rest: Table = {
     ...table,
     order: without(table.order),
@@ -127,10 +111,9 @@ const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): 
 };
 
 /**
- * A game ends only by the rules, and always when they say so: after each "Następny" (a click or the auto-advance) the
- * game is `ended` exactly when the deck is used up, or the round is over with someone at the target (or in a tie-break)
- * and one player leading. The end screen then ranks the players by cards, then tokens, on the TV and on every phone.
- * Standings exist only in an ended game. The removal of the active player ends the game by the same rule.
+ * After each "Następny" (a click or the auto-advance) the game is `ended` exactly when the deck is used up, or the round
+ * is over with someone at the target (or in a tie-break) and one player leads. Standings exist only in an ended game.
+ * The removal of the active player ends the game by the same rule.
  */
 export const endsByTheRules: Invariant = async (state, sim, before) => {
   if ((state.phase === 'ended') !== (state.result !== null)) {
@@ -143,7 +126,6 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
 
   const was = before?.phase === 'playing' ? before.table : null;
 
-  // An undo takes the game back (also from the end): it is not a "Następny"
   if (sim.lastMove === 'undo' || !before || !was || state.phase === 'lobby') {
     return;
   }
@@ -195,7 +177,6 @@ export type GoOn =
   | 'next';
 
 export const goOn = (state: GameState): GoOn | null => {
-  // The lobby of a game the host ended with nobody left: a player has to be added first
   if (state.phase === 'lobby') {
     return state.players.length ? 'start' : 'addPlayer';
   }
@@ -214,15 +195,12 @@ export const goOn = (state: GameState): GoOn | null => {
     return 'resume';
   }
 
-  // The host removed everybody: the turn waits, and only a new player makes "Następny" work again. With no card left
-  // for a start card no player can join: the host ends the game ("Zakończ grę")
   if (!table.order.length && !table.pending.length) {
     return table.deck.length ? 'addPlayer' : 'endGame';
   }
 
   const { turn } = table;
 
-  // Every step has a move, and a window or a thief's pick has a clock that can run out
   if (turn.step === 'guessing') {
     return 'lockIn';
   }
@@ -239,8 +217,8 @@ export const goOn = (state: GameState): GoOn | null => {
 };
 
 /**
- * A game never gets stuck. The real proof is the fair steps: they send the move that `goOn` names, and the game must
- * accept it. This rule alone only fails in a steal step with no deadline (nothing would end the window).
+ * The real proof is the fair steps: they send the move that `goOn` names, and the game must accept it. This rule alone
+ * only fails in a steal step with no deadline.
  */
 export const hostCanGoOn: Invariant = (state) => {
   if (goOn(state) === null) {

@@ -1,5 +1,3 @@
-// The simulator keeps its own stack of the games it saw before each move that the game can undo. It does not read the
-// game's undo snapshots, so the check does not mirror the game.
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
@@ -60,11 +58,7 @@ export const recordedStep = (before: GameState, after: GameState): boolean =>
     after.undo.length === before.undo.length &&
     !isDeepStrictEqual(after.undo.at(-1), before.undo.at(-1)));
 
-/**
- * The kinds of move (the label before its first `(`) that clear the undo steps for good: they would make a snapshot
- * bring back a game that is gone: the end of a game ("play again"), the start of the next one, a player who joins and
- * a player the host removes. (A phone cannot leave by itself: the game has no such route.)
- */
+/** A snapshot would bring back a game that is gone. The kind is the label of a move before its first `(`. */
 export const CLEARING_MOVES: ReadonlySet<string> = new Set(['playAgain', 'startAgain', 'join', 'remove']);
 
 const NO_STEP = new Set([
@@ -103,10 +97,6 @@ const STEP_OF: Record<string, UndoMove> = {
   thiefClockRunsOut: 'steal',
 };
 
-/**
- * What a clock that runs out does to the undo list: the gap pick drops the card (a reveal) unless a gap was selected
- * (then it is only a tap), the ask step is NIE, the title step locks in, the auto-advance is a "next".
- */
 const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
   const clock = before.table?.turn.clock?.name;
 
@@ -124,10 +114,6 @@ const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
   return clock && steps[clock];
 };
 
-/**
- * The undo step that a move must make: a step or none. A kind that is in neither list is an error of the simulator: a
- * move that sends different routes names the one it sent (`Sent.kind`).
- */
 const expectedStep = (kind: string, before: GameState): UndoMove | 'none' => {
   if (NO_STEP.has(kind)) {
     return 'none';
@@ -154,11 +140,8 @@ const nothingToUndo = async (sim: Sim): Promise<void> => {
 };
 
 /**
- * The undo steps of the stored game follow the moves:
- * - a move of a kind that makes a step puts one on the list, a move that makes none leaves the list as it was;
- * - only a clearing move empties the list, and then an undo is refused;
- * - the list holds the same moves as the simulator's stack (which holds at most `UNDO_LIMIT` marks).
- * The stack is updated here, after each accepted move; the undo move checks the game it goes back to.
+ * A move that makes a step puts one on the list. Only a clearing move empties it. The list holds the same moves as the
+ * simulator's own stack (at most `UNDO_LIMIT` marks), which this rule updates after each accepted move.
  */
 export const undoSteps: Invariant = async (state, sim, before) => {
   const stack = stackOf(sim);

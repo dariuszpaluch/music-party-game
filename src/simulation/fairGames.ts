@@ -1,5 +1,3 @@
-// A fair game must end in a number of turns that follows from the rules, and "play again" must give a second game that
-// does the same.
 import fc from 'fast-check';
 
 import { MAX_TARGET, MIN_TARGET } from '../shared/game';
@@ -11,12 +9,10 @@ import { undoTheEnd } from './undoMoves';
 type FairGame = { setup: GameSetup; typist: Typist };
 
 const FAIR_TARGET = MIN_TARGET + 1;
-// Not the 4 of `fairRun` (endMoves.ts): these games are longer, so a full check of every 6th step is enough
-const FULL_CHECK_EVERY = 6;
-/** A turn takes 4 steps at most (lock-in, the window, a verdict, "Następny"); more means the game is stuck. */
+const FAIR_GAME_FULL_CHECK_EVERY = 6;
+/** Lock-in, the window, a verdict and "Następny". More steps mean the game is stuck. */
 const MAX_STEPS_PER_TURN = 4;
 
-/** The set-up of a fair game: the players without a phone are none, the steal window comes by chance. */
 const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions'], target: fc.Arbitrary<number>) =>
   fc.record({
     players,
@@ -82,7 +78,7 @@ const playToTheEnd = async (
       turns += 1;
     }
 
-    await (step % FULL_CHECK_EVERY === FULL_CHECK_EVERY - 1 ? full : quick).run({}, sim);
+    await (step % FAIR_GAME_FULL_CHECK_EVERY === FAIR_GAME_FULL_CHECK_EVERY - 1 ? full : quick).run({}, sim);
   }
 
   return turns;
@@ -103,7 +99,6 @@ export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<F
           throw new Error(`game ${played}: phase ${end.phase} after ${turns} turns, it must end after ${bound}`);
         }
 
-        // The end is taken back and comes again the same way
         await undoTheEnd.run({}, sim);
         await playAgain.run({}, sim);
       }
