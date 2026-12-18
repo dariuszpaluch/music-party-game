@@ -4,23 +4,19 @@ import { Chip, type ChipTone } from './Chip';
 import styles from './GapSlot.module.css';
 import { Icon } from './Icon';
 
-/** `idle` grey, `picked` the player's choice (their colour), `steal` others may steal it (dim lime), `stealing` lime. */
+/** `picked`: the player's choice. `steal`: others may steal it. `stealing`: someone steals it now. */
 export type GapState = 'idle' | 'picked' | 'steal' | 'stealing';
 
 export type GapSlotProps = ComponentProps<'button'> & {
-  /** `v` upright between the cards (TV), `h` a row between the cards (phone). */
+  /** `v` is upright (TV), `h` is a row (phone). */
   dir?: 'v' | 'h';
   state?: GapState;
-  /** The player's colour for `picked` (default blue on the TV, white on the phone). */
   color?: string;
-  /** `picked` and `stealing` as a solid fill (phone). */
   fill?: boolean;
-  /** A label above the gap (who picked it); lime with an arrow in the steal states. */
   tag?: ReactNode;
   tagTone?: ChipTone;
 };
 
-/** `aria-pressed` when picked or stolen. */
 export const GapSlot = ({
   dir = 'v',
   state = 'idle',

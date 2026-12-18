@@ -4,7 +4,7 @@ import styles from './FloatingNotes.module.css';
 
 export type NoteShape = 'note' | 'beam' | 'disc';
 
-/** The music note shape (24x24 viewBox); `SongCard` draws it too. */
+/** 24x24 viewBox. */
 export const NOTE_PATH = 'M10 3v11.3A3.6 3.6 0 1 0 12.2 17.6V8h5.3V3z';
 
 const NOTE_PATHS = {
@@ -14,20 +14,17 @@ const NOTE_PATHS = {
 
 export type FloatingNotesProps = {
   count: number;
-  /** CSS colours, used in turn. */
   colors: readonly string[];
   shapes: readonly NoteShape[];
-  /** Base seconds of one rise (each piece adds up to 1.35 s). */
+  /** Base seconds of one rise; each piece adds up to 1.35 s. */
   seconds: number;
-  /** How far a piece rises in px (default 520). */
+  /** How far a piece rises, in px. */
   rise?: number;
-  /** Cover the whole viewport instead of the nearest positioned parent. */
   fixed?: boolean;
   'data-testid'?: string;
 };
 
-/** Each piece gets its place, size, colour, sway and delay from its index, so the same screen always looks the same.
- * Hidden with reduced motion. */
+/** Each piece takes its look from its index, so the same screen always looks the same. Hidden with reduced motion. */
 export const FloatingNotes = ({
   count,
   colors,

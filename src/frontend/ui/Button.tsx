@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from 'react';
 import styles from './Button.module.css';
 import { Icon, type IconName } from './Icon';
 
-/** `steal` is the lime steal button ("Kradnij…"). */
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
@@ -18,7 +17,6 @@ export type ButtonVariant =
   | 'inverse'
   | 'surface';
 
-/** Icon size and stroke per button size; the heights live in the CSS module. */
 const SIZES = {
   sm: { icon: 16, stroke: 2 },
   md: { icon: 18, stroke: 2 },
@@ -34,20 +32,17 @@ export type ButtonProps = ComponentProps<'button'> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   shape?: 'rounded' | 'pill';
-  /** A filled variant (or gold) as a coloured frame on a transparent background. */
   outline?: boolean;
-  /** Fills the width it gets, with tighter padding; the label may wrap between words (narrow grid cells). */
   full?: boolean;
   icon?: IconName;
   iconRight?: IconName;
   sub?: ReactNode;
   badge?: ReactNode;
   badgeTone?: BadgeTone;
-  /** Grey text pushed to the right, for list links ("Gracze · 9 przy stole"). */
   meta?: ReactNode;
-  /** A toggle: sets `aria-pressed` and fills the button with light. */
+  /** A toggle: sets `aria-pressed`. */
   pressed?: boolean;
-  /** Busy: `aria-busy`, a spinning record instead of the icon, clicks do nothing. */
+  /** Busy: sets `aria-busy`, and clicks do nothing and submit no form. */
   loading?: boolean;
 };
 
@@ -60,8 +55,7 @@ const Loader = ({ size }: { size: number }): ReactNode => (
   </svg>
 );
 
-/** Primary always glows, the others light up on hover and keyboard focus. Without children it is a square
- * (or round, with `pill`) icon button: give it `aria-label`. */
+/** Without children it is an icon button: give it `aria-label`. */
 export const Button = ({
   variant = 'secondary',
   size = 'md',
@@ -107,7 +101,6 @@ export const Button = ({
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}
       onClick={(event) => {
-        // Busy: the click must not run the action again, nor submit the form
         if (loading) {
           return event.preventDefault();
         }

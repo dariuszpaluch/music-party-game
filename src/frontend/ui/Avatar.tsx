@@ -3,7 +3,6 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { AvatarId } from '../../shared/avatars';
 import styles from './Avatar.module.css';
 
-/** `player` takes the player's own colour. */
 const RINGS = {
   yellow: 'var(--yellow)',
   steal: 'var(--steal)',
@@ -12,29 +11,26 @@ const RINGS = {
   teal: 'var(--teal)',
 } as const;
 
-/** Ring around the picture: `player` = plays now, `steal` = steals. */
+/** `player` takes the player's own colour. */
 export type AvatarRing = keyof typeof RINGS | 'player';
 
-/** From this size on the ring and its gap are 3 px wide, below 2 px. */
-const WIDE_FROM = 48;
+const WIDE_RING_FROM_PX = 48;
 const INITIAL_SHARE = 0.43;
 
 export type AvatarProps = {
   avatar?: AvatarId | null;
   name: string;
   color: string;
-  /** Width and height in px (default 56). */
+  /** Width and height in px. */
   size?: number;
   ring?: AvatarRing;
-  /** The colour between the picture and the ring: the background behind the avatar (default `var(--bg)`). */
+  /** The colour between the picture and the ring: the background behind the avatar. */
   ringGap?: string;
   ringWidth?: number;
-  /** A soft glow in the ring colour; needs `ring`. */
+  /** Needs `ring`. */
   glow?: boolean;
   gapWidth?: number;
-  /** `round` sits on the label of a record. */
   shape?: 'squircle' | 'round';
-  /** Greyed out: a player who is out of this step. */
   dim?: boolean;
   className?: string;
 };
@@ -54,7 +50,7 @@ export const Avatar = ({
   dim = false,
   className,
 }: AvatarProps): ReactNode => {
-  const thin = size >= WIDE_FROM ? 3 : 2;
+  const thin = size >= WIDE_RING_FROM_PX ? 3 : 2;
   const style = {
     width: size,
     height: size,

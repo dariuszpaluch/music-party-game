@@ -9,33 +9,27 @@ import { Chip } from './Chip';
 import styles from './PlayerRow.module.css';
 import { Tokens } from './Tokens';
 
-/** The host's steal button for a player without a phone: `can` steal, `on` steals now, `off` greyed (someone else steals). */
+/** `off`: someone else steals. */
 export type RowStealAction = 'can' | 'on' | 'off';
 
 export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   player: PublicPlayer;
-  /** The real ranking place (1, 1, 3 when two share 1st); 1st to 3rd get the medal colour. */
+  /** The real ranking place: 1, 1, 3 when two share 1st. */
   place: number;
   turn?: number;
   size?: 'tv' | 'phone';
   active?: boolean;
   next?: boolean;
-  /** The text of the lime steal tag, e.g. "kradnie 1983–1992". */
   steal?: ReactNode;
   stealClassName?: string;
-  /** Just got a card: the count ticks up with a "+1". `steal` is lime (lime only for steals), `hit` is teal. */
   gained?: 'hit' | 'steal';
-  /** Joined late: plays from the next round. */
   pending?: boolean;
   spend?: number;
   spendClassName?: string;
   stealAction?: RowStealAction;
   onSteal?: () => void;
-  /** Shows the host's "3 → karta" trade button. */
   onSwap?: () => void;
-  /** Disables the host's buttons while a request runs. */
   busy?: boolean;
-  /** Language of the texts (the TV is Polish). */
   lang?: Lang;
 };
 

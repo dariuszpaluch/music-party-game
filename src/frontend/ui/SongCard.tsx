@@ -6,7 +6,6 @@ import { NOTE_PATH } from './FloatingNotes';
 import styles from './SongCard.module.css';
 import { useReducedMotion } from './useReducedMotion';
 
-/** xxs 60x64 (year only), xs 80x96, sm 92x118 (phone, a full timeline), md 132x150 (TV), lg 180x210. */
 export type SongCardSize = 'xxs' | 'xs' | 'sm' | 'md' | 'lg';
 
 export type SongCardProps = Omit<ComponentProps<'div'>, 'title'> & {
@@ -14,14 +13,13 @@ export type SongCardProps = Omit<ComponentProps<'div'>, 'title'> & {
   glow?: boolean;
 } & ({ card: PublicCard; hidden?: false } | { card?: undefined; hidden: true });
 
-/** The floating notes on the back of a card: colour, left edge, size share of the width, delay (s), drift (px). */
 const NOTES = [
   ['pink', '13%', 0.17, 0, 8],
   ['blue', '58%', 0.145, 0.9, -10],
   ['purple', '37%', 0.16, 1.8, 6],
 ] as const;
 
-/** `hidden` shows the back before the reveal: a glowing "?" with notes floating up. */
+/** `hidden` shows the back, so the card gives nothing of the song before the reveal. */
 export const SongCard = ({
   card,
   hidden = false,
@@ -72,16 +70,16 @@ export const SongCard = ({
 };
 
 export type YearFillProps = {
-  /** The year; null = an empty place (a slot of a bar). */
+  /** Null is an empty place. */
   year: number | null;
-  /** Corner radius in px (default 4). */
+  /** In px. */
   radius?: number;
   halo?: boolean;
   glow?: boolean;
   className?: string;
 };
 
-/** Only the colour of a year, no text: a layer that fills its nearest positioned parent, so the year colours live in one place. */
+/** A layer that fills its nearest positioned parent, with the colour of the year and no text. */
 export const YearFill = ({ year, radius = 4, halo = false, glow = false, className }: YearFillProps): ReactNode => (
   <span
     className={[styles.fill, year !== null && halo && styles.halo, glow && styles.glow, className]

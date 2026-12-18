@@ -4,40 +4,31 @@ import { DICTIONARY, type Dictionary, type Lang } from '../shared/i18n';
 import styles from './NeonSign.module.css';
 import { useReducedMotion } from './useReducedMotion';
 
-/** Teal for a hit, red for a miss, lime for a steal. `gold` (the winner's name) and `pink` (the "Lista przebojów" heading) are not game states. */
 export type NeonTone = 'hit' | 'miss' | 'steal' | 'gold' | 'pink';
 
-/**
- * - `normal`: the letters strike on one by one.
- * - `broken`: after that the last letter comes loose, swings down, sparks and hangs (PUDŁO on the TV).
- * - `faulty`: after that one letter keeps flickering (the phone result).
- * - `tube`: the word sits in a glowing tube frame, tilted (the "kradnie!" tube).
- */
+/** After the letters strike on: `broken` lets the last letter come loose, `faulty` keeps one letter flickering. */
 export type NeonMode = 'normal' | 'broken' | 'faulty' | 'tube';
 
 export type NeonWord = keyof Dictionary['neonSigns'];
 
-/** The text of a sign: a fixed word of the dictionary, or free text (a player's name; it takes no language). */
 type NeonTextProps = { word: NeonWord; text?: undefined } | { text: string; word?: undefined };
 
 export type NeonSignProps = NeonTextProps & {
   tone: NeonTone;
   mode?: NeonMode;
-  /** The language of the word. The TV is Polish; a phone follows its own language. */
   lang?: Lang;
-  /** Font size in px. Pick it so the longest word fits its place. */
+  /** In px. */
   size?: number;
-  /** Seconds to wait before the first letter strikes. */
+  /** In seconds, before the first letter strikes. */
   delay?: number;
-  /** Place in the text of the letter that flickers in the `faulty` and `tube` modes (default the 4th letter). */
+  /** Index of the letter that flickers in the `faulty` and `tube` modes. */
   faultyAt?: number;
   className?: string;
 };
 
-/** Seconds from the start of the sign: the last letter of a broken sign comes loose, and a faulty letter starts to flicker. */
 export const DROP_AFTER_S = 1.8;
 const FAULTY_AFTER_S = 3.1;
-/** Length of a sign without its delay: the last letter strikes at about 1 s and takes 0.9 s; the drop takes 1.6 s. */
+/** Length of a sign in seconds, without its delay. */
 export const NEON_DURATION_S: Record<NeonMode, number> = {
   normal: 1.9,
   faulty: 1.9,
@@ -57,10 +48,6 @@ const SPARKS = [
   [-26, 4],
 ];
 
-/**
- * Tells when the Monoton font is ready. The fallback font has another width, so a sign drawn before that would jump.
- * A browser without the font API (a test) or a failed load counts as ready, so the sign is never lost.
- */
 const useNeonFont = (): boolean => {
   const [ready, setReady] = useState(() => typeof document.fonts?.load !== 'function');
   useEffect(() => {
@@ -83,8 +70,7 @@ const lifecycleClass = (fontReady: boolean, reduced: boolean): string => {
   return reduced ? styles.still : styles.live;
 };
 
-/** Only colour and shadow animate, so the width never changes. With reduced motion it shows lit and still
- * (a broken sign hangs tilted). Screen readers read the word, not the letters. */
+/** Screen readers read the word, not the letters. */
 export const NeonSign = ({
   tone,
   word,
@@ -118,7 +104,6 @@ export const NeonSign = ({
       <span aria-hidden="true">
         {letters.map((ch, i) => (
           <span
-            // The word is fixed text, so a letter is identified by its place
             key={i}
             className={[styles.letter, i === faultyAt && styles.faulty, i === dropAt && styles.drop]
               .filter(Boolean)

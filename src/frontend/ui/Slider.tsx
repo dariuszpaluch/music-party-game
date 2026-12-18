@@ -7,16 +7,13 @@ export type SliderProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'min'
   value: number;
   min: number;
   max: number;
-  /** Written after the value: "%" or " kart". */
   unit?: string;
   ticks?: boolean;
-  /** One row of bar and value, the label only for screen readers (the TV header: it must stay 44 px high). */
+  /** One row of bar and value; the label is for screen readers only. */
   compact?: boolean;
-  /** `data-testid` of the value text (e2e reads "70%" from it). */
   valueTestId?: string;
 };
 
-/** The middle of a scale, moved to the nearest value the slider can really take (min + n * step). */
 const middleOf = (min: number, max: number, step: number): number => min + Math.round((max - min) / 2 / step) * step;
 
 export const Slider = ({

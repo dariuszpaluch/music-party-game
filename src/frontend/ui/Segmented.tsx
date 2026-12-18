@@ -16,12 +16,10 @@ export type SegmentedProps<V extends string> = {
   value: V;
   onChange: (value: V) => void;
   'aria-label': string;
-  /** light: white pick (language, mode); accent: yellow glowing pick (tabs). */
   tone?: 'light' | 'accent';
   shape?: 'pill' | 'rounded';
   size?: 'sm' | 'md' | 'lg';
   full?: boolean;
-  /** dark: on the screen background; raised: inside a panel. */
   track?: 'dark' | 'raised';
   disabled?: boolean;
   className?: string;
@@ -41,8 +39,7 @@ const targetOf = (key: string, at: number, enabled: number[]): number | undefine
   return key in STEPS ? enabled[(at + STEPS[key] + enabled.length) % enabled.length] : undefined;
 };
 
-/** A radio group: the arrow keys move the choice and the focus (wrapping around), Home and End jump to the ends.
- * Only the chosen option is in the tab order. A disabled option (or group) is skipped. */
+/** A radio group: only the chosen option is in the tab order. A disabled option is skipped. */
 export const Segmented = <V extends string>({
   options,
   value,
@@ -60,7 +57,6 @@ export const Segmented = <V extends string>({
   const wide = tone === 'accent' || options.some((option) => option.icon);
   const isOff = (index: number): boolean => disabled || Boolean(options[index].disabled);
   const enabled = options.map((_, index) => index).filter((index) => !isOff(index));
-  // With no (enabled) option chosen the first enabled one takes the tab stop, so the group stays reachable by keyboard
   const chosen = options.findIndex((option) => option.value === value);
   const tabStop = chosen >= 0 && !isOff(chosen) ? chosen : enabled[0];
 

@@ -4,20 +4,17 @@ import styles from './Logo.module.css';
 import { useReducedMotion } from './useReducedMotion';
 
 export type LogoProps = {
-  /** sm: the phone (the sign in two lines); md: the TV; lg: start screens. */
   size?: 'sm' | 'md' | 'lg';
   sign?: boolean;
   className?: string;
 };
 
-/** Width of the mark in px (the phone mark is bigger, an owner check); its height is 46/40 of that. */
-const MARK = { sm: 32, md: 30, lg: 46 } as const;
+const MARK_WIDTH_PX = { sm: 32, md: 30, lg: 46 } as const;
 
-/** Both flicker briefly every few seconds; with reduced motion they stay lit and still. */
 export const Logo = ({ size = 'md', sign = true, className }: LogoProps): ReactNode => {
   const still = useReducedMotion();
   const flicker = still ? '' : styles.flicker;
-  const width = MARK[size];
+  const width = MARK_WIDTH_PX[size];
 
   return (
     <div

@@ -5,12 +5,9 @@ import { Icon, type IconName } from './Icon';
 
 export type DeckTileProps = Omit<ComponentProps<'button'>, 'children'> & {
   name: ReactNode;
-  /** The line under it: the song count, or why it cannot be picked. */
   sub: ReactNode;
   icon: IconName;
-  /** The colour of the tile (any CSS colour). */
   color: string;
-  /** Picked: a lit yellow tube and a tick. */
   on: boolean;
 };
 

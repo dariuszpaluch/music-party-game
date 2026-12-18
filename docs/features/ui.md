@@ -40,3 +40,8 @@ Rules:
 - `Logo` below 340 px of container width hides the sign (Monoton is too wide next to the switch).
 - `PlayerRow`: the steal button is lime (not gold).
 - `Slider` has a `compact` mode (one row, label for screen readers only): the stacked slider made the TV header 4 px taller.
+- `Icon` sets its SVG with `dangerouslySetInnerHTML` from the app's own icon tables only (`ALL_ICONS`), never from user text. `isIconName` checks a name from outside the code (a deck's `.json`).
+- `NeonSign` waits for the Monoton font (`useNeonFont`): the fallback font has another width, so a sign drawn earlier would jump. A browser without the font API, or a failed load, counts as ready, so the sign is never lost. Only colour and shadow animate, so the width never changes.
+- `Segmented`: when no enabled option is chosen, the first enabled one takes the tab stop, so the group stays reachable by keyboard.
+- `Select` hides the browser's own arrow and draws an icon inside the padding, because the native arrow sits on the frame line.
+- `Logo`: the phone mark (`sm`) is wider than the TV mark (`md`) on purpose.

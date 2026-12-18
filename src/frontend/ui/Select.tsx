@@ -4,11 +4,9 @@ import styles from './Forms.module.css';
 import { Icon } from './Icon';
 
 export type SelectProps = Omit<ComponentProps<'select'>, 'size'> & {
-  /** Text above the list. Without it give `aria-label`. */
+  /** Without it give `aria-label`. */
   label?: ReactNode;
-  /** Height: md 44, lg 48. */
   size?: 'md' | 'lg';
-  /** A white frame: the setting to change first (e.g. the speaker). */
   highlight?: boolean;
 };
 
@@ -31,7 +29,6 @@ export const Select = ({
           {label}
         </label>
       )}
-      {/* The browser's own arrow sits on the frame line: an icon inside the padding replaces it */}
       <span className={styles.selectBox}>
         <select
           {...rest}
