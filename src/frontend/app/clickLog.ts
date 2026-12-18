@@ -1,8 +1,4 @@
-// Dev only (`app.ts` loads it under `import.meta.env.DEV`, so a build has none of it): every click goes to the dev
-// server, which writes it to `dev-logs/dev.log` next to the requests. With it an agent can replay what was clicked.
-
 const NAME_MAX = 80;
-/** The parts a person clicks on purpose. A click elsewhere names the element itself. */
 const CLICKABLE = 'button, a, input, select, textarea, label, summary, [role], [data-testid]';
 
 const nameOf = (element: Element): string =>
@@ -26,7 +22,6 @@ const viewOf = (element: Element): string => {
   return [outer, dialogName].filter(Boolean).join(' > ');
 };
 
-/** Capture phase, so a click that a handler stops is still seen. */
 export const installClickLog = (screen: 'host' | 'phone'): void => {
   document.addEventListener(
     'click',

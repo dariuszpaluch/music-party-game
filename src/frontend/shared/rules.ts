@@ -3,7 +3,6 @@ import type { Lang } from './i18n';
 import type { IconName } from './lucide';
 
 type Times = GameSettings['times'];
-/** The fixed time of the ask step, in seconds. */
 const ASK_S = ASK_MS / 1_000;
 
 export type Rule = { icon: IconName; color: string; title: string; text: string };

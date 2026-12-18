@@ -237,7 +237,6 @@ const pl = {
   } satisfies Record<GameProblem, string>,
   targetLabel: 'Cel: liczba kart',
   lastRound: 'Ostatnia runda',
-  /** Tie-break ("Dogrywka") label; the TV adds the names of the tied players. */
   tieBreak: (names: string[] = []) => (names.length ? `Dogrywka: ${names.join(', ')}` : 'Dogrywka'),
   showResults: 'Pokaż wyniki',
   endHeader: (rounds: number) => `Koniec gry · ${rounds} ${plPlural(rounds, ['runda', 'rundy', 'rund'])}`,
@@ -1279,7 +1278,6 @@ export const DICTIONARY: Record<Lang, Dictionary> = { pl, en };
 
 const isLang = (value: unknown): value is Lang => LANGS.some((lang) => lang === value);
 
-/** Storage can be blocked (private mode), so it falls back to Polish. */
 const readLang = (): Lang => {
   try {
     const stored = localStorage.getItem(LANG_KEY);
@@ -1300,9 +1298,7 @@ export const useLang = (): [Lang, (lang: Lang) => void] => {
 
     try {
       localStorage.setItem(LANG_KEY, next);
-    } catch {
-      // The switch still works for this visit
-    }
+    } catch {}
   }, []);
 
   return [lang, setLang];

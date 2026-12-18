@@ -12,7 +12,6 @@ export const nextPlayerOf = (
   { order, turn, tieBreak }: Pick<TableView, 'order' | 'turn' | 'tieBreak'>,
   players: readonly PublicPlayer[],
 ): PublicPlayer | undefined => {
-  // In a tie-break only the tied leaders take turns
   const playing = tieBreak?.length ? order.filter((id) => tieBreak.includes(id)) : order;
 
   return players.find(({ id }) => id === playing[(playing.indexOf(turn.playerId) + 1) % playing.length]);

@@ -14,12 +14,7 @@ export const formatSongProgress = (elapsedMs: number, durationMs: number | null)
     ? formatSongTime(elapsedMs)
     : `${formatSongTime(Math.min(elapsedMs, durationMs))} / ${formatSongTime(durationMs)}`;
 
-/**
- * The position of the song on the speaker. The server does not know it, so the TV counts it: from the song start of
- * the settings when the song changes, stopped while the game is paused, and moved by the host's "+15 s".
- * shortcut: a reload of the TV starts the count from the song start again, and an undo that replays the song does not reset it;
- * upgrade when the server reports the position of the speaker.
- */
+/** The position of the song on the speaker, counted on the TV (the server does not know it). `add` moves it by the host's "+15 s". */
 export const useSongTime = (
   songId: string | null,
   paused: boolean,
