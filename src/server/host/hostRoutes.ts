@@ -5,12 +5,11 @@ import type { JoinLink } from '../../shared/game';
 import type { GameDocument } from '../game/gameStore';
 import type { Hub } from '../realtime/hub';
 
-/** Dark modules on the light card of the design: phones read dark-on-light codes best. */
 const QR_COLORS = { dark: '#0E0F1A', light: '#F4F1EA' };
 
 type HostRouteOptions = { game: GameDocument; hub: Hub; publicUrl?: string };
 
-/** MUSIC_PARTY_PUBLIC_URL, or the origin the host screen itself uses. Always ends with a slash. */
+/** Always ends with a slash. */
 export const joinUrlOf = (req: Request, publicUrl: string | undefined): string =>
   new URL('/', publicUrl ?? `${req.protocol}://${req.get('host')}`).href;
 

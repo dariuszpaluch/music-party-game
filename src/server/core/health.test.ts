@@ -21,11 +21,6 @@ describe('/healthz backup age', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  /**
-   * Starts createAppServer and calls `GET /healthz`.
-   * @param backupDir - Backup folder passed to the server.
-   * @param backupAgeHours - When set, a snapshot of this age is written first.
-   */
   const health = async (backupDir: string | undefined, backupAgeHours?: number) => {
     if (backupAgeHours !== undefined) {
       const file = path.join(dir, 'store-2026-11-09.sqlite');

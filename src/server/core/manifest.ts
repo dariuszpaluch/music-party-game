@@ -2,14 +2,12 @@ import type { PwaManifest } from './server';
 
 export type ManifestOptions = {
   name: string;
-  /** Name under the home screen icon, default `name`. */
   shortName?: string;
   description: string;
-  /** Splash screen background. */
   backgroundColor: string;
-  /** Colour of the browser bar, default `backgroundColor`. */
+  /** Default: `backgroundColor`. */
   themeColor?: string;
-  /** Also offer `icon-512.png` as a maskable icon. Turn it on only when the icon keeps its content in the safe zone. */
+  /** Also offers `icon-512.png` as a maskable icon: only for an icon that keeps its content in the safe zone. */
   maskable?: boolean;
 };
 
@@ -20,11 +18,7 @@ const icon = (size: number, purpose: 'any' | 'maskable') => ({
   purpose,
 });
 
-/**
- * Web app manifest of a PWA served from the app root, with the icons `pnpm icons` generates
- * (`public/icons/icon-192.png` and `icon-512.png`).
- * @param options - Names, description and colours.
- */
+/** Expects the icons that `pnpm icons` generates (`public/icons/icon-192.png` and `icon-512.png`). */
 export const pwaManifest = ({
   name,
   shortName = name,

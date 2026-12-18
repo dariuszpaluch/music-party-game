@@ -9,11 +9,7 @@ export const BACKUP_KEEP = 14;
 
 const BACKUP_FILE = /^store-\d{4}-\d{2}-\d{2}\.sqlite$/;
 
-/**
- * Finds the newest nightly snapshot, for the `/healthz` check.
- * @param backupDir - Folder with the `store-YYYY-MM-DD.sqlite` files.
- * @returns the modification time of the newest snapshot, or null when there is none (or no folder).
- */
+/** Returns the modification time of the newest `store-YYYY-MM-DD.sqlite`, or null when there is none or no folder. */
 export const newestBackupAt = async (backupDir: string): Promise<Date | null> => {
   const names = await readdir(backupDir, { withFileTypes: true }).then(
     (files) => files.filter((file) => file.isFile() && BACKUP_FILE.test(file.name)).map((file) => file.name),
@@ -57,7 +53,7 @@ export const runMaintenance = async (
   return { backup, removed };
 };
 
-/** Runs nightly at 03:00 server time (`TZ`), logging and reporting failures without rejecting the cron callback. */
+/** Runs nightly at 03:00 server time (`TZ`). A failure is logged and reported, never thrown. */
 export const scheduleMaintenance = (store: KvStore, backupDir: string): ScheduledTask =>
   cron.schedule('0 3 * * *', async () => {
     try {

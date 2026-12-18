@@ -1,6 +1,6 @@
 import type { MbRecording, MusicBrainzClient } from './musicBrainz';
 
-/** Answers from a list, with no network. `answers` are by "title|artist" as asked (the CSV text); `delayMs` lets a test or a screenshot see a running check. */
+/** `answers` are keyed `title|artist`, as asked (the CSV text). */
 export const createFakeMusicBrainz = (
   answers: Record<string, MbRecording[]> = {},
   delayMs = 0,

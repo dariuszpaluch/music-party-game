@@ -12,7 +12,7 @@ import type { MusicBackend } from '../music/musicPlayer';
 
 export const LINK_ONLY_IDS = ['L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08'];
 
-/** A running app whose only deck file holds Spotify links (test helper). `music` can be replaced to fake Spotify answers. */
+/** The only deck file holds Spotify links. */
 export const startLinkOnlyApp = async ({
   music = createFakeMusic(),
   ids = LINK_ONLY_IDS,
@@ -61,7 +61,6 @@ export const startLinkOnlyApp = async ({
     await fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' });
   };
 
-  /** Two players, the host logged in, a speaker picked. */
   const readyToStart = async (): Promise<void> => {
     await post('/join', { name: 'Kasia' });
     await post('/join', { name: 'Ola' });

@@ -14,15 +14,13 @@ const HTTP_TOO_MANY_REQUESTS = 429;
 
 const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
 
-/** Constant-time compare. Both sides are hashed first, so `timingSafeEqual` gets equal lengths and the length leaks nothing. */
+/** Constant time. Compare keys only with this, never with `===`. */
 export const hostKeyMatches = (given: unknown, key: string): boolean =>
   typeof given === 'string' && timingSafeEqual(digest(given), digest(key));
 
-/** True when no key is configured, or the request carries the key in its cookie. */
 export const hostKeyHeld = (req: Request, key: string | undefined): boolean =>
   key === undefined || hostKeyMatches(readCookie(req, HOST_KEY_COOKIE), key);
 
-/** Guards `/api/host/*`. The host screen shows the key form on this 401. */
 export const requireHostKey =
   (key: string | undefined): RequestHandler =>
   (req, res, next) =>
@@ -30,10 +28,7 @@ export const requireHostKey =
 
 const keySchema = z.object({ key: z.string().max(500) });
 
-/**
- * `POST /host-key`: the host types the key once; the answer sets the cookie, so the key never stays in a URL.
- * Without a configured key it does nothing (204).
- */
+/** Without a configured key it does nothing (204). */
 export const createHostKeyRoutes = (key: string | undefined, now: () => number = Date.now): express.Router => {
   const tries = createWindowLimit(MAX_HOST_KEY_TRIES_PER_MINUTE, MINUTE_MS, now);
   const router = express.Router();

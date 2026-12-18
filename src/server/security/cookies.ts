@@ -1,6 +1,5 @@
 import type { Request } from 'express';
 
-/** Value of a request cookie, or undefined. Express has no cookie parser in this app. */
 export const readCookie = (req: Request, name: string): string | undefined => {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const at = part.indexOf('=');
@@ -19,11 +18,7 @@ export const readCookie = (req: Request, name: string): string | undefined => {
   return undefined;
 };
 
-/**
- * Options of both cookies (host key, seat token). HttpOnly: page scripts cannot read them. SameSite=Strict: another
- * site cannot make the browser send them. No `Secure`: the game runs on a plain-http home network, where a browser
- * would not store a Secure cookie at all.
- */
+/** For the host key and the seat token: page scripts cannot read them, and another site cannot make the browser send them. */
 export const secretCookieOptions = {
   httpOnly: true,
   sameSite: 'strict',

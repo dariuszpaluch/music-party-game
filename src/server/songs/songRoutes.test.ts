@@ -67,7 +67,6 @@ describe('listedRow', () => {
   it('does not list a track with only a link before it was played, nor in the lobby', () => {
     expect(listedRow(linkOnly('NEXT'), game('guessing'))).toBeUndefined();
     expect(listedRow(linkOnly('LATER'), game('guessing'))).toBeUndefined();
-    // A skipped or removed card sits on the discard pile and no screen showed it
     expect(listedRow(linkOnly('GONE'), game('guessing'))).toBeUndefined();
     expect(listedRow(linkOnly('START'), newGame())).toBeUndefined();
   });
@@ -155,7 +154,6 @@ describe('song list routes (host)', () => {
       ['Say "Yes" Tonight', 1980, 'card', true],
       ['The Whole of the Moon - 2004 Remaster', 1985, 'card', true],
     ]);
-    // Edition 0002 is not a printed one: its years are Spotify years, but a song that 0001 prints keeps the printed year
     const both = await list('?deck=aaae0002');
     expect(both.items.find(({ trackId }) => trackId === 'AAAAAAAAAAAAAAAAAAAAA2')).toMatchObject({
       year: 1985,
@@ -191,13 +189,11 @@ describe('song list routes (host)', () => {
     expect(off).toMatchObject({ total: 1, scope: 3, disabled: 1 });
     expect((await list('?tab=on')).total).toBe(2);
     expect(await (await fetch(`${url}/api/host/songs/disabled-count`)).json()).toEqual({ count: 1 });
-    // The deck of the next game leaves it out
     expect(
       (await (await fetch(`${url}/api/host/decks`)).json()) as {
         deckSize: number;
       },
     ).toMatchObject({ deckSize: 2 });
-    // The deck tile of the lobby counts the songs that are on
     const status = (await (await fetch(`${url}/api/host/decks`)).json()) as DecksStatus;
     expect(status.editions.find(({ code }) => code === 'aaae0001')?.cards).toBe(2);
     expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { enabled: true })).status).toBe(204);
@@ -214,7 +210,6 @@ describe('song list routes (host)', () => {
     expect((await post('/game/start')).status).toBe(204);
     const { table } = await createGameDocument(store).get();
     const playing = table!.turn.card.trackId;
-    // 4 cards, 2 start cards and the card in play: one card is left
     const [next] = table!.deck.map(({ trackId }) => trackId);
     expect(table!.deck).toHaveLength(1);
 
@@ -223,7 +218,6 @@ describe('song list routes (host)', () => {
     const after = (await createGameDocument(store).get()).table!;
     expect(after.deck.map(({ trackId }) => trackId)).not.toContain(next);
     expect(after.turn.card.trackId).toBe(playing);
-    // A song switched on again does not come back into this game
     await post(`/songs/${next}`, { enabled: true });
     expect((await createGameDocument(store).get()).table!.deck.map(({ trackId }) => trackId)).not.toContain(next);
   });
@@ -340,7 +334,6 @@ describe('the song editor with a deck of Spotify links only', () => {
   afterEach(() => app.stop());
 
   const kept = async (key: string) => (await app.store.get<Record<string, unknown>>(key))?.value ?? {};
-  /** A card a screen has shown (the list shows it), so the editor can open it. */
   const shownCard = async (): Promise<Card> => (await app.stored()).players[0]!.timeline[0]!;
   const put = (card: Card, body: Partial<Card> & { confirmed?: boolean }) =>
     app.send('PUT', `/host/songs/${card.trackId}`, { ...card, ...body });

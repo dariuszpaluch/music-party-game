@@ -1,10 +1,6 @@
 import 'dotenv/config';
 
-/**
- * Stops the start in production when one of the given env variables is empty, so a missing value
- * shows up at deploy and not at first use.
- * @param names - Env variables the app cannot work without.
- */
+/** Throws in production when one of the env variables is empty. Does nothing outside production. */
 export const requireEnv = (names: readonly string[], env: NodeJS.ProcessEnv = process.env): void => {
   if (env.NODE_ENV !== 'production') {
     return;

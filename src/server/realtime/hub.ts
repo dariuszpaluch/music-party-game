@@ -12,17 +12,13 @@ export type Hub = {
   publish: (state: GameState) => void;
 };
 
-/** A comment line keeps the connection open through proxies and lets the browser notice a dead one. */
 const HEARTBEAT_MS = 25_000;
-/** How long the browser waits before it reconnects a dropped stream. */
-const RETRY_MS = 2_000;
+const RECONNECT_RETRY_MS = 2_000;
 const HTTP_UNAVAILABLE = 503;
 
-/** The view is undefined when the player has left the game. */
 const viewOf = (state: GameState, viewer: Viewer, nowMs: number) =>
   viewer.kind === 'host' ? hostView(state, nowMs) : playerView(state, viewer.playerId, nowMs);
 
-/** `now` is in ms: the steal countdown in the views uses it. */
 export const createHub = (
   now: () => number = Date.now,
   log: Log = () => undefined,
@@ -30,7 +26,6 @@ export const createHub = (
 ): Hub => {
   const clients = new Map<Response, Viewer>();
 
-  /** Ends the stream when the viewer has no seat any more. */
   const send = (res: Response, viewer: Viewer, state: GameState): void => {
     const view = viewOf(state, viewer, now());
 
@@ -53,12 +48,11 @@ export const createHub = (
 
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
-        // no-transform: the core gzip middleware skips the stream, so each event leaves at once
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',
         'X-Accel-Buffering': 'no',
       });
-      res.write(`retry: ${RETRY_MS}\n\n`);
+      res.write(`retry: ${RECONNECT_RETRY_MS}\n\n`);
       clients.set(res, viewer);
       send(res, viewer, state);
       const screen =

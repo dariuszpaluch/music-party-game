@@ -9,7 +9,6 @@ import { assessYear } from './assess';
 import type { MusicBrainzClient } from './musicBrainz';
 
 const HTTP_NOT_FOUND = 404;
-/** The host screen polls `GET /years`; the CSV files are read again only after this time (and at each check run). */
 const TRACKS_TTL_MS = 60_000;
 
 const entrySchema = z.object({
@@ -20,24 +19,16 @@ const entrySchema = z.object({
   reason: z.enum(UNSURE_REASONS).optional(),
 });
 const yearsSchema: z.ZodType<YearsMap> = z.record(z.string(), entrySchema);
-/** No ids: every track that has no result yet. With ids: those tracks, also the ones that have a result ("Ponów"). */
 const checkSchema = z.object({ trackIds: z.array(z.string().max(40)).max(5_000).optional() });
 
 type Track = { trackId: string; title: string; artist: string; csvYear: number; printed: boolean };
 
-/**
- * Drops the unsure years of tracks the deck file has no year for: their `year` is the album year a game got from
- * Spotify, which must not stay after the game. A clear MusicBrainz year and a hand fix stay.
- */
+/** Drops the unsure years of tracks the deck file has no year for: their `year` is Spotify's, which must not stay after the game. */
 export const forgetSpotifyYears = (map: YearsMap): YearsMap =>
   Object.fromEntries(
     Object.entries(map).filter(([, entry]) => entry.csvYear !== undefined || entry.status !== 'unsure'),
   );
 
-/**
- * The original years: the MusicBrainz check (a queue the host fills, worked off one track at a time), the hand
- * fixes, and the year map the deck builder reads. A printed-card track and a hand-fixed track are never looked up.
- */
 export const createYears = ({
   store,
   dir,
@@ -53,8 +44,7 @@ export const createYears = ({
   let running: Promise<void> | undefined;
   let stopped = false;
   const queue: Track[] = [];
-  /** Queued ids that already have a result: they are looked up again. */
-  const again = new Set<string>();
+  const redoIds = new Set<string>();
   let current: Track | undefined;
 
   let cached: { at: number; tracks: Track[] } | undefined;
@@ -78,8 +68,9 @@ export const createYears = ({
       .filter((edition) => edition.available)
       .forEach(({ rows, printed }) =>
         rows.forEach(({ trackId, title, artist, year }) => {
-          // No text or year in the file: the game gets them from Spotify and looks the year up then (`deckLoader.ts`)
-          if (!title || !artist || year === undefined) {
+          const gameLooksItUp = !title || !artist || year === undefined;
+
+          if (gameLooksItUp) {
             return;
           }
 
@@ -87,9 +78,7 @@ export const createYears = ({
 
           if (known) {
             known.printed ||= printed;
-          }
-          // A printed year beats a Spotify year even when a Spotify edition comes first
-          else {
+          } else {
             byId.set(trackId, { trackId, title, artist, csvYear: year, printed });
           }
         }),
@@ -115,23 +104,21 @@ export const createYears = ({
     };
   };
 
-  /** Looks up the queued tracks one by one and saves after each. Ends on the first error; the rest of the queue is dropped. */
   const drain = async (): Promise<void> => {
     try {
       for (let track = queue.shift(); track; track = queue.shift()) {
-        // Set before any await, so the answer of the request that queued it already shows it in progress
         current = track;
         const { trackId, title, artist, csvYear } = track;
-        const redo = again.delete(trackId);
+        const redo = redoIds.delete(trackId);
         const entry = (await years.get())[trackId];
 
-        // Fixed by hand while it waited, or looked up meanwhile: no request
-        if (entry?.status === 'fixed' || (entry && !redo)) {
+        const fixedOrLookedUpWhileItWaited = entry?.status === 'fixed' || (entry && !redo);
+
+        if (fixedOrLookedUpWhileItWaited) {
           continue;
         }
 
         const verdict = assessYear({ title, artist }, csvYear, await client.searchRecordings(title, artist));
-        // Any change made during the request (a hand fix, a MusicBrainz year the host picked in the editor) stays
         await years.update((map) =>
           JSON.stringify(map[trackId]) === JSON.stringify(entry) ? { ...map, [trackId]: { csvYear, ...verdict } } : map,
         );
@@ -139,14 +126,13 @@ export const createYears = ({
     } catch (error) {
       stopped = true;
       queue.length = 0;
-      again.clear();
+      redoIds.clear();
       console.error('[music-party] MusicBrainz check stopped:', error instanceof Error ? error.message : error);
     } finally {
       current = undefined;
     }
   };
 
-  /** Starts the worker when it is idle. A track queued while the worker was ending starts it again. */
   const start = (): void => {
     if (running) {
       return;
@@ -178,7 +164,7 @@ export const createYears = ({
         queue.push(known.get(id)!);
 
         if (map[id]) {
-          again.add(id);
+          redoIds.add(id);
         }
       });
 
@@ -194,16 +180,15 @@ export const createYears = ({
     await enqueue(trackIds);
     res.json(await status());
   });
-  // The look-up in progress ends and is saved; the tracks behind it are dropped
   host.post('/years/stop', async (_req, res) => {
     queue.length = 0;
-    again.clear();
+    redoIds.clear();
     res.json(await status());
   });
 
   /**
-   * Decides and saves the year entry of one song (the song editor), in one write, so the decision reads the entry
-   * that is replaced. The song also leaves the check queue: a look-up must not replace the host's choice.
+   * Decides and saves in one write, so `decide` reads the entry that is replaced. The song also leaves the check queue:
+   * a look-up must not replace the host's choice.
    */
   const save = async (
     trackId: string,
@@ -226,7 +211,7 @@ export const createYears = ({
       queue.splice(waiting, 1);
     }
 
-    again.delete(trackId);
+    redoIds.delete(trackId);
     cached = undefined;
 
     return result;

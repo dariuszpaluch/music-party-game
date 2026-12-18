@@ -9,12 +9,21 @@ export const KV_KEY_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/;
 
 export type KvEntry<T> = { value: T; version: number; updatedAt: string };
 
-/** The data API an app uses. */
 export type Kv = Pick<KvStore, 'get' | 'put'>;
 
 type KvRow = { value: string; version: number; updatedAt: string };
 
 const SCHEMA_VERSION = 2;
+
+const flushToDisk = (file: string): void => {
+  const fd = openSync(file, 'r+');
+
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+};
 
 /** SQLite key-value store of JSON documents. It keeps no earlier versions of a value. */
 export class KvStore {
@@ -22,7 +31,7 @@ export class KvStore {
   private readonly now: () => Date;
   private readonly statements;
 
-  /** Opens a store. It creates the schema in a new file and upgrades a file of an older schema version. */
+  /** Upgrades a file of an older schema version in place. */
   constructor(
     readonly path: string,
     opts?: { now?: () => Date },
@@ -37,7 +46,6 @@ export class KvStore {
         this.database.exec('PRAGMA journal_mode = WAL');
       }
 
-      // A replaced value must not stay in a free page of the file: the Spotify rules forbid keeping that data
       this.database.exec('PRAGMA secure_delete = ON');
       const upgraded = this.transaction('write', () => this.migrate());
 
@@ -62,7 +70,7 @@ export class KvStore {
     }
   }
 
-  /** Reads a value; a missing key returns null. */
+  /** A missing key returns null. */
   async get<T>(key: string): Promise<KvEntry<T> | null> {
     this.validateKey(key);
     const row = this.statements.get.get(key) as KvRow | undefined;
@@ -70,7 +78,6 @@ export class KvStore {
     return row ? { value: JSON.parse(row.value) as T, version: row.version, updatedAt: row.updatedAt } : null;
   }
 
-  /** Writes a JSON value and replaces the old one. */
   async put(key: string, value: unknown): Promise<{ version: number }> {
     const json = this.serialize(key, value);
 
@@ -81,25 +88,14 @@ export class KvStore {
     });
   }
 
-  /**
-   * Writes a compact SQLite backup, replacing an existing destination file. It writes a temp file in the same
-   * folder and renames it, so a reader never sees a half-written backup.
-   */
+  /** Replaces an existing `file`. A reader never sees a half-written backup. */
   async backupTo(file: string): Promise<void> {
     const temp = join(dirname(file), `.${basename(file)}.${process.pid}.tmp`);
     rmSync(temp, { force: true });
 
     try {
       this.statements.backup.run(temp);
-      // Flush the file to disk before the rename, so a power cut cannot leave a renamed but empty backup
-      const fd = openSync(temp, 'r+');
-
-      try {
-        fsyncSync(fd);
-      } finally {
-        closeSync(fd);
-      }
-
+      flushToDisk(temp);
       renameSync(temp, file);
     } catch (error) {
       rmSync(temp, { force: true });
@@ -118,7 +114,6 @@ export class KvStore {
     }
   }
 
-  /** Checks the key and turns the value into JSON within the size limit. */
   private serialize(key: string, value: unknown): string {
     this.validateKey(key);
     let json: string | undefined;
@@ -142,7 +137,6 @@ export class KvStore {
     return json;
   }
 
-  /** Creates the schema, or upgrades schema 1 (it had a history of old values, tombstones and a change cursor). */
   private migrate(): boolean {
     const schema = this.database.prepare('PRAGMA user_version').get();
 

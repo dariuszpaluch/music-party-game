@@ -74,7 +74,6 @@ describe('deck routes (host settings, fixture editions)', () => {
       skipped: 4,
     });
     expect(await (await host('GET')).json()).toMatchObject({ deckSize: 13 });
-    // An empty pick is saved; the game start refuses the empty deck
     expect(await (await host('POST', { picked: [] })).json()).toMatchObject({ picked: [], deckSize: 0 });
     expect(await (await host('GET')).json()).toMatchObject({ picked: [] });
   });

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const OEMBED_URL = 'https://open.spotify.com/oembed';
-/** Hosts Spotify serves covers from (oEmbed gives image-cdn-*.spotifycdn.com). The page's CSP allows only these. */
+/** The page's CSP allows only these hosts. */
 export const COVER_SOURCES = ['https://i.scdn.co', 'https://*.spotifycdn.com'];
 
 const isAllowedCover = (url: string): boolean => {
@@ -15,18 +15,13 @@ const isAllowedCover = (url: string): boolean => {
 };
 
 const TIMEOUT_MS = 3_000;
-/** Size codes in Spotify album image ids: oEmbed gives the 300 px one, the same image exists at 640 px. */
 const COVER_300 = 'ab67616d00001e02';
 const COVER_640 = 'ab67616d0000b273';
 
-/**
- * The 640 px version of a 300 px album cover, for a sharp image on a big TV. Any other URL stays as it is.
- * shortcut: the size code in the URL is not a documented Spotify API; if it stops working, drop this and keep 300 px.
- */
 const largeCover = (url: string): string => url.replace(`/image/${COVER_300}`, `/image/${COVER_640}`);
 const answerSchema = z.object({ thumbnail_url: z.string() });
 
-/** Cached: each song is asked once. `clear` drops the cache (a game's Spotify data must not outlive it). */
+/** `clear` drops the cache: Spotify data must not outlive the game. */
 export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
   const cache = new Map<string, string>();
 

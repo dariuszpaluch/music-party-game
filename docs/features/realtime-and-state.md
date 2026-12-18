@@ -20,3 +20,4 @@ How the game is saved, how views reach the screens and the invariants: [../archi
 
 - Picked speaker and volume reach the host screen through `GET /api/host/music`, not the SSE view.
 - Access: see Invariants in `../architecture.md`.
+- The hub sends a comment line every 25 s: it keeps the connection open through proxies and lets the browser notice a dead one. `retry: 2000` is the reconnect delay of the browser. When a view is `undefined` (the player left the game), the hub ends that stream. The hub gets `now` in ms for the steal countdown in the views.

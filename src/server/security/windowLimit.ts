@@ -1,9 +1,8 @@
 export type WindowLimit = {
-  /** Counts one event. False when the cap of the window is already used (the event is not counted). */
+  /** False when the cap of the window is used up: the event is not counted. */
   take: () => boolean;
 };
 
-/** At most `max` events in any `windowMs`, counted from the clock `now` (ms). */
 export const createWindowLimit = (max: number, windowMs: number, now: () => number = Date.now): WindowLimit => {
   let times: number[] = [];
 

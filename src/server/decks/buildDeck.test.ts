@@ -141,7 +141,6 @@ describe('loadEditions', () => {
         ['a1-plain', 'a1-plain', '#B8B8C8', 'disc'],
         ['b2-bad', 'b2-bad', '#B8B8C8', 'disc'],
       ]);
-      // The bad .json
       expect(error).toHaveBeenCalledTimes(1);
     } finally {
       error.mockRestore();
@@ -235,7 +234,6 @@ describe('buildDeck', () => {
       const moon = 'AAAAAAAAAAAAAAAAAAAAA2';
       const years: YearsMap = { [moon]: { csvYear: 1984, mbYear: 1970, year: 1970, status: 'ok' } };
       const { cards } = buildDeck(editions, ['aaae0002'], noShuffle, years);
-      // aaae0002 lists it as 1984 (Spotify), aaae0001 prints 1985
       expect(cards.find((c) => c.trackId === moon)?.year).toBe(1985);
     });
   });

@@ -15,7 +15,6 @@ import { HttpError, KvDocument, parseWith, type Kv } from '../core';
 import { joinUrlOf } from '../host/hostRoutes';
 import { MusicError, type MusicBackend } from './musicPlayer';
 
-/** Any playable track: it plays; the host only checks that the speaker works. */
 export const TEST_TRACK_URI = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
 const HTTP_CONFLICT = 409;
 const LOGIN_STATE_BYTES = 16;
@@ -35,9 +34,9 @@ type MusicRouteOptions = {
   music: MusicBackend;
   store: Kv;
   publicUrl?: string;
-  /** Origin of the address Spotify sends the host back to. Default: `publicUrl`. */
+  /** Default: `publicUrl`. */
   loginOrigin?: string;
-  /** Whether the players guess now: then the speaker plays the guess volume, else the volume. Default: never. */
+  /** True while the players guess: the speaker then plays the guess volume. Default: never. */
   guessing?: () => Promise<boolean>;
   now?: () => number;
 };
@@ -55,7 +54,6 @@ export const createMusicRoutes = ({
     volume: VOLUME_DEFAULT,
     guessVolume: GUESS_VOLUME_DEFAULT,
   }));
-  /** Login states handed out and not used yet, with their expiry. In memory: a restart cancels a login in progress. */
   const pendingStates = new Map<string, number>();
   const redirectUriOf = (req: Request): string => new URL(CALLBACK_PATH, joinUrlOf(req, loginOrigin)).href;
 
@@ -143,7 +141,6 @@ export const createMusicRoutes = ({
   host.post('/music/test', async (_req, res) => {
     const device = await usableSpeaker(false);
 
-    // The saved volume first (Spotify does not order calls sent together); a speaker without volume just plays
     if (device.supportsVolume) {
       await music.player.setVolume((await settings.get()).volume, device.id);
     }
@@ -153,7 +150,6 @@ export const createMusicRoutes = ({
   });
 
   host.get('/spotify/login', (req, res) => {
-    // Behind a proxy `req.protocol` is http, so the guessed redirect address would not match the one in the Spotify app
     if (music.requiresPublicUrl && !loginOrigin) {
       return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
     }
@@ -165,10 +161,9 @@ export const createMusicRoutes = ({
     res.redirect(music.loginUrl(state, redirectUriOf(req)));
   });
 
-  /** Music problems are the host's to fix: 409 with the code, not a server error. */
-  const musicErrors: ErrorRequestHandler = (error, _req, _res, next) =>
+  const musicErrorsAsConflict: ErrorRequestHandler = (error, _req, _res, next) =>
     next(error instanceof MusicError ? new HttpError(HTTP_CONFLICT, error.code) : error);
-  host.use(musicErrors);
+  host.use(musicErrorsAsConflict);
 
   const callback: RequestHandler = async (req, res) => {
     const { state, code } = req.query;
@@ -180,8 +175,9 @@ export const createMusicRoutes = ({
 
     pendingStates.delete(state);
 
-    // `error=access_denied` (the host said no) comes without a code: back to the screen, still not connected
-    if (typeof code !== 'string') {
+    const hostRefused = typeof code !== 'string';
+
+    if (hostRefused) {
       return void res.redirect('/admin');
     }
 

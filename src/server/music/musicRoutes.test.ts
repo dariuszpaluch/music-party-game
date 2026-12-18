@@ -49,7 +49,6 @@ describe('music routes (host settings, fake speaker)', () => {
     });
   const status = async (): Promise<MusicStatus> => (await host('/api/host/music')).json() as Promise<MusicStatus>;
 
-  /** The whole login: the host's browser follows the redirects. */
   const login = async (): Promise<void> => {
     const toSpotify = await host('/api/host/spotify/login');
     expect(toSpotify.status).toBe(302);

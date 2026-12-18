@@ -3,13 +3,10 @@ import { isIP } from 'net';
 
 const HTTP_FORBIDDEN = 403;
 const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
-/** The error tunnel forwards the browser SDK's own envelope type, which is not JSON. */
 const ERROR_TUNNEL_PATH = '/api/errors';
 
-// A host name or an IP literal in brackets, with an optional port. Anything else (user info, a path) is refused
 const HOST_HEADER = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:\d{1,5})?$/i;
 
-/** Name part of a Host header, lower case, without the port and the brackets of IPv6; undefined when malformed. */
 const hostNameOf = (host: string | undefined): string | undefined => {
   const match = host && HOST_HEADER.exec(host);
 
@@ -19,10 +16,7 @@ const hostNameOf = (host: string | undefined): string | undefined => {
 const publicHostOf = (publicUrl: string | undefined): string | undefined =>
   publicUrl && URL.canParse(publicUrl) ? hostNameOf(new URL(publicUrl).host) : undefined;
 
-/**
- * Blocks DNS rebinding: a page of another site whose name was pointed at this server's address would send a Host header
- * with that name. The server answers only to an IP address, `localhost` or the host of a public URL, on any port.
- */
+/** Blocks DNS rebinding: only an IP address, `localhost` or the host of a public URL pass, on any port. */
 export const isAllowedHost = (host: string | undefined, ...publicUrls: (string | undefined)[]): boolean => {
   const name = hostNameOf(host);
 
@@ -33,7 +27,7 @@ export const isAllowedHost = (host: string | undefined, ...publicUrls: (string |
   return isIP(name) !== 0 || name === 'localhost' || publicUrls.some((url) => name === publicHostOf(url));
 };
 
-/** The host (with the port) of `origin` is the one the request came to, or the one of a public URL (behind a proxy). */
+/** True for the host the request came to, or the host of a public URL (behind a proxy). */
 export const isSameOrigin = (
   origin: string,
   host: string | undefined,
@@ -51,19 +45,8 @@ export const isSameOrigin = (
   );
 };
 
-/**
- * The checks of every request, in order: allowed Host (403), same Origin when the browser sends one (403), and a JSON
- * body on every POST (415). A request without `Origin` (a same-origin GET, curl) passes the second check.
- */
-export const requestGuards = ({
-  publicUrl,
-  loginUrl,
-}: {
-  /** The address of the QR code. */
-  publicUrl?: string;
-  /** The address of the Spotify login. */
-  loginUrl?: string;
-}): RequestHandler[] => [
+/** Checks in order: allowed Host (403), same Origin (403; no `Origin` passes), JSON body of every POST (415). */
+export const requestGuards = ({ publicUrl, loginUrl }: { publicUrl?: string; loginUrl?: string }): RequestHandler[] => [
   (req, res, next) =>
     isAllowedHost(req.get('host'), publicUrl, loginUrl)
       ? next()

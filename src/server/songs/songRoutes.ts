@@ -23,7 +23,6 @@ const trackSchema = z.object({
 });
 const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
-  /** `picked`, `all` or an edition code; an unknown code shows no songs. */
   deck: z.string().max(100).default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
   page: z.coerce.number().int().min(1).default(1),
@@ -51,20 +50,12 @@ type SongRouteOptions = {
   ) => Promise<YearEntry | 'conflict' | undefined>;
 };
 
-/**
- * The cards a screen has shown: the timelines and the song of the turn after its reveal. Not the discard pile: a
- * skipped or removed card sits there and was never revealed.
- */
 const shownCards = ({ players, table }: GameState): Card[] => [
   ...players.flatMap(({ timeline }) => timeline),
   ...(table?.turn.step === 'revealed' ? [table.turn.card] : []),
 ];
 
-/**
- * How the song list shows a row, or undefined to leave it out. The TV shows the list, so the song of the turn is left
- * out until its reveal. A row the deck file gives without text or year has data only from Spotify, during a game:
- * it is listed with the game's text and year once a screen has shown it.
- */
+/** Undefined leaves the row out: the TV shows the list, so the song of the turn stays out until its reveal. */
 export const listedRow = (row: DeckRow, state: GameState): (DeckRow & { year: number }) | undefined => {
   const { phase, table } = state;
 
@@ -88,7 +79,6 @@ export const listedRow = (row: DeckRow, state: GameState): (DeckRow & { year: nu
   );
 };
 
-/** A switch applies at once: the song leaves the deck of a running game too. */
 export const createSongRoutes = ({
   catalog,
   years,
@@ -101,6 +91,12 @@ export const createSongRoutes = ({
   saveYearEntry,
 }: SongRouteOptions) => {
   const host = express.Router();
+
+  const refuseWhileGameRuns = async (): Promise<void> => {
+    if ((await game.get()).phase === 'playing') {
+      refuse('already-started');
+    }
+  };
 
   host.get('/songs', async (req, res) => {
     const { q, deck, tab, page } = parseWith(querySchema, req.query);
@@ -120,7 +116,6 @@ export const createSongRoutes = ({
 
       return code === deck;
     });
-    // The first edition that holds a song names it, like in the deck
     const byTrack = new Map<string, SongRow>();
     inScope.forEach(({ code, rows }) =>
       rows.forEach((deckRow) => {
@@ -178,7 +173,6 @@ export const createSongRoutes = ({
     res.json(body);
   });
 
-  // For the "Lista piosenek · N wyłączone" link of the settings: all disabled songs, in any deck
   host.get('/songs/disabled-count', async (_req, res) => void res.json({ count: (await disabledSongs.list()).length }));
 
   host.post('/songs/:trackId', async (req, res) => {
@@ -190,8 +184,6 @@ export const createSongRoutes = ({
     } else {
       await disabledSongs.add(trackId);
 
-      // Out of the cards still to come. The song in play now keeps its turn ("Pomiń piosenkę" swaps it); a song switched
-      // on again is not put back before the next game.
       if (!(await game.get()).table) {
         return void res.status(204).end();
       }
@@ -213,14 +205,12 @@ export const createSongRoutes = ({
     res.status(204).end();
   });
 
-  // The host fixes title, artist and year. A year in conflict needs the MusicBrainz year or the "Potwierdź dane" box.
   host.put('/songs/:trackId', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
     const { title, artist, year, confirmed } = parseWith(editSchema, req.body);
     const { editions } = await catalog();
     const printed = printedYears(editions);
     const csv = editions.flatMap(({ rows }) => rows).find((row) => row.trackId === trackId);
-    // A track without a year in its file has the year of the game, once a screen has shown it
     const listed = csv && listedRow(csv, await game.get());
     const csvYear = csv && (csv.year ?? listed?.year);
 
@@ -229,8 +219,6 @@ export const createSongRoutes = ({
     }
 
     const shownText = listed ?? csv;
-    // The 409 check and the write happen in one update. A failed text write after it leaves a year that a retry
-    // saves again with the same result.
     const saved = await saveYearEntry(trackId, (entry) => {
       const shown = resolveYear(printed, { ...(entry && { [trackId]: entry }) }, trackId, csvYear).year ?? csvYear;
 
@@ -241,14 +229,12 @@ export const createSongRoutes = ({
       throw new HttpError(HTTP_CONFLICT, 'year-conflict');
     }
 
-    // Only what the host changed: the rest may be Spotify data (a song with only a link), which is not kept
     const edit = { ...(title !== shownText.title && { title }), ...(artist !== shownText.artist && { artist }) };
 
     if (Object.keys(edit).length) {
       await songEdits.set(trackId, edit);
     }
 
-    // The cards still to come and the song in play get the new text and year too (the answer check and the hit check read the turn card)
     if (!(await game.get()).table) {
       return void res.status(204).end();
     }
@@ -273,28 +259,20 @@ export const createSongRoutes = ({
   host.post('/songs/:trackId/preview', async (req, res) => {
     const { trackId } = parseWith(trackSchema, req.params);
 
-    // The speaker belongs to the turn while a game runs
-    if ((await game.get()).phase === 'playing') {
-      refuse('already-started');
-    }
-
+    await refuseWhileGameRuns();
     await preview(trackId);
     res.status(204).end();
   });
 
   host.post('/songs/preview/stop', async (_req, res) => {
-    if ((await game.get()).phase === 'playing') {
-      refuse('already-started');
-    }
-
+    await refuseWhileGameRuns();
     await stopPreview();
     res.status(204).end();
   });
 
-  /** A speaker problem is the host's to fix: 409 with the code, as in the music routes. */
-  const musicErrors: ErrorRequestHandler = (error, _req, _res, next) =>
+  const musicErrorsAsConflict: ErrorRequestHandler = (error, _req, _res, next) =>
     next(error instanceof MusicError ? new HttpError(HTTP_CONFLICT, error.code) : error);
-  host.use(musicErrors);
+  host.use(musicErrorsAsConflict);
 
   return { host };
 };

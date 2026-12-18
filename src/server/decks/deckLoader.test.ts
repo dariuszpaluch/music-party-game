@@ -58,7 +58,6 @@ describe('deck loader', () => {
   let game: GameDocument;
   let asked: string[];
   let failing: Set<string>;
-  /** Tracks whose request fails (Spotify down), by the number of failures left. */
   let outage: Map<string, number>;
   let deck: DeckCard[];
   let deckReads: number;
@@ -163,7 +162,6 @@ describe('deck loader', () => {
       { trackId: 'A', title: 'My title', artist: 'Band A', year: 1975, spotify: true },
       { trackId: 'B', title: 'Title B', artist: 'Artist B', year: 1980 },
     ]);
-    // A year from the file (or a hand fix, or a clear MusicBrainz year) needs no look-up
     expect(musicBrainz.asked).toEqual([]);
   });
 
@@ -226,7 +224,6 @@ describe('deck loader', () => {
     const { loader } = setUp();
     deck = ['A', 'B'].map(linkOnly);
     await game.set(playing([], ['A', 'B']));
-    // A background refill already runs: the wait joins it
     const background = loader.refill();
     await loader.ready();
     expect((await game.get()).table!.deck.length).toBeGreaterThanOrEqual(1);
@@ -255,7 +252,6 @@ describe('deck loader', () => {
       await loader.refill();
       expect(asked).toEqual(['A', 'A']);
       expect((await game.get()).table!.upcoming).toEqual(['A', 'B', 'C']);
-      // The next fill tries again
       outage.delete('A');
       await loader.refill();
       expect((await game.get()).table!.deck.map(({ trackId }) => trackId)).toEqual(['A', 'B']);
@@ -412,13 +408,11 @@ describe('a game with a deck of Spotify links only (routes)', () => {
     expect(table!.deck).toHaveLength(2);
     expect(table!.upcoming).toEqual(shuffled.slice(5));
 
-    // A token buys the next card: the deck is filled up to 2 again in the background
     const token = (await stored()).players.find((p) => p.id === table!.turn.playerId)!.token;
     expect((await post('/player/skip', {}, { 'X-Player-Token': token })).status).toBe(204);
     await untilDeckHas(2);
     expect((await stored()).table!.deck.map(({ trackId }) => trackId)).toEqual([table!.deck[1].trackId, shuffled[5]]);
 
-    // The fake MusicBrainz has no hits: the years are unsure, with the Spotify year
     const years = async () => (await store.get<Record<string, YearEntry>>('years'))?.value;
     expect((await years())?.[shuffled[0]]).toMatchObject({ status: 'unsure', reason: 'no-match' });
     expect((await post('/host/game/restart')).status).toBe(204);
@@ -541,7 +535,6 @@ describe('"Start gry" while Spotify is down', () => {
     const token = players.find((p) => p.id === table!.turn.playerId)!.token;
     down = true;
 
-    // Two draws empty the deck of 2 cards; the third finds the queue unreachable
     for (let i = 0; i < 3; i += 1) {
       await app.post('/player/skip', {}, { 'X-Player-Token': token });
     }

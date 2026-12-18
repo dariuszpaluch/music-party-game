@@ -7,12 +7,14 @@ import { HttpError, KvDocument, parseWith, type Kv } from '../core';
 import type { SongEdits } from '../songs/songEdits';
 import { applyEdits } from '../songs/songEdits';
 import { buildDeck } from './buildDeck';
-import { loadEditions, savedCodes } from './loadEditions';
+import { loadEditions, savedCodes, type LoadedEdition } from './loadEditions';
 
 const HTTP_BAD_REQUEST = 400;
 
+const playableCount = (rows: LoadedEdition['rows'], switchedOff: readonly string[]): number =>
+  rows.filter(({ trackId }) => !switchedOff.includes(trackId)).length;
+
 const pickSchema = z.object({ picked: z.array(z.string()) });
-/** The host's picked editions, saved in the kv key `decks`. `null`: not chosen yet, so the first edition is picked. */
 const settingsSchema = z.object({ picked: z.array(z.string()).nullable() });
 type DeckSettings = z.infer<typeof settingsSchema>;
 
@@ -31,7 +33,6 @@ export const createDecks = ({
 }) => {
   const settings = new KvDocument<DeckSettings>(store, 'decks', settingsSchema, () => ({ picked: null }));
 
-  /** Picked editions that have a file now (a file can vanish after the pick was saved). */
   const current = async () => {
     const loaded = await loadEditions(dir);
     loaded.editions = applyEdits(loaded.editions, await edits());
@@ -54,8 +55,7 @@ export const createDecks = ({
       folderFound,
       editions: editions.map(({ rows, skipped: left, ...edition }) => ({
         ...edition,
-        // Songs switched off in the song list do not count: the tile says how many can be played
-        cards: rows.filter(({ trackId }) => !off.includes(trackId)).length,
+        cards: playableCount(rows, off),
         skipped: left,
       })),
       picked,
@@ -79,8 +79,11 @@ export const createDecks = ({
     const { picked } = parseWith(pickSchema, req.body);
     const { editions } = await loadEditions(dir);
 
-    // The picked ones are all valid when each has a file
-    if (!picked.every((code) => editions.some((edition) => edition.code === code && edition.available))) {
+    const everyPickedHasAFile = picked.every((code) =>
+      editions.some((edition) => edition.code === code && edition.available),
+    );
+
+    if (!everyPickedHasAFile) {
       throw new HttpError(HTTP_BAD_REQUEST, 'deck-missing');
     }
 

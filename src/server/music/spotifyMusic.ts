@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import type { SpeakerDevice } from '../../shared/music';
-// Secrets stay here: tokens live in the kv store, never in a view.
 import { KvDocument, type Kv } from '../core';
 import { MusicError, type MusicBackend } from './musicPlayer';
 
@@ -11,11 +10,9 @@ const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const SCOPES = 'user-read-playback-state user-modify-playback-state';
 const REFRESH_MARGIN_MS = 60_000;
-/** A Spotify that does not answer must not hold the game: the host screen waits for card data. */
 const REQUEST_TIMEOUT_MS = 8_000;
-/** Pause before the second try of a card data request, and the longest a `Retry-After` can make it wait. */
-const RETRY_PAUSE_MS = 500;
-const MAX_RETRY_WAIT_MS = 3_000;
+const TRACK_RETRY_PAUSE_MS = 500;
+const MAX_RETRY_AFTER_WAIT_MS = 3_000;
 
 const authSchema = z.object({ refreshToken: z.string(), accessToken: z.string(), expiresAt: z.number() }).nullable();
 type Auth = z.infer<typeof authSchema>;
@@ -32,7 +29,6 @@ const devicesAnswerSchema = z.object({
   ),
 });
 
-/** Spotify status code to the problem the host sees. A 403 is refined by its reason, see `problemOf403`. */
 const PROBLEM_OF_STATUS: Record<number, MusicError['code']> = {
   401: 'token-invalid',
   403: 'speaker-restricted',
@@ -44,23 +40,20 @@ const playbackSchema = z.object({
   progress_ms: z.number(),
   item: z.object({ duration_ms: z.number() }).nullish(),
 });
-/** A seek never goes to the very end: Spotify would skip to the next track of its own queue. */
 const SEEK_END_MARGIN_MS = 1000;
 
+const RELEASE_DATE_STARTING_WITH_YEAR = /^[1-9]\d{3}/;
 const trackAnswerSchema = z.object({ is_playable: z.boolean().optional(), duration_ms: z.number().optional() });
 const trackDataSchema = z.object({
   name: z.string().min(1),
   artists: z.array(z.object({ name: z.string() })).min(1),
-  // `1985`, `1985-09` or `1985-09-16`
-  album: z.object({ release_date: z.string().regex(/^[1-9]\d{3}/) }),
+  album: z.object({ release_date: z.string().regex(RELEASE_DATE_STARTING_WITH_YEAR) }),
   is_playable: z.boolean().optional(),
 });
-/** Spotify answers a play of a track it cannot play with one of these; the device can cause them too. */
 const MAYBE_TRACK_PROBLEMS: readonly MusicError['code'][] = ['speaker-offline', 'speaker-restricted'];
 
 const forbiddenSchema = z.object({ error: z.object({ reason: z.string() }) });
 
-/** A 403 for a missing Premium plan is not the speaker's fault; any other 403 is the device refusing commands. */
 const problemOf403 = async (res: Response): Promise<MusicError['code']> => {
   const body = forbiddenSchema.safeParse(await res.json().catch(() => undefined));
 
@@ -89,13 +82,11 @@ export const createSpotifyMusic = ({
   const auth = new KvDocument<Auth>(store, 'spotify-auth', authSchema, () => null);
   let refreshing: Promise<string> | undefined;
 
-  /** `fetch` that turns "Spotify is unreachable" into a problem the host can read. */
   const safeFetch = async (url: Parameters<typeof fetch>[0], init: RequestInit = {}): Promise<Response> =>
     fetchFn(url, { ...init, signal: AbortSignal.timeout(timeoutMs) }).catch(() => {
       throw new MusicError('failed');
     });
 
-  /** Reads a JSON answer; an answer of the wrong shape is a failed call, not a crash. */
   const parseAnswer = async <T>(res: Response, schema: z.ZodType<T>): Promise<T> => {
     const parsed = schema.safeParse(await res.json().catch(() => undefined));
 
@@ -106,7 +97,6 @@ export const createSpotifyMusic = ({
     return parsed.data;
   };
 
-  /** Asks the token endpoint. A refused refresh token means the host must log in again. */
   const requestToken = async (params: Record<string, string>): Promise<z.infer<typeof tokenAnswerSchema>> => {
     const res = await safeFetch(TOKEN_URL, {
       method: 'POST',
@@ -140,7 +130,6 @@ export const createSpotifyMusic = ({
     return answer.access_token;
   };
 
-  /** A valid access token. Refreshes when it is about to expire (or `force`), once at a time. */
   const accessToken = async (force = false): Promise<string> => {
     const saved = await auth.get();
 
@@ -161,7 +150,6 @@ export const createSpotifyMusic = ({
     return refreshing;
   };
 
-  /** One Web API request. A 401 refreshes the token and tries once more. Any other answer is returned as it is. */
   const request = async (method: string, url: string, body?: unknown): Promise<Response> => {
     const send = async (token: string): Promise<Response> =>
       safeFetch(url, {
@@ -174,7 +162,6 @@ export const createSpotifyMusic = ({
     return res.status === 401 ? send(await accessToken(true)) : res;
   };
 
-  /** One player call; a refused one throws the problem the host sees. */
   const call = async (method: string, path: string, query: Record<string, string> = {}, body?: unknown) => {
     const search = Object.keys(query).length ? `?${new URLSearchParams(query)}` : '';
     const res = await request(method, `${API}${path}${search}`, body);
@@ -199,20 +186,12 @@ export const createSpotifyMusic = ({
     return answer.success ? answer.data : null;
   };
 
-  /**
-   * Whether Spotify says it cannot play the track for this account (unknown id, or not playable in its country).
-   * A failed check says nothing about the track, so it counts as playable.
-   */
   const trackUnavailable = async (trackUri: string): Promise<boolean> => {
     const res = await requestTrack(trackUri);
 
     return res.status === 404 || (await trackOf(res))?.is_playable === false;
   };
 
-  /**
-   * The answer to a card data request. A 429, a 5xx or a failed request gets one more try (a rate limit would
-   * otherwise drop every card as "not playable"); a second failure throws `failed`.
-   */
   const trackAnswer = async (trackId: string): Promise<Response> => {
     for (let attempt = 0; ; attempt += 1) {
       const res = await requestTrack(trackId).catch(() => null);
@@ -226,11 +205,10 @@ export const createSpotifyMusic = ({
       }
 
       const retryAfterMs = Number(res?.headers.get('Retry-After')) * 1000;
-      await sleep(Math.min(retryAfterMs || RETRY_PAUSE_MS, MAX_RETRY_WAIT_MS));
+      await sleep(Math.min(retryAfterMs || TRACK_RETRY_PAUSE_MS, MAX_RETRY_AFTER_WAIT_MS));
     }
   };
 
-  /** A failed request only hides the length on the TV: it gives null and never throws. */
   const trackLengthMs = (trackUri: string): Promise<number | null> =>
     requestTrack(trackUri)
       .then(trackOf)
@@ -258,8 +236,9 @@ export const createSpotifyMusic = ({
         return null;
       }
 
-      // Any other refusal (a 401, a 403) says nothing about the track either
-      if (!res.ok) {
+      const refusedForOtherReason = !res.ok;
+
+      if (refusedForOtherReason) {
         throw new MusicError('failed');
       }
 
@@ -307,7 +286,6 @@ export const createSpotifyMusic = ({
         await call('PUT', '/volume', { volume_percent: String(percent), device_id: deviceId });
       },
       seekBy: async (deltaMs, deviceId) => {
-        // Spotify only seeks to an absolute position, so the current one is read first. 204 = nothing plays.
         const res = await call('GET', '');
 
         if (res.status === 204) {

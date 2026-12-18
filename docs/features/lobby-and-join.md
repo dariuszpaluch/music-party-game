@@ -31,3 +31,9 @@ Design notes:
 - The QR address is `MUSIC_PARTY_PUBLIC_URL`. When it is empty, the phones get the LAN address of the machine (dev) or the address the host screen uses.
 - The host screen has no password (see Invariants in `../architecture.md`).
 - In dev, `localhost` redirects to `127.0.0.1`: the Spotify return address must be a loopback IP.
+- The QR code is dark (`#0E0F1A`) on the light card of the design (`#F4F1EA`): phones read dark-on-light codes best.
+- The join body caps a name at 200 characters. The rules give the readable `name-too-long` error for a long name.
+- `GET /api/avatars` greys out the taken avatars in the join form. The list may be a little old, so the server checks the pick again at the join.
+- `POST /api/player/session` sets the seat cookie again: a reloaded phone has its token in `localStorage` and may have lost the cookie. The cookie path is `/api/player`, so it never goes to the host routes.
+- `POST /api/host/players` adds a player without a phone, with the same name rules and the same late-join rule as a phone join.
+- `seatIdIncludingRemoved` also finds the seat of a removed player: that phone then gets the "removed" view.

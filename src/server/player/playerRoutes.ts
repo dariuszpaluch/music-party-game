@@ -15,18 +15,13 @@ import { readCookie, secretCookieOptions } from '../security/cookies';
 import { MAX_JOINS_PER_MINUTE, MINUTE_MS } from '../security/limits';
 import { createWindowLimit } from '../security/windowLimit';
 
-/** Header with the seat token on JSON requests. */
 export const TOKEN_HEADER = 'X-Player-Token';
-/**
- * Cookie with the seat token, for the stream only: EventSource cannot send headers, and a token in the URL would reach
- * logs, the browser history and the error tracker. `POST /api/player/session` sets it from the token in localStorage.
- */
+/** Carries the seat token for the stream only: a token in a URL would reach logs and the error tracker. */
 export const SEAT_COOKIE = 'mp_seat';
 const SEAT_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const TOKEN_BYTES = 24;
 const HTTP_NOT_FOUND = 404;
-// Long names get the readable `name-too-long` from the rules; this only caps the body
 const joinSchema = z.object({ name: z.string().max(200), avatar: z.string().max(40).optional() });
 
 type PlayerRouteOptions = {
@@ -48,8 +43,7 @@ export const requireSeat = (state: GameState, token: unknown): Player => {
   return player;
 };
 
-/** Also finds the seat of a player the host has removed (the phone then gets the "removed" view). */
-const seatIdOf = (state: GameState, token: unknown): string => {
+const seatIdIncludingRemoved = (state: GameState, token: unknown): string => {
   if (typeof token !== 'string') {
     throw new HttpError(HTTP_NOT_FOUND, 'no-seat');
   }
@@ -62,7 +56,6 @@ const seatIdOf = (state: GameState, token: unknown): string => {
 export const tokenOf = (req: Request): string | undefined => req.get(TOKEN_HEADER);
 
 const setSeatCookie = (res: Response, token: string): void => {
-  // Path: the cookie goes only to the player routes (the stream), not to the host routes
   res.cookie(SEAT_COOKIE, token, {
     ...secretCookieOptions,
     path: '/api/player',
@@ -97,15 +90,13 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     res.json(seat);
   });
 
-  // A reloaded phone has its token in localStorage but may have lost the cookie: this sets it again
   router.post('/player/session', async (req, res) => {
     const token = tokenOf(req);
-    seatIdOf(await game.get(), token);
+    seatIdIncludingRemoved(await game.get(), token);
     setSeatCookie(res, token as string);
     res.status(204).end();
   });
 
-  // The join form greys these out. It may be a little old, so the server checks the pick again at the join
   router.get('/avatars', async (_req, res) => {
     const { players } = await game.get();
     res.json({ taken: players.map((player) => player.avatar) });
@@ -113,7 +104,7 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
 
   router.get('/player/view', async (req, res) => {
     const state = await game.get();
-    res.json(playerView(state, seatIdOf(state, tokenOf(req)), now().getTime()));
+    res.json(playerView(state, seatIdIncludingRemoved(state, tokenOf(req)), now().getTime()));
   });
 
   router.get('/player/events', async (req, res) => {
@@ -123,14 +114,13 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
       res,
       {
         kind: 'player',
-        playerId: seatIdOf(state, readCookie(req, SEAT_COOKIE)),
+        playerId: seatIdIncludingRemoved(state, readCookie(req, SEAT_COOKIE)),
       },
       state,
     );
   });
 
   const host = express.Router();
-  // A player without a phone: the same name rules and the same late-join rule as a phone join
   host.post('/players', async (req, res) => {
     const { name } = parseWith(joinSchema, req.body);
     await seatPlayer(name, false);
@@ -146,12 +136,13 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
       return removePlayer(state, req.params.id);
     });
 
-    // The active player went: the next turn has a new song
-    if (after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before) {
+    const activePlayerWentSoNextTurnHasNewSong =
+      after.table?.turn.step === 'guessing' && after.table.turn.card.trackId !== before;
+    const nobodyLeftToPlay = after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length);
+
+    if (activePlayerWentSoNextTurnHasNewSong) {
       await effects.playTurn();
-    }
-    // Nobody is left to play, or the game ended: the state is not paused, but the song must stop
-    else if (after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length)) {
+    } else if (nobodyLeftToPlay) {
       await effects.pauseTurn();
     }
 

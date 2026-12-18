@@ -99,7 +99,6 @@ describe('request log of the app', () => {
       body: JSON.stringify(body),
     });
 
-  /** The log line of an action, once the app has written it (it reads the player's name after the answer). */
   const lineOf = async (action: string): Promise<string> => {
     for (let tries = 0; tries < 50; tries += 1) {
       const line = lines.find((entry) => entry.includes(` POST ${action} `));

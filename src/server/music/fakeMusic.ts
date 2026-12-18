@@ -9,7 +9,6 @@ export type FakeCall =
 
 export type FakeMusic = MusicBackend & { calls: FakeCall[] };
 
-/** Devices of the fake. The last three show the problem messages: asleep (listed, but a command fails), locked, no volume. */
 const DEVICES: SpeakerDevice[] = [
   { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true },
   { id: 'sonos-kuchnia', name: 'Sonos Kuchnia', restricted: false, supportsVolume: true },
@@ -18,28 +17,23 @@ const DEVICES: SpeakerDevice[] = [
   { id: 'echo-taras', name: 'Echo Taras', restricted: false, supportsVolume: false },
 ];
 const ASLEEP_ID = 'sonos-lazienka';
-/** A fixture track (ABBA, edition aaae0004) that Spotify "cannot play": the game skips it. */
 export const FAKE_UNAVAILABLE_TRACK = 'spotify:track:CCCCCCCCCCCCCCCCCCCCC1';
 
 const FAKE_YEAR_FROM = 1960;
 const FAKE_YEARS = 60;
 
-/** Made-up card data of a track, the same for the same id (a deck file with only Spotify links in dev and e2e). */
+/** The same id gives the same data. */
 export const fakeTrack = (trackId: string): SpotifyTrack => ({
   title: `Piosenka ${trackId.slice(-4)}`,
   artist: 'Zespół Testowy',
   year: FAKE_YEAR_FROM + ([...trackId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % FAKE_YEARS),
 });
 
-/**
- * In-memory backend (dev without Spotify keys, e2e, unit tests). The login address leads straight to the callback.
- * `trackGate`: every card data request waits for it (e2e holds the loading screen open).
- */
+/** `trackGate`: every card data request waits for it. The login address leads straight to the callback. */
 export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void> } = {}): FakeMusic => {
   const calls: FakeCall[] = [];
   let connected = false;
 
-  /** Records the command, or fails like Spotify does for a sleeping or locked device. */
   const command = async (call: FakeCall): Promise<void> => {
     if (!connected) {
       throw new MusicError('not-connected');

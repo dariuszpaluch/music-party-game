@@ -18,7 +18,6 @@ describe('app', () => {
   const streams: Stream[] = [];
 
   const start = async ({ publicUrl, hostKey }: { publicUrl?: string; hostKey?: string } = {}): Promise<void> => {
-    // src/ holds views/ like build/ does; the bundle URLs are fixed, so no Vite build is needed
     app = createApp({
       store,
       rootDir: path.join(__dirname, '..'),
@@ -52,7 +51,6 @@ describe('app', () => {
 
   const get = (path: string, headers: Record<string, string> = {}) =>
     fetch(`${url}${path}`, { headers, redirect: 'manual' });
-  // `fetch` cannot set the Host header, `http.request` can
   const getWithHost = (path: string, host: string): Promise<{ status: number; body: string }> =>
     new Promise((resolve, reject) => {
       const req = request(`${url}${path}`, { headers: { Host: host } }, (res) => {

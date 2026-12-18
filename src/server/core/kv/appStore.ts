@@ -10,15 +10,10 @@ const MOUNTINFO = '/proc/self/mountinfo';
 
 let singleton: { store: KvStore; backupDir?: string; maintenance?: ScheduledTask } | undefined;
 
-/** Resolves DATA_DIR, defaulting to .data in the working directory. */
+/** Defaults to `.data` in the working directory. */
 export const resolveDataDir = (env: NodeJS.ProcessEnv = process.env): string => resolve(env.DATA_DIR || '.data');
 
-/**
- * Tells whether a folder is a mount point.
- * @param directory - Absolute path without symlinks.
- * @param mountinfo - Text of `/proc/self/mountinfo`: field 5 is the mount point, with a space written as `\040`.
- * @returns true when a line mounts exactly this folder.
- */
+/** `directory` is an absolute path without symlinks. `mountinfo` is the text of `/proc/self/mountinfo`. */
 export const isMountPoint = (directory: string, mountinfo: string): boolean =>
   mountinfo
     .split('\n')
@@ -29,8 +24,8 @@ export const isMountPoint = (directory: string, mountinfo: string): boolean =>
     );
 
 /**
- * Opens the app store lazily and starts nightly backups when BACKUP_DIR is set. In production DATA_DIR must be a
- * mounted volume: data in the container layer is lost on the next redeploy. ALLOW_DATA_IN_CONTAINER=1 skips this.
+ * Opens the store on the first call and starts nightly backups when BACKUP_DIR is set. In production it throws when
+ * DATA_DIR is not a mounted volume. ALLOW_DATA_IN_CONTAINER=1 skips this check.
  */
 export const getAppStore = (env: NodeJS.ProcessEnv = process.env): KvStore => {
   if (singleton) {
@@ -76,7 +71,6 @@ export const getAppStore = (env: NodeJS.ProcessEnv = process.env): KvStore => {
   }
 };
 
-/** Describes the singleton's file and backup destination for the startup log. */
 export const describeAppStore = (): string => {
   const store = getAppStore();
 

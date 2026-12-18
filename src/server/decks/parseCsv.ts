@@ -1,15 +1,14 @@
 import { parse } from 'csv-parse/sync';
 
-/** A row of a deck file. An empty `title` or `artist` and no `year`: the file does not have it, Spotify gives it in a game. */
+/** An empty `title` or `artist`, or no `year`: the file does not have it. */
 export type DeckRow = { trackId: string; title: string; artist: string; year: number | undefined };
 
 const TRACK_LINK = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]+)(?:[?#].*)?$/;
 const YEAR = /^\d{4}$/;
 
 /**
- * Only the Spotify track link is required. A row without it, or with a year that is not four digits (a typo, not an
- * empty cell), is left out and counted. Other columns are ignored. A track repeated in the file counts once (the
- * first row wins). Column names ignore case. Throws when the CSV is malformed.
+ * Only the Spotify track link is required. A row without it, or with a year that is not four digits, is left out and
+ * counted in `skipped`. The first row of a repeated track wins. Throws when the CSV is malformed.
  */
 export const parseEditionCsv = (text: string): { rows: DeckRow[]; skipped: number; printed: boolean } => {
   const records = parse(text, {
