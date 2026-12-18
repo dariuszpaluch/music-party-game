@@ -1,5 +1,4 @@
-// The 12 avatars a player can pick. The pictures are `src/public/avatars/<id>.svg`.
-
+/** The pictures are `src/public/avatars/<id>.svg`. */
 export const AVATARS = [
   'avatar-1',
   'avatar-2',
@@ -22,7 +21,7 @@ export const isAvatarId = (value: unknown): value is AvatarId => AVATARS.some((i
 export const freeAvatars = (players: readonly { avatar: AvatarId }[]): AvatarId[] =>
   AVATARS.filter((id) => !players.some((player) => player.avatar === id));
 
-/** A random free avatar other than the current one (the current one when it is the only free one); undefined when none is free. */
+/** Gives the current avatar only when it is the only free one; undefined when none is free. */
 export const rollAvatar = (
   taken: readonly AvatarId[],
   current: AvatarId | undefined,
