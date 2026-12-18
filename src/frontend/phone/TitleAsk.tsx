@@ -11,7 +11,6 @@ import styles from './TitleAsk.module.css';
 const TOKEN_HEADER = 'X-Player-Token';
 const MS_PER_S = 1_000;
 
-/** The 52 px ring of the ask clock; a component of its own so the countdown re-renders only the ring. */
 const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
   const left = useCountdown(clock);
 
@@ -27,7 +26,6 @@ const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode =
   );
 };
 
-/** TAK starts the title step; NIE locks my gap in with no answer, and the steal window opens. The small ring over the chip is the 10 s of the question. */
 export const TitleAsk = ({
   t,
   token,
@@ -43,10 +41,8 @@ export const TitleAsk = ({
 }): ReactNode => {
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  // `sending` lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
 
-  /** Sends the answer. On success the live view moves the phone on, so only a refusal frees the buttons. */
   const answer = (knows: boolean): void => {
     if (inFlight.current) {
       return;

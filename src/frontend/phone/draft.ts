@@ -1,4 +1,3 @@
-/** What a player has typed before the lock-in. The picked gap lives on the server (the title step). */
 export type Draft = { title: string; artist: string };
 
 const STORAGE_KEY = 'music-party-draft';
@@ -19,15 +18,11 @@ export const loadDraft = (turnKey: string): Draft => {
 export const saveDraft = (turnKey: string, draft: Draft): void => {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ turnKey, ...draft }));
-  } catch {
-    // Storage is a convenience only
-  }
+  } catch {}
 };
 
 export const clearDraft = (): void => {
   try {
     sessionStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Storage is a convenience only
-  }
+  } catch {}
 };

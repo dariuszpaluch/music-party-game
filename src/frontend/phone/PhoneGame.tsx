@@ -30,7 +30,6 @@ const TOKEN_HEADER = 'X-Player-Token';
 
 export type PhoneGameView = GameView;
 
-/** The ring counts down by itself, so only it re-renders. */
 const PickHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
   <div className={styles.pickHead} data-testid="my-turn">
     <div className={styles.pickText}>
@@ -41,7 +40,6 @@ const PickHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): Rea
   </div>
 );
 
-/** The ring of `PickHead`; a component of its own so the countdown re-renders only the ring. */
 const PickRing = ({ clock }: { clock: ClockView }): ReactNode => (
   <TimerRing
     size="sm"
@@ -52,8 +50,6 @@ const PickRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-/** A tap only selects a gap (the server keeps it for a reload and for the timeout; the TV shows it as a dashed preview).
- * "Zatwierdź" starts the ask step. When the gap pick runs out with a gap selected, the server confirms it. */
 const GapPicker = ({
   t,
   me,
@@ -72,7 +68,6 @@ const GapPicker = ({
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
   const { timeline } = me;
-  // Shown at once on a tap; the server's selection wins once no tap waits for its answer (a reload, an undo, a skip)
   const [selected, setSelected] = useState(selectedGap);
   const selecting = useRef(0);
   const [problem, setProblem] = useState<GameProblem | null>(null);
@@ -126,7 +121,6 @@ const GapPicker = ({
       <PickHead t={t} clock={clock} />
       <div role="group" aria-label={t.pickGapGroup} className={styles.timeline} data-testid="gap-picker">
         {timeline.map((card, i) => (
-          // The list only grows by one card per turn; the index is a stable enough key
           <Fragment key={i}>
             {gapButton(i)}
             <CardRow card={card} />
@@ -159,7 +153,6 @@ const GapPicker = ({
   );
 };
 
-/** The screens where the open timeline sheet would cover what I must do in time ("Kradnę!", my steal pick, the ask and the title). */
 const URGENT = new Set<GameScreen>(['steal', 'spick', 'ask', 'say', 'type']);
 
 export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameView; token: string }): ReactNode => {
@@ -172,13 +165,11 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
     token,
     tokens: me.tokens,
     paused: table.paused,
-    // The skip question lives on the gap pick only: it closes when the gap is confirmed
     turnKey: `${turn.playerId}:${turn.step}:${turn.pickedGap !== null}`,
     onSkipped: clearDraft,
   });
   const screen = gameScreen(view, spend.question);
   const [sheet, setSheet] = useState(false);
-  // The thief's selected gap lives here: a pause unmounts the task area, and the pick must survive it
   const stealKey = `${table.round}-${turn.playerId}`;
   const [stealPick, setStealPick] = useState<{ key: string; gap: number | null }>({ key: stealKey, gap: null });
   const stealGap = stealPick.key === stealKey ? stealPick.gap : null;
@@ -265,7 +256,6 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       case 'say':
 
       case 'type': {
-        // `say` and `type` exist only while a gap is confirmed
         if (turn.pickedGap === null) {
           return null;
         }
@@ -370,12 +360,10 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
         <TimelineSheet
           t={t}
           me={me}
-          onClose={(byKey) => {
+          onClose={(closedByKeyboard) => {
             setSheet(false);
 
-            // Safari does not focus a tapped button, so the dialog gives the focus to the page. Only a keyboard user
-            // needs it back on the bar: after a tap a focus ring there would look like a bug
-            if (byKey) {
+            if (closedByKeyboard) {
               opener.current?.focus();
             }
           }}

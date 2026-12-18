@@ -18,7 +18,6 @@ export const PhoneTiles = ({
   lit?: boolean;
 }): ReactNode => {
   const cards = me.timeline.length;
-  // Past the target (the last round may run on) every card still gets a bar
   const bars = Math.max(target, cards);
 
   return (

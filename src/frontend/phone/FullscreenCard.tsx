@@ -8,7 +8,6 @@ import styles from './FullscreenCard.module.css';
 const t = DICTIONARY.pl;
 const LEFT_KEY = 'music-party:fullscreen-left';
 
-/** Whether the guest has left full screen in this browser session; storage may be blocked, then only this page knows. */
 const wasLeft = (): boolean => {
   try {
     return sessionStorage.getItem(LEFT_KEY) === '1';
@@ -27,9 +26,7 @@ export const useFullscreenLeft = (active: boolean): boolean => {
 
       try {
         sessionStorage.setItem(LEFT_KEY, '1');
-      } catch {
-        // Not remembered: the state above keeps it for this page
-      }
+      } catch {}
     }
 
     wasActive.current = active;
@@ -38,7 +35,6 @@ export const useFullscreenLeft = (active: boolean): boolean => {
   return left;
 };
 
-/** No close button: the phone screen hides it in full screen and, after the guest leaves full screen once, for the rest of the session. */
 export const FullscreenCard = ({
   texts,
   onEnable,

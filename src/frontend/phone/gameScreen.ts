@@ -26,10 +26,6 @@ export type GameScreen =
   | 'sbad'
   | 'reveal';
 
-/**
- * Whether I may trade 3 tokens for a card now: only on another player's turn, outside the steal window, from 3 tokens
- * and not while the game is paused.
- */
 export const canTrade = ({ me, table }: GameView): boolean =>
   !table.paused && table.turn.playerId !== me.id && table.turn.step !== 'stealing' && me.tokens >= TRADE_COST;
 
@@ -66,7 +62,6 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
       return view.answerMode === 'voice' ? 'say' : 'type';
     }
 
-    // The skip question exists only on the gap pick, and only while I can pay for it
     return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'pick';
   }
 

@@ -14,18 +14,15 @@ export const TimelineSheet = ({
 }: {
   t: Dictionary;
   me: PublicPlayer;
-  onClose: (byKey: boolean) => void;
+  onClose: (closedByKeyboard: boolean) => void;
 }): ReactNode => {
   const ref = useRef<HTMLDialogElement>(null);
-  // Esc fires `cancel` before `close`
-  const byKey = useRef(false);
+  const closedByKeyboard = useRef(false);
   useEffect(() => {
-    // Strict mode runs effects twice: opening an open dialog throws
     if (ref.current && !ref.current.open) {
       ref.current.showModal();
     }
 
-    // iOS Safari scrolls the page behind a modal dialog: freeze it while the sheet is open
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
 
@@ -41,9 +38,9 @@ export const TimelineSheet = ({
       aria-labelledby="my-timeline-title"
       data-testid="my-timeline-sheet"
       onCancel={() => {
-        byKey.current = true;
+        closedByKeyboard.current = true;
       }}
-      onClose={() => onClose(byKey.current)}
+      onClose={() => onClose(closedByKeyboard.current)}
     >
       <div className={styles.sheetHead}>
         <h2 id="my-timeline-title" className={styles.sheetTitle}>

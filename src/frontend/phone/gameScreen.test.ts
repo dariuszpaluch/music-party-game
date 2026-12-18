@@ -172,9 +172,7 @@ describe('gameScreen in the steal window', () => {
     const passed = { ...STEALING, steal: { ...WINDOW, passed: ['Ola'] } };
 
     expect(gameScreen(view(passed))).toBe('passed');
-    // Another player passed: I still see the offer
     expect(gameScreen(view({ ...STEALING, steal: { ...WINDOW, passed: ['Tomek'] } }))).toBe('steal');
-    // Another player steals: I see who, as everybody
     expect(
       gameScreen(view({ ...passed, steal: { ...passed.steal, thief: { playerId: 'Tomek', picking: true } } })),
     ).toBe('osteal');

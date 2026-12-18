@@ -12,7 +12,6 @@ import styles from './ResultScreen.module.css';
 
 export type ResultKind = Extract<GameScreen, 'good' | 'bad' | 'swin' | 'sbad' | 'reveal'>;
 
-/** `fx` is the frame: a teal glow on a hit, a lime glow on a won steal, grey when the card is out. */
 const ResultCard = ({ card, fx }: { card: PublicCard; fx?: 'teal' | 'lime' | 'grey' }): ReactNode => (
   <div className={[styles.card, fx && styles[fx]].filter(Boolean).join(' ')} data-testid="phone-card">
     <YearFill year={card.year} radius={16} className={styles.yearFill} />
@@ -24,7 +23,6 @@ const ResultCard = ({ card, fx }: { card: PublicCard; fx?: 'teal' | 'lime' | 'gr
   </div>
 );
 
-/** Word, colour, tube mode and the font size that fits 320 px. */
 const SIGNS = {
   good: { tone: 'hit', word: 'hit', mode: 'normal', size: 36 },
   bad: { tone: 'miss', word: 'miss', mode: 'faulty', size: 40 },
@@ -46,7 +44,6 @@ const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief:
   return thief ? t.resultBadStolenLead(gap, thief.name) : t.resultBadLead(gap);
 };
 
-/** The host has not decided yet, or the token cap stopped the token. Nothing for no answer, a "Nie" or a granted token. */
 const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => {
   if (!answer) {
     return null;
@@ -116,7 +113,6 @@ export const ResultScreen = ({
     swin: t.resultStealWonLead,
     sbad: t.resultStealLostLead,
   }[screen];
-  // The token for the title shows only once it is granted: not while the host's verdict is open
   const tokenWon = !steal && reveal.answer?.tokenGranted;
   const note = steal ? null : answerNote(t, reveal.answer);
 

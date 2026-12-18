@@ -22,11 +22,9 @@ type AnswerProps = {
   clock: ClockView | null;
 };
 type TypeProps = AnswerProps & {
-  /** My tokens: at the cap a good answer wins none, so the bonus line is hidden. */
   tokens: number;
 };
 
-/** On success the live view moves the phone to the next screen, so only a refusal needs handling. */
 const useLockIn = (
   token: string,
   gap: number,
@@ -35,7 +33,6 @@ const useLockIn = (
 ): { sending: boolean; problem: GameProblem | null; send: (answer: Draft) => void } => {
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  // `sending` lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
 
   const send = (answer: Draft): void => {
@@ -48,10 +45,8 @@ const useLockIn = (
     setProblem(null);
     clearDraft();
     void postAction('/api/player/lock-in', { gap, ...answer, mode }, { [TOKEN_HEADER]: token }).then((refused) => {
-      // "Not your turn" on my screen means the live view is a moment behind: it moves on by itself
       setProblem(refused === 'not-your-turn' ? null : refused);
 
-      // A refused lock-in leaves the turn open: the typed words are still needed
       if (refused) {
         saveDraft(turnKey, answer);
       }
@@ -64,7 +59,6 @@ const useLockIn = (
   return { sending, problem, send };
 };
 
-/** The seconds left as a big neon number; a component of its own so the countdown re-renders only the number. */
 const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
   const seconds = secondsLeft(useCountdown(clock));
 
@@ -75,7 +69,6 @@ const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNod
   );
 };
 
-/** The 52 px blue ring of the title clock; a component of its own so the countdown re-renders only the ring. */
 const TitleRing = ({ clock }: { clock: ClockView }): ReactNode => (
   <TimerRing
     size="sm"
@@ -87,7 +80,6 @@ const TitleRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-/** The host judges what was said; "Gotowe" is the lock-in with no text and ends the time at once. */
 export const SayScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): ReactNode => {
   const { sending, problem, send } = useLockIn(token, gap, 'voice', turnKey);
 
@@ -123,7 +115,6 @@ export const SayScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): React
   );
 };
 
-/** What I typed is kept for a reload and is not sent when the time runs out. */
 export const TypeScreen = ({ t, token, gap, turnKey, clock, tokens }: TypeProps): ReactNode => {
   const [draft] = useState(() => loadDraft(turnKey));
   const [title, setTitle] = useState(draft.title);
@@ -131,7 +122,6 @@ export const TypeScreen = ({ t, token, gap, turnKey, clock, tokens }: TypeProps)
   const { sending, problem, send } = useLockIn(token, gap, 'type', turnKey);
   const titleField = useRef<HTMLInputElement>(null);
 
-  // `autoFocus` scrolls the page; the focus must not move the view
   useEffect(() => titleField.current?.focus({ preventScroll: true }), []);
 
   useEffect(() => saveDraft(turnKey, { title, artist }), [turnKey, title, artist]);

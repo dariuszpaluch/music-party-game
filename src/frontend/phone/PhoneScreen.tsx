@@ -17,7 +17,6 @@ import { PhoneRules } from './PhoneRules';
 import styles from './PhoneScreen.module.css';
 import { readSeat, saveSeat } from './seat';
 
-/** Wait before the session is asked for again after a network failure. */
 const SESSION_RETRY_MS = 2_000;
 
 export const PhoneScreen = (): ReactNode => {
@@ -31,8 +30,6 @@ export const PhoneScreen = (): ReactNode => {
     saveSeat(undefined);
     setSeat(undefined);
   }, []);
-  // The server refuses the stream of a seat it does not know: show the join form again
-  // The stream's cookie is set from the token in localStorage: after a reload, and again when the stream was refused
   const [cookieToken, setCookieToken] = useState<string>();
   const checkSeat = useCallback(() => {
     if (!seat) {
@@ -76,17 +73,14 @@ export const PhoneScreen = (): ReactNode => {
     seat && cookieToken === seat.token ? '/api/player/events' : null,
     checkSeat,
   );
-  // The draft is keyed by round and player: it would show an old gap in the next game ("play again")
   const phase = view && !('removed' in view) ? view.phase : undefined;
   useEffect(() => {
     if (phase && phase !== 'playing') {
       clearDraft();
     }
   }, [phase]);
-  // During the game the phone has no header: "me" is on top of the game screens
   const inGame = !!view && !('removed' in view) && !!view.table && view.phase !== 'ended';
   const removed = !!view && 'removed' in view;
-  // The rules of the lobby must not come back over the end or the removed screen
   useEffect(() => {
     if (inGame || removed) {
       setRules(false);
@@ -95,7 +89,6 @@ export const PhoneScreen = (): ReactNode => {
 
   const joined = (next: Seat): void => {
     saveSeat(next);
-    // The join answer set the cookie
     setCookieToken(next.token);
     setSeat(next);
   };
@@ -103,7 +96,6 @@ export const PhoneScreen = (): ReactNode => {
   const screen = (): ReactNode => {
     if (rules && !inGame) {
       return (
-        // The phone gets neither the times nor the target of the lobby: the defaults, and the real target once the game runs
         <PhoneRules
           lang={lang}
           times={DEFAULT_SETTINGS.times}
@@ -127,7 +119,6 @@ export const PhoneScreen = (): ReactNode => {
     }
 
     if (view && 'removed' in view) {
-      // The seat is gone on the server: "Dołącz ponownie" forgets it and shows the join form
       return <PhoneRemoved t={t} onRejoin={forgetSeat} />;
     }
 
@@ -149,7 +140,6 @@ export const PhoneScreen = (): ReactNode => {
           lang={lang}
           onLangChange={setLang}
           compact={!seat}
-          // Only the join form and the lobby; the end and removed screens and the rules keep the chosen language
           langSwitch={!rules && (!seat || (!!view && !('removed' in view) && !view.table))}
           onInfo={seat && view && !('removed' in view) ? () => setRules(true) : undefined}
         />

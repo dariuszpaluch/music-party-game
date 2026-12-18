@@ -52,7 +52,6 @@ describe('TitleAsk', () => {
         headers: expect.objectContaining({ 'X-Player-Token': 'seat' }),
       }),
     );
-    // The view moves the phone on: until then both answers stay off
     expect(byId(host, 'ask-no')?.disabled).toBe(true);
 
     const other = show();

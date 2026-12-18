@@ -7,7 +7,6 @@ import { Icon } from '../ui/Icon';
 import { Tokens } from '../ui/Tokens';
 import styles from './MeBar.module.css';
 
-/** Screen readers get the name and "Masz 4 karty i 2 z 5 żetonów". */
 export const MeBar = ({
   t,
   me,
@@ -17,7 +16,7 @@ export const MeBar = ({
   t: Dictionary;
   me: PublicPlayer;
   onOpen: (opener: HTMLButtonElement) => void;
-  /** The tap does nothing (the timeline would cover a task with a running clock). The bar stays visible. */
+  /** The bar stays visible, but the tap does nothing. */
   disabled?: boolean;
 }): ReactNode => {
   const hintId = useId();

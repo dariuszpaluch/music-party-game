@@ -22,3 +22,4 @@ Design notes:
 - Intro and animations use CSS keyframes only, no library. Every animation is off with `prefers-reduced-motion`.
 - The e2e host context asks for reduced motion by default, so specs reach the summary at once. The `motion` option in `support.ts` turns it off. All e2e specs start with `startGame(host)` (`support.ts`), which skips the intro.
 - The scenes of `Intro` set the animation delays from the CSS variable `--i`, and a new `loopStart` restarts the animations from that scene. With motion the step bars fill by themselves; only the still intro (reduced motion) marks the shown step with `aria-current`.
+- The rules on the phone get the default times (`DEFAULT_SETTINGS.times`) and the real target once the game runs: the phone gets neither from the lobby. The lobby rules do not come back over the end or the removed screen (`PhoneScreen` closes them).

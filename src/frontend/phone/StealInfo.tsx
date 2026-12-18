@@ -17,7 +17,6 @@ const stealTitleOf = (t: Dictionary, thief: PublicPlayer | undefined, timedOut: 
   return timedOut ? t.stealThiefTimedOut(thief.name) : t.stealingName(thief.name);
 };
 
-/** While the thief picks the window stands still; once the pick is sent it runs on. A thief who ran out of time without a pick is not shown as stealing. */
 export const OtherSteals = ({
   t,
   steal,
@@ -54,7 +53,6 @@ export const OtherSteals = ({
   );
 };
 
-/** The pass is final: no way back. */
 export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer }): ReactNode => (
   <InfoScreen
     data-testid="steal-passed"
@@ -75,7 +73,6 @@ export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer
   />
 );
 
-/** A thief whose time ran out without a pick gets its own message and no check. */
 export const StealDone = ({
   t,
   pick,

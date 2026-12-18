@@ -10,14 +10,11 @@ import { Record as LedRecord } from '../ui/Record';
 import styles from './PhoneEnd.module.css';
 import { PhoneTiles } from './PhoneTiles';
 
-/** Seconds before the first letter of the title strikes on, and the step between letters. */
 const LETTER_START_S = 0.55;
 const LETTER_STEP_S = 0.06;
-/** Seconds before the first list row slides in, and the step between rows. */
 const ROW_START_S = 1;
 const ROW_STEP_S = 0.08;
 
-/** What floats on the phone of a medal place: the more, the better the place (none below 3rd). */
 const NOTES: Record<Medal, { count: number; seconds: number; shapes: NoteShape[]; colors: string[] }> = {
   gold: {
     count: 18,
@@ -35,7 +32,6 @@ const NOTES: Record<Medal, { count: number; seconds: number; shapes: NoteShape[]
 };
 const NOTE_RISE_PX = 900;
 
-/** The heading carries the accessible name. */
 const Letters = ({ text }: { text: string }): ReactNode => (
   <span aria-hidden="true">
     {Array.from(text, (ch, i) => (
@@ -58,7 +54,6 @@ const heroSubOf = (t: Dictionary, place: number, medal: ReturnType<typeof medalO
   return medal ? t.endHero.top3.sub : t.endHero.other.sub;
 };
 
-/** The colour follows the real place, so a shared place gets the same record. */
 const Hero = ({ t, player, place }: { t: Dictionary; player: Row['player']; place: number }): ReactNode => {
   const medal = medalOf(place);
   const sub = heroSubOf(t, place, medal);
@@ -106,7 +101,6 @@ export const PhoneEnd = ({
 
   return (
     <section className={styles.end} data-testid="phone-end" data-led>
-      {/* Joined after the end: no place and no cards in this game */}
       {mine && (
         <>
           <Hero t={t} player={me} place={mine.place} />

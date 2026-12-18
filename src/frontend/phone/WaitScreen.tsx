@@ -8,13 +8,11 @@ import { TimerRing } from '../ui/TimerRing';
 import { InfoScreen } from './InfoScreen';
 import styles from './WaitScreen.module.css';
 
-/** The 128 px ring of the active player's clock; a component of its own so the countdown re-renders only the ring. */
 const Ring = ({ clock, color }: { clock: ClockView; color: string }): ReactNode => (
   <TimerRing
     size="md"
     leftMs={useCountdown(clock)}
     totalMs={clock.durationMs}
-    // The ring has no tone for "someone else's clock": its colour variable takes the neutral or the player's colour
     style={{ '--tone': color } as CSSProperties}
   />
 );
