@@ -46,6 +46,11 @@ if (!changedPaths(status.stdout).some((file) => CODE_PATH.test(file))) {
 
 const check = spawnSync('pnpm', ['check'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
+if (check.error) {
+  console.error(`Could not run pnpm check (${check.error.message}).`);
+  process.exit(2);
+}
+
 if (check.status !== 0) {
   console.error((check.stdout + check.stderr).slice(-MAX_OUTPUT));
   process.exit(2);

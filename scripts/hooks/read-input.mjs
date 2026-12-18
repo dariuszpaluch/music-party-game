@@ -6,5 +6,5 @@ export const readInput = async () => {
     chunks.push(chunk);
   }
 
-  return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+  return JSON.parse(Buffer.concat(chunks).toString('utf8').trim() || '{}');
 };

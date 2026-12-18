@@ -23,6 +23,11 @@ const run = (name, args) => spawnSync(bin(name), args, { cwd: root, encoding: 'u
 run('oxfmt', [relative]);
 const lint = run('oxlint', [relative]);
 
+if (lint.error) {
+  console.error(`Could not run oxlint (${lint.error.message}). Run pnpm install.`);
+  process.exit(2);
+}
+
 if (lint.status !== 0) {
   console.error(lint.stdout + lint.stderr);
   process.exit(2);
