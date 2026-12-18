@@ -3,7 +3,6 @@ import fc from 'fast-check';
 import type { GameState } from '../server/game/state';
 import { move, type Sent, type Sim, type SimCommand } from './harness';
 
-/** `right`: a gap where the card fits. A number: any gap, also one past the end of the timeline (refused). */
 type GapChoice = 'right' | number;
 type AnswerChoice = 'right' | 'wrong' | 'empty';
 export type GapAction = 'select' | 'pick' | 'lock-in';

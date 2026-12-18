@@ -12,7 +12,7 @@ import { Record } from '../ui/Record';
 import { YearFill } from '../ui/SongCard';
 import { Modal } from './Modal';
 import styles from './SongEditDialog.module.css';
-import type { SongEdit } from './useSongs';
+import type { SaveProblem, SongEdit } from './useSongs';
 
 const t = DICTIONARY.pl;
 const e = t.songEdit;
@@ -60,7 +60,7 @@ type SongEditDialogProps = {
   song: SongRow;
   canPreview: boolean;
   /** Saves the edit. Resolves to `conflict` for a refused year, a text for another failure, null when saved. */
-  onSave: (song: SongRow, edit: SongEdit) => Promise<'conflict' | string | null>;
+  onSave: (song: SongRow, edit: SongEdit) => Promise<SaveProblem>;
   onPreview: (song: SongRow) => Promise<string | null>;
   onStopPreview: () => Promise<string | null>;
   onClose: () => void;

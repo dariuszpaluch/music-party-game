@@ -63,8 +63,8 @@ export const expectHidden = (
   Object.entries(received).forEach(([who, list]) => {
     const text = list.join('\n');
     secrets.forEach((secret) => {
-      const found = text.includes(secret) || text.includes(JSON.stringify(secret).slice(1, -1));
-      expect(found, `${who} got "${secret}" before the reveal`).toBe(false);
+      const receivedSecretFlag = text.includes(secret) || text.includes(JSON.stringify(secret).slice(1, -1));
+      expect(receivedSecretFlag, `${who} got "${secret}" before the reveal`).toBe(false);
     });
   });
 };

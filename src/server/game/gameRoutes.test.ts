@@ -84,6 +84,7 @@ describe('game routes (start, lock-in, next)', () => {
   };
 
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
+  const errorOrOk = async (res: Response) => (res.status === 204 ? 204 : errorOf(res));
   const secretCard = async () => (await createGameDocument(store).get()).table!.turn.card;
 
   const ready = async () => {
@@ -107,6 +108,14 @@ describe('game routes (start, lock-in, next)', () => {
     await join('Tomek');
     expect(await errorOf(await send('/api/host/game/start'))).toEqual([400, 'deck-empty']);
     expect((await hostView()).phase).toBe('lobby');
+  });
+
+  it('refuses a second start click while the first one still loads its cards', async () => {
+    await ready();
+
+    const statuses = await Promise.all([send('/api/host/game/start'), send('/api/host/game/start')]);
+
+    expect(await Promise.all(statuses.map(errorOrOk))).toEqual([204, [400, 'already-started']]);
   });
 
   it('plays one full turn: start, song at half volume, lock-in, reveal at full volume with the cover, next', async () => {
@@ -685,7 +694,8 @@ describe('game routes (start, lock-in, next)', () => {
       });
       const second = await secretCard();
       expect(second.trackId).not.toBe(first.trackId);
-      expect(music.calls.slice(-2)).toEqual([
+      const callsOfTheNewSong = music.calls.slice(-2);
+      expect(callsOfTheNewSong).toEqual([
         { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
         { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${second.trackId}`, positionMs: 30_000 },
       ]);

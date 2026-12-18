@@ -284,7 +284,7 @@ describe('views', () => {
     expectNoSecret(hostView(ended));
   });
 
-  it('never shows the undo snapshots: no hidden song, no snapshot or drawn keys', () => {
+  it('never shows the undo snapshots after a skip: the snapshot holds the hidden song and `drawn` holds the card that took its place', () => {
     const drawn = { trackId: 'DrawnTrack456', title: 'Drawn Title', artist: 'Drawn Artist', year: 1955 };
     const game = start(STATE, { cards: [...STARTERS, SECRET, drawn], editions: ['aaae0001'], random: () => 0 });
     const moved = recordUndo(game, 'skip', 'p2', skip(game, 'p2'));

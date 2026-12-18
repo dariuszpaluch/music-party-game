@@ -3,7 +3,7 @@
 ## What it does
 
 - The host opens `/admin` on the TV: a QR code and the join address, the players, the deck tiles, the speaker and "Start gry".
-- A guest scans the code, types a name, picks one of 12 avatars ("Wylosuj" picks a free one) and joins. The phone then waits in the lobby.
+- A guest scans the code, types a name, picks one of 12 avatars ("Wylosuj" picks a free one) and joins. The phone then waits in the lobby. Limit: a game has 10 players at most, so 12 avatars are enough.
 - Players pick PL / EN on the join and lobby screens (kept in localStorage). The TV is always Polish.
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
 - An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start pick that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a player the host added, an old client) the server gives the first free one.

@@ -186,11 +186,7 @@ export const createYears = ({
     res.json(await status());
   });
 
-  /**
-   * Decides and saves in one write, so `decide` reads the entry that is replaced. The song also leaves the check queue:
-   * a look-up must not replace the host's choice.
-   */
-  const save = async (
+  const decideAndSave = async (
     trackId: string,
     decide: (entry: YearEntry | undefined) => YearEntry | 'conflict' | undefined,
   ): Promise<YearEntry | 'conflict' | undefined> => {
@@ -220,7 +216,7 @@ export const createYears = ({
   return {
     host,
     map: (): Promise<YearsMap> => years.get(),
-    save,
+    save: decideAndSave,
     forget: async (): Promise<void> => void (await years.update(forgetSpotifyYears)),
     whenIdle: async (): Promise<void> => running,
   };

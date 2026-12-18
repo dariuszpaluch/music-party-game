@@ -5,6 +5,8 @@ import { DICTIONARY } from '../shared/i18n';
 
 const t = DICTIONARY.pl;
 
+export type SaveProblem = 'conflict' | string | null;
+
 export type SongEdit = { title: string; artist: string; year: number; confirmed: boolean };
 
 export type SongsQuery = {
@@ -74,8 +76,7 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
   const preview = useCallback(({ trackId }: SongRow) => speaker(`${trackId}/preview`), [speaker]);
   const stopPreview = useCallback(() => speaker('preview/stop'), [speaker]);
 
-  /** Returns the problem: `conflict` for a 409 year conflict, a text for any other failure, null when saved. */
-  const save = useCallback(async ({ trackId }: SongRow, edit: SongEdit): Promise<'conflict' | string | null> => {
+  const save = useCallback(async ({ trackId }: SongRow, edit: SongEdit): Promise<SaveProblem> => {
     const res = await fetch(`/api/host/songs/${trackId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },

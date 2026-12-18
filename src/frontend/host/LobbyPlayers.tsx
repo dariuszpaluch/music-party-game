@@ -87,7 +87,6 @@ const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolea
 );
 
 export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; onManage: () => void }): ReactNode => {
-  // A TV lower than the 1080 px of the design: smaller cards, so two rows still fit
   const compact = useMediaQuery(SHORT_TV);
 
   return (

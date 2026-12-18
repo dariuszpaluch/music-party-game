@@ -18,8 +18,7 @@ let container: HTMLDivElement;
 let root: Root;
 const onChange = jest.fn<void, [Lang]>();
 
-/** A screen that keeps the value, like the real ones do. */
-const Screen = (): ReactNode => {
+const StatefulScreen = (): ReactNode => {
   const [lang, setLang] = useState<Lang>('pl');
 
   return (
@@ -52,7 +51,7 @@ describe('Segmented', () => {
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
-    act(() => root.render(<Screen />));
+    act(() => root.render(<StatefulScreen />));
   });
 
   afterEach(() => {

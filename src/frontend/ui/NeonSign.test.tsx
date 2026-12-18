@@ -20,7 +20,6 @@ const mockMotion = (reduce: boolean): void => {
   })) as unknown as typeof window.matchMedia;
 };
 
-/** Pretends to be a browser whose motion setting can change while the page is open. */
 const mockChangingMotion = (): ((reduce: boolean) => void) => {
   let reduce = false;
   const listeners = new Set<() => void>();

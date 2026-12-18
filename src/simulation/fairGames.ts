@@ -10,7 +10,6 @@ type FairGame = { setup: GameSetup; typist: Typist };
 
 const FAIR_TARGET = MIN_TARGET + 1;
 const FAIR_GAME_FULL_CHECK_EVERY = 6;
-/** Lock-in, the window, a verdict and "Następny". More steps mean the game is stuck. */
 const MAX_STEPS_PER_TURN = 4;
 
 const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions'], target: fc.Arbitrary<number>) =>

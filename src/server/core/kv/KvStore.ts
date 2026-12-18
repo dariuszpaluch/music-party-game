@@ -70,7 +70,6 @@ export class KvStore {
     }
   }
 
-  /** A missing key returns null. */
   async get<T>(key: string): Promise<KvEntry<T> | null> {
     this.validateKey(key);
     const row = this.statements.get.get(key) as KvRow | undefined;

@@ -131,8 +131,7 @@ export const writeTestDecks = async (): Promise<string> => {
   return dir;
 };
 
-/** The app's clock timer fires on a 0 ms timeout and works in memory, so it is done after this one. */
-const letTimerFire = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 0));
+const waitOneTickForClockTimer = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 0));
 
 const seededRandom = (seed: number): (() => number) => {
   let a = seed >>> 0;
@@ -222,7 +221,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
   };
 
   const settle = async (): Promise<void> => {
-    await letTimerFire();
+    await waitOneTickForClockTimer();
     await whenDeckIdle(app);
   };
 
@@ -297,7 +296,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
 
       nowMs = Math.max(nowMs, at);
       await timer.sync();
-      await letTimerFire();
+      await waitOneTickForClockTimer();
       const left = nextDeadline(await game());
 
       if (left !== null && left <= nowMs) {
@@ -310,7 +309,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     const passTime = async (ms: number): Promise<void> => {
       nowMs += ms;
       await timer?.sync();
-      await letTimerFire();
+      await waitOneTickForClockTimer();
     };
 
     let cards: ReadonlySet<string> = cardsOf(await game());
