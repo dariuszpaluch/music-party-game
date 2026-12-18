@@ -16,19 +16,20 @@
 - Empty deck in the middle of a tie-break round: the tied leaders share 1st place. Ties below 1st place keep the shared place, with no extra turns.
 - A removed player leaves the tie-break. One undo goes back across the start of a tie-break.
 - On the last turn of the last round the button says "Pokaż wyniki" even when a tie then starts (the server cannot tell before the reveal is judged).
-- "Zagraj jeszcze raz" (with a confirmation) goes back to the lobby with the same players (also hand-added), target, Collections and settings. Tokens, cards and stats start again, `removed` is cleared.
+- End game ("Zakończ grę" on the end screen, with a confirmation) goes back to the lobby with the same players (also hand-added), target, Collections and settings. Tokens, cards and stats start from zero, `removed` is cleared.
 
 ## Design
 
 Design notes:
 - The header says "Ostatnia piosenka: ..." (not the genitive of the name).
-- There is no separate "Zmień ustawienia" button: it is merged into "Zagraj jeszcze raz".
+- There is no separate "Zmień ustawienia" button: it is merged into "Zakończ grę".
+- The end screen button says "Zakończ grę" (End game), also where a board still says "Zagraj jeszcze raz".
 - The winner name sign is gold and the list heading pink: decoration, not states.
 - "Twoja płyta" (a player below 3rd place) is a black record (not the player's colour).
 
 ## Code
 
-- `src/server/game/ending.ts` - the end check, the ranking, `restart`. `src/shared/ranking.ts` - the one ranking rule (also used by the TV list).
+- `src/server/game/ending.ts` - the end check, the ranking, `finishGame` (the game is over), `endGame` (End game). `src/shared/ranking.ts` - the one ranking rule (also used by the TV list).
 
 ## Decisions and limits
 
@@ -37,4 +38,4 @@ Design notes:
 - A failed save of the target slider is silent.
 - "Następny" that ends the game pauses the speaker. "Cofnij ruch" on the end screen can undo it.
 - `PhoneEnd` floats notes by medal (`NOTES`): the more, the better the place, and none below 3rd. The colour of the record follows the real place, so a shared place gets the same record. A player who joined after the end has no place and no cards in this game, and the screen shows no medal. The title heading carries the accessible name; its letters are `aria-hidden`.
-- `HostEnd` has one "Zagraj jeszcze raz" button: it goes back to the lobby, where the settings are, with the same players.
+- `HostEnd` has one "Zakończ grę" button (`ranking-end-game`): it goes back to the lobby, where the settings are, with the same players. It is the same End game as "Zakończ grę" in the settings (`POST /api/host/game/end-game`).
