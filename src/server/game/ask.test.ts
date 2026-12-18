@@ -14,7 +14,6 @@ const ASK_MS = 10_000;
 const STEAL_MS = 15_000;
 const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title: `Song ${n}`, artist: 'x', year });
 
-/** Kasia (p1) and Ola (p2, active, holds 1980); Ola guesses card 3 (1990). Both have phones and 2 tokens. */
 const guessing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
@@ -31,7 +30,6 @@ const guessing = (): GameState => {
 };
 
 const turnOf = (state: GameState) => state.table!.turn;
-/** Ola confirms gap 1 at NOW: the ask step. */
 const asking = (): GameState => settleClock(pickGap(guessing(), 'p2', 1, NOW), NOW);
 
 describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
@@ -96,7 +94,6 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       stealEndsAt: NOW + 2_000 + STEAL_MS,
     });
     expect(turnOf(settleClock(no, NOW + 2_000)).clock).toBeNull();
-    // The TV keeps "Ola nie zna tytułu" through the window
     expect(hostView(no, NOW + 2_000).table!.turn).toMatchObject({
       ask: 'no',
       gap: 1,
@@ -111,7 +108,6 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
 
     expect(turnOf(no)).toMatchObject({ step: 'revealed', outcome: 'right', answer: { verdict: 'none' } });
     expect(no.players.find(({ id }) => id === 'p2')?.tokens).toBe(2);
-    // No verdict waits, so the auto-advance runs
     expect(turnOf(settleClock(no, NOW)).clock?.name).toBe('autoNext');
   });
 

@@ -1,4 +1,3 @@
-// Every clock reads its time with `timerMs` when it starts and keeps it in the game, so a change applies from the next clock and never moves a running one.
 import { ASK_MS, type ClockName, type GameSettings, type Timer } from '../../shared/game';
 import type { GameState } from './state';
 
@@ -8,7 +7,6 @@ export type SettingsChange = { times?: Partial<GameSettings['times']> } & Partia
 
 export const timerMs = (state: GameState, timer: Timer): number => state.settings.times[timer] * MS_PER_S;
 
-/** The title clock takes the time of the answer mode at its start; the ask clock has a fixed time. */
 export const clockMs = (state: GameState, clock: ClockName): number => {
   if (clock === 'ask') {
     return ASK_MS;

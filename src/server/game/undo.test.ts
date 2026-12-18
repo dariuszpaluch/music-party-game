@@ -18,14 +18,11 @@ const card = (n: number, year: number): Card => ({
   artist: `Artist ${n}`,
   year,
 });
-// Order p2, p3, p1. p2 (Ola) plays first with card 4 (1990) and holds 1980; deck: 5, 6, 7, 8, 9
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010), card(7, 1985)];
 
-/** Ola (p2) locks in a gap and the card is revealed at once. */
 const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState =>
   reveal(lockIn(state, 'p2', gap, typed));
 
-/** Kasia (p1), Ola (p2, active), Tomek (p3), all with 3 tokens. */
 const playing = (): GameState => {
   const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
@@ -41,9 +38,7 @@ const playing = (): GameState => {
   return { ...started, players: started.players.map((player) => ({ ...player, tokens: 3 })) };
 };
 
-/** The game without its undo stack: what "exactly as before" compares. */
 const bare = (state: GameState): GameState => ({ ...state, undo: [] });
-/** Same, and without the trade notice: an undo keeps it on purpose (see the last test). */
 const withoutNotice = (state: GameState): GameState => ({
   ...bare(state),
   table: state.table && { ...state.table, lastTrade: null },
@@ -119,7 +114,6 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const queued = playing();
     const before = { ...queued, table: { ...queued.table!, upcoming: ['a', 'b'] } };
     const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
-    // The loader then moved `a` into the deck
     const loaded = { ...after, table: { ...after.table!, upcoming: ['b'] } };
     expect(undoLast(loaded, NOW).table!.upcoming).toEqual(['b']);
   });

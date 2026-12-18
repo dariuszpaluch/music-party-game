@@ -26,3 +26,5 @@ The speaker picker and the test icon are on the host screen, and the picker stay
 - Music effects run one after another. A fast "Następny" must not play the new song before the old reveal has set its volume. Every music result names its track, so a result that arrives after the turn moved on is dropped.
 - The pause is silent: no effect calls `play` or `setVolume` while the game is paused. The retry route refuses `paused`.
 - The size swap of covers is not a documented Spotify API. If it stops working, drop it and keep 300 px.
+- After a music effect asks for the speaker, it reads the game again and stops when the game is paused or the turn moved on (the host may have paused, or pressed "Następny", while the speaker was asked).
+- The retry route plays the reveal again, not the song, when the turn is already revealed. A restart between the saved reveal and its music would leave the volume at half and no cover.

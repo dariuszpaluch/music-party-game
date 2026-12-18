@@ -3,7 +3,7 @@ import type { GameState } from './state';
 import { startSteal } from './steal';
 import { lockIn, tableOf, withTurn } from './turn';
 
-/** NIE, or the ask clock ran out: no answer, no token (no verdict waits for the host), and the steal window opens. */
+/** Locks in with no answer and no token (no verdict waits), then opens the steal window. */
 export const giveUp = (state: GameState, nowMs: number, stealMs?: number): GameState => {
   const { turn } = tableOf(state);
   const locked = lockIn(state, turn.playerId, turn.selected ?? turn.gap ?? 0);

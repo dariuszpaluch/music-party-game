@@ -6,7 +6,6 @@ import { newGame, type Card, type GameState } from './state';
 import { judgeAnswer, lockIn, next, reveal, start, withTurn } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
-/** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
@@ -37,7 +36,6 @@ const lobby = (...names: string[]): GameState =>
     return result.state;
   }, newGame());
 
-/** A running game. With `FIRST` the order is p2, p3, ..., p1; p2 plays first with card 4 (2018). */
 const playing = (...names: string[]): GameState => {
   const started = start(lobby(...names), { cards: DECK, editions: [], random: FIRST });
 
@@ -148,7 +146,6 @@ describe('removePlayer', () => {
 
   it('removes a player who is not active: leaves the order, the cards go to the discard pile, the turn stays', () => {
     const state = playing('Kasia', 'Ola', 'Tomek');
-    // Order p2, p3, p1: p2 is active, p1 is last
     const after = removePlayer(state, 'p1');
 
     expect(after.table?.order).toEqual(['p2', 'p3']);
@@ -160,7 +157,6 @@ describe('removePlayer', () => {
 
   it('moves the pointer back when a player before it is removed', () => {
     const second = next(reveal(lockIn(playing('Kasia', 'Ola', 'Tomek'), 'p2', 0)));
-    // Order p2, p3, p1: p3 is active at index 1; removing p2 (index 0) keeps p3 active at index 0
     const after = removePlayer(second, 'p2');
 
     expect(after.table).toMatchObject({ order: ['p3', 'p1'], turnIndex: 0 });
@@ -174,14 +170,12 @@ describe('removePlayer', () => {
     expect(after.table?.order).toEqual(['p3', 'p1']);
     expect(after.table?.turn).toMatchObject({ playerId: 'p3', step: 'guessing', gap: null });
     expect(after.table?.turn.card).toEqual(DECK[4]);
-    // The guessed card and the removed player's timeline card are out
     expect(after.table?.discard).toEqual([DECK[0], DECK[3]]);
     expect(after.table?.round).toBe(1);
   });
 
   it('starts a new round with the late players when the last player of the order is removed', () => {
     const late = joinLate(next(reveal(lockIn(playing('Kasia', 'Ola'), 'p2', 0))), 'Tomek', 'p3');
-    // p1 is active (last in the order p2, p1); Tomek waits for the next round
     const after = removePlayer(late, 'p1');
 
     expect(after.table).toMatchObject({ order: ['p2', 'p3'], pending: [], round: 2, turnIndex: 0 });
@@ -220,7 +214,6 @@ describe('removePlayer', () => {
 
   it('leaves no clock when the last player is removed, also from a paused game', () => {
     const NOW = 1_000;
-    // A revealed turn has the auto-advance clock: the old turn kept it, so `settleClock` did not touch it
     const running = settleClock(judgeAnswer(reveal(lockIn(playing('Kasia'), 'p1', 0)), false), NOW);
     expect(running.table?.turn.clock?.name).toBe('autoNext');
     const paused = setPaused(running, true, NOW);
@@ -229,7 +222,6 @@ describe('removePlayer', () => {
       const after = settleClock(removePlayer(state, 'p1'), NOW);
 
       expect(after.table).toMatchObject({ paused: false });
-      // Nobody can play: no auto-advance runs into "no-players", and no clock stays frozen in an unpaused game
       expect(after.table?.turn.clock).toBeNull();
       expect(nextDeadline(after)).toBeNull();
     }
@@ -261,7 +253,6 @@ describe('removePlayer', () => {
   });
 
   it('ends the game when the active player leaves at the end of a round and someone is at the target', () => {
-    // Order p2, p1. Both reach 2 cards with a right gap; the target is 2.
     const state = start({ ...lobby('Kasia', 'Ola'), target: 2 }, { cards: DECK, editions: [], random: FIRST });
     const second = next(reveal(lockIn(state, 'p2', 1)));
     const lastTurn = lockIn(second, 'p1', 1);

@@ -52,3 +52,8 @@ Design notes:
 - The player's skip works in the gap pick on the phone. The server also allows it in the title step.
 - "Powtórz turę" and "Pomiń piosenkę" work while the player guesses (also in the title step), not after the lock-in.
 - A song that Spotify cannot play (`track-unavailable`) goes to the discard pile and the same player gets the next card, up to 5 in a row. Speaker and login problems keep the card and the host sees "Spróbuj ponownie".
+- In the title step the view shows the confirmed gap as `pickedGap` and a newer tap as `selectedGap` (`views.ts`). The title timeout locks the selected gap, as the gap pick does: after "Wróć" the phone may point at another gap than the confirmed one.
+- `checkAnswer` also tries the title with the bracket text kept, because the cleaning cuts a bracket part and some titles have it in the name ("(I Can't Get No) Satisfaction").
+- `createClockTimer` arms one timer for the next deadline and arms again after every fire, because a timer can fire a millisecond early. When a clock change is refused (Spotify is down), the deadline stays in the past, so the timer tries again after `RETRY_MS`. The timer is `unref`ed: a pending clock must not keep a test or a shutting-down server alive.
+- A clock that ends in "Następny" is recorded as a host move in the undo stack, not as a move of the player whose turn it was.
+- A turn that starts in a paused game waits with its full time until "Wznów".

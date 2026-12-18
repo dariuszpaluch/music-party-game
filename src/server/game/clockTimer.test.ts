@@ -23,14 +23,11 @@ describe('clock timer: the steal window', () => {
   let clock: number;
   let revealCalls: number;
   let playCalls: number;
-  /** The next changes the timer makes are refused, like a change while Spotify is down. */
   let refusals: number;
 
-  /** Makes a timer over the game. A second one on the same game stands for a restart. */
   const timerOf = () => {
     const saved = createChangeGame(game, createHub());
 
-    // Like the app: every change starts the clock its step needs
     const changeGame: ChangeGame = async (change) => {
       if (refusals > 0) {
         refusals -= 1;
@@ -94,7 +91,6 @@ describe('clock timer: the steal window', () => {
 
       return result.state;
     }, newGame());
-    // Order p2 (Ola, active), p1
     await game.set(
       start(lobby, { cards: [card(1, 1980), card(2, 1970), card(3, 1990)], editions: [], random: () => 0 }),
     );
@@ -158,14 +154,12 @@ describe('clock timer: the steal window', () => {
   });
 
   it('a thief who does not pick in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
-    // A third player with tokens and no phone: the window runs its full time after the thief
     await game.update((state) => ({
       ...state,
       players: [...state.players, { ...state.players[0], id: 'p3', token: 't3', name: 'Tomek', phone: false }],
     }));
     await advance(4_000);
     await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
-    // A restart: the new timer arms the thief clock, not the frozen steal window
     const restarted = timerOf();
     await restarted.sync();
 
@@ -175,7 +169,6 @@ describe('clock timer: the steal window', () => {
     expect((await turn()).thief).toEqual({ playerId: 'p1', picking: false });
     expect((await turn()).steals).toEqual([]);
     expect((await game.get()).undo.at(-1)?.move).toBe('steal');
-    // The steal clock had 6 s left
     await advance(5_999);
     expect(await step()).toBe('stealing');
     await advance(1);
@@ -208,7 +201,6 @@ describe('clock timer: the steal window', () => {
     const GAP_PICK_MS = 60_000;
     const TITLE_MS = 20_000;
     const AUTO_MS = 20_000;
-    // Back to Ola's guess, with the gap-pick clock started now
     beforeEach(async () => {
       await game.update((state) => {
         const table = state.table!;
@@ -252,7 +244,6 @@ describe('clock timer: the steal window', () => {
       await game.update((state) => setPaused(state, true, clock));
       await advance(600_000);
 
-      // A restart while paused: the new timer waits for the resume
       const restarted = timerOf();
       await restarted.sync();
       await advance(600_000);
@@ -281,7 +272,6 @@ describe('clock timer: the steal window', () => {
       expect(revealCalls).toBe(0);
       expect((await game.get()).undo).toHaveLength(undoBefore);
 
-      // No answer in time is NIE: the steal window opens, and the host can undo it
       await advance(ASK_MS);
       expect(await turn()).toMatchObject({ step: 'stealing', gap: 1, ask: 'no', answer: { verdict: 'none' } });
       expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'ask-no', player: 'Ola' });

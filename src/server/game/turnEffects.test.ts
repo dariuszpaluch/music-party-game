@@ -133,7 +133,6 @@ describe('turn effects (fake speaker)', () => {
     await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
     const setVolume = music.player.setVolume;
 
-    // The reveal volume call is slow; the next song must wait for it
     music.player.setVolume = async (percent, deviceId) => {
       if (percent === 70) {
         await new Promise((resolve) => setTimeout(resolve, 30));

@@ -17,7 +17,6 @@ import {
 } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
-/** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
@@ -53,7 +52,6 @@ const refusal = (rule: () => unknown): string => {
   throw new Error('not refused');
 };
 
-/** A timeline of the given years (title and artist do not matter for the rule). */
 const timeline = (...years: number[]) => years.map((year) => ({ year }));
 
 describe('placementIsRight', () => {
@@ -164,7 +162,6 @@ describe('start', () => {
 });
 
 describe('a full turn: lock-in, reveal, next', () => {
-  // Order p2, p3, p1. Timelines: p1 [1992], p2 [1977], p3 [1983]. Turn cards: 2018, 1990, 1975.
   const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, editions: ['aaae0001'], random: FIRST });
   const timelineOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.timeline;
 
@@ -205,7 +202,6 @@ describe('a full turn: lock-in, reveal, next', () => {
 
     const revealedThird = reveal(lockIn(third, 'p1', 0));
     expect(timelineOf(revealedThird, 'p1')).toEqual([card(6, 1975), card(3, 1992)]);
-    // The deck is used up: "Next" ends the game
     expect(next(revealedThird).phase).toBe('ended');
     const longer = start(lobby('Kasia', 'Ola', 'Tomek'), {
       cards: [...DECK, card(7, 2001)],
@@ -271,7 +267,6 @@ describe('the deadline of the gap pick', () => {
 
 describe('song problems and the cover', () => {
   const started = start(lobby('Kasia', 'Ola'), { cards: DECK, editions: [], random: FIRST });
-  // Order p2, p1; the turn card is card 3, the deck holds 4, 5, 6
 
   it('skips a track Spotify cannot play: the card is discarded and the same player gets the next one, free', () => {
     const skipped = skipUnavailable(setProblem(started, 'track-3', 'speaker-offline'), 'track-3');
@@ -310,11 +305,9 @@ describe('song problems and the cover', () => {
 });
 
 describe('tokens and the title and artist answer', () => {
-  // Order p2, p3, p1; the first turn is p2's with the card "Song 4" by "Artist 4"
   const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, editions: [], random: FIRST });
   const right = { title: 'song 4', artist: 'ARTIST 4' };
   const tokensOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.tokens;
-  /** The state with p2 at a number of tokens. */
   const withTokens = (state: GameState, tokens: number): GameState => ({
     ...state,
     players: state.players.map((player) => (player.id === 'p2' ? { ...player, tokens } : player)),
@@ -421,7 +414,6 @@ describe('tokens and the title and artist answer', () => {
 
   it('refuses a verdict before the reveal and for a turn without an answer', () => {
     expect(refusal(() => judgeAnswer(lockIn(started, 'p2', 1, right), true))).toBe('not-revealed');
-    // The gap pick that ran out reveals with no answer at all
     const dropped = withTurn(reveal(lockIn(started, 'p2', 1)), { answer: null });
     expect(refusal(() => judgeAnswer(dropped, true))).toBe('no-answer');
     expect(refusal(() => judgeAnswer(newGame(), true))).toBe('not-playing');

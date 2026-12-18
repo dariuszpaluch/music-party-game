@@ -17,7 +17,6 @@ describe('game routes (start, lock-in, next)', () => {
   let server: Server;
   let url: string;
   let music: FakeMusic;
-  /** Moves the clock of the app ahead (ms), e.g. past a deadline, without a real wait. */
   let skewMs = 0;
 
   beforeEach(async () => {
@@ -31,9 +30,7 @@ describe('game routes (start, lock-in, next)', () => {
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
       decksDir: path.join(__dirname, '../decks/fixtures'),
-      // Always the first choice: the deck order and the turn order are fixed
       random: () => 0,
-      // No steal window here: the lock-in reveals at once (the window has its own tests)
       stealMs: 0,
       covers: async () => COVER,
       now: () => new Date(Date.now() + skewMs),
@@ -57,7 +54,6 @@ describe('game routes (start, lock-in, next)', () => {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-  /** The turn id the host screen sends: the revealed card's, or a made-up one before the reveal. */
   const songId = async (): Promise<string> => (await hostView()).turnId ?? 'none';
   const turnId = async (): Promise<string> => (await hostView()).table!.turn.reveal?.turnId ?? 'none';
   const join = async (name: string): Promise<Seat> => (await (await send('/api/join', { name }, {})).json()) as Seat;
@@ -88,10 +84,8 @@ describe('game routes (start, lock-in, next)', () => {
   };
 
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
-  /** The stored turn card: what no browser may see before the reveal. */
   const secretCard = async () => (await createGameDocument(store).get()).table!.turn.card;
 
-  /** Two players, Spotify on, Sonos Salon picked, editions 0001 + 0002 (4 cards). */
   const ready = async () => {
     const kasia = await join('Kasia');
     const ola = await join('Ola');
@@ -111,7 +105,6 @@ describe('game routes (start, lock-in, next)', () => {
     await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
     await join('Ola');
     await join('Tomek');
-    // Edition aaae0001 alone has 3 cards: 3 starting cards and nothing to guess
     expect(await errorOf(await send('/api/host/game/start'))).toEqual([400, 'deck-empty']);
     expect((await hostView()).phase).toBe('lobby');
   });
@@ -146,7 +139,6 @@ describe('game routes (start, lock-in, next)', () => {
       { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${secret.trackId}`, positionMs: 30_000 },
     ]);
 
-    // Nothing of the song in any answer before the reveal
     for (const view of [started, await phoneView(kasia), await phoneView(ola)]) {
       const json = JSON.stringify(view);
       [secret.trackId, secret.title, secret.artist, `"year":${secret.year}`].forEach((part) =>
@@ -236,7 +228,6 @@ describe('game routes (start, lock-in, next)', () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
       const secret = await secretCard();
-      // Wrong gap on purpose: the token comes anyway
       const lockedIn = await send(
         '/api/player/lock-in',
         { gap: 1, title: ` ${secret.title.toUpperCase()} `, artist: secret.artist.toLowerCase() },
@@ -273,7 +264,6 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await hostView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
       expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
 
-      // "Cofnij ruch" covers the verdict: the token goes and the verdict is open again
       const { undo } = await hostView();
       expect(undo).toMatchObject({ move: 'answer' });
       expect((await send('/api/host/game/undo', { move: 'answer', depth: undo!.depth })).status).toBe(204);
@@ -298,7 +288,6 @@ describe('game routes (start, lock-in, next)', () => {
         durationMs: 20_000,
       });
 
-      // A stale id is a no-op success: the countdown stays
       expect((await send('/api/host/game/stop-auto-next', { turnId: 'old-turn' })).status).toBe(204);
       expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'autoNext' });
       expect((await send('/api/host/game/stop-auto-next', { turnId: await turnId() })).status).toBe(204);
@@ -343,7 +332,6 @@ describe('game routes (start, lock-in, next)', () => {
     it('keeps the typed answer out of the views before the reveal', async () => {
       const { kasia, ola } = await ready();
       await send('/api/host/game/start');
-      // A refused lock-in (bad gap) must not store or echo the answer
       await send(
         '/api/player/lock-in',
         { gap: 9, title: 'Typed Secret', artist: 'Typed Artist' },
@@ -553,7 +541,6 @@ describe('game routes (start, lock-in, next)', () => {
       const pick = (seat: Seat, gap: number) => send('/api/player/pick', { gap }, { 'X-Player-Token': seat.token });
 
       expect((await pick(active, 1)).status).toBe(204);
-      // The tap starts the ask step: the TV shows the card at the gap and the ask clock runs
       expect((await hostView()).table!.turn).toMatchObject({
         gap: null,
         pickedGap: 1,
@@ -607,7 +594,6 @@ describe('game routes (start, lock-in, next)', () => {
 
       const before = music.calls.length;
       expect((await ask(active, false)).status).toBe(204);
-      // No steal window in these tests: the reveal comes at once, with its music
       expect((await hostView()).table!.turn).toMatchObject({
         step: 'revealed',
         ask: 'no',
@@ -668,10 +654,8 @@ describe('game routes (start, lock-in, next)', () => {
   describe('skip and trade', () => {
     const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
     const tokensOf = (view: HostView, id: string) => view.players.find((p) => p.id === id)!.tokens;
-    /** A bigger deck (13 cards), so skips and trades do not use it up. */
     const bigDeck = () => send('/api/host/decks', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
 
-    /** The active phone locks in with the right title and artist: a token at the reveal (3 tokens). */
     const earnToken = async (seat: Seat) => {
       const { title, artist } = await secretCard();
       await send('/api/player/lock-in', { gap: 0, title, artist }, as(seat));
@@ -701,7 +685,6 @@ describe('game routes (start, lock-in, next)', () => {
       });
       const second = await secretCard();
       expect(second.trackId).not.toBe(first.trackId);
-      // The fixture deck may hand out its unplayable track first: that one is swapped for free, so look at the last two
       expect(music.calls.slice(-2)).toEqual([
         { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
         { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${second.trackId}`, positionMs: 30_000 },
@@ -821,7 +804,6 @@ describe('game routes (start, lock-in, next)', () => {
           trackUri: `spotify:track:${second.trackId}`,
           positionMs: 30_000,
         });
-        // Every deck built later leaves it out, also in a new game
         await send('/api/host/game/restart');
         await send('/api/host/game/start');
         const game = await createGameDocument(store).get();
@@ -894,7 +876,6 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.players.find((p) => p.id === ola.playerId)!.timeline).toHaveLength(3);
       expect(view.table!.trade).toMatchObject({ id: 1, playerId: ola.playerId });
       expect(view.table!.turn.playerId).toBe(kasia.playerId);
-      // The turn and its song are not touched
       expect(music.calls).toHaveLength(calls);
       expect(JSON.stringify(view)).not.toContain((await secretCard()).trackId);
       expect((await phoneView(kasia)).table!.trade).toEqual(view.table!.trade);
@@ -905,7 +886,6 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
       expect(await errorOf(await send('/api/player/trade', {}, as(kasia)))).toEqual([400, 'no-tokens']);
       await earnToken(ola);
-      // The 4-card deck is used up by the next turn
       await send('/api/host/game/next');
       expect(await errorOf(await send('/api/player/trade', {}, as(ola)))).toEqual([400, 'deck-empty']);
       await send('/api/host/game/pause');
@@ -918,7 +898,6 @@ describe('game routes (start, lock-in, next)', () => {
     const SALON = { deviceId: 'sonos-salon' };
     const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
 
-    /** The active player locks in the first gap and the host presses "Next". */
     const playTurn = async (seats: Seat[]): Promise<number> => {
       const view = await hostView();
       const active = seats.find(({ playerId }) => playerId === view.table!.turn.playerId)!;

@@ -1,5 +1,3 @@
-// What each screen may see. Every byte a browser gets about the game goes through these functions.
-// Before the reveal no view holds anything of the current song (the turn card is read only once it is revealed).
 import type {
   HostView,
   PlayerView,
@@ -28,7 +26,6 @@ const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats 
   stats,
 });
 
-/** Who picked which gap, and the time left. Never the song. */
 const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | null =>
   turn.step === 'stealing'
     ? {
@@ -41,7 +38,6 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
       }
     : null;
 
-/** No deck, no discard pile, the song only after the reveal. */
 const tableView = (
   { paused, pending, round, target, order, editions, turn, lastTrade, tieBreak }: Table,
   nowMs: number,
@@ -56,10 +52,8 @@ const tableView = (
   turn: {
     playerId: turn.playerId,
     step: turn.step,
-    // A gap of the title step is not locked yet: the TV shows it as the one the phone points at
     gap: turn.step === 'guessing' ? null : turn.gap,
     pickedGap: turn.step === 'guessing' ? turn.gap : null,
-    // A new tap after "Zmień miejsce" differs from the confirmed gap, and the title timeout locks it
     selectedGap: turn.step === 'guessing' && turn.selected !== turn.gap ? turn.selected : null,
     steal: stealWindow(turn, paused, nowMs),
     clock: clockView(turn, nowMs),
@@ -77,7 +71,6 @@ const tableView = (
           }
         : null,
   },
-  // A traded card is face up (it never was the song of a turn), so it may be shown
   trade: lastTrade && { id: lastTrade.id, playerId: lastTrade.playerId, card: publicCard(lastTrade.card) },
   lastRound,
   tieBreak,
@@ -100,7 +93,7 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   standings: state.result,
 });
 
-/** Music problems are the host's to fix, so phones do not get them. `{ removed: true }` for a player the host removed; undefined for an unknown player. */
+/** `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host fixes it. */
 export const playerView = (
   state: GameState,
   playerId: string,

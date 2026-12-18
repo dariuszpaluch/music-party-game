@@ -37,3 +37,6 @@ Design notes:
 - `POST /api/host/game/replay` plays the song from the start at the volume of its step. It is refused while paused.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
 - A verdict, "Pomiń piosenkę" and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`).
+- `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards.
+- "Zakończ grę" and the restart use `endGameChange`, which does not wait for the deck loader, so they work while Spotify is down. The restart pauses the speaker before the change, because the pause needs a turn and the lobby has none.
+- Removing the active player (`removePlayer`) discards the card, starts the next player's turn at once with a new card and ends a pause. When nobody is left, the turn stays revealed with outcome `ended`, with no clock, until the host adds a player. An empty deck or a new round with someone at the target ends the game, as "Następny" does.

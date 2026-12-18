@@ -8,14 +8,13 @@ export type JoinInput = {
   id: string;
   token: string;
   joinedAt: string;
-  /** False for a player the host adds by hand (default true). */
+  /** Default true. False for a player the host adds by hand. */
   phone?: boolean;
-  /** The avatar the player picked; without one (a host-added player) the first free avatar is given. */
+  /** Without an avatar (a host-added player) the first free one is given. */
   avatar?: string;
 };
 export type JoinResult = { ok: true; state: GameState; player: Player } | { ok: false; error: JoinError };
 
-/** No case, no Polish letters ("Łukasz" = "lukasz"). */
 const nameKey = (name: string): string =>
   name.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
 
@@ -24,12 +23,10 @@ const nameError = (state: GameState, name: string): JoinError | undefined => {
     return 'name-empty';
   }
 
-  // Count characters, not UTF-16 units
   if ([...name].length > NAME_MAX_LENGTH) {
     return 'name-too-long';
   }
 
-  // The phone makes the first letter a capital while typing; the server keeps the rule for any other caller
   const [first] = name;
 
   if (first !== first.toLocaleUpperCase('pl')) {
@@ -46,7 +43,6 @@ const nameError = (state: GameState, name: string): JoinError | undefined => {
 };
 
 const chooseAvatar = (state: GameState, picked: string | undefined): AvatarId | JoinError => {
-  // There are 12 avatars and at most 10 players (the colours), so a free one always exists
   const [free] = freeAvatars(state.players);
 
   if (picked === undefined) {
@@ -60,10 +56,7 @@ const chooseAvatar = (state: GameState, picked: string | undefined): AvatarId | 
   return state.players.some((player) => player.avatar === picked) ? 'avatar-taken' : picked;
 };
 
-/**
- * In the lobby they just wait. In a running game they are a late player: a starting card from the deck and the start
- * tokens at once, and a place at the end of the order when the next round starts.
- */
+/** In a running game the player is a late player: a starting card and the start tokens at once, and a place in the order from the next round. */
 export const joinLobby = (
   state: GameState,
   { name, id, token, joinedAt, phone = true, avatar: picked }: JoinInput,
@@ -101,7 +94,6 @@ export const joinLobby = (
   };
   const { table } = state;
 
-  // After the end the new player just waits for the next game, like in the lobby
   if (!table || state.phase === 'ended') {
     return { ok: true, state: { ...state, players: [...state.players, player], undo: [] }, player };
   }

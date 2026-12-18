@@ -2,7 +2,6 @@ import type { Card, GameState } from './state';
 
 export type Log = (line: string) => void;
 
-/** Spotify data must not outlive the game, and the log does: a card with Spotify data shows only its track id. */
 const cardText = ({ trackId, title, artist, year, spotify }: Card): string =>
   spotify ? `track ${trackId}` : `"${title}" - ${artist} (${year})`;
 

@@ -6,7 +6,6 @@ import { newGame, type Card, type GameState, type Player } from './state';
 import { lockIn, reveal, selectGap, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
-/** Always the first choice: `shuffle` then turns [a, b] into [b, a]. */
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
@@ -17,10 +16,6 @@ const card = (n: number, year: number): Card => ({
 });
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
 
-/**
- * Kasia (p1) and Ola (p2). Ola plays first with card 3 (1992). Ola holds card 1 (1977), Kasia card 2 (1983).
- * The deck is [4 (2018), 5 (1990), 6 (1975)].
- */
 const playing = (cards: Card[] = DECK): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
@@ -110,7 +105,6 @@ describe('skip', () => {
 });
 
 describe('trade', () => {
-  /** The game with Kasia (p1, card 1983) holding the given tokens and timeline years. */
   const kasia = (tokens: number, years: number[] = [1983]): GameState =>
     withPlayer(playing(), 'p1', { tokens, timeline: years.map((year, i) => card(10 + i, year)) });
   const yearsOf = (state: GameState, id: string): number[] => playerOf(state, id).timeline.map(({ year }) => year);
@@ -121,7 +115,6 @@ describe('trade', () => {
     expect(playerOf(after, 'p1').tokens).toBe(0);
     expect(yearsOf(after, 'p1')).toEqual([1983, 2018]);
     expect(after.table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
-    // The song of the turn is not touched
     expect(after.table!.turn.card).toEqual(card(3, 1992));
     expect(after.table!.discard).toEqual([]);
   });
@@ -130,7 +123,6 @@ describe('trade', () => {
     expect(playerOf(trade(kasia(5), 'p1'), 'p1').tokens).toBe(2);
   });
 
-  /** Kasia trades; the top card of the deck has year `top`. Returns her years after the trade. */
   const placed = (years: number[], top: number): number[] => {
     const deck = [...DECK.slice(0, 3), card(9, top)];
     const state = withPlayer(playing(deck), 'p1', { tokens: 3, timeline: years.map((year, i) => card(10 + i, year)) });

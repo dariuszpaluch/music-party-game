@@ -30,3 +30,5 @@ Design notes:
 
 - Undo into the steal window gives it a full length again, not the time left at the snapshot.
 - `stats.steals` counts only cards taken from another player's turn. A wrong steal costs a token and counts nothing.
+- A press or a pick after the deadline is refused (`not-stealing`, `time-over`): the timer fires a little after the deadline.
+- A pass and the reveal it causes are one undo step (`endIfAllPassed`): when undone, the last player can still steal.

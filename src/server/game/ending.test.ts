@@ -8,7 +8,6 @@ import { recordUndo, undoLast } from './undo';
 import { hostView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
-/** Always the first choice: `shuffle` then turns [a, b, c] into [b, c, a]. */
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
@@ -17,7 +16,6 @@ const card = (n: number, year: number): Card => ({
   artist: `Artist ${n}`,
   year,
 });
-/** Years go up, so a card put at the end of a timeline is always right. */
 const DECK = Array.from({ length: 30 }, (_, i) => card(i + 1, 1950 + i));
 
 const lobby = (names: string[], target = 5): GameState =>
@@ -48,7 +46,6 @@ const refusal = (rule: () => unknown): string => {
   throw new Error('not refused');
 };
 
-/** One turn of the active player: a right gap (the end of the timeline) and "Next". */
 const play = (state: GameState): GameState => {
   const table = state.table!;
   const active = state.players.find(({ id }) => id === table.turn.playerId)!;
@@ -93,7 +90,6 @@ describe('the target setting', () => {
 });
 
 describe('the end of the round', () => {
-  // Target 5, players p2, p1 (order after the shuffle). Everybody starts with 1 card.
   const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, editions: [], random: FIRST });
 
   it('does not end the game in the middle of a round: a player at the target is not enough', () => {
@@ -125,7 +121,6 @@ describe('the end of the round', () => {
 
   it('counts cards that came outside the own turn (a trade) at the wrap', () => {
     const second = next(play(started));
-    // p1 has 4 cards and 3 tokens: the trade makes 5, and the own turn is wrong (the gap is before the oldest card)
     const traded = trade(score(second, 'p1', 4, 3), 'p1');
     const wrong = reveal(lockIn(traded, 'p1', 0));
 
@@ -150,7 +145,6 @@ describe('the end of the round', () => {
 });
 
 describe('the tie-break', () => {
-  /** Plays the turns of a round until the round counter or the phase changes; every turn is right. */
   const finishRound = (state: GameState): GameState => {
     let current = state;
     const round = current.table!.round;
@@ -162,7 +156,6 @@ describe('the tie-break', () => {
     return current;
   };
 
-  /** Three players at 4 cards: p1 and p2 with 2 tokens, p3 behind. Each gets one more card in the round. */
   const tied = (cards = DECK) => {
     const started = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards, editions: [], random: FIRST });
 
@@ -184,7 +177,6 @@ describe('the tie-break', () => {
     expect(second.table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
     expect(second.table?.round).toBe(2);
 
-    // Both play right: still tied, p3 never gets a turn
     const turns: string[] = [];
     let current = second;
 
@@ -197,7 +189,6 @@ describe('the tie-break', () => {
     expect(current.table?.round).toBe(3);
     expect(current.table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
 
-    // The second one guesses wrong in round 3: the first leads alone
     const first = current.table!.turn.playerId;
     const afterFirst = next(play(current));
     const wrong = reveal(lockIn(afterFirst, afterFirst.table!.turn.playerId, 0));
@@ -243,7 +234,6 @@ describe('the tie-break', () => {
   });
 
   it('shares 1st place when the deck runs out in the middle of a tie-break round', () => {
-    // 3 starting cards + the first turn + 3 more: the tie-break round has its first turn and then no card
     const second = finishRound(tied(DECK.slice(0, 7)));
     expect(second.phase).toBe('playing');
     expect(second.table?.deck).toHaveLength(0);

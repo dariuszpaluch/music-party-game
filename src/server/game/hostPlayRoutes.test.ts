@@ -10,7 +10,6 @@ import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
 
 const HOST: Record<string, string> = {};
-/** A window that never ends by itself in a test. */
 const WINDOW_MS = 600_000;
 
 describe('host-play routes (a turn of a player without a phone)', () => {
@@ -68,10 +67,8 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as HostView;
   };
 
-  /** What a host click carries: the id of the song of the turn (the same hash as the views). */
   const turnId = async (): Promise<string> => (await hostView()).turnId ?? 'none';
 
-  /** Spotify, speaker and decks set, then the given players added (no phone) or joined (phone), and the game started. */
   const started = async (noPhone: string[], phone: string[] = []) => {
     const seats: Seat[] = [];
 
@@ -102,7 +99,6 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     const { activeId, card, right, otherId } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
 
-    // Step 1: the gap. A stale turn id is refused.
     expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: 'old', gap: right }))).toEqual([
       400,
       'stale-turn',
@@ -110,12 +106,10 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     expect((await send('/api/host/game/host-play/pick', { turnId: id, gap: right })).status).toBe(204);
     expect((await state()).table!.turn).toMatchObject({ step: 'guessing', gap: right });
 
-    // Step 2: the answer opens the steal window (the other player has tokens)
     const lock = { turnId: id, gap: right, title: card.title, artist: card.artist };
     expect((await send('/api/host/game/host-play/lock-in', lock)).status).toBe(204);
     expect((await state()).table!.turn.step).toBe('stealing');
 
-    // Step 3: the host steals for the other player, who picks a gap
     expect(
       await errorOf(await send('/api/host/game/host-play/steal/claim', { turnId: id, playerId: activeId })),
     ).toEqual([400, 'own-turn']);
@@ -130,13 +124,11 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     ).toBe(204);
     expect((await state()).table!.turn.steals).toEqual([{ playerId: otherId, gap: 1 - right }]);
 
-    // Step 4: the reveal; the typed answer is right, so the token came by itself
     expect((await send('/api/host/game/host-play/end-steal', { turnId: id })).status).toBe(204);
     const revealed = await state();
     expect(revealed.table!.turn).toMatchObject({ step: 'revealed', outcome: 'right' });
     expect(revealed.players.find((p) => p.id === activeId)!.tokens).toBe(3);
 
-    // Undo goes back one step at a time: the reveal, the steal pick, the claim, the lock-in
     for (const [move, step] of [
       ['reveal', 'stealing'],
       ['steal', 'stealing'],
@@ -159,7 +151,6 @@ describe('host-play routes (a turn of a player without a phone)', () => {
       400,
       'no-tokens',
     ]);
-    // A right answer gives the third token
     const lock = { turnId: id, gap: right, title: card.title, artist: card.artist };
     await send('/api/host/game/host-play/lock-in', lock);
     await send('/api/host/game/host-play/end-steal', { turnId: id });
@@ -175,7 +166,6 @@ describe('host-play routes (a turn of a player without a phone)', () => {
   });
 
   it('lets a phone steal on the turn of a player without a phone', async () => {
-    // The turn order is fixed by `random`: the player added by hand plays first when added first
     const { seats, activeId, card, right } = await started(['Babcia'], ['Kasia']);
     const kasia = { 'X-Player-Token': seats[0].token };
     const id = await turnId();

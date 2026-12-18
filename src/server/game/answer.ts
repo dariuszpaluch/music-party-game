@@ -5,13 +5,11 @@ export type Answer = { title: string; artist: string };
 
 export type AnswerCheck = { titleOk: boolean; artistOk: boolean; correct: boolean };
 
-/** Words that join titles and names; "&" is already gone after the cleaning. */
 const JOINERS = new Set(['and', 'i']);
 const TITLE_PARTS = /\s+\/\s+/;
 const BRACKET_CHARS = /[()[\]]/g;
 const CHARS_PER_TYPO = 4;
 
-/** One typo per 4 characters, none below 4. */
 export const allowedTypos = (length: number): number => Math.floor(length / CHARS_PER_TYPO);
 
 const distance = (a: string, b: string): number => {
@@ -30,17 +28,14 @@ const distance = (a: string, b: string): number => {
 const close = (typed: string, target: string): boolean =>
   Boolean(typed) && Boolean(target) && distance(typed, target) <= allowedTypos(target.length);
 
-/** A title without the joining words, so "Love and Peace" = "Love & Peace" = "Love Peace". */
 const titleKey = (title: string): string =>
   normalizeTitle(title)
     .split(' ')
     .filter((word) => !JOINERS.has(word))
     .join(' ');
 
-/** Both must match. A card with several artists needs one of them. A title like "A / B" may be typed as the whole or as one half. */
 export const checkAnswer = (answer: Answer, card: { title: string; artist: string }): AnswerCheck => {
   const typedTitle = titleKey(answer.title);
-  // The cleaning cuts a bracket part, but "(I Can't Get No) Satisfaction" also has the bracket text in its name
   const titles = [card.title, card.title.replace(BRACKET_CHARS, ' ')];
   const titleOk = titles
     .flatMap((title) => [title, ...title.split(TITLE_PARTS)])
