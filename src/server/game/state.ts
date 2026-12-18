@@ -19,7 +19,7 @@ import {
   TIMER_MAX_S,
   TIMER_MIN_S,
   TURN_STEPS,
-  UNDO_MOVES,
+  MOVES,
   type GameSettings,
 } from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
@@ -108,7 +108,7 @@ export const turnSchema = z.object({
   thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
   passed: z.array(z.string()).default([]),
   stolenBy: z.string().nullable().default(null),
-  autoNextStopped: z.boolean().default(false),
+  autoAdvanceStopped: z.boolean().default(false),
   ask: z.enum(ASK_STEPS).nullable().default(null),
   clock: clockSchema.nullable().default(null),
 });
@@ -135,7 +135,7 @@ export const standingSchema = z.object({ playerId: z.string(), place: z.number()
 
 /** The game just before a move. The deck is not copied: `drawn` holds the cards the move took from its top. */
 export const undoEntrySchema = z.object({
-  move: z.enum(UNDO_MOVES),
+  move: z.enum(MOVES),
   /** Null for the host's moves. */
   player: z.string().nullable(),
   snapshot: z.object({
@@ -162,7 +162,7 @@ export const settingsSchema = z.object({
       answerType: timerSchema.default(times.answerType),
       steal: timerSchema.default(times.steal),
       thiefPick: timerSchema.default(times.thiefPick),
-      autoNext: timerSchema.default(times.autoNext),
+      autoAdvance: timerSchema.default(times.autoAdvance),
     })
     .default(times),
   answerMode: z.enum(ANSWER_MODES).default(answerMode),

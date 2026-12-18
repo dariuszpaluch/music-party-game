@@ -1,7 +1,7 @@
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { HttpError } from '../core';
 import { endGame } from './ending';
-import { disableSong, removePlayer, setPaused } from './hostActions';
+import { omitSong, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
@@ -91,7 +91,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
 
   it('the answer verdict (the token goes away and the verdict is open again)', () => {
     const before = playFor(playing(), 1, { title: '', artist: '', mode: 'voice' });
-    const after = recordUndo(before, 'answer', 'p2', judgeAnswer(before, true));
+    const after = recordUndo(before, 'verdict', 'p2', judgeAnswer(before, true));
     const tokens = (state: GameState) => state.players[1].tokens;
 
     expect(after.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
@@ -120,7 +120,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
 
   it('disable (the card and the player come back, the new card goes back to the deck)', () => {
     const before = playing();
-    const after = recordUndo(before, 'disable', null, disableSong(before));
+    const after = recordUndo(before, 'omit-song', null, omitSong(before));
 
     expect(after.table!.turn.card).toEqual(DECK[4]);
     expect(after.players).toEqual(before.players);

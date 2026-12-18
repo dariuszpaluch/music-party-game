@@ -43,7 +43,7 @@ const END_GAME_MOVES = ['endGame', 'startNextGame'];
 const UNDO_KINDS = ['undo'];
 const PLAYER_MOVES = ['join', 'remove'];
 const REFUSED_MOVES = ['hostForPhone', 'removedPhone'];
-const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'disableSong', 'stopAutoNext'];
+const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'omitSong', 'stopAutoAdvance'];
 
 const unseen = (counts: Record<string, number>): string[] =>
   Object.entries(counts)

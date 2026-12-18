@@ -229,10 +229,10 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
       };
     });
 
-const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) =>
-  move(`stopAutoNext${stale ? '(stale)' : ''}`, async (sim, state) => {
+const stopAutoAdvanceMove = fc.constantFrom(false, false, false, true).map((stale) =>
+  move(`stopAutoAdvance${stale ? '(stale)' : ''}`, async (sim, state) => {
     const table = playingTable(state);
-    const res = await sim.send('/host/game/stop-auto-next', { turnId: turnIdFor(state, stale) });
+    const res = await sim.send('/host/game/stop-auto-advance', { turnId: turnIdFor(state, stale) });
 
     if (!table || stale) {
       return { res, expect: 'ok', changes: unchanged } satisfies Sent;
@@ -254,7 +254,7 @@ const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) 
       res,
       expect: 'ok',
       changes: (before, after) => {
-        const stopped = { ...table, turn: { ...table.turn, autoNextStopped: true, clock: null } };
+        const stopped = { ...table, turn: { ...table.turn, autoAdvanceStopped: true, clock: null } };
 
         if (!isDeepStrictEqual(after, { ...before, table: stopped })) {
           throw new Error('the stop changed more than the auto-advance (or recorded an undo step)');
@@ -276,7 +276,7 @@ export const rareHostMoves: fc.Arbitrary<SimCommand>[] = [
   fc.oneof(
     timePassesMove,
     newSongMove('repeatTurn', '/host/game/repeat-turn', false),
-    newSongMove('disableSong', '/host/game/disable-song', true),
-    stopAutoNextMove,
+    newSongMove('omitSong', '/host/game/omit-song', true),
+    stopAutoAdvanceMove,
   ),
 ];

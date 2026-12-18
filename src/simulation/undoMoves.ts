@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
-import { UNDO_MOVES } from '../shared/game';
+import { MOVES } from '../shared/game';
 import { disabledCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { stackOf, undoCounts, type UndoMark } from './undoRules';
 
@@ -118,11 +118,11 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
   }
 
   if (stale === 'move') {
-    body.move = UNDO_MOVES[(UNDO_MOVES.indexOf(body.move) + 1) % UNDO_MOVES.length];
+    body.move = MOVES[(MOVES.indexOf(body.move) + 1) % MOVES.length];
   }
 
   const refusal = refusalOf({ hasUndo: top !== undefined, isStale: stale !== null, isPaused: !!state.table?.paused });
-  const disabledBefore = top?.move === 'disable' ? await disabledCount(sim) : null;
+  const disabledBefore = top?.move === 'omit-song' ? await disabledCount(sim) : null;
   const nowMs = sim.now();
   const res = await sim.send('/host/game/undo', body);
 

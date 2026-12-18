@@ -23,12 +23,12 @@ export const SongControls = ({
   revealed,
   canSeek,
   canRepeat,
-  canSkip,
+  canOmitSong,
   disabled,
   onTogglePause,
   onSeek,
   onRepeat,
-  onSkip,
+  onOmitSong,
 }: {
   status: MusicStatus | undefined;
   quietVolumePlays: boolean;
@@ -43,13 +43,13 @@ export const SongControls = ({
   revealed: boolean;
   canSeek: boolean;
   canRepeat: boolean;
-  canSkip: boolean;
+  canOmitSong: boolean;
   disabled: boolean;
   onTogglePause: () => void;
   /** Resolves when the speaker was asked; "+15 s" then moves the shown time. */
   onSeek: () => Promise<void>;
   onRepeat: () => void;
-  onSkip: () => void;
+  onOmitSong: () => void;
 }): ReactNode => {
   const song = useSongTime(songId, paused, startMs);
   const time = formatSongProgress(song.elapsedMs, durationMs);
@@ -111,16 +111,16 @@ export const SongControls = ({
           {t.seekForward}
         </Button>
       )}
-      {canSkip && (
+      {canOmitSong && (
         <Button
           variant="ghost"
           icon="skip-forward"
-          sub={t.disableSongHint}
-          data-testid="disable-song"
+          sub={t.omitSongHint}
+          data-testid="omit-song"
           disabled={disabled}
-          onClick={onSkip}
+          onClick={onOmitSong}
         >
-          {t.disableSong}
+          {t.omitSong}
         </Button>
       )}
       {canRepeat && (

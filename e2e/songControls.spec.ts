@@ -91,8 +91,8 @@ test(
     await expect(host.getByTestId('pause-toggle')).toHaveText('Pauza');
 
     await expect(host.getByTestId('players-open')).toHaveCount(0);
-    await expect(host.getByTestId('disable-song')).toContainText('wyłączy ją na stałe');
-    await host.getByTestId('disable-song').click();
+    await expect(host.getByTestId('omit-song')).toContainText('piosenka znika na stałe');
+    await host.getByTestId('omit-song').click();
     await expect(host.getByTestId('game-music-problem')).toBeHidden();
     await expect(host.getByTestId('undo')).toBeEnabled();
   },
@@ -107,7 +107,7 @@ test(
     await party.endClock();
     await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'revealed');
     await expect(host.getByTestId('song-status')).toHaveText(/^odsłona · \d:\d\d$/);
-    await expect(host.getByTestId('disable-song')).toHaveCount(0);
+    await expect(host.getByTestId('omit-song')).toHaveCount(0);
   },
 );
 

@@ -174,7 +174,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
 
-  const send = (action: 'replay' | 'end-game'): Promise<GameProblem | null> => {
+  const send = (action: 'replay-song' | 'end-game'): Promise<GameProblem | null> => {
     setBusy(true);
 
     return postAction(`/api/host/game/${action}`)
@@ -277,7 +277,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
               icon="rotate-ccw"
               data-testid="replay-song"
               disabled={busy || props.paused}
-              onClick={() => void send('replay')}
+              onClick={() => void send('replay-song')}
             >
               {t.replaySong}
             </Button>

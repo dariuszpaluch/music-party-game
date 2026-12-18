@@ -240,7 +240,7 @@ const verdictMove = fc
         return null;
       }
 
-      const res = await sim.send('/host/game/answer', { accepted, turnId });
+      const res = await sim.send('/host/game/verdict', { accepted, turnId });
 
       return { res, expect: open && !stale ? 'ok' : 'refused', changes: verdictChange(accepted) } satisfies Sent;
     }),
@@ -286,7 +286,7 @@ const playOnMove = fc
       }
 
       if (turn.answer?.verdict === 'pending') {
-        const res = await sim.send('/host/game/answer', { accepted, turnId: turn.id });
+        const res = await sim.send('/host/game/verdict', { accepted, turnId: turn.id });
 
         return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) } satisfies Sent;
       }

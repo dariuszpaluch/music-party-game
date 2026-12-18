@@ -50,3 +50,15 @@ describe('place texts', () => {
     expect(DICTIONARY.en.endPhonePlace(3)).toBe('3rd place');
   });
 });
+
+describe('undoQuestion', () => {
+  it('names the Verdict, Omit song, Repeat turn and Next moves', () => {
+    expect(DICTIONARY.pl.undoQuestion('verdict', 'Kasia')).toBe('Cofnąć: ocenę odpowiedzi?');
+    expect(DICTIONARY.pl.undoQuestion('omit-song', null)).toBe('Cofnąć: wyłączenie piosenki?');
+    expect(DICTIONARY.pl.undoQuestion('repeat-turn', null)).toBe('Cofnąć: powtórzenie tury?');
+    expect(DICTIONARY.pl.undoQuestion('next', null)).toBe('Cofnąć: „Dalej”?');
+    expect(DICTIONARY.en.undoQuestion('verdict', 'Kasia')).toBe('Undo the verdict?');
+    expect(DICTIONARY.en.undoQuestion('omit-song', null)).toBe('Undo "Omit song"?');
+    expect(DICTIONARY.en.undoQuestion('repeat-turn', null)).toBe('Undo "Repeat turn"?');
+  });
+});

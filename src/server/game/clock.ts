@@ -1,4 +1,4 @@
-import type { ClockName, ClockView, UndoMove } from '../../shared/game';
+import type { ClockName, ClockView, Move } from '../../shared/game';
 import { giveUp } from './ask';
 import { refuse } from './gameStore';
 import { clockMs } from './settings';
@@ -8,7 +8,7 @@ import { confirmGap, lockIn, next, tableOf, withTurn } from './turn';
 
 const clockFor = (turn: Turn): ClockName | null => {
   if (turn.step === 'revealed') {
-    return turn.answer?.verdict === 'pending' || turn.autoNextStopped ? null : 'autoNext';
+    return turn.answer?.verdict === 'pending' || turn.autoAdvanceStopped ? null : 'autoAdvance';
   }
 
   if (turn.step === 'stealing') {
@@ -48,13 +48,13 @@ const lockInWithoutAnswer = (state: GameState, nowMs: number, stealMs?: number):
 
 const CLOCK_ENDS: Record<
   ClockName,
-  { move: UndoMove; end: (state: GameState, nowMs: number, stealMs?: number) => GameState }
+  { move: Move; end: (state: GameState, nowMs: number, stealMs?: number) => GameState }
 > = {
   gapPick: { move: 'reveal', end: dropCard },
   ask: { move: 'ask-no', end: giveUp },
   answerStep: { move: 'lock-in', end: lockInWithoutAnswer },
   thiefPick: { move: 'steal', end: thiefTimeout },
-  autoNext: { move: 'next', end: (state) => next(state) },
+  autoAdvance: { move: 'next', end: (state) => next(state) },
 };
 
 /** Starts the clock of the current step, or clears an old one. A running clock keeps its time. */
@@ -84,12 +84,12 @@ export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): 
   return withTurn(state, { clock });
 };
 
-export const stopAutoNext = (state: GameState): GameState => {
+export const stopAutoAdvance = (state: GameState): GameState => {
   if (tableOf(state).turn.step !== 'revealed') {
     return refuse('not-revealed');
   }
 
-  return withTurn(state, { autoNextStopped: true, clock: null });
+  return withTurn(state, { autoAdvanceStopped: true, clock: null });
 };
 
 export const pauseClock = (clock: Clock, paused: boolean, nowMs: number): Clock =>
@@ -117,7 +117,7 @@ export const finishClocks = (
   state: GameState,
   nowMs: number,
   stealMs?: number,
-): { state: GameState; move: UndoMove | null } | null => {
+): { state: GameState; move: Move | null } | null => {
   const revealed = finishSteal(state, nowMs);
 
   if (revealed !== state) {

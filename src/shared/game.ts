@@ -58,7 +58,7 @@ export const JOIN_ERRORS = [
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
 /** The clocks the host sets, in seconds. The Answer step takes `answerVoice` or `answerType` by the answer mode. */
-export const TIMERS = ['gapPick', 'answerVoice', 'answerType', 'steal', 'thiefPick', 'autoNext'] as const;
+export const TIMERS = ['gapPick', 'answerVoice', 'answerType', 'steal', 'thiefPick', 'autoAdvance'] as const;
 export type Timer = (typeof TIMERS)[number];
 export const TIMER_MIN_S = 5;
 export const TIMER_MAX_S = 180;
@@ -75,7 +75,7 @@ export type Verdict = (typeof VERDICTS)[number];
 /** Settings stay between games. A clock reads its time when it starts, so a change applies from the next clock. `songStart` is in seconds. */
 export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode; songStart: number };
 export const DEFAULT_SETTINGS: GameSettings = {
-  times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+  times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
   answerMode: 'type',
   songStart: 30,
 };
@@ -85,7 +85,7 @@ export const deckIsEnough = (cards: number, players: number): boolean => cards >
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /** The clocks of a turn besides the steal window. At most one runs at a time. The step of the turn decides which. */
-export const CLOCKS = ['gapPick', 'ask', 'answerStep', 'thiefPick', 'autoNext'] as const;
+export const CLOCKS = ['gapPick', 'ask', 'answerStep', 'thiefPick', 'autoAdvance'] as const;
 export type ClockName = (typeof CLOCKS)[number];
 export const ASK_MS = 10_000;
 
@@ -186,24 +186,24 @@ export type TableView = {
   tieBreak: string[] | null;
 };
 
-export const UNDO_MOVES = [
+export const MOVES = [
   'ask-yes',
   'ask-no',
   'lock-in',
   'reveal',
-  'answer',
+  'verdict',
   'skip',
   'trade',
   'steal',
   'pass',
   'next',
-  'disable',
-  'repeat',
+  'omit-song',
+  'repeat-turn',
 ] as const;
-export type UndoMove = (typeof UNDO_MOVES)[number];
+export type Move = (typeof MOVES)[number];
 
 export type UndoView = {
-  move: UndoMove;
+  move: Move;
   player: string | null;
   /** The host sends it back with the move, so a changed stack is refused. */
   depth: number;

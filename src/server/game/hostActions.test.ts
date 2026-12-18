@@ -1,6 +1,6 @@
 import { HttpError } from '../core';
 import { nextDeadline, settleClock } from './clock';
-import { disableSong, removePlayer, requirePhoneless, setPaused } from './hostActions';
+import { omitSong, removePlayer, requirePhoneless, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
 import { judgeAnswer, lockIn, next, reveal, start, withTurn } from './turn';
@@ -95,10 +95,10 @@ describe('pause', () => {
   });
 });
 
-describe('disableSong', () => {
+describe('omitSong', () => {
   it('gives the same player the next card, free, and keeps the song out of their timeline', () => {
     const state = playing('Kasia', 'Ola');
-    const after = disableSong(state);
+    const after = omitSong(state);
 
     expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'placing', gap: null, card: DECK[3] });
     expect(after.table?.droppedCards).toEqual([DECK[2]]);
@@ -108,10 +108,10 @@ describe('disableSong', () => {
   it('is refused after the lock-in, while paused, with an empty deck and in the lobby', () => {
     const started = playing('Kasia', 'Ola');
 
-    expect(refusal(() => disableSong(reveal(lockIn(started, 'p2', 0))))).toBe('not-placing');
-    expect(refusal(() => disableSong(setPaused(started, true)))).toBe('paused');
-    expect(refusal(() => disableSong({ ...started, table: { ...started.table!, deck: [] } }))).toBe('deck-empty');
-    expect(refusal(() => disableSong(lobby('Kasia')))).toBe('not-playing');
+    expect(refusal(() => omitSong(reveal(lockIn(started, 'p2', 0))))).toBe('not-placing');
+    expect(refusal(() => omitSong(setPaused(started, true)))).toBe('paused');
+    expect(refusal(() => omitSong({ ...started, table: { ...started.table!, deck: [] } }))).toBe('deck-empty');
+    expect(refusal(() => omitSong(lobby('Kasia')))).toBe('not-playing');
   });
 });
 
@@ -215,7 +215,7 @@ describe('removePlayer', () => {
   it('leaves no clock when the last player is removed, also from a paused game', () => {
     const NOW = 1_000;
     const running = settleClock(judgeAnswer(reveal(lockIn(playing('Kasia'), 'p1', 0)), false), NOW);
-    expect(running.table?.turn.clock?.name).toBe('autoNext');
+    expect(running.table?.turn.clock?.name).toBe('autoAdvance');
     const paused = setPaused(running, true, NOW);
 
     for (const state of [running, paused]) {

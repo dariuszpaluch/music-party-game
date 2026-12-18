@@ -52,7 +52,7 @@ export const repeatTurn = (state: GameState): GameState => {
 };
 
 /** The same swap as `repeatTurn`. The caller must also add the song to the disabled list (`songs/`). */
-export const disableSong = repeatTurn;
+export const omitSong = repeatTurn;
 
 export const requirePhoneless = (state: GameState, playerId: string): void => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
@@ -130,7 +130,7 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
       answer: null,
       outcome: 'ended',
       ask: null,
-      autoNextStopped: true,
+      autoAdvanceStopped: true,
       clock: null,
     };
 

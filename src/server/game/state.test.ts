@@ -3,6 +3,7 @@ import { KvStore } from '../core';
 import { createGameDocument } from './gameStore';
 import { gameSchema, newGame } from './state';
 import { start } from './turn';
+import { nextUndo } from './undo';
 
 const player = (id: string, avatar?: string) => ({
   id,
@@ -286,6 +287,49 @@ describe('the saved game document', () => {
 
     expect(game.table?.droppedCards).toEqual(dropped);
     expect(game.undo[0].snapshot.table?.droppedCards).toEqual(dropped);
+    store.close();
+  });
+
+  it('reads the undo steps of a game saved under the old move names, also the old `answer` of a Verdict', async () => {
+    const started = startedGame();
+    const step = (move: string) => ({ move, player: null, snapshot: started, drawn: [] });
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 5,
+      data: { ...started, undo: [step('disable'), step('repeat'), step('answer')] },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    expect(game.undo.map(({ move }) => move)).toEqual(['omit-song', 'repeat-turn', 'verdict']);
+    expect(nextUndo(game)).toEqual({ move: 'verdict', player: null, depth: 3 });
+    store.close();
+  });
+
+  it('reads the Auto-advance clock, its stop and its time of a game saved under the old names, also in the undo steps', async () => {
+    const started = startedGame();
+    const clock = { name: 'autoNext', endsAt: 1_000, leftMs: null, ms: 30_000 };
+    const { autoAdvanceStopped: _autoAdvanceStopped, ...turn } = started.table!.turn;
+    const oldTable = { ...started.table!, turn: { ...turn, clock, autoNextStopped: true } };
+    const { autoAdvance: _autoAdvance, ...times } = { ...started.settings.times, autoNext: 30 };
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 5,
+      data: {
+        ...started,
+        settings: { ...started.settings, times },
+        table: oldTable,
+        undo: [{ move: 'skip', player: null, snapshot: { ...started, table: oldTable }, drawn: [] }],
+      },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    for (const turn of [game.table?.turn, game.undo[0].snapshot.table?.turn]) {
+      expect(turn).toMatchObject({ clock: { name: 'autoAdvance' }, autoAdvanceStopped: true });
+    }
+
+    expect(game.settings.times.autoAdvance).toBe(30);
     store.close();
   });
 });

@@ -49,7 +49,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   thief: null,
   passed: [],
   stolenBy: null,
-  autoNextStopped: false,
+  autoAdvanceStopped: false,
   ask: null,
   clock: null,
 });

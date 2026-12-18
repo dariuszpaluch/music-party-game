@@ -136,8 +136,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const nextPlayer = nextPlayerOf(table, players);
   const finalTurn = table.lastRound && !table.tieBreak && table.order.at(-1) === turn.playerId;
   const [sending, setSending] = useState(false);
-  const autoNext = turn.clock?.name === 'autoNext' ? turn.clock : null;
-  const autoNextLeft = useCountdown(autoNext);
+  const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
+  const autoAdvanceLeft = useCountdown(autoAdvance);
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const kind = turn.reveal ? revealKind(turn.reveal) : null;
   const showReveal = turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId;
@@ -155,17 +155,17 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
     }
 
     setSending(true);
-    postAction('/api/host/game/answer', { accepted, turnId: turn.reveal.turnId })
+    postAction('/api/host/game/verdict', { accepted, turnId: turn.reveal.turnId })
       .then(setProblem)
       .finally(() => setSending(false));
   };
 
   const send = (
-    action: 'next' | 'stop-auto-next' | 'retry' | 'pause' | 'resume' | 'disable-song' | 'repeat-turn' | 'seek',
+    action: 'next' | 'stop-auto-advance' | 'retry' | 'pause' | 'resume' | 'omit-song' | 'repeat-turn' | 'seek',
   ): Promise<void> => {
     setSending(true);
     const body =
-      action === 'next' || action === 'disable-song' || action === 'repeat-turn' || action === 'stop-auto-next'
+      action === 'next' || action === 'omit-song' || action === 'repeat-turn' || action === 'stop-auto-advance'
         ? { turnId: view.turnId }
         : {};
 
@@ -187,7 +187,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   };
   const rowActions = (player: PublicPlayer) => rowActionsOf(player, table, hostPlay);
   const nextLabel = nextLabelOf(revealed, finalTurn, nextPlayer);
-  const nextState = nextStateOf(revealed, autoNext !== null, waitingForVerdict);
+  const nextState = nextStateOf(revealed, autoAdvance !== null, waitingForVerdict);
 
   const mainScreen = (current: NonNullable<typeof active>): ReactNode => {
     if (turn.reveal && showReveal && kind) {
@@ -348,12 +348,12 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           revealed={revealed}
           canSeek={!paused}
           canRepeat={placing && !paused}
-          canSkip={placing && !paused}
+          canOmitSong={placing && !paused}
           disabled={sending}
           onTogglePause={() => void send(paused ? 'resume' : 'pause')}
           onSeek={() => send('seek')}
           onRepeat={() => void send('repeat-turn')}
-          onSkip={() => void send('disable-song')}
+          onOmitSong={() => void send('omit-song')}
         />
         {problem && (
           <span className={styles.footerProblem} role="alert" data-testid="next-problem">
@@ -370,21 +370,21 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           >
             {t.settings}
           </Button>
-          {autoNext && (
+          {autoAdvance && (
             <Button
               variant="secondary"
               icon="pause"
-              aria-label={t.autoNextStop}
-              title={t.autoNextStop}
-              data-testid="auto-next-stop"
+              aria-label={t.autoAdvanceStop}
+              title={t.autoAdvanceStop}
+              data-testid="auto-advance-stop"
               disabled={sending}
-              onClick={() => void send('stop-auto-next')}
+              onClick={() => void send('stop-auto-advance')}
             />
           )}
           <NextButton
             state={nextState}
-            seconds={secondsLeft(autoNextLeft)}
-            fill={autoNext ? 1 - Math.min(1, autoNextLeft / autoNext.durationMs) : 0}
+            seconds={secondsLeft(autoAdvanceLeft)}
+            fill={autoAdvance ? 1 - Math.min(1, autoAdvanceLeft / autoAdvance.durationMs) : 0}
             data-testid="next-turn"
             disabled={!revealed || sending || paused}
             onClick={() => void send('next')}

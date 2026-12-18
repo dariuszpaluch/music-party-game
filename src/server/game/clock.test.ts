@@ -1,5 +1,5 @@
 import { answerAsk } from './ask';
-import { finishClocks, nextDeadline, settleClock, stopAutoNext } from './clock';
+import { finishClocks, nextDeadline, settleClock, stopAutoAdvance } from './clock';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { setSettings } from './settings';
@@ -267,8 +267,8 @@ describe('the auto-advance clock', () => {
   };
 
   it('starts with the reveal, with the "auto-advance" setting (20 s by default)', () => {
-    expect(turnOf(revealed()).clock).toEqual({ name: 'autoNext', endsAt: END + AUTO_MS, leftMs: null, ms: AUTO_MS });
-    const slower = setSettings(placing(), { times: { autoNext: 30 } });
+    expect(turnOf(revealed()).clock).toEqual({ name: 'autoAdvance', endsAt: END + AUTO_MS, leftMs: null, ms: AUTO_MS });
+    const slower = setSettings(placing(), { times: { autoAdvance: 30 } });
     expect(turnOf(settleClock(finishClocks(slower, END)!.state, END)).clock?.ms).toBe(30_000);
   });
 
@@ -289,7 +289,7 @@ describe('the auto-advance clock', () => {
 
     const judged = settleClock(judgeAnswer(open, false), NOW + 30_000);
     expect(turnOf(judged).clock).toEqual({
-      name: 'autoNext',
+      name: 'autoAdvance',
       endsAt: NOW + 30_000 + AUTO_MS,
       leftMs: null,
       ms: AUTO_MS,
@@ -297,23 +297,23 @@ describe('the auto-advance clock', () => {
   });
 
   it('stops for this reveal only: no clock, and a new turn is not stopped', () => {
-    const stopped = stopAutoNext(revealed());
+    const stopped = stopAutoAdvance(revealed());
 
     expect(turnOf(stopped).clock).toBeNull();
     expect(turnOf(settleClock(stopped, END + 1)).clock).toBeNull();
     expect(nextDeadline(stopped)).toBeNull();
     const after = settleClock(next(stopped), END + 5_000);
-    expect(turnOf(after)).toMatchObject({ autoNextStopped: false, clock: { name: 'gapPick' } });
+    expect(turnOf(after)).toMatchObject({ autoAdvanceStopped: false, clock: { name: 'gapPick' } });
   });
 
   it('refuses to stop outside a reveal', () => {
-    expect(() => stopAutoNext(placing())).toThrow();
+    expect(() => stopAutoAdvance(placing())).toThrow();
   });
 
   it('freezes while paused and keeps the time left over the resume', () => {
     const paused = setPaused(revealed(), true, END + 8_000);
 
-    expect(turnOf(paused).clock).toMatchObject({ name: 'autoNext', endsAt: null, leftMs: 12_000 });
+    expect(turnOf(paused).clock).toMatchObject({ name: 'autoAdvance', endsAt: null, leftMs: 12_000 });
     expect(tick(paused, END + 999_999)).toBe(paused);
     const resumed = setPaused(paused, false, END + 50_000);
     expect(turnOf(resumed).clock?.endsAt).toBe(END + 62_000);
@@ -327,7 +327,7 @@ describe('the auto-advance clock', () => {
       END + AUTO_MS + 1_000,
     );
 
-    expect(turnOf(undone)).toMatchObject({ step: 'revealed', clock: { name: 'autoNext', ms: AUTO_MS } });
+    expect(turnOf(undone)).toMatchObject({ step: 'revealed', clock: { name: 'autoAdvance', ms: AUTO_MS } });
     expect(turnOf(undone).clock?.endsAt).toBe(END + AUTO_MS + 1_000 + AUTO_MS);
   });
 });

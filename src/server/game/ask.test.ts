@@ -111,7 +111,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
 
     expect(turnOf(no)).toMatchObject({ step: 'revealed', outcome: 'right', answer: { verdict: 'none' } });
     expect(no.players.find(({ id }) => id === 'p2')?.tokens).toBe(2);
-    expect(turnOf(settleClock(no, NOW)).clock?.name).toBe('autoNext');
+    expect(turnOf(settleClock(no, NOW)).clock?.name).toBe('autoAdvance');
   });
 
   it('runs out like NIE', () => {

@@ -9,7 +9,7 @@ test(
     await host.getByTestId('settings-open').click();
     const dialog = host.getByTestId('lobby-settings');
     await expect(dialog.getByTestId('time-gapPick')).toHaveValue('60');
-    await expect(dialog.getByTestId('time-autoNext')).toHaveValue('20');
+    await expect(dialog.getByTestId('time-autoAdvance')).toHaveValue('20');
     await expect(dialog.getByRole('radio', { name: 'Wpisywany' })).toBeChecked();
     await expect(dialog.getByTestId('song-start-value')).toHaveText('30 s');
 

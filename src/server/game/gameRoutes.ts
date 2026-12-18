@@ -2,7 +2,7 @@ import express from 'express';
 import { z } from 'zod';
 
 import type { DeckCard } from '../../shared/collections';
-import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, UNDO_MOVES } from '../../shared/game';
+import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, MOVES } from '../../shared/game';
 import { SEEK_STEP_MS } from '../../shared/music';
 import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
@@ -10,10 +10,10 @@ import type { MusicBackend } from '../music/musicPlayer';
 import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
 import { answerAsk } from './ask';
-import { stopAutoNext } from './clock';
+import { stopAutoAdvance } from './clock';
 import { endGame, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
-import { disableSong, repeatTurn, requirePhoneless, setPaused } from './hostActions';
+import { omitSong, repeatTurn, requirePhoneless, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { songStartSchema, timerSchema, type GameState } from './state';
@@ -40,14 +40,14 @@ const settingsSchema = z.object({
       answerType: timerSchema,
       steal: timerSchema,
       thiefPick: timerSchema,
-      autoNext: timerSchema,
+      autoAdvance: timerSchema,
     })
     .partial()
     .optional(),
   answerMode: z.enum(ANSWER_MODES).optional(),
   songStart: songStartSchema.optional(),
 });
-const undoSchema = z.object({ move: z.enum(UNDO_MOVES), depth: z.number().int().min(1) });
+const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
 const optionalTurnSchema = turnSchema.partial();
 const hostGapSchema = turnSchema.extend({ gap: z.number().int().min(0) });
@@ -55,7 +55,7 @@ const hostLockInSchema = turnSchema.extend(lockInSchema.shape);
 const hostThiefSchema = turnSchema.extend({ playerId: z.string() });
 const hostStealSchema = hostThiefSchema.extend({ gap: z.number().int().min(0) });
 const tradeSchema = z.object({ playerId: z.string() });
-const answerSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
+const verdictSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
   game: GameDocument;
@@ -177,10 +177,10 @@ export const createGameRoutes = ({
 
     res.status(204).end();
   });
-  host.post('/game/stop-auto-next', async (req, res) => {
+  host.post('/game/stop-auto-advance', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
     await changeGame((state) =>
-      state.phase !== 'playing' || tableOf(state).turn.id !== turnId ? state : stopAutoNext(state),
+      state.phase !== 'playing' || tableOf(state).turn.id !== turnId ? state : stopAutoAdvance(state),
     );
     res.status(204).end();
   });
@@ -193,8 +193,8 @@ export const createGameRoutes = ({
     await deckLoader.forget();
     res.status(204).end();
   });
-  host.post('/game/answer', async (req, res) => {
-    const { accepted, turnId } = parseWith(answerSchema, req.body);
+  host.post('/game/verdict', async (req, res) => {
+    const { accepted, turnId } = parseWith(verdictSchema, req.body);
     await changeGame((state) => {
       const { turn } = tableOf(state);
 
@@ -202,7 +202,7 @@ export const createGameRoutes = ({
         refuse('stale-turn');
       }
 
-      return recordUndo(state, 'answer', turn.playerId, judgeAnswer(state, accepted));
+      return recordUndo(state, 'verdict', turn.playerId, judgeAnswer(state, accepted));
     });
     res.status(204).end();
   });
@@ -216,7 +216,7 @@ export const createGameRoutes = ({
     await effects.resumeTurn();
     res.status(204).end();
   });
-  host.post('/game/disable-song', async (req, res) => {
+  host.post('/game/omit-song', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
     let trackId = '';
     await changeGame((state) => {
@@ -227,7 +227,7 @@ export const createGameRoutes = ({
         refuse('stale-turn');
       }
 
-      return recordUndo(state, 'disable', null, disableSong(state));
+      return recordUndo(state, 'omit-song', null, omitSong(state));
     });
     await disabledSongs.add(trackId);
     await effects.playTurn();
@@ -240,7 +240,7 @@ export const createGameRoutes = ({
         refuse('stale-turn');
       }
 
-      return recordUndo(state, 'repeat', null, repeatTurn(state));
+      return recordUndo(state, 'repeat-turn', null, repeatTurn(state));
     });
     await effects.playTurn();
     res.status(204).end();
@@ -338,7 +338,7 @@ export const createGameRoutes = ({
     let enable: string | undefined;
     const after = await changeGame((state) => {
       const last = state.undo.at(-1);
-      enable = last?.move === 'disable' ? last.snapshot.table?.turn.card.trackId : undefined;
+      enable = last?.move === 'omit-song' ? last.snapshot.table?.turn.card.trackId : undefined;
       before = {
         trackId: state.table?.turn.card.trackId,
         step: state.table?.turn.step,
@@ -356,7 +356,7 @@ export const createGameRoutes = ({
     const sameSong = !!turn && turn.card.trackId === before.trackId && !before.ended;
 
     if (!sameSong) {
-      await effects.replayTurn();
+      await effects.replaySong();
     } else if (turn.step === 'revealed') {
       await effects.revealTurn();
     } else if (before.step === 'revealed') {
@@ -369,12 +369,12 @@ export const createGameRoutes = ({
 
     res.status(204).end();
   });
-  host.post('/game/replay', async (_req, res) => {
+  host.post('/game/replay-song', async (_req, res) => {
     if ((await game.get()).table?.paused) {
       refuse('paused');
     }
 
-    await effects.replayTurn();
+    await effects.replaySong();
     res.status(204).end();
   });
   host.post('/game/retry', async (_req, res) => {

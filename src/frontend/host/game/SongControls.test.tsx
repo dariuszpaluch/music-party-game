@@ -20,12 +20,12 @@ const base: Props = {
   revealed: false,
   canSeek: true,
   canRepeat: true,
-  canSkip: true,
+  canOmitSong: true,
   disabled: false,
   onTogglePause: () => undefined,
   onSeek: async () => undefined,
   onRepeat: () => undefined,
-  onSkip: () => undefined,
+  onOmitSong: () => undefined,
 };
 
 const render = (props: Partial<Props>): HTMLDivElement => {
@@ -89,17 +89,17 @@ describe('SongControls', () => {
   });
 
   it('calls the actions of the buttons', async () => {
-    const [onTogglePause, onSeek, onSkip] = [jest.fn(), jest.fn().mockResolvedValue(undefined), jest.fn()];
-    const container = render({ onTogglePause, onSeek, onSkip });
+    const [onTogglePause, onSeek, onOmitSong] = [jest.fn(), jest.fn().mockResolvedValue(undefined), jest.fn()];
+    const container = render({ onTogglePause, onSeek, onOmitSong });
     act(() => byId(container, 'pause-toggle')?.click());
     await act(async () => byId(container, 'seek-forward')?.click());
-    act(() => byId(container, 'disable-song')?.click());
-    expect([onTogglePause, onSeek, onSkip].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 1]);
+    act(() => byId(container, 'omit-song')?.click());
+    expect([onTogglePause, onSeek, onOmitSong].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 1]);
   });
 
-  it('skips with a sub-line, and only when the song can be skipped', () => {
-    expect(byId(render({}), 'disable-song')?.textContent).toBe('Pomiń piosenkęwyłączy ją na stałe');
-    expect(byId(render({ canSkip: false }), 'disable-song')).toBeNull();
+  it('omits the song with a sub-line, and only when the song can be omitted', () => {
+    expect(byId(render({}), 'omit-song')?.textContent).toBe('Wyłącz piosenkęnowa karta, piosenka znika na stałe');
+    expect(byId(render({ canOmitSong: false }), 'omit-song')).toBeNull();
   });
 
   it('hides "+15 s" and "Powtórz turę" when the game does not allow them', () => {

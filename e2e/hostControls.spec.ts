@@ -150,7 +150,7 @@ test(
     await host.getByTestId('game-settings-open').click();
     await expect(dialog.getByTestId('time-steal')).toHaveValue('15');
 
-    const replayed = host.waitForResponse((res) => res.url().endsWith('/api/host/game/replay'));
+    const replayed = host.waitForResponse((res) => res.url().endsWith('/api/host/game/replay-song'));
     await dialog.getByTestId('replay-song').click();
     expect((await replayed).status()).toBe(204);
 

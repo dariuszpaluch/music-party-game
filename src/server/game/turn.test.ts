@@ -139,7 +139,7 @@ describe('start', () => {
       thief: null,
       passed: [],
       stolenBy: null,
-      autoNextStopped: false,
+      autoAdvanceStopped: false,
       ask: null,
       clock: null,
     });

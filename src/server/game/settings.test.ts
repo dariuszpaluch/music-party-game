@@ -30,12 +30,12 @@ describe('game settings', () => {
   it('start with the default times and the typed answer', () => {
     const game = newGame();
     expect(game.settings).toEqual({
-      times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+      times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
       answerMode: 'type',
       songStart: 30,
     });
     expect(timerMs(game, 'gapPick')).toBe(60_000);
-    expect(timerMs(game, 'autoNext')).toBe(20_000);
+    expect(timerMs(game, 'autoAdvance')).toBe(20_000);
   });
 
   it('read a game saved before the settings existed with the defaults', () => {
@@ -47,7 +47,7 @@ describe('game settings', () => {
   it('read a game saved with the old single `title` clock with both Answer step times at their defaults', () => {
     const saved = { ...newGame(), settings: { times: { gapPick: 90, title: 45 }, answerMode: 'voice', songStart: 0 } };
     expect(gameSchema.parse(saved).settings).toEqual({
-      times: { gapPick: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+      times: { gapPick: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
       answerMode: 'voice',
       songStart: 0,
     });
@@ -56,7 +56,7 @@ describe('game settings', () => {
   it('change only the given times, the answer mode and the song start, in the lobby and during a game', () => {
     const lobby = setSettings(newGame(), { times: { answerType: 30 }, answerMode: 'voice' });
     expect(lobby.settings).toEqual({
-      times: { gapPick: 60, answerVoice: 10, answerType: 30, steal: 10, thiefPick: 10, autoNext: 20 },
+      times: { gapPick: 60, answerVoice: 10, answerType: 30, steal: 10, thiefPick: 10, autoAdvance: 20 },
       answerMode: 'voice',
       songStart: 30,
     });

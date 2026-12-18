@@ -256,7 +256,7 @@ describe('game routes (start, lock-in, next)', () => {
         tokenGranted: true,
       });
       expect(tokensOf(revealed, ola.playerId)).toBe(3);
-      expect(await errorOf(await send('/api/host/game/answer', { accepted: false, turnId: await turnId() }))).toEqual([
+      expect(await errorOf(await send('/api/host/game/verdict', { accepted: false, turnId: await turnId() }))).toEqual([
         400,
         'verdict-decided',
       ]);
@@ -272,17 +272,17 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await hostView()).table!.turn.reveal!.answer).toEqual(open);
       expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
 
-      expect((await send('/api/host/game/answer', { accepted: true, turnId: await turnId() })).status).toBe(204);
+      expect((await send('/api/host/game/verdict', { accepted: true, turnId: await turnId() })).status).toBe(204);
       expect((await hostView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
       expect(tokensOf(await hostView(), ola.playerId)).toBe(3);
 
       const { undo } = await hostView();
-      expect(undo).toMatchObject({ move: 'answer' });
-      expect((await send('/api/host/game/undo', { move: 'answer', depth: undo!.depth })).status).toBe(204);
+      expect(undo).toMatchObject({ move: 'verdict' });
+      expect((await send('/api/host/game/undo', { move: 'verdict', depth: undo!.depth })).status).toBe(204);
       expect((await hostView()).table!.turn.reveal!.answer).toEqual(open);
       expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
 
-      expect((await send('/api/host/game/answer', { accepted: false, turnId: await turnId() })).status).toBe(204);
+      expect((await send('/api/host/game/verdict', { accepted: false, turnId: await turnId() })).status).toBe(204);
       expect((await hostView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'none', tokenGranted: false });
       expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
     });
@@ -293,16 +293,16 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/player/lock-in', { gap: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
       expect((await hostView()).table!.turn.clock).toBeNull();
 
-      await send('/api/host/game/answer', { accepted: false, turnId: await turnId() });
+      await send('/api/host/game/verdict', { accepted: false, turnId: await turnId() });
       expect((await hostView()).table!.turn.clock).toMatchObject({
-        name: 'autoNext',
+        name: 'autoAdvance',
         frozen: false,
         durationMs: 20_000,
       });
 
-      expect((await send('/api/host/game/stop-auto-next', { turnId: 'old-turn' })).status).toBe(204);
-      expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'autoNext' });
-      expect((await send('/api/host/game/stop-auto-next', { turnId: await turnId() })).status).toBe(204);
+      expect((await send('/api/host/game/stop-auto-advance', { turnId: 'old-turn' })).status).toBe(204);
+      expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'autoAdvance' });
+      expect((await send('/api/host/game/stop-auto-advance', { turnId: await turnId() })).status).toBe(204);
       expect((await hostView()).table!.turn.clock).toBeNull();
       expect((await send('/api/host/game/next')).status).toBe(204);
       expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'gapPick' });
@@ -334,11 +334,11 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
       await send('/api/player/lock-in', { gap: 0, title: 'x' }, { 'X-Player-Key': ola.playerKey });
 
-      expect(await errorOf(await send('/api/host/game/answer', { accepted: true, turnId: 'old-turn' }))).toEqual([
+      expect(await errorOf(await send('/api/host/game/verdict', { accepted: true, turnId: 'old-turn' }))).toEqual([
         400,
         'stale-turn',
       ]);
-      expect((await send('/api/host/game/answer', { accepted: true })).status).toBe(400);
+      expect((await send('/api/host/game/verdict', { accepted: true })).status).toBe(400);
     });
 
     it('keeps the typed answer out of the views before the reveal', async () => {
@@ -358,11 +358,11 @@ describe('game routes (start, lock-in, next)', () => {
     it('refuses a verdict before the reveal', async () => {
       await ready();
       await send('/api/host/game/start');
-      expect(await errorOf(await send('/api/host/game/answer', { accepted: true, turnId: await turnId() }))).toEqual([
+      expect(await errorOf(await send('/api/host/game/verdict', { accepted: true, turnId: await turnId() }))).toEqual([
         400,
         'not-revealed',
       ]);
-      expect((await send('/api/host/game/answer', { accepted: 'yes', turnId: await turnId() })).status).toBe(400);
+      expect((await send('/api/host/game/verdict', { accepted: 'yes', turnId: await turnId() })).status).toBe(400);
     });
 
     it('refuses a typed answer that is too long', async () => {
@@ -540,7 +540,7 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
       const calls = music.calls.length;
 
-      expect((await send('/api/host/game/replay')).status).toBe(204);
+      expect((await send('/api/host/game/replay-song')).status).toBe(204);
 
       const trackUri = `spotify:track:${(await secretCard()).trackId}`;
       expect(music.calls.slice(calls)).toEqual([
@@ -627,7 +627,7 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
       await send('/api/host/game/pause');
 
-      expect(await errorOf(await send('/api/host/game/replay'))).toEqual([400, 'paused']);
+      expect(await errorOf(await send('/api/host/game/replay-song'))).toEqual([400, 'paused']);
     });
 
     it('sets only the Quiet volume on the speaker before the reveal, and the Reveal volume after it', async () => {
@@ -759,7 +759,7 @@ describe('game routes (start, lock-in, next)', () => {
         const first = await secretCard();
         await send('/api/host/game/repeat-turn', { turnId: await songId() });
 
-        expect((await send('/api/host/game/undo', { move: 'repeat', depth: 1 })).status).toBe(204);
+        expect((await send('/api/host/game/undo', { move: 'repeat-turn', depth: 1 })).status).toBe(204);
 
         expect((await secretCard()).trackId).toBe(first.trackId);
         expect(music.calls.at(-1)).toMatchObject({ action: 'play', trackUri: `spotify:track:${first.trackId}` });
@@ -812,7 +812,7 @@ describe('game routes (start, lock-in, next)', () => {
         const first = await secretCard();
         music.calls.length = 0;
 
-        expect((await send('/api/host/game/disable-song', { turnId: await songId() })).status).toBe(204);
+        expect((await send('/api/host/game/omit-song', { turnId: await songId() })).status).toBe(204);
 
         expect(await disabledList()).toEqual([first.trackId]);
         expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
@@ -836,9 +836,9 @@ describe('game routes (start, lock-in, next)', () => {
         await bigDeck();
         await send('/api/host/game/start');
         const first = await secretCard();
-        await send('/api/host/game/disable-song', { turnId: await songId() });
+        await send('/api/host/game/omit-song', { turnId: await songId() });
 
-        expect((await send('/api/host/game/undo', { move: 'disable', depth: 1 })).status).toBe(204);
+        expect((await send('/api/host/game/undo', { move: 'omit-song', depth: 1 })).status).toBe(204);
 
         expect(await disabledList()).toEqual([]);
         expect((await secretCard()).trackId).toBe(first.trackId);
@@ -859,11 +859,11 @@ describe('game routes (start, lock-in, next)', () => {
         await send('/api/host/game/start');
         const first = await secretCard();
         const old = await songId();
-        await send('/api/host/game/disable-song', { turnId: old });
+        await send('/api/host/game/omit-song', { turnId: old });
 
-        expect(await errorOf(await send('/api/host/game/disable-song', { turnId: old }))).toEqual([400, 'stale-turn']);
+        expect(await errorOf(await send('/api/host/game/omit-song', { turnId: old }))).toEqual([400, 'stale-turn']);
         expect(await disabledList()).toEqual([first.trackId]);
-        expect((await send('/api/host/game/disable-song', {})).status).toBe(400);
+        expect((await send('/api/host/game/omit-song', {})).status).toBe(400);
       });
 
       it('is refused while paused', async () => {
@@ -872,7 +872,7 @@ describe('game routes (start, lock-in, next)', () => {
         await send('/api/host/game/start');
         await send('/api/host/game/pause');
 
-        expect(await errorOf(await send('/api/host/game/disable-song', { turnId: await songId() }))).toEqual([
+        expect(await errorOf(await send('/api/host/game/omit-song', { turnId: await songId() }))).toEqual([
           400,
           'paused',
         ]);
@@ -940,7 +940,7 @@ describe('game routes (start, lock-in, next)', () => {
 
     it('saves the settings in the store, in the lobby and during a game, and refuses a time out of 5-180 s', async () => {
       expect((await hostView()).settings).toEqual({
-        times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+        times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
         answerMode: 'type',
         songStart: 30,
       });
@@ -949,10 +949,10 @@ describe('game routes (start, lock-in, next)', () => {
       ).toBe(204);
       await ready();
       await send('/api/host/game/start');
-      expect((await send('/api/host/game/settings', { times: { autoNext: 30 } })).status).toBe(204);
+      expect((await send('/api/host/game/settings', { times: { autoAdvance: 30 } })).status).toBe(204);
 
       const saved = {
-        times: { gapPick: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoNext: 30 },
+        times: { gapPick: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 30 },
         answerMode: 'voice',
         songStart: 0,
       };

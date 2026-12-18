@@ -80,7 +80,7 @@ const fairAct =
 
     if (kind === 'verdict') {
       const accepted = types(typist, sim, table);
-      const res = await sim.send('/host/game/answer', { accepted, turnId: table.turn.id });
+      const res = await sim.send('/host/game/verdict', { accepted, turnId: table.turn.id });
 
       return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) };
     }

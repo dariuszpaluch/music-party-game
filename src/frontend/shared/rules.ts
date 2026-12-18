@@ -48,7 +48,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'rotate-ccw',
           color: 'var(--red)',
           title: 'Odsłona',
-          text: `Dobra luka: karta zostaje. Zła: przejmuje ją kradnący z dobrą luką, a jeśli nikt nie trafił, karta odpada. Dalej po ${times.autoNext} s.`,
+          text: `Dobra luka: karta zostaje. Zła: przejmuje ją kradnący z dobrą luką, a jeśli nikt nie trafił, karta odpada. Dalej po ${times.autoAdvance} s.`,
         },
         {
           icon: 'arrow-left-right',
@@ -98,7 +98,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'rotate-ccw',
           color: 'var(--red)',
           title: 'Reveal',
-          text: `Right gap: the card stays. Wrong gap: the thief with the right gap takes it, and if nobody was right the card drops. The game goes on after ${times.autoNext} s.`,
+          text: `Right gap: the card stays. Wrong gap: the thief with the right gap takes it, and if nobody was right the card drops. The game goes on after ${times.autoAdvance} s.`,
         },
         {
           icon: 'arrow-left-right',

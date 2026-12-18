@@ -190,7 +190,7 @@ export const createTurnEffects = ({
   return {
     seekTurn: (deltaMs: number) => serial(() => seekNow(deltaMs)),
     playTurn: () => serial(() => playNow()),
-    replayTurn: () => serial(() => playNow(true)),
+    replaySong: () => serial(() => playNow(true)),
     levelTurn: () => serial(levelNow),
     revealTurn: () => serial(revealNow),
     pauseTurn: () => serial(setSpeakerPaused(true)),

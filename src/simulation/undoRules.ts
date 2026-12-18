@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
-import { UNDO_LIMIT, type UndoMove } from '../shared/game';
+import { UNDO_LIMIT, type Move } from '../shared/game';
 import type { Invariant, Sim } from './harness';
 
-export type UndoMark = { before: GameState; move: UndoMove };
+export type UndoMark = { before: GameState; move: Move };
 
 const stacks = new WeakMap<Sim, UndoMark[]>();
 
@@ -23,24 +23,24 @@ export const undoCounts = {
         'ask-no',
         'lock-in',
         'reveal',
-        'answer',
+        'verdict',
         'skip',
         'trade',
         'steal',
         'pass',
         'next',
-        'disable',
-        'repeat',
-      ] satisfies UndoMove[]
+        'omit-song',
+        'repeat-turn',
+      ] satisfies Move[]
     ).map((kind) => [kind, 0]),
-  ) as Record<UndoMove, number>,
+  ) as Record<Move, number>,
   cleared: 0,
   endedAgain: 0,
   refused: { 'nothing-to-undo': 0, 'stale-undo': 0, paused: 0 },
 };
 
 export const resetUndoCounts = (): void => {
-  for (const kind of Object.keys(undoCounts.undone) as UndoMove[]) {
+  for (const kind of Object.keys(undoCounts.undone) as Move[]) {
     undoCounts.undone[kind] = 0;
   }
 
@@ -72,10 +72,10 @@ const NO_STEP = new Set([
   'pauseBreakLater',
   'resume',
   'timePasses',
-  'stopAutoNext',
+  'stopAutoAdvance',
 ]);
 
-const STEP_OF: Record<string, UndoMove> = {
+const STEP_OF: Record<string, Move> = {
   askYes: 'ask-yes',
   askNo: 'ask-no',
   'lock-in': 'lock-in',
@@ -84,9 +84,9 @@ const STEP_OF: Record<string, UndoMove> = {
   next: 'next',
   skip: 'skip',
   trade: 'trade',
-  verdict: 'answer',
-  repeatTurn: 'repeat',
-  disableSong: 'disable',
+  verdict: 'verdict',
+  repeatTurn: 'repeat-turn',
+  omitSong: 'omit-song',
   rightLockIn: 'lock-in',
   claim: 'steal',
   pass: 'pass',
@@ -97,24 +97,24 @@ const STEP_OF: Record<string, UndoMove> = {
   thiefClockRunsOut: 'steal',
 };
 
-const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
+const stepOfClock = (before: GameState): Move | 'none' | undefined => {
   const clock = before.table?.turn.clock?.name;
 
   if (clock === 'gapPick') {
     return before.table?.turn.selected === null ? 'reveal' : 'none';
   }
 
-  const steps: Partial<Record<string, UndoMove>> = {
+  const steps: Partial<Record<string, Move>> = {
     ask: 'ask-no',
     answerStep: 'lock-in',
-    autoNext: 'next',
+    autoAdvance: 'next',
     thiefPick: 'steal',
   };
 
   return clock && steps[clock];
 };
 
-const expectedStep = (kind: string, before: GameState): UndoMove | 'none' => {
+const expectedStep = (kind: string, before: GameState): Move | 'none' => {
   if (NO_STEP.has(kind)) {
     return 'none';
   }
@@ -182,7 +182,7 @@ export const undoSteps: Invariant = async (state, sim, before) => {
     }
 
     if (recorded) {
-      stack.push({ before, move: made as UndoMove });
+      stack.push({ before, move: made as Move });
     }
 
     if (stack.length > UNDO_LIMIT) {

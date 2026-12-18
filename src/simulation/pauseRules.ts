@@ -160,7 +160,7 @@ const clockNeeded = (turn: Turn): string | null => {
     return turn.thief?.picking ? 'thiefPick' : null;
   }
 
-  return turn.autoNextStopped || turn.answer?.verdict === 'pending' ? null : 'autoNext';
+  return turn.autoAdvanceStopped || turn.answer?.verdict === 'pending' ? null : 'autoAdvance';
 };
 
 /** A stopped auto-advance stays stopped. */

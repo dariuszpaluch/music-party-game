@@ -21,9 +21,9 @@ test(
     await expect(host.getByTestId('next-countdown')).toHaveText(/^za \d+ s$/);
     await expect(host.getByTestId('next-turn')).toHaveAttribute('style', /--fill/);
 
-    await host.getByTestId('auto-next-stop').click();
+    await host.getByTestId('auto-advance-stop').click();
     await expect(host.getByTestId('next-countdown')).toHaveCount(0);
-    await expect(host.getByTestId('auto-next-stop')).toHaveCount(0);
+    await expect(host.getByTestId('auto-advance-stop')).toHaveCount(0);
     await expect(host.getByTestId('next-turn')).toBeEnabled();
     await host.getByTestId('next-turn').click();
     await expect(host.getByTestId('reveal')).toBeHidden();

@@ -6,7 +6,7 @@ import {
   type GameError,
   type JoinError,
   type Timer,
-  type UndoMove,
+  type Move,
 } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { SongSource, SongTab } from '../../shared/songs';
@@ -329,7 +329,7 @@ const pl = {
   nextPlayer: (name: string) => `Następny: ${name}`,
   nextWaiting: 'czeka na decyzję',
   nextIn: (seconds: number) => `za ${seconds} s`,
-  autoNextStop: 'Wstrzymaj automatyczne przejście',
+  autoAdvanceStop: 'Wstrzymaj automatyczne przejście',
   retryMusic: 'Spróbuj ponownie',
   coverPlaceholder: 'okładka ze Spotify',
   coverAlt: (title: string) => `Okładka: ${title}`,
@@ -377,21 +377,21 @@ const pl = {
   answerJudging: 'Host ocenia odpowiedź.',
   answerTokensFull: 'Masz już komplet żetonów.',
   undo: 'Cofnij ruch',
-  undoQuestion: (move: UndoMove, player: string | null) => {
+  undoQuestion: (move: Move, player: string | null) => {
     const who = player ?? 'gracza';
-    const moves: Record<UndoMove, string> = {
+    const moves: Record<Move, string> = {
       'ask-yes': `„TAK, znam tytuł” (${who})`,
       'ask-no': `„NIE, nie znam tytułu” (${who})`,
       'lock-in': `zablokowanie luki (${who})`,
       reveal: 'odsłonięcie piosenki',
-      answer: 'ocenę odpowiedzi',
+      verdict: 'ocenę odpowiedzi',
       skip: `pominięcie piosenki (${who})`,
       trade: `wymianę żetonów (${who})`,
       steal: `kradzież (${who})`,
       pass: `„Nie kradnę” (${who})`,
-      next: 'przejście do następnego',
-      disable: 'wyłączenie piosenki',
-      repeat: 'powtórzenie tury',
+      next: '„Dalej”',
+      'omit-song': 'wyłączenie piosenki',
+      'repeat-turn': 'powtórzenie tury',
     };
 
     return `Cofnąć: ${moves[move]}?`;
@@ -414,8 +414,8 @@ const pl = {
   fullscreenCardTitle: 'Graj na pełnym ekranie',
   fullscreenCardLead: 'Bez pasków przeglądarki',
   fullscreenEnable: 'Włącz',
-  disableSong: 'Pomiń piosenkę',
-  disableSongHint: 'wyłączy ją na stałe',
+  omitSong: 'Wyłącz piosenkę',
+  omitSongHint: 'nowa karta, piosenka znika na stałe',
   pausedTitle: 'Pauza',
   pausedTv: 'Gra wstrzymana. Muzyka stoi, a telefony czekają na hosta.',
   pausedHead: 'Gra wstrzymana',
@@ -526,8 +526,8 @@ const pl = {
       label: 'Złodziej na wybór luki',
       hint: 'Nie zdąży? Traci żeton',
     },
-    autoNext: {
-      label: 'Następny gracz po odsłonie',
+    autoAdvance: {
+      label: 'Automatyczne przejście po odsłonie',
       hint: 'Czeka na decyzję hosta o żetonie',
     },
   } satisfies Record<Timer, { label: string; hint: string }>,
@@ -939,7 +939,7 @@ const en: Dictionary = {
   nextPlayer: (name: string) => `Next: ${name}`,
   nextWaiting: 'waiting for your decision',
   nextIn: (seconds: number) => `in ${seconds} s`,
-  autoNextStop: 'Stop the automatic advance',
+  autoAdvanceStop: 'Stop the auto-advance',
   retryMusic: 'Try again',
   coverPlaceholder: 'cover from Spotify',
   coverAlt: (title: string) => `Cover: ${title}`,
@@ -987,21 +987,21 @@ const en: Dictionary = {
   answerJudging: 'The host is judging your answer.',
   answerTokensFull: 'Your tokens are already full.',
   undo: 'Undo move',
-  undoQuestion: (move: UndoMove, player: string | null) => {
+  undoQuestion: (move: Move, player: string | null) => {
     const who = player ?? 'the player';
-    const moves: Record<UndoMove, string> = {
+    const moves: Record<Move, string> = {
       'ask-yes': `the "yes, I know the title" of ${who}`,
       'ask-no': `the "no, I don't know the title" of ${who}`,
       'lock-in': `the lock-in of ${who}`,
       reveal: 'the reveal',
-      answer: 'the answer verdict',
+      verdict: 'the verdict',
       skip: `the skip of ${who}`,
       trade: `the trade of ${who}`,
       steal: `the steal of ${who}`,
       pass: `the "I do not steal" of ${who}`,
       next: '"Next"',
-      disable: 'the disabling of the song',
-      repeat: 'the repeat of the turn',
+      'omit-song': '"Omit song"',
+      'repeat-turn': '"Repeat turn"',
     };
 
     return `Undo ${moves[move]}?`;
@@ -1024,8 +1024,8 @@ const en: Dictionary = {
   fullscreenCardTitle: 'Play in full screen',
   fullscreenCardLead: 'No browser bars',
   fullscreenEnable: 'Turn on',
-  disableSong: 'Skip song',
-  disableSongHint: 'disables it for good',
+  omitSong: 'Omit song',
+  omitSongHint: 'new card, the song is switched off for good',
   pausedTitle: 'Paused',
   pausedTv: 'The game is paused. The music is stopped and the phones wait for the host.',
   pausedHead: 'Game paused',
@@ -1135,8 +1135,8 @@ const en: Dictionary = {
       label: 'Thief picks a gap',
       hint: 'Too slow? The thief loses the token',
     },
-    autoNext: {
-      label: 'Next player after the reveal',
+    autoAdvance: {
+      label: 'Auto-advance after the reveal',
       hint: "Waits for the host's token verdict",
     },
   } satisfies Record<Timer, { label: string; hint: string }>,
@@ -1146,7 +1146,7 @@ const en: Dictionary = {
     `Every player gives the title this way. They have ${seconds} s for the title and the artist.`,
   playingTo: 'Playing to',
   yearsTitle: 'Years from Spotify',
-  replaySong: 'Play from the start',
+  replaySong: 'Replay song',
   endGame: 'End game',
   confirmEndGame: 'End the game?',
   confirmEndGameLead: 'You go back to the lobby with the same players. The score of this game is lost.',
