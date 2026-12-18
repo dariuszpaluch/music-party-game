@@ -156,7 +156,7 @@ describe('trade', () => {
     expect(trade(selected, 'p2').table!.turn).toMatchObject({ gap: null, selected: null });
   });
 
-  it('works for the active player while they guess, and after the reveal', () => {
+  it('works for the active player in the placing step, and after the reveal', () => {
     const placing = trade(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2');
     expect(playerOf(placing, 'p2').timeline).toHaveLength(2);
     expect(placing.table!.turn.card).toEqual(card(3, 1992));

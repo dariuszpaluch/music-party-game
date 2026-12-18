@@ -209,7 +209,7 @@ export const removeChange =
     const first = nextAfterOutsideTieBreak(table.order, table.turnSkip, id);
 
     if (now.turn.step !== 'placing' || now.paused || now.turn.card.trackId !== table.deck[0]?.trackId) {
-      throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.trackId}, not a new card to guess`);
+      throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.trackId}, not a new card to place`);
     }
 
     if (!table.tieBreak && !now.tieBreak && now.turn.playerId !== first) {

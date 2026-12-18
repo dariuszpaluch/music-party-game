@@ -74,8 +74,8 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(await status()).toEqual({
       connected: false,
       speaker: null,
-      volume: 50,
-      guessVolume: 25,
+      revealVolume: 50,
+      quietVolume: 25,
       devices: [],
       problem: 'not-connected',
     });
@@ -183,11 +183,17 @@ describe('music routes (host settings, fake speaker)', () => {
   it('remembers the picked speaker and the volume across a restart', async () => {
     await login();
     expect((await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-kuchnia' })).status).toBe(200);
-    expect((await host('/api/host/music/volume', 'POST', { percent: 35 })).status).toBe(200);
+    expect((await host('/api/host/music/reveal-volume', 'POST', { percent: 35 })).status).toBe(200);
     await stop();
     await start();
 
-    expect(await status()).toMatchObject({ speaker: { id: 'sonos-kuchnia', name: 'Sonos Kuchnia' }, volume: 35 });
+    expect(await status()).toMatchObject({ speaker: { id: 'sonos-kuchnia', name: 'Sonos Kuchnia' }, revealVolume: 35 });
+  });
+
+  it('reads the volumes saved under the old names', async () => {
+    await store.put('music', { speaker: null, volume: 70, guessVolume: 15 });
+
+    expect(await status()).toMatchObject({ revealVolume: 70, quietVolume: 15 });
   });
 
   it('refuses a speaker that is not in the list', async () => {
@@ -201,27 +207,27 @@ describe('music routes (host settings, fake speaker)', () => {
     await login();
     await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
 
-    await host('/api/host/music/volume', 'POST', { percent: 70 });
+    await host('/api/host/music/reveal-volume', 'POST', { percent: 70 });
 
     expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 70 }]);
 
     for (const percent of [-1, 101, 5.5, 'x']) {
-      expect((await host('/api/host/music/volume', 'POST', { percent })).status).toBe(400);
+      expect((await host('/api/host/music/reveal-volume', 'POST', { percent })).status).toBe(400);
     }
   });
 
   it('keeps the volume when no speaker is picked yet, without a call to Spotify', async () => {
     await login();
-    await host('/api/host/music/volume', 'POST', { percent: 20 });
+    await host('/api/host/music/reveal-volume', 'POST', { percent: 20 });
 
-    expect((await status()).volume).toBe(20);
+    expect((await status()).revealVolume).toBe(20);
     expect(music.calls).toEqual([]);
   });
 
   it('plays the test track from the start on the picked speaker, at the saved volume', async () => {
     await login();
     await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
-    await host('/api/host/music/volume', 'POST', { percent: 40 });
+    await host('/api/host/music/reveal-volume', 'POST', { percent: 40 });
     music.calls.length = 0;
 
     expect((await host('/api/host/music/test', 'POST')).status).toBe(204);
@@ -256,11 +262,11 @@ describe('music routes (host settings, fake speaker)', () => {
     await login();
     await host('/api/host/music/speaker', 'POST', { deviceId: 'echo-taras' });
 
-    const res = await host('/api/host/music/volume', 'POST', { percent: 30 });
+    const res = await host('/api/host/music/reveal-volume', 'POST', { percent: 30 });
 
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'no-volume' });
-    expect((await status()).volume).toBe(30);
+    expect((await status()).revealVolume).toBe(30);
     expect((await host('/api/host/music/test', 'POST')).status).toBe(204);
     expect(music.calls).toEqual([{ action: 'play', deviceId: 'echo-taras', trackUri: TEST_TRACK, positionMs: 0 }]);
   });

@@ -101,12 +101,12 @@ const deviceNote = (device: SpeakerDevice): string => {
 export const SpeakerControls = ({
   status,
   pickSpeaker,
-  setVolume,
-  setGuessVolume,
+  setRevealVolume,
+  setQuietVolume,
   parts = 'all',
 }: { status: MusicStatus; parts?: 'all' | 'picker' | 'volumes' } & Pick<
   ReturnType<typeof useMusic>,
-  'pickSpeaker' | 'setVolume' | 'setGuessVolume'
+  'pickSpeaker' | 'setRevealVolume' | 'setQuietVolume'
 >): ReactNode => {
   const choice = status.speaker;
   const listed = status.devices.some((device) => device.id === choice?.id);
@@ -138,24 +138,24 @@ export const SpeakerControls = ({
       {parts !== 'picker' && (
         <>
           <RangeControl
-            id="volume"
-            label={t.volumeLabel}
+            id="reveal-volume"
+            label={t.revealVolumeLabel}
             min={0}
             max={VOLUME_MAX}
             unit="%"
-            saved={status.volume}
+            saved={status.revealVolume}
             disabled={noVolume}
-            onChange={(percent) => void setVolume(percent)}
+            onChange={(percent) => void setRevealVolume(percent)}
           />
           <RangeControl
-            id="guess-volume"
-            label={t.guessVolumeLabel}
+            id="quiet-volume"
+            label={t.quietVolumeLabel}
             min={0}
             max={VOLUME_MAX}
             unit="%"
-            saved={status.guessVolume}
+            saved={status.quietVolume}
             disabled={noVolume}
-            onChange={(percent) => void setGuessVolume(percent)}
+            onChange={(percent) => void setQuietVolume(percent)}
           />
         </>
       )}

@@ -37,8 +37,8 @@ describe('turn effects (fake speaker)', () => {
       changeGame: createChangeGame(game, createHub()),
       player: music.player,
       speaker: () => speaker(),
-      volume: async () => 70,
-      guessVolume: async () => 35,
+      revealVolume: async () => 70,
+      quietVolume: async () => 35,
       cover: async (trackId) => {
         covers.push(trackId);
 

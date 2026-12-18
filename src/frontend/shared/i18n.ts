@@ -119,9 +119,9 @@ const pl = {
   speakerPick: 'Wybierz głośnik',
   speakerLocked: 'bez sterowania',
   speakerNoVolume: 'bez głośności',
-  volumeLabel: 'Głośność maksymalna',
-  guessVolumeLabel: 'Głośność, gdy ktoś zgaduje',
-  guessVolumeHint: (percent: number) => `Głośność maksymalna. Gdy ktoś zgaduje: ${percent}%`,
+  revealVolumeLabel: 'Głośność maksymalna',
+  quietVolumeLabel: 'Głośność w tle',
+  quietVolumeHint: (percent: number) => `Głośność maksymalna. Głośność w tle: ${percent}%`,
   loginProblems: {
     failed: 'Nie udało się zalogować do Spotify. Spróbuj ponownie.',
     'no-public-url':
@@ -731,9 +731,9 @@ const en: Dictionary = {
   speakerPick: 'Pick a speaker',
   speakerLocked: 'no control',
   speakerNoVolume: 'no volume',
-  volumeLabel: 'Maximum volume',
-  guessVolumeLabel: 'Volume while guessing',
-  guessVolumeHint: (percent: number) => `Maximum volume. While guessing: ${percent}%`,
+  revealVolumeLabel: 'Reveal volume',
+  quietVolumeLabel: 'Quiet volume',
+  quietVolumeHint: (percent: number) => `Reveal volume. Quiet volume: ${percent}%`,
   loginProblems: {
     failed: 'Could not log in to Spotify. Try again.',
     'no-public-url': 'Spotify login needs MUSIC_PARTY_PUBLIC_URL set on the server. Set it and try again.',

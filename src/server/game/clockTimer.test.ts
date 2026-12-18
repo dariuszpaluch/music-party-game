@@ -44,8 +44,8 @@ describe('clock timer: the steal window', () => {
       changeGame,
       player: music.player,
       speaker: async () => ({ id: 's', name: 's', restricted: false, supportsVolume: false }),
-      volume: async () => 50,
-      guessVolume: async () => 25,
+      revealVolume: async () => 50,
+      quietVolume: async () => 25,
       cover: async () => null,
     });
     const realReveal = effects.revealTurn;

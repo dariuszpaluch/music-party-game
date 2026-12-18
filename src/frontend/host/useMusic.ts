@@ -50,8 +50,8 @@ export const useMusic = () => {
     status,
     problem: actionProblem ?? status?.problem ?? null,
     pickSpeaker: (deviceId: string) => post('speaker', { deviceId }),
-    setVolume: (percent: number) => post('volume', { percent }),
-    setGuessVolume: (percent: number) => post('guess-volume', { percent }),
+    setRevealVolume: (percent: number) => post('reveal-volume', { percent }),
+    setQuietVolume: (percent: number) => post('quiet-volume', { percent }),
     test: () => post('test'),
   };
 };

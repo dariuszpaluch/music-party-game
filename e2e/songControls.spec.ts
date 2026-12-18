@@ -112,7 +112,7 @@ test(
 );
 
 test(
-  'during the steal window the volume buttons still change the guess volume, the one that plays',
+  'during the steal window the volume buttons still change the Quiet volume, the one that plays',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     await party.setStealMs(OPEN_STEAL_MS);

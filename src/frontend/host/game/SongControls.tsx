@@ -10,12 +10,12 @@ import styles from './SongControls.module.css';
 const t = DICTIONARY.pl;
 export const VOLUME_STEP = 10;
 
-/** The volume slider changes the volume that plays now: the guess volume until the reveal, the maximum one after. */
+/** The volume slider changes the volume that plays now: the Quiet volume until the reveal, the Reveal volume after. */
 export const SongControls = ({
   status,
-  guessVolume,
-  setVolume,
-  setGuessVolume,
+  quietVolumePlays,
+  setRevealVolume,
+  setQuietVolume,
   paused,
   songId,
   startMs,
@@ -31,9 +31,9 @@ export const SongControls = ({
   onSkip,
 }: {
   status: MusicStatus | undefined;
-  guessVolume: boolean;
-  setVolume: (percent: number) => Promise<void>;
-  setGuessVolume: (percent: number) => Promise<void>;
+  quietVolumePlays: boolean;
+  setRevealVolume: (percent: number) => Promise<void>;
+  setQuietVolume: (percent: number) => Promise<void>;
   paused: boolean;
   /** A new song restarts the shown time at `startMs`. */
   songId: string | null;
@@ -54,8 +54,8 @@ export const SongControls = ({
   const song = useSongTime(songId, paused, startMs);
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const statusText = revealed ? `${t.songReveal} · ${time}` : time;
-  const volume = (guessVolume ? status?.guessVolume : status?.volume) ?? 0;
-  const setPlaying = guessVolume ? setGuessVolume : setVolume;
+  const volume = (quietVolumePlays ? status?.quietVolume : status?.revealVolume) ?? 0;
+  const setPlaying = quietVolumePlays ? setQuietVolume : setRevealVolume;
   const noVolume = !status?.speaker || status.devices.some((d) => d.id === status.speaker?.id && !d.supportsVolume);
   const step = (change: number) => () => void setPlaying(Math.min(VOLUME_MAX, Math.max(0, volume + change)));
 

@@ -630,20 +630,20 @@ describe('game routes (start, lock-in, next)', () => {
       expect(await errorOf(await send('/api/host/game/replay'))).toEqual([400, 'paused']);
     });
 
-    it('sets only the guess volume on the speaker while the players guess, and the volume after the reveal', async () => {
+    it('sets only the Quiet volume on the speaker before the reveal, and the Reveal volume after it', async () => {
       const { kasia, ola } = await ready();
       await send('/api/host/game/start');
       const calls = music.calls.length;
 
-      await send('/api/host/music/volume', { percent: 80 });
+      await send('/api/host/music/reveal-volume', { percent: 80 });
       expect(music.calls).toHaveLength(calls);
-      await send('/api/host/music/guess-volume', { percent: 30 });
+      await send('/api/host/music/quiet-volume', { percent: 30 });
       expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 30 });
 
       await lockInAs((await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola);
       expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 80 });
       const revealed = music.calls.length;
-      await send('/api/host/music/guess-volume', { percent: 10 });
+      await send('/api/host/music/quiet-volume', { percent: 10 });
       expect(music.calls).toHaveLength(revealed);
     });
 

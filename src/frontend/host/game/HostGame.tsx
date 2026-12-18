@@ -73,14 +73,14 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
 
 const SpeakerStatus = ({
   status,
-  setVolume,
+  setRevealVolume,
   revealed,
 }: {
   status: MusicStatus | undefined;
-  setVolume: (percent: number) => Promise<void>;
+  setRevealVolume: (percent: number) => Promise<void>;
   revealed: boolean;
 }): ReactNode => {
-  const { inputProps } = useSlider(status?.volume ?? 0, (percent) => void setVolume(percent));
+  const { inputProps } = useSlider(status?.revealVolume ?? 0, (percent) => void setRevealVolume(percent));
 
   if (!status?.speaker) {
     return null;
@@ -95,11 +95,11 @@ const SpeakerStatus = ({
       <Slider
         className={styles.volume}
         compact
-        label={t.volumeLabel}
+        label={t.revealVolumeLabel}
         min={0}
         max={VOLUME_MAX}
         unit="%"
-        title={t.guessVolumeHint(status.guessVolume)}
+        title={t.quietVolumeHint(status.quietVolume)}
         data-testid="header-volume"
         disabled={noVolume}
         {...inputProps}
@@ -175,7 +175,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   };
 
   const placing = turn.step === 'placing';
-  const guessVolume = turn.step !== 'revealed';
+  const quietVolumePlays = turn.step !== 'revealed';
   const hostPlay: HostPlay = {
     busy: sending,
     act: (action, body = {}) => {
@@ -273,7 +273,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           )
         )}
         <div className={styles.headerEnd}>
-          <SpeakerStatus status={music.status} setVolume={music.setVolume} revealed={revealed} />
+          <SpeakerStatus status={music.status} setRevealVolume={music.setRevealVolume} revealed={revealed} />
           <Button
             variant="surface"
             size="sm"
@@ -338,9 +338,9 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
       <footer className={styles.footer}>
         <SongControls
           status={music.status}
-          guessVolume={guessVolume}
-          setVolume={music.setVolume}
-          setGuessVolume={music.setGuessVolume}
+          quietVolumePlays={quietVolumePlays}
+          setRevealVolume={music.setRevealVolume}
+          setQuietVolume={music.setQuietVolume}
           paused={paused}
           songId={view.turnId}
           startMs={view.settings.songStart * MS_PER_S}

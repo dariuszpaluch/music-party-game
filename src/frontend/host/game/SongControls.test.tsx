@@ -10,9 +10,9 @@ type Props = Parameters<typeof SongControls>[0];
 
 const base: Props = {
   status: undefined,
-  guessVolume: true,
-  setVolume: async () => undefined,
-  setGuessVolume: async () => undefined,
+  quietVolumePlays: true,
+  setRevealVolume: async () => undefined,
+  setQuietVolume: async () => undefined,
   paused: false,
   songId: 'song-1',
   startMs: 0,

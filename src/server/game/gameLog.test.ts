@@ -43,14 +43,14 @@ describe('describeChange', () => {
       random: FIRST,
     });
     const [, round] = describeChange(lobby, fromSpotify);
-    expect(round).toBe(`round 1: ${active} guesses track ${fromSpotify.table!.turn.card.trackId}`);
+    expect(round).toBe(`round 1: ${active} places track ${fromSpotify.table!.turn.card.trackId}`);
     expect(round).not.toContain('Song');
   });
 
   it('logs the start with the first turn and its song', () => {
     expect(describeChange(lobby, started)).toEqual([
       `game started: 2 players, ${started.table!.target} cards to win`,
-      `round 1: ${active} guesses "${turn.card.title}" - ${turn.card.artist} (${turn.card.year})`,
+      `round 1: ${active} places "${turn.card.title}" - ${turn.card.artist} (${turn.card.year})`,
     ]);
   });
 
@@ -62,7 +62,7 @@ describe('describeChange', () => {
       `${active} locked in at gap 1`,
       `reveal: ${revealed.table!.turn.outcome}`,
     ]);
-    expect(describeChange(revealed, next(revealed))[0]).toMatch(/^round \d+: .+ guesses "Song \d+"/);
+    expect(describeChange(revealed, next(revealed))[0]).toMatch(/^round \d+: .+ places "Song \d+"/);
   });
 
   it('logs a music problem and its end', () => {

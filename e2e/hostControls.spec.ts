@@ -113,7 +113,7 @@ test(
     await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
 
-    const headerSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
+    const headerSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/reveal-volume'));
     await host.getByTestId('header-volume').fill('100');
     await host.getByTestId('header-volume').dispatchEvent('pointerup');
     expect((await headerSaved).postDataJSON()).toEqual({ percent: 100 });
@@ -130,18 +130,18 @@ test(
     await expect(host.getByTestId('players-dialog')).toBeVisible();
     await host.getByTestId('players-close').click();
     await expect(host.getByTestId('players-dialog')).toBeHidden();
-    const saved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
-    await dialog.getByTestId('volume').fill('70');
-    await dialog.getByTestId('volume').dispatchEvent('pointerup');
+    const saved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/reveal-volume'));
+    await dialog.getByTestId('reveal-volume').fill('70');
+    await dialog.getByTestId('reveal-volume').dispatchEvent('pointerup');
     expect((await saved).postDataJSON()).toEqual({ percent: 70 });
     await expect(host.getByTestId('speaker-status')).toContainText('70%');
     await expect(host.getByTestId('header-volume')).toHaveValue('70');
-    const guess = host.waitForRequest((req) => req.url().endsWith('/api/host/music/guess-volume'));
-    await dialog.getByTestId('guess-volume').fill('30');
-    await dialog.getByTestId('guess-volume').dispatchEvent('pointerup');
-    expect((await guess).postDataJSON()).toEqual({ percent: 30 });
-    await expect(dialog.getByTestId('guess-volume-value')).toHaveText('30%');
-    await expect(host.getByTestId('header-volume')).toHaveAttribute('title', /Gdy ktoś zgaduje: 30%/);
+    const quiet = host.waitForRequest((req) => req.url().endsWith('/api/host/music/quiet-volume'));
+    await dialog.getByTestId('quiet-volume').fill('30');
+    await dialog.getByTestId('quiet-volume').dispatchEvent('pointerup');
+    expect((await quiet).postDataJSON()).toEqual({ percent: 30 });
+    await expect(dialog.getByTestId('quiet-volume-value')).toHaveText('30%');
+    await expect(host.getByTestId('header-volume')).toHaveAttribute('title', /Głośność w tle: 30%/);
 
     const timeSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/game/settings'));
     await dialog.getByTestId('time-steal').fill('15');

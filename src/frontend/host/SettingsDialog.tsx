@@ -201,8 +201,8 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
               parts={lobby ? 'volumes' : 'all'}
               status={props.music.status}
               pickSpeaker={props.music.pickSpeaker}
-              setVolume={props.music.setVolume}
-              setGuessVolume={props.music.setGuessVolume}
+              setRevealVolume={props.music.setRevealVolume}
+              setQuietVolume={props.music.setQuietVolume}
             />
           )}
           <RangeControl

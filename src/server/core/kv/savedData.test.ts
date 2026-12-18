@@ -126,9 +126,9 @@ describe('renames of each kv document', () => {
   });
 
   test('collections, music: a key at the top renames', () => {
-    const renamed: DocumentRenames = { steps: [[{ key: 'guessVolume', to: 'quietVolume' }]] };
+    const renamed: DocumentRenames = { steps: [[{ key: 'lowVolume', to: 'quietVolume' }]] };
 
-    expect(readSavedData({ volume: 60, guessVolume: 20 }, renamed)).toEqual({ volume: 60, quietVolume: 20 });
+    expect(readSavedData({ volume: 60, lowVolume: 20 }, renamed)).toEqual({ volume: 60, quietVolume: 20 });
   });
 
   test('songEdits, years: a rename applies to the entry of each Spotify id', () => {

@@ -13,8 +13,8 @@ type TurnEffectsOptions = {
   changeGame: ChangeGame;
   player: MusicPlayer;
   speaker: () => Promise<SpeakerDevice>;
-  volume: () => Promise<number>;
-  guessVolume: () => Promise<number>;
+  revealVolume: () => Promise<number>;
+  quietVolume: () => Promise<number>;
   cover: (trackId: string) => Promise<string | null>;
 };
 
@@ -33,8 +33,8 @@ export const createTurnEffects = ({
   changeGame,
   player,
   speaker,
-  volume,
-  guessVolume,
+  revealVolume,
+  quietVolume,
   cover,
 }: TurnEffectsOptions) => {
   let tail: Promise<unknown> = Promise.resolve();
@@ -67,7 +67,7 @@ export const createTurnEffects = ({
         }
 
         if (device.supportsVolume) {
-          await player.setVolume(await (turn.step === 'revealed' ? volume() : guessVolume()), device.id);
+          await player.setVolume(await (turn.step === 'revealed' ? revealVolume() : quietVolume()), device.id);
         }
 
         const durationMs = await player.play(`spotify:track:${trackId}`, device.id, settings.songStart * MS_PER_S);
@@ -113,7 +113,7 @@ export const createTurnEffects = ({
       }
 
       if (device.supportsVolume) {
-        await player.setVolume(await volume(), device.id);
+        await player.setVolume(await revealVolume(), device.id);
       }
     } catch (error) {
       const problem = problemOf(error);
@@ -140,7 +140,7 @@ export const createTurnEffects = ({
       const device = await speaker();
 
       if (device.supportsVolume) {
-        await player.setVolume(await guessVolume(), device.id);
+        await player.setVolume(await quietVolume(), device.id);
       }
     } catch (error) {
       const problem = problemOf(error);

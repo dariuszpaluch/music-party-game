@@ -46,7 +46,7 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
   const sameTurn = before?.playerId === turn.playerId && before.card.trackId === turn.card.trackId;
 
   if (!before || !sameTurn) {
-    lines.push(`round ${table.round}: ${nameOf(turn.playerId)} guesses ${cardText(turn.card)}`);
+    lines.push(`round ${table.round}: ${nameOf(turn.playerId)} places ${cardText(turn.card)}`);
   } else {
     turn.steals.slice(before.steals.length).forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at gap ${s.gap}`));
 

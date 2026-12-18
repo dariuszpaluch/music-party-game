@@ -161,11 +161,11 @@ describe('KvDocument', () => {
         return { quietVolume: raw.quietVolume };
       },
     };
-    const renames: DocumentRenames = { formerKey: 'sound', steps: [[{ key: 'guessVolume', to: 'quietVolume' }]] };
+    const renames: DocumentRenames = { formerKey: 'sound', steps: [[{ key: 'lowVolume', to: 'quietVolume' }]] };
     const settingsDocument = () => new KvDocument(store, 'music', settingsSchema, () => ({ quietVolume: 0 }), renames);
 
     test('an old value reads with the new key, and a write saves it with its version', async () => {
-      await store.put('music', { guessVolume: 20 });
+      await store.put('music', { lowVolume: 20 });
       const settings = settingsDocument();
       expect(await settings.get()).toEqual({ quietVolume: 20 });
       await settings.update((current) => current);
@@ -174,7 +174,7 @@ describe('KvDocument', () => {
     });
 
     test('a document without a value under its key reads its former key', async () => {
-      await store.put('sound', { guessVolume: 30 });
+      await store.put('sound', { lowVolume: 30 });
       expect(await settingsDocument().get()).toEqual({ quietVolume: 30 });
     });
 

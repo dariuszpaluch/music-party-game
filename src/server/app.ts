@@ -163,7 +163,7 @@ export const createApp = ({
     store,
     publicUrl,
     loginOrigin,
-    guessing: async () => {
+    quietVolumePlays: async () => {
       const { phase, table } = await game.get();
 
       return phase === 'playing' && table?.turn.step !== 'revealed';
@@ -175,8 +175,8 @@ export const createApp = ({
     changeGame,
     player: music.player,
     speaker: musicRoutes.speaker,
-    volume: musicRoutes.volume,
-    guessVolume: musicRoutes.guessVolume,
+    revealVolume: musicRoutes.revealVolume,
+    quietVolume: musicRoutes.quietVolume,
     cover: covers,
   });
   const clockTimer = createClockTimer({
@@ -224,7 +224,7 @@ export const createApp = ({
       const device = await musicRoutes.speaker();
 
       if (device.supportsVolume) {
-        await music.player.setVolume(await musicRoutes.volume(), device.id);
+        await music.player.setVolume(await musicRoutes.revealVolume(), device.id);
       }
 
       await music.player.play(`spotify:track:${trackId}`, device.id);

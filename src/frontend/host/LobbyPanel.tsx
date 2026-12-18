@@ -45,7 +45,7 @@ export const LobbyPanel = ({
   collections: ReturnType<typeof useCollections>;
   players: PublicPlayer[];
 }): ReactNode => {
-  const { status, problem, pickSpeaker, setVolume, setGuessVolume, test } = music;
+  const { status, problem, pickSpeaker, setRevealVolume, setQuietVolume, test } = music;
   const [loginProblem] = useState(takeLoginProblem);
   const [dialog, setDialog] = useState<'settings' | 'songs' | null>(null);
   const [testing, setTesting] = useState(false);
@@ -105,8 +105,8 @@ export const LobbyPanel = ({
           status={status}
           parts="picker"
           pickSpeaker={pickSpeaker}
-          setVolume={setVolume}
-          setGuessVolume={setGuessVolume}
+          setRevealVolume={setRevealVolume}
+          setQuietVolume={setQuietVolume}
         />
       )}
       {loginProblem && (

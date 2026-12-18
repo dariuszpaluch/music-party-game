@@ -235,7 +235,7 @@ describe('a full turn: lock-in, reveal, next', () => {
     });
   });
 
-  it('refuses a pick out of turn, off the timeline or after the turn left the guess', () => {
+  it('refuses a pick out of turn, off the timeline or after the turn left the placing step', () => {
     expect(refusal(() => pickGap(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => pickGap(started, 'p2', 2))).toBe('bad-gap');
     expect(refusal(() => pickGap(reveal(lockIn(started, 'p2', 1)), 'p2', 0))).toBe('not-your-turn');

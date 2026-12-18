@@ -48,7 +48,14 @@ export const SAVED_RENAMES = {
   songEdits: { steps: [] },
   disabledSongs: { steps: [] },
   years: { steps: [] },
-  music: { steps: [] },
+  music: {
+    steps: [
+      [
+        { key: 'volume', to: 'revealVolume' },
+        { key: 'guessVolume', to: 'quietVolume' },
+      ],
+    ],
+  },
   'spotify-auth': { steps: [] },
 } satisfies Record<string, DocumentRenames>;
 

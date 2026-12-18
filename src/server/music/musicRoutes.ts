@@ -3,9 +3,9 @@ import express, { type ErrorRequestHandler, type Request, type RequestHandler } 
 import { z } from 'zod';
 
 import {
-  GUESS_VOLUME_DEFAULT,
+  QUIET_VOLUME_DEFAULT,
   LOGIN_PARAM,
-  VOLUME_DEFAULT,
+  REVEAL_VOLUME_DEFAULT,
   VOLUME_MAX,
   type MusicStatus,
   type SpeakerChoice,
@@ -23,8 +23,8 @@ const CALLBACK_PATH = 'api/spotify/callback';
 
 const settingsSchema = z.object({
   speaker: z.object({ id: z.string(), name: z.string() }).nullable(),
-  volume: z.number().int().min(0).max(VOLUME_MAX),
-  guessVolume: z.number().int().min(0).max(VOLUME_MAX).default(GUESS_VOLUME_DEFAULT),
+  revealVolume: z.number().int().min(0).max(VOLUME_MAX),
+  quietVolume: z.number().int().min(0).max(VOLUME_MAX).default(QUIET_VOLUME_DEFAULT),
 });
 type MusicSettings = z.infer<typeof settingsSchema>;
 const volumeSchema = z.object({ percent: z.number().int().min(0).max(VOLUME_MAX) });
@@ -36,8 +36,8 @@ type MusicRouteOptions = {
   publicUrl?: string;
   /** Default: `publicUrl`. */
   loginOrigin?: string;
-  /** True while the players guess: the speaker then plays the guess volume. Default: never. */
-  guessing?: () => Promise<boolean>;
+  /** True before the reveal: the speaker then plays the Quiet volume. Default: never. */
+  quietVolumePlays?: () => Promise<boolean>;
   now?: () => number;
 };
 
@@ -46,13 +46,13 @@ export const createMusicRoutes = ({
   store,
   publicUrl,
   loginOrigin = publicUrl,
-  guessing = async () => false,
+  quietVolumePlays = async () => false,
   now = Date.now,
 }: MusicRouteOptions) => {
   const settings = new KvDocument<MusicSettings>(store, 'music', settingsSchema, () => ({
     speaker: null,
-    volume: VOLUME_DEFAULT,
-    guessVolume: GUESS_VOLUME_DEFAULT,
+    revealVolume: REVEAL_VOLUME_DEFAULT,
+    quietVolume: QUIET_VOLUME_DEFAULT,
   }));
   const pendingStates = new Map<string, number>();
   const redirectUriOf = (req: Request): string => new URL(CALLBACK_PATH, joinUrlOf(req, loginOrigin)).href;
@@ -86,14 +86,14 @@ export const createMusicRoutes = ({
   };
 
   const status = async (): Promise<MusicStatus> => {
-    const { speaker, volume, guessVolume } = await settings.get();
+    const { speaker, revealVolume, quietVolume } = await settings.get();
 
     try {
       const devices = await music.player.devices();
       const gone = speaker && !devices.some((d) => d.id === speaker.id);
       const problem = gone ? 'speaker-offline' : null;
 
-      return { connected: true, fake: music.fake, speaker, volume, guessVolume, devices, problem };
+      return { connected: true, fake: music.fake, speaker, revealVolume, quietVolume, devices, problem };
     } catch (error) {
       if (!(error instanceof MusicError)) {
         throw error;
@@ -101,7 +101,7 @@ export const createMusicRoutes = ({
 
       const connected = error.code !== 'not-connected' && error.code !== 'token-invalid';
 
-      return { connected, fake: music.fake, speaker, volume, guessVolume, devices: [], problem: error.code };
+      return { connected, fake: music.fake, speaker, revealVolume, quietVolume, devices: [], problem: error.code };
     }
   };
 
@@ -122,12 +122,12 @@ export const createMusicRoutes = ({
   });
 
   const volumeRoute =
-    (key: 'volume' | 'guessVolume'): RequestHandler =>
+    (key: 'revealVolume' | 'quietVolume'): RequestHandler =>
     async (req, res) => {
       const { percent } = parseWith(volumeSchema, req.body);
       const { speaker } = await settings.update((current) => ({ ...current, [key]: percent }));
 
-      if (speaker && (await guessing()) === (key === 'guessVolume')) {
+      if (speaker && (await quietVolumePlays()) === (key === 'quietVolume')) {
         const device = await usableSpeaker(true);
         await music.player.setVolume(percent, device.id);
       }
@@ -135,14 +135,14 @@ export const createMusicRoutes = ({
       res.json(await status());
     };
 
-  host.post('/music/volume', volumeRoute('volume'));
-  host.post('/music/guess-volume', volumeRoute('guessVolume'));
+  host.post('/music/reveal-volume', volumeRoute('revealVolume'));
+  host.post('/music/quiet-volume', volumeRoute('quietVolume'));
 
   host.post('/music/test', async (_req, res) => {
     const device = await usableSpeaker(false);
 
     if (device.supportsVolume) {
-      await music.player.setVolume((await settings.get()).volume, device.id);
+      await music.player.setVolume((await settings.get()).revealVolume, device.id);
     }
 
     await music.player.play(TEST_TRACK_URI, device.id);
@@ -197,7 +197,7 @@ export const createMusicRoutes = ({
     callback,
     speaker: () => usableSpeaker(false),
     speakerPicked: async () => (await settings.get()).speaker !== null,
-    volume: async () => (await settings.get()).volume,
-    guessVolume: async () => (await settings.get()).guessVolume,
+    revealVolume: async () => (await settings.get()).revealVolume,
+    quietVolume: async () => (await settings.get()).quietVolume,
   };
 };

@@ -280,7 +280,7 @@ export const nextChange = (before: GameState, after: GameState): void => {
   const { turn } = after.table ?? {};
 
   if (turn?.card.trackId === before.table?.turn.card.trackId || turn?.step !== 'placing') {
-    throw new Error(`the turn is still ${turn?.card.trackId} in step ${turn?.step}, not a new card to guess`);
+    throw new Error(`the turn is still ${turn?.card.trackId} in step ${turn?.step}, not a new card to place`);
   }
 };
 

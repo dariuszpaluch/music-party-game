@@ -125,7 +125,7 @@ describe('the gap-pick clock', () => {
     expect(finishClocks(open, NOW + 15_000)).toMatchObject({ move: 'reveal' });
   });
 
-  it('starts again with its full time after an undo brings the guess back', () => {
+  it('starts again with its full time after an undo brings the placing step back', () => {
     const state = placing();
     const timedOut = recordUndo(state, 'reveal', 'p2', tick(state, NOW + GAP_PICK_MS));
 
