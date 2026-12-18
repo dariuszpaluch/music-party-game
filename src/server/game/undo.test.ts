@@ -20,8 +20,8 @@ const card = (n: number, year: number): Card => ({
 });
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010), card(7, 1985)];
 
-const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState =>
-  reveal(lockIn(state, 'p2', gap, typed));
+const playFor = (state: GameState, position: number, typed?: LockInAnswer): GameState =>
+  reveal(lockIn(state, 'p2', position, typed));
 
 const playing = (): GameState => {
   const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
@@ -59,11 +59,11 @@ const refusal = (rule: () => unknown): string => {
 };
 
 describe('undo: each move, then undo, gives the state from before', () => {
-  const wrongGap = 0;
+  const wrongPosition = 0;
 
   it('the lock-in (with the window it opens)', () => {
     const before = playing();
-    const after = recordUndo(before, 'lock-in', 'p2', startSteal(lockIn(before, 'p2', wrongGap), NOW));
+    const after = recordUndo(before, 'lock-in', 'p2', startSteal(lockIn(before, 'p2', wrongPosition), NOW));
 
     expect(after.table!.turn.step).toBe('stealing');
     expect(nextUndo(after)).toEqual({ move: 'lock-in', player: 'Ola', depth: 1 });
@@ -136,7 +136,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
   });
 
   it('steal (the token comes back, the pick is gone)', () => {
-    const open = startSteal(lockIn(playing(), 'p2', wrongGap), NOW);
+    const open = startSteal(lockIn(playing(), 'p2', wrongPosition), NOW);
     const after = recordUndo(open, 'steal', 'p1', steal(claimSteal(open, 'p1', NOW + 500), 'p1', 1, NOW + 1_000));
 
     expect(after.players[0].tokens).toBe(2);

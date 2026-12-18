@@ -9,9 +9,9 @@ import { refuse } from './gameStore';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
 /** Ported from Needledrop (MIT): `slotFits` in public/game.js. */
-export const placementIsRight = (timeline: readonly { year: number }[], gap: number, year: number): boolean => {
-  const before = timeline[gap - 1];
-  const after = timeline[gap];
+export const placementIsRight = (timeline: readonly { year: number }[], position: number, year: number): boolean => {
+  const before = timeline[position - 1];
+  const after = timeline[position];
 
   return (!before || before.year <= year) && (!after || year <= after.year);
 };
@@ -35,7 +35,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   playerId,
   card,
   step: 'placing',
-  gap: null,
+  position: null,
   selected: null,
   outcome: null,
   cover: null,
@@ -112,7 +112,7 @@ export const withTurn = (state: GameState, change: Partial<Turn>): GameState => 
   return { ...state, table: { ...table, turn: { ...table.turn, ...change } } };
 };
 
-const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?: number): void => {
+const checkPositionChoice = (state: GameState, playerId: string, position: number, nowMs?: number): void => {
   const { turn, paused } = tableOf(state);
 
   if (paused) {
@@ -129,28 +129,32 @@ const checkGapChoice = (state: GameState, playerId: string, gap: number, nowMs?:
 
   const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
 
-  if (!Number.isInteger(gap) || gap < 0 || gap > timeline.length) {
+  if (!Number.isInteger(position) || position < 0 || position > timeline.length) {
     refuse('bad-gap');
   }
 };
 
-export const selectGap = (state: GameState, playerId: string, gap: number, nowMs?: number): GameState => {
-  checkGapChoice(state, playerId, gap, nowMs);
+export const selectGap = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
+  checkPositionChoice(state, playerId, position, nowMs);
 
-  return withTurn(state, { selected: gap });
+  return withTurn(state, { selected: position });
 };
 
-export const confirmGap = (state: GameState, gap: number): GameState => {
+export const confirmGap = (state: GameState, position: number): GameState => {
   const { turn } = tableOf(state);
   const phone = state.players.find(({ id }) => id === turn.playerId)?.phone ?? false;
 
-  return withTurn(state, { gap, selected: gap, ...(turn.gap === null && phone ? { ask: 'open' as const } : {}) });
+  return withTurn(state, {
+    position,
+    selected: position,
+    ...(turn.position === null && phone ? { ask: 'open' as const } : {}),
+  });
 };
 
-export const pickGap = (state: GameState, playerId: string, gap: number, nowMs?: number): GameState => {
-  checkGapChoice(state, playerId, gap, nowMs);
+export const pickGap = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
+  checkPositionChoice(state, playerId, position, nowMs);
 
-  return confirmGap(state, gap);
+  return confirmGap(state, position);
 };
 
 /** `mode: 'voice'` carries no text. */
@@ -160,18 +164,18 @@ export type LockInAnswer = Answer & { mode?: AnswerMode };
 export const lockIn = (
   state: GameState,
   playerId: string,
-  gap: number,
+  position: number,
   typed: LockInAnswer = { title: '', artist: '' },
   nowMs?: number,
 ): GameState => {
-  checkGapChoice(state, playerId, gap, nowMs);
+  checkPositionChoice(state, playerId, position, nowMs);
   const mode = typed.mode ?? 'type';
   const title = mode === 'voice' ? '' : typed.title.trim();
   const artist = mode === 'voice' ? '' : typed.artist.trim();
   const { ask } = tableOf(state).turn;
 
   return withTurn(state, {
-    gap,
+    position,
     ask: ask === 'open' ? 'yes' : ask,
     answer: { title, artist, mode, verdict: 'pending', tokenGranted: false },
   });
@@ -227,18 +231,18 @@ export const reveal = (state: GameState): GameState => {
   const table = tableOf(state);
   const { turn } = table;
 
-  if ((turn.step !== 'placing' && turn.step !== 'stealing') || turn.gap === null) {
+  if ((turn.step !== 'placing' && turn.step !== 'stealing') || turn.position === null) {
     return refuse('not-your-turn');
   }
 
   const active = state.players.find(({ id }) => id === turn.playerId);
-  const right = placementIsRight(active?.timeline ?? [], turn.gap, turn.card.year);
+  const right = placementIsRight(active?.timeline ?? [], turn.position, turn.card.year);
   const stealer = right
     ? undefined
     : turn.steals.find(
         (pick) =>
           state.players.some(({ id }) => id === pick.playerId) &&
-          placementIsRight(active?.timeline ?? [], pick.gap, turn.card.year),
+          placementIsRight(active?.timeline ?? [], pick.position, turn.card.year),
       );
   const placed: GameState = {
     ...state,
@@ -246,7 +250,7 @@ export const reveal = (state: GameState): GameState => {
       if (right && player.id === turn.playerId) {
         return {
           ...player,
-          timeline: insertAt(player.timeline, turn.gap ?? 0, turn.card),
+          timeline: insertAt(player.timeline, turn.position ?? 0, turn.card),
           stats: { ...player.stats, right: player.stats.right + 1 },
         };
       }

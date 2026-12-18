@@ -2,8 +2,9 @@ import type { GameState, Turn } from '../server/game/state';
 import { tokensOf } from './tokenRules';
 import { activeTimeline } from './turnMoves';
 
-export const fits = (timeline: readonly { year: number }[], gap: number, year: number): boolean =>
-  timeline.slice(0, gap).every((card) => card.year <= year) && timeline.slice(gap).every((card) => card.year >= year);
+export const fits = (timeline: readonly { year: number }[], position: number, year: number): boolean =>
+  timeline.slice(0, position).every((card) => card.year <= year) &&
+  timeline.slice(position).every((card) => card.year >= year);
 
 export const revealCounts = { active: 0, thief: 0, dropped: 0, wrongThief: 0 };
 
@@ -16,21 +17,21 @@ const revealKindOf = (activeRight: boolean, thiefRight: boolean): 'active' | 'th
 };
 
 /**
- * The card goes to the active player when their gap is right, else to the thief when their gap is right and the thief
+ * The card goes to the active player when their position is right, else to the thief when their position is right and the thief
  * is still at the table, else it is a Dropped card. Never to two of them.
  */
 export const revealGivesCardOnce = (before: GameState, after: GameState): void => {
   const turn = before.table?.turn;
   const next = after.table;
 
-  if (!turn || !next || turn.gap === null) {
-    throw new Error('the window had no locked gap');
+  if (!turn || !next || turn.position === null) {
+    throw new Error('the window had no locked position');
   }
 
   const timeline = activeTimeline(before);
   const pick = turn.steals.find(({ playerId }) => before.players.some(({ id }) => id === playerId));
-  const activeRight = fits(timeline, turn.gap, turn.card.year);
-  const thiefRight = !activeRight && !!pick && fits(timeline, pick.gap, turn.card.year);
+  const activeRight = fits(timeline, turn.position, turn.card.year);
+  const thiefRight = !activeRight && !!pick && fits(timeline, pick.position, turn.card.year);
   const thiefId = thiefRight ? pick.playerId : null;
   const receiver = activeRight ? turn.playerId : thiefId;
   const lengthOf = (state: GameState, id: string) => state.players.find((player) => player.id === id)?.timeline.length;

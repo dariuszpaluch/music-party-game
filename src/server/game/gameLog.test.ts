@@ -54,12 +54,12 @@ describe('describeChange', () => {
     ]);
   });
 
-  it('logs the picked gap, the lock-in, the reveal and the next turn', () => {
+  it('logs the picked position, the lock-in, the reveal and the next turn', () => {
     const picked = pickGap(started, turn.playerId, 1);
     const revealed = reveal(lockIn(picked, turn.playerId, 1));
-    expect(describeChange(started, picked)).toEqual([`${active} picked gap 1`]);
+    expect(describeChange(started, picked)).toEqual([`${active} picked position 1`]);
     expect(describeChange(picked, revealed)).toEqual([
-      `${active} locked in at gap 1`,
+      `${active} locked in at position 1`,
       `reveal: ${revealed.table!.turn.outcome}`,
     ]);
     expect(describeChange(revealed, next(revealed))[0]).toMatch(/^round \d+: .+ places "Song \d+"/);

@@ -64,7 +64,7 @@ describe('skip', () => {
       playerId: 'p2',
       card: card(4, 2018),
       step: 'placing',
-      gap: null,
+      position: null,
       answer: null,
     });
     expect(table!.turnIndex).toBe(before.table!.turnIndex);
@@ -151,9 +151,9 @@ describe('trade', () => {
     expect(twice.table!.lastTrade).toEqual({ id: 2, playerId: 'p1', card: card(5, 1990) });
   });
 
-  it('drops the gap the active player selected: the new card shifts the gaps', () => {
+  it('drops the position the active player selected: the new card shifts the positions', () => {
     const selected = selectGap(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 1);
-    expect(trade(selected, 'p2').table!.turn).toMatchObject({ gap: null, selected: null });
+    expect(trade(selected, 'p2').table!.turn).toMatchObject({ position: null, selected: null });
   });
 
   it('works for the active player in the placing step, and after the reveal', () => {

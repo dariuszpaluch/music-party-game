@@ -104,7 +104,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       'stale-turn',
     ]);
     expect((await send('/api/host/game/host-play/pick', { turnId: id, gap: right })).status).toBe(204);
-    expect((await state()).table!.turn).toMatchObject({ step: 'placing', gap: right });
+    expect((await state()).table!.turn).toMatchObject({ step: 'placing', position: right });
 
     const lock = { turnId: id, gap: right, title: card.title, artist: card.artist };
     expect((await send('/api/host/game/host-play/lock-in', lock)).status).toBe(204);
@@ -122,7 +122,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     expect(
       (await send('/api/host/game/host-play/steal', { turnId: id, playerId: otherId, gap: 1 - right })).status,
     ).toBe(204);
-    expect((await state()).table!.turn.steals).toEqual([{ playerId: otherId, gap: 1 - right }]);
+    expect((await state()).table!.turn.steals).toEqual([{ playerId: otherId, position: 1 - right }]);
 
     expect((await send('/api/host/game/host-play/end-steal', { turnId: id })).status).toBe(204);
     const revealed = await state();
@@ -141,7 +141,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       expect((await state()).table!.turn.step).toBe(step);
     }
 
-    expect((await state()).table!.turn.gap).toBe(right);
+    expect((await state()).table!.turn.position).toBe(right);
   });
 
   it('trades 3 tokens for a card for a Phoneless player, and undoes it', async () => {
@@ -174,7 +174,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     await send('/api/host/game/host-play/lock-in', { turnId: id, gap: right, title: card.title, artist: card.artist });
     expect((await send('/api/player/steal/claim', {}, kasia)).status).toBe(204);
     expect((await send('/api/player/steal', { gap: 1 - right }, kasia)).status).toBe(204);
-    expect((await state()).table!.turn.steals).toEqual([{ playerId: joinedPlayers[0].playerId, gap: 1 - right }]);
+    expect((await state()).table!.turn.steals).toEqual([{ playerId: joinedPlayers[0].playerId, position: 1 - right }]);
   });
 
   it('refuses a player with a phone', async () => {

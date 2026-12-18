@@ -126,7 +126,7 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
     const ended: Turn = {
       ...turn,
       step: 'revealed',
-      gap: null,
+      position: null,
       answer: null,
       outcome: 'ended',
       ask: null,
@@ -141,7 +141,15 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
   const after = drawn && nextTable(left, { ...withDropped, paused: false }, index);
 
   if (!drawn || !after) {
-    const over: Turn = { ...turn, step: 'revealed', gap: null, answer: null, outcome: 'ended', ask: null, clock: null };
+    const over: Turn = {
+      ...turn,
+      step: 'revealed',
+      position: null,
+      answer: null,
+      outcome: 'ended',
+      ask: null,
+      clock: null,
+    };
 
     return finishGame(
       { ...left, table: { ...withDropped, paused: false, turn: over } },

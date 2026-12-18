@@ -44,7 +44,7 @@ export const fairGameKinds: Record<string, fc.Arbitrary<FairGame>> = {
 };
 
 /**
- * The turns of a fair game, from the rules and not from the game's code. Everybody starts with 1 card and a right gap
+ * The turns of a fair game, from the rules and not from the game's code. Everybody starts with 1 card and a right position
  * gives a card, so after `target - 1` rounds every player is at the target.
  * - `first`: that player has more tokens, leads alone, and the game ends after that round.
  * - `tieBreaker`: nobody leads, a tie-break round of every player follows, and its first player wins on tokens.

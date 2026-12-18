@@ -35,7 +35,7 @@ export const stepOf = (turn: Turn): PauseStep => {
 };
 
 const placingClock = (turn: Turn): 'gapPick' | 'ask' | 'answerStep' => {
-  if (turn.gap === null) {
+  if (turn.position === null) {
     return 'gapPick';
   }
 

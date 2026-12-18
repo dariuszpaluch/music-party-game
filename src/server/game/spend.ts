@@ -72,7 +72,7 @@ export const trade = (state: GameState, playerId: string): GameState => {
       lastTrade: { id: (table.lastTrade?.id ?? 0) + 1, playerId, card: drawn.card },
       turn:
         table.turn.playerId === playerId && table.turn.step === 'placing'
-          ? { ...table.turn, gap: null, selected: null, ask: null }
+          ? { ...table.turn, position: null, selected: null, ask: null }
           : table.turn,
     },
   };

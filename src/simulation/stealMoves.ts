@@ -6,7 +6,7 @@ import { toPlacing } from './endMoves';
 import { move, type Invariant, type Sent, type SimCommand } from './harness';
 import { fits, noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { tokensOf } from './tokenRules';
-import { activeTimeline, actorsOf, gapChange, mayChooseGap, sendAs, sendGap } from './turnMoves';
+import { activeTimeline, actorsOf, positionChange, mayChoosePosition, sendAs, sendPosition } from './turnMoves';
 
 const windowOf = (state: GameState): Turn | undefined => {
   const table = state.phase === 'playing' ? state.table : null;
@@ -14,9 +14,9 @@ const windowOf = (state: GameState): Turn | undefined => {
   return table && !table.paused && table.turn.step === 'stealing' ? table.turn : undefined;
 };
 
-const withPick = (state: GameState, playerId: string, gap: number): GameState =>
+const withPick = (state: GameState, playerId: string, position: number): GameState =>
   state.table
-    ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, gap }] } } }
+    ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, position }] } } }
     : state;
 
 /** At most one thief per window: a pick belongs to the thief, and the thief is not the active player. */
@@ -186,15 +186,15 @@ const passMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ play
 const stealPickMove = fc
   .record({
     player: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
-    gap: fc.oneof(
+    position: fc.oneof(
       { arbitrary: fc.constant('right' as const), weight: 1 },
       { arbitrary: fc.nat({ max: 20 }), weight: 2 },
     ),
     valid: fc.boolean(),
   })
-  .map(({ player, gap: choice, valid }) =>
+  .map(({ player, position: choice, valid }) =>
     move(
-      `stealPick(${player === undefined ? 'thief' : `player=${player}`}, gap=${choice}${valid ? ', valid' : ''})`,
+      `stealPick(${player === undefined ? 'thief' : `player=${player}`}, position=${choice}${valid ? ', valid' : ''})`,
       async (sim, state) => {
         const turn = windowOf(state);
         const timeline = activeTimeline(state);
@@ -207,15 +207,15 @@ const stealPickMove = fc
         const actors = actorsOf(sim, state);
         const who = player === undefined ? (thiefId ?? actors[0].playerId) : actors[player % actors.length].playerId;
         const year = state.table?.turn.card.year ?? 0;
-        const rightGap = timeline.filter((card) => card.year <= year).length;
-        let gap = choice === 'right' ? rightGap : choice % (timeline.length + 2);
+        const rightPosition = timeline.filter((card) => card.year <= year).length;
+        let position = choice === 'right' ? rightPosition : choice % (timeline.length + 2);
 
-        if (valid && gap > timeline.length) {
-          gap = 0;
+        if (valid && position > timeline.length) {
+          position = 0;
         }
 
-        if (valid && gap === turn?.gap) {
-          gap = (gap + 1) % (timeline.length + 1);
+        if (valid && position === turn?.position) {
+          position = (position + 1) % (timeline.length + 1);
         }
 
         const may =
@@ -223,10 +223,10 @@ const stealPickMove = fc
           turn.thief?.playerId === who &&
           state.players.some(({ id }) => id === who) &&
           turn.thief.picking &&
-          gap <= timeline.length &&
-          gap !== turn.gap;
+          position <= timeline.length &&
+          position !== turn.position;
         const ends = may && noOneLeftAfterThief(state, turn);
-        const res = await sendAs(sim, state, who, 'steal', { gap });
+        const res = await sendAs(sim, state, who, 'steal', { gap: position });
 
         return {
           res,
@@ -241,13 +241,13 @@ const stealPickMove = fc
                 throw new Error(`the last thief picked, but the turn is ${now?.step}`);
               }
 
-              revealGivesCardOnce(withPick(before, who, gap), after);
+              revealGivesCardOnce(withPick(before, who, position), after);
 
               return;
             }
 
-            if (now?.steals.length !== 1 || now.steals[0].gap !== gap || now.steals[0].playerId !== who) {
-              throw new Error(`the steals are ${JSON.stringify(now?.steals)}, not ${who} on ${gap}`);
+            if (now?.steals.length !== 1 || now.steals[0].position !== position || now.steals[0].playerId !== who) {
+              throw new Error(`the steals are ${JSON.stringify(now?.steals)}, not ${who} on ${position}`);
             }
 
             if (now.thief?.picking !== false || now.stealEndsAt === null || now.step !== 'stealing') {
@@ -274,25 +274,27 @@ export const windowEnds = move('stealWindowEnds', async (sim, state) => {
 });
 const windowEndsMove = fc.constant(windowEnds);
 
-const wrongGaps = (state: GameState): number[] => {
+const wrongPositions = (state: GameState): number[] => {
   const timeline = activeTimeline(state);
   const year = state.table?.turn.card.year ?? 0;
 
-  return Array.from({ length: timeline.length + 1 }, (_, gap) => gap).filter((gap) => !fits(timeline, gap, year));
+  return Array.from({ length: timeline.length + 1 }, (_, position) => position).filter(
+    (position) => !fits(timeline, position, year),
+  );
 };
 
-/** `min`: the wrong gaps the timeline must have (2: a thief could pick another wrong one). */
+/** `min`: the wrong positions the timeline must have (2: a thief could pick another wrong one). */
 export const wrongLock = (min: number) =>
   move('wrongLock', async (sim, state) => {
-    const wrong = wrongGaps(state);
+    const wrong = wrongPositions(state);
 
-    if (!mayChooseGap(state, wrong[0] ?? Infinity) || wrong.length < min) {
+    if (!mayChoosePosition(state, wrong[0] ?? Infinity) || wrong.length < min) {
       return null;
     }
 
-    const res = await sendGap(sim, state, 'lock-in', { gap: wrong[0] });
+    const res = await sendPosition(sim, state, 'lock-in', { gap: wrong[0] });
 
-    return { res, expect: 'ok', changes: gapChange('lock-in', wrong[0]) } satisfies Sent;
+    return { res, expect: 'ok', changes: positionChange('lock-in', wrong[0]) } satisfies Sent;
   });
 
 export const thiefPicks = (right: boolean) =>
@@ -300,25 +302,25 @@ export const thiefPicks = (right: boolean) =>
     const turn = windowOf(state);
     const thief = state.players.find(({ id }) => id === turn?.thief?.playerId);
     const timeline = activeTimeline(state);
-    const gaps = right
-      ? Array.from({ length: timeline.length + 1 }, (_, gap) => gap).filter((gap) =>
-          fits(timeline, gap, turn?.card.year ?? 0),
+    const positions = right
+      ? Array.from({ length: timeline.length + 1 }, (_, position) => position).filter((position) =>
+          fits(timeline, position, turn?.card.year ?? 0),
         )
-      : wrongGaps(state);
-    const gap = gaps.find((other) => other !== turn?.gap);
+      : wrongPositions(state);
+    const position = positions.find((other) => other !== turn?.position);
 
-    if (!turn?.thief?.picking || !thief || gap === undefined) {
+    if (!turn?.thief?.picking || !thief || position === undefined) {
       return null;
     }
 
-    const res = await sendAs(sim, state, thief.id, 'steal', { gap });
+    const res = await sendAs(sim, state, thief.id, 'steal', { gap: position });
 
     return {
       res,
       expect: 'ok',
       changes: (_before, after) => {
-        if (after.table?.turn.steals[0]?.gap !== gap) {
-          throw new Error(`the steal is not on the gap ${gap}`);
+        if (after.table?.turn.steals[0]?.position !== position) {
+          throw new Error(`the steal is not on the position ${position}`);
         }
       },
     } satisfies Sent;

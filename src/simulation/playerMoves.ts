@@ -10,12 +10,12 @@ import { mayTrade, tradeChange } from './tokenMoves';
 import {
   activeId,
   answerOf,
-  gapChange,
-  gapOf,
-  mayChooseGap,
+  positionChange,
+  positionOf,
+  mayChoosePosition,
   sendAs,
   sendByHost,
-  sendGap,
+  sendPosition,
   type PlayerRoute,
 } from './turnMoves';
 
@@ -168,27 +168,27 @@ const everybodyLeaves: SimCommand = {
 const MAX_TRADE_STEPS = 60;
 
 const rightLockIn = move('rightLockIn', async (sim, state) => {
-  const gap = gapOf(state, 'right');
+  const position = positionOf(state, 'right');
 
-  if (!mayChooseGap(state, gap)) {
+  if (!mayChoosePosition(state, position)) {
     return null;
   }
 
-  const res = await sendGap(sim, state, 'lock-in', { gap, ...answerOf(state, 'right') });
+  const res = await sendPosition(sim, state, 'lock-in', { gap: position, ...answerOf(state, 'right') });
 
-  return { res, expect: 'ok', changes: gapChange('lock-in', gap) } satisfies Sent;
+  return { res, expect: 'ok', changes: positionChange('lock-in', position) } satisfies Sent;
 });
 
 const rightPick = move('pick(host)', async (sim, state) => {
-  const gap = gapOf(state, 'right');
+  const position = positionOf(state, 'right');
 
-  if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
+  if (!mayChoosePosition(state, position) || state.table?.turn.position !== null) {
     return null;
   }
 
-  const res = await sendGap(sim, state, 'pick', { gap });
+  const res = await sendPosition(sim, state, 'pick', { gap: position });
 
-  return { res, expect: 'ok', changes: gapChange('pick', gap) } satisfies Sent;
+  return { res, expect: 'ok', changes: positionChange('pick', position) } satisfies Sent;
 });
 
 const hostTrade: SimCommand = {

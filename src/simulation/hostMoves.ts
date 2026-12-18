@@ -8,7 +8,7 @@ import { checkInvariants, disabledCount, move, queueIds, type Sent, type Sim, ty
 import { probePaused, resetRefusalCounts } from './pauseProbes';
 import { pauseChange, playingTable, resetPauseCounts, resumeChange, stepOf, unchanged } from './pauseRules';
 import { claim } from './stealMoves';
-import { answerAsk, gapChange, gapOf, mayChooseGap, sendGap } from './turnMoves';
+import { answerAsk, positionChange, positionOf, mayChoosePosition, sendPosition } from './turnMoves';
 
 export const resetHostCounts = (): void => {
   resetPauseCounts();
@@ -98,30 +98,30 @@ const pauseBreakMove = fc
   .map(({ quarters, seconds }) => pauseBreak(quarters, seconds));
 
 const toAnswerStep = move('toAnswerStep', async (sim, state) => {
-  const gap = gapOf(state, 'right');
+  const position = positionOf(state, 'right');
 
-  if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
+  if (!mayChoosePosition(state, position) || state.table?.turn.position !== null) {
     return null;
   }
 
   return {
-    res: await sendGap(sim, state, 'pick', { gap }),
+    res: await sendPosition(sim, state, 'pick', { gap: position }),
     expect: 'ok',
-    changes: gapChange('pick', gap),
+    changes: positionChange('pick', position),
   } satisfies Sent;
 });
 
 const toWindow = move('toWindow', async (sim, state) => {
-  const gap = gapOf(state, 'right');
+  const position = positionOf(state, 'right');
 
-  if (!mayChooseGap(state, gap)) {
+  if (!mayChoosePosition(state, position)) {
     return null;
   }
 
   return {
-    res: await sendGap(sim, state, 'lock-in', { gap }),
+    res: await sendPosition(sim, state, 'lock-in', { gap: position }),
     expect: 'ok',
-    changes: gapChange('lock-in', gap),
+    changes: positionChange('lock-in', position),
   } satisfies Sent;
 });
 
@@ -182,8 +182,8 @@ const newSongChange =
       throw new Error('the old song is not the last Dropped card');
     }
 
-    if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'placing' || now.turn.gap !== null) {
-      throw new Error(`the new turn is ${now.turn.playerId} in ${now.turn.step} with gap ${now.turn.gap}`);
+    if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'placing' || now.turn.position !== null) {
+      throw new Error(`the new turn is ${now.turn.playerId} in ${now.turn.step} with position ${now.turn.position}`);
     }
 
     if (!isDeepStrictEqual(before.players, after.players)) {

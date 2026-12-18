@@ -45,8 +45,8 @@ const playing = (): GameState => {
   return start(lobby, { cards: DECK, collections: [], random: FIRST });
 };
 
-const window = (gap: number, state = playing(), typed?: { title: string; artist: string }): GameState =>
-  startSteal(lockIn(state, 'p2', gap, typed), NOW);
+const window = (position: number, state = playing(), typed?: { title: string; artist: string }): GameState =>
+  startSteal(lockIn(state, 'p2', position, typed), NOW);
 
 const offline = (): GameState => withPlayer(playing(), 'p1', { phone: false });
 
@@ -74,8 +74,8 @@ const refusal = (rule: () => unknown): string => {
 const claim = (state: GameState, playerId: string, at = NOW + 1_000): GameState =>
   settleClock(claimSteal(state, playerId, at), at);
 
-const steal = (state: GameState, playerId: string, gap: number, at = NOW + 1_000): GameState =>
-  settleClock(pickAt(claim(state, playerId, at), playerId, gap, at), at);
+const steal = (state: GameState, playerId: string, position: number, at = NOW + 1_000): GameState =>
+  settleClock(pickAt(claim(state, playerId, at), playerId, position, at), at);
 
 const end = (state: GameState): GameState => finishSteal(state, NOW + STEAL_MS);
 
@@ -84,7 +84,7 @@ describe('the steal window', () => {
     const open = window(1);
 
     expect(STEAL_MS).toBe(10_000);
-    expect(turnOf(open)).toMatchObject({ step: 'stealing', gap: 1, stealEndsAt: NOW + 10_000, steals: [] });
+    expect(turnOf(open)).toMatchObject({ step: 'stealing', position: 1, stealEndsAt: NOW + 10_000, steals: [] });
   });
 
   it('reveals at once when nobody can steal (no token)', () => {
@@ -115,11 +115,11 @@ describe('the steal window', () => {
 });
 
 describe('steal', () => {
-  it('pays the token at once and records the gap', () => {
+  it('pays the token at once and records the position', () => {
     const stolen = steal(window(1), 'p3', 0);
 
     expect(playerOf(stolen, 'p3').tokens).toBe(1);
-    expect(turnOf(stolen).steals).toEqual([{ playerId: 'p3', gap: 0 }]);
+    expect(turnOf(stolen).steals).toEqual([{ playerId: 'p3', position: 0 }]);
   });
 
   it('lets a player with a Turn skip steal', () => {
@@ -131,7 +131,7 @@ describe('steal', () => {
       table: { ...state.table!, turnSkip: ['p9'] },
     };
 
-    expect(turnOf(steal(withTurnSkip, 'p9', 0)).steals).toEqual([{ playerId: 'p9', gap: 0 }]);
+    expect(turnOf(steal(withTurnSkip, 'p9', 0)).steals).toEqual([{ playerId: 'p9', position: 0 }]);
   });
 
   it('refuses with a clear code', () => {
@@ -168,7 +168,7 @@ describe('the reveal with steals', () => {
     expect(playerOf(revealed, 'p3').timeline).toHaveLength(1);
   });
 
-  it('gives the card to a challenger with a right gap when the active player was wrong', () => {
+  it('gives the card to a challenger with a right position when the active player was wrong', () => {
     const revealed = end(steal(window(0), 'p3', 1));
 
     expect(turnOf(revealed)).toMatchObject({ outcome: 'wrong', stolenBy: 'p3' });
@@ -188,7 +188,7 @@ describe('the reveal with steals', () => {
     expect(playerOf(revealed, 'p3').stats.steals).toBe(0);
   });
 
-  it('counts a same-year neighbour as a right gap for a challenger', () => {
+  it('counts a same-year neighbour as a right position for a challenger', () => {
     const longer = withPlayer(playing(), 'p2', { timeline: [card(1, 1970), card(7, 1990), card(8, 2000)] });
     const revealed = end(steal(window(0, longer), 'p3', 1));
 
@@ -293,11 +293,11 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     expect(refusal(() => claim(withPlayer(window(0), 'p1', { tokens: 0 }), 'p1'))).toBe('no-tokens');
   });
 
-  it('a pick keeps the paid token, records the gap and runs the steal clock on', () => {
+  it('a pick keeps the paid token, records the position and runs the steal clock on', () => {
     const after = settleClock(pickAt(thief(), 'p3', 1, T + 3_000), T + 3_000);
 
     expect(turnOf(after)).toMatchObject({
-      steals: [{ playerId: 'p3', gap: 1 }],
+      steals: [{ playerId: 'p3', position: 1 }],
       thief: { playerId: 'p3', picking: false },
       stealEndsAt: T + 3_000 + 6_000,
       stealRemaining: null,

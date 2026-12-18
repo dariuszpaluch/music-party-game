@@ -50,6 +50,10 @@ export const SAVED_RENAMES = {
         { key: 'table.turn.autoNextStopped', to: 'autoAdvanceStopped' },
         { key: 'settings.times.autoNext', to: 'autoAdvance' },
       ],
+      [
+        { key: 'table.turn.gap', to: 'position' },
+        { key: 'table.turn.steals.*.gap', to: 'position' },
+      ],
     ],
   },
   collections: { formerKey: 'decks', steps: [] },

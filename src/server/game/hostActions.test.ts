@@ -81,13 +81,13 @@ describe('pause', () => {
 
     expect(refusal(() => lockIn(paused, 'p2', 0))).toBe('paused');
     expect(refusal(() => next(paused))).toBe('paused');
-    expect(paused.table?.turn.gap).toBeNull();
+    expect(paused.table?.turn.position).toBeNull();
   });
 
   it('lets the game go on after the resume', () => {
     const resumed = setPaused(setPaused(playing('Kasia', 'Ola'), true), false);
 
-    expect(lockIn(resumed, 'p2', 0).table?.turn.gap).toBe(0);
+    expect(lockIn(resumed, 'p2', 0).table?.turn.position).toBe(0);
   });
 
   it('is refused in the lobby', () => {
@@ -100,7 +100,7 @@ describe('omitSong', () => {
     const state = playing('Kasia', 'Ola');
     const after = omitSong(state);
 
-    expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'placing', gap: null, card: DECK[3] });
+    expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'placing', position: null, card: DECK[3] });
     expect(after.table?.droppedCards).toEqual([DECK[2]]);
     expect(after.players.map(({ tokens }) => tokens)).toEqual([2, 2]);
   });
@@ -168,7 +168,7 @@ describe('removePlayer', () => {
     const after = removePlayer(state, 'p2');
 
     expect(after.table?.order).toEqual(['p3', 'p1']);
-    expect(after.table?.turn).toMatchObject({ playerId: 'p3', step: 'placing', gap: null });
+    expect(after.table?.turn).toMatchObject({ playerId: 'p3', step: 'placing', position: null });
     expect(after.table?.turn.card).toEqual(DECK[4]);
     expect(after.table?.droppedCards).toEqual([DECK[0], DECK[3]]);
     expect(after.table?.round).toBe(1);

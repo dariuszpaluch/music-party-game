@@ -69,7 +69,7 @@ describe('gameSchema', () => {
       playerId: 'p1',
       card,
       step: 'revealed',
-      gap: 0,
+      position: 0,
       pickedGap: null,
       outcome: 'right',
       cover: null,
@@ -330,6 +330,33 @@ describe('the saved game document', () => {
     }
 
     expect(game.settings.times.autoAdvance).toBe(30);
+    store.close();
+  });
+
+  it('reads the Positions of a game saved under the old key `gap`, also in the undo steps', async () => {
+    const started = startedGame();
+    const { position: _position, steals: _steals, ...turn } = started.table!.turn;
+    const oldTurn = { ...turn, step: 'stealing', gap: 1, steals: [{ playerId: 'p2', gap: 0 }] };
+    const oldTable = { ...started.table!, turn: oldTurn };
+    const drawn = [{ trackId: 'top', title: 'Top', artist: 'Band', year: 1985 }];
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 6,
+      data: {
+        ...started,
+        table: oldTable,
+        undo: [{ move: 'steal', player: 'p2', snapshot: { ...started, table: oldTable }, drawn }],
+      },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    for (const turn of [game.table?.turn, game.undo[0].snapshot.table?.turn]) {
+      expect(turn).toMatchObject({ position: 1, steals: [{ playerId: 'p2', position: 0 }] });
+      expect(turn).not.toHaveProperty('gap');
+    }
+
+    expect(game.undo[0].drawn).toEqual(drawn);
     store.close();
   });
 });

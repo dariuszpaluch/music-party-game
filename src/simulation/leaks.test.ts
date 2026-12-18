@@ -52,7 +52,7 @@ describe('noSongBeforeReveal', () => {
       order: [],
       turnIndex: 0,
       round: 1,
-      turn: { playerId: 'p1', card, step, gap: null, outcome: null, cover: null, problem: null },
+      turn: { playerId: 'p1', card, step, position: null, outcome: null, cover: null, problem: null },
     }),
   });
   const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>

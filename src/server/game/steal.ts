@@ -123,7 +123,7 @@ const resumeWindow = (state: GameState, nowMs: number): GameState =>
     stealRemaining: null,
   });
 
-export const steal = (state: GameState, playerId: string, gap: number, nowMs: number): GameState => {
+export const steal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
   const table = tableOf(state);
   const { turn } = table;
 
@@ -149,15 +149,15 @@ export const steal = (state: GameState, playerId: string, gap: number, nowMs: nu
 
   const length = state.players.find(({ id }) => id === turn.playerId)?.timeline.length ?? 0;
 
-  if (!Number.isInteger(gap) || gap < 0 || gap > length) {
+  if (!Number.isInteger(position) || position < 0 || position > length) {
     return refuse('bad-gap');
   }
 
-  if (gap === turn.gap) {
+  if (position === turn.position) {
     return refuse('gap-taken');
   }
 
-  return endIfAllPassed(resumeWindow(withTurn(state, { steals: [...turn.steals, { playerId, gap }] }), nowMs));
+  return endIfAllPassed(resumeWindow(withTurn(state, { steals: [...turn.steals, { playerId, position }] }), nowMs));
 };
 
 export const thiefTimeout = (state: GameState, nowMs: number): GameState => endIfAllPassed(resumeWindow(state, nowMs));

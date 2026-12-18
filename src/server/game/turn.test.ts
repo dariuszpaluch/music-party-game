@@ -59,17 +59,17 @@ describe('placementIsRight', () => {
     expect(placementIsRight([], 0, 1999)).toBe(true);
   });
 
-  it('checks the first gap (before the oldest card)', () => {
+  it('checks the first position (before the oldest card)', () => {
     expect(placementIsRight(timeline(1980, 1990), 0, 1975)).toBe(true);
     expect(placementIsRight(timeline(1980, 1990), 0, 1985)).toBe(false);
   });
 
-  it('checks the last gap (after the newest card)', () => {
+  it('checks the last position (after the newest card)', () => {
     expect(placementIsRight(timeline(1980, 1990), 2, 2001)).toBe(true);
     expect(placementIsRight(timeline(1980, 1990), 2, 1985)).toBe(false);
   });
 
-  it('checks a middle gap', () => {
+  it('checks a middle position', () => {
     expect(placementIsRight(timeline(1980, 1990), 1, 1985)).toBe(true);
     expect(placementIsRight(timeline(1980, 1990), 1, 1995)).toBe(false);
     expect(placementIsRight(timeline(1980, 1990), 1, 1970)).toBe(false);
@@ -82,7 +82,7 @@ describe('placementIsRight', () => {
     expect(placementIsRight(timeline(1990), 1, 1990)).toBe(true);
   });
 
-  it('refuses the same year two gaps away', () => {
+  it('refuses the same year two positions away', () => {
     expect(placementIsRight(timeline(1980, 1990, 2000), 0, 1990)).toBe(false);
     expect(placementIsRight(timeline(1980, 1990, 2000), 3, 1990)).toBe(false);
   });
@@ -125,7 +125,7 @@ describe('start', () => {
       playerId: 'p2',
       card: card(4, 2018),
       step: 'placing',
-      gap: null,
+      position: null,
       selected: null,
       outcome: null,
       cover: null,
@@ -165,24 +165,24 @@ describe('a full turn: lock-in, reveal, next', () => {
   const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['aaae0001'], random: FIRST });
   const timelineOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.timeline;
 
-  it('keeps the card on a right gap', () => {
+  it('keeps the card on a right position', () => {
     const locked = lockIn(started, 'p2', 1);
-    expect(locked.table!.turn).toMatchObject({ step: 'placing', gap: 1, outcome: null });
+    expect(locked.table!.turn).toMatchObject({ step: 'placing', position: 1, outcome: null });
 
     const revealed = reveal(locked);
 
-    expect(revealed.table!.turn).toMatchObject({ step: 'revealed', gap: 1, outcome: 'right' });
+    expect(revealed.table!.turn).toMatchObject({ step: 'revealed', position: 1, outcome: 'right' });
     expect(timelineOf(revealed, 'p2')).toEqual([card(1, 1977), card(4, 2018)]);
     expect(revealed.table!.droppedCards).toEqual([]);
   });
 
-  it('puts a same-year card exactly into the locked gap', () => {
+  it('puts a same-year card exactly into the locked position', () => {
     const sameYear = start(lobby('Kasia'), { cards: [card(1, 1990), card(2, 1990)], collections: [], random: FIRST });
 
     expect(timelineOf(reveal(lockIn(sameYear, 'p1', 0)), 'p1')).toEqual([card(2, 1990), card(1, 1990)]);
   });
 
-  it('drops the card on a wrong gap', () => {
+  it('drops the card on a wrong position', () => {
     const revealed = reveal(lockIn(started, 'p2', 0));
 
     expect(revealed.table!.turn.outcome).toBe('wrong');
@@ -193,7 +193,7 @@ describe('a full turn: lock-in, reveal, next', () => {
   it('gives the next player a new card on "Next", and a new round after the last player', () => {
     const second = next(reveal(lockIn(started, 'p2', 1)));
     expect(second.table).toMatchObject({ turnIndex: 1, round: 1 });
-    expect(second.table!.turn).toMatchObject({ playerId: 'p3', card: card(5, 1990), step: 'placing', gap: null });
+    expect(second.table!.turn).toMatchObject({ playerId: 'p3', card: card(5, 1990), step: 'placing', position: null });
 
     const third = next(reveal(lockIn(second, 'p3', 0)));
     expect(third.table!.turn).toMatchObject({ playerId: 'p1', card: card(6, 1975) });
@@ -224,13 +224,13 @@ describe('a full turn: lock-in, reveal, next', () => {
     expect(refusal(() => reveal(revealed))).toBe('not-your-turn');
   });
 
-  it('records the picked gap (the Answer step), lets the player change it, and keeps it at the lock-in', () => {
+  it('records the picked position (the Answer step), lets the player change it, and keeps it at the lock-in', () => {
     const picked = pickGap(started, 'p2', 1);
-    expect(picked.table!.turn).toMatchObject({ gap: 1, step: 'placing' });
-    expect(pickGap(picked, 'p2', 0).table!.turn.gap).toBe(0);
+    expect(picked.table!.turn).toMatchObject({ position: 1, step: 'placing' });
+    expect(pickGap(picked, 'p2', 0).table!.turn.position).toBe(0);
 
     expect(lockIn(picked, 'p2', 1, { title: 'Abc', artist: '' }).table!.turn).toMatchObject({
-      gap: 1,
+      position: 1,
       answer: { title: 'Abc' },
     });
   });
@@ -250,8 +250,8 @@ describe('the deadline of the gap pick', () => {
   };
 
   it('accepts a lock-in and a pick before the deadline', () => {
-    expect(lockIn(clocked(1_000), 'p2', 0, undefined, 999).table!.turn.gap).toBe(0);
-    expect(pickGap(clocked(1_000), 'p2', 1, 999).table!.turn.gap).toBe(1);
+    expect(lockIn(clocked(1_000), 'p2', 0, undefined, 999).table!.turn.position).toBe(0);
+    expect(pickGap(clocked(1_000), 'p2', 1, 999).table!.turn.position).toBe(1);
   });
 
   it('refuses a lock-in and a pick at or after the deadline', () => {
@@ -260,8 +260,8 @@ describe('the deadline of the gap pick', () => {
   });
 
   it('does not refuse on a paused clock, with no clock or without a time', () => {
-    expect(lockIn(clocked(null), 'p2', 0, undefined, 9_999).table!.turn.gap).toBe(0);
-    expect(lockIn(clocked(1_000), 'p2', 0).table!.turn.gap).toBe(0);
+    expect(lockIn(clocked(null), 'p2', 0, undefined, 9_999).table!.turn.position).toBe(0);
+    expect(lockIn(clocked(1_000), 'p2', 0).table!.turn.position).toBe(0);
   });
 });
 
@@ -337,18 +337,18 @@ describe('tokens and the title and artist answer', () => {
     expect(lockIn(started, 'p2', 1, { title: ' ', artist: '' }).table!.turn.answer).toMatchObject({ title: '' });
   });
 
-  it('gives a token at once for a correct typed answer, also on a wrong gap, with no verdict for the host', () => {
-    const wrongGap = reveal(lockIn(started, 'p2', 0, right));
+  it('gives a token at once for a correct typed answer, also on a wrong position, with no verdict for the host', () => {
+    const wrongPosition = reveal(lockIn(started, 'p2', 0, right));
 
-    expect(wrongGap.table!.turn.outcome).toBe('wrong');
-    expect(wrongGap.table!.turn.answer).toEqual({
+    expect(wrongPosition.table!.turn.outcome).toBe('wrong');
+    expect(wrongPosition.table!.turn.answer).toEqual({
       title: 'song 4',
       artist: 'ARTIST 4',
       mode: 'type',
       verdict: 'given',
       tokenGranted: true,
     });
-    expect(tokensOf(wrongGap, 'p2')).toBe(3);
+    expect(tokensOf(wrongPosition, 'p2')).toBe(3);
   });
 
   it('leaves a spoken answer to the host, with no text and no token yet', () => {
@@ -381,7 +381,7 @@ describe('tokens and the title and artist answer', () => {
     expect(revealed.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });
   });
 
-  it('gives the token when the host says "+1 żeton" to a spoken answer, also on a wrong gap', () => {
+  it('gives the token when the host says "+1 żeton" to a spoken answer, also on a wrong position', () => {
     const spoken = reveal(lockIn(started, 'p2', 0, { title: '', artist: '', mode: 'voice' }));
     const given = judgeAnswer(spoken, true);
 

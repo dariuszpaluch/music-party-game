@@ -48,12 +48,14 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
   if (!before || !sameTurn) {
     lines.push(`round ${table.round}: ${nameOf(turn.playerId)} places ${cardText(turn.card)}`);
   } else {
-    turn.steals.slice(before.steals.length).forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at gap ${s.gap}`));
+    turn.steals
+      .slice(before.steals.length)
+      .forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at position ${s.position}`));
 
-    if (turn.step === 'placing' && turn.gap !== null && turn.gap !== before.gap) {
-      lines.push(`${nameOf(turn.playerId)} picked gap ${turn.gap}`);
-    } else if (before.step === 'placing' && turn.step !== 'placing' && turn.gap !== null) {
-      lines.push(`${nameOf(turn.playerId)} locked in at gap ${turn.gap}`);
+    if (turn.step === 'placing' && turn.position !== null && turn.position !== before.position) {
+      lines.push(`${nameOf(turn.playerId)} picked position ${turn.position}`);
+    } else if (before.step === 'placing' && turn.step !== 'placing' && turn.position !== null) {
+      lines.push(`${nameOf(turn.playerId)} locked in at position ${turn.position}`);
     }
 
     if (before.step !== turn.step) {

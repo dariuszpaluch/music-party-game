@@ -33,10 +33,10 @@ const turnOf = (state: GameState) => state.table!.turn;
 const asking = (): GameState => settleClock(pickGap(placing(), 'p2', 1, NOW), NOW);
 
 describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
-  it('starts when a phone confirms its gap, with a fixed 10 s clock that no setting changes', () => {
+  it('starts when a phone confirms its position, with a fixed 10 s clock that no setting changes', () => {
     expect(turnOf(asking())).toMatchObject({
       step: 'placing',
-      gap: 1,
+      position: 1,
       ask: 'open',
       clock: { name: 'ask', endsAt: NOW + ASK_MS, leftMs: null, ms: ASK_MS },
     });
@@ -67,9 +67,9 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     });
   });
 
-  it('keeps the step when the player confirms another gap', () => {
+  it('keeps the step when the player confirms another position', () => {
     expect(turnOf(settleClock(pickGap(asking(), 'p2', 0, NOW + 1_000), NOW + 1_000))).toMatchObject({
-      gap: 0,
+      position: 0,
       ask: 'open',
       clock: { name: 'ask', endsAt: NOW + ASK_MS },
     });
@@ -86,12 +86,12 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     expect(turnOf(settleClock(answerAsk(voice, 'p2', true, NOW), NOW)).clock?.ms).toBe(10_000);
   });
 
-  it('NIE locks the gap in with no answer and no token, and opens the steal window at once', () => {
+  it('NIE locks the position in with no answer and no token, and opens the steal window at once', () => {
     const no = answerAsk(asking(), 'p2', false, NOW + 2_000, STEAL_MS);
 
     expect(turnOf(no)).toMatchObject({
       step: 'stealing',
-      gap: 1,
+      position: 1,
       ask: 'no',
       answer: { title: '', artist: '', verdict: 'none', tokenGranted: false },
       stealEndsAt: NOW + 2_000 + STEAL_MS,
@@ -122,7 +122,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     expect(done.move).toBe('ask-no');
     expect(turnOf(done.state)).toMatchObject({
       step: 'stealing',
-      gap: 1,
+      position: 1,
       ask: 'no',
       answer: { title: '', artist: '', verdict: 'none' },
       stealEndsAt: NOW + ASK_MS + STEAL_MS,

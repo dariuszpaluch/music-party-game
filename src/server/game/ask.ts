@@ -6,7 +6,7 @@ import { lockIn, tableOf, withTurn } from './turn';
 /** Locks in with no answer and no token (no verdict waits), then opens the steal window. */
 export const giveUp = (state: GameState, nowMs: number, stealMs?: number): GameState => {
   const { turn } = tableOf(state);
-  const locked = lockIn(state, turn.playerId, turn.selected ?? turn.gap ?? 0);
+  const locked = lockIn(state, turn.playerId, turn.selected ?? turn.position ?? 0);
   const answer = { title: '', artist: '', mode: 'type' as const, verdict: 'none' as const, tokenGranted: false };
 
   return startSteal(withTurn(locked, { ask: 'no', answer }), nowMs, stealMs);

@@ -4,6 +4,7 @@ import type {
   PublicCard,
   PublicPlayer,
   RemovedView,
+  StealPick,
   StealWindow,
   TableView,
 } from '../../shared/game';
@@ -26,13 +27,17 @@ const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats 
   stats,
 });
 
+// shortcut: the view fields of a Position still say `gap` (also in `tableView`). The screens move to Position later, then this mapping goes.
+const stealPicks = ({ steals }: Turn): StealPick[] =>
+  steals.map(({ playerId, position }) => ({ playerId, gap: position }));
+
 const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | null =>
   turn.step === 'stealing'
     ? {
         remainingMs: turn.stealEndsAt === null ? (turn.stealRemaining ?? 0) : Math.max(0, turn.stealEndsAt - nowMs),
         frozen: paused || turn.stealEndsAt === null,
         durationMs: turn.stealMs,
-        picks: turn.steals,
+        picks: stealPicks(turn),
         thief: turn.thief,
         passed: turn.passed,
       }
@@ -52,9 +57,9 @@ const tableView = (
   turn: {
     playerId: turn.playerId,
     step: turn.step,
-    gap: turn.step === 'placing' ? null : turn.gap,
-    pickedGap: turn.step === 'placing' ? turn.gap : null,
-    selectedGap: turn.step === 'placing' && turn.selected !== turn.gap ? turn.selected : null,
+    gap: turn.step === 'placing' ? null : turn.position,
+    pickedGap: turn.step === 'placing' ? turn.position : null,
+    selectedGap: turn.step === 'placing' && turn.selected !== turn.position ? turn.selected : null,
     steal: stealWindow(turn, paused, nowMs),
     clock: clockView(turn, nowMs),
     ask: turn.ask,
@@ -66,7 +71,7 @@ const tableView = (
             cover: turn.cover,
             outcome: turn.outcome,
             answer: turn.answer,
-            steals: turn.steals,
+            steals: stealPicks(turn),
             stolenBy: turn.stolenBy,
           }
         : null,

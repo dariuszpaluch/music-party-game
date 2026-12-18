@@ -7,7 +7,16 @@ import { fairStep, toPlacing, withEndMoves } from './endMoves';
 import { latestGame, move, queueIds, type Sent, type SimCommand } from './harness';
 import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
-import { actorsOf, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendAs, sendGap } from './turnMoves';
+import {
+  actorsOf,
+  answerOf,
+  positionChange,
+  positionOf,
+  mayChoosePosition,
+  nextChange,
+  sendAs,
+  sendPosition,
+} from './turnMoves';
 
 const runningTable = (state: GameState): Table | undefined =>
   state.phase === 'playing' && state.table && !state.table.paused ? state.table : undefined;
@@ -52,8 +61,10 @@ const skipChange =
 
     const { turn } = now;
 
-    if (turn.playerId !== was.turn.playerId || turn.step !== 'placing' || turn.gap !== null || turn.answer) {
-      throw new Error(`the new turn is ${turn.playerId} in ${turn.step}, gap ${turn.gap}, answer ${!!turn.answer}`);
+    if (turn.playerId !== was.turn.playerId || turn.step !== 'placing' || turn.position !== null || turn.answer) {
+      throw new Error(
+        `the new turn is ${turn.playerId} in ${turn.step}, position ${turn.position}, answer ${!!turn.answer}`,
+      );
     }
   };
 
@@ -133,12 +144,14 @@ export const tradeChange =
     const [turnWas, turn] = [before.table?.turn, after.table?.turn];
 
     if (turnWas?.playerId === playerId && turnWas.step === 'placing') {
-      activeTradeCounts[turnWas.gap === null ? 'placing' : 'answerStep'] += 1;
+      activeTradeCounts[turnWas.position === null ? 'placing' : 'answerStep'] += 1;
 
-      if (turn?.gap !== null || turn?.clock?.name !== 'gapPick') {
-        throw new Error(`the trade of the active player left the gap ${turn?.gap} and the clock ${turn?.clock?.name}`);
+      if (turn?.position !== null || turn?.clock?.name !== 'gapPick') {
+        throw new Error(
+          `the trade of the active player left the position ${turn?.position} and the clock ${turn?.clock?.name}`,
+        );
       }
-    } else if (turn?.gap !== turnWas?.gap || turn?.step !== turnWas?.step) {
+    } else if (turn?.position !== turnWas?.position || turn?.step !== turnWas?.step) {
       throw new Error('a trade changed the turn');
     }
   };
@@ -197,17 +210,17 @@ const activeTrade = (picked: boolean): SimCommand => ({
         continue;
       }
 
-      if (picked && state.table.turn.gap === null) {
-        const gap = gapOf(state, 'right');
+      if (picked && state.table.turn.position === null) {
+        const position = positionOf(state, 'right');
 
-        if (!mayChooseGap(state, gap)) {
+        if (!mayChoosePosition(state, position)) {
           return;
         }
 
         await move('pick(active)', async (s, now) => {
-          const res = await sendGap(s, now, 'pick', { gap });
+          const res = await sendPosition(s, now, 'pick', { gap: position });
 
-          return { res, expect: 'ok', changes: gapChange('pick', gap) } satisfies Sent;
+          return { res, expect: 'ok', changes: positionChange('pick', position) } satisfies Sent;
         }).run(model, sim);
       }
 
@@ -248,15 +261,15 @@ const verdictMove = fc
 
 const playOnMove = fc
   .record({
-    gap: fc.oneof(
+    position: fc.oneof(
       { arbitrary: fc.constant('right' as const), weight: 1 },
       { arbitrary: fc.nat({ max: 20 }), weight: 2 },
     ),
     answer: fc.constantFrom<'right' | 'wrong' | 'empty'>('right', 'right', 'right', 'wrong', 'empty'),
     accepted: fc.boolean(),
   })
-  .map(({ gap: choice, answer, accepted }) =>
-    move(`playOn(gap=${choice}, answer=${answer}, ${accepted ? '+1' : 'no'})`, async (sim, state) => {
+  .map(({ position: choice, answer, accepted }) =>
+    move(`playOn(position=${choice}, answer=${answer}, ${accepted ? '+1' : 'no'})`, async (sim, state) => {
       const table = runningTable(state);
 
       if (!table) {
@@ -266,15 +279,15 @@ const playOnMove = fc
       const { turn } = table;
 
       if (turn.step === 'placing') {
-        const gap = gapOf(state, choice);
+        const position = positionOf(state, choice);
 
-        if (!mayChooseGap(state, gap)) {
+        if (!mayChoosePosition(state, position)) {
           return null;
         }
 
-        const res = await sendGap(sim, state, 'lock-in', { gap, ...answerOf(state, answer) });
+        const res = await sendPosition(sim, state, 'lock-in', { gap: position, ...answerOf(state, answer) });
 
-        return { res, expect: 'ok', kind: 'lock-in', changes: gapChange('lock-in', gap) } satisfies Sent;
+        return { res, expect: 'ok', kind: 'lock-in', changes: positionChange('lock-in', position) } satisfies Sent;
       }
 
       if (turn.step === 'stealing') {

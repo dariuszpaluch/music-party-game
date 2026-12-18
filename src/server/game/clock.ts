@@ -19,7 +19,7 @@ const clockFor = (turn: Turn): ClockName | null => {
     return null;
   }
 
-  if (turn.gap === null) {
+  if (turn.position === null) {
     return 'gapPick';
   }
 
@@ -35,7 +35,15 @@ const dropCard = (state: GameState): GameState => {
     table: {
       ...table,
       droppedCards: [...table.droppedCards, turn.card],
-      turn: { ...turn, step: 'revealed', gap: null, selected: null, answer: null, outcome: 'timeout', clock: null },
+      turn: {
+        ...turn,
+        step: 'revealed',
+        position: null,
+        selected: null,
+        answer: null,
+        outcome: 'timeout',
+        clock: null,
+      },
     },
   };
 };
@@ -43,7 +51,7 @@ const dropCard = (state: GameState): GameState => {
 const lockInWithoutAnswer = (state: GameState, nowMs: number, stealMs?: number): GameState => {
   const { turn } = tableOf(state);
 
-  return startSteal(lockIn(state, turn.playerId, turn.selected ?? turn.gap ?? 0), nowMs, stealMs);
+  return startSteal(lockIn(state, turn.playerId, turn.selected ?? turn.position ?? 0), nowMs, stealMs);
 };
 
 const CLOCK_ENDS: Record<

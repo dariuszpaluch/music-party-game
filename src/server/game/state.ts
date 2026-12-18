@@ -90,7 +90,7 @@ export const turnSchema = z.object({
   playerId: z.string(),
   card: cardSchema,
   step: z.enum(TURN_STEPS),
-  gap: z.number().int().nullable(),
+  position: z.number().int().nullable(),
   selected: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
   cover: z.string().nullable(),
@@ -99,7 +99,7 @@ export const turnSchema = z.object({
   durationMs: z.number().nullable().default(null),
   /** Null before the lock-in and when there was none. */
   answer: answerSchema.nullable().default(null),
-  steals: z.array(z.object({ playerId: z.string(), gap: z.number().int() })).default([]),
+  steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })).default([]),
   /** In ms since 1970; null while paused. */
   stealEndsAt: z.number().nullable().default(null),
   stealMs: z.number().default(STEAL_MS),

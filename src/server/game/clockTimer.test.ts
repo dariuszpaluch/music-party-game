@@ -204,7 +204,7 @@ describe('clock timer: the steal window', () => {
     beforeEach(async () => {
       await game.update((state) => {
         const table = state.table!;
-        const turn = { ...table.turn, step: 'placing' as const, gap: null, stealEndsAt: null, clock: null };
+        const turn = { ...table.turn, step: 'placing' as const, position: null, stealEndsAt: null, clock: null };
 
         return settleClock({ ...state, table: { ...table, turn } }, clock);
       });
@@ -257,7 +257,7 @@ describe('clock timer: the steal window', () => {
       expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
     });
 
-    it('takes a selected gap as confirmed when the gap pick runs out: the ask step gets its own clock, no undo step', async () => {
+    it('takes a selected position as confirmed when the gap pick runs out: the ask step gets its own clock, no undo step', async () => {
       await game.update((state) => selectGap(state, 'p2', 1));
       const undoBefore = (await game.get()).undo.length;
       await timerOf().sync();
@@ -265,7 +265,7 @@ describe('clock timer: the steal window', () => {
       await advance(GAP_PICK_MS);
       expect(await turn()).toMatchObject({
         step: 'placing',
-        gap: 1,
+        position: 1,
         ask: 'open',
         clock: { name: 'ask', endsAt: clock + ASK_MS },
       });
@@ -273,21 +273,21 @@ describe('clock timer: the steal window', () => {
       expect((await game.get()).undo).toHaveLength(undoBefore);
 
       await advance(ASK_MS);
-      expect(await turn()).toMatchObject({ step: 'stealing', gap: 1, ask: 'no', answer: { verdict: 'none' } });
+      expect(await turn()).toMatchObject({ step: 'stealing', position: 1, ask: 'no', answer: { verdict: 'none' } });
       expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'ask-no', player: 'Ola' });
     });
 
-    it('locks the picked gap in with no answer when the Answer step time is up, then the steal window runs', async () => {
+    it('locks the picked position in with no answer when the Answer step time is up, then the steal window runs', async () => {
       await game.update((state) => settleClock(answerAsk(pickGap(state, 'p2', 1), 'p2', true, clock), clock));
       await timerOf().sync();
 
       await advance(ANSWER_MS - 1);
-      expect(await turn()).toMatchObject({ step: 'placing', gap: 1 });
+      expect(await turn()).toMatchObject({ step: 'placing', position: 1 });
       await advance(1);
 
       expect(await turn()).toMatchObject({
         step: 'stealing',
-        gap: 1,
+        position: 1,
         answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       });
       expect((await game.get()).undo.at(-1)?.move).toBe('lock-in');

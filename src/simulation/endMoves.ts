@@ -8,7 +8,7 @@ import { cardsOf, disabledCount, latestGame, move, type Sent, type Sim, type Sim
 import { guestName, joinChange } from './playerRules';
 import { noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { verdictChange } from './tokenRules';
-import { gapChange, gapOf, nextChange, sendGap } from './turnMoves';
+import { positionChange, positionOf, nextChange, sendPosition } from './turnMoves';
 
 /**
  * Who types the right answer in fair turns. The others say nothing and the host presses "Nie".
@@ -54,11 +54,11 @@ const fairAct =
     }
 
     if (kind === 'lockIn') {
-      const gap = gapOf(state, 'right');
+      const position = positionOf(state, 'right');
       const answer = types(typist, sim, table) ? { title: table.turn.card.title, artist: table.turn.card.artist } : {};
-      const res = await sendGap(sim, state, 'lock-in', { gap, ...answer });
+      const res = await sendPosition(sim, state, 'lock-in', { gap: position, ...answer });
 
-      return { res, expect: 'ok', kind: 'lock-in', changes: gapChange('lock-in', gap) };
+      return { res, expect: 'ok', kind: 'lock-in', changes: positionChange('lock-in', position) };
     }
 
     if (kind === 'windowEnds' || kind === 'thiefClock') {
