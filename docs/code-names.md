@@ -10,61 +10,81 @@ Some code still uses old words for the terms of [GLOSSARY.md](../GLOSSARY.md). T
 
 | Old word | New word | Ticket | Notes |
 | --- | --- | --- | --- |
-| `edition` (`EditionCode`, `EditionInfo`, `loadEditions`, `parseEditionCsv`) | `collection` (`CollectionCode`, `CollectionInfo`, `loadCollections`, `parseCollectionCsv`) | GS 03 | |
-| `deck` for a Collection (`DeckPicker`, `DeckTile`, `useDecks`, `DecksStatus`, `decksDir`, `src/shared/decks.ts`, `src/server/decks/`, `/api/host/decks`, kv document `decks`, `SongDeckFilter`) | `collection` (`CollectionPicker`, `CollectionTile`, `useCollections`, `CollectionsStatus`, `collectionsDir`, `src/shared/collections.ts`, `src/server/collections/`, `/api/host/collections`, kv document `collections`, `SongCollectionFilter`) | GS 03 | `deck` stays for the Deck of a game: `buildDeck`, `deckSize`, `deck-empty`, `DeckLoading`. |
+| `edition` (`EditionCode`, `EditionInfo`, `EditionStatus`, `loadEditions`, `parseEditionCsv`) | `collection` (`CollectionCode`, `CollectionInfo`, `CollectionStatus`, `loadCollections`, `parseCollectionCsv`) | GS 03 | `CollectionStatus` is one Collection. |
+| `deck` for a Collection (`DeckPicker`, `DeckTile`, `useDecks`, `DecksStatus`, `decksDir`, `decksPicked`, `src/shared/decks.ts`, `src/server/decks/`, `/api/host/decks`, kv document `decks`, `SongDeckFilter`, test ids `decks`, `decks-summary`, `decks-problem`, `songs-deck`, `docs/features/decks-and-songs.md`) | `collection` (`CollectionPicker`, `CollectionTile`, `useCollections`, `CollectionPickStatus`, `collectionsDir`, `collectionsPicked`, `src/shared/collections.ts`, `src/server/collections/`, `/api/host/collections`, kv document `collections`, `SongCollectionFilter`, test ids `collections`, `collections-summary`, `collections-problem`, `songs-collection`, `docs/features/collections-and-songs.md`) | GS 03 | `CollectionPickStatus` is the whole picker: all Collections and the picked ones. It is not `CollectionsStatus`, which is too close to `CollectionStatus`. `deck` stays for the Deck of a game: `buildDeck`, `deckSize`, `deck-empty`, `DeckLoading`. |
 | `DECKS_DIR` | `COLLECTIONS_DIR` | GS 03 | The app still reads `DECKS_DIR` when `COLLECTIONS_DIR` is not set. |
 | `SongsScreen` | `SongListScreen` | GS 03 | |
 | `DeckCard` (a song of a collection file) | `Song` | GS 04 | |
 | `trackId` (`revealedTrackId`, `/songs/:trackId`) | `spotifyId` (`revealedSpotifyId`, `/songs/:spotifyId`) | GS 04 | |
 | `track` for a Song (`track-unavailable`) | `song` (`song-unavailable`) | GS 04 | |
 | `disabled` / `enabled` for a Song (`disabledSongs`, `DisabledSongs`, `disabledCount`, `/songs/disabled-count`) | `switchedOff` / `switchedOn` (`switchedOffSongs`, `SwitchedOffSongs`, `switchedOffCount`, `/songs/switched-off-count`) | GS 04 | |
-| year source `card` | `printed` | GS 04 | |
-| year source `manual` | `fixed` | GS 04 | `YearStatus` already says `fixed`. |
-| `mbYear` | `originalYear` | GS 04 | |
+| song source `card` in the code (`SONG_SOURCES`, `source: 'card'`) | `printed` | GS 04 | The collection CSV files do not change: see Exceptions. |
+| year source `manual` (also `YearStatus` of `SongEditDialog.tsx`) | `fixed` | GS 04 | `YearStatus` of `src/shared/years.ts` already says `fixed`. |
+| `mbYear` (`picksMb`) | `originalYear` (`usesOriginalYear`) | GS 04 | |
 | `csvYear`, `later-than-csv` | `collectionYear`, `later-than-collection` | GS 04 | The year in the collection file. |
 | `years` for the check (`YearsJobStatus`, `yearsCheck`) | `yearCheck` (`YearCheckStatus`) | GS 04 | |
-| `seat` (`requireSeat`, `seatOf`, `src/frontend/phone/seat.ts`) | `player` (`requirePlayer`, `playerOf`, `src/frontend/phone/playerKey.ts`) | GS 05 | |
+| `seat` for a Player (`requireSeat`, `seatOf`, `seatExists`, `seatingRules`, `src/frontend/phone/seat.ts`) | `player` (`requirePlayer`, `joinedPlayerOf`, `playerExists`, `playerRules`, `src/frontend/phone/playerKey.ts`) | GS 05 | A name that holds a `Seat` value takes `joinedPlayer`, not `player`: `seatOf` -> `joinedPlayerOf`, `sim.seats` -> `sim.joinedPlayers`, `seatsInGame` -> `joinedPlayersInGame`, `ableSeats` -> `ableJoinedPlayers`. So it does not meet `state.players` or the count `players`. |
 | `Seat` (the join answer: player id and key) | `JoinedPlayer` | GS 05 | |
-| seat token (`Seat.token`, `tokenOf`, cookie `mp_seat`, local storage `music-party-seat`, header `X-Player-Token`) | `playerKey` (`playerKeyOf`, cookie `mp_player_key`, local storage `music-party-player-key`, header `X-Player-Key`) | GS 05 | The old cookie and storage names still load. |
-| `late`, `pending` for a player (`joinLate`, `TableView.pending`, `lateTitle`) | `turnSkip` (`joinRunningGame`, `TableView.turnSkip`, `turnSkipTitle`) | GS 05 | |
-| `noPhone`, `deviceHost` for a player | `phoneless` | GS 05 | The `phone` flag of a player stays. |
-| `guess`, `guesses` | `answer`, `answers` | GS 06 | |
+| seat token (`Seat.token`, `tokenOf`, `findPlayerByToken`, `TOKEN_HEADER`, `TOKEN_BYTES`, `SEAT_COOKIE`, `SEAT_KEY`, cookie `mp_seat`, local storage `music-party-seat`, header `X-Player-Token`) | `playerKey` (`playerKeyOf`, `findPlayerByKey`, `PLAYER_KEY_HEADER`, `PLAYER_KEY_BYTES`, `PLAYER_KEY_COOKIE`, `PLAYER_KEY_STORAGE`, cookie `mp_player_key`, local storage `music-party-player-key`, header `X-Player-Key`) | GS 05 | The old cookie and storage names still load. `token` alone is also the Token, so the name check bans only these names. |
+| saved field `token` of a Player key (kv `game`: `players[].token` and `removed[].token`; the `token` in the phone's saved seat) | `playerKey` | GS 05 | The old-data reader maps `token` to `playerKey` in these places only. `tokens` (the number of Tokens) stays. |
+| errors `no-seat`, `unknown-seat` (`actionLog.ts`) | `no-player-key`, `unknown-player` | GS 05 | `no-player` is taken: it is the error for an unknown player id. |
+| `late`, `pending` for a player (`joinLate`, `lateJoinRound`, `TableView.pending`, `lateTitle`, `data-pending`, test ids `late-banner`, `tv-pending`) | `turnSkip` (`joinRunningGame`, `turnSkipJoinRound`, `TableView.turnSkip`, `turnSkipTitle`, `data-turn-skip`, test ids `turn-skip-banner`, `tv-turn-skip`) | GS 05 | The kv `game` document saves `table.pending`: the old-data reader maps it. Other senses of `late` and `pending` are in Exceptions. |
+| `noPhone`, `deviceHost`, host-added for a player (`requireNoPhone`, `data-device="host"`, simulator `join(host)`, "host-added player" in comments and test names, `docs/features/no-phone-mode.md`) | `phoneless` (`requirePhoneless`, `data-device="phoneless"`, `join(phoneless)`, `docs/features/phoneless-players.md`) | GS 05 | The `phone` flag of a player stays. |
+| `guess`, `guesses` for the player's part of a Turn (`gameLog.ts` "X guesses <card>", "while the player guesses", "a new card to guess") | `place`, `places` | GS 06 | A Turn is "one player places one Card". `guess` for an Answer becomes `answer`. `guessing` and `guessVolume` have their own rows. |
 | turn step `guessing` (`toGuessing`, `not-guessing`) | `placing` (`toPlacing`, `not-placing`) | GS 06 | Turn steps: `placing`, `stealing`, `revealed`. |
-| `title` step and clock (`titleStep`, `titleMs`, clock `title`, times `titleVoice`, `titleType`) | `answerStep` (`answerMs`, clock `answerStep`, times `answerVoice`, `answerType`) | GS 06 | `title` of a Song stays. |
-| `guessVolume` (`guess-volume`, `GUESS_VOLUME_DEFAULT`) | `quietVolume` (`quiet-volume`, `QUIET_VOLUME_DEFAULT`) | GS 06 | |
+| `title` step and clock (`titleStep`, `titleMs`, clock `title`, times `titleVoice`, `titleType`, `ClockKind` and `HostStep` `title`, `toTitle`, `TitleAsk`, `TitleAnswer`, test ids `title-clock`, `title-countdown`) | `answerStep` (`answerMs`, clock `answerStep`, times `answerVoice`, `answerType`, `ClockKind` and `HostStep` `answerStep`, `toAnswerStep`, `AskStepScreen`, `AnswerStepScreen`, test ids `answer-step-clock`, `answer-step-countdown`) | GS 06 | `title` of a Song stays. |
+| `guessVolume` (`setGuessVolume`, `guess-volume`, `GUESS_VOLUME_DEFAULT`) | `quietVolume` (`setQuietVolume`, `quiet-volume`, `QUIET_VOLUME_DEFAULT`) | GS 06 | |
 | `volume` of the reveal (`MusicStatus.volume`, `/music/volume`, `VOLUME_DEFAULT`) | `revealVolume` (`/music/reveal-volume`, `REVEAL_VOLUME_DEFAULT`) | GS 06 | |
 | `discard`, `discards`, `discarded` | `dropped`, `droppedCards` | GS 06 | |
 | `disable-song`, `disableSong`, move `disable` | `omit-song`, `omitSong`, move `omit-song` | GS 07 | |
-| `restart` (`/game/restart`, `restartMove`) | `end-game` (`/game/end-game`, `endGameMove`) | GS 07 | |
-| `replay` (`/game/replay`) | `replay-song` (`/game/replay-song`) | GS 07 | |
+| `endGame` of `ending.ts` (the game is over and the Ranking shows) | `finishGame` | GS 07 | Do this before the next row: End game is the Host's action back to the Lobby. |
+| `restart` (`restart` of `ending.ts`, `/game/restart`, `restartMove`) | `endGame` (`/game/end-game`, `endGameMove`) | GS 07 | Other senses of `restart` are in Exceptions. |
+| play again (i18n `playAgain`, `playAgainTitle`, `playAgainLead`, test id `play-again`, `HostEnd`'s `playAgain`) | i18n `rankingEndGame`, `rankingEndGameTitle`, `rankingEndGameLead`, test id `ranking-end-game`, `endGame` | GS 07 | The End game button of the end screen. The i18n key `endGame` and the test id `end-game` are taken by the button in the settings. |
+| play again in the simulator (move kind `playAgain`, `GoOn` `playAgain`, `playAgain`, `playAgainMove`, `playAgainPools`, `playAgainAndStart`, `PLAY_AGAIN_MOVES`, `startAgain`, `startAgainMove`) | move kind `endGame`, `GoOn` `endFinishedGame`, `endGameAndStart`, `endGameAndStartMove`, `endGamePools`, `endGameAndStart`, `END_GAME_MOVES`, `startNextGame`, `startNextGameMove` | GS 07 | `GoOn` `endGame` (nobody is left) stays. |
+| `replay` (`/game/replay`, `effects.replayTurn`) | `replay-song` (`/game/replay-song`, `effects.replaySong`) | GS 07 | `replayTurn` is too close to Repeat turn. |
 | move `repeat` | move `repeat-turn` | GS 07 | |
 | `autoNext` (`stop-auto-next`, clock and setting `autoNext`) | `autoAdvance` (`stop-auto-advance`) | GS 07 | |
-| move `answer` (the host's Verdict) | move `verdict` | GS 07 | This frees `answer` for GS 10. |
+| `answer` for the Host's Verdict (move `answer`, route `/game/answer`, `answerSchema` of `gameRoutes.ts`) | `verdict` (move `verdict`, `/game/verdict`, `verdictSchema`) | GS 07 | This frees `answer` for GS 10. `judgeAnswer` stays: it judges an Answer. The kv `game` document saves undo moves. Old data has `answer` for the Verdict and new data has `answer` for the Answer, so the old-data reader must know which one it reads (for example a version number in the document). |
 | `UndoMove`, `UNDO_MOVES` | `Move`, `MOVES` | GS 07 | |
 | `gap`, `gaps`, `slot` for a Position | `position`, `positions` | GS 08, GS 09 | GS 08: the rules, the game state and the simulator. GS 09: the views, the screens and the docs. |
 | `GapBounds`, `GapSlot`, `gapText` | `PositionBounds`, `PositionButton`, `positionText` | GS 09 | |
 | errors `bad-gap`, `gap-taken` | `bad-position`, `position-taken` | GS 09 | |
 | test ids `gap-*`, `host-gap-*`, `steal-gap-*` | `position-*`, `host-position-*`, `steal-position-*` | GS 09 | |
-| `selected`, `selectedGap`, `selectGap` | `selection`, `select` | GS 10 | The route `/player/select` stays. |
-| the active player's `pick` (`pickGap`, `confirmGap`, `pickedGap`, `/player/pick`, `/game/host-play/pick`) | `confirmSelection`, `confirmedSelection` (`/player/confirm`, `/game/host-play/confirm`) | GS 10 | The phone's "Zatwierdź". |
-| `lock-in` (`lockIn`, `LockInAnswer`, `/player/lock-in`, `/game/host-play/lock-in`, move `lock-in`, error `locked-in`) | `answer` (`giveAnswer`, `Answer`, `/player/answer`, `/game/host-play/answer`, move `answer`, error `answer-given`) | GS 10 | The lock-in sends the Answer and ends the Answer step. |
-| clock and setting `gapPick` | `selection` | GS 10 | |
-| `timer` for a game clock (`Timer`, `TIMERS`, `timerOf`, `TimerRing`) | `clock` (`ClockSetting`, `CLOCK_SETTINGS`, `clockOf`, `ClockRing`) | GS 10 | `CLOCKS` and `ClockName` already exist. |
-| `challenger`, `stealer` | `thief` | GS 11 | |
-| the thief's `pick` (`StealPick`, `StealWindow.picks`, `thief.picking`, phone screen `StealPick`) | `ConfirmedSelection` (`StealWindow.confirmedSelections`, `thief.selecting`, phone screen `ThiefSelection`) | GS 11 | |
+| `selected`, `selectedGap`, `selectGap` | `selection`, `select` | GS 10 | The route `/player/select` stays. The kv `game` document saves `turn.selected`: the old-data reader maps it. |
+| the active player's `pick` (`pickGap`, `confirmGap`, `pickedGap`, `/player/pick`, `/game/host-play/pick`, `PickHead`, `PickRing`, `pickGapSub`, phone screen `pick`, simulator `pick`, `rightPick`, `pickFirst`, test id `gap-confirm`) | `confirmSelection`, `confirmedSelection` (`/player/confirm`, `/game/host-play/confirm`, `SelectionHead`, `SelectionRing`, `selectionSub`, phone screen `selection`, simulator `confirm`, `rightConfirm`, `confirmFirst`, test id `confirm-selection`) | GS 10 | The phone's "Zatwierdź". It comes before the Ask step and the Answer step. The phone cannot change it later. The Host can still change it for a Phoneless player in the Answer step, and the Answer sends the Position again. |
+| `picking` while a player chooses a Position (watch stage `picking`, `waitPicking`, `isHostPicking`, `hostPicks`) | `selecting` (`waitSelecting`, `isHostSelecting`, `hostSelects`) | GS 10 | |
+| `lockedGap` (`PhoneGame.tsx`, `StealOffer.tsx`, `StealPick.tsx`, `StealInfo.tsx`, test id `steal-gap-locked`) | `confirmedSelection` (test id `steal-position-confirmed`) | GS 10 | The active player's Confirmed selection, which a Thief cannot take. |
+| `lock-in` (`lockIn`, `LockInAnswer`, `lockInSchema`, `hostLockInSchema`, `lockInAndOpenWindow`, `useLockIn`, `lockInSending`, `/player/lock-in`, `/game/host-play/lock-in`, move `lock-in`, error `locked-in`, test ids `lock-in`, `lock-in-problem`, simulator `rightLockIn`, `GoOn` `lockIn`) | `answer` (`giveAnswer`, `GivenAnswer`, `answerSchema`, `hostAnswerSchema`, `giveAnswerAndOpenWindow`, `useGiveAnswer`, `answerSending`, `/player/answer`, `/game/host-play/answer`, move `answer`, error `answer-given`, test ids `give-answer`, `give-answer-problem`, `rightAnswer`, `GoOn` `giveAnswer`) | GS 10 | The lock-in sends the Answer and ends the Answer step. `Answer` stays the type of a title and an artist (`answer.ts`), so the type with the mode is `GivenAnswer`. |
+| clock and setting `gapPick` (`GAP_PICK_MS`, `gapPickTv`, test id `time-gapPick`, `ClockKind` `pick`, test ids `pick-countdown`, `gap-clock`) | `selection` (`SELECTION_MS`, `selectionTv`, test id `time-selection`, `ClockKind` `selection`, test ids `selection-countdown`, `selection-clock`) | GS 10 | |
+| `timer` for a game clock (`Timer`, `TIMERS`, `timerSchema`, `TimerRing`, `TimerRingProps`, `TimerRingSize`, `TimerTone`, the `timer` of `TimeField`) | `clock` (`ClockSetting`, `CLOCK_SETTINGS`, `clockSettingSchema`, `ClockRing`, `ClockRingProps`, `ClockRingSize`, `ClockTone`, `clock`) | GS 10 | `CLOCKS`, `ClockName` and `clockSchema` already exist. |
+| `challenger`, `stealer` for the player who claims or wins a Steal (`turn.ts`, `TurnMain.tsx`, `RevealMain.tsx`, `steal.test.ts`, `stealRoutes.test.ts`) | `thief`, `thieves` | GS 11 | |
+| `stealers`, `challenger` for players who may still claim a Steal (`HostPlayPanel.tsx`, `stealMoves.ts`, `endMoves.ts`) | `playersWhoCanSteal`, `someoneCanSteal` | GS 11 | They are not Thieves yet. |
+| the thief's `pick` (`StealPick`, `StealWindow.picks`, `thief.picking`, phone screen `StealPick` and `spick`, `stealPick`, `stealPickMove`, `thiefPicks`, `withPick`, `pickAt`, `stealPickTitle`, `hostThiefPicking`, `stealTagPicking`) | `ConfirmedSelection` (`StealWindow.confirmedSelections`, `thief.selecting`, phone screen `ThiefSelection` and `thiefSelection`, `thiefSelection`, `thiefSelectionMove`, `thiefSelects`, `withThiefSelection`, `selectionAt`, `thiefSelectionTitle`, `hostThiefSelecting`, `stealTagSelecting`) | GS 11 | The kv `game` document saves `picks` and `thief.picking`: the old-data reader maps them. |
 | clock and setting `thiefPick` | `thiefSelection` | GS 11 | |
 | `coin` (`coinPop`, `coinOut`) | `token` (`tokenPop`, `tokenOut`) | GS 11 | |
 | `exchange` | `trade` | GS 11 | |
-| `host` for the TV screen (`src/frontend/host/`, `HostScreen`, `HostGame`, `HostEnd`, `HostGate`, `HostView`, `hostView`, the view stream) | `tv` (`src/frontend/tv/`, `TvScreen`, `TvGame`, `TvEnd`, `TvGate`, `TvView`, `tvView`) | GS 12 | `host` stays for the person: the `/api/host/*` routes, `host-play` and `hostKey`. |
+| `host` for the TV screen (`src/frontend/host/`, `HostScreen`, `HostGame`, `HostEnd`, `HostGate`, `HostView`, `hostView`, the view stream, `Viewer` kind `'host'` in `hub.ts`, `isHost` in `app.ts`, click log screen `'host'` in `app.ts` and `clickLog.ts`, `LIMITS.host` in `turnLayout.ts`, test ids `host-game`, `host-end`, `host-lobby`, "host screen" in docs) | `tv` (`src/frontend/tv/`, `TvScreen`, `TvGame`, `TvEnd`, `TvGate`, `TvView`, `tvView`, `Viewer` kind `'tv'`, `isTv`, screen `'tv'`, `LIMITS.tv`, test ids `tv-game`, `tv-end`, `tv-lobby`, "TV") | GS 12 | `host` stays for the person: the `/api/host/*` routes, `host-play`, `hostKey`, the test ids of the host's actions (`host-step`, `host-next`, `host-play`, `host-end-steal`) and `'host'` as the name in the action log. |
 
 ## Exceptions
 
 These keep the old word:
 
-- The CSS `gap` property.
+- The CSS `gap` and `position` properties.
 - The HTML `disabled` attribute (also `aria-disabled` and `toBeDisabled`).
 - "track" in Spotify URLs, Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
+- "track" in the music interface that talks to Spotify (`musicPlayer.ts`, `fakeMusic.ts`): `MusicBackend.track`, `SpotifyTrack`, `fakeTrack`, `trackGate`, `FAKE_UNAVAILABLE_TRACK`. `trackId` and `track-unavailable` are still renamed there.
+- "track" of a UI control: the `track` class of `Switch` and `Forms.module.css`, the `track` prop of `Segmented`, the `track` ring of `TimerRing`.
+- `positionMs` and `position_ms`: the playback position in a recording (the Spotify word). It is not a Position.
+- The collection CSV files: the `card` column (the card number of a printed Collection) and the value `year_source=card`. The parser keeps reading them, so the files on the NAS and the test fixtures do not change.
 - The `decks/` folder in the repo and on the NAS, and the `/decks` path in the container. The name check allows these paths.
 - The TV page address `/admin`.
-- `pick` in other senses: a speaker, an avatar, the picked Collections.
-- `pending` of a Verdict, a login token of Spotify, and JavaScript timers (`setTimeout`, `clockTimer.ts`, Jest fake timers).
+- `host` for the HTTP `Host` header (`req.get('host')`, `isAllowedHost`).
+- `pick` in other senses: a speaker, an avatar, the picked Collections, a random choice in tests and the simulator, and the TypeScript `Pick<>` type.
+- `pending` in other senses: a Verdict, a login token of Spotify, an input that waits to be sent (`SettingsDialog.tsx`, `SettingsPanel.tsx`) and a font that loads (`NeonSign`).
+- `late` for too late: the timeout in `deckLoader.ts` and "a late click" (`src/shared/game.ts`).
+- `restart` of the server, the app or a shown time (`app.test.ts`, `musicRoutes.test.ts`, `deckLoader.ts`, `SongControls.tsx`, `docs/party.md`, `docs/architecture.md`).
+- `replay` of a simulator run: `SIM_REPLAY`, `replayPath`.
+- `guess` for working out a value: "guess a key", "not guessed from it".
+- JavaScript timers: `setTimeout` and its `timer`, `clockTimer.ts`, Jest fake timers, and `timerOf` and `restarted` in `clockTimer.test.ts`.
+
+The name check splits names at camelCase and kebab-case: `pauseAt` does not hold `seat`.

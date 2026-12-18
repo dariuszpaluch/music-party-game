@@ -1,6 +1,6 @@
 # Music Party
 
-A music party game: players place songs they hear on a timeline by year. The TV hosts the game and each player plays on a phone.
+A music party game: players place songs they hear on a timeline by year. The game runs on the TV, and each player plays on a phone.
 
 The `_PL_` line of a term gives the word of the Polish UI. A term with no `_PL_` line is not shown in the UI. Some code still uses old words: [docs/code-names.md](docs/code-names.md) gives the new code word for each.
 
@@ -177,7 +177,7 @@ The **Position** that a player chose for the **Card** but that is not final yet.
 _PL_: wybór
 
 **Confirmed selection**:
-The final **Position** of a player for the **Card**. The **Active player** has it after the answer step, with or without an **Answer**. A **Thief** has it when they confirm the position.
+The final **Position** of a player for the **Card**. The **Active player** confirms it before the **Answer step**; for a **Phoneless player** the **Host** can still change it in the answer step. A **Thief** has it when they confirm the position.
 _Avoid_: pick, lock-in
 _PL_: zatwierdzony wybór
 
@@ -261,7 +261,7 @@ The most **Tokens** that one player can hold. A right **Answer** at the cap give
 _PL_: komplet żetonów
 
 **Trade**:
-A player pays three **Tokens**, and the top **Card** of the **Deck** goes into the right place on their **Timeline**, with no guessing.
+A player pays three **Tokens**, and the top **Card** of the **Deck** goes into the right place on their **Timeline**, with no **Selection**.
 _Avoid_: exchange
 _PL_: wymiana
 
