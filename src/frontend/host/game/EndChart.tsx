@@ -10,14 +10,13 @@ import { barHeightOf, type Row } from './endScreen';
 
 const t = DICTIONARY.pl;
 
-/** Seconds before the first row slides in (after the sign has started), and the step between rows. */
 const ROW_START_S = 0.6;
 const ROW_STEP_S = 0.12;
-/** Each bar of the equalizer starts a little later than the one before. */
 const BAR_STEP_S = 0.17;
 
 const ChartRow = ({ player, place, index, late }: Row & { index: number; late: boolean }): ReactNode => {
   const medal = medalOf(place);
+
   return (
     <li
       className={`${styles.row} ${medal ? styles[medal] : ''}`}

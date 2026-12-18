@@ -20,7 +20,6 @@ const mockMotion = (reduce: boolean): void => {
   })) as unknown as typeof window.matchMedia;
 };
 
-/** Pretends to be a browser whose motion setting can change while the page is open. */
 const mockChangingMotion = (): ((reduce: boolean) => void) => {
   let reduce = false;
   const listeners = new Set<() => void>();
@@ -32,6 +31,7 @@ const mockChangingMotion = (): ((reduce: boolean) => void) => {
     addEventListener: (_: string, listener: () => void) => listeners.add(listener),
     removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
   })) as unknown as typeof window.matchMedia;
+
   return (next) => {
     reduce = next;
     listeners.forEach((listener) => listener());
@@ -113,6 +113,7 @@ describe('NeonSign', () => {
       configurable: true,
       value: { load: () => new Promise<void>((resolve) => (loaded = resolve)) },
     });
+
     try {
       act(() => root.render(<NeonSign tone="hit" word="hit" />));
       expect(container.querySelector('.pending')).not.toBeNull();

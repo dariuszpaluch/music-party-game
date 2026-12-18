@@ -12,7 +12,6 @@ import styles from './ResultScreen.module.css';
 
 export type ResultKind = Extract<GameScreen, 'good' | 'bad' | 'swin' | 'sbad' | 'reveal'>;
 
-/** `fx` is the frame: a teal glow on a hit, a lime glow on a won steal, grey when the card is out. */
 const ResultCard = ({ card, fx }: { card: PublicCard; fx?: 'teal' | 'lime' | 'grey' }): ReactNode => (
   <div className={[styles.card, fx && styles[fx]].filter(Boolean).join(' ')} data-testid="phone-card">
     <YearFill year={card.year} radius={16} className={styles.yearFill} />
@@ -24,7 +23,6 @@ const ResultCard = ({ card, fx }: { card: PublicCard; fx?: 'teal' | 'lime' | 'gr
   </div>
 );
 
-/** Word, colour, tube mode and the font size that fits 320 px. */
 const SIGNS = {
   good: { tone: 'hit', word: 'hit', mode: 'normal', size: 36 },
   bad: { tone: 'miss', word: 'miss', mode: 'faulty', size: 40 },
@@ -33,18 +31,49 @@ const SIGNS = {
 } as const;
 
 const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief: PublicPlayer | undefined): string => {
-  if (reveal.outcome === 'timeout') return t.resultTimeoutLead;
-  if (reveal.outcome === 'ended') return t.resultEndedLead;
+  if (reveal.outcome === 'timeout') {
+    return t.resultTimeoutLead;
+  }
+
+  if (reveal.outcome === 'ended') {
+    return t.resultEndedLead;
+  }
+
   const gap = t.gapShort(rightGapBounds(active.timeline, reveal.card.year));
+
   return thief ? t.resultBadStolenLead(gap, thief.name) : t.resultBadLead(gap);
 };
 
-/** The host has not decided yet, or the token cap stopped the token. Nothing for no answer, a "Nie" or a granted token. */
 const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => {
-  if (!answer) return null;
-  if (answer.verdict === 'given') return answer.tokenGranted ? null : t.answerTokensFull;
+  if (!answer) {
+    return null;
+  }
+
+  if (answer.verdict === 'given') {
+    return answer.tokenGranted ? null : t.answerTokensFull;
+  }
+
   const said = answer.mode === 'voice' || answer.title !== '' || answer.artist !== '';
+
   return answer.verdict === 'pending' && said ? t.answerJudging : null;
+};
+
+const FX_BY_SCREEN: { [S in Exclude<ResultKind, 'reveal'>]: 'teal' | 'lime' | 'grey' } = {
+  good: 'teal',
+  bad: 'grey',
+  swin: 'lime',
+  sbad: 'grey',
+};
+
+const revealLineOf = (
+  t: Dictionary,
+  { thief, outcome, active }: { thief: PublicPlayer | undefined; outcome: RevealView['outcome']; active: PublicPlayer },
+): string => {
+  if (thief) {
+    return t.resultTaken(thief.name);
+  }
+
+  return outcome === 'right' ? t.resultKept(active.name) : t.resultDropped(active.name);
 };
 
 export const ResultScreen = ({
@@ -62,12 +91,10 @@ export const ResultScreen = ({
 }): ReactNode => {
   const { card, outcome } = reveal;
   const thief = players.find(({ id }) => id === reveal.stolenBy);
+
   if (screen === 'reveal') {
-    const line = thief
-      ? t.resultTaken(thief.name)
-      : outcome === 'right'
-        ? t.resultKept(active.name)
-        : t.resultDropped(active.name);
+    const line = revealLineOf(t, { thief, outcome, active });
+
     return (
       <InfoScreen
         data-testid="phone-result"
@@ -86,9 +113,9 @@ export const ResultScreen = ({
     swin: t.resultStealWonLead,
     sbad: t.resultStealLostLead,
   }[screen];
-  // The token for the title shows only once it is granted: not while the host's verdict is open
   const tokenWon = !steal && reveal.answer?.tokenGranted;
   const note = steal ? null : answerNote(t, reveal.answer);
+
   return (
     <InfoScreen
       data-testid={steal ? 'phone-steal-result' : 'phone-result'}
@@ -97,7 +124,7 @@ export const ResultScreen = ({
       title={<NeonSign {...sign} lang={t.lang} size={size} />}
       sub={<span data-testid="result-lead">{lead}</span>}
     >
-      <ResultCard card={card} fx={screen === 'good' ? 'teal' : screen === 'swin' ? 'lime' : 'grey'} />
+      <ResultCard card={card} fx={FX_BY_SCREEN[screen]} />
       <div className={styles.chips}>
         {screen === 'good' && <Chip tone="teal">{t.revealPlusCard}</Chip>}
         {screen === 'swin' && <Chip tone="steal">{t.revealPlusCard}</Chip>}

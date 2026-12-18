@@ -34,7 +34,6 @@ const REVEAL: RevealView = {
 };
 const ANSWER: AnswerView = { title: 'a', artist: 'b', mode: 'type', verdict: 'given', tokenGranted: true };
 
-/** `active` defaults to Kasia, whose timeline has no 1999 card. */
 const render = (screen: ResultKind, reveal: Partial<RevealView> = {}, active = KASIA): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);
@@ -49,8 +48,10 @@ const render = (screen: ResultKind, reveal: Partial<RevealView> = {}, active = K
       />,
     ),
   );
+
   return host;
 };
+
 const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="${id}"]`);
 const sign = (host: HTMLElement, name: string) => host.querySelector(`[aria-label="${name}"]`);
 

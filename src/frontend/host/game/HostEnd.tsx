@@ -17,7 +17,6 @@ const t = DICTIONARY.pl;
 
 const RUNNER_COUNT = 2;
 
-/** One "Zagraj jeszcze raz" button: it goes back to the lobby, where the settings are, with the same players. */
 export const HostEnd = ({
   players,
   standings,
@@ -44,7 +43,10 @@ export const HostEnd = ({
     postAction('/api/host/game/restart')
       .then((error) => {
         setProblem(error);
-        if (!error) setAsking(false);
+
+        if (!error) {
+          setAsking(false);
+        }
       })
       .finally(() => setSending(false));
   };

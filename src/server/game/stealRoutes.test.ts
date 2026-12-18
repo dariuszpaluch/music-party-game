@@ -13,7 +13,6 @@ const HOST: Record<string, string> = {};
 const WINDOW_MS = 400;
 
 describe('steal routes (a real window of 400 ms)', () => {
-  /** The fixed window of the app; undefined: the app reads the "steal window" setting. */
   let windowMs: number | undefined = WINDOW_MS;
   let store: KvStore;
   let app: ReturnType<typeof createApp>;
@@ -60,10 +59,13 @@ describe('steal routes (a real window of 400 ms)', () => {
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  /** Three players, started. Returns the seats and which one is active. */
   const started = async (noPhone: string[] = []) => {
     const seats = [await join('Kasia'), await join('Ola'), await join('Tomek')];
-    for (const name of noPhone) await send('/api/host/players', { name });
+
+    for (const name of noPhone) {
+      await send('/api/host/players', { name });
+    }
+
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
@@ -77,6 +79,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     const gaps = [0, 1];
     const right = gaps.filter((gap) => placementIsRight(timeline, gap, state.table!.turn.card.year));
     const wrong = gaps.filter((gap) => !right.includes(gap));
+
     return { active, others, right, wrong };
   };
 
@@ -94,7 +97,6 @@ describe('steal routes (a real window of 400 ms)', () => {
       'not-thief',
     ]);
     expect((await send('/api/player/steal/claim', {}, as(others[0]))).status).toBe(204);
-    // One thief per window: the thief clock stops the steal clock, the others cannot press
     expect(await errorOf(await send('/api/player/steal/claim', {}, as(others[1])))).toEqual([400, 'steal-taken']);
     expect((await phoneView(others[1])).table!.turn).toMatchObject({
       steal: { frozen: true, thief: { playerId: others[0].playerId, picking: true } },
@@ -131,7 +133,6 @@ describe('steal routes (a real window of 400 ms)', () => {
     });
 
     expect((await send('/api/player/steal/pass', {}, as(others[1]))).status).toBe(204);
-    // No waiting for the 400 ms window
     expect((await phoneView(others[1])).table!.turn).toMatchObject({ step: 'revealed' });
     expect(await errorOf(await send('/api/player/steal/pass', {}, as(others[1])))).toEqual([400, 'not-stealing']);
   });
@@ -142,7 +143,6 @@ describe('steal routes (a real window of 400 ms)', () => {
 
     await send('/api/player/steal/claim', {}, as(others[0]));
     expect((await send('/api/player/steal/pass', {}, as(others[1]))).status).toBe(204);
-    // The thief is still picking: the window stays
     expect((await phoneView(others[1])).table!.turn.step).toBe('stealing');
     const calls = music.calls.length;
     expect((await send('/api/player/steal', { gap: right[0] }, as(others[0]))).status).toBe(204);
@@ -150,7 +150,6 @@ describe('steal routes (a real window of 400 ms)', () => {
     const revealed = (await phoneView(others[1])).table!.turn;
     expect(revealed).toMatchObject({ step: 'revealed' });
     expect(revealed.reveal).toMatchObject({ stolenBy: others[0].playerId });
-    // The early end runs the reveal effects like the normal end: the volume goes up
     expect(music.calls.slice(calls).some(({ action }) => action === 'setVolume')).toBe(true);
   });
 

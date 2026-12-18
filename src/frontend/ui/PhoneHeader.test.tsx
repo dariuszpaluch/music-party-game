@@ -15,6 +15,7 @@ describe('PhoneHeader', () => {
     const container = document.createElement('div');
     document.body.append(container);
     act(() => createRoot(container).render(<PhoneHeader {...props} />));
+
     return container;
   };
 

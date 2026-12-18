@@ -9,34 +9,53 @@ import { Chip } from './Chip';
 import styles from './PlayerRow.module.css';
 import { Tokens } from './Tokens';
 
-/** The host's steal button for a player without a phone: `can` steal, `on` steals now, `off` greyed (someone else steals). */
+/** `off`: someone else steals. */
 export type RowStealAction = 'can' | 'on' | 'off';
 
 export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   player: PublicPlayer;
-  /** The real ranking place (1, 1, 3 when two share 1st); 1st to 3rd get the medal colour. */
+  /** The real ranking place: 1, 1, 3 when two share 1st. */
   place: number;
   turn?: number;
   size?: 'tv' | 'phone';
   active?: boolean;
   next?: boolean;
-  /** The text of the lime steal tag, e.g. "kradnie 1983–1992". */
   steal?: ReactNode;
   stealClassName?: string;
-  /** Just got a card: the count ticks up with a "+1". `steal` is lime (lime only for steals), `hit` is teal. */
   gained?: 'hit' | 'steal';
-  /** Joined late: plays from the next round. */
   pending?: boolean;
   spend?: number;
   spendClassName?: string;
   stealAction?: RowStealAction;
   onSteal?: () => void;
-  /** Shows the host's "3 → karta" trade button. */
   onSwap?: () => void;
-  /** Disables the host's buttons while a request runs. */
   busy?: boolean;
-  /** Language of the texts (the TV is Polish). */
   lang?: Lang;
+};
+
+const lookOf = ({ active, gained, steal }: Pick<PlayerRowProps, 'active' | 'gained' | 'steal'>): string | undefined => {
+  if (active) {
+    return styles.active;
+  }
+
+  if (gained) {
+    return styles.gained;
+  }
+
+  return steal ? styles.stealing : undefined;
+};
+
+const RING_BY_GAIN = { steal: 'steal', hit: 'teal' } as const;
+
+const ringOf = (
+  active: boolean | undefined,
+  gained: PlayerRowProps['gained'],
+): ComponentProps<typeof Avatar>['ring'] => {
+  if (active) {
+    return 'player';
+  }
+
+  return gained && RING_BY_GAIN[gained];
 };
 
 /** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-pending`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
@@ -66,7 +85,8 @@ export const PlayerRow = ({
   const tv = size === 'tv';
   const cards = player.timeline.length;
   const medal = medalOf(place);
-  const look = active ? styles.active : gained ? styles.gained : steal ? styles.stealing : undefined;
+  const look = lookOf({ active, gained, steal });
+
   return (
     <div
       {...rest}
@@ -87,7 +107,7 @@ export const PlayerRow = ({
         name={player.name}
         color={player.color}
         size={tv ? 56 : 40}
-        ring={active ? 'player' : gained === 'steal' ? 'steal' : gained === 'hit' ? 'teal' : undefined}
+        ring={ringOf(active, gained)}
         ringGap="var(--raised)"
       />
       <div className={styles.info}>

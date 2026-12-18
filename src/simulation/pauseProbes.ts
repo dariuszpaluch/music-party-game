@@ -27,14 +27,13 @@ export const resetRefusalCounts = (): void => {
   Object.assign(pausedRefusals, refusalCounts());
 };
 
-/**
- * The request of a phone move that is right in every way but the pause: the right gap and answer, a challenger with
- * tokens, a thief who picks a free gap, a player with the tokens to spend. The rules are read from the stored game
- * (as the expected answers of the moves do) and written again here.
- */
 const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promise<Response>) | null => {
   const table = playingTable(state);
-  if (!table) return null;
+
+  if (!table) {
+    return null;
+  }
+
   const { turn } = table;
   const active = activeId(state);
   const others = actorsOf(sim, state).filter(({ playerId }) => playerId !== active);
@@ -42,14 +41,13 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   const gap = gapOf(state, 'right');
   const answer = { title: turn.card.title, artist: turn.card.artist };
   const challenger = others.find(({ playerId }) => tokensOf(state, playerId) >= STEAL_COST);
-  // A thief the host removed has no tokens and no player: its pick would not be refused for the pause
   const thief = state.players.find(({ id }) => id === turn.thief?.playerId);
   const trader = actorsOf(sim, state).find(
     ({ playerId }) => tokensOf(state, playerId) >= TRADE_COST && !(turn.step === 'stealing' && playerId === active),
   );
-  // The host plays for a player without a phone the same way, so a pause must refuse those moves too
   const via = (playerId: string, route: PhoneKind, body: object = {}) =>
     canSendAs(sim, playerId, route) ? () => sendAs(sim, state, playerId, route, body) : false;
+  const gapNextToLocked = turn.gap === 0 ? 1 : 0;
   const requests: Record<PhoneKind, (() => Promise<Response>) | false | undefined> = {
     select: guessing && via(active, 'select', { gap }),
     pick: guessing && via(active, 'pick', { gap }),
@@ -57,42 +55,54 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     'lock-in': guessing && via(active, 'lock-in', { gap, ...answer }),
     claim: turn.step === 'stealing' && !turn.thief && !!challenger && via(challenger.playerId, 'claim'),
     pass: turn.step === 'stealing' && !!challenger && via(challenger.playerId, 'pass'),
-    // The gap next to the locked one: a thief may pick it
-    steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { gap: turn.gap === 0 ? 1 : 0 }),
+    steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { gap: gapNextToLocked }),
     skip: guessing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
     trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),
   };
+
   return requests[kind] || null;
 };
 
-/**
- * Sends the host's undo to a paused game (with the step that is on top): refused, because the old song would resume
- * instead of the new one starting. A game with nothing to undo has nothing to probe.
- */
 const probePausedUndo = async (sim: Sim): Promise<void> => {
   const top = stackOf(sim).at(-1);
-  if (!top) return;
+
+  if (!top) {
+    return;
+  }
+
   const res = await sim.send('/host/game/undo', { move: top.move, depth: stackOf(sim).length });
   const body = await res.text();
-  if (res.ok || !body.includes('paused')) throw new Error(`an undo of a paused game answered ${res.status} ${body}`);
+
+  if (res.ok || !body.includes('paused')) {
+    throw new Error(`an undo of a paused game answered ${res.status} ${body}`);
+  }
+
   undoCounts.refused.paused += 1;
 };
 
-/**
- * Sends a paused game every phone move that it would accept if it ran, and counts the refusals per kind. A kind that
- * a running game would refuse too is not sent: a refusal for another reason would not show that the pause refuses.
- */
+/** Counts the refusals per kind. A kind that a running game would refuse too is not sent: it would prove nothing. */
 export const probePaused = async (sim: Sim, state: GameState): Promise<void> => {
   for (const kind of PHONE_KINDS) {
     const request = phoneRequest(sim, state, kind);
-    if (!request) continue;
+
+    if (!request) {
+      continue;
+    }
+
     const res = await request();
     const body = await res.text();
-    if (res.ok) throw new Error(`${kind} of a phone was accepted in a paused game`);
-    if (!body.includes('paused'))
+
+    if (res.ok) {
+      throw new Error(`${kind} of a phone was accepted in a paused game`);
+    }
+
+    if (!body.includes('paused')) {
       throw new Error(`${kind} of a phone was refused in a paused game, but not for the pause: ${body}`);
+    }
+
     pausedRefusals[kind] += 1;
   }
+
   await probePausedUndo(sim);
   unchanged(state, await sim.game());
 };

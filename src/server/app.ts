@@ -37,9 +37,8 @@ const HTTP_UNAUTHORIZED = 401;
 const baseManifest = pwaManifest({
   name: 'Music Party',
   description: 'Muzyczna gra imprezowa: telewizor pokazuje planszę, gracze grają na telefonach',
-  backgroundColor: '#0E0F1A', // server side: the manifest cannot read CSS tokens (same as --bg)
+  backgroundColor: '#0E0F1A',
 });
-// The maskable icon has its own file (the mark sits inside the safe circle); the core option would reuse the "any" one
 const manifest = {
   ...baseManifest,
   icons: [
@@ -63,12 +62,9 @@ export type AppOptions = {
   music?: MusicBackend;
   decksDir: string;
   musicBrainz?: MusicBrainzClient;
-  /**
-   * Fixed length of the steal window in ms; 0 = no window (most tests). A function is read at each lock-in (e2e: a game
-   * can change it). Default: the "steal window" setting.
-   */
+  /** Fixed length of the steal window in ms; 0 = no window. A function is read at each lock-in. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
-  /** Fixed length of every turn clock (the gap pick, the title step) in ms. Default: the settings. e2e: a clock that never runs out by itself. */
+  /** Fixed length of every turn clock (the gap pick, the title step) in ms. Default: the settings. */
   clockMs?: number;
   now?: () => Date;
   /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */
@@ -115,20 +111,24 @@ export const createApp = ({
   const game = createGameDocument(store);
   const hub = createHub(() => now().getTime(), log);
   const saveChange = createChangeGame(game, hub, log);
-  // Every change may start, freeze or end a clock: the step gets its clock, and the timer arms for the new deadline.
-  // A deck that loads its cards from Spotify gets them around the change: the rules never wait for the network.
-  // `waitForCards: false` is for the change that ends the game: it never waits for Spotify.
+
   const changeWith =
     (waitForCards: boolean): ChangeGame =>
     async (change) => {
-      if (waitForCards) await deckLoader.ready();
+      if (waitForCards) {
+        await deckLoader.ready();
+      }
+
       const next = await saveChange((state) => settleClock(change(state), now().getTime(), clockMs));
       await clockTimer.sync();
+
       if (next.table?.upcoming.length && next.table.deck.length < LOOK_AHEAD) {
         deckLoader.refill().catch((error: unknown) => console.error(`[${NAME}] deck loading failed`, error));
       }
+
       return next;
     };
+
   const changeGame = changeWith(true);
   const endGameChange = changeWith(false);
 
@@ -152,11 +152,12 @@ export const createApp = ({
     musicBrainz,
     years,
   });
-  /** The Spotify data of a finished game: the unsure years and the cached covers. */
+
   const forgetSpotifyData = async (): Promise<void> => {
     covers.clear?.();
     await deckLoader.forget();
   };
+
   const musicRoutes = createMusicRoutes({
     music,
     store,
@@ -164,6 +165,7 @@ export const createApp = ({
     loginOrigin,
     guessing: async () => {
       const { phase, table } = await game.get();
+
       return phase === 'playing' && table?.turn.step !== 'revealed';
     },
     now: () => now().getTime(),
@@ -187,14 +189,15 @@ export const createApp = ({
   onClockTimer?.(clockTimer);
   app.locals.stopClock = clockTimer.stop;
   app.locals.deckIdle = deckLoader.idle;
-  // A restart: arm the timer again from the saved deadlines (a game saved before the clocks gets its clock here).
-  // It never waits for a card: with Spotify down the clock must still run.
-  // The Spotify data of a finished game goes now. The end screen needs no resume after a restart, so it is left like
-  // "Zakończ grę" leaves it; a game in the lobby only forgets the years.
   endGameChange((state) => state)
     .then(async (state) => {
-      if (state.phase === 'ended') await endGameChange(restart);
-      if (state.phase !== 'playing') await forgetSpotifyData();
+      if (state.phase === 'ended') {
+        await endGameChange(restart);
+      }
+
+      if (state.phase !== 'playing') {
+        await forgetSpotifyData();
+      }
     })
     .catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
   const gameRoutes = createGameRoutes({
@@ -219,7 +222,11 @@ export const createApp = ({
     changeGame,
     preview: async (trackId) => {
       const device = await musicRoutes.speaker();
-      if (device.supportsVolume) await music.player.setVolume(await musicRoutes.volume(), device.id);
+
+      if (device.supportsVolume) {
+        await music.player.setVolume(await musicRoutes.volume(), device.id);
+      }
+
       await music.player.play(`spotify:track:${trackId}`, device.id);
     },
     stopPreview: async () => music.player.pause((await musicRoutes.speaker()).id),
@@ -228,11 +235,9 @@ export const createApp = ({
   });
   const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, now });
   api.use(createHostKeyRoutes(hostKey));
-  // Without `HOST_KEY` there is no access check: the game runs only at home, so anyone on the network may open the host screen
   api.use(
     '/host',
     requireHostKey(hostKey),
-    // The host screen asks this first: a 401 means "show the key form"
     express.Router().get('/session', (_req, res) => void res.status(204).end()),
     createHostRoutes({ game, hub, publicUrl }),
     playerRoutes.host,
@@ -249,11 +254,14 @@ export const createApp = ({
 
   const renderShell: express.RequestHandler = (_req, res) => res.render('index', { version, assets: pageAssets() });
   app.get('/', renderShell);
-  // The shell holds no secret, and the key form is part of it: without the key the status is 401 and the page still loads
   app.get('/admin', (req, res, next) => {
-    if (!hostKeyHeld(req, hostKey)) res.status(HTTP_UNAUTHORIZED);
+    if (!hostKeyHeld(req, hostKey)) {
+      res.status(HTTP_UNAUTHORIZED);
+    }
+
     renderShell(req, res, next);
   });
   app.use(jsonErrorHandler);
+
   return app;
 };

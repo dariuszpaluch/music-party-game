@@ -21,11 +21,6 @@ describe('/healthz backup age', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  /**
-   * Starts createAppServer and calls `GET /healthz`.
-   * @param backupDir - Backup folder passed to the server.
-   * @param backupAgeHours - When set, a snapshot of this age is written first.
-   */
   const health = async (backupDir: string | undefined, backupAgeHours?: number) => {
     if (backupAgeHours !== undefined) {
       const file = path.join(dir, 'store-2026-11-09.sqlite');
@@ -33,6 +28,7 @@ describe('/healthz backup age', () => {
       const at = new Date(Date.now() - backupAgeHours * HOUR_MS);
       utimesSync(file, at, at);
     }
+
     const app = createAppServer({ name: 'test', rootDir: os.tmpdir(), manifest: {}, sentryDsn: '', backupDir });
     const port = await new Promise<number>((resolve) => {
       server = app.listen(0, () => {
@@ -41,6 +37,7 @@ describe('/healthz backup age', () => {
       });
     });
     const res = await fetch(`http://127.0.0.1:${port}/healthz`);
+
     return { status: res.status, body: (await res.json()) as HealthBody };
   };
 

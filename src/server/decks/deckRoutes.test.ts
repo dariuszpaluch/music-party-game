@@ -29,6 +29,7 @@ describe('deck routes (host settings, fixture editions)', () => {
     });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
+
   const host = (method: string, body?: unknown) =>
     fetch(`${url}/api/host/decks`, {
       method,
@@ -45,8 +46,8 @@ describe('deck routes (host settings, fixture editions)', () => {
     await start(FIXTURES);
     const status = (await (await host('GET')).json()) as DecksStatus;
     expect(status.folderFound).toBe(true);
-    expect(status.editions).toEqual([
-      ...[
+    expect(status.editions).toEqual(
+      [
         { code: 'aaae0001', name: 'Original', color: '#FFD23F', icon: 'vinyl', printed: true, cards: 3, skipped: 2 },
         {
           code: 'aaae0002',
@@ -59,7 +60,7 @@ describe('deck routes (host settings, fixture editions)', () => {
         },
         { code: 'aaae0004', name: 'Summer Party', color: '#FFA43A', icon: 'sun', printed: true, cards: 10, skipped: 0 },
       ].map((edition) => ({ ...edition, available: true, broken: false })),
-    ]);
+    );
     expect(status).toMatchObject({ picked: ['aaae0001'], deckSize: 3, skipped: 2 });
     expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);
   });
@@ -73,7 +74,6 @@ describe('deck routes (host settings, fixture editions)', () => {
       skipped: 4,
     });
     expect(await (await host('GET')).json()).toMatchObject({ deckSize: 13 });
-    // An empty pick is saved; the game start refuses the empty deck
     expect(await (await host('POST', { picked: [] })).json()).toMatchObject({ picked: [], deckSize: 0 });
     expect(await (await host('GET')).json()).toMatchObject({ picked: [] });
   });
@@ -89,6 +89,7 @@ describe('deck routes (host settings, fixture editions)', () => {
   it('answers with the edition marked broken when one file is malformed, not with a 500', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
     try {
       writeFileSync(path.join(dir, 'aaae0001.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B\n');
       await start(dir);
@@ -106,6 +107,7 @@ describe('deck routes (host settings, fixture editions)', () => {
 describe('createDecks with a pick saved under an old code', () => {
   it('reads the old code (file name up to the first -) as the whole file name', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+
     try {
       writeFileSync(path.join(dir, 'my-rock.csv'), readFileSync(path.join(FIXTURES, 'aaae0002.csv')));
       const store = new KvStore(':memory:');

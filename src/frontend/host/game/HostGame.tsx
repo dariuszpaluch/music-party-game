@@ -13,7 +13,7 @@ import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
-import { NextButton } from '../../ui/NextButton';
+import { NextButton, type NextState } from '../../ui/NextButton';
 import { Slider } from '../../ui/Slider';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
@@ -35,27 +35,34 @@ export type GameView = HostView & { table: TableView };
 
 const TRADE_NOTICE_MS = 7_000;
 
-/** A trade that was already there when the screen opened is not announced again. */
 const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: PublicPlayer[] }): ReactNode => {
   const [shown, setShown] = useState<TradeView | null>(null);
   const seen = useRef(trade?.id ?? 0);
   const id = trade?.id;
   useEffect(() => {
-    // An undone trade takes the id back (or clears it): hide its notice, and the next trade is new again
     if (!trade || trade.id < seen.current) {
       seen.current = trade?.id ?? 0;
       setShown(null);
+
       return undefined;
     }
-    if (trade.id === seen.current) return undefined;
+
+    if (trade.id === seen.current) {
+      return undefined;
+    }
+
     seen.current = trade.id;
     setShown(trade);
     const timer = setTimeout(() => setShown(null), TRADE_NOTICE_MS);
+
     return () => clearTimeout(timer);
-    // A new view brings a new `trade` object for the same trade: only the id says it is a new one
   }, [id]);
   const trader = players.find((player) => player.id === shown?.playerId);
-  if (!shown || !trader) return null;
+
+  if (!shown || !trader) {
+    return null;
+  }
+
   return (
     <div className={styles.tradeNotice} role="status" data-testid="trade-notice">
       <Icon name="refresh-cw" size={26} strokeWidth={2.5} />
@@ -74,8 +81,13 @@ const SpeakerStatus = ({
   revealed: boolean;
 }): ReactNode => {
   const { inputProps } = useSlider(status?.volume ?? 0, (percent) => void setVolume(percent));
-  if (!status?.speaker) return null;
+
+  if (!status?.speaker) {
+    return null;
+  }
+
   const noVolume = status.devices.some((device) => device.id === status.speaker?.id && !device.supportsVolume);
+
   return (
     <div className={styles.speaker} data-testid="speaker-status">
       <Icon name={revealed ? 'volume-2' : 'volume-1'} size={20} />
@@ -96,6 +108,26 @@ const SpeakerStatus = ({
   );
 };
 
+const nextStateOf = (revealed: boolean, isCounting: boolean, isWaitingForVerdict: boolean): NextState => {
+  if (!revealed) {
+    return 'locked';
+  }
+
+  if (isCounting) {
+    return 'counting';
+  }
+
+  return isWaitingForVerdict ? 'waiting' : 'ready';
+};
+
+const nextLabelOf = (revealed: boolean, finalTurn: boolean, nextPlayer: ReturnType<typeof nextPlayerOf>): string => {
+  if (revealed && finalTurn) {
+    return t.showResults;
+  }
+
+  return revealed && nextPlayer ? t.nextPlayer(nextPlayer.name) : t.nextAfterReveal;
+};
+
 export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const { table, players } = view;
   const { turn } = table;
@@ -106,7 +138,6 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const [sending, setSending] = useState(false);
   const autoNext = turn.clock?.name === 'autoNext' ? turn.clock : null;
   const autoNextLeft = useCountdown(autoNext);
-  // The show of a reveal plays once per turn. A screen that opens on a reveal already there (a reload) skips it.
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const kind = turn.reveal ? revealKind(turn.reveal) : null;
   const showReveal = turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId;
@@ -119,9 +150,11 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   const { paused } = table;
 
   const judge = (accepted: boolean): void => {
-    if (!turn.reveal) return;
+    if (!turn.reveal) {
+      return;
+    }
+
     setSending(true);
-    // The turn id keeps a late click from judging the next turn
     postAction('/api/host/game/answer', { accepted, turnId: turn.reveal.turnId })
       .then(setProblem)
       .finally(() => setSending(false));
@@ -131,32 +164,85 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
     action: 'next' | 'stop-auto-next' | 'retry' | 'pause' | 'resume' | 'disable-song' | 'repeat-turn' | 'seek',
   ): Promise<void> => {
     setSending(true);
-    // The turn id keeps a double click from acting on the next song
     const body =
       action === 'next' || action === 'disable-song' || action === 'repeat-turn' || action === 'stop-auto-next'
         ? { turnId: view.turnId }
         : {};
+
     return postAction(`/api/host/game/${action}`, body)
       .then(setProblem)
       .finally(() => setSending(false));
   };
-  // "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it
+
   const guessing = turn.step === 'guessing';
-  // Same rule as the speaker (turnEffects): every step before the reveal plays the guess volume
   const guessVolume = turn.step !== 'revealed';
-  // The host's moves for players without a phone (turn steps, steal and trade): each goes to `/host-play/<action>`
   const hostPlay: HostPlay = {
     busy: sending,
     act: (action, body = {}) => {
       setSending(true);
-      // The turn id keeps a late click from acting on the next turn
       void postAction(`/api/host/game/host-play/${action}`, { ...body, turnId: view.turnId })
         .then(setProblem)
         .finally(() => setSending(false));
     },
   };
   const rowActions = (player: PublicPlayer) => rowActionsOf(player, table, hostPlay);
-  const nextState = !revealed ? 'locked' : autoNext ? 'counting' : waitingForVerdict ? 'waiting' : 'ready';
+  const nextLabel = nextLabelOf(revealed, finalTurn, nextPlayer);
+  const nextState = nextStateOf(revealed, autoNext !== null, waitingForVerdict);
+
+  const mainScreen = (current: NonNullable<typeof active>): ReactNode => {
+    if (turn.reveal && showReveal && kind) {
+      return (
+        <RevealAnimation
+          kind={kind}
+          reveal={turn.reveal}
+          trackId={view.revealedTrackId}
+          active={current}
+          thief={players.find(({ id }) => id === turn.reveal?.stolenBy)}
+          gapText={t.gapShort(
+            gapBounds(
+              turn.reveal.outcome === 'right' ? current.timeline.filter((_, i) => i !== turn.gap) : current.timeline,
+              turn.gap ?? 0,
+            ),
+          )}
+          onDone={() => setShownTurnId(turn.reveal?.turnId ?? null)}
+        />
+      );
+    }
+
+    if (turn.reveal) {
+      return (
+        <RevealMain
+          active={current}
+          players={players}
+          table={table}
+          gap={turn.gap ?? 0}
+          reveal={turn.reveal}
+          trackId={view.revealedTrackId}
+          onJudge={judge}
+          judging={sending}
+          rowActions={rowActions}
+        />
+      );
+    }
+
+    return (
+      <TurnMain
+        active={current}
+        players={players}
+        table={table}
+        gap={turn.gap}
+        pickedGap={turn.pickedGap}
+        selectedGap={turn.selectedGap}
+        steal={turn.steal}
+        clock={turn.clock}
+        ask={turn.ask}
+        answerMode={view.settings.answerMode}
+        hostPlay={hostPlay}
+        hostTurn={!current.phone}
+        rowActions={rowActions}
+      />
+    );
+  };
 
   return (
     <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused} data-led>
@@ -247,51 +333,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           <p>{t.noPlayersLead}</p>
         </main>
       )}
-      {active &&
-        (turn.reveal && showReveal && kind ? (
-          <RevealAnimation
-            kind={kind}
-            reveal={turn.reveal}
-            trackId={view.revealedTrackId}
-            active={active}
-            thief={players.find(({ id }) => id === turn.reveal?.stolenBy)}
-            gapText={t.gapShort(
-              gapBounds(
-                turn.reveal.outcome === 'right' ? active.timeline.filter((_, i) => i !== turn.gap) : active.timeline,
-                turn.gap ?? 0,
-              ),
-            )}
-            onDone={() => setShownTurnId(turn.reveal?.turnId ?? null)}
-          />
-        ) : turn.reveal ? (
-          <RevealMain
-            active={active}
-            players={players}
-            table={table}
-            gap={turn.gap ?? 0}
-            reveal={turn.reveal}
-            trackId={view.revealedTrackId}
-            onJudge={judge}
-            judging={sending}
-            rowActions={rowActions}
-          />
-        ) : (
-          <TurnMain
-            active={active}
-            players={players}
-            table={table}
-            gap={turn.gap}
-            pickedGap={turn.pickedGap}
-            selectedGap={turn.selectedGap}
-            steal={turn.steal}
-            clock={turn.clock}
-            ask={turn.ask}
-            answerMode={view.settings.answerMode}
-            hostPlay={hostPlay}
-            hostTurn={!active.phone}
-            rowActions={rowActions}
-          />
-        ))}
+      {active && mainScreen(active)}
 
       <footer className={styles.footer}>
         <SongControls
@@ -347,11 +389,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
             disabled={!revealed || sending || paused}
             onClick={() => void send('next')}
           >
-            {revealed && finalTurn
-              ? t.showResults
-              : revealed && nextPlayer
-                ? t.nextPlayer(nextPlayer.name)
-                : t.nextAfterReveal}
+            {nextLabel}
           </NextButton>
         </div>
       </footer>

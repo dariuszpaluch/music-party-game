@@ -1,4 +1,3 @@
-// The stream of the screen is replaced by one `view` event, so no game has to be played.
 import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
@@ -6,7 +5,6 @@ import type { ClockView, HostView, PublicCard, PublicPlayer, StealWindow, TableV
 import { DEFAULT_SETTINGS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
-/** Name, cards and tokens of 9 players in seat order; Kasia (the 7th) plays, Ola (the 8th) is next. */
 const SEATS = [
   ['Tomek', 4, 1],
   ['Marta', 5, 0],
@@ -19,7 +17,6 @@ const SEATS = [
   ['Zosia', 1, 2],
 ] as const;
 
-/** A timeline of `count` cards (years 1970 + 3 per card). */
 const cards = (count: number): PublicCard[] =>
   Array.from({ length: count }, (_, i) => ({ title: `Piosenka ${i}`, artist: 'Wykonawca', year: 1970 + i * 3 }));
 
@@ -71,6 +68,7 @@ const view = ({
     lastRound: false,
     tieBreak: null,
   };
+
   return {
     phase: 'playing',
     undo: null,
@@ -119,7 +117,6 @@ test(
     await expect(rows.locator('xpath=./div/span[1]')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
     await expect(rows.nth(0)).toContainText('Tomek');
     await expect(rows.nth(6)).toContainText('Kasia');
-    // Places by cards then tokens: Ola 7 cards is 1st, Marta 2nd, Wmmm 3rd, Tomek 4th (same cards, fewer tokens)
     expect(await rows.evaluateAll((all) => all.map((row) => row.getAttribute('data-place')))).toEqual([
       '4',
       '2',
@@ -132,7 +129,6 @@ test(
       '9',
     ]);
     await expect(rows.nth(7).getByTestId('tv-place')).toHaveText('#1');
-    // "następny" only on the player after the active one
     await expect(host.getByTestId('tv-next')).toHaveCount(1);
     await expect(rows.nth(7).getByTestId('tv-next')).toHaveText('następny');
     await expect(host.getByTestId('players-goal')).toHaveText('kolejność tur · do wygranej 10');
@@ -148,7 +144,6 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
-    // Kasia's cards: 1970, 1973, 1976; she locked in gap 2, the thief takes gap 1 (between 1970 and 1973)
     await showTurn(host, view({ steal: stealOf([{ playerId: 'tomek', gap: 1 }]) }));
     const card = host.getByTestId('tv-timeline').getByTestId('steal-gap');
     await expect(card).toContainText('Kradzież');
@@ -215,7 +210,6 @@ test(
     await expect(host.getByTestId('host-step')).toHaveText('Krok 1 z 4 · miejsce');
     await expect(host.getByTestId('turn-state')).toHaveText('Host klika za Kasia · wskaż lukę');
     await expect(host.getByTestId('pick-seconds')).toHaveText('41');
-    // No pills while the tile shows the step; the "?" card is the picked slot, not a card
     await expect(host.getByTestId('mystery-card')).toHaveCount(0);
     await expect(host.getByTestId('host-gap-0')).toHaveText('Tutaj');
     expect((await host.getByTestId('host-gap-0').boundingBox())?.width).toBe(68);
@@ -247,6 +241,7 @@ const timelineLayoutOf = (host: Page) =>
         []),
     ];
     const root = document.documentElement;
+
     return {
       rows: new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size,
       timelineScrolls: !!box && box.scrollHeight > box.clientHeight,
@@ -254,10 +249,12 @@ const timelineLayoutOf = (host: Page) =>
       inside: items.every((item) => {
         const rect = item.getBoundingClientRect();
         const bounds = box?.getBoundingClientRect();
+
         return !!bounds && rect.left >= bounds.left && rect.right <= bounds.right && rect.bottom <= bounds.bottom;
       }),
       onScreen: items.every((item) => {
         const rect = item.getBoundingClientRect();
+
         return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
       }),
     };

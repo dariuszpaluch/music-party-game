@@ -16,6 +16,7 @@ export class JoinFailure extends Error {
 /** @throws JoinFailure with the refusal code, or `failed` for a network or server problem. */
 export const joinGame = async (name: string, avatar?: AvatarId): Promise<Seat> => {
   let res: Response;
+
   try {
     res = await fetch('/api/join', {
       method: 'POST',
@@ -25,9 +26,15 @@ export const joinGame = async (name: string, avatar?: AvatarId): Promise<Seat> =
   } catch {
     throw new JoinFailure('failed');
   }
+
   const body: unknown = await res.json().catch(() => undefined);
-  if (res.ok) return body as Seat;
+
+  if (res.ok) {
+    return body as Seat;
+  }
+
   const code = typeof body === 'object' && body !== null && 'error' in body ? body.error : undefined;
+
   throw new JoinFailure(isJoinError(code) ? code : 'failed');
 };
 
@@ -46,7 +53,13 @@ export const openSession = (token: string): Promise<'ok' | 'gone' | 'failed'> =>
     method: 'POST',
     headers: { 'Content-Type': 'application/json', [TOKEN_HEADER]: token },
   })
-    .then((res) => (res.ok ? 'ok' : res.status === HTTP_NOT_FOUND ? 'gone' : 'failed'))
+    .then(({ ok, status }) => {
+      if (ok) {
+        return 'ok';
+      }
+
+      return status === HTTP_NOT_FOUND ? 'gone' : 'failed';
+    })
     .catch(() => 'failed');
 
 /** None when the server cannot be reached (the join then checks the pick again). */

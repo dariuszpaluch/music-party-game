@@ -10,7 +10,6 @@ import type { useDecks } from './useDecks';
 
 const t = DICTIONARY.pl;
 
-/** The name, colour and icon of a tile come from the deck's `.json`. */
 const GROUPS = [
   {
     id: 'printed',
@@ -36,20 +35,27 @@ export const DeckPicker = ({
   onSongs: () => void;
 }): ReactNode => {
   const { status, failed, saving, pick } = decks;
-  if (!status)
+
+  if (!status) {
     return failed ? (
       <p className={styles.problem} role="alert">
         {t.decksFailed}
       </p>
     ) : null;
+  }
+
   const toggle = (code: EditionCode, on: boolean): void =>
     void pick(on ? [...status.picked, code] : status.picked.filter((picked) => picked !== code));
+
   return (
     <div className={styles.decks} data-testid="decks">
       {GROUPS.map(({ id, title, label, source, holds }) => {
-        // An empty file is not shown; a damaged one is, so the host knows to fix it
         const shown = status.editions.filter((edition) => holds(edition) && (edition.available || edition.broken));
-        if (shown.length === 0) return null;
+
+        if (shown.length === 0) {
+          return null;
+        }
+
         return (
           <section key={id} className={styles.group}>
             <h3 className={styles.groupTitle}>
@@ -68,6 +74,7 @@ export const DeckPicker = ({
               {shown.map((edition) => {
                 const { code, name, icon, color } = edition;
                 const on = status.picked.includes(code);
+
                 return (
                   <DeckTile
                     key={code}
@@ -77,7 +84,6 @@ export const DeckPicker = ({
                     color={color}
                     on={on}
                     data-testid={`deck-${code}`}
-                    // A second tap while a save runs would compute from the old pick
                     disabled={saving || !edition.available}
                     onClick={() => toggle(code, !on)}
                   />

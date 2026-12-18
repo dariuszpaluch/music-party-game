@@ -2,7 +2,6 @@ import type { Card, GameState } from './state';
 
 export type Log = (line: string) => void;
 
-/** Spotify data must not outlive the game, and the log does: a card with Spotify data shows only its track id. */
 const cardText = ({ trackId, title, artist, year, spotify }: Card): string =>
   spotify ? `track ${trackId}` : `"${title}" - ${artist} (${year})`;
 
@@ -32,21 +31,31 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
   }
 
   const table = next.table;
-  if (!table || next.phase !== 'playing') return lines;
+
+  if (!table || next.phase !== 'playing') {
+    return lines;
+  }
+
   const before = prev.table?.turn;
   const turn = table.turn;
-  if (prev.table?.paused !== table.paused && prev.table) lines.push(table.paused ? 'game paused' : 'game resumed');
+
+  if (prev.table?.paused !== table.paused && prev.table) {
+    lines.push(table.paused ? 'game paused' : 'game resumed');
+  }
 
   const sameTurn = before?.playerId === turn.playerId && before.card.trackId === turn.card.trackId;
+
   if (!before || !sameTurn) {
     lines.push(`round ${table.round}: ${nameOf(turn.playerId)} guesses ${cardText(turn.card)}`);
   } else {
     turn.steals.slice(before.steals.length).forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at gap ${s.gap}`));
+
     if (turn.step === 'guessing' && turn.gap !== null && turn.gap !== before.gap) {
       lines.push(`${nameOf(turn.playerId)} picked gap ${turn.gap}`);
     } else if (before.step === 'guessing' && turn.step !== 'guessing' && turn.gap !== null) {
       lines.push(`${nameOf(turn.playerId)} locked in at gap ${turn.gap}`);
     }
+
     if (before.step !== turn.step) {
       switch (turn.step) {
         case 'stealing':
@@ -60,8 +69,10 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
       }
     }
   }
+
   if (turn.problem !== (sameTurn ? before.problem : null)) {
     lines.push(turn.problem ? `music problem: ${turn.problem}` : 'music problem cleared');
   }
+
   return lines;
 };

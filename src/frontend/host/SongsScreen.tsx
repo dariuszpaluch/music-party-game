@@ -16,11 +16,9 @@ import { useYears } from './useYears';
 import { YearsBand } from './YearsBand';
 
 const t = DICTIONARY.pl;
-/** A typed search is sent this long after the last key. */
 const SEARCH_DEBOUNCE_MS = 250;
 
 type SongsScreenProps = {
-  /** False in a running game (the speaker plays the turn). */
   canPreview: boolean;
   onClose: () => void;
   initialTab?: SongTab;
@@ -35,7 +33,6 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
   const [editing, setEditing] = useState<SongRow | null>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
-  // A result saved by the check changes the rows and the counts: read the page again
   const refreshKey = job ? `${job.running}|${job.current?.trackId}|${job.done}|${job.unsure}` : undefined;
   const { data, loadFailed, problem, toggle, preview, stopPreview, save } = useSongs({
     q,
@@ -50,14 +47,21 @@ export const SongsScreen = ({ canPreview, onClose, initialTab = 'all' }: SongsSc
       setQ(search);
       setPage(1);
     }, SEARCH_DEBOUNCE_MS);
+
     return () => clearTimeout(timeout);
   }, [search]);
 
   const first = data ? (page - 1) * SONGS_PAGE_SIZE + 1 : 0;
   const last = data ? first + data.items.length - 1 : 0;
   const lastPage = data ? Math.max(1, Math.ceil(data.total / SONGS_PAGE_SIZE)) : 1;
-  const checkOf = (trackId: string): CheckState =>
-    job?.current?.trackId === trackId ? 'checking' : job?.queued.includes(trackId) ? 'queued' : 'idle';
+
+  const checkOf = (trackId: string): CheckState => {
+    if (job?.current?.trackId === trackId) {
+      return 'checking';
+    }
+
+    return job?.queued.includes(trackId) ? 'queued' : 'idle';
+  };
 
   return (
     <Modal title={t.songsTitle} onClose={onClose} testId="songs" className={styles.dialog}>

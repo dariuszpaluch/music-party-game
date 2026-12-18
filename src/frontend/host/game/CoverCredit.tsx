@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { DICTIONARY } from '../../shared/i18n';
 import styles from './CoverCredit.module.css';
 
-/** Spotify's terms ask for an attribution with a link back wherever a cover from Spotify is shown. */
 export const CoverCredit = ({ trackId }: { trackId: string | null }): ReactNode =>
   trackId ? (
     <a

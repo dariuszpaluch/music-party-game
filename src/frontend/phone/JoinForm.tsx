@@ -16,8 +16,7 @@ type JoinFormProps = { t: Dictionary; onJoined: (seat: Seat) => void };
 export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>();
-  // False while the pick is only the form's own random start: it may change at the join without asking
-  const [chosen, setChosen] = useState(false);
+  const [isAvatarChosen, setIsAvatarChosen] = useState(false);
   const [taken, setTaken] = useState<AvatarId[]>([]);
   const [problem, setProblem] = useState<JoinProblem>();
   const [busy, setBusy] = useState(false);
@@ -27,6 +26,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
       const pick = avatar && !now.includes(avatar) ? avatar : rollAvatar(now, undefined);
       setTaken(now);
       setAvatar(pick);
+
       return { now, pick };
     });
   useEffect(() => {
@@ -36,20 +36,25 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
 
   const pickAvatar = (next: AvatarId | undefined): void => {
     setAvatar(next);
-    setChosen(true);
+    setIsAvatarChosen(true);
   };
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
-    if (busy) return;
+
+    if (busy) {
+      return;
+    }
+
     setBusy(true);
-    // Another phone may have taken the pick since the list was read: look again before the join
     void refreshTaken().then(({ pick }) => {
-      if (chosen && pick !== avatar) {
+      if (isAvatarChosen && pick !== avatar) {
         setProblem('avatar-taken');
         setBusy(false);
+
         return;
       }
+
       joinGame(name, pick)
         .then(onJoined)
         .catch((error: unknown) => {
@@ -98,6 +103,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
           {AVATARS.map((id, i) => {
             const isTaken = taken.includes(id);
             const picked = id === avatar;
+
             return (
               <button
                 key={id}

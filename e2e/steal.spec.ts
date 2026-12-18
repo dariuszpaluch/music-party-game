@@ -29,9 +29,8 @@ test(
   async ({ page, party }) => {
     const table = await startThree(page, party);
     test.skip(table.same, 'both gaps are right when the years are equal');
-    // A short phone: "Zatwierdź" of the sheet must stay on screen after the gap tap
-    const small = { width: 320, height: 520 };
-    await table.stealer.setViewportSize(small);
+    const shortPhone = { width: 320, height: 520 };
+    await table.stealer.setViewportSize(shortPhone);
 
     await lockIn(table.active, table.wrong);
 
@@ -44,11 +43,11 @@ test(
     await expect(table.stealer.getByTestId('steal-button')).toHaveAccessibleName(/^Kradnę za 1 żeton, zostało \d+ s$/);
     const offer = await table.stealer.getByTestId('steal-button').boundingBox();
     expect(offer).not.toBeNull();
-    expect(offer!.y + offer!.height).toBeLessThanOrEqual(small.height);
+    expect(offer!.y + offer!.height).toBeLessThanOrEqual(shortPhone.height);
     const pass = await table.stealer.getByTestId('steal-pass').boundingBox();
     expect(pass).not.toBeNull();
     expect(pass!.y).toBeGreaterThan(offer!.y + offer!.height);
-    expect(pass!.y + pass!.height).toBeLessThanOrEqual(small.height);
+    expect(pass!.y + pass!.height).toBeLessThanOrEqual(shortPhone.height);
 
     await table.stealer.getByTestId('steal-button').click();
     await expect(table.host.getByTestId('thief-countdown')).toContainText('Czas stoi…');
@@ -58,11 +57,9 @@ test(
     ).toHaveText('kradnie · wybiera lukę…');
     await expect(table.host.getByTestId('steal-countdown')).toBeHidden();
     await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie`);
-    // The others see the thief on stage with no button: nobody else can steal in this window
     await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
     await expectWholeRing(table.other.getByTestId('steal-challenger').locator('img').first());
     await expect(table.stealer.getByTestId('steal-ring')).toBeVisible();
-    // The thief's own clock runs: the bar only says what to do, with no "time stands still" line
     await expect(table.stealer.getByTestId('steal-ring')).toContainText('Wybierz miejsce');
     await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
     await expect(table.stealer.getByTestId('steal-confirm')).toBeDisabled();
@@ -72,10 +69,9 @@ test(
     const box = await table.stealer.getByTestId('steal-confirm').boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(small.height);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(shortPhone.height);
     await table.stealer.getByTestId('steal-confirm').click();
 
-    // One thief per window and every phone is at the table: nobody else can steal, so the reveal comes at once
     await expectTokens(table.stealer, 1);
     await expect(table.host.getByTestId('reveal')).toBeVisible();
     await expect(table.host.getByTestId('reveal-steal-title')).toHaveText(table.stealerName);
@@ -94,12 +90,10 @@ test('a thief who does not pick in time loses the token and the reveal comes at 
 
   await table.stealer.getByTestId('steal-button').click();
   await expect(table.host.getByTestId('thief-countdown')).toBeVisible();
-  // A gap selected but not confirmed is not a steal when the thief's time runs out (the gap pick of the active player counts)
   await table.stealer.getByTestId(`steal-gap-${table.wrong === 0 ? 1 : 0}`).click();
   await expect(table.stealer.getByTestId('steal-confirm')).toBeEnabled();
   await party.endClock();
 
-  // The thief is done and nobody else can steal (one thief per window): the reveal comes at once, with no pick
   await expect(table.host.getByTestId('reveal')).toBeVisible();
   await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);
   await expectTokens(table.stealer, 1);
@@ -147,7 +141,6 @@ test('"Nie kradnę" is final, dims the player on the TV, and the last pass revea
   await expect(table.stealer.getByTestId('steal-pass')).toHaveCount(0);
   await expect(row(table.stealerName)).toHaveAttribute('data-passed', 'true');
   await expect(row(table.otherName)).toHaveAttribute('data-passed', 'false');
-  // The other phone still can steal, and the window (10 minutes in this test) still runs
   await expect(table.other.getByTestId('steal-button')).toBeVisible();
   await expect(table.host.getByTestId('reveal')).toBeHidden();
 

@@ -79,6 +79,7 @@ describe('PlayerRow', () => {
         />,
       ),
     );
+
     for (const id of ['tv-place', 'tv-next', 'tv-steal-tag', 'tv-card-gain', 'tv-card-count', 'row-steal']) {
       expect(container.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
     }

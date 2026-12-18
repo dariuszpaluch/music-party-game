@@ -3,7 +3,7 @@
 ## What it does
 
 - The host opens `/admin` on the TV: a QR code and the join address, the players, the deck tiles, the speaker and "Start gry".
-- A guest scans the code, types a name, picks one of 12 avatars ("Wylosuj" picks a free one) and joins. The phone then waits in the lobby.
+- A guest scans the code, types a name, picks one of 12 avatars ("Wylosuj" picks a free one) and joins. The phone then waits in the lobby. Limit: a game has 10 players at most, so 12 avatars are enough.
 - Players pick PL / EN on the join and lobby screens (kept in localStorage). The TV is always Polish.
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
 - An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start pick that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a player the host added, an old client) the server gives the first free one.
@@ -31,3 +31,12 @@ Design notes:
 - The QR address is `MUSIC_PARTY_PUBLIC_URL`. When it is empty, the phones get the LAN address of the machine (dev) or the address the host screen uses.
 - The host screen has no password (see Invariants in `../architecture.md`).
 - In dev, `localhost` redirects to `127.0.0.1`: the Spotify return address must be a loopback IP.
+- The QR code is dark (`#0E0F1A`) on the light card of the design (`#F4F1EA`): phones read dark-on-light codes best.
+- The join body caps a name at 200 characters. The rules give the readable `name-too-long` error for a long name.
+- `GET /api/avatars` greys out the taken avatars in the join form. The list may be a little old, so the server checks the pick again at the join.
+- `POST /api/player/session` sets the seat cookie again: a reloaded phone has its token in `localStorage` and may have lost the cookie. The cookie path is `/api/player`, so it never goes to the host routes.
+- `POST /api/host/players` adds a player without a phone, with the same name rules and the same late-join rule as a phone join.
+- `seatIdIncludingRemoved` also finds the seat of a removed player: that phone then gets the "removed" view.
+- `LobbyPanel` reads the one-shot `?spotify=<reason>` of the login callback and removes it from the address, so a reload does not show it again. The problem "not connected" is only the red alert above, not a second message. `startMissing` asks for the speaker only after Spotify is connected, because the speaker list needs Spotify.
+- `useMusic` reads the speaker list again on window focus: the host may have switched the speaker on in another app.
+- `PhoneScreen` shows the join form again when the server refuses the stream of a seat it does not know. The stream cookie is set from the token in `localStorage`: after a reload, and again when the stream was refused (`POST /api/player/session`). The join answer sets it too. `JoinForm` keeps `isAvatarChosen`: it is false while the pick is only the form's own random start, and such a pick may change at the join without asking. The join reads the taken list again first, because another phone may have taken the pick since the list was read.

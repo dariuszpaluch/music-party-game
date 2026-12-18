@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { MUSIC_PROBLEMS, type MusicProblem, type MusicStatus } from '../../shared/music';
 
-/** Window focus: the host may have switched the speaker on in another app, so the list is read again. */
 const REFRESH_EVENT = 'focus';
 
 const problemOf = async (res: Response): Promise<MusicProblem> => {
   const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+
   return MUSIC_PROBLEMS.find((code) => code === body.error) ?? 'failed';
 };
 
@@ -24,10 +24,10 @@ export const useMusic = () => {
   useEffect(() => {
     refresh();
     window.addEventListener(REFRESH_EVENT, refresh);
+
     return () => window.removeEventListener(REFRESH_EVENT, refresh);
   }, [refresh]);
 
-  /** A refused action shows its problem; the status is read again either way. */
   const post = useCallback(
     async (path: string, body?: unknown): Promise<void> => {
       try {
@@ -40,6 +40,7 @@ export const useMusic = () => {
       } catch {
         setActionProblem('failed');
       }
+
       refresh();
     },
     [refresh],

@@ -16,7 +16,6 @@ describe('assessYear', () => {
       rec('The Whole of the Moon (2004 remaster)', 'The Waterboys', 1985, 98),
       rec('The Whole of the Moon', 'The Waterboys', 2004, 95),
     ]);
-    // The 2004 recording is a remaster: two matches confirm 1985 and the best one is the earliest
     expect(verdict).toEqual({ status: 'ok', mbYear: 1985, year: 1985 });
   });
 

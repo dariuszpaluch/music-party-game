@@ -3,10 +3,6 @@ import type { Page } from '@playwright/test';
 import { expect, expectWholeRing, knowTitle, meBar, startGame, test, titleAsk, titleStep } from './support';
 import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
 
-/**
- * The lock-in for the `@ios` turn test. A click in WebKit on a busy machine can be slow, so the step is tried again
- * until the turn moves on.
- */
 const lockInOnSafari = async (phone: Page): Promise<void> => {
   const button = phone.getByTestId('lock-in');
   await expect(async () => {
@@ -43,14 +39,10 @@ test(
     await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(other.getByTestId('rules-open')).toHaveCount(0);
     await expect(active.getByTestId('rules-open')).toHaveCount(0);
-    // A tap on the X: no focus ring on "me". WebKit on Linux (CI) focuses a tapped button, and the dialog then draws
-    // the ring itself; Safari on an iPhone and on a Mac does not, so there a ring would come from our code. A plain
-    // button tells which engine this is: "me" itself would hide a `focus()` call in its own tap handler
     await other.evaluate(() => {
       const probe = document.createElement('button');
       probe.dataset.testid = 'focus-probe';
       probe.textContent = 'probe';
-      // Over everything, so nothing else takes the tap
       probe.style.cssText = 'position: fixed; inset: 0 auto auto 0; z-index: 2147483647';
       document.body.append(probe);
     });
@@ -58,15 +50,18 @@ test(
     const tapFocuses = await other.getByTestId('focus-probe').evaluate((el) => {
       const focused = document.activeElement === el;
       el.remove();
+
       return focused;
     });
     await meBar(other).click();
     await expect(other.getByTestId('my-timeline-sheet').getByTestId('phone-card')).toHaveCount(1);
     await other.getByTestId('my-timeline-close').click();
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
+
     if (browserName !== 'webkit' || !tapFocuses) {
       expect(await meBar(other).evaluate((el) => el.matches(':focus-visible'))).toBe(false);
     }
+
     await meBar(other).click();
     await other.keyboard.press('Escape');
     await expect(other.getByTestId('my-timeline-sheet')).toHaveCount(0);
@@ -75,7 +70,6 @@ test(
     await active.setViewportSize({ width: 320, height: 700 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-    // A tap only selects the gap: no title screen, the TV still waits. "Zatwierdź" starts the ask step
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await active.getByTestId('gap-0').click();
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
@@ -85,8 +79,6 @@ test(
     await expect(titleStep(active)).toBeHidden();
     await knowTitle(active);
 
-    // Before the reveal: nothing of the song anywhere. Taken before the lock-in: the title clock runs and WebKit on a busy
-    // runner needs longer for these reads
     const beforeReveal = {
       host: await receivedBy(host, answers.host),
       Kasia: await receivedBy(phones.Kasia, answers.Kasia),
@@ -99,12 +91,14 @@ test(
     const artist = (await host.getByTestId('reveal-artist').textContent()) ?? '';
     const year = (await host.getByTestId('reveal-year').textContent()) ?? '';
     expect(year).toMatch(/^\d{4}$/);
+
     for (const received of Object.values(beforeReveal)) {
       expect(received).toContain('"phase":"playing"');
       [title, artist, `"year":${year}`, ...FIXTURE_TRACK_IDS].forEach((secret) =>
         expect(received).not.toContain(secret),
       );
     }
+
     const outcome = await host.getByTestId('reveal').getAttribute('data-outcome');
     await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobra luka' : 'zła luka');
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
@@ -124,7 +118,6 @@ test(
     await expect(host.getByTestId('active-player')).toHaveText(otherName);
     await expect(other.getByTestId('my-turn')).toBeVisible();
     await expect(active.getByTestId('their-turn')).toContainText(`Teraz gra ${otherName}`);
-    // The list follows the turn order, which starts anywhere: read each count from the row of its player
     const countOf = (player: string) =>
       host.getByTestId('tv-player').filter({ hasText: player }).getByTestId('tv-card-count');
     await expect(countOf(name)).toHaveText(outcome === 'right' ? '2' : '1');
@@ -198,7 +191,6 @@ test(
 );
 
 test.describe('with motion', () => {
-  // The slide is an animation: the host screen must not ask for reduced motion
   test.use({ motion: true });
 
   test(
@@ -212,16 +204,18 @@ test.describe('with motion', () => {
         const flips = { count: 0 };
         Object.assign(window, { flips });
         const animate = Element.prototype.animate;
+
         Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-          if ((this as HTMLElement).dataset.flip === 'mystery') flips.count += 1;
+          if ((this as HTMLElement).dataset.flip === 'mystery') {
+            flips.count += 1;
+          }
+
           return animate.apply(this, args);
         };
       });
       const slides = () => host.evaluate(() => (window as unknown as { flips: { count: number } }).flips.count);
 
-      // A narrower window moves the card without a render; the next render must not slide it in from the old place
       await host.setViewportSize({ width: 1300, height: 810 });
-      // The resize observer reports at the next frame
       await host.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       expect(
         (
@@ -249,7 +243,6 @@ test(
     await startGame(host);
     const { active } = await activePhones(host, phones);
 
-    // The selection is on the server once its request is answered
     await Promise.all([active.waitForResponse('**/api/player/select'), active.getByTestId('gap-1').click()]);
     await expect(active.getByTestId('gap-confirm')).toBeVisible();
     await active.reload();

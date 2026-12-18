@@ -14,6 +14,7 @@ describe('Logo', () => {
   const render = (props: Parameters<typeof Logo>[0]): HTMLElement => {
     const container = document.createElement('div');
     act(() => createRoot(container).render(<Logo {...props} />));
+
     return container;
   };
 

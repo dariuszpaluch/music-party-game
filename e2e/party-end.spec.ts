@@ -67,20 +67,29 @@ test(
     await expect(host.getByTestId('end-last-song')).toContainText('Ostatnia piosenka:');
     await expect(winner.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
     await expect(winner.getByTestId('phone-end-tag')).toHaveText('Złota płyta');
-    for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-end')).toBeVisible();
+
+    for (const phone of Object.values(phones)) {
+      await expect(phone.getByTestId('phone-end')).toBeVisible();
+    }
 
     await host.getByTestId('play-again').click();
     await host.getByTestId('confirm-yes').click();
     await expect(host.getByTestId('player-count')).toContainText('3 gracze');
     await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
-    for (const phone of Object.values(phones)) await expect(phone.getByTestId('phone-lobby')).toBeVisible();
+
+    for (const phone of Object.values(phones)) {
+      await expect(phone.getByTestId('phone-lobby')).toBeVisible();
+    }
+
     await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
-    // Everybody starts with one card: "me" on the phones that watch says so
     await expect(host.getByTestId('active-player')).not.toHaveText('');
     const playing = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
+
     for (const [name, phone] of Object.entries(phones)) {
-      if (name !== playing) await expect(meBar(phone)).toHaveAccessibleName(/Masz 1 kartę /);
+      if (name !== playing) {
+        await expect(meBar(phone)).toHaveAccessibleName(/Masz 1 kartę /);
+      }
     }
   },
 );

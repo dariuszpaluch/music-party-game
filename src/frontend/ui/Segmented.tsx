@@ -16,12 +16,10 @@ export type SegmentedProps<V extends string> = {
   value: V;
   onChange: (value: V) => void;
   'aria-label': string;
-  /** light: white pick (language, mode); accent: yellow glowing pick (tabs). */
   tone?: 'light' | 'accent';
   shape?: 'pill' | 'rounded';
   size?: 'sm' | 'md' | 'lg';
   full?: boolean;
-  /** dark: on the screen background; raised: inside a panel. */
   track?: 'dark' | 'raised';
   disabled?: boolean;
   className?: string;
@@ -29,8 +27,19 @@ export type SegmentedProps<V extends string> = {
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
-/** A radio group: the arrow keys move the choice and the focus (wrapping around), Home and End jump to the ends.
- * Only the chosen option is in the tab order. A disabled option (or group) is skipped. */
+const targetOf = (key: string, at: number, enabled: number[]): number | undefined => {
+  if (key === 'Home') {
+    return enabled[0];
+  }
+
+  if (key === 'End') {
+    return enabled[enabled.length - 1];
+  }
+
+  return key in STEPS ? enabled[(at + STEPS[key] + enabled.length) % enabled.length] : undefined;
+};
+
+/** A radio group: only the chosen option is in the tab order. A disabled option is skipped. */
 export const Segmented = <V extends string>({
   options,
   value,
@@ -48,27 +57,29 @@ export const Segmented = <V extends string>({
   const wide = tone === 'accent' || options.some((option) => option.icon);
   const isOff = (index: number): boolean => disabled || Boolean(options[index].disabled);
   const enabled = options.map((_, index) => index).filter((index) => !isOff(index));
-  // With no (enabled) option chosen the first enabled one takes the tab stop, so the group stays reachable by keyboard
   const chosen = options.findIndex((option) => option.value === value);
   const tabStop = chosen >= 0 && !isOff(chosen) ? chosen : enabled[0];
 
   const pick = (index: number): void => {
     const next = options[index].value;
-    if (next !== value) onChange(next);
+
+    if (next !== value) {
+      onChange(next);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent, index: number): void => {
-    if (enabled.length === 0) return;
+    if (enabled.length === 0) {
+      return;
+    }
+
     const at = enabled.indexOf(index);
-    const target =
-      event.key === 'Home'
-        ? enabled[0]
-        : event.key === 'End'
-          ? enabled[enabled.length - 1]
-          : event.key in STEPS
-            ? enabled[(at + STEPS[event.key] + enabled.length) % enabled.length]
-            : undefined;
-    if (target === undefined) return;
+    const target = targetOf(event.key, at, enabled);
+
+    if (target === undefined) {
+      return;
+    }
+
     event.preventDefault();
     pick(target);
     buttons.current[target]?.focus();
@@ -92,6 +103,7 @@ export const Segmented = <V extends string>({
     >
       {options.map((option, index) => {
         const checked = option.value === value;
+
         return (
           <button
             key={option.value}

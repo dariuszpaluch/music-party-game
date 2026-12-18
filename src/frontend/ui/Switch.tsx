@@ -9,7 +9,6 @@ type SwitchOwnProps = {
   offLabel?: string;
 };
 
-/** The name must not flip with the state, so the on / off text never names the switch. */
 type SwitchName =
   | { 'aria-label': string; 'aria-labelledby'?: string }
   | { 'aria-label'?: string; 'aria-labelledby': string };
@@ -18,7 +17,7 @@ export type SwitchProps = SwitchOwnProps &
   SwitchName &
   Omit<ComponentProps<'button'>, 'onChange' | 'role' | 'type' | 'children' | 'aria-checked' | keyof SwitchName>;
 
-/** The name is `aria-label` or `aria-labelledby` and the on / off text is hidden from screen readers (i18n stays in the screen). */
+/** The name is `aria-label` or `aria-labelledby`. The on / off text is hidden from screen readers, so the name does not flip with the state. */
 export const Switch = ({ checked, onChange, onLabel, offLabel, className, ...rest }: SwitchProps): ReactNode => (
   <button
     {...rest}
@@ -28,7 +27,10 @@ export const Switch = ({ checked, onChange, onLabel, offLabel, className, ...res
     className={[styles.switch, className].filter(Boolean).join(' ')}
     onClick={(event) => {
       rest.onClick?.(event);
-      if (!event.defaultPrevented) onChange(!checked);
+
+      if (!event.defaultPrevented) {
+        onChange(!checked);
+      }
     }}
   >
     <span className={styles.track}>

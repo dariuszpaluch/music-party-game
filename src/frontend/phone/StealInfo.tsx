@@ -9,7 +9,14 @@ import { Icon } from '../ui/Icon';
 import { InfoScreen } from './InfoScreen';
 import styles from './StealInfo.module.css';
 
-/** While the thief picks the window stands still; once the pick is sent it runs on. A thief who ran out of time without a pick is not shown as stealing. */
+const stealTitleOf = (t: Dictionary, thief: PublicPlayer | undefined, timedOut: boolean): string => {
+  if (!thief) {
+    return t.stealSomeone;
+  }
+
+  return timedOut ? t.stealThiefTimedOut(thief.name) : t.stealingName(thief.name);
+};
+
 export const OtherSteals = ({
   t,
   steal,
@@ -21,7 +28,8 @@ export const OtherSteals = ({
 }): ReactNode => {
   const picking = steal.thief?.picking ?? false;
   const timedOut = !picking && !steal.picks.some(({ playerId }) => playerId === steal.thief?.playerId);
-  const title = !thief ? t.stealSomeone : timedOut ? t.stealThiefTimedOut(thief.name) : t.stealingName(thief.name);
+  const title = stealTitleOf(t, thief, timedOut);
+
   return (
     <InfoScreen
       data-testid="steal-challenger"
@@ -45,7 +53,6 @@ export const OtherSteals = ({
   );
 };
 
-/** The pass is final: no way back. */
 export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer }): ReactNode => (
   <InfoScreen
     data-testid="steal-passed"
@@ -66,7 +73,6 @@ export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer
   />
 );
 
-/** A thief whose time ran out without a pick gets its own message and no check. */
 export const StealDone = ({
   t,
   pick,

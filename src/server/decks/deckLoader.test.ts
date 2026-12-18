@@ -58,7 +58,6 @@ describe('deck loader', () => {
   let game: GameDocument;
   let asked: string[];
   let failing: Set<string>;
-  /** Tracks whose request fails (Spotify down), by the number of failures left. */
   let outage: Map<string, number>;
   let deck: DeckCard[];
   let deckReads: number;
@@ -71,21 +70,26 @@ describe('deck loader', () => {
       saveChange: createChangeGame(game, createHub()),
       cards: async () => {
         deckReads += 1;
+
         return deck;
       },
       track: async (trackId) => {
         asked.push(trackId);
         const left = outage.get(trackId) ?? 0;
+
         if (left) {
           outage.set(trackId, left - 1);
+
           throw new MusicError('failed');
         }
+
         return failing.has(trackId) ? null : spotify(trackId);
       },
       musicBrainz,
       years,
       lookupWaitMs,
     });
+
     return { loader, years };
   };
 
@@ -158,7 +162,6 @@ describe('deck loader', () => {
       { trackId: 'A', title: 'My title', artist: 'Band A', year: 1975, spotify: true },
       { trackId: 'B', title: 'Title B', artist: 'Artist B', year: 1980 },
     ]);
-    // A year from the file (or a hand fix, or a clear MusicBrainz year) needs no look-up
     expect(musicBrainz.asked).toEqual([]);
   });
 
@@ -221,7 +224,6 @@ describe('deck loader', () => {
     const { loader } = setUp();
     deck = ['A', 'B'].map(linkOnly);
     await game.set(playing([], ['A', 'B']));
-    // A background refill already runs: the wait joins it
     const background = loader.refill();
     await loader.ready();
     expect((await game.get()).table!.deck.length).toBeGreaterThanOrEqual(1);
@@ -250,7 +252,6 @@ describe('deck loader', () => {
       await loader.refill();
       expect(asked).toEqual(['A', 'A']);
       expect((await game.get()).table!.upcoming).toEqual(['A', 'B', 'C']);
-      // The next fill tries again
       outage.delete('A');
       await loader.refill();
       expect((await game.get()).table!.deck.map(({ trackId }) => trackId)).toEqual(['A', 'B']);
@@ -259,7 +260,11 @@ describe('deck loader', () => {
     it('refuses a change with "spotify-failed" when the deck is empty and the fill stopped, without a walk through the queue', async () => {
       const { loader } = setUp();
       deck = ['A', 'B', 'C', 'D'].map(linkOnly);
-      for (const id of ['A', 'B', 'C', 'D']) outage.set(id, forever);
+
+      for (const id of ['A', 'B', 'C', 'D']) {
+        outage.set(id, forever);
+      }
+
       await game.set(playing([], ['A', 'B', 'C', 'D']));
       await expect(loader.ready()).rejects.toMatchObject({ message: 'spotify-failed' });
       expect(asked).toHaveLength(2);
@@ -370,6 +375,7 @@ describe('a game with a deck of Spotify links only (routes)', () => {
   const loading = async () =>
     ((await (await fetch(`${url}/api/host/game/loading`)).json()) as { progress: unknown }).progress;
   const stored = () => createGameDocument(store).get();
+
   const untilDeckHas = async (cards: number): Promise<void> => {
     for (let i = 0; i < 100 && (await stored()).table!.deck.length < cards; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 10));
@@ -402,13 +408,11 @@ describe('a game with a deck of Spotify links only (routes)', () => {
     expect(table!.deck).toHaveLength(2);
     expect(table!.upcoming).toEqual(shuffled.slice(5));
 
-    // A token buys the next card: the deck is filled up to 2 again in the background
     const token = (await stored()).players.find((p) => p.id === table!.turn.playerId)!.token;
     expect((await post('/player/skip', {}, { 'X-Player-Token': token })).status).toBe(204);
     await untilDeckHas(2);
     expect((await stored()).table!.deck.map(({ trackId }) => trackId)).toEqual([table!.deck[1].trackId, shuffled[5]]);
 
-    // The fake MusicBrainz has no hits: the years are unsure, with the Spotify year
     const years = async () => (await store.get<Record<string, YearEntry>>('years'))?.value;
     expect((await years())?.[shuffled[0]]).toMatchObject({ status: 'unsure', reason: 'no-match' });
     expect((await post('/host/game/restart')).status).toBe(204);
@@ -424,7 +428,11 @@ describe('a server start with a finished game', () => {
     await store.put('years', { L01: { status: 'unsure', year: 1990, reason: 'no-match' } });
     const app = await startLinkOnlyApp({ store });
     const years = async () => (await store.get<YearsMap>('years'))?.value;
-    for (let i = 0; i < 100 && (await years())?.L01; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+
+    for (let i = 0; i < 100 && (await years())?.L01; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+
     expect(await years()).toEqual({});
     expect(await app.stored()).toMatchObject({ phase: 'lobby', table: null });
     await app.stop();
@@ -436,13 +444,17 @@ describe('a server start with a running game while Spotify is down', () => {
     const store = new KvStore(':memory:');
     await createGameDocument(store).set(playing([], ['L01']));
     const music = createFakeMusic();
+
     music.track = async () => {
       throw new MusicError('failed');
     };
+
     const app = await startLinkOnlyApp({ store, music });
+
     for (let i = 0; i < 100 && !(await app.stored()).table!.turn.clock; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
+
     expect((await app.stored()).table!.turn.clock).toMatchObject({ name: 'gapPick' });
     await app.stop();
   });
@@ -461,7 +473,11 @@ describe('the store file after a link-only game', () => {
     await app.post('/host/game/restart');
     await app.stop();
     const stored = readFileSync(file).toString('latin1');
-    for (const id of LINK_ONLY_IDS) expect(stored).not.toContain(fakeTrack(id).title);
+
+    for (const id of LINK_ONLY_IDS) {
+      expect(stored).not.toContain(fakeTrack(id).title);
+    }
+
     rmSync(dir, { recursive: true });
   });
 });
@@ -488,10 +504,15 @@ describe('"Start gry" while Spotify is down', () => {
     down = true;
     const music = createFakeMusic();
     const { track } = music;
+
     music.track = async (trackId) => {
-      if (down) throw new MusicError('failed');
+      if (down) {
+        throw new MusicError('failed');
+      }
+
       return track(trackId);
     };
+
     app = await startLinkOnlyApp({ music });
     await app.readyToStart();
   });
@@ -513,8 +534,11 @@ describe('"Start gry" while Spotify is down', () => {
     const { players, table } = await app.stored();
     const token = players.find((p) => p.id === table!.turn.playerId)!.token;
     down = true;
-    // Two draws empty the deck of 2 cards; the third finds the queue unreachable
-    for (let i = 0; i < 3; i += 1) await app.post('/player/skip', {}, { 'X-Player-Token': token });
+
+    for (let i = 0; i < 3; i += 1) {
+      await app.post('/player/skip', {}, { 'X-Player-Token': token });
+    }
+
     const started = Date.now();
     expect((await app.post('/host/game/restart')).status).toBe(204);
     expect(Date.now() - started).toBeLessThan(1_000);
@@ -534,17 +558,22 @@ describe('"Start gry" with a deck of Spotify links only', () => {
     });
     const music = createFakeMusic({ trackGate: () => gate });
     const { track } = music;
+
     music.track = (trackId) => {
       asked.push(trackId);
+
       return track(trackId);
     };
+
     app = await startLinkOnlyApp({ music });
     await app.readyToStart();
   });
   afterEach(() => app.stop());
 
   const loadingStarted = async (): Promise<void> => {
-    for (let i = 0; i < 100 && !asked.length; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (let i = 0; i < 100 && !asked.length; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
   };
 
   it('does not fetch twice when "Start gry" is clicked twice at once', async () => {
@@ -559,7 +588,11 @@ describe('"Start gry" with a deck of Spotify links only', () => {
   it('gets more cards when players join during the loading screen, so the deck still covers them', async () => {
     const started = app.post('/host/game/start');
     await loadingStarted();
-    for (const name of ['Ewa', 'Jan', 'Adam', 'Zofia']) await app.post('/join', { name });
+
+    for (const name of ['Ewa', 'Jan', 'Adam', 'Zofia']) {
+      await app.post('/join', { name });
+    }
+
     release();
     expect((await started).status).toBe(204);
     const { phase, players, table } = await app.stored();

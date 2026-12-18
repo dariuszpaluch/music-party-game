@@ -34,14 +34,12 @@ import type { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
 const t = DICTIONARY.pl;
-/** A typed time is saved this long after the last key, not on every digit. */
 const TYPE_DEBOUNCE_MS = 400;
 const SETTINGS_URL = '/api/host/game/settings';
 
 const validTime = (seconds: number): boolean =>
   Number.isInteger(seconds) && seconds >= TIMER_MIN_S && seconds <= TIMER_MAX_S;
 
-/** A valid value is saved a moment after the last key and when the field or the dialog closes; an invalid one goes back to the saved value on blur. */
 const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode => {
   const [text, setText] = useState(String(saved));
   const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -49,15 +47,19 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
   useEffect(() => setText(String(saved)), [saved]);
   const flush = useCallback((): void => {
     clearTimeout(timeout.current);
-    if (pending.current === undefined) return;
+
+    if (pending.current === undefined) {
+      return;
+    }
+
     void postAction(SETTINGS_URL, { times: { [timer]: pending.current } });
     pending.current = undefined;
   }, [timer]);
-  // Closing the dialog right after typing must not lose the value
   useEffect(() => flush, [flush]);
   const id = `time-${timer}`;
   const { label, hint } = t.times[timer];
   const valid = validTime(Number(text));
+
   return (
     <div className={styles.timeRow}>
       <label htmlFor={id} className={styles.timeLabel}>
@@ -82,11 +84,17 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
             setText(next);
             clearTimeout(timeout.current);
             pending.current = validTime(Number(next)) && Number(next) !== saved ? Number(next) : undefined;
-            if (pending.current !== undefined) timeout.current = setTimeout(flush, TYPE_DEBOUNCE_MS);
+
+            if (pending.current !== undefined) {
+              timeout.current = setTimeout(flush, TYPE_DEBOUNCE_MS);
+            }
           }}
           onBlur={() => {
             flush();
-            if (!valid) setText(String(saved));
+
+            if (!valid) {
+              setText(String(saved));
+            }
           }}
         />
         {t.timesUnit}
@@ -121,7 +129,10 @@ const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode =
 const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
   const [off, setOff] = useState<number>();
   useEffect(() => {
-    if (listOpen) return;
+    if (listOpen) {
+      return;
+    }
+
     fetch('/api/host/songs/disabled-count')
       .then((res) =>
         res.ok ? (res.json() as Promise<{ count: number }>) : Promise.reject(new Error(String(res.status))),
@@ -129,6 +140,7 @@ const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void
       .then(({ count }) => setOff(count))
       .catch(() => setOff(undefined));
   }, [listOpen]);
+
   return (
     <Button
       variant="tonal"
@@ -153,7 +165,6 @@ type SettingsDialogProps = {
   onClose: () => void;
 } & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
 
-/** The speaker picker of the lobby is in its side panel, next to Spotify, so the lobby window has only the volumes; the game window has the picker too. */
 export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const { settings, onClose } = props;
   const [busy, setBusy] = useState(false);
@@ -165,9 +176,11 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
 
   const send = (action: 'replay' | 'restart'): Promise<GameProblem | null> => {
     setBusy(true);
+
     return postAction(`/api/host/game/${action}`)
       .then((refused) => {
         setProblem(refused);
+
         return refused;
       })
       .finally(() => setBusy(false));
@@ -285,7 +298,6 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
           title={t.confirmEndGame}
           lead={t.confirmEndGameLead}
           busy={busy}
-          // The lobby replaces this screen, so the dialog closes with it; a refusal shows in the settings
           onConfirm={() => void send('restart').then(() => setConfirming(false))}
           onCancel={() => setConfirming(false)}
         />

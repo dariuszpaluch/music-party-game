@@ -7,11 +7,14 @@ const POLL_MS = 1500;
 const request = async (path: string, post: boolean, body?: unknown): Promise<YearsStatus> => {
   const res = await fetch(`/api/host/years${path}`, {
     method: post ? 'POST' : 'GET',
-    // The server answers 415 to a POST without this type, also when there is no body
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(String(res.status));
+
+  if (!res.ok) {
+    throw new Error(String(res.status));
+  }
+
   return (await res.json()) as YearsStatus;
 };
 
@@ -32,13 +35,17 @@ export const useYears = () => {
 
   useEffect(() => void run(request('', false)), [run]);
   useEffect(() => {
-    if (!running) return undefined;
+    if (!running) {
+      return undefined;
+    }
+
     const timer = setInterval(() => void run(request('', false)), POLL_MS);
+
     return () => clearInterval(timer);
   }, [running, run]);
 
-  /** A checked song is looked up again; without a list, every unchecked song without ids is queued. */
   const start = useCallback((trackIds?: string[]) => run(request('/check', true, { trackIds })), [run]);
   const stop = useCallback(() => run(request('/stop', true)), [run]);
+
   return { status, failed, start, stop };
 };

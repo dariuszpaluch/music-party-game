@@ -32,6 +32,7 @@ const render = (props: Partial<Props>): HTMLDivElement => {
   const container = document.createElement('div');
   document.body.append(container);
   act(() => createRoot(container).render(<SongControls {...base} {...props} />));
+
   return container;
 };
 

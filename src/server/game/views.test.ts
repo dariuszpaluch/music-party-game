@@ -76,17 +76,14 @@ const PUBLIC_PLAYERS = [
   },
 ];
 
-/** The song of the first turn: every field is a value no other card has. */
 const SECRET = { trackId: 'SecretTrackId123', title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 };
 const COVER = 'https://i.scdn.co/image/hidden-cover';
 const STARTERS = [
   { trackId: 'start-1', title: 'Baśka', artist: 'Wilki', year: 1992 },
   { trackId: 'start-2', title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 },
 ];
-// Order p2, p1 (random 0); p1 gets 1977... dealt in turn order: p2 Baśka, p1 Kolorowe jarmarki
 const playing = start(STATE, { cards: [...STARTERS, SECRET], editions: ['aaae0001'], random: () => 0 });
 
-/** Fails when any field of the secret song is in the JSON of a view. */
 const expectNoSecret = (view: unknown): void => {
   const json = JSON.stringify(view);
   [SECRET.trackId, SECRET.title, SECRET.artist, String(SECRET.year), COVER].forEach((secret) =>
@@ -166,7 +163,6 @@ describe('views', () => {
     expectNoSecret(view);
     expectNoSecret(playerView(playing, 'p1'));
     expectNoSecret(playerView(playing, 'p2'));
-    // A cover set too early (it never is) would still not leak
     expectNoSecret(hostView(setCover(playing, SECRET.trackId, COVER)));
   });
 
@@ -189,7 +185,6 @@ describe('views', () => {
     const picked = pickGap(selected, 'p2', 1);
     expect(hostView(picked).table?.turn).toMatchObject({ pickedGap: 1, selectedGap: null });
 
-    // "Zmień miejsce" and a tap on another gap: the TV shows the new one, as the title timeout locks it
     const moved = selectGap(picked, 'p2', 0);
     expect(hostView(moved).table?.turn).toMatchObject({ pickedGap: 1, selectedGap: 0 });
 
@@ -289,10 +284,9 @@ describe('views', () => {
     expectNoSecret(hostView(ended));
   });
 
-  it('never shows the undo snapshots: no hidden song, no snapshot or drawn keys', () => {
+  it('never shows the undo snapshots after a skip: the snapshot holds the hidden song and `drawn` holds the card that took its place', () => {
     const drawn = { trackId: 'DrawnTrack456', title: 'Drawn Title', artist: 'Drawn Artist', year: 1955 };
     const game = start(STATE, { cards: [...STARTERS, SECRET, drawn], editions: ['aaae0001'], random: () => 0 });
-    // Skip: the snapshot holds the hidden song and `drawn` holds the card that took its place
     const moved = recordUndo(game, 'skip', 'p2', skip(game, 'p2'));
     expect(moved.undo).toHaveLength(1);
 

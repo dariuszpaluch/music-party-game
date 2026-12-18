@@ -18,13 +18,17 @@ import type { useMusic } from './useMusic';
 
 const t = DICTIONARY.pl;
 
-/** One-shot `?spotify=<reason>` from the login callback. It is removed from the address, so a reload does not show it again. */
 const takeLoginProblem = (): LoginProblem | undefined => {
   const url = new URL(window.location.href);
   const reason = LOGIN_PROBLEMS.find((code) => code === url.searchParams.get(LOGIN_PARAM));
-  if (!url.searchParams.has(LOGIN_PARAM)) return undefined;
+
+  if (!url.searchParams.has(LOGIN_PARAM)) {
+    return undefined;
+  }
+
   url.searchParams.delete(LOGIN_PARAM);
   window.history.replaceState(null, '', url);
+
   return reason;
 };
 
@@ -53,6 +57,7 @@ export const LobbyPanel = ({
     deckSize: decks.status?.deckSize,
     players: players.length,
   });
+
   return (
     <aside className={styles.panel} aria-labelledby="settings-title" data-testid="settings">
       <div className={styles.head}>
@@ -110,7 +115,6 @@ export const LobbyPanel = ({
         </p>
       )}
       {problem && problem !== 'not-connected' && (
-        // "Not connected" is the red alert above, not a second message
         <p className={panelStyles.problem} role="alert" data-testid="music-problem">
           {t.musicProblems[problem]}
         </p>

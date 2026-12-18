@@ -19,10 +19,13 @@ describe('useYears', () => {
       .mockResolvedValue({ ok: true, json: () => Promise.resolve({ job: { running: false } }) });
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     let years: Years | undefined;
+
     const Probe = () => {
       years = useYears();
+
       return null;
     };
+
     const root = createRoot(document.createElement('div'));
     await act(async () => root.render(<Probe />));
 

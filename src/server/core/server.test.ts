@@ -12,10 +12,12 @@ describe('sendCoreScript', () => {
 
   afterEach(() => {
     server?.close();
-    if (tmp) rmSync(tmp, { recursive: true, force: true });
+
+    if (tmp) {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
-  // `sendFile` refuses a path with a dot folder unless `dotfiles: 'allow'` is set
   it('serves a file from a path with a dot folder', async () => {
     tmp = mkdtempSync(path.join(os.tmpdir(), 'core-script-'));
     const dir = path.join(tmp, 'node_modules', '.pnpm', 'core');
@@ -77,7 +79,10 @@ describe('createAppServer static files', () => {
 
   afterEach(() => {
     server?.close();
-    if (tmp) rmSync(tmp, { recursive: true, force: true });
+
+    if (tmp) {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it('caches hashed files in public/assets for a year, other public files not', async () => {

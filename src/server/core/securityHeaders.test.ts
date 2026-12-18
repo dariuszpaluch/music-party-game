@@ -6,6 +6,8 @@ import path from 'path';
 import { contentSecurityPolicy } from './securityHeaders';
 import { createAppServer, type AppServerOptions } from './server';
 
+const EXPRESS_404_POLICY = "default-src 'none'";
+
 describe('contentSecurityPolicy', () => {
   it('allows only the app itself by default, fonts included', () => {
     const policy = contentSecurityPolicy();
@@ -40,11 +42,6 @@ describe('createAppServer security headers', () => {
     rmSync(rootDir, { recursive: true, force: true });
   });
 
-  /**
-   * Starts an app server on a free port.
-   * @param options - Extra createAppServer options.
-   * @returns the base URL.
-   */
   const start = async (options: Partial<AppServerOptions> = {}): Promise<string> => {
     const app = createAppServer({ name: 'test', rootDir, manifest: {}, sentryDsn: '', ...options });
     const port = await new Promise<number>((resolve) => {
@@ -53,11 +50,13 @@ describe('createAppServer security headers', () => {
         resolve(typeof address === 'object' && address ? address.port : 0);
       });
     });
+
     return `http://127.0.0.1:${port}`;
   };
 
   it('sets the headers on every answer, also on a 404, and hides Express', async () => {
     const base = await start();
+
     for (const urlPath of ['/healthz', '/nothing-here']) {
       const res = await fetch(`${base}${urlPath}`);
       expect(res.headers.get('x-content-type-options')).toBe('nosniff');
@@ -66,9 +65,9 @@ describe('createAppServer security headers', () => {
       expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin');
       expect(res.headers.get('x-powered-by')).toBeNull();
     }
+
     expect((await fetch(`${base}/healthz`)).headers.get('content-security-policy')).toBe(contentSecurityPolicy());
-    // Express answers a 404 with its own stricter policy
-    expect((await fetch(`${base}/nothing-here`)).headers.get('content-security-policy')).toBe("default-src 'none'");
+    expect((await fetch(`${base}/nothing-here`)).headers.get('content-security-policy')).toBe(EXPRESS_404_POLICY);
   });
 
   it('uses the extra sources of the app and allows same-origin frames when the app asks', async () => {

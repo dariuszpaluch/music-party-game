@@ -8,14 +8,13 @@ export type ChipTone = 'neutral' | 'yellow' | 'steal' | 'red' | 'teal' | 'blue' 
 type ChipOwnProps = {
   children: ReactNode;
   tone?: ChipTone;
-  /** Full colour with dark text, for important captions; otherwise the dark label colour with a thin outline. */
   solid?: boolean;
   size?: 'sm' | 'md';
   icon?: IconName;
   iconRight?: IconName;
 };
 
-/** Without `onClick` the chip is a `<span>` and takes span props; with `onClick` it is a `<button>` and takes button props. */
+/** With `onClick` the chip is a `<button>` and takes button props; without it, a `<span>`. */
 export type ChipProps = ChipOwnProps &
   (
     | ({ onClick?: undefined } & Omit<ComponentProps<'span'>, 'children' | 'onClick'>)
@@ -41,6 +40,7 @@ export const Chip = ({
   );
   const classes = (extra?: string): string =>
     [styles.chip, styles[tone], styles[size], solid && styles.solid, extra, native.className].filter(Boolean).join(' ');
+
   return native.onClick ? (
     <button {...native} type="button" className={classes(styles.button)}>
       {content}

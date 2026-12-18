@@ -17,19 +17,20 @@ import {
 const DSN = 'http://key@glitchtip:3000/1';
 const options = { appName: 'music-party', release: 'abc123' };
 
-/**
- * Sentry's own round trip (string -> DSN -> string), the form it writes into the envelope header.
- * `@sentry/core` is not a direct dependency, so it is resolved from `@sentry/node`.
- * @returns a function that gives the DSN string the installed SDK would use.
- */
+const silenceConsoleBeforeSdkWrapsIt = (): void => {
+  jest.spyOn(console, 'log').mockImplementation(() => undefined);
+};
+
 const sdkDsn = (): ((dsn: string) => string | undefined) => {
   const corePath = require.resolve('@sentry/core', { paths: [require.resolve('@sentry/node')] });
   const { dsnFromString, dsnToString } = require(corePath) as {
     dsnFromString: (dsn: string) => unknown;
     dsnToString: (dsn: unknown) => string;
   };
+
   return (dsn) => {
     const parsed = dsnFromString(dsn);
+
     return parsed ? dsnToString(parsed) : undefined;
   };
 };
@@ -46,6 +47,7 @@ describe('getSentryDsn', () => {
 
   it('accepts the shapes that Sentry keeps unchanged, and returns them as they are', () => {
     const dsnFromString = sdkDsn();
+
     for (const good of [
       DSN,
       'https://abc123@example.com/42',
@@ -74,6 +76,7 @@ describe('getSentryDsn', () => {
     for (const bad of ['not a url', 'ftp://key@host/1', 'http://host/1', 'http://key@host/']) {
       expect(getSentryDsn({ SENTRY_DSN: bad })).toBeUndefined();
     }
+
     expect(console.warn).toHaveBeenCalled();
   });
 });
@@ -165,16 +168,13 @@ describe('selectIntegrations', () => {
 });
 
 describe('lazy SDK loading', () => {
-  /**
-   * Loads `./errorTracking` in a fresh module registry, with a `@sentry/node` mock that records "was loaded".
-   * @returns the module and the loaded flag.
-   */
   const isolated = () => {
     const state = { loaded: false, captured: jest.fn(), init: jest.fn() };
     let tracking: typeof import('./errorTracking') | undefined;
     jest.isolateModules(() => {
       jest.doMock('@sentry/node', () => {
         state.loaded = true;
+
         return {
           init: state.init,
           getClient: () => undefined,
@@ -184,13 +184,13 @@ describe('lazy SDK loading', () => {
       });
       tracking = require('./errorTracking') as typeof import('./errorTracking');
     });
+
     return { state, tracking: tracking as typeof import('./errorTracking') };
   };
 
   afterEach(() => {
     jest.dontMock('@sentry/node');
     jest.restoreAllMocks();
-    // The SDK is required lazily, outside isolateModules, so the mock lands in the main registry
     jest.resetModules();
   });
 
@@ -201,9 +201,11 @@ describe('lazy SDK loading', () => {
   it('does not load @sentry/node without a DSN, with an empty or with a malformed one', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { state, tracking } = isolated();
+
     for (const env of [{}, { SENTRY_DSN: '  ' }, { SENTRY_DSN: 'nonsense' }]) {
       expect(tracking.initErrorTracking(options, env)).toBe(false);
     }
+
     expect(state.loaded).toBe(false);
   });
 
@@ -212,6 +214,7 @@ describe('lazy SDK loading', () => {
     jest.isolateModules(() => {
       jest.doMock('@sentry/node', () => {
         loaded = true;
+
         return {};
       });
       require('./index');
@@ -267,13 +270,10 @@ describe('real SDK with the real options', () => {
   const handlers: Record<string, Handler> = {};
   const bodies: string[] = [];
 
-  /**
-   * Starts the real SDK with the app's options and a transport that keeps what would be sent.
-   * `process.on` is faked so the SDK does not hook the Jest process.
-   */
   const startSdk = () => {
     jest.spyOn(process, 'on').mockImplementation(((event: string, handler: Handler) => {
       handlers[event] = handler;
+
       return process;
     }) as typeof process.on);
     Sentry.init({
@@ -281,6 +281,7 @@ describe('real SDK with the real options', () => {
       transport: (transportOptions) =>
         Sentry.createTransport(transportOptions, async (request) => {
           bodies.push(typeof request.body === 'string' ? request.body : Buffer.from(request.body).toString());
+
           return { statusCode: 200 };
         }),
     });
@@ -288,8 +289,7 @@ describe('real SDK with the real options', () => {
 
   beforeEach(() => {
     bodies.length = 0;
-    // Before startSdk: the SDK wraps console.log, so it must wrap the silent version
-    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    silenceConsoleBeforeSdkWrapsIt();
     startSdk();
   });
   afterEach(async () => {
@@ -299,13 +299,10 @@ describe('real SDK with the real options', () => {
 
   type SentEvent = { request?: Record<string, unknown>; user?: unknown; breadcrumbs?: { message?: string }[] };
 
-  /**
-   * The last event the transport got. Stack frames carry source lines, so the checks read fields, not raw text.
-   * @returns the parsed event.
-   */
   const lastEvent = (): SentEvent => {
     const lines = bodies.join('\n').split('\n');
     const at = lines.map((line) => line === '{"type":"event"}').lastIndexOf(true);
+
     return JSON.parse(lines[at + 1]) as SentEvent;
   };
 

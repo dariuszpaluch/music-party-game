@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import styles from './Forms.module.css';
 
 export type CheckboxProps = Omit<ComponentProps<'input'>, 'type'> & {
-  /** Text after the box. Without it give `aria-label`. */
+  /** Without it give `aria-label`. */
   label?: ReactNode;
 };
 

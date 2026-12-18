@@ -37,6 +37,7 @@ describe('createMusicBrainz', () => {
       sleep: async (ms) => void (sleeps.push(ms), (time += ms)),
       now: () => time,
     });
+
     return { client, fetchMock, sleeps };
   };
 
@@ -99,7 +100,6 @@ describe('createMusicBrainz', () => {
   });
 
   it('fails with an error when a request hangs past the timeout', async () => {
-    // A fetch that never answers, except that it rejects when its signal aborts, like the real one
     const hanging = (_url: string, { signal }: RequestInit): Promise<Response> =>
       new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
     const client = createMusicBrainz({

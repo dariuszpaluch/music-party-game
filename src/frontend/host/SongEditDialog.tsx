@@ -5,49 +5,67 @@ import { FIXED_YEAR_MAX, FIXED_YEAR_MIN } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
-import { Chip } from '../ui/Chip';
+import { Chip, type ChipTone } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { Record } from '../ui/Record';
 import { YearFill } from '../ui/SongCard';
 import { Modal } from './Modal';
 import styles from './SongEditDialog.module.css';
-import type { SongEdit } from './useSongs';
+import type { SaveProblem, SongEdit } from './useSongs';
 
 const t = DICTIONARY.pl;
 const e = t.songEdit;
 
 export type YearStatus = 'musicbrainz' | 'manual' | 'conflict';
 
+const STATUS_TONE: { [S in YearStatus]: ChipTone } = { musicbrainz: 'teal', manual: 'blue', conflict: 'orange' };
+
 export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean): YearStatus | null => {
-  // Same order as the server (`saveYear`): the MusicBrainz year wins, also with the box ticked
-  if (song.mbYear !== undefined && yearText === String(song.mbYear)) return 'musicbrainz';
-  if (confirmed) return 'manual';
-  if (song.conflict) return 'conflict';
-  if (yearText !== String(song.year)) return 'manual';
-  if (song.source === 'musicbrainz') return 'musicbrainz';
+  if (song.mbYear !== undefined && yearText === String(song.mbYear)) {
+    return 'musicbrainz';
+  }
+
+  if (confirmed) {
+    return 'manual';
+  }
+
+  if (song.conflict) {
+    return 'conflict';
+  }
+
+  if (yearText !== String(song.year)) {
+    return 'manual';
+  }
+
+  if (song.source === 'musicbrainz') {
+    return 'musicbrainz';
+  }
+
   return song.source === 'manual' ? 'manual' : null;
 };
 
 export const reasonLineOf = (song: SongRow): string => {
-  if (!song.unsure) return '';
+  if (!song.unsure) {
+    return '';
+  }
+
   const years = song.mbYear === undefined ? '' : `${t.yearsCsv} ${song.csvYear}, ${t.yearsMb} ${song.mbYear}`;
   const why = song.reason ? t.yearsReasons[song.reason] : '';
+
   return [years, why && why.charAt(0).toUpperCase() + why.slice(1)].filter(Boolean).join(' · ');
 };
 
 type SongEditDialogProps = {
   song: SongRow;
-  /** False in a running game (the speaker plays the turn). */
   canPreview: boolean;
   /** Saves the edit. Resolves to `conflict` for a refused year, a text for another failure, null when saved. */
-  onSave: (song: SongRow, edit: SongEdit) => Promise<'conflict' | string | null>;
+  onSave: (song: SongRow, edit: SongEdit) => Promise<SaveProblem>;
   onPreview: (song: SongRow) => Promise<string | null>;
   onStopPreview: () => Promise<string | null>;
   onClose: () => void;
 };
 
-/** A year in conflict cannot be saved by mistake: the first "Zapisz" blocks and rings the year, the MusicBrainz button and the "Potwierdź dane" box in orange until one of them settles it. */
 export const SongEditDialog = ({
   song,
   canPreview,
@@ -61,7 +79,6 @@ export const SongEditDialog = ({
   const [yearText, setYearText] = useState(String(song.year));
   const [confirmed, setConfirmed] = useState(false);
   const [tried, setTried] = useState(false);
-  // A 409 means a conflict even when the row was opened before the look-up ended as one
   const [refused, setRefused] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
@@ -77,35 +94,58 @@ export const SongEditDialog = ({
   const reason = reasonLineOf(song);
   const yearRow = useRef<HTMLDivElement>(null);
 
-  // The blocked "Zapisz" turns disabled while it has the focus: the focus goes to the way out
   useEffect(() => {
-    if (blocked) yearRow.current?.querySelector('button')?.focus();
+    if (blocked) {
+      yearRow.current?.querySelector('button')?.focus();
+    }
   }, [blocked]);
 
   const close = (): void => {
-    if (listening) void onStopPreview();
+    if (listening) {
+      void onStopPreview();
+    }
+
     onClose();
   };
 
   const toggleListen = async (): Promise<void> => {
     const problem = await (listening ? onStopPreview() : onPreview(song));
     setError(problem ?? '');
-    if (!problem) setListening(!listening);
+
+    if (!problem) {
+      setListening(!listening);
+    }
   };
 
   const save = async (): Promise<void> => {
-    if (!title.trim() || !artist.trim()) return setError(e.needText);
-    if (!Number.isInteger(year) || year < FIXED_YEAR_MIN || year > FIXED_YEAR_MAX) return setError(e.badYear);
+    if (!title.trim() || !artist.trim()) {
+      return setError(e.needText);
+    }
+
+    if (!Number.isInteger(year) || year < FIXED_YEAR_MIN || year > FIXED_YEAR_MAX) {
+      return setError(e.badYear);
+    }
+
     setError('');
-    if (unresolved) return setTried(true);
+
+    if (unresolved) {
+      return setTried(true);
+    }
+
     setSaving(true);
     const problem = await onSave(song, { title: title.trim(), artist: artist.trim(), year, confirmed });
     setSaving(false);
+
     if (problem === 'conflict') {
       setRefused(true);
+
       return setTried(true);
     }
-    if (problem) return setError(problem);
+
+    if (problem) {
+      return setError(problem);
+    }
+
     close();
   };
 
@@ -140,7 +180,7 @@ export const SongEditDialog = ({
               </label>
               {status && (
                 <Chip
-                  tone={status === 'musicbrainz' ? 'teal' : status === 'manual' ? 'blue' : 'orange'}
+                  tone={STATUS_TONE[status]}
                   icon={status === 'conflict' ? 'triangle-alert' : 'check'}
                   data-testid="song-edit-status"
                   data-status={status}

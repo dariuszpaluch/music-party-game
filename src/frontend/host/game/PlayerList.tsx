@@ -22,7 +22,6 @@ export const PlayerList = ({
   players: PublicPlayer[];
   table: TableView;
   rowActions?: (player: PublicPlayer) => RowActionProps;
-  /** Their count ticks up with a "+1". */
   gained?: { id: string; tone: 'hit' | 'steal' };
 }): ReactNode => {
   const { pending, turn } = table;
@@ -30,11 +29,17 @@ export const PlayerList = ({
   const nextId = nextPlayerOf(table, players)?.id;
   const thief = turn.steal?.thief;
   const passed = turn.steal?.passed ?? [];
+
   const stealTagOf = (id: string): string | undefined => {
     const pick = turn.steal?.picks.find(({ playerId }) => playerId === id);
-    if (pick) return t.stealTag(t.gapRange(gapBounds(active.timeline, pick.gap)));
+
+    if (pick) {
+      return t.stealTag(t.gapRange(gapBounds(active.timeline, pick.gap)));
+    }
+
     return thief?.playerId === id && thief.picking ? t.stealTagPicking : undefined;
   };
+
   return (
     <aside className={styles.players} aria-labelledby="players-title">
       <div className={styles.head}>

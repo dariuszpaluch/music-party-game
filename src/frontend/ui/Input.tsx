@@ -4,18 +4,16 @@ import { Icon, type IconName } from './Icon';
 import styles from './Input.module.css';
 
 export type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
-  /** Text above the field. Without it give `aria-label`. */
+  /** Without it give `aria-label`. */
   label?: ReactNode;
   hint?: ReactNode;
-  /** Red frame and a red line under the field (replaces the hint). */
+  /** Replaces the hint. */
   error?: string;
-  /** Orange frame, e.g. a year in conflict. */
   warn?: boolean;
   size?: 'sm' | 'md' | 'lg';
-  /** page: a field on the screen background; panel: a darker field inside a panel. */
   tone?: 'page' | 'panel';
   icon?: IconName;
-  /** Shows "3 / 10" inside the field; needs `maxLength`. Works with `value` and with `defaultValue`. */
+  /** Needs `maxLength`. Works with `value` and with `defaultValue`. */
   counter?: boolean;
 };
 
@@ -37,15 +35,16 @@ export const Input = ({
   const inputId = id ?? autoId;
   const hintId = `${inputId}-note`;
   const note = error || hint;
-  // An uncontrolled field has no `value` prop, so the counter follows the typing itself
   const [typed, setTyped] = useState(String(rest.defaultValue ?? '').length);
   const length = rest.value === undefined ? typed : String(rest.value).length;
   const showCounter = counter && rest.maxLength !== undefined;
   const describedBy = [rest['aria-describedby'], note ? hintId : undefined].filter(Boolean).join(' ') || undefined;
+
   const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setTyped(event.target.value.length);
     onChange?.(event);
   };
+
   return (
     <div className={[styles.field, styles[size], className].filter(Boolean).join(' ')}>
       {label && (

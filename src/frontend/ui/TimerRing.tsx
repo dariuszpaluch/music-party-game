@@ -4,26 +4,18 @@ import { secondsLeft } from '../shared/useCountdown';
 import { SlideDigits } from './SlideDigits';
 import styles from './TimerRing.module.css';
 
-/** The ring geometry per size: viewBox, radius, track and lit stroke widths. */
 const SIZES = {
   sm: { box: 60, radius: 27, track: 3, lit: 4 },
   md: { box: 128, radius: 56, track: 10, lit: 8 },
   lg: { box: 140, radius: 66, track: 6, lit: 8 },
 } as const;
 
-/** sm 52 px (phone), md 128 px, lg 140 px (TV). */
 export type TimerRingSize = keyof typeof SIZES;
 
-/**
- * What the clock counts, which gives its colour: `turn` yellow (the gap pick, the reveal), `title` blue (the title
- * step), `steal` lime (the steal window and the thief's pick), `miss` red (only for a miss).
- */
 export type TimerTone = 'turn' | 'title' | 'steal' | 'miss';
 
 export type TimerRingProps = Omit<ComponentProps<'div'>, 'children'> & {
-  /** Time left in ms, e.g. from `useCountdown`. */
   leftMs: number;
-  /** The full time of the clock in ms. */
   totalMs: number;
   tone?: TimerTone;
   size?: TimerRingSize;
@@ -43,6 +35,7 @@ export const TimerRing = ({
   const share = totalMs > 0 ? Math.min(1, left / totalMs) : 0;
   const seconds = secondsLeft(left);
   const center = box / 2;
+
   return (
     <div {...rest} className={[styles.ring, styles[size], styles[tone], className].filter(Boolean).join(' ')}>
       <svg viewBox={`0 0 ${box} ${box}`} aria-hidden="true">

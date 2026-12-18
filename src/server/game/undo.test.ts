@@ -18,38 +18,43 @@ const card = (n: number, year: number): Card => ({
   artist: `Artist ${n}`,
   year,
 });
-// Order p2, p3, p1. p2 (Ola) plays first with card 4 (1990) and holds 1980; deck: 5, 6, 7, 8, 9
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010), card(7, 1985)];
 
-/** Ola (p2) locks in a gap and the card is revealed at once. */
 const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState =>
   reveal(lockIn(state, 'p2', gap, typed));
 
-/** Kasia (p1), Ola (p2, active), Tomek (p3), all with 3 tokens. */
 const playing = (): GameState => {
   const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
-    if (!result.ok) throw new Error(result.error);
+
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+
     return result.state;
   }, newGame());
   const started = start(lobby, { cards: DECK, editions: [], random: FIRST });
+
   return { ...started, players: started.players.map((player) => ({ ...player, tokens: 3 })) };
 };
 
-/** The game without its undo stack: what "exactly as before" compares. */
 const bare = (state: GameState): GameState => ({ ...state, undo: [] });
-/** Same, and without the trade notice: an undo keeps it on purpose (see the last test). */
 const withoutNotice = (state: GameState): GameState => ({
   ...bare(state),
   table: state.table && { ...state.table, lastTrade: null },
 });
+
 const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) return error.message;
+    if (error instanceof HttpError) {
+      return error.message;
+    }
+
     throw error;
   }
+
   throw new Error('not refused');
 };
 
@@ -109,7 +114,6 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const queued = playing();
     const before = { ...queued, table: { ...queued.table!, upcoming: ['a', 'b'] } };
     const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
-    // The loader then moved `a` into the deck
     const loaded = { ...after, table: { ...after.table!, upcoming: ['b'] } };
     expect(undoLast(loaded, NOW).table!.upcoming).toEqual(['b']);
   });
@@ -178,6 +182,7 @@ describe('undo: the stack', () => {
 
   it('keeps only the last moves', () => {
     let state = { ...playing(), players: playing().players.map((p) => ({ ...p, tokens: 3 })) };
+
     for (let i = 0; i < UNDO_LIMIT + 5; i += 1) {
       state = recordUndo(state, 'steal', 'p1', { ...state, players: [...state.players] });
     }
@@ -193,7 +198,11 @@ describe('undo: the stack', () => {
     const lobby = restart(ended);
     expect(lobby.undo).toEqual([]);
     const result = joinLobby(lobby, { name: 'X', id: 'p9', token: 't9', joinedAt: AT });
-    if (!result.ok) throw new Error(result.error);
+
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+
     expect(start(result.state, { cards: DECK, editions: [], random: FIRST }).undo).toEqual([]);
   });
 

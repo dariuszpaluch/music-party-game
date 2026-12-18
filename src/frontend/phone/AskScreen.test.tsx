@@ -38,8 +38,10 @@ const render = (busy = false): { onNo: jest.Mock; onYes: jest.Mock } => {
       />,
     ),
   );
+
   return { onNo, onYes };
 };
+
 const button = (id: string) => host.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!;
 
 describe('AskScreen', () => {

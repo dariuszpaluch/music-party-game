@@ -80,6 +80,7 @@ describe('loadEditions', () => {
   it('marks only the edition with a malformed file as broken', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
     try {
       writeFileSync(path.join(dir, 'aaae0001.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B,2000,x,y\n');
       writeFileSync(path.join(dir, 'aaae0002.csv'), readFileSync(path.join(FIXTURES, 'aaae0002.csv')));
@@ -105,6 +106,7 @@ describe('loadEditions', () => {
 
   it('gives two files with the same start of the name two editions', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
+
     try {
       const csv = readFileSync(path.join(FIXTURES, 'aaae0002.csv'));
       writeFileSync(path.join(dir, 'my-rock.csv'), csv);
@@ -125,6 +127,7 @@ describe('loadEditions', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decks-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const csv = readFileSync(path.join(FIXTURES, 'aaae0002.csv'));
+
     try {
       writeFileSync(path.join(dir, 'a1-plain.csv'), csv);
       writeFileSync(path.join(dir, 'b2-bad.csv'), csv);
@@ -138,7 +141,6 @@ describe('loadEditions', () => {
         ['a1-plain', 'a1-plain', '#B8B8C8', 'disc'],
         ['b2-bad', 'b2-bad', '#B8B8C8', 'disc'],
       ]);
-      // The bad .json
       expect(error).toHaveBeenCalledTimes(1);
     } finally {
       error.mockRestore();
@@ -206,8 +208,10 @@ describe('buildDeck', () => {
 
   describe('years', () => {
     const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
+
     const yearOf = async (years: YearsMap, picked: EditionCode[] = ['aaae0002']): Promise<number | undefined> => {
       const { editions } = await loadEditions(FIXTURES);
+
       return buildDeck(editions, picked, noShuffle, years).cards.find((c) => c.trackId === KOMBI)?.year;
     };
 
@@ -230,7 +234,6 @@ describe('buildDeck', () => {
       const moon = 'AAAAAAAAAAAAAAAAAAAAA2';
       const years: YearsMap = { [moon]: { csvYear: 1984, mbYear: 1970, year: 1970, status: 'ok' } };
       const { cards } = buildDeck(editions, ['aaae0002'], noShuffle, years);
-      // aaae0002 lists it as 1984 (Spotify), aaae0001 prints 1985
       expect(cards.find((c) => c.trackId === moon)?.year).toBe(1985);
     });
   });

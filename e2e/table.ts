@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, startGame, type Party } from './support';
 
-/** Track ids of the fixture editions aaae0001 + aaae0002: no view may ever hold one. */
+/** The fixture editions aaae0001 + aaae0002. No view may ever hold one. */
 export const FIXTURE_TRACK_IDS = [
   'AAAAAAAAAAAAAAAAAAAAA1',
   'AAAAAAAAAAAAAAAAAAAAA2',
@@ -35,6 +35,7 @@ export const collectAnswers = (page: Page): string[] => {
       );
     }
   });
+
   return answers;
 };
 
@@ -62,16 +63,19 @@ export const setUpTable = async (party: Party, page: Page, bigDeck = false) => {
   await picked;
   await host.getByTestId('deck-aaae0002').click();
   await expect(host.getByTestId('decks-summary')).toHaveText('2 talie · 4 piosenki');
+
   if (bigDeck) {
     await host.getByTestId('deck-aaae0004').click();
     await expect(host.getByTestId('decks-summary')).toHaveText('3 talie · 13 piosenek');
   }
+
   return { host, phones: { Kasia: page, Ola: ola } as Record<string, Page> };
 };
 
 export const activePhones = async (host: Page, phones: Record<string, Page>) => {
   const name = (await host.getByTestId('active-player').textContent()) ?? '';
   const otherName = Object.keys(phones).find((other) => other !== name) ?? '';
+
   return { name, active: phones[name], otherName, other: phones[otherName] };
 };
 
@@ -87,9 +91,10 @@ export const startThree = async (page: Page, party: Party) => {
   const startYear = Number(
     await host.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
   );
-  // Gap 0 is before the only card, gap 1 after it. With the same year both are right.
-  const right = year >= startYear ? 1 : 0;
-  const wrong = right === 1 ? 0 : 1;
+  const [gapBeforeTheOnlyCard, gapAfterTheOnlyCard] = [0, 1];
+  const right = year >= startYear ? gapAfterTheOnlyCard : gapBeforeTheOnlyCard;
+  const wrong = right === gapAfterTheOnlyCard ? gapBeforeTheOnlyCard : gapAfterTheOnlyCard;
+
   return {
     host,
     name,

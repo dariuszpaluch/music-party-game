@@ -26,6 +26,7 @@ export const AskScreen = ({
   onYes: () => void;
 }): ReactNode => {
   const titleId = useId();
+
   return (
     <div className={styles.ask} role="alertdialog" aria-labelledby={titleId} data-testid="ask">
       <div className={styles.head}>

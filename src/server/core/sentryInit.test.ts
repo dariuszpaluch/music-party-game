@@ -20,18 +20,13 @@ type InitOptions = {
 const script = readFileSync(path.join(__dirname, '..', '..', '..', 'vendor', 'sentry-init.js'), 'utf8');
 const settings = { dsn: 'http://key@host/1', release: 'r1', tunnel: '/api/errors' };
 
-/**
- * Runs the browser start script in a sandbox with a fake `Sentry` and a fake script tag.
- * @param sentry - Fake SDK, or undefined for "script missing".
- * @param json - Content of `data-sentry`.
- */
 const run = (sentry: FakeSentry | undefined, json: string | undefined = JSON.stringify(settings)) =>
   vm.runInNewContext(script, { Sentry: sentry, document: { currentScript: { dataset: { sentry: json } } } });
 
-/** Starts the script and returns the options it gave to `Sentry.init`. */
 const started = (): InitOptions => {
   const init = jest.fn();
   run({ init });
+
   return init.mock.calls[0][0] as InitOptions;
 };
 

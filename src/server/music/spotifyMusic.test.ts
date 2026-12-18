@@ -8,7 +8,6 @@ describe('Spotify music adapter', () => {
   let store: KvStore;
   let calls: Call[];
   let clock: number;
-  /** Answers by order of the call: a status (or a JSON body) per request; the default is 204. */
   let answers: Array<{ status: number; json?: unknown; headers?: Record<string, string> }>;
   let waits: number[];
 
@@ -20,8 +19,10 @@ describe('Spotify music adapter', () => {
       body: init?.body as string | undefined,
     });
     const { status, json, headers } = answers.shift() ?? { status: 204 };
+
     return new Response(json === undefined ? null : JSON.stringify(json), { status, headers });
   };
+
   const build = (fetchFn: typeof fetch = fakeFetch, timeoutMs?: number) =>
     createSpotifyMusic({
       store,
@@ -67,7 +68,6 @@ describe('Spotify music adapter', () => {
     expect(calls[0].headers.Authorization).toBe(`Basic ${Buffer.from('cid:secret').toString('base64')}`);
     expect(calls[0].body).toBe('grant_type=authorization_code&code=the-code&redirect_uri=https%3A%2F%2Fx.test%2Fcb');
     expect(await music.connected()).toBe(true);
-    // A restart (a new adapter over the same store) stays connected
     expect(await build().connected()).toBe(true);
   });
 
@@ -139,11 +139,17 @@ describe('Spotify music adapter', () => {
         answers = [{ status: 503 }, { status: 200, json: track }];
         expect(await music.track('abc')).toEqual(card);
         let failed = false;
+
         const flaky: typeof fetch = async (...args) => {
-          if (failed) return fakeFetch(...args);
+          if (failed) {
+            return fakeFetch(...args);
+          }
+
           failed = true;
+
           throw new TypeError('fetch failed');
         };
+
         answers = [{ status: 200, json: track }];
         expect(await build(flaky).track('abc')).toEqual(card);
       });
@@ -257,7 +263,6 @@ describe('Spotify music adapter', () => {
       answers = [{ status: 404 }, { status: 200, json: { is_playable: true } }];
       await expect(music.player.play('spotify:track:ok', 'd1')).rejects.toEqual(new MusicError('speaker-offline'));
 
-      // The track check itself failing (e.g. refused for the app) says nothing about the track
       answers = [{ status: 403, json: { error: { reason: 'UNKNOWN' } } }, { status: 403 }];
       await expect(music.player.play('spotify:track:ok', 'd1')).rejects.toEqual(new MusicError('speaker-restricted'));
     });

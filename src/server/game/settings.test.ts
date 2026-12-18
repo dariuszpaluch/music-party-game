@@ -12,13 +12,17 @@ const FIRST = () => 0;
 const card = (n: number, year: number): Card => ({ trackId: `t-${n}`, title: `S${n}`, artist: `A${n}`, year });
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
 
-/** Kasia (p1), Ola (p2) and Tomek (p3) with 2 tokens each; p2 plays first. */
 const playing = (lobby: GameState = newGame()): GameState => {
   const joined = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
-    if (!result.ok) throw new Error(result.error);
+
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+
     return result.state;
   }, lobby);
+
   return start(joined, { cards: DECK, editions: [], random: FIRST });
 };
 
@@ -70,11 +74,9 @@ describe('game settings', () => {
     expect(open.table!.turn).toMatchObject({ step: 'stealing', stealMs: 15_000, stealEndsAt: NOW + 15_000 });
 
     const changed = setSettings(open, { times: { steal: 40 } });
-    // The running window keeps its deadline
     expect(changed.table!.turn).toMatchObject({ stealMs: 15_000, stealEndsAt: NOW + 15_000 });
     expect(finishSteal(changed, NOW + 15_000).table!.turn.step).toBe('revealed');
 
-    // p3 plays next: the new time
     const later = NOW + 60_000;
     const nextWindow = startSteal(lockIn(next(finishSteal(changed, NOW + 15_000)), 'p3', 0), later);
     expect(nextWindow.table!.turn).toMatchObject({ step: 'stealing', stealMs: 40_000, stealEndsAt: later + 40_000 });

@@ -5,6 +5,9 @@ import { DICTIONARY } from '../shared/i18n';
 
 const t = DICTIONARY.pl;
 
+/** `null` when the song was saved, `'conflict'` when another edit changed it first, otherwise a text for the failure. */
+export type SaveProblem = 'conflict' | string | null;
+
 export type SongEdit = { title: string; artist: string; year: number; confirmed: boolean };
 
 export type SongsQuery = {
@@ -21,10 +24,10 @@ const problemText = async (res: Response | undefined): Promise<string> => {
   const code = body?.error ?? '';
   const music: Record<string, string> = t.musicProblems;
   const game: Record<string, string> = t.gameErrors;
+
   return music[code] ?? game[code] ?? t.gameErrors.failed;
 };
 
-/** A change is saved on the server first, then the page is read again, so the tabs and the counts stay true. */
 export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
   const [data, setData] = useState<SongsPage>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -41,9 +44,13 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
         setLoadFailed(false);
       })
       .catch((error: unknown) => {
-        if (!abort.signal.aborted) setLoadFailed(true);
+        if (!abort.signal.aborted) {
+          setLoadFailed(true);
+        }
+
         return error;
       });
+
     return () => abort.abort();
   }, [q, deck, tab, page, version, refreshKey]);
 
@@ -64,25 +71,31 @@ export const useSongs = ({ q, deck, tab, page, refreshKey }: SongsQuery) => {
     }).catch(() => undefined);
     const text = res?.ok ? null : await problemText(res);
     setProblem(text);
+
     return text;
   }, []);
   const preview = useCallback(({ trackId }: SongRow) => speaker(`${trackId}/preview`), [speaker]);
   const stopPreview = useCallback(() => speaker('preview/stop'), [speaker]);
 
-  /** Returns the problem: `conflict` for a 409 year conflict, a text for any other failure, null when saved. */
-  const save = useCallback(async ({ trackId }: SongRow, edit: SongEdit): Promise<'conflict' | string | null> => {
+  const save = useCallback(async ({ trackId }: SongRow, edit: SongEdit): Promise<SaveProblem> => {
     const res = await fetch(`/api/host/songs/${trackId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(edit),
     }).catch(() => undefined);
+
     if (res?.status === 409 && ((await res.json().catch(() => ({}))) as { error?: string }).error === 'year-conflict') {
-      // The row may be stale: read the page again for the MusicBrainz year
       setVersion((current) => current + 1);
+
       return 'conflict';
     }
-    if (!res?.ok) return t.songEdit.failed;
+
+    if (!res?.ok) {
+      return t.songEdit.failed;
+    }
+
     setVersion((current) => current + 1);
+
     return null;
   }, []);
 

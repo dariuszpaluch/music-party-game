@@ -12,7 +12,6 @@ const HTTP_UNAUTHORIZED = 401;
 type KeyProblem = keyof typeof t.hostKeyProblems;
 const isKeyProblem = (value: unknown): value is KeyProblem => typeof value === 'string' && value in t.hostKeyProblems;
 
-/** The server answers 204 when the key is right, 401 `wrong-key` or 429 `too-many-tries` otherwise. */
 const sendKey = async (key: string): Promise<KeyProblem | null> => {
   try {
     const res = await fetch('/api/host-key', {
@@ -20,8 +19,13 @@ const sendKey = async (key: string): Promise<KeyProblem | null> => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key }),
     });
-    if (res.ok) return null;
+
+    if (res.ok) {
+      return null;
+    }
+
     const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+
     return isKeyProblem(body.error) ? body.error : 'failed';
   } catch {
     return 'failed';
@@ -31,10 +35,12 @@ const sendKey = async (key: string): Promise<KeyProblem | null> => {
 const KeyForm = ({ onUnlocked }: { onUnlocked: () => void }): ReactNode => {
   const [key, setKey] = useState('');
   const [problem, setProblem] = useState<KeyProblem>();
+
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     void sendKey(key).then((next) => (next ? setProblem(next) : onUnlocked()));
   };
+
   return (
     <form className={styles.form} onSubmit={submit}>
       <h1 className={styles.title}>{t.hostKeyTitle}</h1>
@@ -56,18 +62,18 @@ const KeyForm = ({ onUnlocked }: { onUnlocked: () => void }): ReactNode => {
   );
 };
 
-/**
- * Shows the host screen, or the key form when the server has a `HOST_KEY` and this browser has no key cookie.
- * The check is one request: a server without a key answers 204 at once.
- */
+/** Shows the key form when the server has a `HOST_KEY` and this browser has no key cookie. */
 export const HostGate = (): ReactNode => {
   const [state, setState] = useState<'checking' | 'locked' | 'open'>('checking');
   useEffect(() => {
-    // A failed request opens the screen: it retries on its own and shows its own "connecting" state
     fetch('/api/host/session')
       .then((res) => setState(res.status === HTTP_UNAUTHORIZED ? 'locked' : 'open'))
       .catch(() => setState('open'));
   }, []);
-  if (state === 'checking') return null;
+
+  if (state === 'checking') {
+    return null;
+  }
+
   return state === 'locked' ? <KeyForm onUnlocked={() => setState('open')} /> : <HostScreen />;
 };

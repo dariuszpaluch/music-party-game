@@ -1,5 +1,3 @@
-// The show of the reveal on the TV: a hit, a miss and a steal each play their own animation, "Dalej" skips it and
-// reduced motion shows it still.
 import { lockIn } from './partyTable';
 import { expect, knowTitle, OPEN_STEAL_MS, test } from './support';
 import { startThree } from './table';
@@ -42,7 +40,6 @@ test.describe('with motion', () => {
     await expect(table.host.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'miss');
     await expect(table.host.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
     await expect(table.host.getByRole('img', { name: 'KRADZIEŻ!' })).toHaveCount(0);
-    // The phone shows where the song belonged
     await expect(table.active.getByTestId('result-lead')).toContainText(/^Dobre miejsce: .+\. Karta odpada\.$/);
     await table.host.getByTestId('reveal-skip').click();
     await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'wrong');
@@ -102,7 +99,6 @@ test.describe('with reduced motion', () => {
     await table.host.getByTestId('reveal-skip').click();
     await expect(show).toHaveCount(0);
     await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    // Reduced motion: the count is right at once, without the flying "+1" card
     await expect(table.host.getByTestId('tv-card-gain')).toBeHidden();
   });
 });

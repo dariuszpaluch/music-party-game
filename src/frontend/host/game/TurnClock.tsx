@@ -37,6 +37,7 @@ const CALLS: Record<ClockKind, string> = {
   steal: t.stealTv,
   thief: t.thiefTvCall,
 };
+
 export const TurnClock = ({
   kind,
   clock,
@@ -46,12 +47,12 @@ export const TurnClock = ({
 }: {
   kind: ClockKind;
   clock: Running & { durationMs: number };
-  /** The ring: 140 px, or 128 px on a small screen. */
   size?: 'md' | 'lg';
   stealWindow?: Running;
   answerMode?: AnswerMode;
 }): ReactNode => {
   const left = useCountdown(clock);
+
   return (
     <div className={styles.clock} data-testid={`${kind}-countdown`} data-kind={kind} data-frozen={clock.frozen}>
       <div className={styles.text}>
@@ -76,6 +77,7 @@ export const HostStepTile = ({
 }): ReactNode => {
   const left = useCountdown(clock);
   const kind = step === 'place' ? 'pick' : 'title';
+
   return (
     <div className={styles.tile} data-testid={clock ? `${kind}-countdown` : undefined} data-frozen={clock?.frozen}>
       <span className={styles.q} aria-hidden="true">

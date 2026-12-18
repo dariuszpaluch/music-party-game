@@ -14,12 +14,10 @@ import { CardRow } from './Timeline';
 
 const TOKEN_HEADER = 'X-Player-Token';
 
-/** The lime ring of the thief clock; a component of its own so the countdown re-renders only the ring. */
 const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' | 'durationMs'> }): ReactNode => (
   <TimerRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
 );
 
-/** Only a sent pick counts: a gap still selected when the time runs out is not a steal (the token is paid at "Kradnę!"). */
 export const StealPick = ({
   t,
   token,
@@ -44,19 +42,21 @@ export const StealPick = ({
 }): ReactNode => {
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const { timeline } = active;
-  // "Kradnę!" removed the button that had the focus: move it to the first free gap
-  // Not after a pause: the thief may have picked already, and focus must not jump away from it
   useEffect(() => {
-    if (gap === null) listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+    if (gap === null) {
+      listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, []);
 
   const confirm = (): void => {
-    if (gap === null || inFlight.current) return;
+    if (gap === null || inFlight.current) {
+      return;
+    }
+
     inFlight.current = true;
     setSending(true);
     void postAction('/api/player/steal', { gap }, { [TOKEN_HEADER]: token }).then((refused) => {
@@ -69,6 +69,7 @@ export const StealPick = ({
 
   const gapRow = (index: number): ReactNode => {
     const bounds = gapBounds(timeline, index);
+
     if (index === lockedGap) {
       return (
         <div className={styles.locked} data-testid="steal-gap-locked">
@@ -77,7 +78,9 @@ export const StealPick = ({
         </div>
       );
     }
+
     const picked = gap === index;
+
     return (
       <GapSlot
         dir="h"
@@ -104,7 +107,6 @@ export const StealPick = ({
       </div>
       <div role="group" ref={listRef} aria-label={t.stealGroup(active.name)} className={styles.list}>
         {timeline.map((card, i) => (
-          // The list only grows by one card per turn; the index is a stable enough key
           <Fragment key={i}>
             {gapRow(i)}
             <CardRow card={card} />

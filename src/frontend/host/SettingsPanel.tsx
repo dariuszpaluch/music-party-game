@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
-import { VOLUME_MAX, type MusicStatus } from '../../shared/music';
+import { VOLUME_MAX, type MusicStatus, type SpeakerDevice } from '../../shared/music';
 import { DICTIONARY } from '../shared/i18n';
 import { Select } from '../ui/Select';
 import { Slider } from '../ui/Slider';
@@ -8,7 +8,6 @@ import styles from './SettingsPanel.module.css';
 import type { useMusic } from './useMusic';
 
 const t = DICTIONARY.pl;
-/** The slider sends its value this long after the last move, not on every pixel. */
 const VOLUME_DEBOUNCE_MS = 300;
 
 type RangeControlProps = {
@@ -24,20 +23,25 @@ type RangeControlProps = {
   onChange: (value: number) => void;
 };
 
-/** Shows the value at once, tells the server after a short pause or on release. Follows a saved value changed by another slider of the same setting. */
+/** Shows the value at once and tells the server after a short pause or on release. */
 export const useSlider = (saved: number, onChange: (value: number) => void) => {
   const [value, setValue] = useState(saved);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pending = useRef<number>(undefined);
   useEffect(() => setValue(saved), [saved]);
   useEffect(() => () => clearTimeout(timer.current), []);
-  /** Sends the last moved value now. Called on release, so a reload right after the move loses nothing. */
+
   const flush = (): void => {
     clearTimeout(timer.current);
-    if (pending.current === undefined) return;
+
+    if (pending.current === undefined) {
+      return;
+    }
+
     onChange(pending.current);
     pending.current = undefined;
   };
+
   return {
     value,
     inputProps: {
@@ -68,6 +72,7 @@ export const RangeControl = ({
   onChange,
 }: RangeControlProps): ReactNode => {
   const { inputProps } = useSlider(saved, onChange);
+
   return (
     <Slider
       id={id}
@@ -85,6 +90,14 @@ export const RangeControl = ({
   );
 };
 
+const deviceNote = (device: SpeakerDevice): string => {
+  if (device.restricted) {
+    return ` (${t.speakerLocked})`;
+  }
+
+  return device.supportsVolume ? '' : ` (${t.speakerNoVolume})`;
+};
+
 export const SpeakerControls = ({
   status,
   pickSpeaker,
@@ -95,17 +108,16 @@ export const SpeakerControls = ({
   ReturnType<typeof useMusic>,
   'pickSpeaker' | 'setVolume' | 'setGuessVolume'
 >): ReactNode => {
-  // A picked speaker that Spotify no longer lists stays visible, so the host sees what is wrong
   const choice = status.speaker;
   const listed = status.devices.some((device) => device.id === choice?.id);
   const noVolume = status.devices.some((device) => device.id === choice?.id && !device.supportsVolume);
+
   return (
     <>
       {parts !== 'volumes' && (
         <Select
           id="speaker"
           className={styles.fill}
-          // In the lobby panel the first option says what the list is, so the label is for screen readers only
           {...(parts === 'picker' ? { 'aria-label': t.speakerLabel } : { label: t.speakerLabel })}
           data-testid="speaker"
           value={choice?.id ?? ''}
@@ -118,7 +130,7 @@ export const SpeakerControls = ({
           {status.devices.map((device) => (
             <option key={device.id} value={device.id}>
               {device.name}
-              {device.restricted ? ` (${t.speakerLocked})` : !device.supportsVolume ? ` (${t.speakerNoVolume})` : ''}
+              {deviceNote(device)}
             </option>
           ))}
         </Select>

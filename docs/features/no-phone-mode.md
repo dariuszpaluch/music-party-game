@@ -28,3 +28,4 @@ Design notes:
 - The pick of a gap is not an undo step (as on a phone). "Zatwierdź miejsce" is the pick itself: before it the gap is only local on the TV.
 - The old "Zagraj za gracza" (the host plays a whole turn in one dialog) was removed. It revealed at once and skipped the steal window.
 - A no-phone player has no ask step and cannot skip. It can trade through the host.
+- On the host panel the picked gap shows as a slot with the player's name, not as the "?" card. Once the steal is confirmed the thief has paid the token and the card goes into that gap. The active player has locked in, so nobody can trade away from their timeline before the reveal (`canTrade`).

@@ -16,6 +16,7 @@ const show = (mode: 'type' | 'voice' = 'type'): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);
   act(() => createRoot(host).render(<TitleAsk t={t} token="seat" mode={mode} titleMs={20_000} clock={CLOCK} />));
+
   return host;
 };
 
@@ -51,7 +52,6 @@ describe('TitleAsk', () => {
         headers: expect.objectContaining({ 'X-Player-Token': 'seat' }),
       }),
     );
-    // The view moves the phone on: until then both answers stay off
     expect(byId(host, 'ask-no')?.disabled).toBe(true);
 
     const other = show();

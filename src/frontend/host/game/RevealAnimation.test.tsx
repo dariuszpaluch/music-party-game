@@ -49,6 +49,7 @@ const signsOf = (kind: RevealKind): string[] => {
   );
   const names = [...host.querySelectorAll('[role="img"]')].map((sign) => sign.getAttribute('aria-label') ?? '');
   act(() => root.unmount());
+
   return names;
 };
 
@@ -94,8 +95,10 @@ describe('RevealAnimation', () => {
         rel: credit.getAttribute('rel'),
       };
       act(() => root.unmount());
+
       return found;
     };
+
     expect(render('https://i.scdn.co/image/x')).toEqual({
       text: 'Okładka: Spotify',
       href: 'https://open.spotify.com/track/TRACK',
@@ -109,7 +112,6 @@ describe('RevealAnimation', () => {
     jest.useFakeTimers();
     const onDone = jest.fn();
     const root = createRoot(document.createElement('div'));
-    // A new `onDone` on every render, like the host screen does every 100 ms
     const show = () => (
       <RevealAnimation
         kind="hit"
@@ -123,10 +125,12 @@ describe('RevealAnimation', () => {
     );
     act(() => root.render(show()));
     const step = REVEAL_SHOW_MS.hit / 4;
+
     for (let i = 0; i < 3; i++) {
       act(() => jest.advanceTimersByTime(step));
       act(() => root.render(show()));
     }
+
     expect(onDone).not.toHaveBeenCalled();
     act(() => jest.advanceTimersByTime(step));
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -157,6 +161,7 @@ describe('RevealAnimation', () => {
           />,
         ),
       );
+
       return { host, unmount: () => act(() => root.unmount()) };
     };
 

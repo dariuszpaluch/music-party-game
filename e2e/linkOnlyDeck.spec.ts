@@ -18,7 +18,6 @@ test(
 
     await host.getByTestId('start-game').click();
     await host.getByTestId('intro-skip').click();
-    // 2 start cards, the first turn card and 2 cards ahead; the fake Spotify holds every answer until the release
     await expect(host.getByTestId('deck-loading-count')).toHaveText('0 z 5');
     await party.releaseTracks();
     await expect(host.getByTestId('host-game')).toBeVisible();

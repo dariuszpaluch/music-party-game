@@ -6,13 +6,16 @@ export const useFullscreen = () => {
   const [active, setActive] = useState(() => supported && document.fullscreenElement !== null);
 
   useEffect(() => {
-    if (!supported) return undefined;
+    if (!supported) {
+      return undefined;
+    }
+
     const sync = (): void => setActive(document.fullscreenElement !== null);
     document.addEventListener('fullscreenchange', sync);
+
     return () => document.removeEventListener('fullscreenchange', sync);
   }, [supported]);
 
-  /** A refused request (no user gesture, blocked by the browser) changes nothing: the state follows the event. */
   const toggle = useCallback((): void => {
     const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     done.catch(() => undefined);

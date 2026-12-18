@@ -15,11 +15,13 @@ const startWithoutPhones = async (party: Party, names: string[]) => {
   await picked;
   await host.getByTestId('deck-aaae0002').click();
   await expect(host.getByTestId('decks-summary')).toHaveText('2 talie · 4 piosenki');
+
   for (const name of names) {
     await host.getByTestId('quick-add-name').fill(name);
     await host.getByTestId('quick-add').click();
     await expect(host.getByTestId('player-chip').filter({ hasText: name })).toBeVisible();
   }
+
   await startGame(host);
   const active = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
   const card = (await (await host.request.get('/__e2e/turn-card')).json()) as {
@@ -31,6 +33,7 @@ const startWithoutPhones = async (party: Party, names: string[]) => {
     await host.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
   );
   const right = card.year >= startYear ? 1 : 0;
+
   return { host, active, other: names.find((name) => name !== active) ?? '', card, right };
 };
 
@@ -56,7 +59,6 @@ test('a full turn without phones: gap, answer, steal, check', { tag: '@desktop-o
   await host.getByTestId(`host-gap-${right}`).click();
   await host.getByTestId('host-place-confirm').click();
 
-  // Step 2: the answer. A wrong text is not accepted by the app, so the host judges at step 4
   await expect(step).toHaveText('Krok 2 z 4 · tytuł');
   await expect(host.getByTestId('turn-state')).toHaveText('Luka zapisana · zapytaj o tytuł');
   await expectPanelOnScreen(host);
@@ -131,13 +133,11 @@ test(
     await expect(host.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
     await startGame(host);
     const { name, active } = await activePhones(host, phones);
-    // The turn order is random: the test needs a phone player on turn
     test.skip(!active, `${name} has no phone`);
 
     await prepare(active, 0);
     await lockIn(active);
     await row(host, 'Babcia').getByTestId('row-steal').click();
-    // The TV shows the gaps of the thief although the active player has a phone
     await expect(host.getByTestId('host-gap-1')).toBeVisible();
     await host.getByTestId('host-gap-1').click();
     await expect(host.getByTestId('steal-gap')).toContainText('Babcia');

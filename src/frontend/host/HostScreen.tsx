@@ -17,36 +17,41 @@ import { RulesScreen } from './RulesScreen';
 import { useDecks } from './useDecks';
 import { useMusic } from './useMusic';
 
-/** The host screen is in Polish: the TV is for everyone at the table. */
 const t = DICTIONARY.pl;
 
-/** Wait before the join link is asked for again after a failure (the server may still be starting). */
-const RETRY_MS = 2_000;
+const JOIN_LINK_RETRY_MS = 2_000;
 
 const useJoinLink = (): JoinLink | undefined => {
   const [link, setLink] = useState<JoinLink>();
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+
     const load = (): void => {
       fetch('/api/host/join')
         .then((res) => (res.ok ? (res.json() as Promise<JoinLink>) : Promise.reject(new Error(String(res.status)))))
         .then((next) => !stopped && setLink(next))
         .catch(() => {
-          if (!stopped) retry = setTimeout(load, RETRY_MS);
+          if (!stopped) {
+            retry = setTimeout(load, JOIN_LINK_RETRY_MS);
+          }
         });
     };
+
     load();
+
     return () => {
       stopped = true;
       clearTimeout(retry);
     };
   }, []);
+
   return link;
 };
 
 export const HostScreen = (): ReactNode => {
   const { view } = useViewStream<HostView>('/api/host/events');
+
   if (view?.phase === 'ended' && view.table && view.standings) {
     return (
       <HostEnd
@@ -59,7 +64,11 @@ export const HostScreen = (): ReactNode => {
       />
     );
   }
-  if (view?.table) return <HostGame view={{ ...view, table: view.table }} />;
+
+  if (view?.table) {
+    return <HostGame view={{ ...view, table: view.table }} />;
+  }
+
   return <HostLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;
 };
 
@@ -126,7 +135,6 @@ const HostLobby = ({
           </section>
           <LobbyPlayers players={players} onManage={() => setManaging(true)} />
         </div>
-        {/* The slider keeps the value it starts with, so it waits for the first view */}
         {target !== undefined && settings && (
           <LobbyPanel target={target} settings={settings} music={music} decks={decks} players={players} />
         )}

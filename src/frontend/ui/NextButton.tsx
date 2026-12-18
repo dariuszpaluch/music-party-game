@@ -5,23 +5,17 @@ import { Button, type ButtonProps } from './Button';
 import { Icon } from './Icon';
 import styles from './NextButton.module.css';
 
-/**
- * - `locked`: grey, before the reveal or while the host still decides (`note` says why).
- * - `waiting`: "czeka na decyzję" (the host's token verdict).
- * - `counting`: goes on by itself: fills up and counts down.
- * - `ready`: a click starts the next player's turn.
- */
+/** `locked`: before the reveal, or while the host still decides (`note` says why). `waiting`: the host's token verdict. */
 export type NextState = 'locked' | 'waiting' | 'counting' | 'ready';
 
 export type NextButtonProps = Omit<ButtonProps, 'variant' | 'sub' | 'icon' | 'iconRight' | 'children'> & {
   state: NextState;
   children: ReactNode;
   note?: ReactNode;
-  /** Seconds left while `counting`. */
+  /** Left while `counting`. */
   seconds?: number;
-  /** How much of the countdown has passed while `counting` (0 to 1): the button fills from the left. */
+  /** How much of the countdown has passed while `counting`, 0 to 1. */
   fill?: number;
-  /** Language of the "czeka na decyzję" and "za N s" texts (the TV is Polish). */
   lang?: Lang;
 };
 
@@ -39,7 +33,8 @@ export const NextButton = ({
   ...rest
 }: NextButtonProps): ReactNode => {
   const t = DICTIONARY[lang];
-  if (state === 'locked')
+
+  if (state === 'locked') {
     return (
       <Button
         {...rest}
@@ -53,6 +48,8 @@ export const NextButton = ({
         {children}
       </Button>
     );
+  }
+
   return (
     <Button
       {...rest}

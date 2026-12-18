@@ -16,7 +16,11 @@ const render = (node: ReactNode): void => act(() => root.render(node));
 
 const byId = (id: string): HTMLElement => {
   const element = document.getElementById(id);
-  if (!element) throw new Error(`no element ${id}`);
+
+  if (!element) {
+    throw new Error(`no element ${id}`);
+  }
+
   return element;
 };
 
@@ -57,8 +61,10 @@ describe('form controls', () => {
     it('keeps the same role and name when it is toggled, and hides the Tak / Nie text', () => {
       const Screen = (): ReactNode => {
         const [on, setOn] = useState(false);
+
         return <Switch checked={on} onChange={setOn} onLabel="Tak" offLabel="Nie" aria-label="Wonderwall" />;
       };
+
       render(<Screen />);
       const button = container.querySelector('button')!;
       const before = [button.getAttribute('role'), button.getAttribute('aria-label')];

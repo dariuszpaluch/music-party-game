@@ -41,6 +41,7 @@ const STEAL_OPEN: TurnView = {
 
 const gameView = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): PhoneGameView => {
   const me = player('Ola', tokens);
+
   return {
     phase: 'playing',
     answerMode: 'voice',
@@ -73,7 +74,7 @@ describe('PhoneGame frame', () => {
 
   beforeAll(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-    // jsdom has no modal dialogs; the sheet only needs the call to exist
+
     HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
       this.setAttribute('open', '');
     };
@@ -262,6 +263,7 @@ describe('PhoneGame frame', () => {
       expect(byId('my-timeline-sheet')).not.toBeNull();
 
       const clock = { name: 'ask', remainingMs: 9_000, frozen: false, durationMs: 10_000 } as const;
+
       for (const turn of [
         { ...mine, pickedGap: 1, ask: 'open', clock },
         { ...mine, pickedGap: 1, ask: 'yes', clock: { ...clock, name: 'title' } },

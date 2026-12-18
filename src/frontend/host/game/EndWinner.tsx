@@ -12,7 +12,6 @@ import styles from './EndWinner.module.css';
 
 const t = DICTIONARY.pl;
 
-/** The winner's record is 270 px; it shrinks on a short screen (a 720 px laptop) so the card fits, and grows on a 1080 px TV. */
 const SHORT_SCREEN = '(max-height: 800px)';
 const TALL_SCREEN = '(min-height: 1000px)';
 const RECORD_SIZE = { tall: 340, normal: 270, short: 190 } as const;
@@ -31,12 +30,21 @@ const NOTE_COLORS = [
 const NOTE_COUNT = 16;
 const NOTE_SECONDS = 4.2;
 
+const recordSizeOf = ({ short, tall }: { short: boolean; tall: boolean }): number => {
+  if (short) {
+    return RECORD_SIZE.short;
+  }
+
+  return tall ? RECORD_SIZE.tall : RECORD_SIZE.normal;
+};
+
 export const WinnerCard = ({ player, place }: Row): ReactNode => {
   const short = useMediaQuery(SHORT_SCREEN);
   const tall = useMediaQuery(TALL_SCREEN);
-  const recordSize = short ? RECORD_SIZE.short : tall ? RECORD_SIZE.tall : RECORD_SIZE.normal;
+  const recordSize = recordSizeOf({ short, tall });
   const name = player.name.toLocaleUpperCase('pl');
   const { cards, steals, right } = { cards: player.timeline.length, ...player.stats };
+
   return (
     <div className={styles.winner} data-testid="end-winner" data-place={place}>
       <FloatingNotes
@@ -67,6 +75,7 @@ const MEDAL_CLASS: Record<Medal, string> = { gold: styles.gold!, silver: styles.
 
 export const RunnerCard = ({ player, place, delay }: Row & { delay: number }): ReactNode => {
   const medal = medalOf(place) ?? 'bronze';
+
   return (
     <div
       className={`${styles.runner} ${MEDAL_CLASS[medal]}`}
@@ -85,7 +94,6 @@ export const RunnerCard = ({ player, place, delay }: Row & { delay: number }): R
   );
 };
 
-/** First runner appears this many seconds after the screen opens; the next ones follow every 0.25 s. */
 const RUNNER_START_S = 0.9;
 const RUNNER_STEP_S = 0.25;
 

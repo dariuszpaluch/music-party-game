@@ -16,13 +16,18 @@ export const useDecks = () => {
 
   const pick = useCallback(async (picked: EditionCode[]): Promise<void> => {
     setSaving(true);
+
     try {
       const res = await fetch('/api/host/decks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ picked }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+
+      if (!res.ok) {
+        throw new Error(String(res.status));
+      }
+
       setStatus((await res.json()) as DecksStatus);
       setFailed(false);
     } catch {

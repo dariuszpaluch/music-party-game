@@ -15,7 +15,6 @@ import { HttpError, KvDocument, parseWith, type Kv } from '../core';
 import { joinUrlOf } from '../host/hostRoutes';
 import { MusicError, type MusicBackend } from './musicPlayer';
 
-/** Any playable track: it plays; the host only checks that the speaker works. */
 export const TEST_TRACK_URI = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
 const HTTP_CONFLICT = 409;
 const LOGIN_STATE_BYTES = 16;
@@ -35,9 +34,9 @@ type MusicRouteOptions = {
   music: MusicBackend;
   store: Kv;
   publicUrl?: string;
-  /** Origin of the address Spotify sends the host back to. Default: `publicUrl`. */
+  /** Default: `publicUrl`. */
   loginOrigin?: string;
-  /** Whether the players guess now: then the speaker plays the guess volume, else the volume. Default: never. */
+  /** True while the players guess: the speaker then plays the guess volume. Default: never. */
   guessing?: () => Promise<boolean>;
   now?: () => number;
 };
@@ -55,31 +54,53 @@ export const createMusicRoutes = ({
     volume: VOLUME_DEFAULT,
     guessVolume: GUESS_VOLUME_DEFAULT,
   }));
-  /** Login states handed out and not used yet, with their expiry. In memory: a restart cancels a login in progress. */
   const pendingStates = new Map<string, number>();
   const redirectUriOf = (req: Request): string => new URL(CALLBACK_PATH, joinUrlOf(req, loginOrigin)).href;
 
   const usableSpeaker = async (needsVolume: boolean): Promise<SpeakerDevice> => {
-    if (!(await music.connected())) throw new MusicError('not-connected');
+    if (!(await music.connected())) {
+      throw new MusicError('not-connected');
+    }
+
     const { speaker } = await settings.get();
-    if (!speaker) throw new MusicError('no-speaker');
+
+    if (!speaker) {
+      throw new MusicError('no-speaker');
+    }
+
     const device = (await music.player.devices()).find((d) => d.id === speaker.id);
-    if (!device) throw new MusicError('speaker-offline');
-    if (device.restricted) throw new MusicError('speaker-restricted');
-    if (needsVolume && !device.supportsVolume) throw new MusicError('no-volume');
+
+    if (!device) {
+      throw new MusicError('speaker-offline');
+    }
+
+    if (device.restricted) {
+      throw new MusicError('speaker-restricted');
+    }
+
+    if (needsVolume && !device.supportsVolume) {
+      throw new MusicError('no-volume');
+    }
+
     return device;
   };
 
   const status = async (): Promise<MusicStatus> => {
     const { speaker, volume, guessVolume } = await settings.get();
+
     try {
       const devices = await music.player.devices();
       const gone = speaker && !devices.some((d) => d.id === speaker.id);
       const problem = gone ? 'speaker-offline' : null;
+
       return { connected: true, fake: music.fake, speaker, volume, guessVolume, devices, problem };
     } catch (error) {
-      if (!(error instanceof MusicError)) throw error;
+      if (!(error instanceof MusicError)) {
+        throw error;
+      }
+
       const connected = error.code !== 'not-connected' && error.code !== 'token-invalid';
+
       return { connected, fake: music.fake, speaker, volume, guessVolume, devices: [], problem: error.code };
     }
   };
@@ -90,7 +111,11 @@ export const createMusicRoutes = ({
   host.post('/music/speaker', async (req, res) => {
     const { deviceId } = parseWith(speakerSchema, req.body);
     const device = (await music.player.devices()).find((d) => d.id === deviceId);
-    if (!device) throw new MusicError('speaker-offline');
+
+    if (!device) {
+      throw new MusicError('speaker-offline');
+    }
+
     const speaker: SpeakerChoice = { id: device.id, name: device.name };
     await settings.update((current) => ({ ...current, speaker }));
     res.json(await status());
@@ -101,26 +126,34 @@ export const createMusicRoutes = ({
     async (req, res) => {
       const { percent } = parseWith(volumeSchema, req.body);
       const { speaker } = await settings.update((current) => ({ ...current, [key]: percent }));
+
       if (speaker && (await guessing()) === (key === 'guessVolume')) {
         const device = await usableSpeaker(true);
         await music.player.setVolume(percent, device.id);
       }
+
       res.json(await status());
     };
+
   host.post('/music/volume', volumeRoute('volume'));
   host.post('/music/guess-volume', volumeRoute('guessVolume'));
 
   host.post('/music/test', async (_req, res) => {
     const device = await usableSpeaker(false);
-    // The saved volume first (Spotify does not order calls sent together); a speaker without volume just plays
-    if (device.supportsVolume) await music.player.setVolume((await settings.get()).volume, device.id);
+
+    if (device.supportsVolume) {
+      await music.player.setVolume((await settings.get()).volume, device.id);
+    }
+
     await music.player.play(TEST_TRACK_URI, device.id);
     res.status(204).end();
   });
 
   host.get('/spotify/login', (req, res) => {
-    // Behind a proxy `req.protocol` is http, so the guessed redirect address would not match the one in the Spotify app
-    if (music.requiresPublicUrl && !loginOrigin) return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
+    if (music.requiresPublicUrl && !loginOrigin) {
+      return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
+    }
+
     const time = now();
     pendingStates.forEach((expiresAt, state) => expiresAt < time && pendingStates.delete(state));
     const state = randomBytes(LOGIN_STATE_BYTES).toString('base64url');
@@ -128,26 +161,34 @@ export const createMusicRoutes = ({
     res.redirect(music.loginUrl(state, redirectUriOf(req)));
   });
 
-  /** Music problems are the host's to fix: 409 with the code, not a server error. */
-  const musicErrors: ErrorRequestHandler = (error, _req, _res, next) =>
+  const musicErrorsAsConflict: ErrorRequestHandler = (error, _req, _res, next) =>
     next(error instanceof MusicError ? new HttpError(HTTP_CONFLICT, error.code) : error);
-  host.use(musicErrors);
+  host.use(musicErrorsAsConflict);
 
   const callback: RequestHandler = async (req, res) => {
     const { state, code } = req.query;
     const expiresAt = typeof state === 'string' ? pendingStates.get(state) : undefined;
+
     if (typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
       throw new HttpError(400, 'bad-state');
     }
+
     pendingStates.delete(state);
-    // `error=access_denied` (the host said no) comes without a code: back to the screen, still not connected
-    if (typeof code !== 'string') return void res.redirect('/admin');
+
+    const hostRefused = typeof code !== 'string';
+
+    if (hostRefused) {
+      return void res.redirect('/admin');
+    }
+
     try {
       await music.completeLogin(code, redirectUriOf(req));
     } catch (error) {
       console.error('[music-party] Spotify login failed:', error instanceof Error ? error.message : error);
+
       return void res.redirect(`/admin?${LOGIN_PARAM}=failed`);
     }
+
     res.redirect('/admin');
   };
 

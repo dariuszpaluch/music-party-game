@@ -19,7 +19,6 @@ type SpendOptions = {
   onSkipped?: () => void;
 };
 
-/** The "Tak / Nie" question before a skip or a trade, so a mis-tap costs nothing. */
 export const useSpend = ({
   t,
   token,
@@ -39,28 +38,33 @@ export const useSpend = ({
   const [asking, setAsking] = useState<SpendAction | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
   const enabled: Record<SpendAction, boolean> = {
     skip: tokens >= SKIP_COST && !paused,
     trade: tokens >= TRADE_COST && !paused,
   };
-  // The question goes away when the action stops being possible (a pause, or tokens spent elsewhere)
   const question = asking && enabled[asking] ? asking : null;
-  // A question about an old turn must not come back when `enabled` turns true again on a later one
   useEffect(() => setAsking(null), [turnKey]);
 
   const ask = (action: SpendAction): void => {
     setProblem(null);
     setAsking(action);
   };
+
   const confirm = (action: SpendAction): void => {
-    if (inFlight.current) return;
+    if (inFlight.current) {
+      return;
+    }
+
     inFlight.current = true;
     setSending(true);
     void postAction(`/api/player/${action}`, {}, { [TOKEN_HEADER]: token }).then((refused) => {
       setProblem(refused);
-      if (!refused && action === 'skip') onSkipped?.();
+
+      if (!refused && action === 'skip') {
+        onSkipped?.();
+      }
+
       inFlight.current = false;
       setSending(false);
       setAsking(null);

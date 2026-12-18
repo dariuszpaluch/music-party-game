@@ -1,9 +1,5 @@
 import type { PublicCard } from '../../shared/game';
 
-/**
- * One card colour per last digit of the year, so neighbouring years always differ (a deck from one decade would be one
- * colour by decade). Colours of the design (no red, no steal lime); dark text stays readable on all of them.
- */
 const YEAR_COLORS = [
   '#FFD23F',
   '#33C0E4',

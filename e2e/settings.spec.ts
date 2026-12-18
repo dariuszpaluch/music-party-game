@@ -16,7 +16,6 @@ test(
     const timeSaved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/settings'));
     await dialog.getByTestId('time-gapPick').fill('90');
     expect((await timeSaved).status()).toBe(204);
-    // A time out of 5-180 s is not saved and goes back to the saved value
     await expect(dialog.getByTestId('time-titleVoice')).toHaveValue('10');
     await expect(dialog.getByTestId('time-titleType')).toHaveValue('20');
     await dialog.getByTestId('time-titleType').fill('2');

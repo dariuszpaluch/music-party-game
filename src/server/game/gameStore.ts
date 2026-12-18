@@ -22,9 +22,15 @@ export const createChangeGame =
     let prev: GameState | undefined;
     const next = await game.update((state) => {
       prev = state;
+
       return change(state);
     });
-    if (prev) describeChange(prev, next).forEach(log);
+
+    if (prev) {
+      describeChange(prev, next).forEach(log);
+    }
+
     hub.publish(next);
+
     return next;
   };

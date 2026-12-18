@@ -10,18 +10,14 @@ import { Segmented } from './Segmented';
 export type PhoneHeaderProps = {
   lang: Lang;
   onLangChange: (lang: Lang) => void;
-  /** Shows the PL / EN switch. Only the join and lobby screens have it; the chosen language stays elsewhere. */
   langSwitch?: boolean;
-  /** Opens the rules; without it there is no info button (the join screen). */
+  /** Without it there is no info button. */
   onInfo?: () => void;
-  /** The join screen: a smaller switch and tighter gaps. Every touch target keeps its 44 px box. */
   compact?: boolean;
 };
 
 const OPTIONS = LANGS.map((lang) => ({ value: lang, label: lang.toUpperCase() }));
 
-/** Full screen shows white while it is on and is not shown where the browser has no Fullscreen API.
- * `compact` draws a smaller switch, but its radios keep a 44 px box (`e2e/layout.spec.ts`): the smaller look is drawn inside them. */
 export const PhoneHeader = ({
   lang,
   onLangChange,
@@ -31,6 +27,7 @@ export const PhoneHeader = ({
 }: PhoneHeaderProps): ReactNode => {
   const t = DICTIONARY[lang];
   const fullscreen = useFullscreen();
+
   return (
     <header className={[styles.header, compact && styles.compact].filter(Boolean).join(' ')}>
       <Logo size="sm" />

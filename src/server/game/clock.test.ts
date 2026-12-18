@@ -15,18 +15,22 @@ const NOW = 1_000_000;
 const GAP_PICK_MS = 60_000;
 const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title: `Song ${n}`, artist: 'x', year });
 
-/** Ola (p2, active, holds 1980) and Kasia (p1); Ola guesses card 3 (1990). Deck: 4, 5. The gap pick runs from NOW. */
 const guessing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
     const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
-    if (!result.ok) throw new Error(result.error);
+
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+
     return result.state;
   }, newGame());
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
+
   return settleClock(start(lobby, { cards, editions: [], random: () => 0 }), NOW);
 };
+
 const turnOf = (state: GameState) => state.table!.turn;
-/** What the timer does at `at`: the rule of the clock that ran out, or the same state. */
 const tick = (state: GameState, at: number): GameState => finishClocks(state, at)?.state ?? state;
 
 describe('the gap-pick clock', () => {
@@ -58,13 +62,11 @@ describe('the gap-pick clock', () => {
     expect(done.state.players.map(({ tokens, timeline }) => [tokens, timeline.length])).toEqual(
       state.players.map(({ tokens, timeline }) => [tokens, timeline.length]),
     );
-    // No steal window: a timeout has no lock-in
     expect(turnOf(next(done.state)).step).toBe('guessing');
   });
 
   it('takes the selected gap as confirmed when it runs out: the ask step starts with its full clock', () => {
     const selected = selectGap(guessing(), 'p2', 1, NOW + 1_000);
-    // A selection starts nothing: the gap-pick clock runs on, the TV shows the gap only as a preview
     expect(turnOf(selected)).toMatchObject({ gap: null, selected: 1, clock: { name: 'gapPick' } });
     expect(hostView(selected, NOW).table!.turn).toMatchObject({ gap: null, pickedGap: null, selectedGap: 1 });
     expect(playerView(selected, 'p2', NOW)).toMatchObject({ selectedGap: 1 });
@@ -251,12 +253,12 @@ describe('the title clock', () => {
 
 describe('the auto-advance clock', () => {
   const AUTO_MS = 20_000;
-  /** The gap pick ran out at `END`: revealed with no verdict to wait for. */
   const END = NOW + GAP_PICK_MS;
   const revealed = (): GameState => settleClock(finishClocks(guessing(), END)!.state, END);
-  /** The title ran out: the reveal waits for the host's verdict. */
+
   const pending = (): GameState => {
     const typing = settleClock(answerAsk(settleClock(pickGap(guessing(), 'p2', 1), NOW), 'p2', true, NOW), NOW);
+
     return settleClock(finishClocks(typing, NOW + 20_000, 0)!.state, NOW + 20_000);
   };
 

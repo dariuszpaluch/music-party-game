@@ -12,8 +12,6 @@ import styles from './StealOffer.module.css';
 
 const TOKEN_HEADER = 'X-Player-Token';
 
-/** The lime layer and the lit frame follow the real window (`useCountdown`: they start from the time left in the view and
- * stand still while it is frozen), not a fixed loop. A component of its own, so the countdown re-renders only the button. */
 const DrainButton = ({
   t,
   steal,
@@ -28,6 +26,7 @@ const DrainButton = ({
   const left = useCountdown(steal);
   const seconds = secondsLeft(left);
   const share = steal.durationMs > 0 ? Math.min(1, Math.max(0, left / steal.durationMs)) : 0;
+
   return (
     <button
       type="button"
@@ -72,11 +71,13 @@ export const StealOffer = ({
 }): ReactNode => {
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
-  // `sending` state lags a render behind: two taps in one tick would both pass it
   const inFlight = useRef(false);
-  /** "Kradnę!" (claim: pays the token and makes me the thief) or "Nie kradnę" (pass: final). */
+
   const send = (path: string): void => {
-    if (inFlight.current) return;
+    if (inFlight.current) {
+      return;
+    }
+
     inFlight.current = true;
     setSending(true);
     void postAction(path, {}, { [TOKEN_HEADER]: token }).then((refused) => {
@@ -85,6 +86,7 @@ export const StealOffer = ({
       setSending(false);
     });
   };
+
   return (
     <div className={styles.offer} data-testid="steal-offer">
       <div className={styles.who} style={{ '--player': active.color } as CSSProperties} data-testid="steal-now-playing">

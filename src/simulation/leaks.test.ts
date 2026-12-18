@@ -33,20 +33,18 @@ describe('leaksIn', () => {
 });
 
 describe('noSongBeforeReveal', () => {
+  const playerOfTheFakePhone = playerSchema.parse({
+    id: 'p1',
+    name: 'Gracz',
+    color: PLAYER_COLORS[0],
+    avatar: AVATARS[0],
+    token: 't',
+    joinedAt: '',
+  });
   const stateOf = (card: Card, step: 'guessing' | 'revealed'): GameState => ({
     ...newGame(),
     phase: 'playing',
-    // The seat of the fake phone below has a player (a phone with no player is a removed one: no view is read)
-    players: [
-      playerSchema.parse({
-        id: 'p1',
-        name: 'Gracz',
-        color: PLAYER_COLORS[0],
-        avatar: AVATARS[0],
-        token: 't',
-        joinedAt: '',
-      }),
-    ],
+    players: [playerOfTheFakePhone],
     table: tableSchema.parse({
       editions: [],
       deck: [],
@@ -57,8 +55,16 @@ describe('noSongBeforeReveal', () => {
       turn: { playerId: 'p1', card, step, gap: null, outcome: null, cover: null, problem: null },
     }),
   });
-  const simWith = (phone: () => string): Sim =>
-    ({ seats: [{ playerId: 'p1', token: 't' }], read: async () => phone(), now: () => 0 }) as unknown as Sim;
+  const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>
+    ({
+      seats: [{ playerId: 'p1', token: 't' }],
+      read: async () => phone(),
+      now: () => 0,
+      get lastMove() {
+        return lastMove();
+      },
+    }) as unknown as Sim;
+
   const leakingPhone = '{"x":"Song-0005"}';
 
   it('passes while the screens hold nothing of the song', async () => {
@@ -94,9 +100,12 @@ describe('noSongBeforeReveal', () => {
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
     await noSongBeforeReveal(stateOf(other, 'revealed'), sim);
     phone = leakingPhone;
-    // The views are read again only when the game changed (here: a pause)
     const paused = stateOf(other, 'revealed');
-    if (paused.table) paused.table.paused = true;
+
+    if (paused.table) {
+      paused.table.paused = true;
+    }
+
     await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
   });
 
@@ -107,31 +116,47 @@ describe('noSongBeforeReveal', () => {
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
     expect(read).toHaveBeenCalledTimes(1);
     const paused = stateOf(song.card, 'guessing');
-    if (paused.table) paused.table.paused = true;
+
+    if (paused.table) {
+      paused.table.paused = true;
+    }
+
     await noSongBeforeReveal(paused, sim);
     expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('hides a skipped song that an undo brings back, and lets it be revealed later', async () => {
     let phone = '{}';
-    const sim = simWith(() => phone);
+    let lastMove = '';
+    const sim = simWith(
+      () => phone,
+      () => lastMove,
+    );
     const step = { undo: [{} as GameState['undo'][number]] };
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
     await noSongBeforeReveal({ ...stateOf(other, 'guessing'), ...step }, sim, stateOf(song.card, 'guessing'));
-    sim.lastMove = 'undo';
+    lastMove = 'undo';
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim, { ...stateOf(other, 'guessing'), ...step });
-    sim.lastMove = 'pause';
+    lastMove = 'pause';
     const paused = stateOf(song.card, 'guessing');
-    if (paused.table) paused.table.paused = true;
+
+    if (paused.table) {
+      paused.table.paused = true;
+    }
+
     phone = leakingPhone;
     await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
     await expect(noSongBeforeReveal(stateOf(song.card, 'revealed'), sim)).resolves.toBeUndefined();
   });
 
   it('throws on an undo with nothing to go back to', async () => {
-    const sim = simWith(() => '{}');
+    let lastMove = '';
+    const sim = simWith(
+      () => '{}',
+      () => lastMove,
+    );
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);
-    sim.lastMove = 'undo';
+    lastMove = 'undo';
     await expect(noSongBeforeReveal(stateOf(song.card, 'guessing'), sim)).rejects.toThrow('undo');
   });
 });

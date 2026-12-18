@@ -8,13 +8,9 @@ import { createAppServer } from './server';
 const DSN = 'http://key@glitchtip:3000/7';
 const UPSTREAM = 'http://glitchtip:3000/api/7/envelope/';
 
-/**
- * A Sentry envelope: header line with the DSN, then one event item.
- * @param dsn - DSN for the header.
- * @param padTo - Pad the body to exactly this many bytes.
- */
 const envelope = (dsn: string, padTo = 0): string => {
   const text = `${JSON.stringify({ event_id: 'e1', dsn })}\n{"type":"event"}\n{"message":"boom"}`;
+
   return padTo ? text + 'x'.repeat(padTo - Buffer.byteLength(text)) : text;
 };
 
@@ -34,30 +30,17 @@ describe('error tunnel', () => {
   const servers: Server[] = [];
   const fetchImpl = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
 
-  /**
-   * Starts an app server on a random port and remembers it for cleanup.
-   * @param app - Express app.
-   * @returns its base URL.
-   */
   const listen = async (app: express.Express): Promise<string> => {
     const server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
     });
     servers.push(server);
+
     return `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   };
-  /**
-   * Starts the shared app server, with or without a DSN.
-   * @param sentryDsn - DSN, or undefined for "off".
-   */
+
   const start = (sentryDsn?: string): Promise<string> =>
     listen(createAppServer({ name: 't', rootDir: os.tmpdir(), manifest: {}, sentryDsn, fetchImpl }));
-  /**
-   * POSTs to the tunnel.
-   * @param url - Server base URL.
-   * @param body - Request body.
-   * @param contentType - Content type header.
-   */
   const post = (url: string, body: string, contentType = 'text/plain;charset=UTF-8') =>
     fetch(`${url}/api/errors`, { method: 'POST', body, headers: { 'Content-Type': contentType } });
 
@@ -184,11 +167,13 @@ describe('error tunnel', () => {
 
   it('has no route without a DSN, and no route with a malformed one', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
     for (const dsn of [undefined, 'not a dsn']) {
       const url = await start(dsn);
       expect((await post(url, envelope(DSN))).status).toBe(404);
       expect((await fetch(`${url}/vendor/sentry.js`)).status).toBe(404);
     }
+
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

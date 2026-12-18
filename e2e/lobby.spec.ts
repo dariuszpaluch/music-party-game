@@ -6,6 +6,7 @@ const overflow = (host: Page): Promise<{ page: number; startInView: boolean }> =
   host.evaluate(() => {
     const root = document.documentElement;
     const start = document.querySelector('[data-testid="start-game"]')?.getBoundingClientRect();
+
     return { page: root.scrollHeight - root.clientHeight, startInView: !!start && start.bottom <= window.innerHeight };
   });
 
@@ -77,11 +78,14 @@ for (const [width, height] of [
   test(`the lobby with 8 players fits a ${width}x${height} TV`, { tag: '@desktop-only' }, async ({ party }) => {
     const host = await party.openHost();
     await host.setViewportSize({ width, height });
-    for (const name of ['Kasia', 'Ola', 'Tomek', 'Marta', 'Darek', 'Ewa', 'Jan', 'Basia']) await party.joinByApi(name);
+
+    for (const name of ['Kasia', 'Ola', 'Tomek', 'Marta', 'Darek', 'Ewa', 'Jan', 'Basia']) {
+      await party.joinByApi(name);
+    }
+
     await expect(host.getByTestId('player-chip')).toHaveCount(8);
     await host.getByTestId('spotify-connect').click();
     await expect(host.getByTestId('spotify-state')).toBeVisible();
-    // Only the lists scroll inside: the page does not, and Start stays in view
     expect(await overflow(host)).toEqual({ page: 0, startInView: true });
     await host.screenshot({ path: test.info().outputPath(`lobby-${width}x${height}.png`) });
   });
