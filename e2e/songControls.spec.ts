@@ -91,7 +91,7 @@ test(
     await expect(host.getByTestId('pause-toggle')).toHaveText('Pauza');
 
     await expect(host.getByTestId('players-open')).toHaveCount(0);
-    await expect(host.getByTestId('omit-song')).toContainText('piosenka znika na stałe');
+    await expect(host.getByTestId('omit-song')).toContainText('na stałe');
     await host.getByTestId('omit-song').click();
     await expect(host.getByTestId('game-music-problem')).toBeHidden();
     await expect(host.getByTestId('undo')).toBeEnabled();

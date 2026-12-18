@@ -98,7 +98,7 @@ describe('SongControls', () => {
   });
 
   it('omits the song with a sub-line, and only when the song can be omitted', () => {
-    expect(byId(render({}), 'omit-song')?.textContent).toBe('Wyłącz piosenkęnowa karta, piosenka znika na stałe');
+    expect(byId(render({}), 'omit-song')?.textContent).toBe('Wyłącz piosenkęna stałe');
     expect(byId(render({ canOmitSong: false }), 'omit-song')).toBeNull();
   });
 
