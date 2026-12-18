@@ -1,5 +1,3 @@
-// The release is computed from commit messages, so every commit of a PR must be a conventional commit.
-// Spelled out here, because `extends` needs the config package installed next to this file.
 const types = ['feat', 'fix', 'perf', 'refactor', 'docs', 'test', 'build', 'ci', 'chore', 'style', 'revert'];
 
 module.exports = {
