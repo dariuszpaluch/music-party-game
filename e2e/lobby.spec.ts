@@ -86,7 +86,6 @@ for (const [width, height] of [
     await expect(host.getByTestId('player-chip')).toHaveCount(8);
     await host.getByTestId('spotify-connect').click();
     await expect(host.getByTestId('spotify-state')).toBeVisible();
-    // Only the lists scroll inside: the page does not, and Start stays in view
     expect(await overflow(host)).toEqual({ page: 0, startInView: true });
     await host.screenshot({ path: test.info().outputPath(`lobby-${width}x${height}.png`) });
   });

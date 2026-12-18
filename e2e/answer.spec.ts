@@ -36,7 +36,6 @@ test(
     await knowTitle(active);
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
-    // The title clock runs on the screen and the turn stays open until "Wyślij"
     await expect(active.getByTestId('title-clock')).toBeVisible();
     await expect(host.getByTestId('reveal')).toBeHidden();
 
@@ -91,7 +90,6 @@ test('the phone keeps the fields and "Wyślij" in reach at 320 px', { tag: '@pho
   await expect(active.getByTestId('answer-artist')).toBeInViewport();
   await expect(active.getByTestId('lock-in')).toBeInViewport();
 
-  // The title step has no skip and no way back to the gap
   await expect(active.getByTestId('skip')).toHaveCount(0);
   await expect(active.getByTestId('gap-confirm')).toHaveCount(0);
 });
@@ -101,7 +99,6 @@ test(
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
-    // "Tytuł na telefonie" is the only mode: the phone has no switch
     expect(
       (
         await page.request.post('/api/host/game/settings', {
@@ -123,7 +120,6 @@ test(
     await expect(other.getByTestId('their-turn')).toContainText('Mówi tytuł.');
     await expect(host.getByTestId('turn-state')).toHaveText(`${name} mówi tytuł`);
     await expect(active.getByTestId('answer-title')).toHaveCount(0);
-    // A 320 x 568 px phone: the big number and "Gotowe" fit, with no scroll
     await active.setViewportSize({ width: 320, height: 568 });
     await expect(active.getByTestId('title-clock')).toBeInViewport({ ratio: 1 });
     await expect(active.getByTestId('lock-in')).toBeInViewport({ ratio: 1 });

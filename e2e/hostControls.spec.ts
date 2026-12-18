@@ -57,14 +57,12 @@ test(
     await expect(host.getByTestId('paused-banner')).toContainText('Pauza');
     await expect(active.getByTestId('phone-paused')).toBeVisible();
     await expect(other.getByTestId('phone-paused')).toBeVisible();
-    // One screen in place of the task: nothing to tap but "me"
     await expect(active.getByTestId('phone-paused')).toContainText('Host wstrzymał grę.');
     await expect(active.getByTestId('me-bar')).toBeVisible();
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
     await expect(active.getByTestId('gap-1')).toHaveCount(0);
     await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
     await expect(host.getByTestId('next-turn')).toBeDisabled();
-    // A phone that sends the lock-in anyway is refused by the server
     expect(await forceLockIn(active)).toEqual([400, 'paused']);
     await expect(host.getByTestId('title-countdown')).toBeVisible();
 
@@ -93,7 +91,6 @@ test(
     await expect(other.getByTestId('my-turn')).toBeVisible();
     await active.setViewportSize({ width: 320, height: 700 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    // The removed phone keeps the message after a reload, until its owner joins again
     await active.reload();
     await expect(active.getByTestId('phone-removed')).toBeVisible();
 
@@ -116,7 +113,6 @@ test(
     await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
 
-    // The header slider goes up to 100% also during the guess, and the answer does not move it back
     const headerSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
     await host.getByTestId('header-volume').fill('100');
     await host.getByTestId('header-volume').dispatchEvent('pointerup');
@@ -128,7 +124,6 @@ test(
     await host.getByTestId('game-settings-open').click();
     const dialog = host.getByTestId('game-settings');
     await expect(dialog).toBeVisible();
-    // Test would stop the song of the turn
     await expect(dialog.getByTestId('speaker-test')).toHaveCount(0);
     await expect(dialog.getByTestId('settings-players')).toContainText('przy stole');
     await dialog.getByTestId('settings-players').click();

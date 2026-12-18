@@ -1,4 +1,4 @@
-/** A small seeded random function (mulberry32), so a test can fix the deck order and the turn order of its game. */
+/** Mulberry32, a small seeded random function. */
 export const seededRandom = (seed: number): (() => number) => {
   let state = seed >>> 0;
 

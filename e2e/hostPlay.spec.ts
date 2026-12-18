@@ -59,7 +59,6 @@ test('a full turn without phones: gap, answer, steal, check', { tag: '@desktop-o
   await host.getByTestId(`host-gap-${right}`).click();
   await host.getByTestId('host-place-confirm').click();
 
-  // Step 2: the answer. A wrong text is not accepted by the app, so the host judges at step 4
   await expect(step).toHaveText('Krok 2 z 4 · tytuł');
   await expect(host.getByTestId('turn-state')).toHaveText('Luka zapisana · zapytaj o tytuł');
   await expectPanelOnScreen(host);
@@ -134,13 +133,11 @@ test(
     await expect(host.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
     await startGame(host);
     const { name, active } = await activePhones(host, phones);
-    // The turn order is random: the test needs a phone player on turn
     test.skip(!active, `${name} has no phone`);
 
     await prepare(active, 0);
     await lockIn(active);
     await row(host, 'Babcia').getByTestId('row-steal').click();
-    // The TV shows the gaps of the thief although the active player has a phone
     await expect(host.getByTestId('host-gap-1')).toBeVisible();
     await host.getByTestId('host-gap-1').click();
     await expect(host.getByTestId('steal-gap')).toContainText('Babcia');

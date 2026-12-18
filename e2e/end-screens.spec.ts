@@ -1,4 +1,3 @@
-// The stream of the screen is replaced by one `view` event, so no game has to be played to the end.
 import type { Locator, Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
@@ -7,10 +6,8 @@ import { DEFAULT_SETTINGS, MAX_TOKENS, PLAYER_COLORS } from '../src/shared/game'
 import { expect, test } from './support';
 
 const NAMES = ['Ola', 'Tomek', 'Marta', 'Kasia', 'Darek', 'Małgorzata', 'Bartek', 'Zosia', 'Piotr', 'Ewa'];
-/** Cards per player; the first two are tied on cards and tokens (shared 1st place), the next one is 3rd. */
 const CARDS = [10, 10, 8, 7, 6, 5, 4, 3, 2, 2];
 
-/** A player with `cards` cards on the timeline (years 1970 + 3 per card, so every last digit shows). */
 const player = (index: number, id = `p${index}`): PublicPlayer => ({
   id,
   name: NAMES[index] ?? `Gracz${index}`,
@@ -57,7 +54,6 @@ const table: TableView = {
   tieBreak: null,
 };
 
-/** The places of `CARDS`: 1, 1, 3, 4, 5, ... */
 const PLACES = CARDS.map((_, i) => (i === 1 ? 1 : i + 1));
 
 const streamOnly = (page: Page, url: string, view: HostView | PlayerView): Promise<unknown> =>
@@ -69,7 +65,6 @@ const streamOnly = (page: Page, url: string, view: HostView | PlayerView): Promi
     }),
   );
 
-/** Joins with a real seat. The stream is made up, so the screen after the join is the one of the view. */
 const joinWithoutLobby = async (phone: Page): Promise<void> => {
   await phone.getByTestId('name-input').fill('Jan');
   await phone.getByTestId('join-button').click();
@@ -102,7 +97,6 @@ const expectFitsScreen = async (host: Page): Promise<void> => {
   await expect(host.getByTestId('play-again')).toBeInViewport();
   const outside = await host.evaluate(() =>
     [...document.querySelectorAll('[data-testid="end-winner"] *, [data-testid="end-runner"] *')]
-      // The floating notes rise out of the card on purpose
       .filter((el) => !el.closest('[data-testid="end-notes"]'))
       .filter((el) => {
         const box = el.getBoundingClientRect();
@@ -172,7 +166,6 @@ for (const size of TV_SIZES) {
       await host.reload();
 
       await expect(host.getByTestId('host-end')).toBeVisible();
-      // Records follow the real place: 1, 1, 3 gives gold (winner), gold, bronze
       await expect(host.getByTestId('end-winner')).toHaveAttribute('data-place', '1');
       const runners = host.getByTestId('end-runner');
       expect(await runners.evaluateAll((all) => all.map((el) => el.getAttribute('data-medal')))).toEqual([
@@ -222,14 +215,12 @@ for (const size of TV_SIZES) {
     expect(cut).toEqual([]);
     const longName = rows.nth(5).getByText('Małgorzata', { exact: true });
     expect(await longName.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    // The sign has its own line above the heads, so it never runs into "Oś czasu"
     const chartBox = host.getByTestId('end-chart');
     const sign = (await chartBox.getByRole('img', { name: 'LISTA PRZEBOJÓW' }).boundingBox())!;
     const head = (await chartBox.getByText('Oś czasu', { exact: true }).boundingBox())!;
     expect(sign.y + sign.height).toBeLessThanOrEqual(head.y);
     await expectFitsScreen(host);
 
-    // 20 players do not fit: the list scrolls inside, the page does not, and the last player can be reached
     await streamOnly(host, '**/api/host/events', hostEnded(20));
     await host.reload();
     const list = host.getByTestId('end-list');
@@ -382,7 +373,6 @@ for (const hero of HEROES) {
         expect(new Set([await chip(3), await chip(9)]).size).toBe(1);
         expect(new Set([await chip(0), await chip(2), await chip(3)]).size).toBeGreaterThan(1);
         await expect(items.nth(hero.mine)).toContainText('(Ty)');
-        // Nothing sticks out sideways: the page, the card and its parts stay inside the screen, the title is one line
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         ).toBe(true);
@@ -425,7 +415,6 @@ test('the phone shows the end screen lit and still with reduced motion', { tag: 
   const page = await party.openPhone();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openEnded(page, 0, []);
-  // The notes stay invisible (opacity 0) and do not move
   const pieces = page.getByTestId('phone-end-notes').locator('i');
   expect(await pieces.evaluateAll((all) => all.map((el) => getComputedStyle(el).opacity))).toEqual(Array(18).fill('0'));
   const animated = await page.evaluate(

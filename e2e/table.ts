@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, startGame, type Party } from './support';
 
-/** Track ids of the fixture editions aaae0001 + aaae0002: no view may ever hold one. */
+/** The fixture editions aaae0001 + aaae0002. No view may ever hold one. */
 export const FIXTURE_TRACK_IDS = [
   'AAAAAAAAAAAAAAAAAAAAA1',
   'AAAAAAAAAAAAAAAAAAAAA2',
@@ -91,9 +91,9 @@ export const startThree = async (page: Page, party: Party) => {
   const startYear = Number(
     await host.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
   );
-  // Gap 0 is before the only card, gap 1 after it. With the same year both are right.
-  const right = year >= startYear ? 1 : 0;
-  const wrong = right === 1 ? 0 : 1;
+  const [gapBeforeTheOnlyCard, gapAfterTheOnlyCard] = [0, 1];
+  const right = year >= startYear ? gapAfterTheOnlyCard : gapBeforeTheOnlyCard;
+  const wrong = right === gapAfterTheOnlyCard ? gapBeforeTheOnlyCard : gapAfterTheOnlyCard;
 
   return {
     host,

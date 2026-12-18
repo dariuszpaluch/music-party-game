@@ -54,7 +54,6 @@ test(
     const { host } = await setUpTable(party, page);
     await startGame(host);
     const value = host.getByTestId('volume-value');
-    // While players guess the buttons change the guess volume (25% by default), the one that plays now
     await expect(value).toHaveText('25%');
 
     await host.getByTestId('volume-up').click();
@@ -91,7 +90,6 @@ test(
     await host.getByTestId('pause-toggle').click();
     await expect(host.getByTestId('pause-toggle')).toHaveText('Pauza');
 
-    // "Gracze" moved to the settings window; the footer keeps only undo, settings and next on the right
     await expect(host.getByTestId('players-open')).toHaveCount(0);
     await expect(host.getByTestId('disable-song')).toContainText('wyłączy ją na stałe');
     await host.getByTestId('disable-song').click();

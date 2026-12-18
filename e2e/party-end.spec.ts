@@ -83,7 +83,6 @@ test(
 
     await startGame(host);
     await expect(host.getByTestId('host-game')).toBeVisible();
-    // Everybody starts with one card: "me" on the phones that watch says so
     await expect(host.getByTestId('active-player')).not.toHaveText('');
     const playing = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
 

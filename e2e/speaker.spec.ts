@@ -18,7 +18,6 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
-    // The red alert has the way to connect; Start says what is missing
     await expect(host.getByTestId('spotify-alert')).toContainText('Spotify nie jest połączone');
     await expect(host.getByTestId('spotify-state')).toHaveCount(0);
     await expect(host.getByTestId('speaker')).toHaveCount(0);
@@ -39,7 +38,6 @@ test(
     const picked = saved('speaker');
     await host.getByTestId('speaker').selectOption({ label: 'Sonos Kuchnia' });
     await picked;
-    // The volumes are in the settings window; the slider waits a moment after the last move before it tells the server
     const dialog = await openSettings(host);
     const changed = saved('volume');
     await dialog.getByTestId('volume').fill('70');
@@ -68,7 +66,6 @@ test('the host sees a clear message when the speaker cannot be used', { tag: '@d
   await host.getByTestId('speaker-test').click();
   await expect(problem).toContainText('nie pozwala sterować');
 
-  // A speaker without volume control: the slider is off, so the host cannot ask for the impossible
   await host.getByTestId('speaker').selectOption({ label: 'Echo Taras (bez głośności)' });
   await expect((await openSettings(host)).getByTestId('volume')).toBeDisabled();
 });

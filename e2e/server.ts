@@ -4,8 +4,6 @@ import type { ServerResponse } from 'http';
 import path from 'path';
 
 import { createApp } from '../src/server/app';
-// Tests run in parallel and the app has one game, so each test gets its own app ("tenant") with an in-memory
-// store. The `e2e-tenant` cookie picks it; an API call without a known tenant gets a 404.
 import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
@@ -19,23 +17,16 @@ const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const DECKS_DIR = path.resolve(__dirname, '../src/server/decks/fixtures');
-/** A deck with only Spotify links: the fake music gives made-up card data. */
 const LINK_ONLY_DECKS_DIR = path.resolve(__dirname, 'decks/link-only');
 const MUSICBRAINZ_DELAY_MS = 400;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
 const KEEP_ALIVE_MS = 120_000;
-/** The turn clocks (gap pick) of a test game: they never run out by themselves, a test ends one with `party.endClock()`. */
 const OPEN_CLOCK_MS = 600_000;
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
 );
 
-/**
- * `streams`: the open SSE responses, so a test can cut them like a lost Wi-Fi does. `window.ms`: the steal window of
- * the next lock-in, which a test can change in the middle of a game. `clock.offset`: how far the game's clock is ahead
- * of the real one, so a test can end a steal window or a turn clock without waiting for it.
- */
 type Tenant = {
   app: Express;
   store: KvStore;
@@ -43,11 +34,9 @@ type Tenant = {
   window: { ms: number };
   clock: { offset: number };
   clockTimer: ClockTimer;
-  /** Lets the held card data requests of the fake music answer (the loading screen of a link-only deck). */
   releaseTracks: () => void;
 };
 
-/** The cover URL of a track when a test asks for covers: on this server, so the browser needs no other host. */
 const coverUrl = (trackId: string): string => `/__e2e/cover/${trackId}.jpg`;
 
 const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): Tenant => {
@@ -72,8 +61,6 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
     },
     random: seed ? seededRandom(seed) : undefined,
     covers: covers ? async (trackId) => coverUrl(trackId) : undefined,
-    // After a pause, so the check shows as running first. Kombi: MusicBrainz says 1990, the CSV 1984 - an unsure year
-    // with a conflict for the song editor
     musicBrainz: createFakeMusicBrainz(
       {
         'Słodkiego miłego życia|Kombi': [
@@ -102,7 +89,6 @@ const main = (): void => {
   }
 
   const tenants = new Map<string, Tenant>();
-  // Pages, files and /healthz are the same for every tenant. WebKit loads some files without cookies.
   const files = createTenant();
 
   const server = express();
@@ -156,8 +142,6 @@ const main = (): void => {
     tenant.window.ms = Number(req.query.ms) || 0;
     res.sendStatus(204);
   });
-  // Ends the open steal window now: the game's clock jumps to its end, and the timer reveals at once. A test sets a
-  // window that never ends by itself, so the clicks of a slow phone never race the reveal.
   server.post('/__e2e/steal/end', async (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
@@ -192,8 +176,6 @@ const main = (): void => {
     await tenant.clockTimer.sync();
     res.sendStatus(204);
   });
-  // The song of the current turn, so a test can type the right answer before the reveal (no browser may see it),
-  // and the cards every phone can see: a leak check must not take their years and artists for a leak
   server.get('/__e2e/turn-card', async (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
@@ -232,7 +214,6 @@ const main = (): void => {
     tenant.app(req, res, next);
   });
   const listener = server.listen(port, HOST, () => console.info(`[e2e] music-party on http://${HOST}:${port}/`));
-  // Node closes an idle keep-alive socket after 5 s; a long test could reuse it just as it closes (ECONNRESET)
   listener.keepAliveTimeout = KEEP_ALIVE_MS;
   listener.headersTimeout = KEEP_ALIVE_MS + 1000;
 };

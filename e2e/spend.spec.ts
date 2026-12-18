@@ -17,7 +17,6 @@ test(
     await startGame(host);
     const { active, other } = await activePhones(host, phones);
     const before = await turnCard(page);
-    // Skip is on the gap pick of my turn only; trade is not there below 3 tokens and not on my turn
     await expect(other.getByTestId('skip')).toHaveCount(0);
     await expect(other.getByTestId('trade')).toHaveCount(0);
     await expect(active.getByTestId('trade')).toHaveCount(0);
@@ -40,7 +39,6 @@ test(
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
-    // The gap belonged to the old song
     await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'false');
     await expect(active.getByTestId('skip')).toBeEnabled();
 

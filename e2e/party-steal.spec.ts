@@ -1,6 +1,3 @@
-// The simulated party, part 2: a steal with the wrong gap, and a reload of the host screen in the middle of a turn.
-// See `party.spec.ts` for the whole picture. The first two turns end by the host so the test comes to the third fast.
-
 import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, turnInfo } from './partyTable';
 import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 
@@ -17,7 +14,6 @@ test(
     await waitFor(second);
     await skipTurn(await turnInfo(page));
 
-    // The third player picks a right gap; the host screen is reloaded in the middle of the turn
     const p3 = await waitFor(third);
     const card = await turnInfo(page);
     const gaps = await gapsFor(p3, card.year);
@@ -30,7 +26,6 @@ test(
     await checkHidden();
     await lockIn(p3);
 
-    // Another player pays a token for the other gap, which is wrong: the card stays with its player
     const fool = phones[first];
     await fool.getByTestId('steal-button').click();
     await fool.getByTestId(`steal-gap-${gaps.right[0] === 0 ? 1 : 0}`).click();
@@ -42,7 +37,6 @@ test(
     await expectTokens(fool, 1);
     expect(await myTimelineYears(p3)).toHaveLength(2);
 
-    // A reload of the host screen on the reveal keeps the reveal
     await host.reload();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await next(card);

@@ -8,7 +8,6 @@ test(
   async ({ party }) => {
     const host = await party.openHost();
     await host.getByTestId('settings-open').click();
-    // The fixture editions have one track without a printed year
     await expect(host.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 1 piosenki');
     await expect(host.getByTestId('years-percent')).toHaveText('0%');
     await expect(host.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
@@ -19,14 +18,12 @@ test(
     await expect(host.getByTestId('years-percent')).toHaveText('100%');
     await expect(host.getByTestId('years-check')).toBeEnabled();
     await expect(host.getByTestId('years-unsure')).toHaveText('Niepewne · 1 z 1');
-    // The unsure years are not listed in the settings: the song list shows them on its "Niepewne" tab
     await expect(host.getByTestId('unsure-list')).toHaveCount(0);
 
     await host.getByTestId('years-show-unsure').click();
     const songs = host.getByTestId('songs');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toBeChecked();
     const rows = songs.getByTestId('song-row');
-    // Deck "Wybrane talie" is Original: the unsure song is in another deck, so look at all of them
     await songs.getByTestId('songs-deck').selectOption('all');
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('Słodkiego miłego życia');
@@ -59,14 +56,12 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await expect(row.getByTestId('song-source')).toHaveText('Spotify · nie sprawdzono');
   await expect(songs.getByTestId('years-progress')).toContainText('0 z 1 sprawdzonych');
 
-  // The fake MusicBrainz answers after a pause: the row shows the check, the band the song and "Zatrzymaj"
   await row.getByRole('button', { name: 'Sprawdź rok: Słodkiego miłego życia' }).click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
   await expect(row.getByTestId('song-check')).toBeDisabled();
   await expect(songs.getByTestId('years-running')).toHaveText('Sprawdzam: Słodkiego miłego życia - Kombi');
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
-  // The fake MusicBrainz says 1990 and the CSV 1984, so the year is unsure and the row offers "Ponów"
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
   await expect(songs.getByTestId('years-check-all')).toBeVisible();
   await expect(songs.getByTestId('years-progress')).toContainText('1 z 1 sprawdzonych · 1 niepewny');

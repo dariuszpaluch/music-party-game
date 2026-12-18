@@ -4,7 +4,6 @@ import { expect, test } from './support';
 
 const WIDTHS = [320, 393];
 
-/** Layout rules of a phone screen: no sideways scroll, no button text broken or cut, touch targets >= 44 px. */
 const layoutProblems = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const problems: string[] = [];
@@ -21,7 +20,6 @@ const layoutProblems = (page: Page): Promise<string[]> =>
         problems.push(`button "${button.textContent}" is ${width}x${height}`);
       }
 
-      // An icon-only button (an avatar with its check mark) has no text to cut or break
       if (!button.textContent?.trim()) {
         continue;
       }

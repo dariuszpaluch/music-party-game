@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './support';
 
-/** Opens the song list on all decks, checks the Kombi song (the fake MusicBrainz says 1990, the CSV 1984) and opens its editor. */
 const openEditor = async (host: Page, from: 'pencil' | 'chip' = 'chip') => {
   await host.getByTestId('settings-open').click();
   await host.getByTestId('songs-open').click();
@@ -43,7 +42,6 @@ test(
     await expect(dialog.getByTestId('song-edit-year')).toHaveValue('1990');
     await dialog.getByTestId('song-edit-save').click();
 
-    // The list reads the page again: the new text and the MusicBrainz year, no longer unsure
     await expect(dialog).toHaveCount(0);
     await expect(row.getByTestId('song-year')).toHaveText('1990');
     await expect(row.getByTestId('song-source')).toHaveText('MusicBrainz');

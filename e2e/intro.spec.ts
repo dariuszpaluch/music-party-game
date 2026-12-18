@@ -11,7 +11,6 @@ test(
     await expect(host.getByTestId('intro')).toBeVisible();
     await expect(host.getByTestId('intro-scene-listen')).toContainText('Masz 60 s');
     await expect(host.getByTestId('intro-scene-win')).toContainText('zdobywa złotą płytę!');
-    // Nothing runs behind the intro: the first turn starts after it
     await expect(host.getByTestId('host-game')).toBeHidden();
 
     await host.getByTestId('intro-go').click();
@@ -25,7 +24,6 @@ test(
 );
 
 test.describe('with motion', () => {
-  // The host screen asks for reduced motion by default, and then the scenes have no animation delay
   test.use({ motion: true });
 
   test(
@@ -34,7 +32,6 @@ test.describe('with motion', () => {
     async ({ page, party }) => {
       const { host } = await setUpTable(party, page);
       await host.getByTestId('start-game').click();
-      // Scene i shows (i - clicked step) * 5 s from now: the clicked one at once, the earlier ones later in the loop
       const delay = (id: string) =>
         host.getByTestId(`intro-scene-${id}`).evaluate((scene) => getComputedStyle(scene).animationDelay);
 

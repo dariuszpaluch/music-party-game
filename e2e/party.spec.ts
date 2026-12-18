@@ -1,6 +1,3 @@
-// Part 1 of one party; parts 2 and 3 are `party-steal.spec.ts` and `party-end.spec.ts` (one test would run too long). The
-// real-device party (Sonos, Spotify, real phones) is the owner's check.
-
 import {
   expectHidden,
   gapsFor,
@@ -65,7 +62,6 @@ test(
     await expectTokens(p1, 3);
     expect(await myTimelineYears(p1)).toHaveLength(2);
     await next(card);
-    // The check bites: the song of turn 1 is on every screen now, so the same check must fail for it
     expect(() => expectHidden(card, `/__e2e/cover/${card.trackId}.jpg`, [], received)).toThrow();
 
     await party.setStealMs(OPEN_STEAL_MS);
@@ -77,7 +73,6 @@ test(
     await expect.poll(async () => (await turnInfo(page)).trackId).not.toBe(skipped.trackId);
     card = await turnInfo(page);
     const gaps2 = await gapsFor(p2, card.year);
-    // The seed gives a song with a different year than the start card of this player
     expect(gaps2.right).toHaveLength(1);
     expect(gaps2.wrong).toHaveLength(1);
     await prepare(p2, gaps2.wrong[0], { title: 'Nie wiem', artist: 'Nikt' });
@@ -107,7 +102,6 @@ test(
     await host.getByTestId('verdict-give').click();
     await expectTokens(p2, 2);
     await next(card);
-    // The skipped song was never played for anyone: it is on no screen even now
     const everything = Object.values(received).flat().join('\n');
     expect(everything).not.toContain(skipped.trackId);
     expect(everything).not.toContain(JSON.stringify(skipped.title).slice(1, -1));
