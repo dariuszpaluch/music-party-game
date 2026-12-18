@@ -8,11 +8,11 @@
 - The thief picks a free gap of the active player's timeline and confirms it ("Zatwierdź miejsce"). The active player's gap counts as taken. A tap alone is not a pick.
 - A thief who runs out of time has no pick. The token is lost and the window runs on.
 - "Nie kradnę" is a final pass in this window. A player with 0 tokens counts as passed.
-- The window ends early (reveal at once) when nobody can steal any more: a thief has finished, or every other player has passed or has no token. A thief who is still picking keeps the window open. When any other seat has no phone, the window always runs its full time (the host steals for that seat; the host has no pass button).
+- The window ends early (reveal at once) when nobody can steal any more: a thief has finished, or every other player has passed or has no token. A thief who is still picking keeps the window open. When any other player is a Phoneless player, the window always runs its full time (the host steals for that player; the host has no pass button).
 - With nobody who can steal, the window does not open: the reveal comes at once.
 - Reveal: when the active gap is wrong, the card goes to the thief if the thief's gap is right (same-year rule). The card is inserted into the thief's timeline and counts as a steal. Otherwise it is discarded.
 - The active player can change nothing in the window. A trade by them is refused (`locked-in`). Other players may trade.
-- Late (pending) players may steal. Players without a phone steal through the host (`no-phone-mode.md`).
+- Players with a Turn skip may steal. Phoneless players steal through the host (`phoneless-players.md`).
 - "Cofnij ruch" takes back "Kradnę!", the pick, the timeout and a pass.
 - Removing the active player in the window discards the card and gives the tokens of the steals back. Removing a thief who is still picking refunds that token.
 

@@ -81,7 +81,7 @@ export const start = (state: GameState, { cards, collections, random }: StartInp
     players: state.players.map((player) => ({ ...player, tokens: START_TOKENS, timeline: [startingCard(player.id)] })),
     table: {
       paused: false,
-      pending: [],
+      turnSkip: [],
       collections,
       deck: cards.slice(order.length + 1),
       upcoming: [],
@@ -282,7 +282,7 @@ export const reveal = (state: GameState): GameState => {
 export const drawCard = (deck: readonly Card[]): { card: Card; deck: Card[] } | undefined =>
   deck.length ? { card: deck[0], deck: deck.slice(1) } : undefined;
 
-/** In a tie-break the pointer skips players who are not tied. Past the last turn a new round starts and late players join the order. The turn itself is unchanged. */
+/** In a tie-break the pointer skips players who are not tied. Past the last turn a new round starts and the players with a Turn skip join the order. The turn itself is unchanged. */
 export const moveTo = (table: Table, index: number): Table => {
   const plays = (id: string): boolean => !table.tieBreak?.length || table.tieBreak.includes(id);
   const found = table.order.findIndex((id, i) => i >= index && plays(id));
@@ -291,9 +291,9 @@ export const moveTo = (table: Table, index: number): Table => {
     return { ...table, turnIndex: found };
   }
 
-  const order = [...table.order, ...table.pending];
+  const order = [...table.order, ...table.turnSkip];
 
-  return { ...table, order, pending: [], turnIndex: Math.max(0, order.findIndex(plays)), round: table.round + 1 };
+  return { ...table, order, turnSkip: [], turnIndex: Math.max(0, order.findIndex(plays)), round: table.round + 1 };
 };
 
 /** Undefined when the game ends at `index`. The scores come from `state`, which may be older than `table`. */

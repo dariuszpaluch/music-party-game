@@ -60,7 +60,7 @@ const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameV
     selectedGap: null,
     table: {
       paused: false,
-      pending: [],
+      turnSkip: [],
       round: 1,
       target: 10,
       order: ['Kasia', 'Ola'],

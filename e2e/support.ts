@@ -7,7 +7,7 @@ import {
   type Page,
 } from '@playwright/test';
 
-import type { Seat } from '../src/shared/game';
+import type { JoinedPlayer } from '../src/shared/game';
 import { TENANT_COOKIE } from './constants';
 
 const HOST_VIEWPORT = { width: 1440, height: 810 };
@@ -21,7 +21,7 @@ const WEBKIT_CANCELLED_FETCH = /\/api\/((host|player)\/[\w-]+|avatars)(\?.*)? du
 
 export type Party = {
   openHost: () => Promise<Page>;
-  joinByApi: (name: string) => Promise<Seat>;
+  joinByApi: (name: string) => Promise<JoinedPlayer>;
   openPhone: () => Promise<Page>;
   dropStreams: () => Promise<void>;
   /** 0 = none. */
@@ -58,11 +58,11 @@ const watch = (page: Page, problems: string[]): void => {
   });
 };
 
-const postJoin = async (request: APIRequestContext, name: string): Promise<Seat> => {
+const postJoin = async (request: APIRequestContext, name: string): Promise<JoinedPlayer> => {
   const res = await request.post('/api/join', { data: { name } });
   expect(res.ok(), `join ${name}`).toBe(true);
 
-  return (await res.json()) as Seat;
+  return (await res.json()) as JoinedPlayer;
 };
 
 const skipRevealShow = (): void => {

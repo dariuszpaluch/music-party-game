@@ -83,7 +83,7 @@ describe('clock timer: the steal window', () => {
     playCalls = 0;
     refusals = 0;
     const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-      const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+      const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
       if (!result.ok) {
         throw new Error(result.error);
@@ -156,7 +156,7 @@ describe('clock timer: the steal window', () => {
   it('a thief who does not pick in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
     await game.update((state) => ({
       ...state,
-      players: [...state.players, { ...state.players[0], id: 'p3', token: 't3', name: 'Tomek', phone: false }],
+      players: [...state.players, { ...state.players[0], id: 'p3', playerKey: 't3', name: 'Tomek', phone: false }],
     }));
     await advance(4_000);
     await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));

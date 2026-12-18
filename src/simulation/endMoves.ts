@@ -12,14 +12,14 @@ import { gapChange, gapOf, nextChange, sendGap } from './turnMoves';
 
 /**
  * Who types the right answer in fair turns. The others say nothing and the host presses "Nie".
- * `none`: nobody, so everybody stays level. `first`: the first seat, who then leads on tokens.
+ * `none`: nobody, so everybody stays level. `first`: the first player, who then leads on tokens.
  * `tieBreaker`: the first leader of a tie-break round, so the tie-break has a winner.
  */
 export type Typist = 'none' | 'first' | 'tieBreaker';
 
 const types = (typist: Typist, sim: Sim, table: Table): boolean =>
   typist === 'first'
-    ? table.turn.playerId === sim.seats[0].playerId
+    ? table.turn.playerId === sim.joinedPlayers[0].playerId
     : typist === 'tieBreaker' && table.tieBreak?.[0] === table.turn.playerId;
 
 const fairAct =
@@ -141,7 +141,7 @@ const fairRunMove = fc
   });
 
 const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
-  const seat = ({ tokens: _t, timeline: _l, stats: _s, ...player }: Player) => player;
+  const identity = ({ tokens: _t, timeline: _l, stats: _s, ...player }: Player) => player;
   const clean = after.players.every(
     ({ tokens, timeline, stats }) => tokens === START_TOKENS && !timeline.length && !stats.steals && !stats.right,
   );
@@ -150,7 +150,7 @@ const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
     throw new Error('the lobby is not clean');
   }
 
-  if (!isDeepStrictEqual(before.players.map(seat), after.players.map(seat))) {
+  if (!isDeepStrictEqual(before.players.map(identity), after.players.map(identity))) {
     throw new Error('the players changed');
   }
 

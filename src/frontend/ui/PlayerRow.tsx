@@ -23,7 +23,7 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   steal?: ReactNode;
   stealClassName?: string;
   gained?: 'hit' | 'steal';
-  pending?: boolean;
+  turnSkip?: boolean;
   spend?: number;
   spendClassName?: string;
   stealAction?: RowStealAction;
@@ -58,7 +58,7 @@ const ringOf = (
   return gained && RING_BY_GAIN[gained];
 };
 
-/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-pending`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
+/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-turn-skip`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
 export const PlayerRow = ({
   player,
   place,
@@ -69,7 +69,7 @@ export const PlayerRow = ({
   steal,
   stealClassName,
   gained,
-  pending = false,
+  turnSkip = false,
   spend,
   spendClassName,
   stealAction,
@@ -131,8 +131,8 @@ export const PlayerRow = ({
             </Chip>
           )}
         </span>
-        {pending && (
-          <span className={styles.pending} data-testid="tv-pending">
+        {turnSkip && (
+          <span className={styles.turnSkip} data-testid="tv-turn-skip">
             {t.playerFromNextRound}
           </span>
         )}

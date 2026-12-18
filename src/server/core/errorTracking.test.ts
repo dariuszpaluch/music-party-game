@@ -234,7 +234,7 @@ describe('lazy SDK loading', () => {
     expect(tracking.initErrorTracking(options, { SENTRY_DSN: DSN })).toBe(true);
     expect(state.loaded).toBe(true);
     expect(state.init).toHaveBeenCalledTimes(1);
-    const error = new Error('late');
+    const error = new Error('boom');
     tracking.captureError(error, { listId: 1 });
     expect(state.captured).toHaveBeenCalledWith(error, { extra: { listId: 1 } });
   });

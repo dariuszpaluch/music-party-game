@@ -16,7 +16,7 @@ const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title:
 
 const guessing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
     if (!result.ok) {
       throw new Error(result.error);
@@ -57,11 +57,14 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     expect(playerView(voice, 'p2', NOW)).toMatchObject({ answerMode: 'voice', titleMs: 15_000 });
   });
 
-  it('is skipped for a seat without a phone: the title step starts as today', () => {
+  it('is skipped for a Phoneless player: the title step starts as today', () => {
     const state = guessing();
-    const noPhone = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
+    const phoneless = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
 
-    expect(turnOf(settleClock(pickGap(noPhone, 'p2', 1), NOW))).toMatchObject({ ask: null, clock: { name: 'title' } });
+    expect(turnOf(settleClock(pickGap(phoneless, 'p2', 1), NOW))).toMatchObject({
+      ask: null,
+      clock: { name: 'title' },
+    });
   });
 
   it('keeps the step when the player confirms another gap', () => {

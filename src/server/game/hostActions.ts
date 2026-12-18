@@ -54,7 +54,7 @@ export const repeatTurn = (state: GameState): GameState => {
 /** The same swap as `repeatTurn`. The caller must also add the song to the disabled list (`songs/`). */
 export const disableSong = repeatTurn;
 
-export const requireNoPhone = (state: GameState, playerId: string): void => {
+export const requirePhoneless = (state: GameState, playerId: string): void => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
 
   if (player.phone) {
@@ -63,15 +63,15 @@ export const requireNoPhone = (state: GameState, playerId: string): void => {
 };
 
 /**
- * Their cards are discarded and the seat goes to `removed`. Undo steps are cleared. When nobody is left to play, the turn
+ * Their cards are discarded and the player goes to `removed`. Undo steps are cleared. When nobody is left to play, the turn
  * stays revealed with outcome `ended` until the host adds a player.
  */
 export const removePlayer = (state: GameState, playerId: string): GameState => ({
-  ...removeSeat(state, playerId),
+  ...moveToRemoved(state, playerId),
   undo: [],
 });
 
-const removeSeat = (state: GameState, playerId: string): GameState => {
+const moveToRemoved = (state: GameState, playerId: string): GameState => {
   const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
 
   if (state.phase === 'ended') {
@@ -93,7 +93,7 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
       .map((other) =>
         refunded.includes(other.id) ? { ...other, tokens: Math.min(MAX_TOKENS, other.tokens + STEAL_COST) } : other,
       ),
-    removed: [...state.removed, { id: player.id, token: player.token }],
+    removed: [...state.removed, { id: player.id, playerKey: player.playerKey }],
   };
   const { table } = state;
 
@@ -106,7 +106,7 @@ const removeSeat = (state: GameState, playerId: string): GameState => {
   const base = {
     ...table,
     order: table.order.filter((id) => id !== playerId),
-    pending: table.pending.filter((id) => id !== playerId),
+    turnSkip: table.turnSkip.filter((id) => id !== playerId),
     tieBreak: table.tieBreak?.filter((id) => id !== playerId) ?? null,
     discard: [...table.discard, ...player.timeline],
   };

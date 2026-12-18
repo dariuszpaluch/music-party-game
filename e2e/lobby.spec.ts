@@ -37,7 +37,7 @@ test(
 );
 
 test(
-  'the lobby adds a player without a phone on Enter and shows the device of each player',
+  'the lobby adds a Phoneless player on Enter and shows the device of each player',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
@@ -51,7 +51,7 @@ test(
       'phone',
     );
     const babcia = chips.filter({ hasText: 'Babcia' }).getByTestId('player-device');
-    await expect(babcia).toHaveAttribute('data-device', 'host');
+    await expect(babcia).toHaveAttribute('data-device', 'phoneless');
     await expect(babcia).toHaveText('host');
     await expect(host.getByTestId('quick-add-name')).toHaveValue('');
     await host.getByTestId('quick-add-name').fill('Babcia');

@@ -45,7 +45,7 @@ const QuickAdd = (): ReactNode => {
         <Input
           className={styles.addInput}
           size="lg"
-          aria-label={t.addNoPhoneTitle}
+          aria-label={t.addPhonelessTitle}
           data-testid="quick-add-name"
           type="text"
           value={name}
@@ -56,7 +56,7 @@ const QuickAdd = (): ReactNode => {
           onChange={(event) => setName(shapeName(event.target.value))}
         />
         <Button type="submit" variant="tonal" size="lg" icon="plus" data-testid="quick-add" disabled={busy}>
-          {t.addNoPhone}
+          {t.addPhoneless}
         </Button>
       </div>
     </form>
@@ -75,11 +75,11 @@ const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolea
       tone={player.phone ? 'neutral' : 'yellow'}
       size="sm"
       icon={player.phone ? 'smartphone' : 'user-check'}
-      title={player.phone ? t.devicePhoneTitle : t.deviceHostTitle}
+      title={player.phone ? t.devicePhoneTitle : t.devicePhonelessTitle}
       data-testid="player-device"
-      data-device={player.phone ? 'phone' : 'host'}
+      data-device={player.phone ? 'phone' : 'phoneless'}
     >
-      {!player.phone && t.deviceHost}
+      {!player.phone && t.devicePhoneless}
     </Chip>
     <Avatar avatar={player.avatar} name={player.name} color={player.color} size={compact ? 64 : 104} />
     <span className={styles.name}>{player.name}</span>

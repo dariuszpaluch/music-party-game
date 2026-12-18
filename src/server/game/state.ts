@@ -39,8 +39,8 @@ export const playerSchema = z.object({
   name: z.string(),
   color: z.string(),
   avatar: z.enum(AVATARS),
-  /** Secret of the seat: the phone sends it to get the same player back. */
-  token: z.string(),
+  /** The phone sends it to get the same player back. */
+  playerKey: z.string(),
   joinedAt: z.string(),
   phone: z.boolean().default(true),
   tokens: z.number().int().default(START_TOKENS),
@@ -62,7 +62,7 @@ function withVerdict(raw: unknown): unknown {
   return { ...rest, verdict: correct ? 'given' : 'none' };
 }
 
-/** Never in a view before the reveal. `verdict` is the token decision: `pending` until the host picks `given` or `none`. `tokenGranted` is false at the cap. */
+/** Never in a view before the reveal. `verdict` is the token decision: verdict `pending` until the host picks `given` or `none`. `tokenGranted` is false at the cap. */
 export const answerSchema = z.preprocess(
   withVerdict,
   z.object({
@@ -116,7 +116,7 @@ export type Turn = z.infer<typeof turnSchema>;
 
 export const tableSchema = z.object({
   paused: z.boolean().default(false),
-  pending: z.array(z.string()).default([]),
+  turnSkip: z.array(z.string()).default([]),
   collections: z.array(z.string()),
   deck: z.array(cardSchema),
   upcoming: z.array(z.string()).default([]),
@@ -226,7 +226,7 @@ export const gameSchema = z.preprocess(
   z.object({
     phase: z.enum(PHASES),
     players: z.array(playerSchema),
-    removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
+    removed: z.array(z.object({ id: z.string(), playerKey: z.string() })).default([]),
     table: tableSchema.nullable().default(null),
     target: z.number().int().default(DEFAULT_TARGET),
     settings: settingsSchema.default(DEFAULT_SETTINGS),

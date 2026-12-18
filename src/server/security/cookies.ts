@@ -18,7 +18,7 @@ export const readCookie = (req: Request, name: string): string | undefined => {
   return undefined;
 };
 
-/** For the host key and the seat token: page scripts cannot read them, and another site cannot make the browser send them. */
+/** For the host key and the Player key: page scripts cannot read them, and another site cannot make the browser send them. */
 export const secretCookieOptions = {
   httpOnly: true,
   sameSite: 'strict',

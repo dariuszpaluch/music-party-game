@@ -25,7 +25,7 @@ const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState
 
 const playing = (): GameState => {
   const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
     if (!result.ok) {
       throw new Error(result.error);
@@ -197,7 +197,7 @@ describe('undo: the stack', () => {
     const ended = { ...s, phase: 'ended' as const };
     const lobby = restart(ended);
     expect(lobby.undo).toEqual([]);
-    const result = joinLobby(lobby, { name: 'X', id: 'p9', token: 't9', joinedAt: AT });
+    const result = joinLobby(lobby, { name: 'X', id: 'p9', playerKey: 't9', joinedAt: AT });
 
     if (!result.ok) {
       throw new Error(result.error);
@@ -206,12 +206,12 @@ describe('undo: the stack', () => {
     expect(start(result.state, { cards: DECK, collections: [], random: FIRST }).undo).toEqual([]);
   });
 
-  it('is cleared when a player is removed or joins late, so nobody comes back or vanishes', () => {
+  it('is cleared when a player is removed or joins a running game, so nobody comes back or vanishes', () => {
     const s = recordUndo(playing(), 'trade', 'p1', trade(playing(), 'p1'));
 
     expect(removePlayer(s, 'p3').undo).toEqual([]);
-    const late = joinLobby(s, { name: 'Zuza', id: 'p9', token: 't9', joinedAt: AT });
-    expect(late.ok && late.state.undo).toEqual([]);
+    const joined = joinLobby(s, { name: 'Zuza', id: 'p9', playerKey: 'k9', joinedAt: AT });
+    expect(joined.ok && joined.state.undo).toEqual([]);
   });
 
   it('never brings back a removed player (the stack is gone, so there is nothing to restore)', () => {

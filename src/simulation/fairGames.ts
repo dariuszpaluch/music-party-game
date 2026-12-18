@@ -23,8 +23,8 @@ const setupArb = (players: fc.Arbitrary<number>, collections: GameSetup['collect
   });
 
 /**
- * The kinds of fair games: a big deck where the first seat types the right answer (the game ends by the target, and
- * the first seat reaches the cap of tokens), a big deck where the first leader of a tie-break round types (a tie-break
+ * The kinds of fair games: a big deck where the first player types the right answer (the game ends by the target, and
+ * the first player reaches the cap of tokens), a big deck where the first leader of a tie-break round types (a tie-break
  * round decides), and the small deck where nobody types and everybody stays level (it ends when the deck is used up).
  * Each kind has its own games, so the test can count on every case.
  */

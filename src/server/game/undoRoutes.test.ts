@@ -2,7 +2,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { HostView, PlayerView, Seat } from '../../shared/game';
+import type { HostView, PlayerView, JoinedPlayer } from '../../shared/game';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
@@ -51,17 +51,18 @@ describe('undo routes (a real window of 400 ms)', () => {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-  const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
-  const join = async (name: string): Promise<Seat> => (await (await send('/api/join', { name }, {})).json()) as Seat;
-  const phoneView = async (seat: Seat): Promise<PlayerView> =>
-    (await (await fetch(`${url}/api/player/view`, { headers: as(seat) })).json()) as PlayerView;
+  const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
+  const join = async (name: string): Promise<JoinedPlayer> =>
+    (await (await send('/api/join', { name }, {})).json()) as JoinedPlayer;
+  const phoneView = async (joinedPlayer: JoinedPlayer): Promise<PlayerView> =>
+    (await (await fetch(`${url}/api/player/view`, { headers: as(joinedPlayer) })).json()) as PlayerView;
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  const started = async (noPhone: string[] = []) => {
-    const seats = [await join('Kasia'), await join('Ola'), await join('Tomek')];
+  const started = async (phoneless: string[] = []) => {
+    const joinedPlayers = [await join('Kasia'), await join('Ola'), await join('Tomek')];
 
-    for (const name of noPhone) {
+    for (const name of phoneless) {
       await send('/api/host/players', { name });
     }
 
@@ -72,11 +73,11 @@ describe('undo routes (a real window of 400 ms)', () => {
     await send('/api/host/collections', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
     await send('/api/host/game/start');
     const state = await createGameDocument(store).get();
-    const active = seats.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
+    const active = joinedPlayers.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
     const timeline = state.players.find(({ id }) => id === active.playerId)!.timeline;
     const wrong = [0, 1].find((gap) => !placementIsRight(timeline, gap, state.table!.turn.card.year))!;
 
-    return { seats, active, others: seats.filter((seat) => seat !== active), wrong };
+    return { joinedPlayers, active, others: joinedPlayers.filter((joinedPlayer) => joinedPlayer !== active), wrong };
   };
 
   const snapshotOf = async () => {

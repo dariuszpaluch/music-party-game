@@ -1,8 +1,8 @@
 import type { AvatarId } from '../../shared/avatars';
-import { JOIN_ERRORS, type JoinError, type Seat } from '../../shared/game';
+import { JOIN_ERRORS, type JoinError, type JoinedPlayer } from '../../shared/game';
 import type { JoinProblem } from '../shared/i18n';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 const HTTP_NOT_FOUND = 404;
 
 const isJoinError = (value: unknown): value is JoinError => JOIN_ERRORS.some((code) => code === value);
@@ -14,7 +14,7 @@ export class JoinFailure extends Error {
 }
 
 /** @throws JoinFailure with the refusal code, or `failed` for a network or server problem. */
-export const joinGame = async (name: string, avatar?: AvatarId): Promise<Seat> => {
+export const joinGame = async (name: string, avatar?: AvatarId): Promise<JoinedPlayer> => {
   let res: Response;
 
   try {
@@ -30,7 +30,7 @@ export const joinGame = async (name: string, avatar?: AvatarId): Promise<Seat> =
   const body: unknown = await res.json().catch(() => undefined);
 
   if (res.ok) {
-    return body as Seat;
+    return body as JoinedPlayer;
   }
 
   const code = typeof body === 'object' && body !== null && 'error' in body ? body.error : undefined;
@@ -38,20 +38,20 @@ export const joinGame = async (name: string, avatar?: AvatarId): Promise<Seat> =
   throw new JoinFailure(isJoinError(code) ? code : 'failed');
 };
 
-/** The seat may have been removed or the game reset. False only when the server said so; true also when offline. */
-export const seatExists = (token: string): Promise<boolean> =>
-  fetch('/api/player/view', { headers: { [TOKEN_HEADER]: token } })
+/** The player may have been removed or the game reset. False only when the server said so; true also when offline. */
+export const playerExists = (playerKey: string): Promise<boolean> =>
+  fetch('/api/player/view', { headers: { [PLAYER_KEY_HEADER]: playerKey } })
     .then((res) => res.status !== HTTP_NOT_FOUND)
     .catch(() => true);
 
 /**
  * Asks the server to set the cookie the stream needs (`POST /api/player/session`). `gone`: the server does not know the
- * seat. `failed`: offline or a server problem; the caller tries again.
+ * Player key. `failed`: offline or a server problem; the caller tries again.
  */
-export const openSession = (token: string): Promise<'ok' | 'gone' | 'failed'> =>
+export const openSession = (playerKey: string): Promise<'ok' | 'gone' | 'failed'> =>
   fetch('/api/player/session', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', [TOKEN_HEADER]: token },
+    headers: { 'Content-Type': 'application/json', [PLAYER_KEY_HEADER]: playerKey },
   })
     .then(({ ok, status }) => {
       if (ok) {

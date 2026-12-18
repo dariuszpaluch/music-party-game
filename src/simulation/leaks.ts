@@ -1,7 +1,7 @@
 import type { Card, GameState } from '../server/game/state';
 import { hostView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
-import { seatsInGame, type Invariant, type Sim } from './harness';
+import { joinedPlayersInGame, type Invariant, type Sim } from './harness';
 import { recordedStep } from './undoRules';
 
 type Hidden = { card: Card; cover: string | null };
@@ -124,8 +124,8 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   lastRead.set(sim, fingerprint);
   const views: Record<string, string> = { host: JSON.stringify(hostView(state, sim.now())) };
   await Promise.all(
-    seatsInGame(sim, state).map(async ({ playerId, token }) => {
-      views[`phone ${playerId}`] = await sim.read('/player/view', token);
+    joinedPlayersInGame(sim, state).map(async ({ playerId, playerKey }) => {
+      views[`phone ${playerId}`] = await sim.read('/player/view', playerKey);
     }),
   );
   const shown = shownCards(state);

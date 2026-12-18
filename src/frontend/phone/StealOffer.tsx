@@ -10,7 +10,7 @@ import { Button } from '../ui/Button';
 import { Tokens } from '../ui/Tokens';
 import styles from './StealOffer.module.css';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 const DrainButton = ({
   t,
@@ -56,14 +56,14 @@ const DrainButton = ({
 
 export const StealOffer = ({
   t,
-  token,
+  playerKey,
   tokens,
   active,
   lockedGap,
   steal,
 }: {
   t: Dictionary;
-  token: string;
+  playerKey: string;
   tokens: number;
   active: PublicPlayer;
   lockedGap: number;
@@ -80,7 +80,7 @@ export const StealOffer = ({
 
     inFlight.current = true;
     setSending(true);
-    void postAction(path, {}, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction(path, {}, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       setProblem(refused);
       inFlight.current = false;
       setSending(false);

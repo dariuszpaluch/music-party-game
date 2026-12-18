@@ -68,7 +68,7 @@ describe('KvDocument', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
-  test('a get after a queued set observes that set even while a first get is pending', async () => {
+  test('a get after a queued set observes that set even while a first get still waits', async () => {
     const first = document.get();
     const write = document.set(7);
     const last = document.get();

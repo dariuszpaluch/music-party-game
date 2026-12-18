@@ -46,7 +46,7 @@ const expectPanelOnScreen = async (host: Page): Promise<void> => {
 
 const row = (host: Page, name: string) => host.getByTestId('tv-player').filter({ hasText: name });
 
-test('a full turn without phones: gap, answer, steal, check', { tag: '@desktop-only' }, async ({ party }) => {
+test('a full turn of Phoneless players: gap, answer, steal, check', { tag: '@desktop-only' }, async ({ party }) => {
   const { host, active, other, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
   const step = host.getByTestId('host-step');
   await expect(host.getByTestId('turn-state')).toHaveText(`Host klika za ${active} · wskaż lukę`);
@@ -133,7 +133,7 @@ test(
     await expect(host.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
     await startGame(host);
     const { name, active } = await activePhones(host, phones);
-    test.skip(!active, `${name} has no phone`);
+    test.skip(!active, `${name} is a Phoneless player`);
 
     await prepare(active, 0);
     await lockIn(active);

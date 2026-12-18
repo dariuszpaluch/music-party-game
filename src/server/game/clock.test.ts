@@ -17,7 +17,7 @@ const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title:
 
 const guessing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
     if (!result.ok) {
       throw new Error(result.error);
@@ -256,7 +256,7 @@ describe('the auto-advance clock', () => {
   const END = NOW + GAP_PICK_MS;
   const revealed = (): GameState => settleClock(finishClocks(guessing(), END)!.state, END);
 
-  const pending = (): GameState => {
+  const awaitingVerdict = (): GameState => {
     const typing = settleClock(answerAsk(settleClock(pickGap(guessing(), 'p2', 1), NOW), 'p2', true, NOW), NOW);
 
     return settleClock(finishClocks(typing, NOW + 20_000, 0)!.state, NOW + 20_000);
@@ -279,7 +279,7 @@ describe('the auto-advance clock', () => {
   });
 
   it('waits while the host verdict is open and starts after it', () => {
-    const open = pending();
+    const open = awaitingVerdict();
     expect(turnOf(open)).toMatchObject({ step: 'revealed', answer: { verdict: 'pending' }, clock: null });
     expect(nextDeadline(open)).toBeNull();
 

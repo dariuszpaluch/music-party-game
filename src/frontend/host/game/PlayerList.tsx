@@ -24,7 +24,7 @@ export const PlayerList = ({
   rowActions?: (player: PublicPlayer) => RowActionProps;
   gained?: { id: string; tone: 'hit' | 'steal' };
 }): ReactNode => {
-  const { pending, turn } = table;
+  const { turnSkip, turn } = table;
   const places = placesOf(players);
   const nextId = nextPlayerOf(table, players)?.id;
   const thief = turn.steal?.thief;
@@ -64,7 +64,7 @@ export const PlayerList = ({
             data-testid="tv-player"
             data-passed={passed.includes(player.id)}
             data-player-id={player.id}
-            data-pending={pending.includes(player.id)}
+            data-turn-skip={turnSkip.includes(player.id)}
             data-place={places.get(player.id)}
           >
             <PlayerRow
@@ -75,7 +75,7 @@ export const PlayerList = ({
               next={player.id === nextId}
               steal={stealTagOf(player.id)}
               gained={player.id === gained?.id ? gained.tone : undefined}
-              pending={pending.includes(player.id)}
+              turnSkip={turnSkip.includes(player.id)}
               {...rowActions?.(player)}
             />
             {passed.includes(player.id) && <span className={styles.hint}>{t.stealPassed(player.name)}</span>}

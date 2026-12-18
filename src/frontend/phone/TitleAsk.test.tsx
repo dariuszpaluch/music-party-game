@@ -15,7 +15,7 @@ const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid
 const show = (mode: 'type' | 'voice' = 'type'): HTMLElement => {
   const host = document.createElement('div');
   document.body.append(host);
-  act(() => createRoot(host).render(<TitleAsk t={t} token="seat" mode={mode} titleMs={20_000} clock={CLOCK} />));
+  act(() => createRoot(host).render(<TitleAsk t={t} playerKey="key-1" mode={mode} titleMs={20_000} clock={CLOCK} />));
 
   return host;
 };
@@ -42,14 +42,14 @@ describe('TitleAsk', () => {
     expect(byId(show(), 'ask-clock')?.textContent).toContain('7');
   });
 
-  it('sends TAK or NIE once, with the seat token', async () => {
+  it('sends TAK or NIE once, with the Player key', async () => {
     const host = show();
     await act(async () => byId(host, 'ask-yes')?.click());
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/player/ask',
       expect.objectContaining({
         body: JSON.stringify({ knows: true }),
-        headers: expect.objectContaining({ 'X-Player-Token': 'seat' }),
+        headers: expect.objectContaining({ 'X-Player-Key': 'key-1' }),
       }),
     );
     expect(byId(host, 'ask-no')?.disabled).toBe(true);

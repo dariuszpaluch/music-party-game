@@ -83,9 +83,9 @@ describe('ResultScreen', () => {
   });
 
   it.each([
-    ['pending, typed', { ...ANSWER, verdict: 'pending', tokenGranted: false }, t.answerJudging],
+    ['verdict pending, typed', { ...ANSWER, verdict: 'pending', tokenGranted: false }, t.answerJudging],
     [
-      'pending, said out loud',
+      'verdict pending, said out loud',
       { ...ANSWER, title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
       t.answerJudging,
     ],
@@ -93,7 +93,7 @@ describe('ResultScreen', () => {
     ['given with the token', ANSWER, undefined],
     ['none (after a Nie)', { ...ANSWER, verdict: 'none', tokenGranted: false }, undefined],
     [
-      'pending, empty typed answer',
+      'verdict pending, empty typed answer',
       { ...ANSWER, title: '', artist: '', verdict: 'pending', tokenGranted: false },
       undefined,
     ],

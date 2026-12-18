@@ -9,8 +9,8 @@ import { reasonLineOf, SongEditDialog, yearStatusOf } from './SongEditDialog';
 
 const SONG: SongRow = {
   trackId: 'T1',
-  title: 'Late Song',
-  artist: 'Late',
+  title: 'Newer Song',
+  artist: 'Newer',
   year: 1997,
   csvYear: 1997,
   mbYear: 1995,
@@ -113,8 +113,8 @@ describe('SongEditDialog', () => {
     expect(el('song-edit-blocked')).toBeNull();
     await act(async () => click('song-edit-save'));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ trackId: 'T1' }), {
-      title: 'Late Song',
-      artist: 'Late',
+      title: 'Newer Song',
+      artist: 'Newer',
       year: 1995,
       confirmed: false,
     });

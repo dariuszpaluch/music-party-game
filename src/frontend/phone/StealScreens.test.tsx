@@ -42,7 +42,9 @@ const show = (node: React.ReactNode): HTMLElement => {
 
 describe('StealOffer', () => {
   const offer = (tokens: number, steal: Partial<StealWindow> = {}) =>
-    show(<StealOffer t={t} token="x" tokens={tokens} active={ACTIVE} lockedGap={2} steal={{ ...WINDOW, ...steal }} />);
+    show(
+      <StealOffer t={t} playerKey="x" tokens={tokens} active={ACTIVE} lockedGap={2} steal={{ ...WINDOW, ...steal }} />,
+    );
 
   it('shows who bets on which gap and the "Kradnę!" button with its cost and the seconds', () => {
     const host = offer(1);
@@ -109,7 +111,7 @@ const PickHolder = ({ paused = false }: { paused?: boolean }) => {
   return (
     <StealPick
       t={t}
-      token="x"
+      playerKey="x"
       active={ACTIVE}
       lockedGap={2}
       steal={WINDOW}

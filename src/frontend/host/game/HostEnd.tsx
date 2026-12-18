@@ -21,14 +21,14 @@ export const HostEnd = ({
   players,
   standings,
   rounds,
-  pending,
+  turnSkip,
   undo,
   lastSong,
 }: {
   players: PublicPlayer[];
   standings: Standing[];
   rounds: number;
-  pending: string[];
+  turnSkip: string[];
   undo: UndoView | null;
   lastSong: PublicCard | null;
 }): ReactNode => {
@@ -73,7 +73,7 @@ export const HostEnd = ({
           {winner && <WinnerCard {...winner} />}
           {others.length > 0 && <Runners rows={others.slice(0, RUNNER_COUNT)} />}
         </section>
-        <EndChart rows={rows} pending={pending} />
+        <EndChart rows={rows} turnSkip={turnSkip} />
       </main>
 
       <footer className={styles.footer}>

@@ -90,8 +90,8 @@ const claimChange =
   };
 
 /** `able`: looks for a challenger who may press, so most presses are accepted. The others are raw. */
-export const claim = (seat: number, able: boolean): SimCommand =>
-  move(`claim(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
+export const claim = (player: number, able: boolean): SimCommand =>
+  move(`claim(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
     const open = windowOf(state);
     const mayClaim = ({ playerId }: { playerId: string }): boolean =>
       !!open &&
@@ -100,27 +100,27 @@ export const claim = (seat: number, able: boolean): SimCommand =>
       !open.passed.includes(playerId) &&
       tokensOf(state, playerId) >= STEAL_COST;
     const actors = actorsOf(sim, state);
-    const ableSeats = actors.filter(mayClaim);
+    const ableJoinedPlayers = actors.filter(mayClaim);
 
-    if (able && !ableSeats.length) {
+    if (able && !ableJoinedPlayers.length) {
       return null;
     }
 
-    const who = able ? ableSeats[seat % ableSeats.length] : actors[seat % actors.length];
+    const who = able ? ableJoinedPlayers[player % ableJoinedPlayers.length] : actors[player % actors.length];
     const res = await sendAs(sim, state, who.playerId, 'claim');
 
     return { res, expect: mayClaim(who) ? 'ok' : 'refused', changes: claimChange(who.playerId) } satisfies Sent;
   });
-const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => claim(seat, able));
+const claimMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) => claim(player, able));
 
 export const passCounts = { early: 0, afterThief: 0 };
 
 /**
- * The pass that leaves nobody who can still steal (and no thief picking) reveals at once. A seat without a phone that
+ * The pass that leaves nobody who can still steal (and no thief picking) reveals at once. A Phoneless player that
  * has a token keeps the window open.
  */
-export const pass = (seat: number, able: boolean): SimCommand =>
-  move(`pass(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
+export const pass = (player: number, able: boolean): SimCommand =>
+  move(`pass(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
     const open = windowOf(state);
     const mayPass = (playerId: string): boolean =>
       !!open &&
@@ -129,13 +129,15 @@ export const pass = (seat: number, able: boolean): SimCommand =>
       open.thief?.playerId !== playerId &&
       !open.passed.includes(playerId) &&
       tokensOf(state, playerId) >= STEAL_COST;
-    const ableSeats = sim.seats.filter(({ playerId }) => mayPass(playerId));
+    const ableJoinedPlayers = sim.joinedPlayers.filter(({ playerId }) => mayPass(playerId));
 
-    if (!sim.seats.length || (able && !ableSeats.length)) {
+    if (!sim.joinedPlayers.length || (able && !ableJoinedPlayers.length)) {
       return null;
     }
 
-    const who = (able ? ableSeats : sim.seats)[seat % (able ? ableSeats : sim.seats).length];
+    const who = (able ? ableJoinedPlayers : sim.joinedPlayers)[
+      player % (able ? ableJoinedPlayers : sim.joinedPlayers).length
+    ];
     const accepted = mayPass(who.playerId);
     const nobodyCanStealAnyMore =
       accepted &&
@@ -179,20 +181,20 @@ export const pass = (seat: number, able: boolean): SimCommand =>
       },
     } satisfies Sent;
   });
-const passMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => pass(seat, able));
+const passMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) => pass(player, able));
 
 const stealPickMove = fc
   .record({
-    seat: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
+    player: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
     gap: fc.oneof(
       { arbitrary: fc.constant('right' as const), weight: 1 },
       { arbitrary: fc.nat({ max: 20 }), weight: 2 },
     ),
     valid: fc.boolean(),
   })
-  .map(({ seat, gap: choice, valid }) =>
+  .map(({ player, gap: choice, valid }) =>
     move(
-      `stealPick(${seat === undefined ? 'thief' : `seat=${seat}`}, gap=${choice}${valid ? ', valid' : ''})`,
+      `stealPick(${player === undefined ? 'thief' : `player=${player}`}, gap=${choice}${valid ? ', valid' : ''})`,
       async (sim, state) => {
         const turn = windowOf(state);
         const timeline = activeTimeline(state);
@@ -203,7 +205,7 @@ const stealPickMove = fc
         }
 
         const actors = actorsOf(sim, state);
-        const who = seat === undefined ? (thiefId ?? actors[0].playerId) : actors[seat % actors.length].playerId;
+        const who = player === undefined ? (thiefId ?? actors[0].playerId) : actors[player % actors.length].playerId;
         const year = state.table?.turn.card.year ?? 0;
         const rightGap = timeline.filter((card) => card.year <= year).length;
         let gap = choice === 'right' ? rightGap : choice % (timeline.length + 2);
@@ -336,7 +338,7 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
 const passRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toGuessing, wrongLock(1), ...sim.seats.map(() => pass(0, true))]) {
+    for (const part of [toGuessing, wrongLock(1), ...sim.joinedPlayers.map(() => pass(0, true))]) {
       await part.run(model, sim);
     }
   },
@@ -391,7 +393,7 @@ const thiefClockMove = fc.constant(
         const thiefId = turn.thief?.playerId ?? '';
 
         if (before.players.some(({ id }) => id === thiefId) && tokensOf(after, thiefId) !== tokensOf(before, thiefId)) {
-          throw new Error('the token of the thief changed with the clock');
+          throw new Error('the tokens of the thief changed with the clock');
         }
       },
     } satisfies Sent;

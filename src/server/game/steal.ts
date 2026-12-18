@@ -46,7 +46,7 @@ const checkWindow = (state: GameState, playerId: string, nowMs: number): Player 
   return state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
 };
 
-/** The token is paid here. Works for any player id, so the host can steal for a seat without a phone. */
+/** The token is paid here. Works for any player id, so the host can steal for a Phoneless player. */
 export const claimSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
   const me = checkWindow(state, playerId, nowMs);
   const { turn } = tableOf(state);
@@ -96,7 +96,7 @@ export const passSteal = (state: GameState, playerId: string, nowMs: number): Ga
   return withTurn(state, { passed: [...turn.passed, playerId] });
 };
 
-/** Whether the window may end early: nobody can steal any more. False while a thief picks and while any other seat has no phone. */
+/** Whether the window may end early: nobody can steal any more. False while a thief picks and while any other player is a Phoneless player. */
 export const allPassed = (state: GameState): boolean => {
   const table = state.table;
 

@@ -5,12 +5,12 @@ import { activePhones, setUpTable } from './table';
 
 const forceLockIn = (phone: Page): Promise<[number, string]> =>
   phone.evaluate(async () => {
-    const seat = JSON.parse(localStorage.getItem('music-party-seat') ?? '{}') as { token: string };
+    const joinedPlayer = JSON.parse(localStorage.getItem('music-party-player-key') ?? '{}') as { playerKey: string };
     const res = await fetch('/api/player/lock-in', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Player-Token': seat.token,
+        'X-Player-Key': joinedPlayer.playerKey,
       },
       body: JSON.stringify({ gap: 0 }),
     });
@@ -19,7 +19,7 @@ const forceLockIn = (phone: Page): Promise<[number, string]> =>
     return [res.status, body.error ?? ''];
   });
 
-const joinLate = async (phone: Page, name: string): Promise<void> => {
+const joinRunningGame = async (phone: Page, name: string): Promise<void> => {
   await phone.getByTestId('name-input').fill(name);
   await phone.getByTestId('join-button').click();
   await expect(phone.getByTestId('phone-game')).toBeVisible();
@@ -95,13 +95,13 @@ test(
     await expect(active.getByTestId('phone-removed')).toBeVisible();
 
     await active.getByTestId('rejoin').click();
-    await joinLate(active, name);
+    await joinRunningGame(active, name);
 
-    await expect(active.getByTestId('late-banner')).toContainText('Gramy od następnej rundy');
+    await expect(active.getByTestId('turn-skip-banner')).toContainText('Gramy od następnej rundy');
     await expect(meBar(active)).toHaveAccessibleName(/Masz 1 kartę i 2 z 5 żetonów/);
     await expect(active.getByTestId('lock-in')).toBeHidden();
     await expect(host.getByTestId('tv-player')).toHaveCount(2);
-    await expect(host.getByTestId('tv-pending')).toHaveText('od następnej rundy');
+    await expect(host.getByTestId('tv-turn-skip')).toHaveText('od następnej rundy');
   },
 );
 

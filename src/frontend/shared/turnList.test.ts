@@ -20,7 +20,7 @@ const table = (order: string[], playerId: string, tieBreak: string[] | null = nu
 describe('turn list helpers', () => {
   const all = [player('a', 3), player('b', 5), player('c', 5), player('d', 1)];
 
-  it('lists the players in turn order, late players last', () => {
+  it('lists the players in turn order, players with a Turn skip last', () => {
     expect(turnOrderOf(['c', 'a', 'b'], all).map(({ id }) => id)).toEqual(['c', 'a', 'b', 'd']);
   });
 

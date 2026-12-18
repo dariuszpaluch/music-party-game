@@ -78,7 +78,7 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
 };
 
 /**
- * Whether the thief of `turn` was the last one who could steal (one thief per window). A seat without a phone keeps the
+ * Whether the thief of `turn` was the last one who could steal (one thief per window). A Phoneless player keeps the
  * window open for its full time.
  */
 export const noOneLeftAfterThief = (state: GameState, turn: Turn): boolean =>

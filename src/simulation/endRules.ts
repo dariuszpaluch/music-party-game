@@ -4,7 +4,7 @@ import { nextDeadline } from '../server/game/clock';
 import type { GameState, Player, Table } from '../server/game/state';
 import { hostView } from '../server/game/views';
 import type { Standing } from '../shared/game';
-import { seatsInGame, type Invariant, type Sim } from './harness';
+import { joinedPlayersInGame, type Invariant, type Sim } from './harness';
 
 export const endCounts = {
   target: 0,
@@ -74,8 +74,8 @@ const expectRanking = async (state: GameState, sim: Sim, table: Table): Promise<
   const expected = expectedPlaces(state.players, table);
   sameRanking('the TV', hostView(state, sim.now()).standings, expected);
 
-  for (const { playerId, token } of seatsInGame(sim, state)) {
-    const view = JSON.parse(await sim.read('/player/view', token)) as {
+  for (const { playerId, playerKey } of joinedPlayersInGame(sim, state)) {
+    const view = JSON.parse(await sim.read('/player/view', playerKey)) as {
       standings: Standing[] | null;
     };
     sameRanking(`phone ${playerId}`, view.standings, expected);
@@ -195,7 +195,7 @@ export const goOn = (state: GameState): GoOn | null => {
     return 'resume';
   }
 
-  if (!table.order.length && !table.pending.length) {
+  if (!table.order.length && !table.turnSkip.length) {
     return table.deck.length ? 'addPlayer' : 'endGame';
   }
 

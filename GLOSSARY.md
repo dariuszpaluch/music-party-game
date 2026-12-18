@@ -108,7 +108,7 @@ _Avoid_: player who left, kicked player
 _PL_: usunięty gracz
 
 **Phoneless player**:
-A **Player** that the host added without a phone. The host acts for this player on the **TV**.
+A **Player** without a phone, added by the host. The host acts for this player on the **TV**.
 _Avoid_: player without a phone, host-added player
 _PL_: gracz bez telefonu
 

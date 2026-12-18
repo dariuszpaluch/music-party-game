@@ -8,7 +8,7 @@ One player at a time is active. The phone of the active player gives the gap and
 2. **Ask** ("Znasz tytuł i wykonawcę?", phone turns only). NIE, or no answer in 10 s, locks the gap in with no answer and no token, and the steal window opens at once. TAK starts the title step.
 3. **Title.** The host setting "Tytuł na telefonie" decides for all players: typed or out loud. Time out locks the gap in with no answer.
 4. **Steal window.** See `steal.md`. With nobody who can steal, the reveal comes at once.
-5. **Reveal.** The TV plays the reveal show, then the summary. The host judges an answer if needed. "Następny" (or the auto-advance) starts the next turn, the next round, a tie-break or the end (`game-end.md`). Late players join the order when a new round starts.
+5. **Reveal.** The TV plays the reveal show, then the summary. The host judges an answer if needed. "Następny" (or the auto-advance) starts the next turn, the next round, a tie-break or the end (`game-end.md`). Players with a Turn skip join the order when a new round starts.
 
 Reveal rules:
 - A card with the same year fits just before or just after a card of that year. A right gap puts the card exactly in the locked gap.
@@ -28,9 +28,9 @@ Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 - Ask ends as NIE. Title ends as a lock-in with no answer. Auto-advance ends as "Następny". Steal clocks: `steal.md`.
 - A clock reads its time when it starts and keeps it. A settings change applies from the next clock.
 - A new song (skip, "Powtórz turę", "Pomiń piosenkę") starts the gap-pick clock again. So does a trade by the active player, which also clears the gap and the selection.
-- A lock-in after the deadline is refused (`time-over`). The timer fires a little after the deadline, and a late pick must not win.
+- A lock-in after the deadline is refused (`time-over`). The timer fires a little after the deadline, and a pick that comes too late must not win.
 - Pause freezes every clock. Resume sets a new deadline. A restart keeps the saved deadline.
-- Auto-advance waits while a verdict is pending, and does not run after the host stops it (pause icon next to "Następny"; not an undo step).
+- Auto-advance waits for the host's verdict, and does not run after the host stops it (pause icon next to "Następny"; not an undo step).
 
 ## Design
 
@@ -54,7 +54,7 @@ Design notes:
 - A song that Spotify cannot play (`track-unavailable`) goes to the discard pile and the same player gets the next card, up to 5 in a row. Speaker and login problems keep the card and the host sees "Spróbuj ponownie".
 - In the title step the view shows the confirmed gap as `pickedGap` and a newer tap as `selectedGap` (`views.ts`). The title timeout locks the selected gap, as the gap pick does: after "Wróć" the phone may point at another gap than the confirmed one.
 - `checkAnswer` also tries the title with the bracket text kept, because the cleaning cuts a bracket part and some titles have it in the name ("(I Can't Get No) Satisfaction").
-- `createClockTimer` arms one timer for the next deadline and arms again after every fire, because a timer can fire a millisecond early. When a clock change is refused (Spotify is down), the deadline stays in the past, so the timer tries again after `RETRY_MS`. The timer is `unref`ed: a pending clock must not keep a test or a shutting-down server alive.
+- `createClockTimer` arms one timer for the next deadline and arms again after every fire, because a timer can fire a millisecond early. When a clock change is refused (Spotify is down), the deadline stays in the past, so the timer tries again after `RETRY_MS`. The timer is `unref`ed: a clock that still runs must not keep a test or a shutting-down server alive.
 - A clock that ends in "Następny" is recorded as a host move in the undo stack, not as a move of the player whose turn it was.
 - A turn that starts in a paused game waits with its full time until "Wznów".
 - Text matching (`text/normalize.ts`): "ł" has no accent form, so it is mapped by hand. The cleaning cuts brackets, " - 2004 Remaster" and "feat. ...", but keeps the original text when nothing else is left. A leading "The" is dropped from an artist. `primaryArtistWords` is for a search query ("Jay-Z & Alicia Keys" gives "jay z"). A typed answer and a card use the same artist list, so one artist in common is enough.
@@ -64,4 +64,4 @@ Design notes:
 - `TypeScreen` keeps the typed answer for a reload (`draft.ts`: one slot, `sessionStorage`) and does not send it when the time runs out. A refused lock-in leaves the turn open, so the draft is saved again. "Not your turn" on a phone means the live view is a moment behind: it shows no error and moves on by itself. The draft is cleared when the game is not `playing`, because it is keyed by round and player and would show an old answer in the next game ("Zagraj jeszcze raz"). The bonus line under the title field is hidden at the token cap, because a good answer wins no token there.
 - The result screen shows the token for a title only once it is granted, not while the host's verdict is open. `answerNote` shows a note when the host has not decided yet or the token cap stopped the token, and nothing for no answer, a "Nie" or a granted token.
 - `TitleAsk`: TAK starts the title step; NIE locks the gap in with no answer, and the steal window opens. The small ring over the chip is the 10 s of the question.
-- In a tie-break only the tied leaders take turns (`nextPlayerOf` in `turnList.ts`); a late player goes last in the turn order.
+- In a tie-break only the tied leaders take turns (`nextPlayerOf` in `turnList.ts`); a player with a Turn skip goes last in the turn order.

@@ -18,7 +18,7 @@ const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5
 
 const playing = (cards: Card[] = DECK): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
     if (!result.ok) {
       throw new Error(result.error);

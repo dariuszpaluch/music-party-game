@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { AVATARS, rollAvatar, type AvatarId } from '../../shared/avatars';
-import { NAME_MAX_LENGTH, START_TOKENS, type Seat } from '../../shared/game';
+import { NAME_MAX_LENGTH, START_TOKENS, type JoinedPlayer } from '../../shared/game';
 import type { Dictionary, JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
@@ -11,7 +11,7 @@ import { Tokens } from '../ui/Tokens';
 import { JoinFailure, fetchTakenAvatars, joinGame } from './api';
 import styles from './JoinForm.module.css';
 
-type JoinFormProps = { t: Dictionary; onJoined: (seat: Seat) => void };
+type JoinFormProps = { t: Dictionary; onJoined: (joinedPlayer: JoinedPlayer) => void };
 
 export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
   const [name, setName] = useState('');

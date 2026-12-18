@@ -7,13 +7,13 @@ import { SEEK_STEP_MS } from '../../shared/music';
 import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
-import { requireSeat, tokenOf } from '../player/playerRoutes';
+import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { DisabledSongs } from '../songs/disabledSongs';
 import { answerAsk } from './ask';
 import { stopAutoNext } from './clock';
 import { restart, setTarget } from './ending';
 import { refuse, type ChangeGame, type GameDocument } from './gameStore';
-import { disableSong, repeatTurn, requireNoPhone, setPaused } from './hostActions';
+import { disableSong, repeatTurn, requirePhoneless, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { songStartSchema, timerSchema, type GameState } from './state';
@@ -262,7 +262,7 @@ export const createGameRoutes = ({
 
   const hostTurn = (state: GameState, turnId: string): void => {
     checkTurnId(state, turnId);
-    requireNoPhone(state, tableOf(state).turn.playerId);
+    requirePhoneless(state, tableOf(state).turn.playerId);
   };
 
   host.post('/game/host-play/pick', async (req, res) => {
@@ -292,7 +292,7 @@ export const createGameRoutes = ({
     const { turnId, playerId } = parseWith(hostThiefSchema, req.body);
     await changeGame((state) => {
       checkTurnId(state, turnId);
-      requireNoPhone(state, playerId);
+      requirePhoneless(state, playerId);
 
       return recordUndo(state, 'steal', playerId, claimSteal(state, playerId, now()));
     });
@@ -302,7 +302,7 @@ export const createGameRoutes = ({
     const { turnId, playerId, gap } = parseWith(hostStealSchema, req.body);
     const after = await changeGame((state) => {
       checkTurnId(state, turnId);
-      requireNoPhone(state, playerId);
+      requirePhoneless(state, playerId);
 
       return recordUndo(state, 'steal', playerId, steal(state, playerId, gap, now()));
     });
@@ -326,7 +326,7 @@ export const createGameRoutes = ({
   host.post('/game/host-play/trade', async (req, res) => {
     const { playerId } = parseWith(tradeSchema, req.body);
     await changeGame((state) => {
-      requireNoPhone(state, playerId);
+      requirePhoneless(state, playerId);
 
       return recordUndo(state, 'trade', playerId, trade(state, playerId));
     });
@@ -390,19 +390,19 @@ export const createGameRoutes = ({
   const player = express.Router();
   player.post('/player/select', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     await changeGame((state) => selectGap(state, id, gap, now()));
     res.status(204).end();
   });
   player.post('/player/pick', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     await changeGame((state) => pickGap(state, id, gap, now()));
     res.status(204).end();
   });
   player.post('/player/ask', async (req, res) => {
     const { knows } = parseWith(askSchema, req.body);
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     const after = await changeGame((state) =>
       recordUndo(state, knows ? 'ask-yes' : 'ask-no', id, answerAsk(state, id, knows, now(), windowMs())),
     );
@@ -415,7 +415,7 @@ export const createGameRoutes = ({
   });
   player.post('/player/lock-in', async (req, res) => {
     const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     const after = await changeGame((state) => lockInAndOpenWindow(state, id, gap, { title, artist, mode }, now()));
 
     if (after.table?.turn.step === 'revealed') {
@@ -425,12 +425,12 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   player.post('/player/steal/claim', async (req, res) => {
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     await changeGame((state) => recordUndo(state, 'steal', id, claimSteal(state, id, now())));
     res.status(204).end();
   });
   player.post('/player/steal/pass', async (req, res) => {
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     const after = await changeGame((state) => {
       const passed = passSteal(state, id, now());
 
@@ -445,7 +445,7 @@ export const createGameRoutes = ({
   });
   player.post('/player/steal', async (req, res) => {
     const { gap } = parseWith(gapSchema, req.body);
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     const after = await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, gap, now())));
 
     if (after.table?.turn.step === 'revealed') {
@@ -455,13 +455,13 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   player.post('/player/skip', async (req, res) => {
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     await changeGame((state) => recordUndo(state, 'skip', id, skip(state, id)));
     await effects.playTurn();
     res.status(204).end();
   });
   player.post('/player/trade', async (req, res) => {
-    const { id } = requireSeat(await game.get(), tokenOf(req));
+    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     await changeGame((state) => recordUndo(state, 'trade', id, trade(state, id)));
     res.status(204).end();
   });

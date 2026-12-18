@@ -44,7 +44,7 @@ const playing = (deck: Card[], upcoming: string[]): GameState => ({
   phase: 'playing',
   table: {
     paused: false,
-    pending: [],
+    turnSkip: [],
     collections: ['x'],
     deck,
     upcoming,
@@ -414,8 +414,8 @@ describe('a game with a deck of Spotify links only (routes)', () => {
     expect(table!.deck).toHaveLength(2);
     expect(table!.upcoming).toEqual(shuffled.slice(5));
 
-    const token = (await stored()).players.find((p) => p.id === table!.turn.playerId)!.token;
-    expect((await post('/player/skip', {}, { 'X-Player-Token': token })).status).toBe(204);
+    const token = (await stored()).players.find((p) => p.id === table!.turn.playerId)!.playerKey;
+    expect((await post('/player/skip', {}, { 'X-Player-Key': token })).status).toBe(204);
     await untilDeckHas(2);
     expect((await stored()).table!.deck.map(({ trackId }) => trackId)).toEqual([table!.deck[1].trackId, shuffled[5]]);
 
@@ -474,8 +474,8 @@ describe('the store file after a link-only game', () => {
     await app.readyToStart();
     await app.post('/host/game/start');
     const { players, table } = await app.stored();
-    const token = players.find((player) => player.id === table!.turn.playerId)!.token;
-    await app.post('/player/skip', {}, { 'X-Player-Token': token });
+    const token = players.find((player) => player.id === table!.turn.playerId)!.playerKey;
+    await app.post('/player/skip', {}, { 'X-Player-Key': token });
     await app.post('/host/game/restart');
     await app.stop();
     const stored = readFileSync(file).toString('latin1');
@@ -538,11 +538,11 @@ describe('"Start gry" while Spotify is down', () => {
     down = false;
     expect((await app.post('/host/game/start')).status).toBe(204);
     const { players, table } = await app.stored();
-    const token = players.find((p) => p.id === table!.turn.playerId)!.token;
+    const token = players.find((p) => p.id === table!.turn.playerId)!.playerKey;
     down = true;
 
     for (let i = 0; i < 3; i += 1) {
-      await app.post('/player/skip', {}, { 'X-Player-Token': token });
+      await app.post('/player/skip', {}, { 'X-Player-Key': token });
     }
 
     const started = Date.now();

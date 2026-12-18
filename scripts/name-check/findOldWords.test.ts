@@ -38,15 +38,15 @@ describe('the rules of docs/code-names.md', () => {
     findOldWords([{ path, text }], rules).map(({ word, line }) => `${line} ${word}`);
 
   test('the check passes on old words that are not renamed yet', () => {
-    expect(usesIn('src/a.ts', 'const seat = gapPick;', allWords(NOT_RENAMED_YET))).toEqual([]);
+    expect(usesIn('src/a.ts', 'const pick = gapPick;', allWords(NOT_RENAMED_YET))).toEqual([]);
   });
 
   test('a word removed from the temporary list fails where it is still used, with the line', () => {
-    const withoutSeat = Object.fromEntries(Object.entries(NOT_RENAMED_YET).filter(([word]) => word !== 'seat'));
+    const withoutPick = Object.fromEntries(Object.entries(NOT_RENAMED_YET).filter(([word]) => word !== 'pick'));
 
-    expect(usesIn('src/phone/seat.ts', 'const gap = 1;\nconst seatToken = gap;', allWords(withoutSeat))).toEqual([
-      '0 seat',
-      '2 seat',
+    expect(usesIn('src/phone/pick.ts', 'const gap = 1;\nconst pickMark = gap;', allWords(withoutPick))).toEqual([
+      '0 pick',
+      '2 pick',
     ]);
   });
 

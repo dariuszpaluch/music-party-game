@@ -15,7 +15,7 @@ import type { GameState, Table } from '../server/game/state';
 import { createFakeMusic } from '../server/music/fakeMusic';
 import { MusicError, type MusicBackend } from '../server/music/musicPlayer';
 import type { CollectionCode } from '../shared/collections';
-import { MAX_TARGET, MIN_TARGET, type Seat } from '../shared/game';
+import { MAX_TARGET, MIN_TARGET, type JoinedPlayer } from '../shared/game';
 
 const CLOCK_MS = 60 * 60 * 1000;
 const STEAL_WINDOW_MS = 30 * 60 * 1000;
@@ -155,8 +155,8 @@ export const checkInvariants = async (state: GameState, sim: Sim, before?: GameS
 };
 
 export type Sim = {
-  /** In join order, late phones last. A seat stays when the host removes its player. Players without a phone have no seat. */
-  seats: Seat[];
+  /** In join order, phones that joined a running game last. A joined player stays here when the host removes them. Phoneless players are not here. */
+  joinedPlayers: JoinedPlayer[];
   readonly cards: ReadonlySet<string>;
   setCards: (cards: ReadonlySet<string>) => void;
   invariants: readonly Invariant[];
@@ -164,9 +164,9 @@ export type Sim = {
   readonly lastMove: string;
   setLastMove: (kind: string) => void;
   game: () => Promise<GameState>;
-  read: (apiPath: string, token?: string) => Promise<string>;
+  read: (apiPath: string, playerKey?: string) => Promise<string>;
   /** With a token it is a phone's request, without one the host's. */
-  send: (apiPath: string, body?: object, token?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
+  send: (apiPath: string, body?: object, playerKey?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
   clockRunsOut: () => Promise<boolean>;
   /** Milliseconds since 1970. */
   now: () => number;
@@ -176,8 +176,8 @@ export type Sim = {
   stop: () => Promise<void>;
 };
 
-export const seatsInGame = (sim: Sim, state: GameState): Seat[] =>
-  sim.seats.filter(({ playerId }) => state.players.some(({ id }) => id === playerId));
+export const joinedPlayersInGame = (sim: Sim, state: GameState): JoinedPlayer[] =>
+  sim.joinedPlayers.filter(({ playerId }) => state.players.some(({ id }) => id === playerId));
 
 export const cardsOf = ({ table, players }: GameState): Set<string> =>
   new Set([
@@ -232,18 +232,18 @@ export const startSim = async (
   const send = (
     apiPath: string,
     body: object = {},
-    token?: string,
+    playerKey?: string,
     method: 'POST' | 'DELETE' = 'POST',
   ): Promise<Response> =>
     fetch(`${url}/api${apiPath}`, {
       method,
       redirect: 'manual',
-      headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Player-Token': token } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(playerKey ? { 'X-Player-Key': playerKey } : {}) },
       body: JSON.stringify(body),
     });
 
-  const read = async (apiPath: string, token?: string): Promise<string> => {
-    const res = await fetch(`${url}/api${apiPath}`, { headers: token ? { 'X-Player-Token': token } : {} });
+  const read = async (apiPath: string, playerKey?: string): Promise<string> => {
+    const res = await fetch(`${url}/api${apiPath}`, { headers: playerKey ? { 'X-Player-Key': playerKey } : {} });
     const body = await res.text();
 
     if (res.status >= HTTP_BAD_REQUEST) {
@@ -267,10 +267,10 @@ export const startSim = async (
   };
 
   try {
-    const seats: Seat[] = [];
+    const joinedPlayers: JoinedPlayer[] = [];
 
     for (let i = 0; i < setup.players; i += 1) {
-      seats.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as Seat);
+      joinedPlayers.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as JoinedPlayer);
     }
 
     for (let i = 0; i < setup.phoneless; i += 1) {
@@ -319,7 +319,7 @@ export const startSim = async (
     let cards: ReadonlySet<string> = cardsOf(await game());
     let lastMove = '';
     const sim: Sim = {
-      seats,
+      joinedPlayers,
       get cards() {
         return cards;
       },

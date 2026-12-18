@@ -12,13 +12,13 @@ import { actorsOf, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendAs,
 const runningTable = (state: GameState): Table | undefined =>
   state.phase === 'playing' && state.table && !state.table.paused ? state.table : undefined;
 
-const pickSeat = <T extends { playerId: string }>(
-  seats: readonly T[],
+const pickJoinedPlayer = <T extends { playerId: string }>(
+  joinedPlayers: readonly T[],
   index: number,
-  may: (seat: T) => boolean,
+  may: (player: T) => boolean,
   able: boolean,
 ): T | undefined => {
-  const pool = able ? seats.filter(may) : seats;
+  const pool = able ? joinedPlayers.filter(may) : joinedPlayers;
 
   return pool.length ? pool[index % pool.length] : undefined;
 };
@@ -57,8 +57,8 @@ const skipChange =
     }
   };
 
-const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }): SimCommand => {
-  const once = skipOnce(seat, able);
+const skipMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }): SimCommand => {
+  const once = skipOnce(player, able);
 
   return able
     ? {
@@ -73,8 +73,8 @@ const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, 
     : once;
 });
 
-const skipOnce = (seat: number, able: boolean): SimCommand =>
-  move(`skip(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
+const skipOnce = (player: number, able: boolean): SimCommand =>
+  move(`skip(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
     const table = runningTable(state);
     const may = ({ playerId }: { playerId: string }): boolean =>
       !!table &&
@@ -82,7 +82,7 @@ const skipOnce = (seat: number, able: boolean): SimCommand =>
       table.turn.step === 'guessing' &&
       tokensOf(state, playerId) >= SKIP_COST &&
       table.deck.length > 0;
-    const who = pickSeat(sim.seats, seat, may, able);
+    const who = pickJoinedPlayer(sim.joinedPlayers, player, may, able);
 
     if (!who) {
       return null;
@@ -161,9 +161,9 @@ export const mayTrade = (state: GameState, playerId: string): boolean => {
   );
 };
 
-const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) =>
-  move(`trade(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
-    const who = pickSeat(actorsOf(sim, state), seat, ({ playerId }) => mayTrade(state, playerId), able);
+const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) =>
+  move(`trade(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
+    const who = pickJoinedPlayer(actorsOf(sim, state), player, ({ playerId }) => mayTrade(state, playerId), able);
 
     if (!who) {
       return null;
@@ -291,7 +291,7 @@ const playOnMove = fc
         return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) } satisfies Sent;
       }
 
-      if (!table.order.length && !table.pending.length) {
+      if (!table.order.length && !table.turnSkip.length) {
         return null;
       }
 

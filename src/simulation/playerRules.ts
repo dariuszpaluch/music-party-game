@@ -5,10 +5,10 @@ import { MAX_TOKENS, PLAYER_COLORS, START_TOKENS, STEAL_COST } from '../shared/g
 import { queueIds, type Invariant, type Sent, type Sim } from './harness';
 import { tokensOf } from './tokenRules';
 
-export const playerCounts = { refundInWindow: 0, everybodyThenAdd: 0, lateJoinerInOrder: 0 };
+export const playerCounts = { refundInWindow: 0, everybodyThenAdd: 0, turnSkipPlayerInOrder: 0 };
 
 export const resetPlayerCounts = (): void => {
-  Object.assign(playerCounts, { refundInWindow: 0, everybodyThenAdd: 0, lateJoinerInOrder: 0 });
+  Object.assign(playerCounts, { refundInWindow: 0, everybodyThenAdd: 0, turnSkipPlayerInOrder: 0 });
 };
 
 const guestNumbers = new WeakMap<Sim, number>();
@@ -26,7 +26,7 @@ export const mayJoin = (state: GameState): boolean =>
   state.players.length < PLAYER_COLORS.length && (state.phase !== 'playing' || (state.table?.deck.length ?? 0) > 0);
 
 /**
- * A join must seat one new player with the start tokens. In a running game: with the top card of the deck as their
+ * A join must add one new player with the start tokens. In a running game: with the top card of the deck as their
  * only card, waiting for the next round (not in the order yet, and the turn goes on as it was). Before the start or
  * after the end: with no card and no place yet. A join clears the undo steps.
  */
@@ -82,7 +82,7 @@ export const joinChange =
       throw new Error('the deck did not lose its top card');
     }
 
-    if (!isDeepStrictEqual(now.order, table.order) || !isDeepStrictEqual(now.pending, [...table.pending, me.id])) {
+    if (!isDeepStrictEqual(now.order, table.order) || !isDeepStrictEqual(now.turnSkip, [...table.turnSkip, me.id])) {
       throw new Error('the new player is not waiting for the next round');
     }
 
@@ -93,17 +93,17 @@ export const joinChange =
 
 const nextAfterOutsideTieBreak = (
   order: readonly string[],
-  pending: readonly string[],
+  turnSkip: readonly string[],
   id: string,
 ): string | undefined => {
   const rest = order.filter((other) => other !== id);
   const index = order.indexOf(id);
 
-  return index + 1 < order.length ? order[index + 1] : [...rest, ...pending.filter((other) => other !== id)][0];
+  return index + 1 < order.length ? order[index + 1] : [...rest, ...turnSkip.filter((other) => other !== id)][0];
 };
 
 /**
- * A removal must take one player out and no one else: the seat is remembered with its token, the cards of the player
+ * A removal must take one player out and no one else: the removed player is remembered with the Player key, the cards of the player
  * and the card of an open turn go to the discard pile, the challengers who paid for a steal that is not played get their
  * token back (only when the active player goes in the window), the player leaves the order, and the undo steps are
  * gone. When the active player goes, the next one starts with a new card, or nobody is left and the turn waits.
@@ -121,8 +121,8 @@ export const removeChange =
       throw new Error('the player is still in the game');
     }
 
-    if (!after.removed.some((seat) => seat.id === id && seat.token === gone.token)) {
-      throw new Error('the seat of the removed player is not remembered');
+    if (!after.removed.some((removed) => removed.id === id && removed.playerKey === gone.playerKey)) {
+      throw new Error('the removed player is not remembered');
     }
 
     if (after.undo.length) {
@@ -178,7 +178,7 @@ export const removeChange =
     }
 
     const rest = table.order.filter((other) => other !== id);
-    const waiting = table.pending.filter((other) => other !== id);
+    const waiting = table.turnSkip.filter((other) => other !== id);
 
     if (!wasActive) {
       if (
@@ -189,7 +189,7 @@ export const removeChange =
         throw new Error('the removal of another player changed the turn or the deck');
       }
 
-      if (!isDeepStrictEqual(now.order, rest) || !isDeepStrictEqual(now.pending, waiting)) {
+      if (!isDeepStrictEqual(now.order, rest) || !isDeepStrictEqual(now.turnSkip, waiting)) {
         throw new Error('the order is wrong after the removal');
       }
 
@@ -204,7 +204,7 @@ export const removeChange =
       return;
     }
 
-    const first = nextAfterOutsideTieBreak(table.order, table.pending, id);
+    const first = nextAfterOutsideTieBreak(table.order, table.turnSkip, id);
 
     if (now.turn.step !== 'guessing' || now.paused || now.turn.card.trackId !== table.deck[0]?.trackId) {
       throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.trackId}, not a new card to guess`);
@@ -220,12 +220,12 @@ export const removeChange =
   };
 
 /**
- * The people at the table are consistent: the removed seats are not players; in a running game every player is in the
+ * The people at the table are consistent: the removed players are not players; in a running game every player is in the
  * order or waits for the next round, never both; the turn belongs to the player of the order at the pointer, except
  * after the last player went (an empty order and an `ended` turn: the game waits for a new player); a new round puts the
  * waiting players at the end of the order.
  */
-export const seatingRules: Invariant = ({ phase, table, players, removed }, sim, before) => {
+export const playerRules: Invariant = ({ phase, table, players, removed }, sim, before) => {
   const ids = players.map(({ id }) => id);
 
   if (removed.some(({ id }) => ids.includes(id))) {
@@ -240,10 +240,10 @@ export const seatingRules: Invariant = ({ phase, table, players, removed }, sim,
     return;
   }
 
-  const placed = [...table.order, ...table.pending];
+  const placed = [...table.order, ...table.turnSkip];
 
   if (placed.length !== ids.length || new Set(placed).size !== ids.length || ids.some((id) => !placed.includes(id))) {
-    throw new Error(`the order ${table.order} and the waiting ${table.pending} are not the players ${ids}`);
+    throw new Error(`the order ${table.order} and the waiting ${table.turnSkip} are not the players ${ids}`);
   }
 
   const { turn } = table;
@@ -266,14 +266,14 @@ export const seatingRules: Invariant = ({ phase, table, players, removed }, sim,
     return;
   }
 
-  const want = [...was.order, ...was.pending].filter((id) => ids.includes(id));
+  const want = [...was.order, ...was.turnSkip].filter((id) => ids.includes(id));
 
-  if (!isDeepStrictEqual(table.order, want) || table.pending.length) {
-    throw new Error(`a new round starts with the order ${table.order} (waiting ${table.pending}), not ${want}`);
+  if (!isDeepStrictEqual(table.order, want) || table.turnSkip.length) {
+    throw new Error(`a new round starts with the order ${table.order} (waiting ${table.turnSkip}), not ${want}`);
   }
 
-  if (was.pending.some((id) => ids.includes(id))) {
-    playerCounts.lateJoinerInOrder += 1;
+  if (was.turnSkip.some((id) => ids.includes(id))) {
+    playerCounts.turnSkipPlayerInOrder += 1;
   }
 };
 
@@ -287,23 +287,26 @@ export const removedPhonesKnow: Invariant = async (state, sim, _before, quick) =
   const asked = askedRemoved.get(sim) ?? new Set<string>();
   askedRemoved.set(sim, asked);
 
-  for (const token of asked) {
-    if (!state.removed.some((seat) => seat.token === token)) {
-      asked.delete(token);
+  for (const playerKey of asked) {
+    if (!state.removed.some((removed) => removed.playerKey === playerKey)) {
+      asked.delete(playerKey);
     }
   }
 
-  for (const { playerId, token } of sim.seats) {
-    if (state.players.some(({ id }) => id === playerId) || !state.removed.some((seat) => seat.token === token)) {
+  for (const { playerId, playerKey } of sim.joinedPlayers) {
+    if (
+      state.players.some(({ id }) => id === playerId) ||
+      !state.removed.some((removed) => removed.playerKey === playerKey)
+    ) {
       continue;
     }
 
-    if (asked.has(token)) {
+    if (asked.has(playerKey)) {
       continue;
     }
 
-    asked.add(token);
-    const view = await sim.read('/player/view', token);
+    asked.add(playerKey);
+    const view = await sim.read('/player/view', playerKey);
 
     if (view !== JSON.stringify({ removed: true })) {
       throw new Error(`the phone of ${playerId} was not told: ${view}`);

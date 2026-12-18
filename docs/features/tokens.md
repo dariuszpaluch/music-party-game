@@ -26,5 +26,5 @@ Tokens are drawn as LED records. Design note: at 5 tokens the "+1 żeton" hint i
 
 ## Decisions and limits
 
-- Players added by the host (no phone) trade and steal through the host (see `no-phone-mode.md`).
+- Phoneless players trade and steal through the host (see `phoneless-players.md`).
 - The last trade is saved as `table.lastTrade` (a face-up card carries no Spotify id).

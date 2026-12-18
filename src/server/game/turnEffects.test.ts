@@ -24,7 +24,7 @@ describe('turn effects (fake speaker)', () => {
   let covers: string[];
 
   const setUp = async (cards: Card[]) => {
-    const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', token: 't1', joinedAt: AT });
+    const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', playerKey: 't1', joinedAt: AT });
 
     if (!joined.ok) {
       throw new Error(joined.error);

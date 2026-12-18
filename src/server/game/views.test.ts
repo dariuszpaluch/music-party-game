@@ -30,7 +30,7 @@ const STATE: GameState = {
       name: 'Kasia',
       color: PLAYER_COLORS[0],
       avatar: 'avatar-1',
-      token: 'secret-1',
+      playerKey: 'secret-1',
       joinedAt: AT,
       phone: true,
       tokens: 2,
@@ -42,7 +42,7 @@ const STATE: GameState = {
       name: 'Ola',
       color: PLAYER_COLORS[1],
       avatar: 'avatar-2',
-      token: 'secret-2',
+      playerKey: 'secret-2',
       joinedAt: AT,
       phone: true,
       tokens: 2,
@@ -111,7 +111,7 @@ describe('views', () => {
     expect(JSON.stringify(view)).not.toContain('secret');
   });
 
-  it('shows a player their own seat and the table, without any token', () => {
+  it('shows a player their own player and the table, without any Player key', () => {
     const view = playerView(STATE, 'p2');
 
     expect(view).toEqual({
@@ -136,7 +136,7 @@ describe('views', () => {
 
     expect(view.table).toEqual({
       paused: false,
-      pending: [],
+      turnSkip: [],
       round: 1,
       target: 10,
       trade: null,
@@ -228,7 +228,7 @@ describe('views', () => {
     expect(JSON.stringify(hostView(revealed).table)).not.toContain(SECRET.trackId);
   });
 
-  it('gives the host the Spotify id of the song only after the reveal, and no phone ever', () => {
+  it('gives the host the Spotify id of the song only after the reveal, and never to a phone', () => {
     const revealed = reveal(lockIn(playing, 'p2', 0));
     expect(hostView(playing).revealedTrackId).toBeNull();
     expect(hostView(revealed).revealedTrackId).toBe(SECRET.trackId);

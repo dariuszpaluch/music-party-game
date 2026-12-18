@@ -21,7 +21,7 @@ const DECK = Array.from({ length: 30 }, (_, i) => card(i + 1, 1950 + i));
 const lobby = (names: string[], target = 5): GameState =>
   names.reduce(
     (state, name, i) => {
-      const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+      const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
       if (!result.ok) {
         throw new Error(result.error);
@@ -65,7 +65,7 @@ const player = (id: string, cards: number, tokens: number): Player => ({
   name: id,
   color: '#fff',
   avatar: 'avatar-1',
-  token: id,
+  playerKey: id,
   joinedAt: AT,
   phone: true,
   tokens,
@@ -282,7 +282,7 @@ describe('the ranking', () => {
   });
 
   it('ranks the players who are left, not the removed ones', () => {
-    const state = { ...lobby(['Kasia', 'Ola']), removed: [{ id: 'gone', token: 'x' }] };
+    const state = { ...lobby(['Kasia', 'Ola']), removed: [{ id: 'gone', playerKey: 'x' }] };
 
     expect(endGame(state).result).toHaveLength(2);
   });
@@ -293,7 +293,7 @@ describe('play again', () => {
     const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: ['aaae0001'], random: FIRST });
     const last = score(play(started), 'p1', 6, 4);
 
-    return endGame({ ...last, removed: [{ id: 'gone', token: 'x' }] });
+    return endGame({ ...last, removed: [{ id: 'gone', playerKey: 'x' }] });
   })();
 
   it('goes back to the lobby with the same players, fresh cards, tokens and stats, and the same target', () => {
@@ -304,7 +304,7 @@ describe('play again', () => {
     lobbyAgain.players.forEach((p) =>
       expect(p).toMatchObject({ tokens: 2, timeline: [], stats: { steals: 0, right: 0 } }),
     );
-    expect(lobbyAgain.players[0].token).toBe('t1');
+    expect(lobbyAgain.players[0].playerKey).toBe('t1');
   });
 
   it('can start again at once', () => {
@@ -324,9 +324,9 @@ describe('play again', () => {
     expect(restart(playing)).toMatchObject({ phase: 'lobby', table: null, result: null, undo: [] });
   });
 
-  it('makes a late player a normal player', () => {
+  it('ends the Turn skip of a player', () => {
     const playing = start(lobby(['Kasia']), { cards: DECK, collections: [], random: FIRST });
-    const joined = joinLobby(playing, { name: 'Ola', id: 'p2', token: 't2', joinedAt: AT });
+    const joined = joinLobby(playing, { name: 'Ola', id: 'p2', playerKey: 't2', joinedAt: AT });
 
     if (!joined.ok) {
       throw new Error(joined.error);
@@ -337,11 +337,11 @@ describe('play again', () => {
 });
 
 describe('after the end', () => {
-  it('seats a new player without a card, as in the lobby', () => {
+  it('adds a new player without a card, as in the lobby', () => {
     const ended = endGame(start(lobby(['Kasia']), { cards: DECK, collections: [], random: FIRST }));
-    const joined = joinLobby(ended, { name: 'Ola', id: 'p2', token: 't2', joinedAt: AT });
+    const joined = joinLobby(ended, { name: 'Ola', id: 'p2', playerKey: 't2', joinedAt: AT });
 
     expect(joined.ok && joined.player.timeline).toEqual([]);
-    expect(joined.ok && joined.state.table?.pending).toEqual([]);
+    expect(joined.ok && joined.state.table?.turnSkip).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import type { ClockView, HostView, PublicCard, PublicPlayer, StealWindow, TableV
 import { DEFAULT_SETTINGS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
-const SEATS = [
+const PLAYER_ROWS = [
   ['Tomek', 4, 1],
   ['Marta', 5, 0],
   ['Wmmmmmmmmm', 4, 2],
@@ -21,7 +21,7 @@ const cards = (count: number): PublicCard[] =>
   Array.from({ length: count }, (_, i) => ({ title: `Piosenka ${i}`, artist: 'Wykonawca', year: 1970 + i * 3 }));
 
 const players = (activeCards: number, activePhone = true): PublicPlayer[] =>
-  SEATS.map(([name, count, tokens], i) => ({
+  PLAYER_ROWS.map(([name, count, tokens], i) => ({
     id: name.toLowerCase(),
     name,
     color: PLAYER_COLORS[i],
@@ -48,7 +48,7 @@ const view = ({
   const list = players(activeCards, activePhone);
   const table: TableView = {
     paused: false,
-    pending: [],
+    turnSkip: [],
     round: 4,
     target: 10,
     order: list.map(({ id }) => id),
@@ -201,7 +201,7 @@ test('a thief who picks stops the steal clock', { tag: '@desktop-only' }, async 
 });
 
 test(
-  'a turn without a phone shows the step tile, the chip and slots of 68 px',
+  'a turn of a Phoneless player shows the step tile, the chip and slots of 68 px',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
@@ -221,7 +221,7 @@ test(
 );
 
 test(
-  'the title step without a phone shows the next step and the live clock',
+  'the title step of a Phoneless player shows the next step and the live clock',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
@@ -292,7 +292,7 @@ for (const size of SIZES) {
 
 for (const size of SIZES) {
   test(
-    `a turn without a phone and 15 cards keeps the board still at ${size.width}x${size.height}`,
+    `a turn of a Phoneless player and 15 cards keeps the board still at ${size.width}x${size.height}`,
     { tag: '@desktop-only' },
     async ({ party }) => {
       const host = await party.openHost();

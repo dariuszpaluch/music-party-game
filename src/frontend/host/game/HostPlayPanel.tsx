@@ -55,7 +55,7 @@ export const StepTag = ({ n }: { n: number }): ReactNode => (
 export const HostPlayPanel = ({
   active,
   players,
-  pending,
+  turnSkip,
   step,
   gap,
   steal,
@@ -64,8 +64,8 @@ export const HostPlayPanel = ({
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
-  /** Late players (ids): they cannot steal yet. */
-  pending: string[];
+  /** Players with a Turn skip (ids): they cannot steal yet. */
+  turnSkip: string[];
   step: HostStep;
   /** The gap the host picked (not confirmed in step 1), or null. */
   gap: number | null;
@@ -80,7 +80,8 @@ export const HostPlayPanel = ({
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
   const stealLead = stealLeadOf(thiefPlayer, thief);
   const stealers = players.filter(
-    (player) => !player.phone && player.id !== active.id && player.tokens >= STEAL_COST && !pending.includes(player.id),
+    (player) =>
+      !player.phone && player.id !== active.id && player.tokens >= STEAL_COST && !turnSkip.includes(player.id),
   );
 
   const answer = (mode: 'type' | 'voice'): void => act('lock-in', { gap, title, artist, mode });
@@ -225,7 +226,7 @@ export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: H
     !turn.steal.thief &&
     player.id !== turn.playerId &&
     player.tokens >= STEAL_COST &&
-    !table.pending.includes(player.id);
+    !table.turnSkip.includes(player.id);
   const canTrade = player.tokens >= TRADE_COST && !(turn.step === 'stealing' && player.id === turn.playerId);
 
   return {

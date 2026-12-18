@@ -16,7 +16,7 @@ const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5
 
 const join = (state: GameState, name: string): GameState => {
   const n = state.players.length + 1;
-  const result = joinLobby(state, { name, id: `p${n}`, token: `t${n}`, joinedAt: AT });
+  const result = joinLobby(state, { name, id: `p${n}`, playerKey: `t${n}`, joinedAt: AT });
 
   if (!result.ok) {
     throw new Error(result.error);

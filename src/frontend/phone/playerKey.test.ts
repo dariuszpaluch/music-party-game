@@ -1,0 +1,49 @@
+/**
+ * @jest-environment jsdom
+ */
+import { readPlayerKey, savePlayerKey } from './playerKey';
+
+const STORAGE = 'music-party-player-key';
+const FORMER_STORAGE = 'music-party-seat';
+
+describe('the Player key on the phone', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('reads the Player key it saved', () => {
+    savePlayerKey({ playerId: 'p1', playerKey: 'k1' });
+
+    expect(readPlayerKey()).toEqual({ playerId: 'p1', playerKey: 'k1' });
+    expect(JSON.parse(localStorage.getItem(STORAGE) ?? 'null')).toEqual({ playerId: 'p1', playerKey: 'k1' });
+  });
+
+  it('reads a Player key saved under the old name, so the phone gets its Player back after the update', () => {
+    localStorage.setItem(FORMER_STORAGE, JSON.stringify({ playerId: 'p1', token: 'k1' }));
+
+    expect(readPlayerKey()).toEqual({ playerId: 'p1', playerKey: 'k1' });
+  });
+
+  it('writes only the new name and clears the old one', () => {
+    localStorage.setItem(FORMER_STORAGE, JSON.stringify({ playerId: 'p1', token: 'old' }));
+
+    savePlayerKey({ playerId: 'p2', playerKey: 'new' });
+
+    expect(localStorage.getItem(FORMER_STORAGE)).toBeNull();
+    expect(readPlayerKey()).toEqual({ playerId: 'p2', playerKey: 'new' });
+  });
+
+  it('forgets the Player key under both names', () => {
+    localStorage.setItem(FORMER_STORAGE, JSON.stringify({ playerId: 'p1', token: 'old' }));
+    savePlayerKey({ playerId: 'p1', playerKey: 'k1' });
+
+    savePlayerKey(undefined);
+
+    expect(readPlayerKey()).toBeUndefined();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('has no Player key when the saved value is broken', () => {
+    localStorage.setItem(STORAGE, '{"playerId":1}');
+
+    expect(readPlayerKey()).toBeUndefined();
+  });
+});

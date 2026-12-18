@@ -8,7 +8,7 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
-    const seats = { Kasia: await party.joinByApi('Kasia'), Ola: await party.joinByApi('Ola') };
+    const joinedPlayers = { Kasia: await party.joinByApi('Kasia'), Ola: await party.joinByApi('Ola') };
     await host.getByTestId('spotify-connect').click();
     await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
     const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
@@ -24,9 +24,9 @@ test(
     await expect(host.getByTestId('deck-loading')).toHaveCount(0);
 
     const turn = (await (await host.request.get('/__e2e/turn-card')).json()) as { trackId: string; order: string[] };
-    const active = seats[turn.order[0] as keyof typeof seats];
+    const active = joinedPlayers[turn.order[0] as keyof typeof joinedPlayers];
     const lockIn = await host.request.post('/api/player/lock-in', {
-      headers: { 'X-Player-Token': active.token },
+      headers: { 'X-Player-Key': active.playerKey },
       data: { gap: 0, title: '', artist: '' },
     });
     expect(lockIn.ok()).toBe(true);

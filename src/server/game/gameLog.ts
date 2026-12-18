@@ -12,7 +12,7 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
 
   next.players
     .filter((p) => !prev.players.some(({ id }) => id === p.id))
-    .forEach((p) => lines.push(`player joined: ${p.name}${p.phone ? '' : ' (no phone)'}`));
+    .forEach((p) => lines.push(`player joined: ${p.name}${p.phone ? '' : ' (phoneless)'}`));
   prev.players
     .filter((p) => !next.players.some(({ id }) => id === p.id))
     .forEach((p) => lines.push(`player removed: ${p.name}`));

@@ -25,7 +25,7 @@ const player = (index: number, id = `p${index}`): PublicPlayer => ({
 
 const table: TableView = {
   paused: false,
-  pending: [],
+  turnSkip: [],
   round: 9,
   target: 10,
   order: [],

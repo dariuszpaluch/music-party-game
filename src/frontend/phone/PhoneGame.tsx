@@ -26,7 +26,7 @@ import { SayScreen, TypeScreen } from './TitleAnswer';
 import { TitleAsk } from './TitleAsk';
 import { WaitScreen } from './WaitScreen';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 export type PhoneGameView = GameView;
 
@@ -53,7 +53,7 @@ const PickRing = ({ clock }: { clock: ClockView }): ReactNode => (
 const GapPicker = ({
   t,
   me,
-  token,
+  playerKey,
   paused,
   selectedGap,
   clock,
@@ -61,7 +61,7 @@ const GapPicker = ({
 }: {
   t: Dictionary;
   me: PublicPlayer;
-  token: string;
+  playerKey: string;
   paused: boolean;
   selectedGap: number | null;
   clock: ClockView | null;
@@ -82,7 +82,7 @@ const GapPicker = ({
     setSelected(next);
     setProblem(null);
     selecting.current += 1;
-    void postAction('/api/player/select', { gap: next }, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction('/api/player/select', { gap: next }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       selecting.current -= 1;
       setProblem(refused);
     });
@@ -94,7 +94,7 @@ const GapPicker = ({
     }
 
     setProblem(null);
-    void postAction('/api/player/pick', { gap: selected }, { [TOKEN_HEADER]: token }).then(setProblem);
+    void postAction('/api/player/pick', { gap: selected }, { [PLAYER_KEY_HEADER]: playerKey }).then(setProblem);
   };
 
   const gapButton = (index: number): ReactNode => {
@@ -155,14 +155,22 @@ const GapPicker = ({
 
 const URGENT = new Set<GameScreen>(['steal', 'spick', 'ask', 'say', 'type']);
 
-export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameView; token: string }): ReactNode => {
+export const PhoneGame = ({
+  t,
+  view,
+  playerKey,
+}: {
+  t: Dictionary;
+  view: PhoneGameView;
+  playerKey: string;
+}): ReactNode => {
   const { me, players, table } = view;
   const { turn } = table;
   const { steal, reveal } = turn;
   const active = players.find(({ id }) => id === turn.playerId);
   const spend = useSpend({
     t,
-    token,
+    playerKey,
     tokens: me.tokens,
     paused: table.paused,
     turnKey: `${turn.playerId}:${turn.step}:${turn.pickedGap !== null}`,
@@ -180,9 +188,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
     }
   }, [screen]);
   const notices = [
-    table.pending.includes(me.id) && (
-      <span key="late" data-testid="late-banner">
-        {t.lateTitle}
+    table.turnSkip.includes(me.id) && (
+      <span key="turn-skip" data-testid="turn-skip-banner">
+        {t.turnSkipTitle}
       </span>
     ),
     table.tieBreak ? (
@@ -240,13 +248,15 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           />
         );
       case 'ask':
-        return <TitleAsk t={t} token={token} mode={view.answerMode} titleMs={view.titleMs} clock={turn.clock} />;
+        return (
+          <TitleAsk t={t} playerKey={playerKey} mode={view.answerMode} titleMs={view.titleMs} clock={turn.clock} />
+        );
       case 'pick':
         return (
           <GapPicker
             t={t}
             me={me}
-            token={token}
+            playerKey={playerKey}
             paused={table.paused}
             selectedGap={view.selectedGap}
             clock={turn.clock}
@@ -260,7 +270,13 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           return null;
         }
 
-        const props = { t, token, gap: turn.pickedGap, turnKey: `${table.round}-${turn.playerId}`, clock: turn.clock };
+        const props = {
+          t,
+          playerKey,
+          gap: turn.pickedGap,
+          turnKey: `${table.round}-${turn.playerId}`,
+          clock: turn.clock,
+        };
 
         return screen === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} tokens={me.tokens} />;
       }
@@ -279,7 +295,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           steal && (
             <StealOffer
               t={t}
-              token={token}
+              playerKey={playerKey}
               tokens={me.tokens}
               active={active}
               lockedGap={turn.gap ?? 0}
@@ -295,7 +311,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           steal && (
             <StealPick
               t={t}
-              token={token}
+              playerKey={playerKey}
               active={active}
               lockedGap={turn.gap ?? 0}
               steal={steal}

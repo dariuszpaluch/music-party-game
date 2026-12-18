@@ -52,7 +52,7 @@ const gameView = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): P
     selectedGap: null,
     table: {
       paused: false,
-      pending: [],
+      turnSkip: [],
       round: 1,
       target: 10,
       order: ['Kasia', 'Ola'],
@@ -70,7 +70,7 @@ describe('PhoneGame frame', () => {
   let host: HTMLElement;
   let root: Root;
   const byId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-  const show = (view: PhoneGameView): void => act(() => root.render(<PhoneGame t={t} view={view} token="x" />));
+  const show = (view: PhoneGameView): void => act(() => root.render(<PhoneGame t={t} view={view} playerKey="x" />));
 
   beforeAll(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -196,10 +196,10 @@ describe('PhoneGame frame', () => {
     expect(byId('phone-card')?.textContent).toContain('Baśka');
   });
 
-  it('shows the late join and the last round as a line under "me"', () => {
-    show(gameView(GAP_PICK, 2, { pending: ['Ola'], lastRound: true }));
+  it('shows the Turn skip and the last round as a line under "me"', () => {
+    show(gameView(GAP_PICK, 2, { turnSkip: ['Ola'], lastRound: true }));
 
-    expect(byId('late-banner')?.textContent).toBe(t.lateTitle);
+    expect(byId('turn-skip-banner')?.textContent).toBe(t.turnSkipTitle);
     expect(byId('phone-last-round')?.textContent).toBe(t.lastRound);
     expect(byId('their-turn')).not.toBeNull();
   });

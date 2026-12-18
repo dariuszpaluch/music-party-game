@@ -11,7 +11,7 @@ import { restart } from './game/ending';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
-import { findPlayerByToken } from './game/lobby';
+import { findPlayerByKey } from './game/lobby';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -133,7 +133,7 @@ export const createApp = ({
   const endGameChange = changeWith(false);
 
   const api = express.Router();
-  api.use(requestLog(log, async (token) => (token ? findPlayerByToken(await game.get(), token)?.name : undefined)));
+  api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
   const years = createYears({ store, dir: collectionsDir, client: musicBrainz, edits: songEdits.get });
   const disabledSongs = createDisabledSongs({ store });

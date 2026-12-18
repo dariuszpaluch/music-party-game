@@ -97,51 +97,55 @@ test(
 );
 
 test(
-  'a reloaded phone gets its seat back and a reloaded host keeps the lobby',
+  'a reloaded phone gets its Player back and a reloaded host keeps the lobby',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const host = await party.openHost();
     await page.goto('/');
     await joinAs(page, 'Tomek');
     const lobby = page.getByTestId('phone-lobby');
-    const seat = await lobby.getAttribute('data-player-id');
+    const joinedPlayer = await lobby.getAttribute('data-player-id');
 
     await page.reload();
-    await expect(lobby).toHaveAttribute('data-player-id', seat ?? '');
+    await expect(lobby).toHaveAttribute('data-player-id', joinedPlayer ?? '');
     await expect(page.getByTestId('name-input')).toHaveCount(0);
     await host.reload();
     await expect(chips(host)).toHaveText(['Tomek']);
   },
 );
 
-test('a phone that loses Wi-Fi gets its seat back and catches up', { tag: '@phone-only' }, async ({ page, party }) => {
-  await page.goto('/');
-  await joinAs(page, 'Tomek');
-  await expect(chips(page)).toHaveText(['Tomek (Ty)']);
+test(
+  'a phone that loses Wi-Fi gets its Player back and catches up',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    await page.goto('/');
+    await joinAs(page, 'Tomek');
+    await expect(chips(page)).toHaveText(['Tomek (Ty)']);
 
-  await page.context().setOffline(true);
-  await party.dropStreams();
-  await party.joinByApi('Ola');
-  await expect(chips(page)).toHaveText(['Tomek (Ty)']);
-  await page.context().setOffline(false);
+    await page.context().setOffline(true);
+    await party.dropStreams();
+    await party.joinByApi('Ola');
+    await expect(chips(page)).toHaveText(['Tomek (Ty)']);
+    await page.context().setOffline(false);
 
-  await expect(chips(page)).toHaveText(['Tomek (Ty)', 'Ola'], { timeout: 10_000 });
-  await expect(page.getByTestId('my-name')).toHaveText('Tomek');
-});
+    await expect(chips(page)).toHaveText(['Tomek (Ty)', 'Ola'], { timeout: 10_000 });
+    await expect(page.getByTestId('my-name')).toHaveText('Tomek');
+  },
+);
 
 test(
-  'a phone with a seat the server does not know gets the join form and forgets the seat',
+  'a phone with a Player key the server does not know gets the join form and forgets the key',
   { tag: '@phone-only' },
   async ({ page, party: _game }) => {
     await page.addInitScript(() => {
-      if (!localStorage.getItem('music-party-seat')) {
-        localStorage.setItem('music-party-seat', JSON.stringify({ playerId: 'gone', token: 'gone-token' }));
+      if (!localStorage.getItem('music-party-player-key')) {
+        localStorage.setItem('music-party-player-key', JSON.stringify({ playerId: 'gone', playerKey: 'gone-key' }));
       }
     });
     await page.goto('/');
 
     await expect(page.getByTestId('name-input')).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('music-party-seat'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('music-party-player-key'))).toBeNull();
     await page.reload();
     await expect(page.getByTestId('name-input')).toBeVisible();
   },

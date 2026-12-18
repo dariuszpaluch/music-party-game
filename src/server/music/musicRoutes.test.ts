@@ -268,15 +268,17 @@ describe('music routes (host settings, fake speaker)', () => {
   it('sends nothing about Spotify to a phone', async () => {
     await login();
     await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
-    const seat = (await (
+    const joinedPlayer = (await (
       await fetch(`${url}/api/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Kasia' }),
       })
-    ).json()) as { token: string };
+    ).json()) as { playerKey: string };
 
-    const view = await (await fetch(`${url}/api/player/view`, { headers: { 'X-Player-Token': seat.token } })).text();
+    const view = await (
+      await fetch(`${url}/api/player/view`, { headers: { 'X-Player-Key': joinedPlayer.playerKey } })
+    ).text();
 
     expect(view).not.toMatch(/sonos|spotify|device/i);
   });

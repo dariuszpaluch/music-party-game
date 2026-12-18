@@ -68,7 +68,7 @@ export const SONG_START_MAX_S = 90;
 export const SONG_START_STEP_S = 5;
 export const ANSWER_MODES = ['type', 'voice'] as const;
 export type AnswerMode = (typeof ANSWER_MODES)[number];
-/** `pending`: the host has not decided yet. */
+/** Verdict `pending`: the host has not decided yet. */
 export const VERDICTS = ['pending', 'given', 'none'] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
@@ -89,7 +89,7 @@ export const CLOCKS = ['gapPick', 'ask', 'title', 'thiefPick', 'autoNext'] as co
 export type ClockName = (typeof CLOCKS)[number];
 export const ASK_MS = 10_000;
 
-/** `no`: NIE or no answer in time. A seat without a phone has no ask step (null). */
+/** `no`: NIE or no answer in time. A Phoneless player has no ask step (null). */
 export const ASK_STEPS = ['open', 'yes', 'no'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
 
@@ -104,7 +104,7 @@ export type Outcome = (typeof OUTCOMES)[number];
 /** A face-up card on a timeline. The Spotify id stays on the server. */
 export type PublicCard = { title: string; artist: string; year: number };
 
-/** A player as every screen may see it: never the seat token. `timeline` is sorted by year. `phone` is false for a player the host added by hand. */
+/** A player as every screen may see it: never the Player key. `timeline` is sorted by year. `phone` is false for a Phoneless player. */
 export type PublicPlayer = {
   id: string;
   name: string;
@@ -171,10 +171,10 @@ export type TurnView = {
 /** `id` counts the trades, so a screen can tell a new one from one it has shown. */
 export type TradeView = { id: number; playerId: string; card: PublicCard };
 
-/** `pending`: ids of late players who join the order when the next round starts. */
+/** `turnSkip`: ids of the players with a Turn skip: they joined during the round and join the order when the next round starts. */
 export type TableView = {
   paused: boolean;
-  pending: string[];
+  turnSkip: string[];
   round: number;
   target: number;
   order: string[];
@@ -217,7 +217,7 @@ export type HostView = {
   undo: UndoView | null;
   players: PublicPlayer[];
   table: TableView | null;
-  /** A hash that names the song of the turn, so a late skip or repeat click cannot hit the next song. Null in the lobby. */
+  /** A hash that names the song of the turn, so a skip or repeat click that comes too late cannot hit the next song. Null in the lobby. */
   turnId: string | null;
   problem: MusicProblem | null;
   /** As the speaker reported it; null when unknown. */
@@ -276,7 +276,8 @@ export const GAME_ERRORS = [
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 
-export type Seat = { playerId: string; token: string };
+/** The join answer. The phone keeps it to get the same Player back. */
+export type JoinedPlayer = { playerId: string; playerKey: string };
 
 export type JoinLink = { url: string; qrSvg: string };
 

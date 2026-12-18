@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
-import { DEFAULT_SETTINGS, DEFAULT_TARGET, type PlayerView, type RemovedView, type Seat } from '../../shared/game';
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_TARGET,
+  type PlayerView,
+  type RemovedView,
+  type JoinedPlayer,
+} from '../../shared/game';
 import { DICTIONARY, useLang } from '../shared/i18n';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { PhoneHeader } from '../ui/PhoneHeader';
-import { openSession, seatExists } from './api';
+import { openSession, playerExists } from './api';
 import { clearDraft } from './draft';
 import { FullscreenCard, useFullscreenLeft } from './FullscreenCard';
 import { JoinForm } from './JoinForm';
@@ -15,7 +21,7 @@ import { PhoneLobby } from './PhoneLobby';
 import { PhoneRemoved } from './PhoneRemoved';
 import { PhoneRules } from './PhoneRules';
 import styles from './PhoneScreen.module.css';
-import { readSeat, saveSeat } from './seat';
+import { readPlayerKey, savePlayerKey } from './playerKey';
 
 const SESSION_RETRY_MS = 2_000;
 
@@ -25,21 +31,23 @@ export const PhoneScreen = (): ReactNode => {
   const [rules, setRules] = useState(false);
   const fullscreen = useFullscreen();
   const fullscreenLeft = useFullscreenLeft(fullscreen.active);
-  const [seat, setSeat] = useState<Seat | undefined>(readSeat);
-  const forgetSeat = useCallback(() => {
-    saveSeat(undefined);
-    setSeat(undefined);
+  const [joinedPlayer, setJoinedPlayer] = useState<JoinedPlayer | undefined>(readPlayerKey);
+  const forgetPlayerKey = useCallback(() => {
+    savePlayerKey(undefined);
+    setJoinedPlayer(undefined);
   }, []);
-  const [cookieToken, setCookieToken] = useState<string>();
-  const checkSeat = useCallback(() => {
-    if (!seat) {
+  const [cookiePlayerKey, setCookiePlayerKey] = useState<string>();
+  const checkPlayer = useCallback(() => {
+    if (!joinedPlayer) {
       return;
     }
 
-    void seatExists(seat.token).then((exists) => (exists ? setCookieToken(undefined) : forgetSeat()));
-  }, [seat, forgetSeat]);
+    void playerExists(joinedPlayer.playerKey).then((exists) =>
+      exists ? setCookiePlayerKey(undefined) : forgetPlayerKey(),
+    );
+  }, [joinedPlayer, forgetPlayerKey]);
   useEffect(() => {
-    if (!seat || cookieToken === seat.token) {
+    if (!joinedPlayer || cookiePlayerKey === joinedPlayer.playerKey) {
       return undefined;
     }
 
@@ -47,15 +55,15 @@ export const PhoneScreen = (): ReactNode => {
     let stopped = false;
 
     const open = (): void => {
-      void openSession(seat.token).then((result) => {
+      void openSession(joinedPlayer.playerKey).then((result) => {
         if (stopped) {
           return;
         }
 
         if (result === 'ok') {
-          setCookieToken(seat.token);
+          setCookiePlayerKey(joinedPlayer.playerKey);
         } else if (result === 'gone') {
-          forgetSeat();
+          forgetPlayerKey();
         } else {
           retry = setTimeout(open, SESSION_RETRY_MS);
         }
@@ -68,10 +76,10 @@ export const PhoneScreen = (): ReactNode => {
       stopped = true;
       clearTimeout(retry);
     };
-  }, [seat, cookieToken, forgetSeat]);
+  }, [joinedPlayer, cookiePlayerKey, forgetPlayerKey]);
   const { view } = useViewStream<PlayerView | RemovedView>(
-    seat && cookieToken === seat.token ? '/api/player/events' : null,
-    checkSeat,
+    joinedPlayer && cookiePlayerKey === joinedPlayer.playerKey ? '/api/player/events' : null,
+    checkPlayer,
   );
   const phase = view && !('removed' in view) ? view.phase : undefined;
   useEffect(() => {
@@ -87,10 +95,10 @@ export const PhoneScreen = (): ReactNode => {
     }
   }, [inGame, removed]);
 
-  const joined = (next: Seat): void => {
-    saveSeat(next);
-    setCookieToken(next.token);
-    setSeat(next);
+  const joined = (next: JoinedPlayer): void => {
+    savePlayerKey(next);
+    setCookiePlayerKey(next.playerKey);
+    setJoinedPlayer(next);
   };
 
   const screen = (): ReactNode => {
@@ -107,7 +115,7 @@ export const PhoneScreen = (): ReactNode => {
       );
     }
 
-    if (!seat) {
+    if (!joinedPlayer) {
       return (
         <>
           {fullscreen.supported && !fullscreen.active && !fullscreenLeft && (
@@ -119,7 +127,7 @@ export const PhoneScreen = (): ReactNode => {
     }
 
     if (view && 'removed' in view) {
-      return <PhoneRemoved t={t} onRejoin={forgetSeat} />;
+      return <PhoneRemoved t={t} onRejoin={forgetPlayerKey} />;
     }
 
     if (view?.phase === 'ended' && view.table && view.standings) {
@@ -127,7 +135,7 @@ export const PhoneScreen = (): ReactNode => {
     }
 
     if (view?.table) {
-      return <PhoneGame t={t} view={{ ...view, table: view.table }} token={seat.token} />;
+      return <PhoneGame t={t} view={{ ...view, table: view.table }} playerKey={joinedPlayer.playerKey} />;
     }
 
     return view ? <PhoneLobby t={t} view={view} /> : <p className={styles.connecting}>{t.connecting}</p>;
@@ -139,9 +147,9 @@ export const PhoneScreen = (): ReactNode => {
         <PhoneHeader
           lang={lang}
           onLangChange={setLang}
-          compact={!seat}
-          langSwitch={!rules && (!seat || (!!view && !('removed' in view) && !view.table))}
-          onInfo={seat && view && !('removed' in view) ? () => setRules(true) : undefined}
+          compact={!joinedPlayer}
+          langSwitch={!rules && (!joinedPlayer || (!!view && !('removed' in view) && !view.table))}
+          onInfo={joinedPlayer && view && !('removed' in view) ? () => setRules(true) : undefined}
         />
       )}
       {screen()}

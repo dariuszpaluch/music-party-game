@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
-import type { Seat } from '../shared/game';
+import type { JoinedPlayer } from '../shared/game';
 import { toGuessing, fairStep } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
 import { guestName, joinChange, mayJoin, playerCounts, removeChange } from './playerRules';
@@ -20,7 +20,7 @@ import {
 } from './turnMoves';
 
 const joining = (phone: boolean): SimCommand =>
-  move(`join(${phone ? 'phone' : 'host'})`, async (sim, state) => {
+  move(`join(${phone ? 'phone' : 'phoneless'})`, async (sim, state) => {
     const songsForNextGameRunOut = state.players.length + 2 > sim.cards.size;
 
     if (songsForNextGameRunOut) {
@@ -31,7 +31,7 @@ const joining = (phone: boolean): SimCommand =>
     const res = await (phone ? sim.send('/join', { name }) : sim.send('/host/players', { name }));
 
     if (phone && res.ok) {
-      sim.seats.push(JSON.parse(await res.clone().text()) as Seat);
+      sim.joinedPlayers.push(JSON.parse(await res.clone().text()) as JoinedPlayer);
     }
 
     return { res, expect: mayJoin(state) ? 'ok' : 'refused', changes: joinChange(phone) } satisfies Sent;
@@ -50,7 +50,7 @@ export const removal = (label: string, pick: (state: GameState) => string): SimC
 const removeMove = fc
   .record({ who: fc.constantFrom('active', 'active', 'other', 'other', 'other', 'gone'), index: fc.nat() })
   .map(({ who, index }) =>
-    removal(`remove(${who === 'other' ? `seat=${index}` : who})`, (state) => {
+    removal(`remove(${who === 'other' ? `player=${index}` : who})`, (state) => {
       if (who === 'active') {
         return activeId(state);
       }
@@ -67,7 +67,7 @@ const REMOVED_ROUTES: PlayerRoute[] = ['select', 'pick', 'lock-in', 'claim', 'st
 
 const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
   move(`removedPhone(${route})`, async (sim, state) => {
-    const gone = sim.seats.filter(({ playerId }) => !state.players.some(({ id }) => id === playerId));
+    const gone = sim.joinedPlayers.filter(({ playerId }) => !state.players.some(({ id }) => id === playerId));
 
     if (!gone.length) {
       return null;
@@ -76,7 +76,7 @@ const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
     const res = await sendAs(sim, state, gone[0].playerId, route, { gap: 0 });
     const text = await res.clone().text();
 
-    if (res.ok || !text.includes('no-seat')) {
+    if (res.ok || !text.includes('no-player-key')) {
       throw new Error(`a removed phone got ${res.status} ${text}`);
     }
 
@@ -231,7 +231,7 @@ const hostTrade: SimCommand = {
 
 const MAX_ROUND_STEPS = 60;
 
-const lateJoinRound = (phone: boolean): SimCommand => ({
+const turnSkipJoinRound = (phone: boolean): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     const first = await sim.game();
@@ -253,7 +253,7 @@ const lateJoinRound = (phone: boolean): SimCommand => ({
       await fairStep('none', true).run(model, sim);
     }
   },
-  toString: () => `lateJoinRound(${phone ? 'phone' : 'host'})`,
+  toString: () => `turnSkipJoinRound(${phone ? 'phone' : 'phoneless'})`,
 });
 
 export const playerMoves: fc.Arbitrary<SimCommand>[] = [
@@ -273,6 +273,6 @@ export const playerMoves: fc.Arbitrary<SimCommand>[] = [
       weight: 2,
     },
     { arbitrary: fc.constant(everybodyLeaves), weight: 1 },
-    { arbitrary: fc.boolean().map(lateJoinRound), weight: 1 },
+    { arbitrary: fc.boolean().map(turnSkipJoinRound), weight: 1 },
   ),
 ];

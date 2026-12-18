@@ -8,7 +8,7 @@ import { TimerRing } from '../ui/TimerRing';
 import { AskScreen } from './AskScreen';
 import styles from './TitleAsk.module.css';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 const MS_PER_S = 1_000;
 
 const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
@@ -28,13 +28,13 @@ const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode =
 
 export const TitleAsk = ({
   t,
-  token,
+  playerKey,
   mode,
   titleMs,
   clock,
 }: {
   t: Dictionary;
-  token: string;
+  playerKey: string;
   mode: AnswerMode;
   titleMs: number;
   clock: ClockView | null;
@@ -51,7 +51,7 @@ export const TitleAsk = ({
     inFlight.current = true;
     setSending(true);
     setProblem(null);
-    void postAction('/api/player/ask', { knows }, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction('/api/player/ask', { knows }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       if (!refused) {
         return;
       }

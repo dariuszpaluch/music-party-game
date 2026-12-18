@@ -87,8 +87,8 @@ export const PlayersDialog = ({
                   {t.playerNow}
                 </Chip>
               )}
-              {table?.pending.includes(player.id) && <Chip size="sm">{t.playerFromNextRound}</Chip>}
-              {!player.phone && <Chip size="sm">{t.playerNoPhone}</Chip>}
+              {table?.turnSkip.includes(player.id) && <Chip size="sm">{t.playerFromNextRound}</Chip>}
+              {!player.phone && <Chip size="sm">{t.playerPhoneless}</Chip>}
             </span>
             <Button
               variant="danger"
@@ -115,7 +115,7 @@ export const PlayersDialog = ({
 
       <form className={styles.add} onSubmit={add} noValidate>
         <label htmlFor="add-player-name" className={styles.addLabel}>
-          {t.addNoPhoneTitle}
+          {t.addPhonelessTitle}
         </label>
         <div className={styles.addRow}>
           <Input
@@ -126,13 +126,13 @@ export const PlayersDialog = ({
             type="text"
             value={name}
             maxLength={NAME_MAX_LENGTH}
-            placeholder={t.addNoPhoneName}
+            placeholder={t.addPhonelessName}
             autoComplete="off"
             error={problem ? t.joinErrors[problem] : undefined}
             onChange={(event) => setName(shapeName(event.target.value))}
           />
           <Button type="submit" variant="secondary" icon="plus" data-testid="add-player" disabled={busy}>
-            {t.addNoPhone}
+            {t.addPhoneless}
           </Button>
         </div>
       </form>

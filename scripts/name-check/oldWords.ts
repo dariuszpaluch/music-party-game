@@ -141,7 +141,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['decks'], text: /\bDECKS_DIR\b/g },
   { words: ['decks'], files: /^\.dockerignore$/, text: /^decks$/g },
   // The old kv keys that the old-data reader still reads.
-  { words: ['decks', 'edition'], text: /\bold (kv )?key `(decks|table\.editions)`/g },
+  { words: ['decks', 'edition', 'pending'], text: /\bold (kv )?key `(decks|table\.editions|table\.pending)`/g },
   {
     words: ['decks', 'edition'],
     files: /^src\/server\/(core\/kv\/savedData|collections\/collectionRoutes\.test|game\/state\.test)\.ts$/,
@@ -164,6 +164,14 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\bconst late = new Promise\b|\bError\('late'\)|\bpromise, late\b/g,
   },
   { words: ['late'], text: /\btoo late\b|\ba late click\b/gi },
+  // The old names of the Player key: a phone that joined before the rename still has them, so the server and the phone read them.
+  { words: ['seat', 'player token'], text: /\bmp_seat\b|\bmusic-party-seat\b|\bX-Player-Token\b/g },
+  // The old kv key `table.pending` (the Turn skip) that the old-data reader still reads.
+  {
+    words: ['pending'],
+    files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
+    text: /'table\.pending'|\bpending: \[|\brename pending to\b/g,
+  },
   {
     words: ['restart'],
     text: /\bserver restart(s|ed)?\b|\b(across|after) a restart\b|\ba restart leaves\b|\brestarts the (app|shown time)\b|\bby every restart\b|\(a restart, a new game\)/gi,
@@ -195,21 +203,6 @@ export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
   'later than csv': 'anywhere',
   'years job status': 'anywhere',
   'years check': 'anywhere',
-
-  seat: 'anywhere',
-  seating: 'anywhere',
-  'token of': 'anywhere',
-  'player by token': 'anywhere',
-  'token header': 'anywhere',
-  'token bytes': 'anywhere',
-  'player token': 'anywhere',
-  late: 'anywhere',
-  pending: 'anywhere',
-  'no phone': 'anywhere',
-  'device host': 'anywhere',
-  'data-device="host"': 'anywhere',
-  'host added': 'anywhere',
-  'join(host)': 'anywhere',
 
   guess: 'anywhere',
   guessing: 'anywhere',

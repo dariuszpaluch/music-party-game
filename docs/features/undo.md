@@ -4,12 +4,12 @@
 
 - The host takes back the last move. It asks first and names the move ("Cofnąć: ...?"). It can be pressed again for earlier moves. At most 20 steps (`UNDO_LIMIT`).
 - Moves that can be undone: TAK or NIE to the ask step, lock-in (with the window or reveal it opens), reveal (a clock that closed a window), host verdict, skip, trade, steal (the press, the pick, the timeout), pass ("Nie kradnę"), "Następny" (also the automatic one), "Pomiń piosenkę" (disable), "Powtórz turę" (repeat).
-- Not undoable: pause and resume, add or remove a player, late join, settings, a tap on a gap (select) and a confirmed gap, the host's stop of the auto-advance.
+- Not undoable: pause and resume, add or remove a player, a join in a running game, settings, a tap on a gap (select) and a confirmed gap, the host's stop of the auto-advance.
 - Disabled while the game is paused (`paused`): "Wznów" would resume the old song.
 
 ## Restore rules
 
-- Seats, `removed`, the lobby target and `table.paused` keep what is now. Removing a player and every join clear the stack, so a removed player never comes back and a new player never vanishes. Start and "Zagraj jeszcze raz" clear it too.
+- The players, `removed`, the lobby target and `table.paused` keep what is now. Removing a player and every join clear the stack, so a removed player never comes back and a new player never vanishes. Start and "Zagraj jeszcze raz" clear it too.
 - A restored steal window, thief clock or turn clock gets its full length again, not the time left at the snapshot.
 - A restored turn after a lock-in goes back to the title step with the full time. An undone "Następny" brings the reveal back with a full auto-advance countdown.
 - Undoing "Pomiń piosenkę" removes the song from the disabled list.

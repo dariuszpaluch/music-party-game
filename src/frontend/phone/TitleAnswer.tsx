@@ -11,12 +11,12 @@ import { TimerRing } from '../ui/TimerRing';
 import { clearDraft, loadDraft, saveDraft, type Draft } from './draft';
 import styles from './TitleAnswer.module.css';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 const EMPTY_ANSWER: Draft = { title: '', artist: '' };
 
 type AnswerProps = {
   t: Dictionary;
-  token: string;
+  playerKey: string;
   gap: number;
   turnKey: string;
   clock: ClockView | null;
@@ -26,7 +26,7 @@ type TypeProps = AnswerProps & {
 };
 
 const useLockIn = (
-  token: string,
+  playerKey: string,
   gap: number,
   mode: AnswerMode,
   turnKey: string,
@@ -44,16 +44,18 @@ const useLockIn = (
     setSending(true);
     setProblem(null);
     clearDraft();
-    void postAction('/api/player/lock-in', { gap, ...answer, mode }, { [TOKEN_HEADER]: token }).then((refused) => {
-      setProblem(refused === 'not-your-turn' ? null : refused);
+    void postAction('/api/player/lock-in', { gap, ...answer, mode }, { [PLAYER_KEY_HEADER]: playerKey }).then(
+      (refused) => {
+        setProblem(refused === 'not-your-turn' ? null : refused);
 
-      if (refused) {
-        saveDraft(turnKey, answer);
-      }
+        if (refused) {
+          saveDraft(turnKey, answer);
+        }
 
-      inFlight.current = false;
-      setSending(false);
-    });
+        inFlight.current = false;
+        setSending(false);
+      },
+    );
   };
 
   return { sending, problem, send };
@@ -80,8 +82,8 @@ const TitleRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-export const SayScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): ReactNode => {
-  const { sending, problem, send } = useLockIn(token, gap, 'voice', turnKey);
+export const SayScreen = ({ t, playerKey, gap, turnKey, clock }: AnswerProps): ReactNode => {
+  const { sending, problem, send } = useLockIn(playerKey, gap, 'voice', turnKey);
 
   return (
     <>
@@ -115,11 +117,11 @@ export const SayScreen = ({ t, token, gap, turnKey, clock }: AnswerProps): React
   );
 };
 
-export const TypeScreen = ({ t, token, gap, turnKey, clock, tokens }: TypeProps): ReactNode => {
+export const TypeScreen = ({ t, playerKey, gap, turnKey, clock, tokens }: TypeProps): ReactNode => {
   const [draft] = useState(() => loadDraft(turnKey));
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
-  const { sending, problem, send } = useLockIn(token, gap, 'type', turnKey);
+  const { sending, problem, send } = useLockIn(playerKey, gap, 'type', turnKey);
   const titleField = useRef<HTMLInputElement>(null);
 
   useEffect(() => titleField.current?.focus({ preventScroll: true }), []);

@@ -14,7 +14,7 @@ const ROW_START_S = 0.6;
 const ROW_STEP_S = 0.12;
 const BAR_STEP_S = 0.17;
 
-const ChartRow = ({ player, place, index, late }: Row & { index: number; late: boolean }): ReactNode => {
+const ChartRow = ({ player, place, index, turnSkip }: Row & { index: number; turnSkip: boolean }): ReactNode => {
   const medal = medalOf(place);
 
   return (
@@ -29,7 +29,7 @@ const ChartRow = ({ player, place, index, late }: Row & { index: number; late: b
         <Avatar avatar={player.avatar} name={player.name} color={player.color} size={38} />
         <span className={styles.name}>
           <span className={styles.nameText}>{player.name}</span>
-          {late && <span className={styles.late}>{t.endWaiting}</span>}
+          {turnSkip && <span className={styles.turnSkip}>{t.endWaiting}</span>}
         </span>
       </span>
       <span className={styles.bars} data-testid="end-bars" aria-hidden="true">
@@ -61,7 +61,7 @@ const ChartRow = ({ player, place, index, late }: Row & { index: number; late: b
   );
 };
 
-export const EndChart = ({ rows, pending }: { rows: Row[]; pending: string[] }): ReactNode => (
+export const EndChart = ({ rows, turnSkip }: { rows: Row[]; turnSkip: string[] }): ReactNode => (
   <section className={styles.chart} aria-label={t.endChart} data-testid="end-chart">
     <div className={`${styles.grid} ${styles.head}`}>
       <h2 className={styles.title}>
@@ -75,7 +75,7 @@ export const EndChart = ({ rows, pending }: { rows: Row[]; pending: string[] }):
     </div>
     <ol className={styles.list} data-testid="end-list">
       {rows.map((row, index) => (
-        <ChartRow key={row.player.id} {...row} index={index} late={pending.includes(row.player.id)} />
+        <ChartRow key={row.player.id} {...row} index={index} turnSkip={turnSkip.includes(row.player.id)} />
       ))}
     </ol>
   </section>

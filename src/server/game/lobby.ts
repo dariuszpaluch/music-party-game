@@ -6,11 +6,11 @@ import { drawCard } from './turn';
 export type JoinInput = {
   name: string;
   id: string;
-  token: string;
+  playerKey: string;
   joinedAt: string;
-  /** Default true. False for a player the host adds by hand. */
+  /** Default true. False for a Phoneless player. */
   phone?: boolean;
-  /** Without an avatar (a host-added player) the first free one is given. */
+  /** Without an avatar (a Phoneless player) the first free one is given. */
   avatar?: string;
 };
 export type JoinResult = { ok: true; state: GameState; player: Player } | { ok: false; error: JoinError };
@@ -56,10 +56,10 @@ const chooseAvatar = (state: GameState, picked: string | undefined): AvatarId | 
   return state.players.some((player) => player.avatar === picked) ? 'avatar-taken' : picked;
 };
 
-/** In a running game the player is a late player: a starting card and the start tokens at once, and a place in the order from the next round. */
+/** In a running game the player gets a Turn skip: a starting card and the start tokens at once, and a place in the order from the next round. */
 export const joinLobby = (
   state: GameState,
-  { name, id, token, joinedAt, phone = true, avatar: picked }: JoinInput,
+  { name, id, playerKey, joinedAt, phone = true, avatar: picked }: JoinInput,
 ): JoinResult => {
   const trimmed = name.trim();
   const error = nameError(state, trimmed);
@@ -86,7 +86,7 @@ export const joinLobby = (
     color,
     avatar,
     phone,
-    token,
+    playerKey,
     joinedAt,
     tokens: START_TOKENS,
     timeline: [],
@@ -104,19 +104,19 @@ export const joinLobby = (
     return { ok: false, error: 'no-cards' };
   }
 
-  const late: Player = { ...player, timeline: [drawn.card] };
+  const withStartingCard: Player = { ...player, timeline: [drawn.card] };
 
   return {
     ok: true,
-    player: late,
+    player: withStartingCard,
     state: {
       ...state,
-      players: [...state.players, late],
+      players: [...state.players, withStartingCard],
       undo: [],
-      table: { ...table, deck: drawn.deck, pending: [...table.pending, id] },
+      table: { ...table, deck: drawn.deck, turnSkip: [...table.turnSkip, id] },
     },
   };
 };
 
-export const findPlayerByToken = (state: GameState, token: string): Player | undefined =>
-  state.players.find((player) => player.token === token);
+export const findPlayerByKey = (state: GameState, playerKey: string): Player | undefined =>
+  state.players.find((player) => player.playerKey === playerKey);

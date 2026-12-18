@@ -29,7 +29,7 @@ describe('listedRow', () => {
         name: 'P',
         color: '#000000',
         avatar: 'avatar-1',
-        token: 't',
+        playerKey: 't',
         joinedAt: '',
         phone: true,
         tokens: 2,
@@ -39,7 +39,7 @@ describe('listedRow', () => {
     ],
     table: {
       paused: false,
-      pending: [],
+      turnSkip: [],
       collections: [],
       deck: [card('NEXT')],
       upcoming: ['LATER'],

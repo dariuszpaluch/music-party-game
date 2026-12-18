@@ -8,7 +8,7 @@ const player = (id: string, avatar?: string) => ({
   id,
   name: id,
   color: '#fff',
-  token: `t-${id}`,
+  playerKey: `k-${id}`,
   joinedAt: '2026-12-07T18:00:00.000Z',
   ...(avatar ? { avatar } : {}),
 });
@@ -173,6 +173,46 @@ describe('the saved game document', () => {
 
     expect(game.table?.collections).toEqual(['Original']);
     expect(game.undo[0].snapshot.table?.collections).toEqual(['Original']);
+    store.close();
+  });
+
+  it('reads the Player keys and the Turn skips of a game saved under the old keys, also in the undo steps', async () => {
+    const lobby = gameSchema.parse({
+      ...newGame(),
+      players: [{ ...player('p1', 'avatar-1'), phone: true, tokens: 2, timeline: [] }],
+    });
+    const started = start(lobby, {
+      cards: Array.from({ length: 30 }, (_, n) => ({
+        trackId: `t${n}`,
+        title: `Song ${n}`,
+        artist: 'Band',
+        year: 1990,
+      })),
+      collections: ['Original'],
+      random: () => 0.5,
+    });
+    const players = started.players.map(({ playerKey, ...rest }) => ({ ...rest, token: playerKey }));
+    const { turnSkip: _turnSkip, ...table } = started.table!;
+    const oldTable = { ...table, pending: ['p1'] };
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 1,
+      data: {
+        ...started,
+        players,
+        removed: [{ id: 'gone', token: 'key-of-gone' }],
+        table: oldTable,
+        undo: [{ move: 'skip', player: null, snapshot: { ...started, players, table: oldTable }, drawn: [] }],
+      },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    expect(game.players[0].playerKey).toBe('k-p1');
+    expect(game.removed).toEqual([{ id: 'gone', playerKey: 'key-of-gone' }]);
+    expect(game.table?.turnSkip).toEqual(['p1']);
+    expect(game.undo[0].snapshot.players[0].playerKey).toBe('k-p1');
+    expect(game.undo[0].snapshot.table?.turnSkip).toEqual(['p1']);
     store.close();
   });
 });

@@ -47,7 +47,7 @@ export const resetHostPlayCounts = (): void => {
 resetHostPlayCounts();
 
 export const canSendAs = (sim: Sim, playerId: string, route: PlayerRoute): boolean =>
-  sim.seats.some((seat) => seat.playerId === playerId) || route in HOST_ROUTES;
+  sim.joinedPlayers.some((joinedPlayer) => joinedPlayer.playerId === playerId) || route in HOST_ROUTES;
 
 export const sendByHost = async (
   sim: Sim,
@@ -59,7 +59,7 @@ export const sendByHost = async (
   const hostRoute = HOST_ROUTES[route];
 
   if (!hostRoute) {
-    throw new Error(`simulator: the host has no ${route} for a player without a phone`);
+    throw new Error(`simulator: the host has no ${route} for a Phoneless player`);
   }
 
   const turnId = state.table?.turn.id ?? '';
@@ -79,14 +79,16 @@ export const sendAs = async (
   route: PlayerRoute,
   body: object = {},
 ): Promise<Response> => {
-  const seat = sim.seats.find((other) => other.playerId === playerId);
+  const joinedPlayer = sim.joinedPlayers.find((other) => other.playerId === playerId);
 
-  return seat ? sim.send(PHONE_ROUTES[route], body, seat.token) : sendByHost(sim, state, playerId, route, body);
+  return joinedPlayer
+    ? sim.send(PHONE_ROUTES[route], body, joinedPlayer.playerKey)
+    : sendByHost(sim, state, playerId, route, body);
 };
 
 export const actorsOf = (sim: Sim, state: GameState): { playerId: string }[] => [
   ...state.players.filter(({ phone }) => !phone).map(({ id }) => ({ playerId: id })),
-  ...sim.seats,
+  ...sim.joinedPlayers,
 ];
 
 /** The turn keeps the id when the host removed that player and nobody was left. */
@@ -207,9 +209,9 @@ const pickFirst = move(
   'pick',
   async (sim, state) => {
     const gap = gapOf(state, 'right');
-    const seat = sim.seats.some(({ playerId }) => playerId === activeId(state));
+    const joinedPlayer = sim.joinedPlayers.some(({ playerId }) => playerId === activeId(state));
 
-    if (!seat || !mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
+    if (!joinedPlayer || !mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
       return null;
     }
 
@@ -235,32 +237,36 @@ export const answerAsk = (knows: boolean, other = false, quick = false): SimComm
     `${knows ? 'askYes' : 'askNo'}${other ? '(other)' : ''}`,
     async (sim, state) => {
       const active = activeId(state);
-      const seat = other
-        ? sim.seats.find(({ playerId }) => playerId !== active)
-        : sim.seats.find(({ playerId }) => playerId === active);
+      const joinedPlayer = other
+        ? sim.joinedPlayers.find(({ playerId }) => playerId !== active)
+        : sim.joinedPlayers.find(({ playerId }) => playerId === active);
 
-      if (!seat) {
+      if (!joinedPlayer) {
         return null;
       }
 
-      const res = await sendAs(sim, state, seat.playerId, 'ask', { knows });
+      const res = await sendAs(sim, state, joinedPlayer.playerId, 'ask', { knows });
 
-      return { res, expect: mayAsk(state, seat.playerId) ? 'ok' : 'refused', changes: askChange(knows) } satisfies Sent;
+      return {
+        res,
+        expect: mayAsk(state, joinedPlayer.playerId) ? 'ok' : 'refused',
+        changes: askChange(knows),
+      } satisfies Sent;
     },
     quick,
   );
 
 const outOfTurnMove = fc
-  .record({ seat: fc.nat(), action: actionArb, gap: fc.nat({ max: 5 }) })
-  .map(({ seat, action, gap }) =>
-    move(`outOfTurn(seat=${seat}, ${action}, gap=${gap})`, async (sim, state) => {
-      const others = sim.seats.filter(({ playerId }) => playerId !== state.table?.turn.playerId);
+  .record({ player: fc.nat(), action: actionArb, gap: fc.nat({ max: 5 }) })
+  .map(({ player, action, gap }) =>
+    move(`outOfTurn(player=${player}, ${action}, gap=${gap})`, async (sim, state) => {
+      const others = sim.joinedPlayers.filter(({ playerId }) => playerId !== state.table?.turn.playerId);
 
       if (!others.length) {
         return null;
       }
 
-      const res = await sim.send(`/player/${action}`, { gap }, others[seat % others.length].token);
+      const res = await sim.send(`/player/${action}`, { gap }, others[player % others.length].playerKey);
 
       return { res, expect: 'refused' } satisfies Sent;
     }),
@@ -282,7 +288,7 @@ const nextMove = fc.constant(
   move('next', async (sim, state) => {
     const revealed = state.phase === 'playing' && !state.table?.paused && state.table?.turn.step === 'revealed';
     const { table } = state;
-    const nobody = !!table && !table.order.length && !table.pending.length;
+    const nobody = !!table && !table.order.length && !table.turnSkip.length;
 
     if (revealed && nobody && table.tieBreak) {
       return null;

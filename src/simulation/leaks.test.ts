@@ -38,7 +38,7 @@ describe('noSongBeforeReveal', () => {
     name: 'Gracz',
     color: PLAYER_COLORS[0],
     avatar: AVATARS[0],
-    token: 't',
+    playerKey: 't',
     joinedAt: '',
   });
   const stateOf = (card: Card, step: 'guessing' | 'revealed'): GameState => ({
@@ -57,7 +57,7 @@ describe('noSongBeforeReveal', () => {
   });
   const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>
     ({
-      seats: [{ playerId: 'p1', token: 't' }],
+      joinedPlayers: [{ playerId: 'p1', playerKey: 't' }],
       read: async () => phone(),
       now: () => 0,
       get lastMove() {
@@ -109,7 +109,7 @@ describe('noSongBeforeReveal', () => {
     await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
   });
 
-  it('reads the views again only when the turn, the pause or the seats changed', async () => {
+  it('reads the views again only when the turn, the pause or the joined players changed', async () => {
     const read = jest.fn(() => '{}');
     const sim = simWith(read);
     await noSongBeforeReveal(stateOf(song.card, 'guessing'), sim);

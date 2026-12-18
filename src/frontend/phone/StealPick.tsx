@@ -12,7 +12,7 @@ import { TimerRing } from '../ui/TimerRing';
 import styles from './StealPick.module.css';
 import { CardRow } from './Timeline';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' | 'durationMs'> }): ReactNode => (
   <TimerRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
@@ -20,7 +20,7 @@ const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' 
 
 export const StealPick = ({
   t,
-  token,
+  playerKey,
   active,
   lockedGap,
   steal,
@@ -30,7 +30,7 @@ export const StealPick = ({
   onGap,
 }: {
   t: Dictionary;
-  token: string;
+  playerKey: string;
   active: PublicPlayer;
   lockedGap: number;
   steal: StealWindow;
@@ -59,7 +59,7 @@ export const StealPick = ({
 
     inFlight.current = true;
     setSending(true);
-    void postAction('/api/player/steal', { gap }, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction('/api/player/steal', { gap }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       setProblem(refused);
       inFlight.current = false;
       setSending(false);

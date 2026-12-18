@@ -39,12 +39,12 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
     : null;
 
 const tableView = (
-  { paused, pending, round, target, order, collections, turn, lastTrade, tieBreak }: Table,
+  { paused, turnSkip, round, target, order, collections, turn, lastTrade, tieBreak }: Table,
   nowMs: number,
   lastRound: boolean,
 ): TableView => ({
   paused,
-  pending,
+  turnSkip,
   round,
   target,
   order,
