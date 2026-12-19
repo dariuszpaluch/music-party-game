@@ -1,14 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type {
-  AnswerMode,
-  AskStep,
-  ClockView,
-  PlayerWithSpends,
-  PublicPlayer,
-  StealWindow,
-  TableView,
-} from '../../../shared/game';
+import type { AnswerMode, AskStep, ClockView, PlayerWithSpends, PublicPlayer, TableView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { positionBounds } from '../../shared/timeline';
@@ -64,12 +56,7 @@ export const TurnMain = ({
   active,
   players,
   table,
-  position,
-  confirmedSelection,
-  selection,
-  steal,
-  clock,
-  ask = null,
+  nextId,
   answerMode = 'type',
   hostPlay,
   hostTurn = false,
@@ -78,18 +65,14 @@ export const TurnMain = ({
   active: PublicPlayer;
   players: PlayerWithSpends[];
   table: TableView;
-  position: number | null;
-  confirmedSelection: number | null;
-  selection: number | null;
-  steal: StealWindow | null;
-  clock: ClockView | null;
-  ask?: AskStep | null;
+  nextId: string | undefined;
   answerMode?: AnswerMode;
   hostPlay?: HostPlay;
   hostTurn?: boolean;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
 }): ReactNode => {
   const t = useTvText();
+  const { position, confirmedSelection, selection, steal, clock, ask } = table.turn;
   const { timeline } = active;
   const [hostSelection, setHostSelection] = useState<number | null>(null);
   const tall = useMediaQuery(TALL_SCREEN);
@@ -255,7 +238,7 @@ export const TurnMain = ({
         )}
       </section>
 
-      <PlayerList active={active} players={players} table={table} rowActions={rowActions} />
+      <PlayerList active={active} players={players} table={table} nextId={nextId} rowActions={rowActions} />
     </main>
   );
 };

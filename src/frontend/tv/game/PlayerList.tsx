@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { PlayerWithSpends, PublicPlayer, TableView } from '../../../shared/game';
 import { positionBounds } from '../../shared/timeline';
-import { nextPlayerOf, placesOf, turnOrderOf } from '../../shared/turnList';
+import { placesOf, turnOrderOf } from '../../shared/turnList';
 import { PlayerRow, type PlayerRowProps } from '../../ui/PlayerRow';
 import { useTvText } from '../tvLang';
 import styles from './PlayerList.module.css';
@@ -13,19 +13,21 @@ export const PlayerList = ({
   active,
   players,
   table,
+  nextId,
   rowActions,
   gained,
 }: {
   active: PublicPlayer;
   players: PlayerWithSpends[];
   table: TableView;
+  /** The player of the Turn that Next starts. */
+  nextId: string | undefined;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   gained?: { id: string; tone: 'hit' | 'steal' };
 }): ReactNode => {
   const t = useTvText();
   const { turnSkip, turn } = table;
   const places = placesOf(players);
-  const nextId = nextPlayerOf(table, players)?.id;
   const thief = turn.steal?.thief;
   const passed = turn.steal?.passed ?? [];
 

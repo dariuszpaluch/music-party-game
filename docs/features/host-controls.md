@@ -31,7 +31,7 @@ Design notes:
 
 ## Code
 
-- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
+- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen and the "Następny" label), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
 
 ## Decisions and limits
 

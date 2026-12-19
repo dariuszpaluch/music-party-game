@@ -5,17 +5,17 @@
 - The target ("Cel: liczba kart", 5-15, default 10) is set in the lobby, copied to the game at the start and cannot change after it (`already-started`).
 - The game ends when "Następny" is pressed at the end of a round (the order wraps to its first player) and a player has at least the target number of cards. Everyone then had the same number of turns. Steals and trades count the same: only the cards at the wrap matter.
 - An empty deck ends the game at "Następny", even in the middle of a round. Removing the active player follows the same rules.
-- After someone reaches the target, the TV and the phones show "Ostatnia runda". On the last turn the button says "Pokaż wyniki". The label does not show when the deck runs out before the last turn (the TV does not know the deck size).
+- After someone reaches the target, the TV and the phones show "Ostatnia runda".
+- After the reveal, the "Następny" button says what it does: "Następny: <name>", or "Pokaż wyniki" when it ends the game (the last turn of the last round, or an empty deck). The server works it out with `whatComesNext`, the same rule that "Następny" runs, and sends it as `next` in the TV view. A Tie-break that starts names its first tied player.
 - After the end, no turn action works (`not-playing`). A player who joins after the end waits like in the lobby.
 
 ## Ranking and tie-break
 
 - Ranking: most cards, then more tokens. Equal on both share a place (1, 1, 3), and the medal follows the real place. Removed players are not listed. On the TV end chart, a player with a Turn skip gets the tag "Dołączenie po starcie".
 - Tie-break ("Dogrywka"): at the end of a round with the target reached, the leaders are compared (cards, then tokens). One leader ends the game. Two or more equal leaders: only they take turns. After each tie-break round the check runs again, and a player who fell behind drops out. Steals and token spending work as before.
-- During a tie-break the screens say "Dogrywka" instead of "Ostatnia runda", and "Pokaż wyniki" is not shown.
+- During a tie-break the screens say "Dogrywka" instead of "Ostatnia runda".
 - Empty deck in the middle of a tie-break round: the tied leaders share 1st place. Ties below 1st place keep the shared place, with no extra turns.
 - A removed player leaves the tie-break. One undo goes back across the start of a tie-break.
-- On the last turn of the last round the button says "Pokaż wyniki" even when a tie then starts (the server cannot tell before the reveal is judged).
 - End game ("Zakończ grę" on the end screen, with a confirmation) goes back to the lobby with the same players (also Phoneless players), target, Collections and settings. Tokens, cards and stats start from zero, `removed` is cleared.
 
 ## Design
@@ -34,6 +34,7 @@ Design notes:
 ## Decisions and limits
 
 - The phase `ended` keeps `table` for the end screen. `state.result` holds the standings.
+- While the host's verdict is open, the label uses the Tokens of now. A token from the verdict can break a tie, so the label can change after the verdict.
 - `stats.right` counts own turns with a right Position.
 - A failed save of the target slider is silent.
 - "Następny" that ends the game pauses the speaker. "Cofnij ruch" on the end screen can undo it.

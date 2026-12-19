@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { TvView, PlayerWithSpends, PublicPlayer, TableView, TradeView } from '../../../shared/game';
+import type { PlayerWithSpends, PublicPlayer, TradeView } from '../../../shared/game';
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
-import type { Dictionary } from '../../shared/i18n';
-import { revealKind } from '../../shared/reveal';
-import { positionBounds } from '../../shared/timeline';
-import { nextPlayerOf } from '../../shared/turnList';
 import { useAction } from '../../shared/useAction';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
@@ -24,6 +20,7 @@ import { useTvText } from '../tvLang';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import { rowActionsOf, type HostPlay } from './HostPlayPanel';
+import { mainScreen, nextLabelOf, type GameView } from './mainScreen';
 import { RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
 import { SongControls } from './SongControls';
@@ -31,8 +28,6 @@ import { TurnMain } from './TurnMain';
 import styles from './TvGame.module.css';
 
 const MS_PER_S = 1_000;
-
-export type GameView = TvView & { table: TableView; turnId: string };
 
 const TRADE_NOTICE_MS = 7_000;
 
@@ -123,34 +118,18 @@ const nextStateOf = (revealed: boolean, isCounting: boolean, isWaitingForVerdict
   return isWaitingForVerdict ? 'waiting' : 'ready';
 };
 
-const nextLabelOf = (
-  t: Dictionary,
-  revealed: boolean,
-  finalTurn: boolean,
-  nextPlayer: ReturnType<typeof nextPlayerOf>,
-): string => {
-  if (revealed && finalTurn) {
-    return t.showResults;
-  }
-
-  return revealed && nextPlayer ? t.nextPlayer(nextPlayer.name) : t.nextAfterReveal;
-};
-
 export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const t = useTvText();
   const { table, players } = view;
   const { turn } = table;
   const revealed = turn.reveal !== null;
   const active = players.find(({ id }) => id === turn.playerId);
-  const nextPlayer = nextPlayerOf(table, players);
-  const finalTurn = table.lastRound && !table.tieBreak && table.order.at(-1) === turn.playerId;
   const action = useAction();
   const { sending, problem } = action;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
   const autoAdvanceLeft = useCountdown(autoAdvance);
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
-  const kind = turn.reveal ? revealKind(turn.reveal) : null;
-  const showReveal = turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId;
+  const screen = mainScreen(view, shownTurnId);
   const waitingForVerdict = turn.reveal?.answer?.verdict === 'pending';
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
@@ -175,68 +154,71 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
     act: (hostAction) => void send(hostAction),
   };
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostPlay);
-  const nextLabel = nextLabelOf(t, revealed, finalTurn, nextPlayer);
+  const nextLabel = nextLabelOf(t, view);
+  const nextId = view.next?.kind === 'turn' ? view.next.playerId : undefined;
   const nextState = nextStateOf(revealed, autoAdvance !== null, waitingForVerdict);
 
-  const mainScreen = (current: NonNullable<typeof active>): ReactNode => {
-    if (turn.reveal && showReveal && kind) {
-      return (
-        <RevealAnimation
-          kind={kind}
-          reveal={turn.reveal}
-          spotifyId={view.revealedSpotifyId}
-          active={current}
-          thief={players.find(({ id }) => id === turn.reveal?.stolenBy)}
-          positionText={t.positionShort(
-            positionBounds(
-              turn.reveal.outcome === 'right'
-                ? current.timeline.filter((_, i) => i !== turn.position)
-                : current.timeline,
-              turn.position ?? 0,
-            ),
-          )}
-          onDone={() => setShownTurnId(turn.reveal?.turnId ?? null)}
-        />
-      );
+  const main = (): ReactNode => {
+    switch (screen.kind) {
+      case 'nobody':
+        return (
+          <main className={styles.nobody} data-testid="nobody-playing">
+            <h1 className={styles.nobodyTitle}>{t.noPlayersTitle}</h1>
+            <p>{t.noPlayersLead}</p>
+          </main>
+        );
+      case 'revealAnimation':
+        return (
+          <RevealAnimation
+            kind={screen.animation}
+            reveal={screen.reveal}
+            spotifyId={view.revealedSpotifyId}
+            active={screen.active}
+            thief={screen.thief}
+            positionText={t.positionShort(screen.bounds)}
+            onDone={() => setShownTurnId(screen.reveal.turnId)}
+          />
+        );
+      case 'reveal':
+        return (
+          <RevealMain
+            active={screen.active}
+            players={players}
+            table={table}
+            nextId={nextId}
+            position={turn.position ?? 0}
+            reveal={screen.reveal}
+            spotifyId={view.revealedSpotifyId}
+            onJudge={judge}
+            judging={sending}
+            rowActions={rowActions}
+          />
+        );
+      case 'turn':
+        return (
+          <TurnMain
+            active={screen.active}
+            players={players}
+            table={table}
+            nextId={nextId}
+            answerMode={view.settings.answerMode}
+            hostPlay={hostPlay}
+            hostTurn={!screen.active.phone}
+            rowActions={rowActions}
+          />
+        );
     }
-
-    if (turn.reveal) {
-      return (
-        <RevealMain
-          active={current}
-          players={players}
-          table={table}
-          position={turn.position ?? 0}
-          reveal={turn.reveal}
-          spotifyId={view.revealedSpotifyId}
-          onJudge={judge}
-          judging={sending}
-          rowActions={rowActions}
-        />
-      );
-    }
-
-    return (
-      <TurnMain
-        active={current}
-        players={players}
-        table={table}
-        position={turn.position}
-        confirmedSelection={turn.confirmedSelection}
-        selection={turn.selection}
-        steal={turn.steal}
-        clock={turn.clock}
-        ask={turn.ask}
-        answerMode={view.settings.answerMode}
-        hostPlay={hostPlay}
-        hostTurn={!current.phone}
-        rowActions={rowActions}
-      />
-    );
   };
 
   return (
-    <div className={styles.board} data-testid="tv-game" data-step={turn.step} data-paused={paused} data-led>
+    <div
+      className={styles.board}
+      data-testid="tv-game"
+      data-screen={screen.kind}
+      data-step={turn.step}
+      data-paused={paused}
+      data-led
+    >
       <header className={styles.header}>
         <Logo />
         {revealed ? (
@@ -318,13 +300,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
         </div>
       )}
 
-      {!active && (
-        <main className={styles.nobody} data-testid="nobody-playing">
-          <h1 className={styles.nobodyTitle}>{t.noPlayersTitle}</h1>
-          <p>{t.noPlayersLead}</p>
-        </main>
-      )}
-      {active && mainScreen(active)}
+      {main()}
 
       <footer className={styles.footer}>
         <SongControls

@@ -44,7 +44,8 @@ Design notes:
 ## Code
 
 - The turn steps are `placing` (the Selection, the Ask step and the Answer step), `stealing` and `revealed`.
-- `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `startNextTurn` moves the game to the next Turn, for "Następny" and for the removal of the Active player. `whatComesNext` tells what comes next without a change. `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
+- `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `startNextTurn` moves the game to the next Turn, for "Następny" and for the removal of the Active player. `whatComesNext` tells what comes next without a change; the TV view sends who plays next from it (`next`). `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
+- `src/frontend/tv/game/mainScreen.ts` - `mainScreen` chooses the main TV screen (`turn`, `revealAnimation`, `reveal`, `nobody`) with its data, and `nextLabelOf` gives the "Następny" label. `TvGame` only switches on the kind. `TurnMain` reads the Turn from `table.turn`.
 
 ## Decisions and limits
 
@@ -65,4 +66,4 @@ Design notes:
 - `TypeScreen` keeps the typed answer for a reload (`draft.ts`: one draft, `sessionStorage`) and does not send it when the time runs out. A refused Answer leaves the turn open, so the draft is saved again. "Not your turn" on a phone means the live view is a moment behind: it shows no error and moves on by itself. The draft is cleared when the game is not `playing`, because it is keyed by round and player and would show an old answer in the next game (after End game). The bonus line under the title field is hidden at the token cap, because a good answer wins no token there.
 - The result screen shows the token for a title only once it is granted, not while the host's verdict is open. `answerNote` shows a note when the host has not decided yet or the token cap stopped the token, and nothing for no answer, a "Nie" or a granted token.
 - `AskStepScreen`: TAK starts the Answer step; NIE gives the Answer with no title, and the steal window opens. The small ring over the chip is the 10 s of the question.
-- In a tie-break only the tied leaders take turns (`nextPlayerOf` in `turnList.ts`); a player with a Turn skip goes last in the turn order.
+- In a tie-break only the tied leaders take turns; a player with a Turn skip goes last in the turn order. The TV does not work out who plays next: it shows `next` of the TV view (`whatComesNext` on the server, without the Card of that Turn) on the "Następny" button and as "następny" in the player list.

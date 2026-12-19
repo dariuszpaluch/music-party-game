@@ -1,7 +1,7 @@
 import { AVATARS } from '../../shared/avatars';
-import type { PublicPlayer, TableView } from '../../shared/game';
+import type { PublicPlayer } from '../../shared/game';
 import { DICTIONARY } from './i18n';
-import { nextPlayerOf, placesOf, turnOrderOf } from './turnList';
+import { placesOf, turnOrderOf } from './turnList';
 
 const player = (id: string, cards: number, tokens = 0): PublicPlayer => ({
   id,
@@ -14,23 +14,11 @@ const player = (id: string, cards: number, tokens = 0): PublicPlayer => ({
   stats: { steals: 0, right: 0 },
 });
 
-const table = (order: string[], playerId: string, tieBreak: string[] | null = null) =>
-  ({ order, turn: { playerId }, tieBreak }) as Pick<TableView, 'order' | 'turn' | 'tieBreak'>;
-
 describe('turn list helpers', () => {
   const all = [player('a', 3), player('b', 5), player('c', 5), player('d', 1)];
 
   it('lists the players in turn order, players with a Turn skip last', () => {
     expect(turnOrderOf(['c', 'a', 'b'], all).map(({ id }) => id)).toEqual(['c', 'a', 'b', 'd']);
-  });
-
-  it('names the next player, and wraps after the last one', () => {
-    expect(nextPlayerOf(table(['a', 'b', 'c'], 'a'), all)?.id).toBe('b');
-    expect(nextPlayerOf(table(['a', 'b', 'c'], 'c'), all)?.id).toBe('a');
-  });
-
-  it('skips players outside the tie-break', () => {
-    expect(nextPlayerOf(table(['a', 'b', 'c', 'd'], 'b', ['b', 'd']), all)?.id).toBe('d');
   });
 
   it('gives shared places by cards, then tokens (1, 1, 3, 4)', () => {

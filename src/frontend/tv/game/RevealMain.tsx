@@ -279,6 +279,7 @@ export const RevealMain = ({
   active,
   players,
   table,
+  nextId,
   position,
   reveal,
   spotifyId,
@@ -289,6 +290,7 @@ export const RevealMain = ({
   active: PublicPlayer;
   players: PlayerWithSpends[];
   table: TableView;
+  nextId: string | undefined;
   position: number;
   reveal: RevealView;
   spotifyId: string | null;
@@ -360,6 +362,7 @@ export const RevealMain = ({
         active={active}
         players={players}
         table={table}
+        nextId={nextId}
         rowActions={rowActions}
         gained={gainedOf(reveal.stolenBy, right, active.id)}
       />
