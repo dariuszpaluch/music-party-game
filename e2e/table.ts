@@ -47,56 +47,56 @@ export const joinAs = async (phone: Page, name: string): Promise<void> => {
 
 export const setUpTable = async (party: Party, page: Page, bigDeck = false) => {
   await page.addInitScript(RECORD_VIEWS);
-  const host = await party.openHost();
-  await host.addInitScript(RECORD_VIEWS);
-  await host.reload();
+  const tv = await party.openTv();
+  await tv.addInitScript(RECORD_VIEWS);
+  await tv.reload();
   const ola = await party.openPhone();
   await ola.addInitScript(RECORD_VIEWS);
   await ola.reload();
   await page.goto('/');
   await joinAs(page, 'Kasia');
   await joinAs(ola, 'Ola');
-  await host.getByTestId('spotify-connect').click();
-  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
-  const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
-  await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
+  await tv.getByTestId('spotify-connect').click();
+  await expect(tv.getByTestId('spotify-state')).toHaveText('Spotify');
+  const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
+  await tv.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await host.getByTestId('collection-aaae0002').click();
-  await expect(host.getByTestId('collections-summary')).toHaveText('2 kolekcje · 4 piosenki');
+  await tv.getByTestId('collection-aaae0002').click();
+  await expect(tv.getByTestId('collections-summary')).toHaveText('2 kolekcje · 4 piosenki');
 
   if (bigDeck) {
-    await host.getByTestId('collection-aaae0004').click();
-    await expect(host.getByTestId('collections-summary')).toHaveText('3 kolekcje · 13 piosenek');
+    await tv.getByTestId('collection-aaae0004').click();
+    await expect(tv.getByTestId('collections-summary')).toHaveText('3 kolekcje · 13 piosenek');
   }
 
-  return { host, phones: { Kasia: page, Ola: ola } as Record<string, Page> };
+  return { tv, phones: { Kasia: page, Ola: ola } as Record<string, Page> };
 };
 
-export const activePhones = async (host: Page, phones: Record<string, Page>) => {
-  const name = (await host.getByTestId('active-player').textContent()) ?? '';
+export const activePhones = async (tv: Page, phones: Record<string, Page>) => {
+  const name = (await tv.getByTestId('active-player').textContent()) ?? '';
   const otherName = Object.keys(phones).find((other) => other !== name) ?? '';
 
   return { name, active: phones[name], otherName, other: phones[otherName] };
 };
 
 export const startThree = async (page: Page, party: Party) => {
-  const { host, phones } = await setUpTable(party, page);
+  const { tv, phones } = await setUpTable(party, page);
   const tomek = await party.openPhone();
   await joinAs(tomek, 'Tomek');
   const all: Record<string, Page> = { ...phones, Tomek: tomek };
-  await startGame(host);
-  const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
+  await startGame(tv);
+  const name = ((await tv.getByTestId('active-player').textContent()) ?? '').trim();
   const others = Object.keys(all).filter((other) => other !== name);
   const { year } = (await (await page.request.get('/__e2e/turn-card')).json()) as { year: number };
   const startYear = Number(
-    await host.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
+    await tv.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
   );
   const [positionBeforeTheOnlyCard, positionAfterTheOnlyCard] = [0, 1];
   const right = year >= startYear ? positionAfterTheOnlyCard : positionBeforeTheOnlyCard;
   const wrong = right === positionAfterTheOnlyCard ? positionBeforeTheOnlyCard : positionAfterTheOnlyCard;
 
   return {
-    host,
+    tv,
     name,
     active: all[name],
     thief: all[others[0]],

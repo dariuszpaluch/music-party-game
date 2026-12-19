@@ -2,7 +2,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { HostView, PlayerView, JoinedPlayer } from '../../shared/game';
+import type { TvView, PlayerView, JoinedPlayer } from '../../shared/game';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
@@ -202,7 +202,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     await send('/api/host/game/pause');
 
     await wait(WINDOW_MS + 300);
-    const frozen = (await (await fetch(`${url}/api/host/view`, { headers: HOST })).json()) as HostView | null;
+    const frozen = (await (await fetch(`${url}/api/host/view`, { headers: HOST })).json()) as TvView | null;
     expect((await phoneView(active)).table!.turn.step).toBe('stealing');
     expect(frozen).not.toBeNull();
 

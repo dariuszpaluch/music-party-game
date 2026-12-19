@@ -15,12 +15,12 @@ export const screenTierOf = ({ tall, low }: { tall: boolean; low: boolean }): Sc
 
 const LIMITS = {
   phone: { tall: [16, 22, Infinity], mid: [5, 16, Infinity], low: [5, 7, Infinity] },
-  host: { tall: [12, 22, Infinity], mid: [3, 14, 14], low: [3, 6, 6] },
+  tv: { tall: [12, 22, Infinity], mid: [3, 14, 14], low: [3, 6, 6] },
 } as const;
 
 /** `places` counts the "?" card and each steal card too. */
 export const cardSizeOf = (places: number, tier: ScreenTier, withPositions = false): MarkSize => {
-  const [big, middle, small] = LIMITS[withPositions ? 'host' : 'phone'][tier];
+  const [big, middle, small] = LIMITS[withPositions ? 'tv' : 'phone'][tier];
 
   if (places <= big) {
     return 'md';

@@ -79,7 +79,7 @@ describe('turn effects (fake speaker)', () => {
     ]);
   });
 
-  it('keeps the song length the speaker reports, for the host view', async () => {
+  it('keeps the song length the speaker reports, for the TV view', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     const play = music.player.play;
 

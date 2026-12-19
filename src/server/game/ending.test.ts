@@ -5,7 +5,7 @@ import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
 import { giveAnswer, next, reveal, start } from './turn';
 import { recordUndo, undoLast } from './undo';
-import { hostView } from './views';
+import { tvView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
@@ -199,7 +199,7 @@ describe('the tie-break', () => {
     expect(ended.result?.filter(({ place }) => place === 1)).toHaveLength(1);
   });
 
-  it('shows on the host view and goes back with undo across the start of the tie-break', () => {
+  it('shows on the TV view and goes back with undo across the start of the tie-break', () => {
     let last = tied();
 
     for (let guard = 0; guard < 10 && last.table!.round === 1; guard += 1) {
@@ -208,11 +208,11 @@ describe('the tie-break', () => {
       last = after.table!.round === 1 ? after : recordUndo(revealed, 'next', null, after);
     }
 
-    expect(hostView(last).table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
+    expect(tvView(last).table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
     const back = undoLast(last, 0);
     expect(back.table?.round).toBe(1);
     expect(back.table?.tieBreak).toBeNull();
-    expect(hostView(back).table?.tieBreak).toBeNull();
+    expect(tvView(back).table?.tieBreak).toBeNull();
   });
 
   it('keeps a shared place below 1st with no extra turns', () => {

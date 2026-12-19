@@ -10,17 +10,17 @@ import {
 import type { JoinedPlayer } from '../src/shared/game';
 import { TENANT_COOKIE } from './constants';
 
-const HOST_VIEWPORT = { width: 1440, height: 810 };
+const TV_VIEWPORT = { width: 1440, height: 810 };
 const IGNORED_CONSOLE = [
   /status of 4\d\d/,
   /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED|Connection terminated unexpectedly/,
   /interactive-widget/,
   /Failed to load resource: WebKit encountered an internal error/,
 ];
-const WEBKIT_CANCELLED_FETCH = /\/api\/((host|player)\/[\w-]+|avatars)(\?.*)? due to access control checks\.$/;
+const WEBKIT_CANCELLED_FETCH = /\/api\/((tv|player)\/[\w-]+|avatars)(\?.*)? due to access control checks\.$/;
 
 export type Party = {
-  openHost: () => Promise<Page>;
+  openTv: () => Promise<Page>;
   joinByApi: (name: string) => Promise<JoinedPlayer>;
   openPhone: () => Promise<Page>;
   dropStreams: () => Promise<void>;
@@ -79,9 +79,9 @@ export const test = base.extend<{
   /** Fixes the deck order and the turn order, for a script that needs known cards. 0 = random. */
   seed: number;
   covers: boolean;
-  /** The host screen plays the reveal show. Off by default, as on a TV with reduced motion. */
+  /** The TV plays the reveal show. Off by default, as on a TV with reduced motion. */
   motion: boolean;
-  /** The host page does not press "Dalej" of the show at once: a spec looks at the still show. */
+  /** The TV page does not press "Dalej" of the show at once: a spec looks at the still show. */
   stillShow: boolean;
   /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. */
   collections: 'fixtures' | 'link-only';
@@ -101,42 +101,42 @@ export const test = base.extend<{
     const cookie = { name: TENANT_COOKIE, value: id, url };
     const problems: string[] = [];
     const contexts: BrowserContext[] = [];
-    let host: BrowserContext | undefined;
+    let tv: BrowserContext | undefined;
 
     await page.context().addCookies([cookie]);
     watch(page, problems);
 
-    const hostContext = async (): Promise<BrowserContext> => {
-      if (host) {
-        return host;
+    const tvContext = async (): Promise<BrowserContext> => {
+      if (tv) {
+        return tv;
       }
 
-      host = await browser.newContext({
+      tv = await browser.newContext({
         baseURL: url,
-        viewport: HOST_VIEWPORT,
+        viewport: TV_VIEWPORT,
         locale: 'pl-PL',
         reducedMotion: motion ? 'no-preference' : 'reduce',
       });
-      await host.addCookies([cookie]);
+      await tv.addCookies([cookie]);
 
       if (!motion && !stillShow) {
-        await host.addInitScript(skipRevealShow);
+        await tv.addInitScript(skipRevealShow);
       }
 
-      contexts.push(host);
+      contexts.push(tv);
 
-      return host;
+      return tv;
     };
 
     await use({
-      openHost: async () => {
-        const hostPage = await (await hostContext()).newPage();
-        watch(hostPage, problems);
-        await hostPage.goto('/admin');
+      openTv: async () => {
+        const tvPage = await (await tvContext()).newPage();
+        watch(tvPage, problems);
+        await tvPage.goto('/admin');
 
-        return hostPage;
+        return tvPage;
       },
-      joinByApi: async (name) => postJoin((await hostContext()).request, name),
+      joinByApi: async (name) => postJoin((await tvContext()).request, name),
       openPhone: async () => {
         const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, locale } = testInfo.project.use;
         const context = await browser.newContext({
@@ -180,10 +180,10 @@ export const test = base.extend<{
 });
 
 /** Returns when the game screen shows, so the game and its first clock exist on the server. */
-export const startGame = async (host: Page): Promise<void> => {
-  await host.getByTestId('start-game').click();
-  await host.getByTestId('intro-skip').click();
-  await expect(host.getByTestId('host-game')).toBeVisible();
+export const startGame = async (tv: Page): Promise<void> => {
+  await tv.getByTestId('start-game').click();
+  await tv.getByTestId('intro-skip').click();
+  await expect(tv.getByTestId('tv-game')).toBeVisible();
 };
 
 export const meBar = (phone: Page): Locator => phone.getByTestId('me-bar');

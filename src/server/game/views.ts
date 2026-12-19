@@ -1,5 +1,5 @@
 import type {
-  HostView,
+  TvView,
   PlayerView,
   PublicCard,
   PublicPlayer,
@@ -79,7 +79,7 @@ const tableView = (
 const tableOfView = (state: GameState, nowMs: number): TableView | null =>
   state.table && tableView(state.table, nowMs, state.phase === 'playing' && targetReached(state));
 
-export const hostView = (state: GameState, nowMs: number = Date.now()): HostView => ({
+export const tvView = (state: GameState, nowMs: number = Date.now()): TvView => ({
   phase: state.phase,
   undo: nextUndo(state),
   players: state.players.map(publicPlayer),

@@ -41,12 +41,12 @@ const askStateOf = ({
   return ask === 'yes' && !isStealing ? answering : null;
 };
 
-const positionStateOf = (isSelection: boolean, isHostSelecting: boolean): 'selection' | 'idle' | 'steal' => {
+const positionStateOf = (isSelection: boolean, hostSelects: boolean): 'selection' | 'idle' | 'steal' => {
   if (isSelection) {
     return 'selection';
   }
 
-  return isHostSelecting ? 'idle' : 'steal';
+  return hostSelects ? 'idle' : 'steal';
 };
 
 export const TurnMain = ({

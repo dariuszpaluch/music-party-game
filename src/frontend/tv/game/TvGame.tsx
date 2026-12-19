@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { HostView, PublicPlayer, TableView, TradeView } from '../../../shared/game';
+import type { TvView, PublicPlayer, TableView, TradeView } from '../../../shared/game';
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { postAction } from '../../shared/postAction';
@@ -21,17 +21,17 @@ import { SettingsDialog } from '../SettingsDialog';
 import { useSlider } from '../SettingsPanel';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
-import styles from './HostGame.module.css';
 import { rowActionsOf, type HostPlay } from './HostPlayPanel';
 import { RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
 import { SongControls } from './SongControls';
 import { TurnMain } from './TurnMain';
+import styles from './TvGame.module.css';
 
 const t = DICTIONARY.pl;
 const MS_PER_S = 1_000;
 
-export type GameView = HostView & { table: TableView };
+export type GameView = TvView & { table: TableView };
 
 const TRADE_NOTICE_MS = 7_000;
 
@@ -128,7 +128,7 @@ const nextLabelOf = (revealed: boolean, finalTurn: boolean, nextPlayer: ReturnTy
   return revealed && nextPlayer ? t.nextPlayer(nextPlayer.name) : t.nextAfterReveal;
 };
 
-export const HostGame = ({ view }: { view: GameView }): ReactNode => {
+export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const { table, players } = view;
   const { turn } = table;
   const revealed = turn.reveal !== null;
@@ -247,7 +247,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
   };
 
   return (
-    <div className={styles.board} data-testid="host-game" data-step={turn.step} data-paused={paused} data-led>
+    <div className={styles.board} data-testid="tv-game" data-step={turn.step} data-paused={paused} data-led>
       <header className={styles.header}>
         <Logo />
         {revealed ? (

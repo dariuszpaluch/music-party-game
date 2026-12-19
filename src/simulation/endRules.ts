@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'util';
 
 import { nextDeadline } from '../server/game/clock';
 import type { GameState, Player, Table } from '../server/game/state';
-import { hostView } from '../server/game/views';
+import { tvView } from '../server/game/views';
 import type { Standing } from '../shared/game';
 import { joinedPlayersInGame, type Invariant, type Sim } from './harness';
 
@@ -72,7 +72,7 @@ const sameRanking = (who: string, standings: Standing[] | null, expected: Record
 
 const expectRanking = async (state: GameState, sim: Sim, table: Table): Promise<void> => {
   const expected = expectedPlaces(state.players, table);
-  sameRanking('the TV', hostView(state, sim.now()).standings, expected);
+  sameRanking('the TV', tvView(state, sim.now()).standings, expected);
 
   for (const { playerId, playerKey } of joinedPlayersInGame(sim, state)) {
     const view = JSON.parse(await sim.read('/player/view', playerKey)) as {

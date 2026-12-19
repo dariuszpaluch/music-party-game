@@ -179,7 +179,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pick'], files: /^src\/server\/collections\/collectionRoutes\.ts$/, text: /\bpickSchema\b/g },
   {
     words: ['pick'],
-    files: /^src\/frontend\/host\/(useCollections\.ts|CollectionPicker\.tsx)$/,
+    files: /^src\/frontend\/tv\/(useCollections\.ts|CollectionPicker\.tsx)$/,
     text: /\bconst pick = useCallback\b|\bsaving, pick\b|\bvoid pick\(/g,
   },
   { words: ['pending'], text: /'pending'|\bverdict\W+pending\b|\bpending verdict\b/gi },
@@ -289,13 +289,11 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
  * check then fails where a word is still used.
  */
 export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
-  'host screen': 'anywhere',
-  'host game': 'anywhere',
-  'host end': 'anywhere',
-  'host gate': 'anywhere',
-  'host view': 'anywhere',
-  'host lobby': 'anywhere',
-  'is host': 'anywhere',
-  'frontend/host': 'anywhere',
-  'LIMITS.host': 'anywhere',
+  'host screen': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
+  'host game': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
+  'host end': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
+  'host gate': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
+  'host view': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
+  'host lobby': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
+  'frontend/host': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
 };

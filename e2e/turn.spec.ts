@@ -15,23 +15,23 @@ test(
   'the host starts, the active phone gives the Answer, the TV reveals, and "Next" gives the other phone the turn',
   { tag: ['@phone-only', '@ios'] },
   async ({ page, party, browserName }) => {
-    const { host, phones } = await setUpTable(party, page);
+    const { tv, phones } = await setUpTable(party, page);
     const answers = {
-      host: collectAnswers(host),
+      tv: collectAnswers(tv),
       Kasia: collectAnswers(phones.Kasia),
       Ola: collectAnswers(phones.Ola),
     };
 
-    await startGame(host);
+    await startGame(tv);
 
-    await expect(host.getByTestId('host-game')).toBeVisible();
-    await expect(host.getByTestId('round')).toHaveText('Runda 1');
-    await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
-    await expect(host.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
-    await expect(host.getByTestId('turn-state')).toHaveCount(0);
-    await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('next-turn')).toBeDisabled();
-    const { name, active, otherName, other } = await activePhones(host, phones);
+    await expect(tv.getByTestId('tv-game')).toBeVisible();
+    await expect(tv.getByTestId('round')).toHaveText('Runda 1');
+    await expect(tv.getByTestId('tv-card-count')).toHaveText(['1', '1']);
+    await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
+    await expect(tv.getByTestId('turn-state')).toHaveCount(0);
+    await expect(tv.getByTestId('mystery-card')).toBeVisible();
+    await expect(tv.getByTestId('next-turn')).toBeDisabled();
+    const { name, active, otherName, other } = await activePhones(tv, phones);
     await expect(active.getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
     await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra ${name}`);
     await expect(other.getByTestId('their-turn')).toContainText('Wybiera miejsce dla piosenki.');
@@ -74,22 +74,22 @@ test(
     await active.getByTestId('position-0').click();
     await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'true');
     await expect(answerStep(active)).toBeHidden();
-    await expect(host.getByTestId('selection-countdown')).toBeVisible();
+    await expect(tv.getByTestId('selection-countdown')).toBeVisible();
     await active.getByTestId('confirm-selection').click();
     await expect(answerStep(active)).toBeHidden();
     await knowTitle(active);
 
     const beforeReveal = {
-      host: await receivedBy(host, answers.host),
+      tv: await receivedBy(tv, answers.tv),
       Kasia: await receivedBy(phones.Kasia, answers.Kasia),
       Ola: await receivedBy(phones.Ola, answers.Ola),
     };
     await giveAnswerOnSafari(active);
 
-    await expect(host.getByTestId('reveal')).toBeVisible();
-    const title = (await host.getByTestId('reveal-title').textContent()) ?? '';
-    const artist = (await host.getByTestId('reveal-artist').textContent()) ?? '';
-    const year = (await host.getByTestId('reveal-year').textContent()) ?? '';
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+    const title = (await tv.getByTestId('reveal-title').textContent()) ?? '';
+    const artist = (await tv.getByTestId('reveal-artist').textContent()) ?? '';
+    const year = (await tv.getByTestId('reveal-year').textContent()) ?? '';
     expect(year).toMatch(/^\d{4}$/);
 
     for (const received of Object.values(beforeReveal)) {
@@ -99,27 +99,27 @@ test(
       );
     }
 
-    const outcome = await host.getByTestId('reveal').getAttribute('data-outcome');
-    await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobre miejsce' : 'złe miejsce');
-    await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
-    await expect(host.getByTestId('verdict-give')).toBeVisible();
+    const outcome = await tv.getByTestId('reveal').getAttribute('data-outcome');
+    await expect(tv.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobre miejsce' : 'złe miejsce');
+    await expect(tv.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
+    await expect(tv.getByTestId('verdict-give')).toBeVisible();
     await expect(active.getByTestId('phone-token-won')).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toHaveAttribute('data-outcome', outcome ?? '');
     await expect(other.getByTestId('phone-result')).toContainText(name);
     const songRows = (phone: typeof active) => phone.getByTestId('phone-card').filter({ hasText: title });
     await expect(songRows(active)).toHaveCount(1);
     await expect(songRows(other)).toHaveCount(1);
-    await expect(host.getByTestId('next-turn')).toContainText(`Następny: ${otherName}`);
-    await host.getByTestId('verdict-give').click();
+    await expect(tv.getByTestId('next-turn')).toContainText(`Następny: ${otherName}`);
+    await tv.getByTestId('verdict-give').click();
     await expect(active.getByTestId('phone-token-won')).toHaveText('+1 żeton');
 
-    await host.getByTestId('next-turn').click();
+    await tv.getByTestId('next-turn').click();
 
-    await expect(host.getByTestId('active-player')).toHaveText(otherName);
+    await expect(tv.getByTestId('active-player')).toHaveText(otherName);
     await expect(other.getByTestId('my-turn')).toBeVisible();
     await expect(active.getByTestId('their-turn')).toContainText(`Teraz gra ${otherName}`);
     const countOf = (player: string) =>
-      host.getByTestId('tv-player').filter({ hasText: player }).getByTestId('tv-card-count');
+      tv.getByTestId('tv-player').filter({ hasText: player }).getByTestId('tv-card-count');
     await expect(countOf(name)).toHaveText(outcome === 'right' ? '2' : '1');
     await expect(countOf(otherName)).toHaveText('1');
   },
@@ -129,47 +129,47 @@ test(
   'the ring of the active player on a watching phone is not inside a filter, or Safari paints the picture over its sides',
   { tag: ['@phone-only', '@ios'] },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await startGame(host);
-    const { other } = await activePhones(host, phones);
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { other } = await activePhones(tv, phones);
     await expectWholeRing(other.getByTestId('their-turn').locator('img').first());
   },
 );
 
 test(
-  'the TV shows the position a phone points at, and a reload of the host screen and of the phones in the middle of a turn keeps the turn',
+  'the TV shows the position a phone points at, and a reload of the TV and of the phones in the middle of a turn keeps the turn',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await startGame(host);
-    const { name, active, other } = await activePhones(host, phones);
-    const timeline = host.getByTestId('tv-timeline');
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { name, active, other } = await activePhones(tv, phones);
+    const timeline = tv.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('position-1').click();
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await active.getByTestId('confirm-selection').click();
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await knowTitle(active);
-    await expect(host.getByTestId('answer-step-countdown')).toBeVisible();
+    await expect(tv.getByTestId('answer-step-countdown')).toBeVisible();
     await active.getByTestId('answer-title').fill('Moja piosenka');
     await active.getByTestId('answer-artist').fill('Ktoś');
 
-    await host.reload();
+    await tv.reload();
     await active.reload();
     await other.reload();
 
     await expect(active.getByTestId('answer-title')).toHaveValue('Moja piosenka');
     await expect(active.getByTestId('answer-artist')).toHaveValue('Ktoś');
-    await expect(host.getByTestId('active-player')).toHaveText(name);
-    await expect(host.getByTestId('round')).toHaveText('Runda 1');
+    await expect(tv.getByTestId('active-player')).toHaveText(name);
+    await expect(tv.getByTestId('round')).toHaveText('Runda 1');
     await expect(other.getByTestId('their-turn')).toContainText(name);
     await expect(answerStep(active)).toBeVisible();
     await active.getByTestId('give-answer').click();
-    await expect(host.getByTestId('reveal')).toBeVisible();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
 
-    await host.reload();
-    await expect(host.getByTestId('reveal')).toBeVisible();
-    await expect(host.getByTestId('next-turn')).toBeEnabled();
+    await tv.reload();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+    await expect(tv.getByTestId('next-turn')).toBeEnabled();
   },
 );
 
@@ -177,16 +177,16 @@ test(
   'a speaker problem keeps the turn waiting with a clear message and a retry',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
-    await host.getByTestId('speaker').selectOption({ label: 'Sonos Łazienka' });
+    const { tv } = await setUpTable(party, page);
+    const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
+    await tv.getByTestId('speaker').selectOption({ label: 'Sonos Łazienka' });
     await picked;
 
-    await startGame(host);
+    await startGame(tv);
 
-    await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
-    await host.getByTestId('retry-music').click();
-    await expect(host.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
+    await expect(tv.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
+    await tv.getByTestId('retry-music').click();
+    await expect(tv.getByTestId('game-music-problem')).toContainText('Nie widzę tego głośnika');
   },
 );
 
@@ -197,10 +197,10 @@ test.describe('with motion', () => {
     'the "?" card slides only when it moves, not after a layout change',
     { tag: '@phone-only' },
     async ({ page, party }) => {
-      const { host, phones } = await setUpTable(party, page, true);
-      await startGame(host);
-      const { active } = await activePhones(host, phones);
-      await host.evaluate(() => {
+      const { tv, phones } = await setUpTable(party, page, true);
+      await startGame(tv);
+      const { active } = await activePhones(tv, phones);
+      await tv.evaluate(() => {
         const flips = { count: 0 };
         Object.assign(window, { flips });
         const animate = Element.prototype.animate;
@@ -213,23 +213,23 @@ test.describe('with motion', () => {
           return animate.apply(this, args);
         };
       });
-      const slides = () => host.evaluate(() => (window as unknown as { flips: { count: number } }).flips.count);
+      const slides = () => tv.evaluate(() => (window as unknown as { flips: { count: number } }).flips.count);
 
-      await host.setViewportSize({ width: 1300, height: 810 });
-      await host.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await tv.setViewportSize({ width: 1300, height: 810 });
+      await tv.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       expect(
         (
-          await host.request.post('/api/host/players', {
+          await tv.request.post('/api/host/players', {
             data: { name: 'Zosia' },
           })
         ).status(),
       ).toBe(204);
-      await expect(host.getByTestId('tv-player')).toHaveCount(3);
+      await expect(tv.getByTestId('tv-player')).toHaveCount(3);
       expect(await slides()).toBe(0);
 
       await active.getByTestId('position-0').click();
       await active.getByTestId('confirm-selection').click();
-      await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
+      await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
       await expect.poll(slides).toBe(1);
     },
   );
@@ -239,26 +239,26 @@ test(
   'a Selection counts when the Selection clock runs out: it survives a reload and the ask step opens; its timeout is NIE',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await startGame(host);
-    const { active } = await activePhones(host, phones);
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { active } = await activePhones(tv, phones);
 
     await Promise.all([active.waitForResponse('**/api/player/select'), active.getByTestId('position-1').click()]);
     await expect(active.getByTestId('confirm-selection')).toBeVisible();
     await active.reload();
     await expect(active.getByTestId('position-1')).toHaveAttribute('aria-pressed', 'true');
-    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 
     await party.endClock();
 
     await expect(askStep(active).getByTestId('ask-clock')).toBeVisible();
-    await expect(host.getByTestId('ask-countdown')).toBeVisible();
-    await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(tv.getByTestId('ask-countdown')).toBeVisible();
+    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 
     await party.endClock();
-    await expect(host.getByTestId('reveal')).toBeVisible();
-    await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
-    await expect(host.getByTestId('verdict-give')).toHaveCount(0);
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+    await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
+    await expect(tv.getByTestId('verdict-give')).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toBeVisible();
   },
 );
@@ -267,18 +267,18 @@ test(
   'a confirmed position asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the Answer step clock; when it runs out the position goes in with no answer',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await startGame(host);
-    const { name, active, other } = await activePhones(host, phones);
-    await expect(host.getByTestId('selection-countdown')).toBeVisible();
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { name, active, other } = await activePhones(tv, phones);
+    await expect(tv.getByTestId('selection-countdown')).toBeVisible();
 
     await active.getByTestId('position-0').click();
     await active.getByTestId('confirm-selection').click();
 
     await expect(askStep(active)).toContainText('Tak: masz 20 s, żeby wpisać.');
     await expect(askStep(active).getByTestId('ask-clock')).toBeVisible();
-    await expect(host.getByTestId('turn-state')).toHaveText(`${name}: zna tytuł?`);
-    await expect(host.getByTestId('ask-countdown')).toBeVisible();
+    await expect(tv.getByTestId('turn-state')).toHaveText(`${name}: zna tytuł?`);
+    await expect(tv.getByTestId('ask-countdown')).toBeVisible();
     await expect(other.getByTestId('their-turn')).toContainText('Myśli, czy zna tytuł.');
     await knowTitle(active);
 
@@ -287,17 +287,17 @@ test(
     await expect(active.getByTestId('answer-step-clock')).toBeVisible();
     await expect(active.getByTestId('give-answer')).toHaveText('Wyślij');
     await active.getByTestId('answer-title').fill('abc');
-    await expect(host.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
-    await expect(host.getByTestId('active-player')).toHaveText(name);
-    await expect(host.getByTestId('selection-countdown')).toHaveCount(0);
-    await expect(host.getByTestId('turn-state')).toHaveText(`${name} wpisuje tytuł`);
-    await expect(host.getByTestId('steal-countdown')).toHaveCount(0);
+    await expect(tv.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
+    await expect(tv.getByTestId('active-player')).toHaveText(name);
+    await expect(tv.getByTestId('selection-countdown')).toHaveCount(0);
+    await expect(tv.getByTestId('turn-state')).toHaveText(`${name} wpisuje tytuł`);
+    await expect(tv.getByTestId('steal-countdown')).toHaveCount(0);
     await expect(other.getByTestId('their-turn')).toContainText('Wpisuje tytuł.');
 
     await party.endClock();
 
-    await expect(host.getByTestId('reveal')).toBeVisible();
-    await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+    await expect(tv.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
     await expect(answerStep(active)).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toBeVisible();
   },

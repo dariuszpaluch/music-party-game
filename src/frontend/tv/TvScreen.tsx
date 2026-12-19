@@ -1,19 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import type { GameSettings, HostView, JoinLink, PublicPlayer } from '../../shared/game';
+import type { GameSettings, TvView, JoinLink, PublicPlayer } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { Button } from '../ui/Button';
 import { Logo } from '../ui/Logo';
-import { HostEnd } from './game/HostEnd';
-import { HostGame } from './game/HostGame';
-import styles from './HostScreen.module.css';
+import { TvEnd } from './game/TvEnd';
+import { TvGame } from './game/TvGame';
 import { Intro } from './Intro';
 import { LobbyPanel } from './LobbyPanel';
 import { LobbyPlayers } from './LobbyPlayers';
 import { PlayersDialog } from './PlayersDialog';
 import { RulesScreen } from './RulesScreen';
+import styles from './TvScreen.module.css';
 import { useCollections } from './useCollections';
 import { useMusic } from './useMusic';
 
@@ -49,12 +49,12 @@ const useJoinLink = (): JoinLink | undefined => {
   return link;
 };
 
-export const HostScreen = (): ReactNode => {
-  const { view } = useViewStream<HostView>('/api/host/events');
+export const TvScreen = (): ReactNode => {
+  const { view } = useViewStream<TvView>('/api/host/events');
 
   if (view?.phase === 'ended' && view.table && view.standings) {
     return (
-      <HostEnd
+      <TvEnd
         players={view.players}
         standings={view.standings}
         rounds={view.table.round}
@@ -66,13 +66,13 @@ export const HostScreen = (): ReactNode => {
   }
 
   if (view?.table) {
-    return <HostGame view={{ ...view, table: view.table }} />;
+    return <TvGame view={{ ...view, table: view.table }} />;
   }
 
-  return <HostLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;
+  return <TvLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;
 };
 
-const HostLobby = ({
+const TvLobby = ({
   players,
   target,
   settings,
@@ -89,7 +89,7 @@ const HostLobby = ({
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
 
   return (
-    <div className={styles.board} data-testid="host-lobby">
+    <div className={styles.board} data-testid="tv-lobby">
       <header className={styles.header}>
         <Logo />
         <div className={styles.headerEnd}>
@@ -124,8 +124,8 @@ const HostLobby = ({
               )}
             </div>
             <div className={styles.joinText}>
-              <h1 className={styles.title}>{t.hostJoinTitle}</h1>
-              <p className={styles.lead}>{t.hostJoinLead}</p>
+              <h1 className={styles.title}>{t.tvJoinTitle}</h1>
+              <p className={styles.lead}>{t.tvJoinLead}</p>
               {link && (
                 <span className={styles.url} data-testid="join-url">
                   {link.url}

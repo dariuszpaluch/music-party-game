@@ -2,7 +2,7 @@ import { request, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import { DEFAULT_SETTINGS, type HostView, type JoinLink, type PlayerView, type JoinedPlayer } from '../shared/game';
+import { DEFAULT_SETTINGS, type TvView, type JoinLink, type PlayerView, type JoinedPlayer } from '../shared/game';
 import { createApp, stopApp, NAME } from './app';
 import { KvStore } from './core';
 
@@ -117,8 +117,8 @@ describe('app', () => {
     expect(await page.text()).toContain(PAGE_ASSETS.js);
   });
 
-  describe('host screen', () => {
-    it('serves the host page at /admin to anyone, without a key', async () => {
+  describe('TV', () => {
+    it('serves the TV page at /admin to anyone, without a key', async () => {
       const page = await get('/admin');
 
       expect(page.status).toBe(200);
@@ -344,9 +344,9 @@ describe('app', () => {
   });
 
   describe('live views and reconnect', () => {
-    it('pushes a fresh view to the host and the phones when a player joins', async () => {
-      const host = await openStream('/api/host/events');
-      expect(await host.next()).toEqual({
+    it('pushes a fresh view to the TV and the phones when a player joins', async () => {
+      const tv = await openStream('/api/host/events');
+      expect(await tv.next()).toEqual({
         phase: 'lobby',
         players: [],
         table: null,
@@ -360,7 +360,7 @@ describe('app', () => {
         undo: null,
       });
       const kasia = await joinedPlayerOf('Kasia');
-      expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);
+      expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);
       const phone = await openStream('/api/player/events', {
         Cookie: `mp_player_key=${kasia.playerKey}`,
       });
@@ -368,7 +368,7 @@ describe('app', () => {
 
       await joinedPlayerOf('Ola');
 
-      expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia', 'Ola']);
+      expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia', 'Ola']);
       const phoneView = (await phone.next()) as PlayerView;
       expect(phoneView.me.name).toBe('Kasia');
       expect(phoneView.players.map((p) => p.name)).toEqual(['Kasia', 'Ola']);
@@ -383,8 +383,8 @@ describe('app', () => {
         await get('/api/player/view', { 'X-Player-Key': joinedPlayer.playerKey })
       ).json()) as PlayerView;
       expect(view.me).toMatchObject({ id: joinedPlayer.playerId, name: 'Kasia' });
-      const host = await openStream('/api/host/events');
-      expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);
+      const tv = await openStream('/api/host/events');
+      expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);
     });
   });
   describe('manifest', () => {

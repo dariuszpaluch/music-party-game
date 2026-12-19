@@ -17,7 +17,7 @@ import {
 } from './steal';
 import { giveAnswer, start, withTurn } from './turn';
 import { recordUndo, undoLast } from './undo';
-import { hostView, playerView } from './views';
+import { tvView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
@@ -235,7 +235,7 @@ describe('the window and other changes', () => {
     const open = steal(window(0, offline()), 'p3', 1);
     const view = playerView(open, 'p1', NOW + 3_000);
 
-    expect(hostView(open, NOW + 3_000).table!.turn.steal).toEqual({
+    expect(tvView(open, NOW + 3_000).table!.turn.steal).toEqual({
       remainingMs: 7_000,
       frozen: false,
       durationMs: 10_000,
@@ -244,12 +244,12 @@ describe('the window and other changes', () => {
       passed: [],
     });
 
-    for (const shown of [hostView(open), view]) {
+    for (const shown of [tvView(open), view]) {
       expect(JSON.stringify(shown)).not.toContain('song-4');
       expect(JSON.stringify(shown)).not.toContain('Song 4');
     }
 
-    const frozen = hostView(setPaused(open, true, NOW + 4_000), NOW + 99_000).table!.turn.steal;
+    const frozen = tvView(setPaused(open, true, NOW + 4_000), NOW + 99_000).table!.turn.steal;
     expect(frozen).toMatchObject({ remainingMs: 6_000, frozen: true });
   });
 
@@ -262,7 +262,7 @@ describe('the window and other changes', () => {
   it('lists the Confirmed selections in the reveal', () => {
     const revealed = end(steal(window(0), 'p3', 1));
 
-    expect(hostView(revealed).table!.turn.reveal).toMatchObject({
+    expect(tvView(revealed).table!.turn.reveal).toMatchObject({
       stolenBy: 'p3',
       steals: [{ playerId: 'p3', position: 1 }],
     });
@@ -283,7 +283,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
       clock: { name: 'thiefSelection', endsAt: T + 10_000, ms: 10_000 },
     });
     expect(playerOf(state, 'p3').tokens).toBe(1);
-    const shown = hostView(state, T + 1_000).table!.turn;
+    const shown = tvView(state, T + 1_000).table!.turn;
     expect(shown.steal).toMatchObject({ frozen: true, remainingMs: 6_000, thief: { playerId: 'p3', selecting: true } });
     expect(shown.clock).toMatchObject({ name: 'thiefSelection', remainingMs: 9_000 });
     expect(finishClocks(state, T + 9_999)).toBeNull();
@@ -392,7 +392,7 @@ describe('passSteal ("Nie kradnę")', () => {
 
     expect(turnOf(passed).passed).toEqual(['p3']);
     expect(turnOf(passed).step).toBe('stealing');
-    expect(hostView(passed).table?.turn.steal?.passed).toEqual(['p3']);
+    expect(tvView(passed).table?.turn.steal?.passed).toEqual(['p3']);
     expect((playerView(passed, 'p1') as PlayerView).table?.turn.steal?.passed).toEqual(['p3']);
   });
 

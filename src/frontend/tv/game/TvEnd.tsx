@@ -11,13 +11,13 @@ import { UndoButton } from '../UndoButton';
 import { EndChart } from './EndChart';
 import { rowsOf } from './endScreen';
 import { Runners, WinnerCard } from './EndWinner';
-import styles from './HostEnd.module.css';
+import styles from './TvEnd.module.css';
 
 const t = DICTIONARY.pl;
 
 const RUNNER_COUNT = 2;
 
-export const HostEnd = ({
+export const TvEnd = ({
   players,
   standings,
   rounds,
@@ -52,7 +52,7 @@ export const HostEnd = ({
   };
 
   return (
-    <div className={styles.board} data-testid="host-end" data-led>
+    <div className={styles.board} data-testid="tv-end" data-led>
       <header className={styles.header}>
         <Logo />
         <div className={styles.headerRight}>

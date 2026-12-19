@@ -81,7 +81,7 @@ describe('music routes (host settings, fake speaker)', () => {
     });
   });
 
-  it('marks the dev fake speaker, so the host screen says "Spotify (fake)"; a real backend has no mark', async () => {
+  it('marks the dev fake speaker, so the TV says "Spotify (fake)"; a real backend has no mark', async () => {
     expect((await status()).fake).toBeUndefined();
     stopApp(app);
     await stop();
@@ -126,7 +126,7 @@ describe('music routes (host settings, fake speaker)', () => {
     expect((await status()).connected).toBe(false);
   });
 
-  it('goes back to the host screen with spotify=failed when Spotify refuses the login code', async () => {
+  it('goes back to the TV with spotify=failed when Spotify refuses the login code', async () => {
     music.completeLogin = async () => {
       throw new MusicError('failed');
     };
@@ -171,7 +171,7 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(res.headers.get('location')).toBe('/admin?spotify=no-public-url');
   });
 
-  it('goes back to the host screen, still not connected, when the host denies the login', async () => {
+  it('goes back to the TV, still not connected, when the host denies the login', async () => {
     const state = new URL((await host('/api/host/spotify/login')).headers.get('location')!).searchParams.get('state')!;
 
     const back = await host(`/api/spotify/callback?error=access_denied&state=${state}`);

@@ -8,7 +8,7 @@ import { newGame, type Card, type GameState } from './state';
 import { startSteal } from './steal';
 import { judgeAnswer, giveAnswer, next, confirmSelection, select, start } from './turn';
 import { undoLast, recordUndo } from './undo';
-import { hostView, playerView } from './views';
+import { tvView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
@@ -73,7 +73,7 @@ describe('the Selection clock', () => {
   it('takes the Selection as the Confirmed selection when it runs out: the ask step starts with its full clock', () => {
     const withSelection = select(placing(), 'p2', 1, NOW + 1_000);
     expect(turnOf(withSelection)).toMatchObject({ position: null, selection: 1, clock: { name: 'selection' } });
-    expect(hostView(withSelection, NOW).table!.turn).toMatchObject({
+    expect(tvView(withSelection, NOW).table!.turn).toMatchObject({
       position: null,
       confirmedSelection: null,
       selection: 1,
@@ -115,7 +115,7 @@ describe('the Selection clock', () => {
     expect(turnOf(paused).clock).toMatchObject({ endsAt: null, leftMs: 40_000 });
     expect(nextDeadline(paused)).toBeNull();
     expect(tick(paused, NOW + 999_999)).toBe(paused);
-    expect(hostView(paused, NOW + 999_999).table!.turn.clock).toEqual({
+    expect(tvView(paused, NOW + 999_999).table!.turn.clock).toEqual({
       name: 'selection',
       remainingMs: 40_000,
       frozen: true,
@@ -165,7 +165,7 @@ describe('the Answer step clock', () => {
       position: 1,
       clock: { name: 'answerStep', endsAt: TAP + ANSWER_MS, leftMs: null, ms: ANSWER_MS },
     });
-    expect(hostView(typing(), TAP).table!.turn.clock).toEqual({
+    expect(tvView(typing(), TAP).table!.turn.clock).toEqual({
       name: 'answerStep',
       remainingMs: ANSWER_MS,
       frozen: false,

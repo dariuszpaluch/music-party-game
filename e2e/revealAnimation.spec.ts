@@ -18,17 +18,17 @@ test.describe('with motion', () => {
     await giveAnswer(table.active);
     await party.endStealWindow();
 
-    const show = table.host.getByTestId('reveal-animation');
+    const show = table.tv.getByTestId('reveal-animation');
     await expect(show).toHaveAttribute('data-kind', 'hit');
-    await expect(table.host.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
-    await expect(table.host.getByRole('img', { name: 'PUDŁO' })).toHaveCount(0);
-    await expect(table.host.getByTestId('reveal')).toHaveCount(0);
+    await expect(table.tv.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
+    await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toHaveCount(0);
+    await expect(table.tv.getByTestId('reveal')).toHaveCount(0);
 
-    await table.host.getByTestId('reveal-skip').click();
+    await table.tv.getByTestId('reveal-skip').click();
     await expect(show).toHaveCount(0);
-    await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(table.host.getByTestId('tv-card-gain')).toHaveCount(1);
-    await expect(table.host.getByTestId('tv-card-gain')).toBeVisible();
+    await expect(table.tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+    await expect(table.tv.getByTestId('tv-card-gain')).toHaveCount(1);
+    await expect(table.tv.getByTestId('tv-card-gain')).toBeVisible();
   });
 
   test('a wrong position plays the miss show with the PUDŁO sign', async ({ page, party }) => {
@@ -40,12 +40,12 @@ test.describe('with motion', () => {
     await giveAnswer(table.active);
     await party.endStealWindow();
 
-    await expect(table.host.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'miss');
-    await expect(table.host.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
-    await expect(table.host.getByRole('img', { name: 'KRADZIEŻ!' })).toHaveCount(0);
+    await expect(table.tv.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'miss');
+    await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
+    await expect(table.tv.getByRole('img', { name: 'KRADZIEŻ!' })).toHaveCount(0);
     await expect(table.active.getByTestId('result-lead')).toContainText(/^Dobre miejsce: .+\. Karta odpada\.$/);
-    await table.host.getByTestId('reveal-skip').click();
-    await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'wrong');
+    await table.tv.getByTestId('reveal-skip').click();
+    await expect(table.tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'wrong');
   });
 
   test('a won steal plays the steal show: the card flies to the thief', async ({ page, party }) => {
@@ -59,14 +59,14 @@ test.describe('with motion', () => {
     await table.thief.getByTestId(`steal-position-${table.right}`).click();
     await table.thief.getByTestId('steal-confirm').click();
 
-    await expect(table.host.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'stolen');
-    await expect(table.host.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
-    await expect(table.host.getByRole('img', { name: 'KRADZIEŻ!' })).toBeVisible();
-    await expect(table.host.getByTestId('reveal-animation-steal')).toContainText(table.thiefName);
-    await expect(table.host.getByTestId('reveal-animation-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
-    await expect(table.host.getByTestId('reveal-animation-steal')).toContainText('+1 karta');
-    await table.host.getByTestId('reveal-skip').click();
-    await expect(table.host.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', /.+/);
+    await expect(table.tv.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'stolen');
+    await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
+    await expect(table.tv.getByRole('img', { name: 'KRADZIEŻ!' })).toBeVisible();
+    await expect(table.tv.getByTestId('reveal-animation-steal')).toContainText(table.thiefName);
+    await expect(table.tv.getByTestId('reveal-animation-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
+    await expect(table.tv.getByTestId('reveal-animation-steal')).toContainText('+1 karta');
+    await table.tv.getByTestId('reveal-skip').click();
+    await expect(table.tv.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', /.+/);
   });
 
   test('a reload on the reveal does not play the show again', async ({ page, party }) => {
@@ -76,11 +76,11 @@ test.describe('with motion', () => {
     await knowTitle(table.active);
     await giveAnswer(table.active);
     await party.endStealWindow();
-    await expect(table.host.getByTestId('reveal-animation')).toBeVisible();
+    await expect(table.tv.getByTestId('reveal-animation')).toBeVisible();
 
-    await table.host.reload();
-    await expect(table.host.getByTestId('reveal')).toBeVisible();
-    await expect(table.host.getByTestId('reveal-animation')).toHaveCount(0);
+    await table.tv.reload();
+    await expect(table.tv.getByTestId('reveal')).toBeVisible();
+    await expect(table.tv.getByTestId('reveal-animation')).toHaveCount(0);
   });
 });
 
@@ -95,13 +95,13 @@ test.describe('with reduced motion', () => {
     await giveAnswer(table.active);
     await party.endStealWindow();
 
-    const show = table.host.getByTestId('reveal-animation');
+    const show = table.tv.getByTestId('reveal-animation');
     await expect(show).toHaveAttribute('data-kind', 'hit');
-    await expect(table.host.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
+    await expect(table.tv.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
     await expect(show.locator('i')).toHaveCount(0);
-    await table.host.getByTestId('reveal-skip').click();
+    await table.tv.getByTestId('reveal-skip').click();
     await expect(show).toHaveCount(0);
-    await expect(table.host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(table.host.getByTestId('tv-card-gain')).toBeHidden();
+    await expect(table.tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+    await expect(table.tv.getByTestId('tv-card-gain')).toBeHidden();
   });
 });

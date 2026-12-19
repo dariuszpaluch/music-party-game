@@ -38,16 +38,14 @@ describe('the rules of docs/code-names.md', () => {
     findOldWords([{ path, text }], rules).map(({ word, line }) => `${line} ${word}`);
 
   test('the check passes on old words that are not renamed yet', () => {
-    expect(usesIn('src/a.ts', 'const hostGame = isHost;', allWords(NOT_RENAMED_YET))).toEqual([]);
+    expect(
+      usesIn('src/a.ts', 'const hostGame = isHost;', allWords({ 'host game': 'anywhere', 'is host': 'anywhere' })),
+    ).toEqual([]);
   });
 
   test('a word removed from the temporary list fails where it is still used, with the line', () => {
-    const withoutHostGame = Object.fromEntries(
-      Object.entries(NOT_RENAMED_YET).filter(([word]) => word !== 'host game'),
-    );
-
     expect(
-      usesIn('src/tv/hostGame.ts', 'const turn = 1;\nconst hostGameMark = turn;', allWords(withoutHostGame)),
+      usesIn('src/tv/hostGame.ts', 'const turn = 1;\nconst hostGameMark = turn;', allWords({ 'is host': 'anywhere' })),
     ).toEqual(['0 host game', '2 host game']);
   });
 
@@ -134,7 +132,7 @@ describe('the rules of docs/code-names.md', () => {
       ['2 enabled'],
     );
     expect(
-      usesIn('src/frontend/host/SettingsPanel.tsx', 'pending.current\ntable.pending', allWords(only('pending'))),
+      usesIn('src/frontend/tv/SettingsPanel.tsx', 'pending.current\ntable.pending', allWords(only('pending'))),
     ).toEqual(['2 pending']);
     expect(usesIn('GLOSSARY.md', 'the **Host** picks the **Collections**', allWords(only('pick')))).toEqual([]);
   });

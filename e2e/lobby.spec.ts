@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './support';
 
-const overflow = (host: Page): Promise<{ page: number; startInView: boolean }> =>
-  host.evaluate(() => {
+const overflow = (tv: Page): Promise<{ page: number; startInView: boolean }> =>
+  tv.evaluate(() => {
     const root = document.documentElement;
     const start = document.querySelector('[data-testid="start-game"]')?.getBoundingClientRect();
 
@@ -14,25 +14,25 @@ test(
   'Start is off and says what is missing, until Spotify, a speaker, a collection and a player are there',
   { tag: '@desktop-only' },
   async ({ party }) => {
-    const host = await party.openHost();
-    const missing = host.getByTestId('start-missing');
-    await expect(host.getByTestId('start-game')).toBeDisabled();
+    const tv = await party.openTv();
+    const missing = tv.getByTestId('start-missing');
+    await expect(tv.getByTestId('start-game')).toBeDisabled();
     await expect(missing).toHaveText('Brakuje: połączenia ze Spotify, graczy przy stole');
-    await expect(host.getByTestId('spotify-alert')).toContainText(
+    await expect(tv.getByTestId('spotify-alert')).toContainText(
       'Spotify nie jest połączone. Bez tego piosenki nie zagrają.',
     );
 
     await party.joinByApi('Kasia');
     await expect(missing).toHaveText('Brakuje: połączenia ze Spotify');
-    await host.getByTestId('spotify-connect').click();
+    await tv.getByTestId('spotify-connect').click();
     await expect(missing).toHaveText('Brakuje: głośnika');
-    await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
+    await tv.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
     await expect(missing).toHaveCount(0);
-    await expect(host.getByTestId('start-game')).toBeEnabled();
+    await expect(tv.getByTestId('start-game')).toBeEnabled();
 
-    await host.getByTestId('collection-aaae0001').click();
+    await tv.getByTestId('collection-aaae0001').click();
     await expect(missing).toHaveText('Brakuje: wybranej kolekcji');
-    await expect(host.getByTestId('start-game')).toBeDisabled();
+    await expect(tv.getByTestId('start-game')).toBeDisabled();
   },
 );
 
@@ -40,11 +40,11 @@ test(
   'the lobby adds a Phoneless player on Enter and shows the device of each player',
   { tag: '@desktop-only' },
   async ({ party }) => {
-    const host = await party.openHost();
+    const tv = await party.openTv();
     await party.joinByApi('Kasia');
-    await host.getByTestId('quick-add-name').fill('babcia');
-    await host.getByTestId('quick-add-name').press('Enter');
-    const chips = host.getByTestId('player-chip');
+    await tv.getByTestId('quick-add-name').fill('babcia');
+    await tv.getByTestId('quick-add-name').press('Enter');
+    const chips = tv.getByTestId('player-chip');
     await expect(chips).toHaveCount(2);
     await expect(chips.filter({ hasText: 'Kasia' }).getByTestId('player-device')).toHaveAttribute(
       'data-device',
@@ -53,21 +53,21 @@ test(
     const babcia = chips.filter({ hasText: 'Babcia' }).getByTestId('player-device');
     await expect(babcia).toHaveAttribute('data-device', 'phoneless');
     await expect(babcia).toHaveText('host');
-    await expect(host.getByTestId('quick-add-name')).toHaveValue('');
-    await host.getByTestId('quick-add-name').fill('Babcia');
-    await host.getByTestId('quick-add').click();
-    await expect(host.getByTestId('quick-add-name')).toHaveAttribute('aria-invalid', 'true');
-    await expect(host.getByRole('alert').filter({ hasText: 'To imię jest już zajęte' })).toBeVisible();
+    await expect(tv.getByTestId('quick-add-name')).toHaveValue('');
+    await tv.getByTestId('quick-add-name').fill('Babcia');
+    await tv.getByTestId('quick-add').click();
+    await expect(tv.getByTestId('quick-add-name')).toHaveAttribute('aria-invalid', 'true');
+    await expect(tv.getByRole('alert').filter({ hasText: 'To imię jest już zajęte' })).toBeVisible();
   },
 );
 
 test('the lobby header opens the rules and goes full screen', { tag: '@desktop-only' }, async ({ party }) => {
-  const host = await party.openHost();
-  await host.getByTestId('rules-open').click();
-  await expect(host.getByTestId('rules-screen')).toBeVisible();
-  await host.getByTestId('rules-close').click();
-  await expect(host.getByTestId('rules-screen')).toHaveCount(0);
-  await expect(host.getByTestId('fullscreen-toggle')).toHaveText('Pełny ekran');
+  const tv = await party.openTv();
+  await tv.getByTestId('rules-open').click();
+  await expect(tv.getByTestId('rules-screen')).toBeVisible();
+  await tv.getByTestId('rules-close').click();
+  await expect(tv.getByTestId('rules-screen')).toHaveCount(0);
+  await expect(tv.getByTestId('fullscreen-toggle')).toHaveText('Pełny ekran');
 });
 
 for (const [width, height] of [
@@ -76,17 +76,17 @@ for (const [width, height] of [
   [1440, 810],
 ]) {
   test(`the lobby with 8 players fits a ${width}x${height} TV`, { tag: '@desktop-only' }, async ({ party }) => {
-    const host = await party.openHost();
-    await host.setViewportSize({ width, height });
+    const tv = await party.openTv();
+    await tv.setViewportSize({ width, height });
 
     for (const name of ['Kasia', 'Ola', 'Tomek', 'Marta', 'Darek', 'Ewa', 'Jan', 'Basia']) {
       await party.joinByApi(name);
     }
 
-    await expect(host.getByTestId('player-chip')).toHaveCount(8);
-    await host.getByTestId('spotify-connect').click();
-    await expect(host.getByTestId('spotify-state')).toBeVisible();
-    expect(await overflow(host)).toEqual({ page: 0, startInView: true });
-    await host.screenshot({ path: test.info().outputPath(`lobby-${width}x${height}.png`) });
+    await expect(tv.getByTestId('player-chip')).toHaveCount(8);
+    await tv.getByTestId('spotify-connect').click();
+    await expect(tv.getByTestId('spotify-state')).toBeVisible();
+    expect(await overflow(tv)).toEqual({ page: 0, startInView: true });
+    await tv.screenshot({ path: test.info().outputPath(`lobby-${width}x${height}.png`) });
   });
 }

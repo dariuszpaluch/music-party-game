@@ -2,7 +2,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { HostView, JoinedPlayer } from '../../shared/game';
+import type { TvView, JoinedPlayer } from '../../shared/game';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createFakeMusic } from '../music/fakeMusic';
@@ -52,7 +52,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   const state = () => createGameDocument(store).get();
 
-  const hostView = async (): Promise<HostView> => {
+  const tvView = async (): Promise<TvView> => {
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
@@ -64,10 +64,10 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
 
     abort.abort();
 
-    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as HostView;
+    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as TvView;
   };
 
-  const turnId = async (): Promise<string> => (await hostView()).turnId ?? 'none';
+  const turnId = async (): Promise<string> => (await tvView()).turnId ?? 'none';
 
   const started = async (phoneless: string[], phone: string[] = []) => {
     const joinedPlayers: JoinedPlayer[] = [];
@@ -135,7 +135,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       ['steal', 'stealing'],
       ['answer', 'placing'],
     ] as const) {
-      const { undo } = await hostView();
+      const { undo } = await tvView();
       expect(undo?.move).toBe(move);
       expect((await send('/api/host/game/undo', { move, depth: undo?.depth })).status).toBe(204);
       expect((await state()).table!.turn.step).toBe(step);

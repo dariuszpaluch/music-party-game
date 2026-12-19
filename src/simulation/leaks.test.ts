@@ -23,12 +23,12 @@ describe('secretsOf', () => {
 
 describe('leaksIn', () => {
   it('finds a secret in a view and names the screen', () => {
-    const views = { host: '{"a":1}', 'phone p1': '{"x":"Song-0005"}' };
+    const views = { tv: '{"a":1}', 'phone p1': '{"x":"Song-0005"}' };
     expect(leaksIn(secretsOf(song, []), views)).toEqual(['phone p1: Song-0005']);
   });
 
   it('does not take Song-0005 for a leak inside Song-0050', () => {
-    expect(leaksIn(secretsOf(song, []), { host: '{"x":"Song-0050"}' })).toEqual([]);
+    expect(leaksIn(secretsOf(song, []), { tv: '{"x":"Song-0050"}' })).toEqual([]);
   });
 });
 

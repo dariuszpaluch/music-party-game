@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
-import type { HostView, PlayerView, PublicPlayer, TableView } from '../src/shared/game';
+import type { TvView, PlayerView, PublicPlayer, TableView } from '../src/shared/game';
 import { DEFAULT_SETTINGS, MAX_TOKENS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
@@ -56,7 +56,7 @@ const table: TableView = {
 
 const PLACES = CARDS.map((_, i) => (i === 1 ? 1 : i + 1));
 
-const streamOnly = (page: Page, url: string, view: HostView | PlayerView): Promise<unknown> =>
+const streamOnly = (page: Page, url: string, view: TvView | PlayerView): Promise<unknown> =>
   page.route(url, (route) =>
     route.fulfill({
       status: 200,
@@ -70,7 +70,7 @@ const joinWithoutLobby = async (phone: Page): Promise<void> => {
   await phone.getByTestId('join-button').click();
 };
 
-const hostEnded = (count: number, places: number[] = PLACES, name?: string): HostView => ({
+const tvEnded = (count: number, places: number[] = PLACES, name?: string): TvView => ({
   phase: 'ended',
   undo: null,
   players: Array.from({ length: count }, (_, i) => ({ ...player(i), ...(i === 0 && name && { name }) })),
@@ -92,10 +92,10 @@ const TV_SIZES = [
   { width: 1920, height: 1080 },
 ];
 
-const expectFitsScreen = async (host: Page): Promise<void> => {
-  expect(await host.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
-  await expect(host.getByTestId('ranking-end-game')).toBeInViewport();
-  const outside = await host.evaluate(() =>
+const expectFitsScreen = async (tv: Page): Promise<void> => {
+  expect(await tv.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  await expect(tv.getByTestId('ranking-end-game')).toBeInViewport();
+  const outside = await tv.evaluate(() =>
     [...document.querySelectorAll('[data-testid="end-winner"] *, [data-testid="end-runner"] *')]
       .filter((el) => !el.closest('[data-testid="end-notes"]'))
       .filter((el) => {
@@ -115,28 +115,28 @@ for (const size of TV_SIZES) {
   const at = `${size.width}x${size.height}`;
 
   test(`the TV end screen of 2 players has one small card at ${at}`, { tag: '@desktop-only' }, async ({ party }) => {
-    const host = await party.openHost();
-    await host.setViewportSize(size);
-    await streamOnly(host, '**/api/host/events', hostEnded(2, [1, 2]));
-    await host.reload();
+    const tv = await party.openTv();
+    await tv.setViewportSize(size);
+    await streamOnly(tv, '**/api/host/events', tvEnded(2, [1, 2]));
+    await tv.reload();
 
-    await expect(host.getByTestId('host-end')).toBeVisible();
-    await expect(host.getByTestId('end-winner-name')).toHaveText('OLA');
-    await expect(host.getByTestId('end-winner')).toContainText('Złota płyta');
-    await expect(host.getByTestId('end-winner')).toContainText('wygrywa · 10 kart · 9 trafień · 0 kradzieży');
-    const runners = host.getByTestId('end-runner');
+    await expect(tv.getByTestId('tv-end')).toBeVisible();
+    await expect(tv.getByTestId('end-winner-name')).toHaveText('OLA');
+    await expect(tv.getByTestId('end-winner')).toContainText('Złota płyta');
+    await expect(tv.getByTestId('end-winner')).toContainText('wygrywa · 10 kart · 9 trafień · 0 kradzieży');
+    const runners = tv.getByTestId('end-runner');
     await expect(runners).toHaveCount(1);
     await expect(runners).toHaveAttribute('data-medal', 'silver');
     await expect(runners).toContainText('Srebrna płyta');
     await expect(runners).toContainText('Tomek');
     await expect(runners).toContainText('10 kart');
-    await expect(host.getByRole('region', { name: 'Lista przebojów' })).toBeVisible();
-    await expect(host.getByRole('img', { name: 'LISTA PRZEBOJÓW' })).toBeVisible();
-    const rows = host.getByTestId('end-row');
+    await expect(tv.getByRole('region', { name: 'Lista przebojów' })).toBeVisible();
+    await expect(tv.getByRole('img', { name: 'LISTA PRZEBOJÓW' })).toBeVisible();
+    const rows = tv.getByTestId('end-row');
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(1)).toContainText('Tomek');
     await expect(rows.nth(1).getByTestId('end-cards')).toHaveText('10');
-    await expect(host.getByTestId('end-chart')).toContainText(/Trafione\s*Kradzieże\s*Żetony/);
+    await expect(tv.getByTestId('end-chart')).toContainText(/Trafione\s*Kradzieże\s*Żetony/);
     await expect(rows.nth(1).getByTestId('end-right')).toHaveText('9');
     await expect(rows.nth(1).getByTestId('end-steals')).toHaveText('1');
     await expect(rows.nth(1).getByTestId('end-tokens')).toHaveText('4');
@@ -148,26 +148,24 @@ for (const size of TV_SIZES) {
     };
 
     expect(await right(rows.nth(1).getByTestId('end-tokens'))).toBeLessThanOrEqual(await right(rows.nth(1)));
-    expect(await right(host.getByTestId('end-chart').getByText('Żetony'))).toBeLessThanOrEqual(
-      await right(rows.nth(1)),
-    );
+    expect(await right(tv.getByTestId('end-chart').getByText('Żetony'))).toBeLessThanOrEqual(await right(rows.nth(1)));
     await expect(rows.first().getByTestId('end-bars').locator('> span')).toHaveCount(10);
-    await expect(host.getByTestId('end-last-song')).toHaveText('Ostatnia piosenka: Lady Pank · Mniej niż zero (1983)');
-    await expectFitsScreen(host);
+    await expect(tv.getByTestId('end-last-song')).toHaveText('Ostatnia piosenka: Lady Pank · Mniej niż zero (1983)');
+    await expectFitsScreen(tv);
   });
 
   test(
     `the TV end screen keeps the real places with a shared 1st place at ${at}`,
     { tag: '@desktop-only' },
     async ({ party }) => {
-      const host = await party.openHost();
-      await host.setViewportSize(size);
-      await streamOnly(host, '**/api/host/events', hostEnded(3, [1, 1, 3]));
-      await host.reload();
+      const tv = await party.openTv();
+      await tv.setViewportSize(size);
+      await streamOnly(tv, '**/api/host/events', tvEnded(3, [1, 1, 3]));
+      await tv.reload();
 
-      await expect(host.getByTestId('host-end')).toBeVisible();
-      await expect(host.getByTestId('end-winner')).toHaveAttribute('data-place', '1');
-      const runners = host.getByTestId('end-runner');
+      await expect(tv.getByTestId('tv-end')).toBeVisible();
+      await expect(tv.getByTestId('end-winner')).toHaveAttribute('data-place', '1');
+      const runners = tv.getByTestId('end-runner');
       expect(await runners.evaluateAll((all) => all.map((el) => el.getAttribute('data-medal')))).toEqual([
         'gold',
         'bronze',
@@ -175,20 +173,20 @@ for (const size of TV_SIZES) {
       expect(await runners.evaluateAll((all) => all.map((el) => el.getAttribute('data-place')))).toEqual(['1', '3']);
       await expect(runners.first()).toContainText('Złota płyta');
       await expect(runners.last()).toContainText('Brązowa płyta');
-      const rows = host.getByTestId('end-row');
+      const rows = tv.getByTestId('end-row');
       expect(await rows.evaluateAll((all) => all.map((el) => el.getAttribute('data-place')))).toEqual(['1', '1', '3']);
-      await expectFitsScreen(host);
+      await expectFitsScreen(tv);
     },
   );
 
   test(`the TV hit list of 8 players fits ${at} and scrolls with 20`, { tag: '@desktop-only' }, async ({ party }) => {
-    const host = await party.openHost();
-    await host.setViewportSize(size);
-    await streamOnly(host, '**/api/host/events', hostEnded(8));
-    await host.reload();
+    const tv = await party.openTv();
+    await tv.setViewportSize(size);
+    await streamOnly(tv, '**/api/host/events', tvEnded(8));
+    await tv.reload();
 
-    await expect(host.getByTestId('end-row')).toHaveCount(8);
-    const rows = host.getByTestId('end-row');
+    await expect(tv.getByTestId('end-row')).toHaveCount(8);
+    const rows = tv.getByTestId('end-row');
     await expect(rows.nth(3)).toHaveAttribute('data-place', '4');
     const bars = rows.nth(3).getByTestId('end-bars').locator('> span');
     await expect(bars).toHaveCount(7);
@@ -200,7 +198,7 @@ for (const size of TV_SIZES) {
     );
     expect(new Set(looks.map(({ color }) => color)).size).toBe(7);
     expect(looks[6]!.height).toBeGreaterThan(looks[0]!.height);
-    const chart = (await host.getByTestId('end-chart').boundingBox())!;
+    const chart = (await tv.getByTestId('end-chart').boundingBox())!;
     expect(chart.y + chart.height).toBeLessThanOrEqual(size.height);
     expect(chart.x + chart.width).toBeLessThanOrEqual(size.width);
     const lastRow = (await rows.last().boundingBox())!;
@@ -215,47 +213,47 @@ for (const size of TV_SIZES) {
     expect(cut).toEqual([]);
     const longName = rows.nth(5).getByText('Małgorzata', { exact: true });
     expect(await longName.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    const chartBox = host.getByTestId('end-chart');
+    const chartBox = tv.getByTestId('end-chart');
     const sign = (await chartBox.getByRole('img', { name: 'LISTA PRZEBOJÓW' }).boundingBox())!;
     const head = (await chartBox.getByText('Oś czasu', { exact: true }).boundingBox())!;
     expect(sign.y + sign.height).toBeLessThanOrEqual(head.y);
-    await expectFitsScreen(host);
+    await expectFitsScreen(tv);
 
-    await streamOnly(host, '**/api/host/events', hostEnded(20));
-    await host.reload();
-    const list = host.getByTestId('end-list');
-    await expect(host.getByTestId('end-row')).toHaveCount(20);
+    await streamOnly(tv, '**/api/host/events', tvEnded(20));
+    await tv.reload();
+    const list = tv.getByTestId('end-list');
+    await expect(tv.getByTestId('end-row')).toHaveCount(20);
     expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-    await host.getByTestId('end-row').last().scrollIntoViewIfNeeded();
-    await expect(host.getByTestId('end-row').last()).toBeInViewport();
-    await expectFitsScreen(host);
+    await tv.getByTestId('end-row').last().scrollIntoViewIfNeeded();
+    await expect(tv.getByTestId('end-row').last()).toBeInViewport();
+    await expectFitsScreen(tv);
   });
 }
 
 test('a long winner name fits its neon sign', { tag: '@desktop-only' }, async ({ party }) => {
-  const host = await party.openHost();
-  await host.setViewportSize({ width: 1280, height: 720 });
-  await streamOnly(host, '**/api/host/events', hostEnded(3, [1, 2, 3], 'Małgorzata-Źdźbło'));
-  await host.reload();
+  const tv = await party.openTv();
+  await tv.setViewportSize({ width: 1280, height: 720 });
+  await streamOnly(tv, '**/api/host/events', tvEnded(3, [1, 2, 3], 'Małgorzata-Źdźbło'));
+  await tv.reload();
 
-  const sign = host.getByTestId('end-winner-name').getByRole('img', { name: 'MAŁGORZATA-ŹDŹBŁO' });
+  const sign = tv.getByTestId('end-winner-name').getByRole('img', { name: 'MAŁGORZATA-ŹDŹBŁO' });
   await expect(sign).toBeVisible();
-  await expect(host.getByTestId('end-winner-name')).toHaveText('MAŁGORZATA-ŹDŹBŁO');
-  const card = (await host.getByTestId('end-winner').boundingBox())!;
+  await expect(tv.getByTestId('end-winner-name')).toHaveText('MAŁGORZATA-ŹDŹBŁO');
+  const card = (await tv.getByTestId('end-winner').boundingBox())!;
   const box = (await sign.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(card.x);
   expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
   expect(box.height).toBeLessThan(80);
-  await expectFitsScreen(host);
+  await expectFitsScreen(tv);
 });
 
 test('the TV end screen shows everything at once with reduced motion', { tag: '@desktop-only' }, async ({ party }) => {
-  const host = await party.openHost();
-  await host.emulateMedia({ reducedMotion: 'reduce' });
-  await streamOnly(host, '**/api/host/events', hostEnded(4));
-  await host.reload();
-  await expect(host.getByTestId('end-runner')).toHaveCount(2);
-  const animated = await host.evaluate(
+  const tv = await party.openTv();
+  await tv.emulateMedia({ reducedMotion: 'reduce' });
+  await streamOnly(tv, '**/api/host/events', tvEnded(4));
+  await tv.reload();
+  await expect(tv.getByTestId('end-runner')).toHaveCount(2);
+  const animated = await tv.evaluate(
     () =>
       [
         ...document.querySelectorAll(

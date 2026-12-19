@@ -72,7 +72,7 @@ type GameRouteOptions = {
   random: () => number;
 };
 
-/** Each move answers 204 after the state is saved and the music is done. A music failure shows in the host view, never as an error answer. */
+/** Each move answers 204 after the state is saved and the music is done. A music failure shows in the TV view, never as an error answer. */
 export const createGameRoutes = ({
   game,
   changeGame,

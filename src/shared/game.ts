@@ -219,7 +219,7 @@ export type UndoView = {
 export const UNDO_LIMIT = 20;
 
 /** `standings` is set when the phase is `ended`. */
-export type HostView = {
+export type TvView = {
   phase: Phase;
   undo: UndoView | null;
   players: PublicPlayer[];

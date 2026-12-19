@@ -85,7 +85,7 @@ export const clockSchema = z.object({
 export type Clock = z.infer<typeof clockSchema>;
 
 export const turnSchema = z.object({
-  /** Random, never a hash of the Spotify id: the host screen gets it before the reveal. */
+  /** Random, never a hash of the Spotify id: the TV gets it before the reveal. */
   id: z.string().default(() => randomUUID()),
   playerId: z.string(),
   card: cardSchema,

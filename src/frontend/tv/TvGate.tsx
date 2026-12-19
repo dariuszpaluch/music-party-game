@@ -3,8 +3,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import styles from './HostGate.module.css';
-import { HostScreen } from './HostScreen';
+import styles from './TvGate.module.css';
+import { TvScreen } from './TvScreen';
 
 const t = DICTIONARY.pl;
 const HTTP_UNAUTHORIZED = 401;
@@ -63,7 +63,7 @@ const KeyForm = ({ onUnlocked }: { onUnlocked: () => void }): ReactNode => {
 };
 
 /** Shows the key form when the server has a `HOST_KEY` and this browser has no key cookie. */
-export const HostGate = (): ReactNode => {
+export const TvGate = (): ReactNode => {
   const [state, setState] = useState<'checking' | 'locked' | 'open'>('checking');
   useEffect(() => {
     fetch('/api/host/session')
@@ -75,5 +75,5 @@ export const HostGate = (): ReactNode => {
     return null;
   }
 
-  return state === 'locked' ? <KeyForm onUnlocked={() => setState('open')} /> : <HostScreen />;
+  return state === 'locked' ? <KeyForm onUnlocked={() => setState('open')} /> : <TvScreen />;
 };

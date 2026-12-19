@@ -13,20 +13,20 @@ test(
   'a guest scans the code, types a name and appears in the lobby at once',
   { tag: ['@phone-only', '@ios'] },
   async ({ page, party, baseURL }) => {
-    const host = await party.openHost();
-    await expect(host).toHaveURL('/admin');
-    await expect(host.getByTestId('player-count')).toHaveText('0 graczy · czekamy na resztę');
-    await expect(host.getByTestId('join-url')).toHaveText(`${baseURL}/`);
-    await expect(host.getByTestId('join-qr')).toBeVisible();
+    const tv = await party.openTv();
+    await expect(tv).toHaveURL('/admin');
+    await expect(tv.getByTestId('player-count')).toHaveText('0 graczy · czekamy na resztę');
+    await expect(tv.getByTestId('join-url')).toHaveText(`${baseURL}/`);
+    await expect(tv.getByTestId('join-qr')).toBeVisible();
 
     await page.goto('/');
     await joinAs(page, 'Tomek');
 
     await expect(page.getByTestId('my-name')).toHaveText('Tomek');
-    await expect(chips(host)).toHaveText(['Tomek']);
-    await expect(host.getByTestId('player-count')).toHaveText('1 gracz · czekamy na resztę');
+    await expect(chips(tv)).toHaveText(['Tomek']);
+    await expect(tv.getByTestId('player-count')).toHaveText('1 gracz · czekamy na resztę');
     await party.joinByApi('Kasia');
-    await expect(chips(host)).toHaveText(['Tomek', 'Kasia']);
+    await expect(chips(tv)).toHaveText(['Tomek', 'Kasia']);
     await expect(chips(page)).toHaveText(['Tomek (Ty)', 'Kasia']);
   },
 );
@@ -88,8 +88,8 @@ test(
     await expect(mine).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
     await page.reload();
     await expect(mine).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
-    const host = await party.openHost();
-    await expect(host.getByTestId('player-chip').nth(1).locator('img')).toHaveAttribute(
+    const tv = await party.openTv();
+    await expect(tv.getByTestId('player-chip').nth(1).locator('img')).toHaveAttribute(
       'src',
       '/public/avatars/avatar-9.svg',
     );
@@ -100,7 +100,7 @@ test(
   'a reloaded phone gets its Player back and a reloaded host keeps the lobby',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const host = await party.openHost();
+    const tv = await party.openTv();
     await page.goto('/');
     await joinAs(page, 'Tomek');
     const lobby = page.getByTestId('phone-lobby');
@@ -109,8 +109,8 @@ test(
     await page.reload();
     await expect(lobby).toHaveAttribute('data-player-id', joinedPlayer ?? '');
     await expect(page.getByTestId('name-input')).toHaveCount(0);
-    await host.reload();
-    await expect(chips(host)).toHaveText(['Tomek']);
+    await tv.reload();
+    await expect(chips(tv)).toHaveText(['Tomek']);
   },
 );
 
@@ -152,12 +152,12 @@ test(
 );
 
 test(
-  'the host screen shows the QR code even when the first request for the link fails',
+  'the TV shows the QR code even when the first request for the link fails',
   { tag: '@desktop-only' },
   async ({ party }) => {
-    const host = await party.openHost();
+    const tv = await party.openTv();
     let failed = false;
-    await host.route('**/api/host/join', (route) => {
+    await tv.route('**/api/host/join', (route) => {
       if (failed) {
         return route.continue();
       }
@@ -166,8 +166,8 @@ test(
 
       return route.fulfill({ status: 404, body: '' });
     });
-    await host.reload();
-    await expect(host.getByTestId('join-qr')).toBeVisible({ timeout: 10_000 });
+    await tv.reload();
+    await expect(tv.getByTestId('join-qr')).toBeVisible({ timeout: 10_000 });
     expect(failed).toBe(true);
   },
 );

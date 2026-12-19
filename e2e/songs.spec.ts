@@ -5,10 +5,10 @@ test(
   'the host searches and filters the song list, and switches songs on and off',
   { tag: '@desktop-only' },
   async ({ party }) => {
-    const host = await party.openHost();
-    await host.getByTestId('settings-open').click();
-    await host.getByTestId('songs-open').click();
-    const songs = host.getByTestId('songs');
+    const tv = await party.openTv();
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('songs-open').click();
+    const songs = tv.getByTestId('songs');
     const rows = songs.getByTestId('song-row');
 
     await expect(rows).toHaveCount(3);
@@ -36,16 +36,16 @@ test(
     await songs.getByRole('radio', { name: 'Włączone' }).click();
     await expect(rows).toHaveCount(2);
 
-    await host.reload();
-    await host.getByTestId('settings-open').click();
-    await expect(host.getByTestId('songs-open')).toContainText('1 wyłączona');
-    await host.getByTestId('songs-open').click();
+    await tv.reload();
+    await tv.getByTestId('settings-open').click();
+    await expect(tv.getByTestId('songs-open')).toContainText('1 wyłączona');
+    await tv.getByTestId('songs-open').click();
     await songs.getByRole('radio', { name: 'Wyłączone' }).click();
     await expect(rows).toHaveCount(1);
     await rows.first().getByTestId('song-switch').click();
     await expect(rows).toHaveCount(0);
     await songs.getByTestId('songs-close').click();
-    await expect(host.getByTestId('songs-open')).toContainText('0 wyłączonych');
+    await expect(tv.getByTestId('songs-open')).toContainText('0 wyłączonych');
   },
 );
 
@@ -53,23 +53,23 @@ test(
   'the song list opens in a running game: a switch applies, a preview does not play over the turn',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    await startGame(host);
-    await host.getByTestId('game-settings-open').click();
-    await host.getByTestId('songs-open').click();
-    const songs = host.getByTestId('songs');
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
+    await tv.getByTestId('game-settings-open').click();
+    await tv.getByTestId('songs-open').click();
+    const songs = tv.getByTestId('songs');
     const rows = songs.getByTestId('song-row');
     await expect(rows.first()).toBeVisible();
     await expect(rows.first().getByTestId('song-preview')).toBeDisabled();
 
-    const saved = host.waitForResponse(
+    const saved = tv.waitForResponse(
       (res) => /\/api\/host\/songs\/\w+$/.test(res.url()) && res.request().method() === 'POST',
     );
     await rows.last().getByTestId('song-switch').click();
     expect((await saved).status()).toBe(204);
     await expect(rows.last()).toHaveAttribute('data-off', 'true');
     await songs.getByTestId('songs-close').click();
-    await expect(host.getByTestId('game-settings')).toBeVisible();
-    await expect(host.getByTestId('songs-open')).toContainText('1 wyłączona');
+    await expect(tv.getByTestId('game-settings')).toBeVisible();
+    await expect(tv.getByTestId('songs-open')).toContainText('1 wyłączona');
   },
 );

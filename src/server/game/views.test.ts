@@ -15,7 +15,7 @@ import {
   withTurn,
 } from './turn';
 import { recordUndo } from './undo';
-import { hostView, playerView } from './views';
+import { tvView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
@@ -93,7 +93,7 @@ const expectNoSecret = (view: unknown): void => {
 
 describe('views', () => {
   it('shows the host the players without their tokens', () => {
-    const view = hostView(STATE);
+    const view = tvView(STATE);
 
     expect(view).toEqual({
       phase: 'lobby',
@@ -132,7 +132,7 @@ describe('views', () => {
   });
 
   it('shows the timelines, the order and whose turn it is, but nothing of the song before the reveal', () => {
-    const view = hostView(playing);
+    const view = tvView(playing);
 
     expect(view.table).toEqual({
       paused: false,
@@ -163,41 +163,41 @@ describe('views', () => {
     expectNoSecret(view);
     expectNoSecret(playerView(playing, 'p1'));
     expectNoSecret(playerView(playing, 'p2'));
-    expectNoSecret(hostView(setCover(playing, SECRET.spotifyId, COVER)));
+    expectNoSecret(tvView(setCover(playing, SECRET.spotifyId, COVER)));
   });
 
   it('shows a Confirmed selection as the pointed one, the position of the Answer after the Answer, and no song data', () => {
     const confirmed = confirmSelection(playing, 'p2', 0);
-    expect(hostView(confirmed).table?.turn).toMatchObject({ step: 'placing', position: null, confirmedSelection: 0 });
-    expectNoSecret(hostView(confirmed));
+    expect(tvView(confirmed).table?.turn).toMatchObject({ step: 'placing', position: null, confirmedSelection: 0 });
+    expectNoSecret(tvView(confirmed));
 
     const answered = withTurn(giveAnswer(playing, 'p2', 0), { step: 'stealing' });
-    expect(hostView(answered).table?.turn).toMatchObject({ step: 'stealing', position: 0, confirmedSelection: null });
-    expectNoSecret(hostView(answered));
+    expect(tvView(answered).table?.turn).toMatchObject({ step: 'stealing', position: 0, confirmedSelection: null });
+    expectNoSecret(tvView(answered));
     expectNoSecret(playerView(answered, 'p1'));
   });
 
   it('shows a Selection that is not confirmed yet, and drops it after the confirm and in other steps', () => {
     const withSelection = select(playing, 'p2', 1);
-    expect(hostView(withSelection).table?.turn).toMatchObject({
+    expect(tvView(withSelection).table?.turn).toMatchObject({
       position: null,
       confirmedSelection: null,
       selection: 1,
     });
-    expectNoSecret(hostView(withSelection));
+    expectNoSecret(tvView(withSelection));
 
     const confirmed = confirmSelection(withSelection, 'p2', 1);
-    expect(hostView(confirmed).table?.turn).toMatchObject({ confirmedSelection: 1, selection: null });
+    expect(tvView(confirmed).table?.turn).toMatchObject({ confirmedSelection: 1, selection: null });
 
     const moved = select(confirmed, 'p2', 0);
-    expect(hostView(moved).table?.turn).toMatchObject({ confirmedSelection: 1, selection: 0 });
+    expect(tvView(moved).table?.turn).toMatchObject({ confirmedSelection: 1, selection: 0 });
 
     const revealed = withTurn(giveAnswer(withSelection, 'p2', 1), { step: 'stealing' });
-    expect(hostView(revealed).table?.turn).toMatchObject({ position: 1, selection: null });
+    expect(tvView(revealed).table?.turn).toMatchObject({ position: 1, selection: null });
   });
 
   it('gives only the host the id of the turn, also before the reveal, and the id does not hold the song', () => {
-    const { turnId } = hostView(playing);
+    const { turnId } = tvView(playing);
     expect(turnId).toBe(playing.table?.turn.id);
     expect(turnId).not.toContain(SECRET.spotifyId);
     expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
@@ -210,8 +210,8 @@ describe('views', () => {
   });
 
   it('gives only the host the length of the song, and not for a song the turn moved past', () => {
-    expect(hostView(setDuration(playing, SECRET.spotifyId, 225_000)).songDurationMs).toBe(225_000);
-    expect(hostView(setDuration(playing, 'other', 225_000)).songDurationMs).toBeNull();
+    expect(tvView(setDuration(playing, SECRET.spotifyId, 225_000)).songDurationMs).toBe(225_000);
+    expect(tvView(setDuration(playing, 'other', 225_000)).songDurationMs).toBeNull();
     expect(playerView(setDuration(playing, SECRET.spotifyId, 225_000), 'p1')).not.toHaveProperty('songDurationMs');
   });
 
@@ -227,15 +227,15 @@ describe('views', () => {
       stolenBy: null,
     };
 
-    expect(hostView(revealed).table?.turn.reveal).toEqual(shown);
+    expect(tvView(revealed).table?.turn.reveal).toEqual(shown);
     expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal).toEqual(shown);
-    expect(JSON.stringify(hostView(revealed).table)).not.toContain(SECRET.spotifyId);
+    expect(JSON.stringify(tvView(revealed).table)).not.toContain(SECRET.spotifyId);
   });
 
   it('gives the host the Spotify id of the song only after the reveal, and never to a phone', () => {
     const revealed = reveal(giveAnswer(playing, 'p2', 0));
-    expect(hostView(playing).revealedSpotifyId).toBeNull();
-    expect(hostView(revealed).revealedSpotifyId).toBe(SECRET.spotifyId);
+    expect(tvView(playing).revealedSpotifyId).toBeNull();
+    expect(tvView(revealed).revealedSpotifyId).toBe(SECRET.spotifyId);
     expect(JSON.stringify(playerView(revealed, 'p1'))).not.toContain(SECRET.spotifyId);
   });
 
@@ -243,7 +243,7 @@ describe('views', () => {
     const typed = { title: 'Typed Secret Title', artist: 'Typed Secret Artist' };
     const answered = giveAnswer(playing, 'p2', 0, typed);
 
-    [hostView(answered), playerView(answered, 'p1'), playerView(answered, 'p2')].forEach((view) => {
+    [tvView(answered), playerView(answered, 'p1'), playerView(answered, 'p2')].forEach((view) => {
       expect(JSON.stringify(view)).not.toContain('Typed Secret');
       expect(JSON.stringify(view)).not.toContain('tokenGranted');
     });
@@ -260,15 +260,15 @@ describe('views', () => {
       tokenGranted: true,
     };
 
-    expect(hostView(revealed).table?.turn.reveal?.answer).toEqual(answer);
+    expect(tvView(revealed).table?.turn.reveal?.answer).toEqual(answer);
     expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal?.answer).toEqual(answer);
-    expect(hostView(revealed).players.map(({ tokens }) => tokens)).toEqual([2, 3]);
+    expect(tvView(revealed).players.map(({ tokens }) => tokens)).toEqual([2, 3]);
   });
 
   it('shows the music problem to the host only', () => {
     const failing = setProblem(playing, SECRET.spotifyId, 'speaker-offline');
 
-    expect(hostView(failing).problem).toBe('speaker-offline');
+    expect(tvView(failing).problem).toBe('speaker-offline');
     expect(JSON.stringify(playerView(failing, 'p1'))).not.toContain('speaker-offline');
   });
 
@@ -279,13 +279,13 @@ describe('views', () => {
     };
     const ended = finishGame(atTarget);
 
-    expect(hostView(playing).table?.lastRound).toBe(false);
-    expect(hostView(atTarget).table?.lastRound).toBe(true);
+    expect(tvView(playing).table?.lastRound).toBe(false);
+    expect(tvView(atTarget).table?.lastRound).toBe(true);
     expect((playerView(atTarget, 'p1') as PlayerView).table?.lastRound).toBe(true);
-    expect(hostView(ended)).toMatchObject({ phase: 'ended', standings: ended.result });
-    expect(hostView(ended).table?.lastRound).toBe(false);
+    expect(tvView(ended)).toMatchObject({ phase: 'ended', standings: ended.result });
+    expect(tvView(ended).table?.lastRound).toBe(false);
     expect((playerView(ended, 'p1') as PlayerView).standings).toEqual(ended.result);
-    expectNoSecret(hostView(ended));
+    expectNoSecret(tvView(ended));
   });
 
   it('never shows the undo snapshots after a skip: the snapshot holds the hidden song and `drawn` holds the card that took its place', () => {
@@ -294,7 +294,7 @@ describe('views', () => {
     const moved = recordUndo(game, 'skip', 'p2', skip(game, 'p2'));
     expect(moved.undo).toHaveLength(1);
 
-    [hostView(moved), playerView(moved, 'p1'), playerView(moved, 'p2')].forEach((view) => {
+    [tvView(moved), playerView(moved, 'p1'), playerView(moved, 'p2')].forEach((view) => {
       expectNoSecret(view);
       const json = JSON.stringify(view);
       expect(json).not.toContain('snapshot');

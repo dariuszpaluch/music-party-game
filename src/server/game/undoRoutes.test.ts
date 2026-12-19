@@ -2,7 +2,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { HostView, PlayerView, JoinedPlayer } from '../../shared/game';
+import type { TvView, PlayerView, JoinedPlayer } from '../../shared/game';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
@@ -89,10 +89,10 @@ describe('undo routes (a real window of 400 ms)', () => {
 
   const host = async (path: string) =>
     path === 'undo'
-      ? send('/api/host/game/undo', (await hostSteps()).undo ?? { move: 'next', depth: 1 })
+      ? send('/api/host/game/undo', (await tvView()).undo ?? { move: 'next', depth: 1 })
       : send(`/api/host/game/${path}`);
 
-  const hostSteps = async (): Promise<HostView> => {
+  const tvView = async (): Promise<TvView> => {
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
@@ -104,7 +104,7 @@ describe('undo routes (a real window of 400 ms)', () => {
 
     abort.abort();
 
-    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as HostView;
+    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as TvView;
   };
 
   it('refuses with nothing-to-undo', async () => {
@@ -144,13 +144,13 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
   });
 
-  it('"Next" then undo: the host view names the move, the old song plays again at the reveal volume', async () => {
+  it('"Next" then undo: the TV view names the move, the old song plays again at the reveal volume', async () => {
     const { active, wrong } = await started();
     await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS + 300);
     const revealed = await snapshotOf();
     await host('next');
-    expect((await hostSteps()).undo).toEqual({ move: 'next', player: null, depth: 3 });
+    expect((await tvView()).undo).toEqual({ move: 'next', player: null, depth: 3 });
     const song = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
     music.calls.length = 0;
 
@@ -189,23 +189,23 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(gone.status).toBe(204);
 
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
-    expect((await hostSteps()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
+    expect((await tvView()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
   });
 
   it('refuses a step the host did not confirm: the clock revealed meanwhile, and a double tap (stale-undo)', async () => {
     const { active, wrong } = await started();
     await send('/api/player/answer', { position: wrong }, as(active));
-    const asked = (await hostSteps()).undo;
+    const asked = (await tvView()).undo;
     expect(asked).toMatchObject({ move: 'answer', depth: 1 });
     await wait(WINDOW_MS + 300);
 
     expect(await errorOf(await send('/api/host/game/undo', asked))).toEqual([400, 'stale-undo']);
     expect((await phoneView(active)).table!.turn.step).toBe('revealed');
 
-    const second = (await hostSteps()).undo;
+    const second = (await tvView()).undo;
     expect((await send('/api/host/game/undo', second)).status).toBe(204);
     expect(await errorOf(await send('/api/host/game/undo', second))).toEqual([400, 'stale-undo']);
-    expect((await hostSteps()).undo).toMatchObject({ move: 'answer', depth: 1 });
+    expect((await tvView()).undo).toMatchObject({ move: 'answer', depth: 1 });
   });
 
   it('undo of the Answer stops the steal clock: no reveal and no new step after the old deadline', async () => {
@@ -217,7 +217,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     await wait(300);
 
     expect((await phoneView(active)).table!.turn.step).toBe('placing');
-    expect((await hostSteps()).undo).toBeNull();
+    expect((await tvView()).undo).toBeNull();
   });
 
   it('undo of a steal keeps the same song playing: no new play call, no volume change', async () => {

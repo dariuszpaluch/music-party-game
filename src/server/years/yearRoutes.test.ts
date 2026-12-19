@@ -276,7 +276,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(again.job).toMatchObject({ done: 3, stopped: false, queued: [] });
   });
 
-  it('reads the CSV files once for the polls of the host screen, and again at a check', async () => {
+  it('reads the CSV files once for the polls of the TV, and again at a check', async () => {
     await years();
     appendFileSync(path.join(dir, 'aaae0002.csv'), `5,New,New Song,2001,spotify,${link('NEW')}\n`);
     expect((await years()).job.total).toBe(3);

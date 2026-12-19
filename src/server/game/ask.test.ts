@@ -6,7 +6,7 @@ import { setSettings } from './settings';
 import { newGame, type Card, type GameState } from './state';
 import { giveAnswer, confirmSelection, start } from './turn';
 import { recordUndo, undoLast } from './undo';
-import { hostView, playerView } from './views';
+import { tvView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
@@ -50,9 +50,9 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       confirmedSelection: 1,
       clock: { name: 'ask', remainingMs: 4_000, durationMs: ASK_MS },
     };
-    expect(hostView(asking(), NOW + 6_000).table!.turn).toMatchObject(expected);
+    expect(tvView(asking(), NOW + 6_000).table!.turn).toMatchObject(expected);
     expect(playerView(asking(), 'p1', NOW + 6_000)).toMatchObject({ table: { turn: expected } });
-    expect(hostView(placing(), NOW).table!.turn.ask).toBeNull();
+    expect(tvView(placing(), NOW).table!.turn.ask).toBeNull();
   });
 
   it('tells the phone how long TAK gives for the title in the host mode', () => {
@@ -101,7 +101,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       stealEndsAt: NOW + 2_000 + STEAL_MS,
     });
     expect(turnOf(settleClock(no, NOW + 2_000)).clock).toBeNull();
-    expect(hostView(no, NOW + 2_000).table!.turn).toMatchObject({
+    expect(tvView(no, NOW + 2_000).table!.turn).toMatchObject({
       ask: 'no',
       position: 1,
       steal: { remainingMs: STEAL_MS },

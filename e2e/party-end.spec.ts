@@ -4,7 +4,7 @@ import { expect, expectTokens, meBar, OPEN_STEAL_MS, startGame, test } from './s
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
 
 test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@phone-only' }, async ({ page, party }) => {
-  const { host, phones, order, checkHidden, waitFor, next, skipTurn } = await openParty(party, page);
+  const { tv, phones, order, checkHidden, waitFor, next, skipTurn } = await openParty(party, page);
   const [first, second, third] = order;
   const winner = phones[first];
 
@@ -14,8 +14,8 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
     await prepare(winner, (await positionsFor(winner, card.year)).right[0], card);
     await checkHidden();
     await giveAnswer(winner);
-    await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(host.getByTestId('reveal-token-won')).toBeVisible();
+    await expect(tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+    await expect(tv.getByTestId('reveal-token-won')).toBeVisible();
     await next(card);
   };
 
@@ -31,8 +31,8 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
   await winner.getByTestId('steal-button').click();
   await winner.getByTestId(`steal-position-${positions2.right[0]}`).click();
   await winner.getByTestId('steal-confirm').click();
-  await expect(host.getByTestId('reveal-steal-title')).toHaveText(first);
-  await expect(host.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
+  await expect(tv.getByTestId('reveal-steal-title')).toHaveText(first);
+  await expect(tv.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
   await expect(meBar(winner)).toHaveAccessibleName(/Masz 3 karty /);
   await party.setStealMs(0);
   await next(card2);
@@ -46,22 +46,22 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
   await winner.getByTestId('ask-yes').click();
   await expect(meBar(winner)).toHaveAccessibleName(/Masz 5 kart /);
   await expectTokens(winner, 0);
-  await expect(host.getByTestId('trade-notice')).toContainText(`${first} wymienia 3 żetony na kartę: `);
-  await expect(host.getByTestId('last-round')).toHaveText('Ostatnia runda');
+  await expect(tv.getByTestId('trade-notice')).toContainText(`${first} wymienia 3 żetony na kartę: `);
+  await expect(tv.getByTestId('last-round')).toHaveText('Ostatnia runda');
   await checkHidden();
   await skipTurn(await turnInfo(page));
 
   await waitFor(third);
   await party.endClock();
-  await expect(host.getByTestId('next-turn')).toContainText('Pokaż wyniki');
-  await host.getByTestId('next-turn').click();
+  await expect(tv.getByTestId('next-turn')).toContainText('Pokaż wyniki');
+  await tv.getByTestId('next-turn').click();
 
-  await expect(host.getByTestId('host-end')).toBeVisible();
-  await expect(host.getByTestId('end-row')).toHaveCount(3);
-  await expect(host.getByTestId('end-runner')).toHaveCount(2);
-  await expect(host.getByTestId('end-winner-name')).toHaveText(first.toLocaleUpperCase('pl'));
-  await expect(host.locator('[data-testid="end-row"][data-place="1"]')).toContainText(first);
-  await expect(host.getByTestId('end-last-song')).toContainText('Ostatnia piosenka:');
+  await expect(tv.getByTestId('tv-end')).toBeVisible();
+  await expect(tv.getByTestId('end-row')).toHaveCount(3);
+  await expect(tv.getByTestId('end-runner')).toHaveCount(2);
+  await expect(tv.getByTestId('end-winner-name')).toHaveText(first.toLocaleUpperCase('pl'));
+  await expect(tv.locator('[data-testid="end-row"][data-place="1"]')).toContainText(first);
+  await expect(tv.getByTestId('end-last-song')).toContainText('Ostatnia piosenka:');
   await expect(winner.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
   await expect(winner.getByTestId('phone-end-tag')).toHaveText('Złota płyta');
 
@@ -69,19 +69,19 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
     await expect(phone.getByTestId('phone-end')).toBeVisible();
   }
 
-  await host.getByTestId('ranking-end-game').click();
-  await host.getByTestId('confirm-yes').click();
-  await expect(host.getByTestId('player-count')).toContainText('3 gracze');
-  await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
+  await tv.getByTestId('ranking-end-game').click();
+  await tv.getByTestId('confirm-yes').click();
+  await expect(tv.getByTestId('player-count')).toContainText('3 gracze');
+  await expect(tv.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
 
   for (const phone of Object.values(phones)) {
     await expect(phone.getByTestId('phone-lobby')).toBeVisible();
   }
 
-  await startGame(host);
-  await expect(host.getByTestId('host-game')).toBeVisible();
-  await expect(host.getByTestId('active-player')).not.toHaveText('');
-  const playing = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
+  await startGame(tv);
+  await expect(tv.getByTestId('tv-game')).toBeVisible();
+  await expect(tv.getByTestId('active-player')).not.toHaveText('');
+  const playing = ((await tv.getByTestId('active-player').textContent()) ?? '').trim();
 
   for (const [name, phone] of Object.entries(phones)) {
     if (name !== playing) {

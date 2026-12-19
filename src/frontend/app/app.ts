@@ -1,17 +1,17 @@
 import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { HostGate } from '../host/HostGate';
 import { PhoneScreen } from '../phone/PhoneScreen';
+import { TvGate } from '../tv/TvGate';
 
 const root = document.getElementById('app');
-const isHost = location.pathname.startsWith('/admin');
+const isTv = location.pathname.startsWith('/admin');
 
 if (root) {
-  const screen = isHost ? HostGate : PhoneScreen;
+  const screen = isTv ? TvGate : PhoneScreen;
   createRoot(root).render(createElement(StrictMode, null, createElement(screen)));
 }
 
 if (import.meta.env.DEV) {
-  void import('./clickLog').then(({ installClickLog }) => installClickLog(isHost ? 'host' : 'phone'));
+  void import('./clickLog').then(({ installClickLog }) => installClickLog(isTv ? 'tv' : 'phone'));
 }

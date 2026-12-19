@@ -50,11 +50,11 @@ const manifest = {
 export type AppOptions = {
   store: Kv;
   rootDir: string;
-  /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
+  /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the TV's request. */
   publicUrl?: string;
   /** Origin Spotify sends the host back to after the login (`MUSIC_PARTY_LOGIN_URL`). Default: `publicUrl`. */
   loginOrigin?: string;
-  /** The key `/admin` and `/api/host/*` need (`HOST_KEY`). Default: none, the host screen is open. */
+  /** The key `/admin` and `/api/host/*` need (`HOST_KEY`). Default: none, the TV is open. */
   hostKey?: string;
   log?: Log;
   version?: string;

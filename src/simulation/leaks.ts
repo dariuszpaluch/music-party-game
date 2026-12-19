@@ -1,5 +1,5 @@
 import type { Card, GameState } from '../server/game/state';
-import { hostView } from '../server/game/views';
+import { tvView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
 import { joinedPlayersInGame, type Invariant, type Sim } from './harness';
 import { recordedStep } from './undoRules';
@@ -122,7 +122,7 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   }
 
   lastRead.set(sim, fingerprint);
-  const views: Record<string, string> = { host: JSON.stringify(hostView(state, sim.now())) };
+  const views: Record<string, string> = { tv: JSON.stringify(tvView(state, sim.now())) };
   await Promise.all(
     joinedPlayersInGame(sim, state).map(async ({ playerId, playerKey }) => {
       views[`phone ${playerId}`] = await sim.read('/player/view', playerKey);
