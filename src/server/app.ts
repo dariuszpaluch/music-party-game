@@ -13,6 +13,7 @@ import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
 import { findPlayerByKey } from './game/lobby';
 import { Refusal } from './game/refusal';
+import { withClockOverride } from './game/settings';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -64,7 +65,7 @@ export type AppOptions = {
   music?: MusicBackend;
   collectionsDir: string;
   musicBrainz?: MusicBrainzClient;
-  /** Fixed length of the steal window in ms; 0 = no window. A function is read at each Answer. Default: the "steal window" setting. */
+  /** Fixed length of the Steal window in ms; 0 = no window. A function is read at each change. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
   /** Fixed length of every turn clock (the Selection, the Answer step) in ms. Default: the settings. */
   clockMs?: number;
@@ -125,7 +126,10 @@ export const createApp = ({
         await deckLoader.ready();
       }
 
-      const next = await saveChange((state) => settleClock(change(state), now().getTime(), clockMs));
+      const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
+      const next = await saveChange((state) =>
+        withClockOverride(lengths, () => settleClock(change(state), now().getTime())),
+      );
       await clockTimer.sync();
 
       if (next.table?.upcoming.length && next.table.deck.length < LOOK_AHEAD) {
@@ -190,7 +194,6 @@ export const createApp = ({
     changeGame,
     effects,
     now: () => now().getTime(),
-    stealMs: () => (typeof stealMs === 'function' ? stealMs() : stealMs),
   });
   onClockTimer?.(clockTimer);
   app.locals.stopClock = clockTimer.stop;
@@ -217,7 +220,6 @@ export const createApp = ({
     switchedOffSongs,
     effects,
     now: () => now().getTime(),
-    stealMs,
     random,
   });
   const songRoutes = createSongRoutes({

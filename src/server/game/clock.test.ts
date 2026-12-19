@@ -32,6 +32,8 @@ const placing = (): GameState => {
 
 const turnOf = (state: GameState) => state.table!.turn;
 const tick = (state: GameState, at: number): GameState => finishClocks(state, at)?.state ?? state;
+/** A Steal window setting of 0: the Answer reveals at once. */
+const noWindow = (state: GameState): GameState => setSettings(state, { times: { steal: 0 } });
 
 describe('the Selection clock', () => {
   it('starts with the turn, with the "selection" setting (60 s by default)', () => {
@@ -104,7 +106,7 @@ describe('the Selection clock', () => {
   it('keeps the Selection over an undo of the Answer, and a new turn starts with none', () => {
     const confirmed = settleClock(confirmSelection(select(placing(), 'p2', 1), 'p2', 0), NOW);
     expect(turnOf(confirmed)).toMatchObject({ position: 0, selection: 0 });
-    const answered = recordUndo(confirmed, 'answer', 'p2', startSteal(giveAnswer(confirmed, 'p2', 0), NOW, 0));
+    const answered = recordUndo(confirmed, 'answer', 'p2', startSteal(giveAnswer(noWindow(confirmed), 'p2', 0), NOW));
     expect(turnOf(undoLast(answered, NOW))).toMatchObject({ step: 'placing', position: 0, selection: 0 });
     expect(turnOf(next(answered)).selection).toBeNull();
   });
@@ -127,7 +129,7 @@ describe('the Selection clock', () => {
   });
 
   it('stops at the Answer: the steal window has its own deadline', () => {
-    const open = settleClock(startSteal(giveAnswer(placing(), 'p2', 1), NOW + 5_000, 10_000), NOW + 5_000);
+    const open = settleClock(startSteal(giveAnswer(placing(), 'p2', 1), NOW + 5_000), NOW + 5_000);
 
     expect(turnOf(open)).toMatchObject({ step: 'stealing', clock: null });
     expect(nextDeadline(open)).toBe(NOW + 15_000);
@@ -197,7 +199,7 @@ describe('the Answer step clock', () => {
     const state = typing();
 
     expect(tick(state, TAP + ANSWER_MS - 1)).toBe(state);
-    const done = finishClocks(state, TAP + ANSWER_MS, 10_000)!;
+    const done = finishClocks(state, TAP + ANSWER_MS)!;
     expect(done.move).toBe('answer');
     expect(turnOf(done.state)).toMatchObject({
       step: 'stealing',
@@ -209,7 +211,7 @@ describe('the Answer step clock', () => {
   });
 
   it('reveals at once when nobody can steal (no steal window)', () => {
-    const done = finishClocks(typing(), TAP + ANSWER_MS, 0)!;
+    const done = finishClocks(noWindow(typing()), TAP + ANSWER_MS)!;
 
     expect(turnOf(done.state)).toMatchObject({
       step: 'revealed',
@@ -222,7 +224,7 @@ describe('the Answer step clock', () => {
     const reselected = select(typing(), 'p2', 0, TAP + 5_000);
     expect(turnOf(reselected)).toMatchObject({ position: 1, selection: 0 });
 
-    const done = finishClocks(reselected, TAP + ANSWER_MS, 0)!;
+    const done = finishClocks(noWindow(reselected), TAP + ANSWER_MS)!;
     expect(turnOf(done.state)).toMatchObject({ step: 'revealed', position: 0 });
   });
 
@@ -244,7 +246,7 @@ describe('the Answer step clock', () => {
 
   it('undo of the Answer (or of the timeout) brings back the Answer step with its full time', () => {
     const state = typing();
-    const timedOut = finishClocks(state, TAP + ANSWER_MS, 10_000)!;
+    const timedOut = finishClocks(state, TAP + ANSWER_MS)!;
     const recorded = recordUndo(state, timedOut.move!, 'p2', timedOut.state);
 
     const back = settleClock(undoLast(recorded, TAP + 60_000), TAP + 60_000);
@@ -275,7 +277,7 @@ describe('the auto-advance clock', () => {
   const awaitingVerdict = (): GameState => {
     const typing = settleClock(answerAsk(settleClock(confirmSelection(placing(), 'p2', 1), NOW), 'p2', true, NOW), NOW);
 
-    return settleClock(finishClocks(typing, NOW + 20_000, 0)!.state, NOW + 20_000);
+    return settleClock(finishClocks(noWindow(typing), NOW + 20_000)!.state, NOW + 20_000);
   };
 
   it('starts with the reveal, with the "auto-advance" setting (20 s by default)', () => {

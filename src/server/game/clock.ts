@@ -48,16 +48,13 @@ const dropCard = (state: GameState): GameState => {
   };
 };
 
-const giveEmptyAnswer = (state: GameState, nowMs: number, stealMs?: number): GameState => {
+const giveEmptyAnswer = (state: GameState, nowMs: number): GameState => {
   const { turn } = tableOf(state);
 
-  return startSteal(giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0), nowMs, stealMs);
+  return startSteal(giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0), nowMs);
 };
 
-const CLOCK_ENDS: Record<
-  ClockName,
-  { move: Move; end: (state: GameState, nowMs: number, stealMs?: number) => GameState }
-> = {
+const CLOCK_ENDS: Record<ClockName, { move: Move; end: (state: GameState, nowMs: number) => GameState }> = {
   selection: { move: 'reveal', end: dropCard },
   ask: { move: 'ask-no', end: giveUp },
   answerStep: { move: 'answer', end: giveEmptyAnswer },
@@ -66,7 +63,7 @@ const CLOCK_ENDS: Record<
 };
 
 /** Starts the clock of the current step, or clears an old one. A running clock keeps its time. */
-export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): GameState => {
+export const settleClock = (state: GameState, nowMs: number): GameState => {
   const table = state.phase === 'playing' ? state.table : null;
 
   if (!table) {
@@ -84,7 +81,7 @@ export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): 
     return withTurn(state, { clock: null });
   }
 
-  const ms = fixedMs ?? clockMs(state, name);
+  const ms = clockMs(state, name);
   const clock: Clock = table.paused
     ? { name, endsAt: null, leftMs: ms, ms }
     : { name, endsAt: nowMs + ms, leftMs: null, ms };
@@ -121,11 +118,7 @@ export const nextDeadline = (state: GameState): number | null => {
 };
 
 /** Returns the undo step it makes (null: not a move to undo). */
-export const finishClocks = (
-  state: GameState,
-  nowMs: number,
-  stealMs?: number,
-): { state: GameState; move: Move | null } | null => {
+export const finishClocks = (state: GameState, nowMs: number): { state: GameState; move: Move | null } | null => {
   const revealed = finishSteal(state, nowMs);
 
   if (revealed !== state) {
@@ -147,7 +140,7 @@ export const finishClocks = (
 
   const { move, end } = CLOCK_ENDS[clock.name];
 
-  return { state: end(state, nowMs, stealMs), move };
+  return { state: end(state, nowMs), move };
 };
 
 export const clockView = ({ clock }: Turn, nowMs: number): ClockView | null =>

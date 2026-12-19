@@ -69,7 +69,6 @@ type GameRouteOptions = {
   switchedOffSongs: SwitchedOffSongs;
   effects: ReturnType<typeof createTurnEffects>;
   now: () => number;
-  stealMs?: number | (() => number);
   random: () => number;
 };
 
@@ -85,10 +84,8 @@ export const createGameRoutes = ({
   switchedOffSongs,
   effects,
   now,
-  stealMs,
   random,
 }: GameRouteOptions) => {
-  const windowMs = (): number | undefined => (typeof stealMs === 'function' ? stealMs() : stealMs);
   const giveAnswerAndOpenWindow = (
     state: GameState,
     playerId: string,
@@ -96,12 +93,7 @@ export const createGameRoutes = ({
     answer: GivenAnswer,
     nowMs?: number,
   ): GameState =>
-    recordUndo(
-      state,
-      'answer',
-      playerId,
-      startSteal(giveAnswer(state, playerId, position, answer, nowMs), now(), windowMs()),
-    );
+    recordUndo(state, 'answer', playerId, startSteal(giveAnswer(state, playerId, position, answer, nowMs), now()));
 
   const host = express.Router();
   let starting = false;
@@ -410,7 +402,7 @@ export const createGameRoutes = ({
     const { knows } = parseWith(askSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     const after = await changeGame((state) =>
-      recordUndo(state, knows ? 'ask-yes' : 'ask-no', id, answerAsk(state, id, knows, now(), windowMs())),
+      recordUndo(state, knows ? 'ask-yes' : 'ask-no', id, answerAsk(state, id, knows, now())),
     );
 
     if (after.table?.turn.step === 'revealed') {

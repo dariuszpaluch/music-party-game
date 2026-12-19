@@ -8,13 +8,12 @@ type ClockTimerOptions = {
   changeGame: ChangeGame;
   effects: ReturnType<typeof createTurnEffects>;
   now: () => number;
-  stealMs?: () => number | undefined;
 };
 
 export const RETRY_MS = 5_000;
 
 /** `sync` arms one timer for the next saved deadline. Call it after every change and at startup. */
-export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: ClockTimerOptions) => {
+export const createClockTimer = ({ game, changeGame, effects, now }: ClockTimerOptions) => {
   let timer: NodeJS.Timeout | undefined;
   let stopped = false;
 
@@ -27,7 +26,7 @@ export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: Cl
       const before = (await game.get()).table?.turn.step;
       let advanced = false;
       const after = await changeGame((state) => {
-        const due = finishClocks(state, now(), stealMs?.());
+        const due = finishClocks(state, now());
         advanced = due?.move === 'next';
 
         if (!due?.move) {

@@ -44,7 +44,7 @@ A map of the code, the rules it must keep and the parts every feature shares. It
 - **Views per role.** `tvView` for the TV, `playerView` for a phone, `{ removed: true }` for a removed player. After each change `hub.publish` sends each stream its own view (event `view`). The browser side is `useViewStream`.
 - **Clocks.** `settleClock` runs after every change and gives the step its clock (`selection`, `ask`, `answerStep`, `thiefSelection`, `autoAdvance`; the steal window has its own fields). `createClockTimer` arms one `setTimeout` for the next deadline (`nextDeadline`) and applies `finishClocks` when it fires. Views carry `remainingMs`; a screen counts down on its own clock.
 - **Undo.** `recordUndo` wraps a move and saves a snapshot of the game before it, with the cards the move drew. `undoLast` restores it. A move that changes nothing adds no step.
-- **Settings.** `GameSettings` (times, answer mode, song start) live in the game document. `clockMs` and `clockSettingMs` read them. The environment is read only in `config.ts`.
+- **Settings.** `GameSettings` (times, answer mode, song start) live in the game document. `clockMs` and `clockSettingMs` read them. Tests and the simulator shorten the clocks with the `stealMs` and `clockMs` options of `createApp`: `app.ts` runs each change in `withClockOverride` (`settings.ts`), and only `clockMs` and `clockSettingMs` read the override. The rules never see it. The environment is read only in `config.ts`.
 ## Decisions and limits
 
 Server wiring (`app.ts`, `actionLog.ts`):

@@ -6,9 +6,10 @@ import { reveal, tableOf, withTurn } from './turn';
 
 const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
 
-/** Reveals at once when nobody can steal. A `durationMs` of 0 or less means no window. */
-export const startSteal = (state: GameState, nowMs: number, durationMs = clockSettingMs(state, 'steal')): GameState => {
+/** Reveals at once when nobody can steal. A Steal window length of 0 or less means no window. */
+export const startSteal = (state: GameState, nowMs: number): GameState => {
   const { turn } = tableOf(state);
+  const durationMs = clockSettingMs(state, 'steal');
 
   if (durationMs <= 0 || !state.players.some((player) => canSteal(player, turn.playerId))) {
     return reveal(state);
