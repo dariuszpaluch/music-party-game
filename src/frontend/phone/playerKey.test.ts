@@ -22,6 +22,15 @@ describe('the Player key on the phone', () => {
     expect(readPlayerKey()).toEqual({ playerId: 'p1', playerKey: 'k1' });
   });
 
+  it('moves a Player key from the old name to the new name when it reads it', () => {
+    localStorage.setItem(FORMER_STORAGE, JSON.stringify({ playerId: 'p1', token: 'k1' }));
+
+    readPlayerKey();
+
+    expect(localStorage.getItem(FORMER_STORAGE)).toBeNull();
+    expect(JSON.parse(localStorage.getItem(STORAGE) ?? 'null')).toEqual({ playerId: 'p1', playerKey: 'k1' });
+  });
+
   it('writes only the new name and clears the old one', () => {
     localStorage.setItem(FORMER_STORAGE, JSON.stringify({ playerId: 'p1', token: 'old' }));
 

@@ -16,18 +16,6 @@ const joinedPlayerFrom = (saved: unknown, keyName: 'playerKey' | 'token'): Joine
   return typeof playerId === 'string' && typeof playerKey === 'string' ? { playerId, playerKey } : undefined;
 };
 
-/** Storage can be blocked (private mode): then the phone has no Player key. */
-export const readPlayerKey = (): JoinedPlayer | undefined => {
-  try {
-    return (
-      joinedPlayerFrom(parse(PLAYER_KEY_STORAGE), 'playerKey') ??
-      joinedPlayerFrom(parse(FORMER_PLAYER_KEY_STORAGE), 'token')
-    );
-  } catch {
-    return undefined;
-  }
-};
-
 /** Saves under the new name only. Undefined forgets the Player key. */
 export const savePlayerKey = (joinedPlayer: JoinedPlayer | undefined): void => {
   try {
@@ -39,4 +27,25 @@ export const savePlayerKey = (joinedPlayer: JoinedPlayer | undefined): void => {
       localStorage.removeItem(PLAYER_KEY_STORAGE);
     }
   } catch {}
+};
+
+/** Storage can be blocked (private mode): then the phone has no Player key. A key under the old name moves to the new name. */
+export const readPlayerKey = (): JoinedPlayer | undefined => {
+  try {
+    const saved = joinedPlayerFrom(parse(PLAYER_KEY_STORAGE), 'playerKey');
+
+    if (saved) {
+      return saved;
+    }
+
+    const former = joinedPlayerFrom(parse(FORMER_PLAYER_KEY_STORAGE), 'token');
+
+    if (former) {
+      savePlayerKey(former);
+    }
+
+    return former;
+  } catch {
+    return undefined;
+  }
 };
