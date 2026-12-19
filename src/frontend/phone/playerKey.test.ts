@@ -8,6 +8,7 @@ const FORMER_STORAGE = 'music-party-seat';
 
 describe('the Player key on the phone', () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => jest.restoreAllMocks());
 
   it('reads the Player key it saved', () => {
     savePlayerKey({ playerId: 'p1', playerKey: 'k1' });
@@ -56,6 +57,19 @@ describe('the Player key on the phone', () => {
 
     expect(readPlayerKey()).toBeUndefined();
     expect({ ...localStorage }).toEqual({});
+  });
+
+  it('reports a storage error and does not throw, so the phone keeps playing until a reload', () => {
+    const storageError = new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw storageError;
+    });
+    const reported = jest.fn();
+    window.reportError = reported;
+
+    savePlayerKey({ playerId: 'p1', playerKey: 'k1' });
+
+    expect(reported.mock.calls).toEqual([[storageError]]);
   });
 
   it('has no Player key when the saved value is broken', () => {

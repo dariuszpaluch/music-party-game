@@ -15,7 +15,10 @@ const joinedPlayerFrom = (saved: unknown, keyName: 'playerKey' | 'token'): Joine
   return typeof playerId === 'string' && typeof playerKey === 'string' ? { playerId, playerKey } : undefined;
 };
 
-/** Saves under the new name only. Undefined forgets the Player key. */
+/**
+ * Saves under the new name only. Undefined forgets the Player key. When storage fails, it reports the error to the
+ * global error handlers (the error tracker) and does not throw: the phone keeps the Player key until a reload.
+ */
 export const savePlayerKey = (joinedPlayer: JoinedPlayer | undefined): void => {
   try {
     localStorage.removeItem(FORMER_PLAYER_KEY_STORAGE);
@@ -25,7 +28,9 @@ export const savePlayerKey = (joinedPlayer: JoinedPlayer | undefined): void => {
     } else {
       localStorage.removeItem(PLAYER_KEY_STORAGE);
     }
-  } catch {}
+  } catch (error) {
+    reportError(error);
+  }
 };
 
 /**
