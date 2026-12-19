@@ -3,7 +3,7 @@ import { giveUp } from './ask';
 import { refuse } from './refusal';
 import { clockMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
-import { finishSteal, startSteal, thiefTimeout } from './steal';
+import { finishSteal, thiefTimeout } from './steal';
 import { toConfirmedSelection, giveAnswer, next, tableOf, withTurn } from './turn';
 
 const clockFor = (turn: Turn): ClockName | null => {
@@ -48,10 +48,10 @@ const dropCard = (state: GameState): GameState => {
   };
 };
 
-const giveEmptyAnswer = (state: GameState, nowMs: number): GameState => {
+const giveEmptyAnswer = (state: GameState): GameState => {
   const { turn } = tableOf(state);
 
-  return startSteal(giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0), nowMs);
+  return giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0);
 };
 
 const CLOCK_ENDS: Record<ClockName, { move: Move; end: (state: GameState, nowMs: number) => GameState }> = {
@@ -117,7 +117,7 @@ export const nextDeadline = (state: GameState): number | null => {
   return due.length ? Math.min(...due) : null;
 };
 
-/** Returns the undo step it makes (null: not a move to undo). */
+/** Returns the undo step it makes (null: not a move to undo). An Answer it gives does not open the Steal window: `playMove` does. */
 export const finishClocks = (state: GameState, nowMs: number): { state: GameState; move: Move | null } | null => {
   const revealed = finishSteal(state, nowMs);
 

@@ -2,20 +2,12 @@ import { STEAL_MS, type PlayerView } from '../../shared/game';
 import { finishClocks, settleClock } from './clock';
 import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { playMove } from './move';
 import { Refusal } from './refusal';
 import { trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import {
-  allPassed,
-  claimSteal,
-  endSteal,
-  finishSteal,
-  passSteal,
-  startSteal,
-  steal as thiefConfirms,
-  thiefTimeout,
-} from './steal';
-import { giveAnswer, start, withTurn } from './turn';
+import { allPassed, claimSteal, endSteal, finishSteal, passSteal, steal as thiefConfirms, thiefTimeout } from './steal';
+import { start, withTurn } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 
@@ -45,8 +37,8 @@ const playing = (): GameState => {
   return start(lobby, { cards: DECK, collections: [], random: FIRST });
 };
 
-const window = (position: number, state = playing(), typed?: { title: string; artist: string }): GameState =>
-  startSteal(giveAnswer(state, 'p2', position, typed), NOW);
+const window = (position: number, state = playing(), answer = { title: '', artist: '' }): GameState =>
+  playMove(state, { kind: 'answer', playerId: 'p2', position, answer, by: 'player' }, NOW);
 
 const offline = (): GameState => withPlayer(playing(), 'p1', { phone: false });
 
@@ -367,7 +359,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
       clock: { name: 'thiefSelection', endsAt: T + 2_000 + 10_000 },
     });
 
-    const timedOut = recordUndo(claimed, 'steal', 'p2', finishClocks(claimed, T + 10_000)!.state);
+    const timedOut = playMove(claimed, { kind: 'clock-end' }, T + 10_000);
     const retried = settleClock(undoLast(timedOut, T + 11_000), T + 11_000);
     expect(turnOf(retried)).toMatchObject({ thief: { selecting: true }, clock: { name: 'thiefSelection' } });
   });

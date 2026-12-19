@@ -1,7 +1,7 @@
-import { finishClocks, nextDeadline } from './clock';
+import { nextDeadline } from './clock';
 import type { ChangeGame, GameDocument } from './gameStore';
+import { playMove } from './move';
 import type { createTurnEffects } from './turnEffects';
-import { recordUndo } from './undo';
 
 type ClockTimerOptions = {
   game: GameDocument;
@@ -23,24 +23,17 @@ export const createClockTimer = ({ game, changeGame, effects, now }: ClockTimerO
     }
 
     try {
-      const before = (await game.get()).table?.turn.step;
-      let advanced = false;
+      let before = await game.get();
       const after = await changeGame((state) => {
-        const due = finishClocks(state, now());
-        advanced = due?.move === 'next';
+        before = state;
 
-        if (!due?.move) {
-          return due?.state ?? state;
-        }
-
-        const actorId = advanced ? null : (state.table?.turn.playerId ?? null);
-
-        return recordUndo(state, due.move, actorId, due.state);
+        return playMove(state, { kind: 'clock-end' }, now());
       });
+      const advanced = after.phase !== before.phase || after.table?.turn.id !== before.table?.turn.id;
 
       if (advanced) {
         await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
-      } else if (before !== 'revealed' && after.table?.turn.step === 'revealed') {
+      } else if (before.table?.turn.step !== 'revealed' && after.table?.turn.step === 'revealed') {
         await effects.revealTurn();
       }
 

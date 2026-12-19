@@ -9,17 +9,17 @@ import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
-import { answerAsk } from './ask';
 import { stopAutoAdvance } from './clock';
 import { endGame, setTarget } from './ending';
 import type { ChangeGame, GameDocument } from './gameStore';
 import { omitSong, repeatTurn, requirePhoneless, setPaused } from './hostActions';
+import { playMove } from './move';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
 import { songStartSchema, clockSettingSchema, type GameState } from './state';
-import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
-import { judgeAnswer, giveAnswer, type GivenAnswer, next, confirmSelection, select, start, tableOf } from './turn';
+import { claimSteal, endIfAllPassed, endSteal, passSteal, steal } from './steal';
+import { judgeAnswer, next, confirmSelection, select, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
 
@@ -86,15 +86,6 @@ export const createGameRoutes = ({
   now,
   random,
 }: GameRouteOptions) => {
-  const giveAnswerAndOpenWindow = (
-    state: GameState,
-    playerId: string,
-    position: number,
-    answer: GivenAnswer,
-    nowMs?: number,
-  ): GameState =>
-    recordUndo(state, 'answer', playerId, startSteal(giveAnswer(state, playerId, position, answer, nowMs), now()));
-
   const host = express.Router();
   let starting = false;
   host.post('/game/start', async (_req, res) => {
@@ -277,7 +268,13 @@ export const createGameRoutes = ({
     const after = await changeGame((state) => {
       hostTurn(state, turnId);
 
-      return giveAnswerAndOpenWindow(state, tableOf(state).turn.playerId, position, { title, artist, mode });
+      const { playerId } = tableOf(state).turn;
+
+      return playMove(
+        state,
+        { kind: 'answer', playerId, position, answer: { title, artist, mode }, by: 'host' },
+        now(),
+      );
     });
 
     if (after.table?.turn.step === 'revealed') {
@@ -401,9 +398,7 @@ export const createGameRoutes = ({
   player.post('/player/ask', async (req, res) => {
     const { knows } = parseWith(askSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    const after = await changeGame((state) =>
-      recordUndo(state, knows ? 'ask-yes' : 'ask-no', id, answerAsk(state, id, knows, now())),
-    );
+    const after = await changeGame((state) => playMove(state, { kind: 'ask', playerId: id, knows }, now()));
 
     if (after.table?.turn.step === 'revealed') {
       await effects.revealTurn();
@@ -415,7 +410,7 @@ export const createGameRoutes = ({
     const { position, title, artist, mode } = parseWith(givenAnswerSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     const after = await changeGame((state) =>
-      giveAnswerAndOpenWindow(state, id, position, { title, artist, mode }, now()),
+      playMove(state, { kind: 'answer', playerId: id, position, answer: { title, artist, mode }, by: 'player' }, now()),
     );
 
     if (after.table?.turn.step === 'revealed') {
