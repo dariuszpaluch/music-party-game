@@ -5,7 +5,7 @@ import path from 'path';
 import type { TvView, PlayerView, JoinedPlayer } from '../../shared/game';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
-import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { createFakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
 
@@ -18,17 +18,15 @@ describe('steal routes (a real window of 400 ms)', () => {
   let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
-  let music: FakeMusic;
 
   beforeEach(async () => {
     store = new KvStore(':memory:');
-    music = createFakeMusic();
     app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
-      music,
+      music: createFakeMusic(),
       collectionsDir: path.join(__dirname, '../collections/fixtures'),
       random: () => 0,
       stealMs: windowMs,
@@ -148,13 +146,11 @@ describe('steal routes (a real window of 400 ms)', () => {
     await send('/api/player/steal/claim', {}, as(others[0]));
     expect((await send('/api/player/steal/pass', {}, as(others[1]))).status).toBe(204);
     expect((await phoneView(others[1])).table!.turn.step).toBe('stealing');
-    const calls = music.calls.length;
     expect((await send('/api/player/steal', { position: right[0] }, as(others[0]))).status).toBe(204);
 
     const revealed = (await phoneView(others[1])).table!.turn;
     expect(revealed).toMatchObject({ step: 'revealed' });
     expect(revealed.reveal).toMatchObject({ stolenBy: others[0].playerId });
-    expect(music.calls.slice(calls).some(({ action }) => action === 'setVolume')).toBe(true);
   });
 
   it('reveals at once when the thief confirms and the third phone did not pass', async () => {
@@ -162,12 +158,10 @@ describe('steal routes (a real window of 400 ms)', () => {
     await send('/api/player/answer', { position: wrong[0] }, as(active));
     await send('/api/player/steal/claim', {}, as(others[0]));
     expect((await phoneView(others[1])).table!.turn.step).toBe('stealing');
-    const calls = music.calls.length;
 
     expect((await send('/api/player/steal', { position: right[0] }, as(others[0]))).status).toBe(204);
 
     expect((await phoneView(others[1])).table!.turn).toMatchObject({ step: 'revealed' });
-    expect(music.calls.slice(calls).some(({ action }) => action === 'setVolume')).toBe(true);
   });
 
   it('runs the full window after the Confirmed selection of the thief while a Phoneless player plays', async () => {

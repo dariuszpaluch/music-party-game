@@ -142,7 +142,7 @@ const ROWS: Row[] = [
   ['claim a Steal', windowOpen, move({ kind: 'claim-steal', playerId: 'p1', by: 'player' }), none],
   ['Steal, the last one', claimed, move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' }), reveal],
   ['pass, the last one', windowOpen, move({ kind: 'pass', playerId: 'p1' }), reveal],
-  ['host ends the Steal window', windowOpen, onTurn((turnId) => ({ kind: 'reveal', turnId })), reveal],
+  ['the host closes the Steal window', windowOpen, onTurn((turnId) => ({ kind: 'reveal', turnId })), reveal],
   ['verdict', revealed, onTurn((turnId) => ({ kind: 'verdict', accepted: true, turnId })), none],
   ['Next', judged, move({ kind: 'next' }), quietPlay],
   ['Next, the last card ends the game', () => noDeck(judged()), move({ kind: 'next' }), pause],
