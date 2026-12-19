@@ -18,7 +18,7 @@ const COLLECTIONS = path.join(FIXTURES, 'collections');
 const OLD_KEYS = ['game', 'decks', 'songEdits', 'disabledSongs', 'years', 'music', 'spotify-auth'] as const;
 
 type OldCard = { trackId: string };
-type OldTurn = { gap: number; thief: { playerId: string }; steals: { gap: number }[] };
+type OldTurn = { gap: number; selected: number | null; thief: { playerId: string }; steals: { gap: number }[] };
 type OldGame = {
   players: { id: string; token: string }[];
   removed: { id: string; token: string }[];
@@ -115,6 +115,7 @@ describe('kv data saved before the glossary sync', () => {
     );
     expect(new Set(turns.map(({ step }) => step))).toEqual(new Set(['placing', 'stealing', 'revealed']));
     expect(turns.some(({ autoAdvanceStopped }) => autoAdvanceStopped)).toBe(true);
+    expect(turns.map(({ selection }) => selection)).toEqual(oldTurns.map(({ selected }) => selected));
     expect(turns.map(({ position }) => position)).toEqual(oldTurns.map(({ gap }) => gap));
     expect(turns.flatMap(({ steals }) => steals.map(({ position }) => position))).toEqual(
       oldTurns.flatMap(({ steals }) => steals.map(({ gap }) => gap)),
