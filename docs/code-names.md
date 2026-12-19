@@ -1,6 +1,6 @@
 # Code names
 
-The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12).
+The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12), or the ticket of the architecture cleanup (AC 08).
 
 - Use the new word in all new code, tests and docs.
 - Code names are camelCase. Routes, test ids, error codes and move names are kebab-case.
@@ -68,6 +68,7 @@ The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This lis
 | `coin` (`coinPop`, `coinOut`, the keyframes `coin-pop`, `coin-out`) | `token` (`tokenPop`, `tokenOut`, `token-pop`, `token-out`) | GS 11 | |
 | `exchange` | `trade` | GS 11 | The only one left was the OAuth "code exchange" in a test title. It is not a Trade, so the title now says it in other words. |
 | `host` for the TV screen (`src/frontend/host/`, `HostScreen`, `HostLobby`, `HostGame`, `HostEnd`, `HostGate`, `HostView`, `hostView`, the view stream, `Viewer` kind `'host'` and the log line "host screen connected" in `hub.ts`, `isHost` in `app.ts`, click log screen `'host'` in `app.ts` and `clickLog.ts`, `LIMITS.host` in `turnLayout.ts`, i18n `hostJoinTitle`, `hostJoinLead`, the view `host` of `simulation/leaks.ts`, test ids `host-game`, `host-end`, `host-lobby`, e2e `openHost`, `HOST_VIEWPORT`, `hostEnded` and the page `host`, "host screen", "host page" and "host view" in docs, comments and test names) | `tv` (`src/frontend/tv/`, `TvScreen`, `TvLobby`, `TvGame`, `TvEnd`, `TvGate`, `TvView`, `tvView`, `Viewer` kind `'tv'`, "TV connected", `isTv`, screen `'tv'`, `LIMITS.tv`, `tvJoinTitle`, `tvJoinLead`, view `tv`, test ids `tv-game`, `tv-end`, `tv-lobby`, `openTv`, `TV_VIEWPORT`, `tvEnded`, page `tv`, "TV", "TV page", "TV view") | GS 12 | `host` stays for the person: the `/api/host/*` routes (also the stream `/api/host/events`, which needs the host key), `host-play`, `hostKey`, the host's play panel (`HostPlayPanel`, `HostStep`, `hostTurn`, `data-host-panel`), the test ids of the host's actions (`host-step`, `host-next`, `host-play`, `host-end-steal`), the folder `src/server/host/` and `'host'` as the name in the action log. The page address `/admin` stays. The Polish "ekran hosta" is "telewizor". |
+| phone screens `exch`, `osteal`, `sdone`, `swin`, `sbad` | `trade`, `otherThief`, `stealDone`, `stealWon`, `stealLost` | AC 08 | Also in the `data-screen` attribute of the phone. The phone screen choice now returns the screen with its data. The old `watchStage` is merged into it. |
 
 ## Exceptions
 

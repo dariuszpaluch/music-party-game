@@ -1,5 +1,7 @@
 import type { PublicPlayer, RevealView, Spends, StealWindow, TableView, TurnView } from '../../shared/game';
-import { gameScreen, type GameView } from './gameScreen';
+import { gameScreen as screenOf, type GameView } from './gameScreen';
+
+const gameScreen = (...args: Parameters<typeof screenOf>) => screenOf(...args)?.kind;
 
 const player = (id: string): PublicPlayer => ({
   id,
@@ -90,10 +92,10 @@ describe('gameScreen', () => {
       expect(gameScreen(view(turn, TRADE, { paused: true }), 'trade')).toBe('paused');
     }
 
-    expect(gameScreen(view(ANSWER_STEP, TRADE, { paused: false }), 'trade')).toBe('exch');
+    expect(gameScreen(view(ANSWER_STEP, TRADE, { paused: false }), 'trade')).toBe('trade');
   });
 
-  it('is exch while I ask to trade and the view allows it, on any turn and in any step', () => {
+  it('is trade while I ask to trade and the view allows it, on any turn and in any step', () => {
     for (const turn of [
       SELECTING,
       STEALING,
@@ -101,7 +103,7 @@ describe('gameScreen', () => {
       MY_TURN,
       { ...MY_TURN, confirmedSelection: 1, ask: 'open' as const },
     ]) {
-      expect(gameScreen(view(turn, TRADE), 'trade')).toBe('exch');
+      expect(gameScreen(view(turn, TRADE), 'trade')).toBe('trade');
     }
   });
 
@@ -154,10 +156,10 @@ describe('gameScreen', () => {
       expect(gameScreen(revealed({ stolenBy: 'Kasia', steals: [OTHER_STEAL] }, 'Ola'))).toBe('bad');
     });
 
-    it('is swin when my steal won and sbad when I stole and lost', () => {
-      expect(gameScreen(revealed({ stolenBy: 'Ola', steals: [MINE_STEAL] }))).toBe('swin');
-      expect(gameScreen(revealed({ stolenBy: null, steals: [MINE_STEAL] }))).toBe('sbad');
-      expect(gameScreen(revealed({ outcome: 'right', stolenBy: null, steals: [MINE_STEAL] }))).toBe('sbad');
+    it('is stealWon when my steal won and stealLost when I stole and lost', () => {
+      expect(gameScreen(revealed({ stolenBy: 'Ola', steals: [MINE_STEAL] }))).toBe('stealWon');
+      expect(gameScreen(revealed({ stolenBy: null, steals: [MINE_STEAL] }))).toBe('stealLost');
+      expect(gameScreen(revealed({ outcome: 'right', stolenBy: null, steals: [MINE_STEAL] }))).toBe('stealLost');
     });
 
     it('is reveal for a player who did not steal, also when someone else stole', () => {
@@ -185,27 +187,93 @@ describe('gameScreen in the steal window', () => {
     expect(gameScreen(view({ ...STEALING, steal: { ...WINDOW, passed: ['Tomek'] } }))).toBe('steal');
     expect(
       gameScreen(view({ ...passed, steal: { ...passed.steal, thief: { playerId: 'Tomek', selecting: true } } })),
-    ).toBe('osteal');
+    ).toBe('otherThief');
   });
 
-  it('is thiefSelection while I select as the thief, and sdone once my Confirmed selection is sent or the time ran out', () => {
+  it('is thiefSelection while I select as the thief, and stealDone once my Confirmed selection is sent or the time ran out', () => {
     expect(gameScreen(view(thief('Ola', true)))).toBe('thiefSelection');
-    expect(gameScreen(view(thief('Ola', false)))).toBe('sdone');
+    expect(gameScreen(view(thief('Ola', false)))).toBe('stealDone');
   });
 
-  it('is osteal while someone else is the thief, in any state of their Selection', () => {
-    expect(gameScreen(view(thief('Tomek', true)))).toBe('osteal');
-    expect(gameScreen(view(thief('Tomek', false)))).toBe('osteal');
+  it('is otherThief while someone else is the thief, in any state of their Selection', () => {
+    expect(gameScreen(view(thief('Tomek', true)))).toBe('otherThief');
+    expect(gameScreen(view(thief('Tomek', false)))).toBe('otherThief');
   });
 
-  it('is ownsteal on the active phone while nobody steals, and osteal once someone does', () => {
+  it('is ownsteal on the active phone while nobody steals, and otherThief once someone does', () => {
     expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }))).toBe('ownsteal');
-    expect(gameScreen(view({ ...thief('Tomek', true), playerId: 'Ola' }))).toBe('osteal');
+    expect(gameScreen(view({ ...thief('Tomek', true), playerId: 'Ola' }))).toBe('otherThief');
   });
 
   it('is paused in every steal state while the host paused the game', () => {
     for (const turn of [STEALING, thief('Ola', true), thief('Tomek', true), { ...STEALING, playerId: 'Ola' }]) {
       expect(gameScreen(view(turn, {}, { paused: true }))).toBe('paused');
     }
+  });
+});
+
+describe('gameScreen data', () => {
+  const kasia = player('Kasia');
+
+  it('gives the Confirmed selection to the Answer step, so the screen needs no check of the view', () => {
+    expect(screenOf(view({ ...MY_TURN, confirmedSelection: 2, ask: 'yes' }))).toEqual({ kind: 'say', position: 2 });
+  });
+
+  it('gives the active player to the wait screen, and nothing when the view has no such player', () => {
+    expect(screenOf(view(SELECTING))).toEqual({ kind: 'wait', active: kasia });
+    expect(screenOf(view({ ...SELECTING, playerId: 'Nobody' }))).toBeNull();
+  });
+
+  it("gives the active player's Confirmed selection and the window to the steal screens", () => {
+    expect(screenOf(view(STEALING))).toEqual({
+      kind: 'steal',
+      active: kasia,
+      steal: WINDOW,
+      activeConfirmedSelection: 1,
+    });
+    expect(screenOf(view({ ...STEALING, playerId: 'Ola' }))).toEqual({ kind: 'ownsteal', confirmedSelection: 1 });
+
+    const thief = { ...WINDOW, thief: { playerId: 'Ola', selecting: true } };
+    expect(screenOf(view({ ...STEALING, steal: thief }))).toEqual({
+      kind: 'thiefSelection',
+      active: kasia,
+      steal: thief,
+      activeConfirmedSelection: 1,
+    });
+  });
+
+  it('gives my own Confirmed selection to stealDone, or null when my time ran out', () => {
+    const done = (confirmedSelections: StealWindow['confirmedSelections']) =>
+      screenOf(
+        view({ ...STEALING, steal: { ...WINDOW, thief: { playerId: 'Ola', selecting: false }, confirmedSelections } }),
+      );
+
+    expect(done([{ playerId: 'Ola', position: 3 }])).toEqual({
+      kind: 'stealDone',
+      active: kasia,
+      confirmedSelection: 3,
+    });
+    expect(done([])).toEqual({ kind: 'stealDone', active: kasia, confirmedSelection: null });
+  });
+
+  it('gives the Thief to otherThief, also when the Thief is not in the view', () => {
+    const steal = (playerId: string): StealWindow => ({ ...WINDOW, thief: { playerId, selecting: true } });
+
+    expect(screenOf(view({ ...STEALING, steal: steal('Kasia'), playerId: 'Ola' }))).toEqual({
+      kind: 'otherThief',
+      steal: steal('Kasia'),
+      thief: kasia,
+    });
+    expect(screenOf(view({ ...STEALING, steal: steal('Tomek') }))).toMatchObject({
+      kind: 'otherThief',
+      thief: undefined,
+    });
+  });
+
+  it('gives the reveal and the active player to the result screens; on my turn I am the active player', () => {
+    const revealed = view({ ...REVEALED, playerId: 'Ola' });
+
+    expect(screenOf(revealed)).toEqual({ kind: 'bad', reveal: REVEAL, active: revealed.me });
+    expect(screenOf(view(REVEALED))).toEqual({ kind: 'reveal', reveal: REVEAL, active: kasia });
   });
 });
