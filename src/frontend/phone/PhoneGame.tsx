@@ -73,6 +73,9 @@ const SelectionTimeline = ({
   const confirming = useAction();
   const problem = confirming.problem ?? selectProblem;
 
+  // The draft is keyed by Round and player only: a Selection again (Repeat turn, Omit song) means a new card.
+  useEffect(clearDraft, []);
+
   useEffect(() => {
     if (!selecting.current) {
       setMySelection(selection);

@@ -393,5 +393,18 @@ describe('PhoneGame frame', () => {
 
       expect((byId('answer-title') as HTMLInputElement).value).toBe('Baśka');
     });
+
+    it('drops what I typed when Repeat turn or Omit song brings a new card in the same Round', () => {
+      show(typing(gameView(answering)));
+      const field = byId('answer-title') as HTMLInputElement;
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'Baśka');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      show(typing(gameView({ ...SELECTING, playerId: 'Ola' })));
+      show(typing(gameView(answering)));
+
+      expect((byId('answer-title') as HTMLInputElement).value).toBe('');
+    });
   });
 });
