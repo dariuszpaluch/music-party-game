@@ -15,11 +15,9 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   const { turn } = table;
   const pause = paused ? freezeDeadline : resumeDeadline;
   const clock = turn.clock && pause(turn.clock, nowMs);
-  // While the thief selects, the Steal window stays frozen after a resume.
+  const thiefSelects = turn.thief?.selecting === true;
   const stealWindow =
-    turn.step === 'stealing' && turn.stealWindow && !turn.thief?.selecting
-      ? pause(turn.stealWindow, nowMs)
-      : turn.stealWindow;
+    turn.step === 'stealing' && turn.stealWindow && !thiefSelects ? pause(turn.stealWindow, nowMs) : turn.stealWindow;
 
   return { ...state, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } };
 };
@@ -117,8 +115,9 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
     turn: endedTurn(turn, 'ended'),
   };
 
-  // Nobody left: the ended Turn waits until the host adds a player.
-  if (!ended.order.length && !ended.turnSkip.length) {
+  const isNobodyLeft = !ended.order.length && !ended.turnSkip.length;
+
+  if (isNobodyLeft) {
     return { ...left, table: ended };
   }
 

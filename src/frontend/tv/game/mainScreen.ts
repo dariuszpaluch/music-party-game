@@ -43,8 +43,8 @@ export const mainScreen = ({ table: { turn }, players }: GameView, shownTurnId: 
   }
 
   const position = turn.position ?? 0;
-  // A card that landed is on the Timeline already: the bounds leave it out.
-  const timeline = reveal.outcome === 'right' ? active.timeline.filter((_, i) => i !== position) : active.timeline;
+  const timelineWithoutLandedCard =
+    reveal.outcome === 'right' ? active.timeline.filter((_, i) => i !== position) : active.timeline;
 
   return {
     kind: 'revealAnimation',
@@ -52,7 +52,7 @@ export const mainScreen = ({ table: { turn }, players }: GameView, shownTurnId: 
     reveal,
     animation,
     thief: players.find(({ id }) => id === reveal.stolenBy),
-    bounds: positionBounds(timeline, position),
+    bounds: positionBounds(timelineWithoutLandedCard, position),
   };
 };
 

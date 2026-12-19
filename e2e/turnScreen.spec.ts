@@ -49,6 +49,7 @@ const view = ({
   activePhone?: boolean;
 }): TvView => {
   const list = players(activeCards, activePhone);
+  const playerAfterKasia = list[list.findIndex(({ id }) => id === 'kasia') + 1].id;
   const table: TableView = {
     paused: false,
     turnSkip: [],
@@ -84,8 +85,7 @@ const view = ({
     target: 10,
     settings: DEFAULT_SETTINGS,
     standings: null,
-    // The server says who plays next; here it is the player after Kasia in the order.
-    next: { kind: 'turn', playerId: list[list.findIndex(({ id }) => id === 'kasia') + 1].id },
+    next: { kind: 'turn', playerId: playerAfterKasia },
   };
 };
 

@@ -229,9 +229,9 @@ describe('the tie-break', () => {
       ['p3', 1],
       ['p4', 1],
     ].reduce((current, [id, cards]) => score(current, id as string, cards as number, 2), started);
-    // The last Turn of the round. Tomek, the next player in the order, is not tied.
-    const table = { ...scored.table!, order: ['p3', 'p1', 'p2', 'p4'], turnIndex: 3 };
-    const lastTurn = play({ ...scored, table: { ...table, turn: { ...table.turn, playerId: 'p4' } } });
+    const tomekFirstInOrder = { ...scored.table!, order: ['p3', 'p1', 'p2', 'p4'], turnIndex: 3 };
+    const lastTurnOfRound = { ...tomekFirstInOrder, turn: { ...tomekFirstInOrder.turn, playerId: 'p4' } };
+    const lastTurn = play({ ...scored, table: lastTurnOfRound });
 
     expect(tvView(lastTurn).next).toEqual({ kind: 'turn', playerId: 'p1' });
     expect(next(lastTurn).table).toMatchObject({ tieBreak: ['p1', 'p2'], turn: { playerId: 'p1' } });
