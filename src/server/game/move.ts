@@ -1,6 +1,6 @@
 import type { Move } from '../../shared/game';
 import { answerAsk } from './ask';
-import { finishClocks, stopAutoAdvance } from './clock';
+import { finishClocks, stopAutoAdvance, type ClockEnd } from './clock';
 import { omitSong, repeatTurn, requirePhoneless } from './hostActions';
 import { refuse } from './refusal';
 import { skip, trade } from './spend';
@@ -101,6 +101,16 @@ const forPhoneless = (state: GameState, move: { by: 'player' | 'host'; playerId:
   return move.playerId;
 };
 
+const CLOCK_END_UNDO: Readonly<Record<ClockEnd, Move | null>> = {
+  stealWindow: 'reveal',
+  selectionTaken: null,
+  selection: 'reveal',
+  ask: 'ask-no',
+  answerStep: 'answer',
+  thiefSelection: 'steal',
+  autoAdvance: 'next',
+};
+
 const playClockEnd = (state: GameState, nowMs: number): Played => {
   const due = finishClocks(state, nowMs);
 
@@ -108,12 +118,12 @@ const playClockEnd = (state: GameState, nowMs: number): Played => {
     return { state, undo: null, playerId: null };
   }
 
-  const playerId = due.move === 'next' ? null : tableOf(state).turn.playerId;
+  const undo = CLOCK_END_UNDO[due.ended];
+  const playerId = undo === 'next' ? null : tableOf(state).turn.playerId;
 
-  return { state: due.state, undo: due.move, playerId };
+  return { state: due.state, undo, playerId };
 };
 
-/** Each case names the undo step of its Move (`undo: null`: the host cannot Undo it) and the player it names. */
 const playRule = (state: GameState, move: MoveInput, nowMs: number): Played => {
   switch (move.kind) {
     case 'select':

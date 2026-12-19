@@ -1,4 +1,4 @@
-import type { ClockName, ClockView, Move } from '../../shared/game';
+import type { ClockName, ClockView } from '../../shared/game';
 import { giveUp } from './ask';
 import { isFrozen, isOver, startDeadline, timeLeft } from './deadline';
 import { refuse } from './refusal';
@@ -42,13 +42,19 @@ const giveEmptyAnswer = (state: GameState): GameState => {
   return giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0);
 };
 
-const CLOCK_ENDS: Record<ClockName, { move: Move; end: (state: GameState, nowMs: number) => GameState }> = {
-  selection: { move: 'reveal', end: dropCard },
-  ask: { move: 'ask-no', end: giveUp },
-  answerStep: { move: 'answer', end: giveEmptyAnswer },
-  thiefSelection: { move: 'steal', end: thiefTimeout },
-  autoAdvance: { move: 'next', end: (state) => next(state) },
+const CLOCK_ENDS: Readonly<Record<ClockName, (state: GameState, nowMs: number) => GameState>> = {
+  selection: dropCard,
+  ask: giveUp,
+  answerStep: giveEmptyAnswer,
+  thiefSelection: thiefTimeout,
+  autoAdvance: (state) => next(state),
 };
+
+/**
+ * The deadline that ran out: the Steal window or the Clock of the step. `selectionTaken`: the Selection clock ran out
+ * with a tapped Position, which becomes the Confirmed selection.
+ */
+export type ClockEnd = ClockName | 'stealWindow' | 'selectionTaken';
 
 /** Starts the clock of the current step, or clears an old one. A running clock keeps its time. */
 export const settleClock = (state: GameState, nowMs: number): GameState => {
@@ -95,12 +101,12 @@ export const nextDeadline = (state: GameState): number | null => {
   return due.length ? Math.min(...due) : null;
 };
 
-/** Returns the undo step it makes (null: not a move to undo). An Answer it gives does not open the Steal window: `playMove` does. */
-export const finishClocks = (state: GameState, nowMs: number): { state: GameState; move: Move | null } | null => {
+/** Null when no deadline ran out. An Answer it gives does not open the Steal window: `playMove` does. */
+export const finishClocks = (state: GameState, nowMs: number): { state: GameState; ended: ClockEnd } | null => {
   const revealed = finishSteal(state, nowMs);
 
   if (revealed !== state) {
-    return { state: revealed, move: 'reveal' };
+    return { state: revealed, ended: 'stealWindow' };
   }
 
   const table = state.phase === 'playing' ? state.table : null;
@@ -113,12 +119,10 @@ export const finishClocks = (state: GameState, nowMs: number): { state: GameStat
   const { selection } = table.turn;
 
   if (clock.name === 'selection' && selection !== null) {
-    return { state: toConfirmedSelection(state, selection), move: null };
+    return { state: toConfirmedSelection(state, selection), ended: 'selectionTaken' };
   }
 
-  const { move, end } = CLOCK_ENDS[clock.name];
-
-  return { state: end(state, nowMs), move };
+  return { state: CLOCK_ENDS[clock.name](state, nowMs), ended: clock.name };
 };
 
 export const clockView = ({ clock }: Turn, nowMs: number): ClockView | null =>

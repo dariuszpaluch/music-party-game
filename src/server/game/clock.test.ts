@@ -32,7 +32,6 @@ const placing = (): GameState => {
 
 const turnOf = (state: GameState) => state.table!.turn;
 const tick = (state: GameState, at: number): GameState => playMove(state, { kind: 'clock-end' }, at);
-/** A Steal window setting of 0: the Answer reveals at once. */
 const noWindow = (state: GameState): GameState => setSettings(state, { times: { steal: 0 } });
 
 describe('the Selection clock', () => {
@@ -57,7 +56,7 @@ describe('the Selection clock', () => {
 
     expect(tick(state, NOW + SELECTION_MS - 1)).toBe(state);
     const done = finishClocks(state, NOW + SELECTION_MS)!;
-    expect(done.move).toBe('reveal');
+    expect(tick(state, NOW + SELECTION_MS).undo.at(-1)).toMatchObject({ move: 'reveal', player: 'Ola' });
     expect(turnOf(done.state)).toMatchObject({
       step: 'revealed',
       outcome: 'timeout',
@@ -84,7 +83,7 @@ describe('the Selection clock', () => {
     expect(playerView(withSelection, 'p1', NOW)).toMatchObject({ selection: null });
 
     const done = finishClocks(withSelection, NOW + SELECTION_MS)!;
-    expect(done.move).toBeNull();
+    expect(tick(withSelection, NOW + SELECTION_MS).undo).toEqual(withSelection.undo);
     const title = settleClock(done.state, NOW + SELECTION_MS);
     expect(turnOf(title)).toMatchObject({ step: 'placing', position: 1, outcome: null, ask: 'open' });
     expect(turnOf(title).clock).toEqual({
@@ -143,7 +142,7 @@ describe('the Selection clock', () => {
 
     expect(turnOf(open)).toMatchObject({ step: 'stealing', clock: null });
     expect(nextDeadline(open)).toBe(NOW + 15_000);
-    expect(finishClocks(open, NOW + 15_000)).toMatchObject({ move: 'reveal' });
+    expect(tick(open, NOW + 15_000).undo.at(-1)).toMatchObject({ move: 'reveal', player: 'Ola' });
   });
 
   it('starts again with its full time after an undo brings the placing step back', () => {
@@ -300,7 +299,7 @@ describe('the auto-advance clock', () => {
 
     expect(tick(state, END + AUTO_MS - 1)).toBe(state);
     const done = finishClocks(state, END + AUTO_MS)!;
-    expect(done.move).toBe('next');
+    expect(tick(state, END + AUTO_MS).undo.at(-1)).toMatchObject({ move: 'next', player: null });
     expect(turnOf(done.state)).toMatchObject({ playerId: 'p1', step: 'placing', position: null, clock: null });
     expect(done.state.table!.turnIndex).toBe(1);
   });

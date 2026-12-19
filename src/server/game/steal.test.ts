@@ -314,7 +314,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     const due = finishClocks(thief(), T + 10_000)!;
     const after = settleClock(due.state, T + 10_000);
 
-    expect(due.move).toBe('steal');
+    expect(playMove(thief(), { kind: 'clock-end' }, T + 10_000).undo.at(-1)).toMatchObject({ move: 'steal' });
     expect(turnOf(after)).toMatchObject({
       steals: [],
       thief: { playerId: 'p3', selecting: false },
@@ -463,7 +463,7 @@ describe('passSteal ("Nie kradnę")', () => {
     const endsAt = turnOf(passed).clock!.endsAt!;
     const done = finishClocks(passed, endsAt)!;
 
-    expect(done).toMatchObject({ move: 'steal' });
+    expect(playMove(passed, { kind: 'clock-end' }, endsAt).undo.at(-1)).toMatchObject({ move: 'steal' });
     expect(turnOf(done.state).step).toBe('revealed');
   });
 
