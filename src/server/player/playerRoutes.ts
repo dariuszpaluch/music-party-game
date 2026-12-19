@@ -4,9 +4,10 @@ import { z } from 'zod';
 
 import type { JoinedPlayer } from '../../shared/game';
 import { HttpError, parseWith } from '../core';
-import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
+import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { removePlayer } from '../game/hostActions';
 import { findPlayerByKey, joinLobby } from '../game/lobby';
+import { refuse } from '../game/refusal';
 import type { GameState, Player } from '../game/state';
 import type { createTurnEffects } from '../game/turnEffects';
 import { playerView } from '../game/views';

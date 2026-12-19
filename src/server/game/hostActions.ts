@@ -1,7 +1,7 @@
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
 import { pauseClock } from './clock';
 import { finishGame } from './ending';
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import type { GameState, Turn } from './state';
 import { drawCard, moveTo, newTurn, nextTable, tieShare, skipUnavailable, tableOf } from './turn';
 

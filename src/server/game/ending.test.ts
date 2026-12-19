@@ -1,6 +1,6 @@
-import { HttpError } from '../core';
 import { finishGame, rankPlayers, endGame, setTarget, targetReached } from './ending';
 import { joinLobby } from './lobby';
+import { Refusal } from './refusal';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
 import { giveAnswer, next, reveal, start } from './turn';
@@ -36,7 +36,7 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) {
+    if (error instanceof Refusal) {
       return error.message;
     }
 

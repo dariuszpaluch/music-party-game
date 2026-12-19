@@ -1,10 +1,10 @@
-import express, { type Express } from 'express';
+import express, { type ErrorRequestHandler, type Express } from 'express';
 import path from 'path';
 
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
 import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
-import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from './core';
+import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
 import { endGame } from './game/ending';
@@ -12,6 +12,7 @@ import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
 import { findPlayerByKey } from './game/lobby';
+import { Refusal } from './game/refusal';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -33,6 +34,7 @@ import { createYears } from './years/yearRoutes';
 export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_BAD_REQUEST = 400;
 
 const baseManifest = pwaManifest({
   name: 'Music Party',
@@ -73,6 +75,10 @@ export type AppOptions = {
   /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
   covers?: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
 };
+
+/** A rule refused a Move: answer 400 `{ error: code }`. */
+const refusalAnswer: ErrorRequestHandler = (error, _req, _res, next) =>
+  next(error instanceof Refusal ? new HttpError(HTTP_BAD_REQUEST, error.message) : error);
 
 /** Resolves when the look-ahead of a Collection with only Spotify links has nothing left to load. */
 export const whenDeckIdle = (app: Express): Promise<void> =>
@@ -261,6 +267,7 @@ export const createApp = ({
 
     renderShell(req, res, next);
   });
+  app.use(refusalAnswer);
   app.use(jsonErrorHandler);
 
   return app;

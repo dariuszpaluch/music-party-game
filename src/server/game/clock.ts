@@ -1,6 +1,6 @@
 import type { ClockName, ClockView, Move } from '../../shared/game';
 import { giveUp } from './ask';
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import { clockMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
 import { finishSteal, startSteal, thiefTimeout } from './steal';

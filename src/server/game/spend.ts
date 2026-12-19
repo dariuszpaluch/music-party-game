@@ -1,5 +1,5 @@
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import type { GameState, Player } from './state';
 import { drawCard, insertSorted, newTurn, tableOf } from './turn';
 

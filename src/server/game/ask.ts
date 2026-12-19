@@ -1,4 +1,4 @@
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import type { GameState } from './state';
 import { startSteal } from './steal';
 import { giveAnswer, tableOf, withTurn } from './turn';

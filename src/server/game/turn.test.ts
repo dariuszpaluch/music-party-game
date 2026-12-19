@@ -1,5 +1,5 @@
-import { HttpError } from '../core';
 import { joinLobby } from './lobby';
+import { Refusal } from './refusal';
 import { newGame, type Card, type GameState } from './state';
 import {
   insertSorted,
@@ -42,7 +42,7 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) {
+    if (error instanceof Refusal) {
       return error.message;
     }
 

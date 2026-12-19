@@ -1,5 +1,5 @@
 import { STEAL_COST } from '../../shared/game';
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
 import type { GameState, Player } from './state';
 import { reveal, tableOf, withTurn } from './turn';

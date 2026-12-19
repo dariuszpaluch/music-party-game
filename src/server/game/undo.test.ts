@@ -1,8 +1,8 @@
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
-import { HttpError } from '../core';
 import { endGame } from './ending';
 import { omitSong, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { Refusal } from './refusal';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
 import { claimSteal, finishSteal, startSteal, steal } from './steal';
@@ -48,7 +48,7 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) {
+    if (error instanceof Refusal) {
       return error.message;
     }
 

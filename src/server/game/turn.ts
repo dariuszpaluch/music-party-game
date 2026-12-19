@@ -5,7 +5,7 @@ import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../collections/buildDeck';
 import { checkAnswer, type Answer } from './answer';
 import { finishGame, leadersOf, targetReached } from './ending';
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
 /** Ported from Needledrop (MIT): `slotFits` in public/game.js. */

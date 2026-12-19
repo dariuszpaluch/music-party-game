@@ -1,7 +1,7 @@
 // Ideas from Needledrop (MIT): `atTarget`, `finalRoundBy` and `scoreSides` in server.js.
 import { DEFAULT_TARGET, MAX_TARGET, MIN_TARGET, START_TOKENS, type Standing } from '../../shared/game';
 import { rankByScore, sameScore } from '../../shared/ranking';
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import type { GameState, Player } from './state';
 
 /** Equal on cards and tokens = the same place (1, 1, 3). Players with the same score keep the join order. */

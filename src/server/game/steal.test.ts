@@ -1,8 +1,8 @@
 import { STEAL_MS, type PlayerView } from '../../shared/game';
-import { HttpError } from '../core';
 import { finishClocks, settleClock } from './clock';
 import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { Refusal } from './refusal';
 import { trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
 import {
@@ -61,7 +61,7 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) {
+    if (error instanceof Refusal) {
       return error.message;
     }
 
@@ -378,8 +378,8 @@ describe('endSteal', () => {
     const open = window(1);
 
     expect(turnOf(endSteal(open)).step).toBe('revealed');
-    expect(() => endSteal(playing())).toThrow(HttpError);
-    expect(() => endSteal(claimSteal(open, 'p1', NOW))).toThrow(HttpError);
+    expect(() => endSteal(playing())).toThrow(Refusal);
+    expect(() => endSteal(claimSteal(open, 'p1', NOW))).toThrow(Refusal);
   });
 });
 

@@ -1,6 +1,6 @@
 // Idea from Needledrop (MIT): undo as a stack of state snapshots.
 import { UNDO_LIMIT, type Move, type UndoView } from '../../shared/game';
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import type { GameState, UndoEntry } from './state';
 
 /** Returns `before` itself when the move changed nothing. */

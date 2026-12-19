@@ -113,6 +113,18 @@ describe('game routes (start, Answer, next)', () => {
     expect((await tvView()).phase).toBe('lobby');
   });
 
+  it('answers a refused Move with 400 and its refusal code, and saves nothing', async () => {
+    const { kasia, ola } = await ready();
+    await send('/api/host/game/start');
+    const before = await createGameDocument(store).get();
+    const other = before.table!.turn.playerId === kasia.playerId ? ola : kasia;
+
+    const res = await send('/api/player/confirm', { position: 0 }, { 'X-Player-Key': other.playerKey });
+
+    expect(await errorOf(res)).toEqual([400, 'not-your-turn']);
+    expect(await createGameDocument(store).get()).toEqual(before);
+  });
+
   it('refuses a second start click while the first one still loads its cards', async () => {
     await ready();
 
