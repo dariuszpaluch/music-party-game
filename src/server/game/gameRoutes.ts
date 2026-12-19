@@ -13,10 +13,11 @@ import { endGame, setTarget } from './ending';
 import type { ChangeGame, GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
+import type { MusicChangeGame } from './musicEffect';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
 import { songStartSchema, clockSettingSchema } from './state';
-import { start } from './turn';
+import { start, tableOf } from './turn';
 import type { TurnEffects } from './turnEffects';
 import { undoLast } from './undo';
 
@@ -57,7 +58,7 @@ const verdictSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
   game: GameDocument;
-  changeGame: ChangeGame;
+  changeGame: MusicChangeGame;
   endGameChange: ChangeGame;
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
@@ -175,19 +176,13 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   host.post('/game/resume', async (_req, res) => {
-    const { before } = await changeGame((state) => setPaused(state, false, now()));
-
-    // The game ran already, so this resume is a music command: the speaker may be paused (e.g. in the Spotify app).
-    if (!before.table?.paused) {
-      await effects.resumeTurn();
-    }
-
+    await changeGame((state) => setPaused(state, false, now()), 'resume');
     res.status(204).end();
   });
   host.post('/game/omit-song', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
     const { before } = await changeGame((state) => playMove(state, { kind: 'omit-song', turnId }, now()));
-    await switchedOffSongs.add(before.table?.turn.card.spotifyId ?? '');
+    await switchedOffSongs.add(tableOf(before).turn.card.spotifyId);
     res.status(204).end();
   });
   host.post('/game/repeat-turn', async (req, res) => {

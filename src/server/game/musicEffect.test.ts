@@ -7,7 +7,7 @@ import { createChangeGame, createGameDocument, type GameDocument } from './gameS
 import { removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { playMove, type MoveInput } from './move';
-import { withMusic } from './musicEffect';
+import { withMusic, type MusicRequest } from './musicEffect';
 import { setSettings } from './settings';
 import { newGame, type Card, type GameState } from './state';
 import { start } from './turn';
@@ -58,7 +58,6 @@ const move =
   (input: MoveInput, nowMs = NOW) =>
   (state: GameState) =>
     settleClock(playMove(state, input, nowMs), nowMs);
-/** A host Move that names the current Turn. */
 const onTurn =
   (input: (turnId: string) => MoveInput) =>
   (state: GameState): GameState =>
@@ -72,7 +71,6 @@ const noDeck = (state: GameState): GameState => ({
   table: { ...state.table!, deck: [], upcoming: [] },
 });
 
-// Ola (p2) plays the first Turn.
 const placing = (): GameState => settleClock(startGame(lobby()), NOW);
 const asking = (): GameState => move({ kind: 'confirm', playerId: 'p2', position: 1, by: 'player' })(placing());
 const typing = (): GameState => move({ kind: 'ask', playerId: 'p2', knows: true })(asking());
@@ -121,6 +119,7 @@ type Row = [
   before: () => GameState,
   change: (state: GameState) => GameState,
   calls: FakeCall[] | ((after: GameState) => FakeCall[]),
+  request?: MusicRequest,
 ];
 
 const ROWS: Row[] = [
@@ -159,8 +158,15 @@ const ROWS: Row[] = [
   ['clock: nothing is due', placing, move({ kind: 'clock-end' }), none],
   ['Pause', placing, (state) => setPaused(state, true, NOW), pause],
   ['resume', paused, (state) => setPaused(state, false, NOW), resume],
-  // Before AC 10 the route sent a second pause to the speaker.
-  ['Pause of a game that is paused', paused, (state) => setPaused(state, true, NOW), none],
+  ['Resume of the host, of a paused game', paused, (state) => setPaused(state, false, NOW), resume, 'resume'],
+  [
+    'Resume of the host, of a running game: the speaker may be paused outside the game',
+    placing,
+    (state) => setPaused(state, false, NOW),
+    resume,
+    'resume',
+  ],
+  ['Pause of a game that is paused: no second pause', paused, (state) => setPaused(state, true, NOW), none],
   ['End game', placing, endGame, pause],
   ['End game after the end', ended, endGame, none],
   ['Undo of Next', () => move({ kind: 'next' })(judged()), undo, revealPlay],
@@ -168,8 +174,7 @@ const ROWS: Row[] = [
   ['Undo of the last pass, back to the Steal window', revealed, undo, level],
   ['Undo of a Steal', () => move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' })(claimed()), undo, level],
   ['Undo of a claim', claimed, undo, none],
-  // Before AC 10 the Undo sent the Reveal volume again.
-  ['Undo of a verdict', judged, undo, none],
+  ['Undo of a verdict: the Reveal volume is not set again', judged, undo, none],
   ['Undo of the Next that ended the game', ended, undo, revealPlay],
   ['removal of a player who is not on turn', placing, (state) => removePlayer(state, 'p1'), none],
   ['removal of the active player', placing, (state) => removePlayer(state, 'p2'), quietPlay],
@@ -195,7 +200,7 @@ describe('music effect of a change (fake speaker)', () => {
   });
   afterEach(() => store.close());
 
-  it.each(ROWS)('%s', async (_name, before, change, calls) => {
+  it.each(ROWS)('%s', async (...[, before, change, calls, request]: Row) => {
     const changeGame = createChangeGame(game, createHub());
     const effects = createTurnEffects({
       game,
@@ -208,7 +213,7 @@ describe('music effect of a change (fake speaker)', () => {
     });
     await game.set(before());
 
-    const { after } = await withMusic(changeGame, effects)(change);
+    const { after } = await withMusic(changeGame, effects)(change, request);
 
     expect(music.calls).toEqual(typeof calls === 'function' ? calls(after) : calls);
   });

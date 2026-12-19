@@ -28,6 +28,7 @@ const problemOf = (error: unknown): MusicProblem => {
   return 'failed';
 };
 
+/** The speaker calls of the game. They run one after another, in the order they are made. */
 export const createTurnEffects = ({
   game,
   changeGame,
@@ -148,7 +149,6 @@ export const createTurnEffects = ({
     }
   };
 
-  // With no Turn (the game just went back to the lobby) the speaker still stops, and a failure has no Turn to show on.
   const setSpeakerPaused = (paused: boolean) => async (): Promise<void> => {
     const turn = (await game.get()).table?.turn;
 
