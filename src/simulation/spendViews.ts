@@ -41,12 +41,27 @@ export const viewShowsSpends: Invariant = (state, sim) => {
     const { me } = playerView(state, id, nowMs) as PlayerView;
     const row = rows.find((player) => player.id === id);
     const rules = [
-      { field: 'canSkipSong', name: 'skip', play: () => skip(state, id) },
-      { field: 'canTrade', name: 'trade', play: () => trade(state, id) },
-      { field: 'canSteal', name: 'steal', play: () => claimSteal(state, id, nowMs) },
+      {
+        field: 'canSkipSong',
+        name: 'skip',
+        play: () => skip(state, id),
+        seen: { allowed: 'skipAllowed', forbidden: 'skipForbidden' },
+      },
+      {
+        field: 'canTrade',
+        name: 'trade',
+        play: () => trade(state, id),
+        seen: { allowed: 'tradeAllowed', forbidden: 'tradeForbidden' },
+      },
+      {
+        field: 'canSteal',
+        name: 'steal',
+        play: () => claimSteal(state, id, nowMs),
+        seen: { allowed: 'stealAllowed', forbidden: 'stealForbidden' },
+      },
     ] as const;
 
-    for (const { field, name, play } of rules) {
+    for (const { field, name, play, seen } of rules) {
       const allowed = me[field];
 
       if (row?.[field] !== allowed) {
@@ -59,7 +74,7 @@ export const viewShowsSpends: Invariant = (state, sim) => {
         );
       }
 
-      spendViewCounts[`${name}${allowed ? 'Allowed' : 'Forbidden'}`] += 1;
+      spendViewCounts[allowed ? seen.allowed : seen.forbidden] += 1;
     }
   }
 };
