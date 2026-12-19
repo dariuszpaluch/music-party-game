@@ -2,7 +2,7 @@
 
 A party music game for the home. A laptop on the TV shows the board. Guests join from their phones by scanning a QR code. Spotify plays the songs on a speaker. Each player puts the songs on a timeline, in the order of their release years.
 
-The game state lives on the server, so a reload of any screen loses nothing. The TV is in Polish. The phone screens are in Polish and English.
+The game state lives on the server, so a reload of any screen loses nothing. The TV and the phone screens are in Polish and English. Each device keeps its own choice.
 
 The idea comes from the card game Hitster. This app is not affiliated with it or with its publisher.
 

@@ -1,20 +1,19 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { DICTIONARY } from '../../shared/i18n';
 import { medalOf } from '../../shared/medal';
 import { Avatar } from '../../ui/Avatar';
 import { NeonSign } from '../../ui/NeonSign';
 import { YearFill } from '../../ui/SongCard';
+import { useTvText } from '../tvLang';
 import styles from './EndChart.module.css';
 import { barHeightOf, type Row } from './endScreen';
-
-const t = DICTIONARY.pl;
 
 const ROW_START_S = 0.6;
 const ROW_STEP_S = 0.12;
 const BAR_STEP_S = 0.17;
 
 const ChartRow = ({ player, place, index, turnSkip }: Row & { index: number; turnSkip: boolean }): ReactNode => {
+  const t = useTvText();
   const medal = medalOf(place);
 
   return (
@@ -61,22 +60,33 @@ const ChartRow = ({ player, place, index, turnSkip }: Row & { index: number; tur
   );
 };
 
-export const EndChart = ({ rows, turnSkip }: { rows: Row[]; turnSkip: string[] }): ReactNode => (
-  <section className={styles.chart} aria-label={t.endChart} data-testid="end-chart">
-    <div className={`${styles.grid} ${styles.head}`}>
-      <h2 className={styles.title}>
-        <NeonSign tone="pink" text={t.endChart.toLocaleUpperCase('pl')} mode="faulty" size={24} delay={0.4} />
-      </h2>
-      <span>{t.endColumns.timeline}</span>
-      <span className={styles.right}>{t.endColumns.cards}</span>
-      <span className={styles.right}>{t.endColumns.right}</span>
-      <span className={styles.right}>{t.endColumns.steals}</span>
-      <span className={styles.right}>{t.endColumns.tokens}</span>
-    </div>
-    <ol className={styles.list} data-testid="end-list">
-      {rows.map((row, index) => (
-        <ChartRow key={row.player.id} {...row} index={index} turnSkip={turnSkip.includes(row.player.id)} />
-      ))}
-    </ol>
-  </section>
-);
+export const EndChart = ({ rows, turnSkip }: { rows: Row[]; turnSkip: string[] }): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <section className={styles.chart} aria-label={t.endChart} data-testid="end-chart">
+      <div className={`${styles.grid} ${styles.head}`}>
+        <h2 className={styles.title}>
+          <NeonSign
+            lang={t.lang}
+            tone="pink"
+            text={t.endChart.toLocaleUpperCase(t.lang)}
+            mode="faulty"
+            size={24}
+            delay={0.4}
+          />
+        </h2>
+        <span>{t.endColumns.timeline}</span>
+        <span className={styles.right}>{t.endColumns.cards}</span>
+        <span className={styles.right}>{t.endColumns.right}</span>
+        <span className={styles.right}>{t.endColumns.steals}</span>
+        <span className={styles.right}>{t.endColumns.tokens}</span>
+      </div>
+      <ol className={styles.list} data-testid="end-list">
+        {rows.map((row, index) => (
+          <ChartRow key={row.player.id} {...row} index={index} turnSkip={turnSkip.includes(row.player.id)} />
+        ))}
+      </ol>
+    </section>
+  );
+};

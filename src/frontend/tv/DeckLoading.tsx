@@ -1,15 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { DICTIONARY } from '../shared/i18n';
 import styles from './DeckLoading.module.css';
+import { useTvText } from './tvLang';
 
-const t = DICTIONARY.pl;
 const POLL_MS = 500;
 
 type Progress = { done: number; total: number };
 
 /** Shows nothing for a deck that needs no loading (the server answers null). */
 export const DeckLoading = (): ReactNode => {
+  const t = useTvText();
   const [progress, setProgress] = useState<Progress | null>(null);
   useEffect(() => {
     const read = (): void =>

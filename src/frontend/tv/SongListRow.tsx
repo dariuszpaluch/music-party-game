@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { isChecked, type SongRow } from '../../shared/songs';
-import { DICTIONARY } from '../shared/i18n';
+import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
@@ -9,8 +9,7 @@ import { YearFill } from '../ui/SongCard';
 import { Spinner } from '../ui/Spinner';
 import { Switch } from '../ui/Switch';
 import styles from './SongListRow.module.css';
-
-const t = DICTIONARY.pl;
+import { useTvText } from './tvLang';
 
 export type CheckState = 'idle' | 'checking' | 'queued';
 
@@ -26,6 +25,8 @@ type SongListRowProps = {
 };
 
 const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'check' | 'onEdit'>): ReactNode => {
+  const t = useTvText();
+
   if (check === 'checking') {
     return (
       <span className={styles.working} data-testid="song-source">
@@ -68,7 +69,7 @@ const SourceCell = ({ song, check, onEdit }: Pick<SongListRowProps, 'song' | 'ch
   );
 };
 
-const checkLabel = (check: CheckState, checked: boolean): string => {
+const checkLabel = (t: Dictionary, check: CheckState, checked: boolean): string => {
   if (check === 'queued') {
     return t.songsQueued;
   }
@@ -77,6 +78,8 @@ const checkLabel = (check: CheckState, checked: boolean): string => {
 };
 
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
+  const t = useTvText();
+
   if (song.source === 'printed' || song.source === 'fixed') {
     return null;
   }
@@ -93,7 +96,7 @@ const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'ch
       data-testid="song-check"
       onClick={() => onCheck(song)}
     >
-      {checkLabel(check, checked)}
+      {checkLabel(t, check, checked)}
     </Button>
   );
 };
@@ -107,42 +110,56 @@ export const SongListRow = ({
   onPreview,
   onCheck,
   onEdit,
-}: SongListRowProps): ReactNode => (
-  <div className={`${styles.row} ${styles.cols}`} data-off={!song.switchedOn} data-check={check} data-testid="song-row">
-    <Switch
-      checked={song.switchedOn}
-      onChange={() => onToggle(song)}
-      onLabel={t.songsYes}
-      offLabel={t.songsNo}
-      aria-label={t.songsSwitchName(song.title)}
-      data-testid="song-switch"
-    />
-    <span className={styles.year} data-testid="song-year">
-      <YearFill year={song.year} radius={8} className={styles.yearFill} />
-      {song.year}
-    </span>
-    <span className={styles.title}>{song.title}</span>
-    <span className={styles.sub}>{song.artist}</span>
-    <span className={styles.collection}>
-      {collectionName}
-      {song.collections.length > 1 && ` +${song.collections.length - 1}`}
-    </span>
-    <span className={styles.source}>
-      <SourceCell song={song} check={check} onEdit={onEdit} />
-    </span>
-    <div className={styles.actions}>
-      <Button
-        icon="play"
-        aria-label={t.songsPreview(song.title)}
-        title={canPreview ? undefined : t.songsPreviewInGame}
-        disabled={!canPreview}
-        data-testid="song-preview"
-        onClick={() => onPreview(song)}
+}: SongListRowProps): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <div
+      className={`${styles.row} ${styles.cols}`}
+      data-off={!song.switchedOn}
+      data-check={check}
+      data-testid="song-row"
+    >
+      <Switch
+        checked={song.switchedOn}
+        onChange={() => onToggle(song)}
+        onLabel={t.songsYes}
+        offLabel={t.songsNo}
+        aria-label={t.songsSwitchName(song.title)}
+        data-testid="song-switch"
       />
-      <Button icon="pencil" aria-label={t.songsEdit(song.title)} data-testid="song-edit" onClick={() => onEdit(song)} />
-      <span className={styles.check}>
-        <CheckCell song={song} check={check} onCheck={onCheck} />
+      <span className={styles.year} data-testid="song-year">
+        <YearFill year={song.year} radius={8} className={styles.yearFill} />
+        {song.year}
       </span>
+      <span className={styles.title}>{song.title}</span>
+      <span className={styles.sub}>{song.artist}</span>
+      <span className={styles.collection}>
+        {collectionName}
+        {song.collections.length > 1 && ` +${song.collections.length - 1}`}
+      </span>
+      <span className={styles.source}>
+        <SourceCell song={song} check={check} onEdit={onEdit} />
+      </span>
+      <div className={styles.actions}>
+        <Button
+          icon="play"
+          aria-label={t.songsPreview(song.title)}
+          title={canPreview ? undefined : t.songsPreviewInGame}
+          disabled={!canPreview}
+          data-testid="song-preview"
+          onClick={() => onPreview(song)}
+        />
+        <Button
+          icon="pencil"
+          aria-label={t.songsEdit(song.title)}
+          data-testid="song-edit"
+          onClick={() => onEdit(song)}
+        />
+        <span className={styles.check}>
+          <CheckCell song={song} check={check} onCheck={onCheck} />
+        </span>
+      </div>
     </div>
-  </div>
-);
+  );
+};

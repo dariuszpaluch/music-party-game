@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 
 import { SEEK_STEP_MS, VOLUME_MAX, type MusicStatus } from '../../../shared/music';
-import { DICTIONARY } from '../../shared/i18n';
 import { formatSongProgress, useSongTime } from '../../shared/songTime';
 import { Button } from '../../ui/Button';
 import { Record } from '../../ui/Record';
+import { useTvText } from '../tvLang';
 import styles from './SongControls.module.css';
 
-const t = DICTIONARY.pl;
 export const VOLUME_STEP = 10;
 
 /** The volume slider changes the volume that plays now: the Quiet volume until the reveal, the Reveal volume after. */
@@ -51,6 +50,7 @@ export const SongControls = ({
   onRepeat: () => void;
   onOmitSong: () => void;
 }): ReactNode => {
+  const t = useTvText();
   const song = useSongTime(songId, paused, startMs);
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const statusText = revealed ? `${t.songReveal} · ${time}` : time;

@@ -1,16 +1,17 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 
-import { DICTIONARY } from '../shared/i18n';
+import { DICTIONARY, useLang } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import styles from './TvGate.module.css';
+import { TV_LANG_KEY, TvLangContext, useTvText } from './tvLang';
 import { TvScreen } from './TvScreen';
 
-const t = DICTIONARY.pl;
 const HTTP_UNAUTHORIZED = 401;
+const KEY_PROBLEMS = DICTIONARY.pl.hostKeyProblems;
 
-type KeyProblem = keyof typeof t.hostKeyProblems;
-const isKeyProblem = (value: unknown): value is KeyProblem => typeof value === 'string' && value in t.hostKeyProblems;
+type KeyProblem = keyof typeof KEY_PROBLEMS;
+const isKeyProblem = (value: unknown): value is KeyProblem => typeof value === 'string' && value in KEY_PROBLEMS;
 
 const sendKey = async (key: string): Promise<KeyProblem | null> => {
   try {
@@ -35,6 +36,7 @@ const sendKey = async (key: string): Promise<KeyProblem | null> => {
 const KeyForm = ({ onUnlocked }: { onUnlocked: () => void }): ReactNode => {
   const [key, setKey] = useState('');
   const [problem, setProblem] = useState<KeyProblem>();
+  const t = useTvText();
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
@@ -64,6 +66,8 @@ const KeyForm = ({ onUnlocked }: { onUnlocked: () => void }): ReactNode => {
 
 /** Shows the key form when the server has a `HOST_KEY` and this browser has no key cookie. */
 export const TvGate = (): ReactNode => {
+  const [lang, setLang] = useLang(TV_LANG_KEY);
+  const langValue = useMemo(() => ({ lang, setLang }), [lang, setLang]);
   const [state, setState] = useState<'checking' | 'locked' | 'open'>('checking');
   useEffect(() => {
     fetch('/api/host/session')
@@ -75,5 +79,9 @@ export const TvGate = (): ReactNode => {
     return null;
   }
 
-  return state === 'locked' ? <KeyForm onUnlocked={() => setState('open')} /> : <TvScreen />;
+  return (
+    <TvLangContext.Provider value={langValue}>
+      {state === 'locked' ? <KeyForm onUnlocked={() => setState('open')} /> : <TvScreen />}
+    </TvLangContext.Provider>
+  );
 };

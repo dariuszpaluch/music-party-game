@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
   ANSWER_MODES,
@@ -16,12 +16,13 @@ import {
   type ClockSetting,
 } from '../../shared/game';
 import type { SongTab } from '../../shared/songs';
-import { DICTIONARY, type GameProblem } from '../shared/i18n';
+import type { GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
+import { LangSwitch } from '../ui/LangSwitch';
 import { Segmented } from '../ui/Segmented';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
@@ -30,10 +31,10 @@ import styles from './SettingsDialog.module.css';
 import { RangeControl, SpeakerControls } from './SettingsPanel';
 import panelStyles from './SettingsPanel.module.css';
 import { SongListScreen } from './SongListScreen';
+import { TvLangContext, useTvText } from './tvLang';
 import type { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
-const t = DICTIONARY.pl;
 const TYPE_DEBOUNCE_MS = 400;
 const SETTINGS_URL = '/api/host/game/settings';
 
@@ -41,6 +42,7 @@ const validTime = (seconds: number): boolean =>
   Number.isInteger(seconds) && seconds >= CLOCK_MIN_S && seconds <= CLOCK_MAX_S;
 
 const TimeField = ({ clock, saved }: { clock: ClockSetting; saved: number }): ReactNode => {
+  const t = useTvText();
   const [text, setText] = useState(String(saved));
   const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pending = useRef<number>(undefined);
@@ -103,30 +105,35 @@ const TimeField = ({ clock, saved }: { clock: ClockSetting; saved: number }): Re
   );
 };
 
-const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode => (
-  <fieldset className={styles.group}>
-    <legend className={styles.legend}>{t.answerModeTitle}</legend>
-    <Segmented
-      aria-label={t.answerModeTitle}
-      shape="rounded"
-      size="lg"
-      full
-      track="raised"
-      options={ANSWER_MODES.map((mode) => ({
-        value: mode,
-        label: t.answerModes[mode],
-        icon: mode === 'type' ? 'keyboard' : 'mic',
-      }))}
-      value={settings.answerMode}
-      onChange={(answerMode) => void postAction(SETTINGS_URL, { answerMode })}
-    />
-    <span className={styles.hint}>
-      {t.answerModeHint(settings.times[settings.answerMode === 'voice' ? 'answerVoice' : 'answerType'])}
-    </span>
-  </fieldset>
-);
+const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <fieldset className={styles.group}>
+      <legend className={styles.legend}>{t.answerModeTitle}</legend>
+      <Segmented
+        aria-label={t.answerModeTitle}
+        shape="rounded"
+        size="lg"
+        full
+        track="raised"
+        options={ANSWER_MODES.map((mode) => ({
+          value: mode,
+          label: t.answerModes[mode],
+          icon: mode === 'type' ? 'keyboard' : 'mic',
+        }))}
+        value={settings.answerMode}
+        onChange={(answerMode) => void postAction(SETTINGS_URL, { answerMode })}
+      />
+      <span className={styles.hint}>
+        {t.answerModeHint(settings.times[settings.answerMode === 'voice' ? 'answerVoice' : 'answerType'])}
+      </span>
+    </fieldset>
+  );
+};
 
 const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
+  const t = useTvText();
   const [off, setOff] = useState<number>();
   useEffect(() => {
     if (listOpen) {
@@ -166,6 +173,8 @@ type SettingsDialogProps = {
 } & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
 
 export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
+  const t = useTvText();
+  const { lang, setLang } = useContext(TvLangContext);
   const { settings, onClose } = props;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
@@ -192,7 +201,12 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
       onClose={onClose}
       testId={lobby ? 'lobby-settings' : 'game-settings'}
       className={lobby ? styles.lobbyDialog : styles.gameDialog}
-      titleExtra={lobby && <Chip>{t.lobbySettingsBadge}</Chip>}
+      titleExtra={
+        <>
+          {lobby && <Chip>{t.lobbySettingsBadge}</Chip>}
+          <LangSwitch lang={lang} onChange={setLang} className={styles.langSwitch} />
+        </>
+      }
     >
       <div className={styles.columns}>
         <div className={styles.column}>

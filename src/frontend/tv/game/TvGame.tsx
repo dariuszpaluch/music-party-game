@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { TvView, PublicPlayer, TableView, TradeView } from '../../../shared/game';
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
-import { DICTIONARY, type GameProblem } from '../../shared/i18n';
+import type { Dictionary, GameProblem } from '../../shared/i18n';
 import { postAction } from '../../shared/postAction';
 import { revealKind } from '../../shared/reveal';
 import { positionBounds } from '../../shared/timeline';
@@ -19,6 +19,7 @@ import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
 import { SettingsDialog } from '../SettingsDialog';
 import { useSlider } from '../SettingsPanel';
+import { useTvText } from '../tvLang';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import { rowActionsOf, type HostPlay } from './HostPlayPanel';
@@ -28,7 +29,6 @@ import { SongControls } from './SongControls';
 import { TurnMain } from './TurnMain';
 import styles from './TvGame.module.css';
 
-const t = DICTIONARY.pl;
 const MS_PER_S = 1_000;
 
 export type GameView = TvView & { table: TableView };
@@ -36,6 +36,7 @@ export type GameView = TvView & { table: TableView };
 const TRADE_NOTICE_MS = 7_000;
 
 const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: PublicPlayer[] }): ReactNode => {
+  const t = useTvText();
   const [shown, setShown] = useState<TradeView | null>(null);
   const seen = useRef(trade?.id ?? 0);
   const id = trade?.id;
@@ -80,6 +81,7 @@ const SpeakerStatus = ({
   setRevealVolume: (percent: number) => Promise<void>;
   revealed: boolean;
 }): ReactNode => {
+  const t = useTvText();
   const { inputProps } = useSlider(status?.revealVolume ?? 0, (percent) => void setRevealVolume(percent));
 
   if (!status?.speaker) {
@@ -120,7 +122,12 @@ const nextStateOf = (revealed: boolean, isCounting: boolean, isWaitingForVerdict
   return isWaitingForVerdict ? 'waiting' : 'ready';
 };
 
-const nextLabelOf = (revealed: boolean, finalTurn: boolean, nextPlayer: ReturnType<typeof nextPlayerOf>): string => {
+const nextLabelOf = (
+  t: Dictionary,
+  revealed: boolean,
+  finalTurn: boolean,
+  nextPlayer: ReturnType<typeof nextPlayerOf>,
+): string => {
   if (revealed && finalTurn) {
     return t.showResults;
   }
@@ -129,6 +136,7 @@ const nextLabelOf = (revealed: boolean, finalTurn: boolean, nextPlayer: ReturnTy
 };
 
 export const TvGame = ({ view }: { view: GameView }): ReactNode => {
+  const t = useTvText();
   const { table, players } = view;
   const { turn } = table;
   const revealed = turn.reveal !== null;
@@ -186,7 +194,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
     },
   };
   const rowActions = (player: PublicPlayer) => rowActionsOf(player, table, hostPlay);
-  const nextLabel = nextLabelOf(revealed, finalTurn, nextPlayer);
+  const nextLabel = nextLabelOf(t, revealed, finalTurn, nextPlayer);
   const nextState = nextStateOf(revealed, autoAdvance !== null, waitingForVerdict);
 
   const mainScreen = (current: NonNullable<typeof active>): ReactNode => {
@@ -384,6 +392,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             />
           )}
           <NextButton
+            lang={t.lang}
             state={nextState}
             seconds={secondsLeft(autoAdvanceLeft)}
             fill={autoAdvance ? 1 - Math.min(1, autoAdvanceLeft / autoAdvance.durationMs) : 0}

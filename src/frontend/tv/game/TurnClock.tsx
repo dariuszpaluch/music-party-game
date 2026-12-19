@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react';
 
 import type { AnswerMode } from '../../../shared/game';
-import { DICTIONARY } from '../../shared/i18n';
+import type { Dictionary } from '../../shared/i18n';
 import { secondsLeft, useCountdown, type Running } from '../../shared/useCountdown';
 import { Chip } from '../../ui/Chip';
 import { ClockRing, type ClockTone } from '../../ui/ClockRing';
 import { Icon } from '../../ui/Icon';
+import { useTvText } from '../tvLang';
 import type { HostStep } from './HostPlayPanel';
 import { STEP_NUMBER } from './HostPlayPanel';
 import styles from './TurnClock.module.css';
-
-const t = DICTIONARY.pl;
 
 export type ClockKind = 'selection' | 'ask' | 'answerStep' | 'steal' | 'thief';
 
@@ -31,14 +30,17 @@ const CALL_COLORS: Record<ClockKind, string> = {
   steal: styles.steal,
   thief: styles.steal,
 };
-const callOf = (kind: ClockKind, answerMode: AnswerMode): string =>
-  kind === 'answerStep' && answerMode === 'voice' ? t.sayingTvCall : CALLS[kind];
-const CALLS: Record<ClockKind, string> = {
-  selection: t.selectionTv,
-  ask: t.askTvCall,
-  answerStep: t.typingTv,
-  steal: t.stealTv,
-  thief: t.thiefTvCall,
+
+const callOf = (t: Dictionary, kind: ClockKind, answerMode: AnswerMode): string => {
+  const calls: Record<ClockKind, string> = {
+    selection: t.selectionTv,
+    ask: t.askTvCall,
+    answerStep: t.typingTv,
+    steal: t.stealTv,
+    thief: t.thiefTvCall,
+  };
+
+  return kind === 'answerStep' && answerMode === 'voice' ? t.sayingTvCall : calls[kind];
 };
 
 export const TurnClock = ({
@@ -54,6 +56,7 @@ export const TurnClock = ({
   stealWindow?: Running;
   answerMode?: AnswerMode;
 }): ReactNode => {
+  const t = useTvText();
   const left = useCountdown(clock);
 
   return (
@@ -64,7 +67,7 @@ export const TurnClock = ({
       data-frozen={clock.frozen}
     >
       <div className={styles.text}>
-        <span className={`${styles.call} ${CALL_COLORS[kind]}`}>{callOf(kind, answerMode)}</span>
+        <span className={`${styles.call} ${CALL_COLORS[kind]}`}>{callOf(t, kind, answerMode)}</span>
         {kind === 'thief' && stealWindow && (
           <Chip tone="steal" size="sm" icon="pause" className={styles.blink} data-testid="steal-stands">
             {t.stealClockStands(secondsLeft(stealWindow.remainingMs))}
@@ -83,6 +86,7 @@ export const HostStepTile = ({
   step: Exclude<HostStep, 'steal'>;
   clock: (Running & { durationMs: number }) | null;
 }): ReactNode => {
+  const t = useTvText();
   const left = useCountdown(clock);
   const kind = step === 'place' ? 'selection' : 'answerStep';
 

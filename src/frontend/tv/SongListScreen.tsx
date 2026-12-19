@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { SONG_TABS, SONGS_PAGE_SIZE, type SongCollectionFilter, type SongRow, type SongTab } from '../../shared/songs';
-import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Segmented } from '../ui/Segmented';
@@ -11,11 +10,11 @@ import { SongEditDialog } from './SongEditDialog';
 import { SongListRow, type CheckState } from './SongListRow';
 import listStyles from './SongListRow.module.css';
 import styles from './SongListScreen.module.css';
+import { useTvText } from './tvLang';
 import { useSongs } from './useSongs';
 import { useYears } from './useYears';
 import { YearsBand } from './YearsBand';
 
-const t = DICTIONARY.pl;
 const SEARCH_DEBOUNCE_MS = 250;
 
 type SongListScreenProps = {
@@ -25,6 +24,7 @@ type SongListScreenProps = {
 };
 
 export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: SongListScreenProps): ReactNode => {
+  const t = useTvText();
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [collection, setCollection] = useState<SongCollectionFilter>('picked');

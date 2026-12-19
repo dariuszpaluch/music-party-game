@@ -1,13 +1,14 @@
 import { useRef, useState, type ReactNode } from 'react';
 
 import type { AnswerMode, AskStep, ClockView, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
-import { DICTIONARY } from '../../shared/i18n';
+import type { Dictionary } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { positionBounds } from '../../shared/timeline';
 import { Icon } from '../../ui/Icon';
 import { PositionButton } from '../../ui/PositionButton';
 import { SongCard } from '../../ui/SongCard';
 import { useMediaQuery } from '../../ui/useMediaQuery';
+import { useTvText } from '../tvLang';
 import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import { MysteryCard, StealCard } from './TimelineMarks';
@@ -16,20 +17,22 @@ import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout'
 import styles from './TurnMain.module.css';
 import { useFlip } from './useFlip';
 
-const t = DICTIONARY.pl;
 const MS_PER_S = 1_000;
 
-const askStateOf = ({
-  ask,
-  name,
-  answering,
-  isStealing,
-}: {
-  ask: AskStep | null | undefined;
-  name: string;
-  answering: string;
-  isStealing: boolean;
-}): string | null => {
+const askStateOf = (
+  t: Dictionary,
+  {
+    ask,
+    name,
+    answering,
+    isStealing,
+  }: {
+    ask: AskStep | null | undefined;
+    name: string;
+    answering: string;
+    isStealing: boolean;
+  },
+): string | null => {
   if (ask === 'open') {
     return t.askTv(name);
   }
@@ -78,6 +81,7 @@ export const TurnMain = ({
   hostTurn?: boolean;
   rowActions?: (player: PublicPlayer) => RowActionProps;
 }): ReactNode => {
+  const t = useTvText();
   const { timeline } = active;
   const [hostSelection, setHostSelection] = useState<number | null>(null);
   const tall = useMediaQuery(TALL_SCREEN);
@@ -85,7 +89,7 @@ export const TurnMain = ({
   const step = hostPlay && hostStepOf(confirmedSelection, steal);
   const turnStep = hostTurn ? step : undefined;
   const answering = answerMode === 'voice' ? t.sayingTv(active.name) : t.typingTitleTv(active.name);
-  const askState = askStateOf({ ask, name: active.name, answering, isStealing: steal !== null });
+  const askState = askStateOf(t, { ask, name: active.name, answering, isStealing: steal !== null });
   const hostSelects = turnStep === 'place' || turnStep === 'answerStep';
   const thief = steal?.thief;
   const hostSelectsForThief =

@@ -5,6 +5,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import type { SongRow } from '../../shared/songs';
+import { DICTIONARY } from '../shared/i18n';
 import { reasonLineOf, SongEditDialog, yearStatusOf } from './SongEditDialog';
 
 const SONG: SongRow = {
@@ -74,13 +75,13 @@ describe('year status and reason line', () => {
   });
 
   it('gives both years and the reason for an unsure year only', () => {
-    expect(reasonLineOf(SONG)).toBe(
+    expect(reasonLineOf(DICTIONARY.pl, SONG)).toBe(
       'Kolekcja 1997, MusicBrainz 1995 · Rok z MusicBrainz jest późniejszy niż rok z kolekcji',
     );
-    expect(reasonLineOf({ ...SONG, originalYear: undefined, reason: 'no-match' })).toBe(
+    expect(reasonLineOf(DICTIONARY.pl, { ...SONG, originalYear: undefined, reason: 'no-match' })).toBe(
       'Brak dopasowania w MusicBrainz',
     );
-    expect(reasonLineOf({ ...SONG, unsure: false })).toBe('');
+    expect(reasonLineOf(DICTIONARY.pl, { ...SONG, unsure: false })).toBe('');
   });
 });
 

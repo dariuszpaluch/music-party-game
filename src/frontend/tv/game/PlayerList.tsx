@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react';
 
 import type { PublicPlayer, TableView } from '../../../shared/game';
-import { DICTIONARY } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { nextPlayerOf, placesOf, turnOrderOf } from '../../shared/turnList';
 import { PlayerRow, type PlayerRowProps } from '../../ui/PlayerRow';
+import { useTvText } from '../tvLang';
 import styles from './PlayerList.module.css';
-
-const t = DICTIONARY.pl;
 
 export type RowActionProps = Pick<PlayerRowProps, 'stealAction' | 'onSteal' | 'onSwap' | 'busy'>;
 
@@ -24,6 +22,7 @@ export const PlayerList = ({
   rowActions?: (player: PublicPlayer) => RowActionProps;
   gained?: { id: string; tone: 'hit' | 'steal' };
 }): ReactNode => {
+  const t = useTvText();
   const { turnSkip, turn } = table;
   const places = placesOf(players);
   const nextId = nextPlayerOf(table, players)?.id;
@@ -68,6 +67,7 @@ export const PlayerList = ({
             data-place={places.get(player.id)}
           >
             <PlayerRow
+              lang={t.lang}
               player={player}
               place={places.get(player.id) ?? i + 1}
               turn={i + 1}

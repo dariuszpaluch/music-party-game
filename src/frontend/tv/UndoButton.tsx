@@ -1,12 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { UndoView } from '../../shared/game';
-import { DICTIONARY, type GameProblem } from '../shared/i18n';
+import type { GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from './ConfirmDialog';
-
-const t = DICTIONARY.pl;
+import { useTvText } from './tvLang';
 
 export const UndoButton = ({
   undo,
@@ -17,6 +16,7 @@ export const UndoButton = ({
   paused?: boolean;
   onProblem: (problem: GameProblem | null) => void;
 }): ReactNode => {
+  const t = useTvText();
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
 

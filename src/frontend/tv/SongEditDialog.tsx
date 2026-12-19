@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { MAX_SONG_TEXT, type SongRow } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN } from '../../shared/years';
-import { DICTIONARY } from '../shared/i18n';
+import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { Chip, type ChipTone } from '../ui/Chip';
@@ -12,10 +12,8 @@ import { Record } from '../ui/Record';
 import { YearFill } from '../ui/SongCard';
 import { Modal } from './Modal';
 import styles from './SongEditDialog.module.css';
+import { useTvText } from './tvLang';
 import type { SaveProblem, SongEdit } from './useSongs';
-
-const t = DICTIONARY.pl;
-const e = t.songEdit;
 
 export type YearStatus = 'musicbrainz' | 'fixed' | 'conflict';
 
@@ -45,7 +43,7 @@ export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean
   return song.source === 'fixed' ? 'fixed' : null;
 };
 
-export const reasonLineOf = (song: SongRow): string => {
+export const reasonLineOf = (t: Dictionary, song: SongRow): string => {
   if (!song.unsure) {
     return '';
   }
@@ -77,6 +75,8 @@ export const SongEditDialog = ({
   onStopPreview,
   onClose,
 }: SongEditDialogProps): ReactNode => {
+  const t = useTvText();
+  const e = t.songEdit;
   const [title, setTitle] = useState(song.title);
   const [artist, setArtist] = useState(song.artist);
   const [yearText, setYearText] = useState(String(song.year));
@@ -94,7 +94,7 @@ export const SongEditDialog = ({
   const unresolved = conflict && !confirmed && !usesOriginalYear;
   const blocked = tried && unresolved;
   const status = yearStatusOf({ ...song, conflict }, yearText, confirmed);
-  const reason = reasonLineOf(song);
+  const reason = reasonLineOf(t, song);
   const yearRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

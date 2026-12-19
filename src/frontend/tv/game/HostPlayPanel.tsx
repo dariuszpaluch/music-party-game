@@ -8,17 +8,16 @@ import {
   type StealWindow,
   type TableView,
 } from '../../../shared/game';
-import { DICTIONARY } from '../../shared/i18n';
+import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Input } from '../../ui/Input';
 import { Tokens } from '../../ui/Tokens';
+import { useTvText } from '../tvLang';
 import styles from './HostPlayPanel.module.css';
 import type { RowActionProps } from './PlayerList';
-
-const t = DICTIONARY.pl;
 
 export type HostPlay = {
   /** The turn id is added by the caller. */
@@ -42,7 +41,11 @@ export const STEP_NUMBER: Record<HostStep, number> = {
   steal: 3,
 };
 
-const stealLeadOf = (thiefPlayer: PublicPlayer | undefined, thief: StealWindow['thief'] | null): string => {
+const stealLeadOf = (
+  t: Dictionary,
+  thiefPlayer: PublicPlayer | undefined,
+  thief: StealWindow['thief'] | null,
+): string => {
   if (thiefPlayer && !thiefPlayer.phone && thief?.selecting) {
     return t.hostThiefSelecting(thiefPlayer.name);
   }
@@ -50,11 +53,15 @@ const stealLeadOf = (thiefPlayer: PublicPlayer | undefined, thief: StealWindow['
   return thief ? '' : t.hostStealLead;
 };
 
-export const StepTag = ({ n }: { n: number }): ReactNode => (
-  <Chip tone="yellow" solid size="sm" data-testid="host-step">
-    {t.hostStep(n)}
-  </Chip>
-);
+export const StepTag = ({ n }: { n: number }): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <Chip tone="yellow" solid size="sm" data-testid="host-step">
+      {t.hostStep(n)}
+    </Chip>
+  );
+};
 
 export const HostPlayPanel = ({
   active,
@@ -74,12 +81,13 @@ export const HostPlayPanel = ({
   answerStepSeconds?: number;
   hostPlay: HostPlay;
 }): ReactNode => {
+  const t = useTvText();
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const { act, busy } = hostPlay;
   const { thief } = steal ?? { thief: null };
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
-  const stealLead = stealLeadOf(thiefPlayer, thief);
+  const stealLead = stealLeadOf(t, thiefPlayer, thief);
   const playersWhoCanSteal = players.filter(
     (player) => !player.phone && player.id !== active.id && player.tokens >= STEAL_COST,
   );
@@ -116,7 +124,7 @@ export const HostPlayPanel = ({
         <>
           <div className={styles.row}>
             <Chip tone="yellow">
-              <Tokens count={1} max={1} size="md" lang="pl" />
+              <Tokens count={1} max={1} size="md" lang={t.lang} />
               {t.hostTitleBonus}
             </Chip>
             <span className={styles.hint}>{t.hostAnswerStepLead(active.name, answerStepSeconds)}</span>

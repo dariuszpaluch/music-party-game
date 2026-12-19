@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { GameSettings, TvView, JoinLink, PublicPlayer } from '../../shared/game';
-import { DICTIONARY } from '../shared/i18n';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { Button } from '../ui/Button';
@@ -13,11 +12,10 @@ import { LobbyPanel } from './LobbyPanel';
 import { LobbyPlayers } from './LobbyPlayers';
 import { PlayersDialog } from './PlayersDialog';
 import { RulesScreen } from './RulesScreen';
+import { useTvText } from './tvLang';
 import styles from './TvScreen.module.css';
 import { useCollections } from './useCollections';
 import { useMusic } from './useMusic';
-
-const t = DICTIONARY.pl;
 
 const JOIN_LINK_RETRY_MS = 2_000;
 
@@ -81,6 +79,7 @@ const TvLobby = ({
   target: number | undefined;
   settings: GameSettings | undefined;
 }): ReactNode => {
+  const t = useTvText();
   const link = useJoinLink();
   const music = useMusic();
   const collections = useCollections();

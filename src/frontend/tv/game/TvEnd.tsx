@@ -1,19 +1,18 @@
 import { useState, type ReactNode } from 'react';
 
 import type { PublicCard, PublicPlayer, Standing, UndoView } from '../../../shared/game';
-import { DICTIONARY, type GameProblem } from '../../shared/i18n';
+import type { GameProblem } from '../../shared/i18n';
 import { postAction } from '../../shared/postAction';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { useTvText } from '../tvLang';
 import { UndoButton } from '../UndoButton';
 import { EndChart } from './EndChart';
 import { rowsOf } from './endScreen';
 import { Runners, WinnerCard } from './EndWinner';
 import styles from './TvEnd.module.css';
-
-const t = DICTIONARY.pl;
 
 const RUNNER_COUNT = 2;
 
@@ -32,6 +31,7 @@ export const TvEnd = ({
   undo: UndoView | null;
   lastSong: PublicCard | null;
 }): ReactNode => {
+  const t = useTvText();
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);

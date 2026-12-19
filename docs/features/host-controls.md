@@ -14,6 +14,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 **Settings window** ("Ustawienia", lobby and game)
 - The same window in both. The target, the two volume sliders and the year check ("Lata ze Spotify") are lobby only, because the Collections and the target make the Deck.
 - Game only: the speaker picker and volumes (no "Test", it would stop the song), "Zagraj od nowa" (Replay song: plays the song again from the Song start, also on a new speaker) and "Zakończ grę" (End game: asks first, pauses the speaker, back to the lobby; the score is lost).
+- Language: a PL / EN switch in the window header, the same as on the phone. The choice is kept in this browser (localStorage `music-party-tv-lang`, Polish by default) and changes every TV screen at once. The phones keep their own language.
 - A typed time is saved 400 ms after the last key or on blur. An invalid value goes back to the saved one. A time change applies from the next clock (`turn.md`).
 
 **Players window** ("Gracze"): remove a player (with a confirmation) or add a Phoneless player. It opens from the settings window, also in the lobby.
@@ -45,8 +46,9 @@ Design notes:
 - `Modal` opens the dialog only when it is not open yet: Strict Mode runs the effect twice, and `showModal` on an open dialog throws.
 - `TimeField` (settings dialog) saves a valid time 400 ms after the last key, and at once when the field or the dialog closes, so closing right after typing loses nothing. An invalid value goes back to the saved one on blur. `useSlider` sends a volume 300 ms after the last move and at once on release, so a reload right after the move loses nothing.
 - The lobby settings window has only the volumes: the speaker picker is in the lobby side panel, next to Spotify. The game window has the picker too. A picked speaker that Spotify no longer lists stays in the picker, so the host sees what is wrong. In the lobby panel the first option names the list, so the label is for screen readers only. "Zakończ grę" in the settings closes the dialog with the screen (End game replaces it with the lobby); a refusal shows in the settings.
+- The TV texts come from `useTvText` (`tv/tvLang.ts`): `TvGate` provides the language to every TV screen through a React context, so no screen passes it down. The TV keeps its language under its own storage key, so a phone and the TV in one browser do not change each other.
 - "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it. Every step before the reveal plays the Quiet volume, as the speaker does (`turnEffects`); `SongControls` follows the same rule.
-- `TvGate` shows `TvScreen` when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. The TV is in Polish, because everyone at the table reads it. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.
+- `TvGate` shows `TvScreen` when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.
 - `SongControls` ticks the song time inside itself, not in the game screen: a render every second would redraw the whole TV.
 - `TradeNotice` does not announce a trade that was there when the screen opened. A trade that is undone takes its id back (or clears it): the notice hides, and the next trade is new again. The effect depends on the id only, because every view brings a new `trade` object for the same trade.
 - The show of a reveal plays once per turn (`shownTurnId`). A screen that opens on a reveal that is already there (a reload) skips it.

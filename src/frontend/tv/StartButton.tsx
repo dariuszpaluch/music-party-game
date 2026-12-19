@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 
 import type { GameSettings } from '../../shared/game';
-import { DICTIONARY, type GameProblem } from '../shared/i18n';
+import type { GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -9,8 +9,7 @@ import { DeckLoading } from './DeckLoading';
 import { Intro } from './Intro';
 import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';
-
-const t = DICTIONARY.pl;
+import { useTvText } from './tvLang';
 
 /** Plays the intro on the TV first and sends the start when it ends. */
 export const StartButton = ({
@@ -24,6 +23,7 @@ export const StartButton = ({
   settings: GameSettings;
   onSettings: () => void;
 }): ReactNode => {
+  const t = useTvText();
   const [starting, setStarting] = useState(false);
   const [intro, setIntro] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);

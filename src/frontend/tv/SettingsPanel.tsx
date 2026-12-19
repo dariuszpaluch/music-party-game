@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
 import { VOLUME_MAX, type MusicStatus, type SpeakerDevice } from '../../shared/music';
-import { DICTIONARY } from '../shared/i18n';
+import type { Dictionary } from '../shared/i18n';
 import { Select } from '../ui/Select';
 import { Slider } from '../ui/Slider';
 import styles from './SettingsPanel.module.css';
+import { useTvText } from './tvLang';
 import type { useMusic } from './useMusic';
 
-const t = DICTIONARY.pl;
 const VOLUME_DEBOUNCE_MS = 300;
 
 type RangeControlProps = {
@@ -90,7 +90,7 @@ export const RangeControl = ({
   );
 };
 
-const deviceNote = (device: SpeakerDevice): string => {
+const deviceNote = (t: Dictionary, device: SpeakerDevice): string => {
   if (device.restricted) {
     return ` (${t.speakerLocked})`;
   }
@@ -108,6 +108,7 @@ export const SpeakerControls = ({
   ReturnType<typeof useMusic>,
   'pickSpeaker' | 'setRevealVolume' | 'setQuietVolume'
 >): ReactNode => {
+  const t = useTvText();
   const choice = status.speaker;
   const listed = status.devices.some((device) => device.id === choice?.id);
   const noVolume = status.devices.some((device) => device.id === choice?.id && !device.supportsVolume);
@@ -130,7 +131,7 @@ export const SpeakerControls = ({
           {status.devices.map((device) => (
             <option key={device.id} value={device.id}>
               {device.name}
-              {deviceNote(device)}
+              {deviceNote(t, device)}
             </option>
           ))}
         </Select>

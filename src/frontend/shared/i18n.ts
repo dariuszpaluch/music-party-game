@@ -113,6 +113,9 @@ const pl = {
   introSteps: 'Kroki instrukcji',
   introStep: (n: number, title: string) => `Krok ${n}: ${title}`,
   introNote: 'Na start każdy ma 1 kartę i 2 żetony · instrukcja leci w pętli',
+  introOr: 'albo',
+  introSayIt: 'powiedz na głos',
+  introTokenLost: '−1 żeton',
   introSkip: 'Pomiń',
   introGo: 'Zaczynamy',
   speakerLabel: 'Głośnik (Spotify Connect)',
@@ -725,6 +728,9 @@ const en: Dictionary = {
   introSteps: 'Steps of the intro',
   introStep: (n: number, title: string) => `Step ${n}: ${title}`,
   introNote: 'Everyone starts with 1 card and 2 tokens · the intro plays in a loop',
+  introOr: 'or',
+  introSayIt: 'say it out loud',
+  introTokenLost: '−1 token',
   introSkip: 'Skip',
   introGo: "Let's play",
   speakerLabel: 'Speaker (Spotify Connect)',
@@ -1279,9 +1285,9 @@ export const DICTIONARY: Record<Lang, Dictionary> = { pl, en };
 
 const isLang = (value: unknown): value is Lang => LANGS.some((lang) => lang === value);
 
-const readLang = (): Lang => {
+const readLang = (storageKey: string): Lang => {
   try {
-    const stored = localStorage.getItem(LANG_KEY);
+    const stored = localStorage.getItem(storageKey);
 
     return isLang(stored) ? stored : 'pl';
   } catch {
@@ -1289,18 +1295,22 @@ const readLang = (): Lang => {
   }
 };
 
-export const useLang = (): [Lang, (lang: Lang) => void] => {
-  const [lang, setLangState] = useState<Lang>(readLang);
+/** Keeps the language in this browser under `storageKey`, so the TV and a phone in one browser keep their own. */
+export const useLang = (storageKey = LANG_KEY): [Lang, (lang: Lang) => void] => {
+  const [lang, setLangState] = useState<Lang>(() => readLang(storageKey));
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
-  const setLang = useCallback((next: Lang) => {
-    setLangState(next);
+  const setLang = useCallback(
+    (next: Lang) => {
+      setLangState(next);
 
-    try {
-      localStorage.setItem(LANG_KEY, next);
-    } catch {}
-  }, []);
+      try {
+        localStorage.setItem(storageKey, next);
+      } catch {}
+    },
+    [storageKey],
+  );
 
   return [lang, setLang];
 };
