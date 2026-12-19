@@ -177,26 +177,29 @@ describe('OtherSteals', () => {
     show(<OtherSteals t={t} steal={{ ...WINDOW, ...steal }} thief={who ?? undefined} />);
 
   it('says who steals and that the time stands still while they pick', () => {
-    const host = screen({ thief: { playerId: 'Tomek', picking: true } });
+    const host = screen({ thief: { playerId: 'Tomek', selecting: true } });
     expect(byId(host, 'steal-challenger')?.textContent).toContain(t.stealingName('Tomek'));
     expect(host.textContent).toContain(t.stealStill);
   });
 
   it('says the reveal is next once their pick is sent', () => {
-    const host = screen({ thief: { playerId: 'Tomek', picking: false }, picks: [{ playerId: 'Tomek', position: 3 }] });
+    const host = screen({
+      thief: { playerId: 'Tomek', selecting: false },
+      picks: [{ playerId: 'Tomek', position: 3 }],
+    });
     expect(host.textContent).toContain(t.stealingName('Tomek'));
     expect(host.textContent).toContain(t.stealSoon);
     expect(host.textContent).not.toContain(t.stealStill);
   });
 
   it('does not show a thief who ran out of time as stealing', () => {
-    const host = screen({ thief: { playerId: 'Tomek', picking: false } });
+    const host = screen({ thief: { playerId: 'Tomek', selecting: false } });
     expect(host.textContent).toContain(t.stealThiefTimedOut('Tomek'));
     expect(host.textContent).not.toContain(t.stealingName('Tomek'));
   });
 
   it('gives a generic title when the thief left the table', () => {
-    expect(screen({ thief: { playerId: 'Nobody', picking: true } }, null).textContent).toContain(t.stealSomeone);
+    expect(screen({ thief: { playerId: 'Nobody', selecting: true } }, null).textContent).toContain(t.stealSomeone);
   });
 });
 

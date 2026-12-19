@@ -944,7 +944,7 @@ describe('game routes (start, Answer, next)', () => {
 
     it('saves the settings in the store, in the lobby and during a game, and refuses a time out of 5-180 s', async () => {
       expect((await hostView()).settings).toEqual({
-        times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
+        times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
         answerMode: 'type',
         songStart: 30,
       });
@@ -956,7 +956,7 @@ describe('game routes (start, Answer, next)', () => {
       expect((await send('/api/host/game/settings', { times: { autoAdvance: 30 } })).status).toBe(204);
 
       const saved = {
-        times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 30 },
+        times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 30 },
         answerMode: 'voice',
         songStart: 0,
       };

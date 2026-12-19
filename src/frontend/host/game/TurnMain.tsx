@@ -89,7 +89,7 @@ export const TurnMain = ({
   const hostSelects = turnStep === 'place' || turnStep === 'answerStep';
   const thief = steal?.thief;
   const thiefHostPicks =
-    step === 'steal' && thief?.picking && players.find(({ id }) => id === thief.playerId)?.phone === false;
+    step === 'steal' && thief?.selecting && players.find(({ id }) => id === thief.playerId)?.phone === false;
   const hostStatus = {
     place: t.hostStatus.place(active.name),
     answerStep: t.hostStatus.answerStep,
@@ -169,10 +169,10 @@ export const TurnMain = ({
 
   const heroClock = (): ReactNode => {
     if (turnStep === 'place' || turnStep === 'answerStep') {
-      return <HostStepTile step={turnStep} clock={clock && clock.name !== 'thiefPick' ? clock : null} />;
+      return <HostStepTile step={turnStep} clock={clock && clock.name !== 'thiefSelection' ? clock : null} />;
     }
 
-    if (clock?.name === 'thiefPick' && steal) {
+    if (clock?.name === 'thiefSelection' && steal) {
       return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={clockSize} />;
     }
 

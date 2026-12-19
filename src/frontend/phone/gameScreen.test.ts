@@ -158,9 +158,9 @@ describe('gameScreen', () => {
 });
 
 describe('gameScreen in the steal window', () => {
-  const thief = (playerId: string, picking: boolean): TurnView => ({
+  const thief = (playerId: string, selecting: boolean): TurnView => ({
     ...STEALING,
-    steal: { ...WINDOW, thief: { playerId, picking } },
+    steal: { ...WINDOW, thief: { playerId, selecting } },
   });
 
   it('is steal while the window is open and nobody steals yet, with or without a token', () => {
@@ -174,7 +174,7 @@ describe('gameScreen in the steal window', () => {
     expect(gameScreen(view(passed))).toBe('passed');
     expect(gameScreen(view({ ...STEALING, steal: { ...WINDOW, passed: ['Tomek'] } }))).toBe('steal');
     expect(
-      gameScreen(view({ ...passed, steal: { ...passed.steal, thief: { playerId: 'Tomek', picking: true } } })),
+      gameScreen(view({ ...passed, steal: { ...passed.steal, thief: { playerId: 'Tomek', selecting: true } } })),
     ).toBe('osteal');
   });
 

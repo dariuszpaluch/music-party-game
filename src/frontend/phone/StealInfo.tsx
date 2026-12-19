@@ -26,8 +26,8 @@ export const OtherSteals = ({
   steal: StealWindow;
   thief: PublicPlayer | undefined;
 }): ReactNode => {
-  const picking = steal.thief?.picking ?? false;
-  const timedOut = !picking && !steal.picks.some(({ playerId }) => playerId === steal.thief?.playerId);
+  const selecting = steal.thief?.selecting ?? false;
+  const timedOut = !selecting && !steal.picks.some(({ playerId }) => playerId === steal.thief?.playerId);
   const title = stealTitleOf(t, thief, timedOut);
 
   return (
@@ -48,7 +48,7 @@ export const OtherSteals = ({
         )
       }
       title={title}
-      sub={picking ? t.stealStill : t.stealSoon}
+      sub={selecting ? t.stealStill : t.stealSoon}
     />
   );
 };

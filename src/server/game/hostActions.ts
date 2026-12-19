@@ -21,7 +21,7 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
 };
 
 const stealTiming = (turn: Turn, paused: boolean, nowMs: number) => {
-  if (turn.step !== 'stealing' || turn.thief?.picking) {
+  if (turn.step !== 'stealing' || turn.thief?.selecting) {
     return {};
   }
 
@@ -83,7 +83,7 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
     current?.turn.playerId === playerId && current.turn.step === 'stealing'
       ? [
           ...current.turn.steals.map((pick) => pick.playerId),
-          ...(current.turn.thief?.picking ? [current.turn.thief.playerId] : []),
+          ...(current.turn.thief?.selecting ? [current.turn.thief.playerId] : []),
         ]
       : [];
   const left: GameState = {

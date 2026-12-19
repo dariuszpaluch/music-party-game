@@ -108,7 +108,7 @@ const stepOfClock = (before: GameState): Move | 'none' | undefined => {
     ask: 'ask-no',
     answerStep: 'answer',
     autoAdvance: 'next',
-    thiefPick: 'steal',
+    thiefSelection: 'steal',
   };
 
   return clock && steps[clock];

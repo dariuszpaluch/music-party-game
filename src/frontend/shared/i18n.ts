@@ -322,7 +322,7 @@ const pl = {
       empty: 'na pustej osi',
     }),
   stealTag: (range: string) => `kradnie ${range}`,
-  stealTagPicking: 'kradnie · wybiera miejsce…',
+  stealTagSelecting: 'kradnie · wybiera miejsce…',
   stealCardLabel: 'Kradzież',
   cardsUnit: (n: number) => plPlural(n, ['karta', 'karty', 'kart']),
   nextAfterReveal: 'Następny po odsłonie',
@@ -522,7 +522,7 @@ const pl = {
       label: 'Okno kradzieży',
       hint: 'Tyle inni mogą kliknąć „Kradnę!”',
     },
-    thiefPick: {
+    thiefSelection: {
       label: 'Złodziej na wybór miejsca',
       hint: 'Nie zdąży? Traci żeton',
     },
@@ -560,7 +560,7 @@ const pl = {
   hostStealLead: 'Kto kradnie? Kliknij „Kradnij za…” albo „Kradnij” na liście graczy. Telefony też mogą kraść.',
   hostStealFor: (name: string) => `Kradnij za ${name}`,
   hostNobodySteals: 'Nikt nie kradnie',
-  hostThiefPicking: (name: string) => `${name} kradnie: wskaż na osi czasu miejsce kradzieży (1 żeton).`,
+  hostThiefSelecting: (name: string) => `${name} kradnie: wskaż na osi czasu miejsce kradzieży (1 żeton).`,
   hostRevealCard: 'Odsłoń kartę',
   hostRight: 'Dobrze · +1 żeton',
   hostWrong: 'Źle',
@@ -932,7 +932,7 @@ const en: Dictionary = {
       empty: 'on an empty timeline',
     }),
   stealTag: (range: string) => `steals ${range}`,
-  stealTagPicking: 'steals · picking a position…',
+  stealTagSelecting: 'steals · selecting a position…',
   stealCardLabel: 'Steal',
   cardsUnit: (n: number) => (n === 1 ? 'card' : 'cards'),
   nextAfterReveal: 'Next after the reveal',
@@ -1131,7 +1131,7 @@ const en: Dictionary = {
       label: 'Steal window',
       hint: 'How long the others can press "Steal!"',
     },
-    thiefPick: {
+    thiefSelection: {
       label: 'Thief picks a position',
       hint: 'Too slow? The thief loses the token',
     },
@@ -1170,7 +1170,7 @@ const en: Dictionary = {
   hostStealLead: 'Who steals? Click "Steal for..." or "Steal" in the player list. Phones can steal too.',
   hostStealFor: (name: string) => `Steal for ${name}`,
   hostNobodySteals: 'Nobody steals',
-  hostThiefPicking: (name: string) => `${name} steals: pick the position they chose on the timeline (1 token).`,
+  hostThiefSelecting: (name: string) => `${name} steals: pick the position they chose on the timeline (1 token).`,
   hostRevealCard: 'Reveal the card',
   hostRight: 'Right · +1 token',
   hostWrong: 'Wrong',

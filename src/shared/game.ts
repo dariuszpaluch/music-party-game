@@ -58,7 +58,14 @@ export const JOIN_ERRORS = [
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
 /** The clocks the host sets, in seconds. The Answer step takes `answerVoice` or `answerType` by the answer mode. */
-export const CLOCK_SETTINGS = ['selection', 'answerVoice', 'answerType', 'steal', 'thiefPick', 'autoAdvance'] as const;
+export const CLOCK_SETTINGS = [
+  'selection',
+  'answerVoice',
+  'answerType',
+  'steal',
+  'thiefSelection',
+  'autoAdvance',
+] as const;
 export type ClockSetting = (typeof CLOCK_SETTINGS)[number];
 export const CLOCK_MIN_S = 5;
 export const CLOCK_MAX_S = 180;
@@ -75,7 +82,7 @@ export type Verdict = (typeof VERDICTS)[number];
 /** Settings stay between games. A clock reads its time when it starts, so a change applies from the next clock. `songStart` is in seconds. */
 export type GameSettings = { times: Record<ClockSetting, number>; answerMode: AnswerMode; songStart: number };
 export const DEFAULT_SETTINGS: GameSettings = {
-  times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
+  times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
   answerMode: 'type',
   songStart: 30,
 };
@@ -85,7 +92,7 @@ export const deckIsEnough = (cards: number, players: number): boolean => cards >
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /** The clocks of a turn besides the steal window. At most one runs at a time. The step of the turn decides which. */
-export const CLOCKS = ['selection', 'ask', 'answerStep', 'thiefPick', 'autoAdvance'] as const;
+export const CLOCKS = ['selection', 'ask', 'answerStep', 'thiefSelection', 'autoAdvance'] as const;
 export type ClockName = (typeof CLOCKS)[number];
 export const ASK_MS = 10_000;
 
@@ -128,8 +135,8 @@ export type StealWindow = {
   frozen: boolean;
   durationMs: number;
   picks: StealPick[];
-  /** `picking`: the thief picks a Position and the window waits. */
-  thief: { playerId: string; picking: boolean } | null;
+  /** `selecting`: the thief picks a Position and the window waits. */
+  thief: { playerId: string; selecting: boolean } | null;
   passed: string[];
 };
 

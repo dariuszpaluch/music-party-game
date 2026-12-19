@@ -125,13 +125,13 @@ const toWindow = move('toWindow', async (sim, state) => {
   } satisfies Sent;
 });
 
-const PAUSE_AT_STEPS = ['ask', 'answerStep', 'window', 'thiefPick'] as const;
+const PAUSE_AT_STEPS = ['ask', 'answerStep', 'window', 'thiefSelection'] as const;
 
 const PREPARE: Record<(typeof PAUSE_AT_STEPS)[number], SimCommand[]> = {
   ask: [toPlacing, toAnswerStep],
   answerStep: [toPlacing, toAnswerStep, answerAsk(true, false, true)],
   window: [toPlacing, toWindow],
-  thiefPick: [toPlacing, toWindow, claim(0, true)],
+  thiefSelection: [toPlacing, toWindow, claim(0, true)],
 };
 
 const pauseAtMove = fc

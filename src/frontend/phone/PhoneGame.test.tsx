@@ -153,7 +153,7 @@ describe('PhoneGame frame', () => {
   describe('as the thief', () => {
     const SPICK: TurnView = {
       ...STEAL_OPEN,
-      steal: { ...STEAL_OPEN.steal!, thief: { playerId: 'Ola', picking: true } },
+      steal: { ...STEAL_OPEN.steal!, thief: { playerId: 'Ola', selecting: true } },
     };
 
     it('does not let "me" open the timeline over "Kradnę!" or my steal pick', () => {

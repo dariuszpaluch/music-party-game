@@ -100,8 +100,8 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect((await send('/api/player/steal/claim', {}, as(others[0]))).status).toBe(204);
     expect(await errorOf(await send('/api/player/steal/claim', {}, as(others[1])))).toEqual([400, 'steal-taken']);
     expect((await phoneView(others[1])).table!.turn).toMatchObject({
-      steal: { frozen: true, thief: { playerId: others[0].playerId, picking: true } },
-      clock: { name: 'thiefPick' },
+      steal: { frozen: true, thief: { playerId: others[0].playerId, selecting: true } },
+      clock: { name: 'thiefSelection' },
     });
     expect((await send('/api/player/steal', { position: right[0] }, as(others[0]))).status).toBe(204);
     expect(await errorOf(await send('/api/player/steal', { position: wrong[0] }, as(others[0])))).toEqual([

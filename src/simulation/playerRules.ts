@@ -135,7 +135,7 @@ export const removeChange =
     const open = wasActive && (turn?.step === 'placing' || turn?.step === 'stealing');
     const paidForUnplayedSteal =
       wasActive && turn?.step === 'stealing'
-        ? [...turn.steals.map(({ playerId }) => playerId), ...(turn.thief?.picking ? [turn.thief.playerId] : [])]
+        ? [...turn.steals.map(({ playerId }) => playerId), ...(turn.thief?.selecting ? [turn.thief.playerId] : [])]
         : [];
 
     for (const other of before.players.filter((player) => player.id !== id)) {

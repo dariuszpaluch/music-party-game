@@ -291,7 +291,7 @@ const playOnMove = fc
       }
 
       if (turn.step === 'stealing') {
-        if (turn.thief?.picking || !(await sim.clockRunsOut())) {
+        if (turn.thief?.selecting || !(await sim.clockRunsOut())) {
           return null;
         }
 

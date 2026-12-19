@@ -30,7 +30,7 @@ describe('game settings', () => {
   it('start with the default times and the typed answer', () => {
     const game = newGame();
     expect(game.settings).toEqual({
-      times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
+      times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
       answerMode: 'type',
       songStart: 30,
     });
@@ -50,7 +50,7 @@ describe('game settings', () => {
       settings: { times: { selection: 90, title: 45 }, answerMode: 'voice', songStart: 0 },
     };
     expect(gameSchema.parse(saved).settings).toEqual({
-      times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
+      times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
       answerMode: 'voice',
       songStart: 0,
     });
@@ -59,7 +59,7 @@ describe('game settings', () => {
   it('change only the given times, the answer mode and the song start, in the lobby and during a game', () => {
     const lobby = setSettings(newGame(), { times: { answerType: 30 }, answerMode: 'voice' });
     expect(lobby.settings).toEqual({
-      times: { selection: 60, answerVoice: 10, answerType: 30, steal: 10, thiefPick: 10, autoAdvance: 20 },
+      times: { selection: 60, answerVoice: 10, answerType: 30, steal: 10, thiefSelection: 10, autoAdvance: 20 },
       answerMode: 'voice',
       songStart: 30,
     });

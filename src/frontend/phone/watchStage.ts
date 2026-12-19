@@ -22,5 +22,5 @@ export const watchStage = (turn: TurnView, meId: string): WatchStage => {
     return 'othersteals';
   }
 
-  return steal.thief.picking ? 'isteal' : 'stealdone';
+  return steal.thief.selecting ? 'isteal' : 'stealdone';
 };

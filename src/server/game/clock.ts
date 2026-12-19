@@ -12,7 +12,7 @@ const clockFor = (turn: Turn): ClockName | null => {
   }
 
   if (turn.step === 'stealing') {
-    return turn.thief?.picking ? 'thiefPick' : null;
+    return turn.thief?.selecting ? 'thiefSelection' : null;
   }
 
   if (turn.step !== 'placing') {
@@ -61,7 +61,7 @@ const CLOCK_ENDS: Record<
   selection: { move: 'reveal', end: dropCard },
   ask: { move: 'ask-no', end: giveUp },
   answerStep: { move: 'answer', end: giveEmptyAnswer },
-  thiefPick: { move: 'steal', end: thiefTimeout },
+  thiefSelection: { move: 'steal', end: thiefTimeout },
   autoAdvance: { move: 'next', end: (state) => next(state) },
 };
 

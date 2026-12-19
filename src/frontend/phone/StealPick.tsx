@@ -103,7 +103,7 @@ export const StealPick = ({
           <h1 className={styles.title}>{t.stealPickTitle}</h1>
           <span className={styles.sub}>{t.stealPickSub(active.name)}</span>
         </div>
-        <ThiefRing clock={clock?.name === 'thiefPick' ? clock : steal} />
+        <ThiefRing clock={clock?.name === 'thiefSelection' ? clock : steal} />
       </div>
       <div role="group" ref={listRef} aria-label={t.stealGroup(active.name)} className={styles.list}>
         {timeline.map((card, i) => (

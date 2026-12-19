@@ -71,7 +71,7 @@ export const claimSteal = (state: GameState, playerId: string, nowMs: number): G
   };
 
   return withTurn(paid, {
-    thief: { playerId, picking: true },
+    thief: { playerId, selecting: true },
     stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs),
     stealEndsAt: null,
   });
@@ -100,7 +100,7 @@ export const passSteal = (state: GameState, playerId: string, nowMs: number): Ga
 export const allPassed = (state: GameState): boolean => {
   const table = state.table;
 
-  if (!table || table.turn.step !== 'stealing' || table.turn.thief?.picking) {
+  if (!table || table.turn.step !== 'stealing' || table.turn.thief?.selecting) {
     return false;
   }
 
@@ -118,7 +118,7 @@ export const endIfAllPassed = (state: GameState): GameState => (allPassed(state)
 
 const resumeWindow = (state: GameState, nowMs: number): GameState =>
   withTurn(state, {
-    thief: { ...(tableOf(state).turn.thief ?? { playerId: '' }), picking: false },
+    thief: { ...(tableOf(state).turn.thief ?? { playerId: '' }), selecting: false },
     stealEndsAt: nowMs + (tableOf(state).turn.stealRemaining ?? 0),
     stealRemaining: null,
   });
@@ -139,7 +139,7 @@ export const steal = (state: GameState, playerId: string, position: number, nowM
     return refuse('not-thief');
   }
 
-  if (!turn.thief.picking) {
+  if (!turn.thief.selecting) {
     return refuse(turn.steals.some((pick) => pick.playerId === playerId) ? 'already-stole' : 'time-over');
   }
 
@@ -180,7 +180,7 @@ export const endSteal = (state: GameState): GameState => {
     return refuse('paused');
   }
 
-  if (table.turn.step !== 'stealing' || table.turn.thief?.picking) {
+  if (table.turn.step !== 'stealing' || table.turn.thief?.selecting) {
     return refuse('not-stealing');
   }
 

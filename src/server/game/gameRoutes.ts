@@ -39,7 +39,7 @@ const settingsSchema = z.object({
       answerVoice: clockSettingSchema,
       answerType: clockSettingSchema,
       steal: clockSettingSchema,
-      thiefPick: clockSettingSchema,
+      thiefSelection: clockSettingSchema,
       autoAdvance: clockSettingSchema,
     })
     .partial()

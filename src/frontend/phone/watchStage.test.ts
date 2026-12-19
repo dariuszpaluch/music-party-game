@@ -68,11 +68,11 @@ describe('watchStage', () => {
   });
 
   it('is othersteals while another player is the thief', () => {
-    expect(watchStage(stealing({ thief: { playerId: 'tomek', picking: true } }), ME)).toBe('othersteals');
+    expect(watchStage(stealing({ thief: { playerId: 'tomek', selecting: true } }), ME)).toBe('othersteals');
     expect(
       watchStage(
         stealing({
-          thief: { playerId: 'tomek', picking: false },
+          thief: { playerId: 'tomek', selecting: false },
           picks: [{ playerId: 'tomek', position: 3 }],
         }),
         ME,
@@ -81,20 +81,20 @@ describe('watchStage', () => {
   });
 
   it('is isteal while I am the thief and pick a position', () => {
-    expect(watchStage(stealing({ thief: { playerId: ME, picking: true } }), ME)).toBe('isteal');
+    expect(watchStage(stealing({ thief: { playerId: ME, selecting: true } }), ME)).toBe('isteal');
   });
 
   it('is stealdone once my pick is in, or my pick time ran out', () => {
     expect(
       watchStage(
         stealing({
-          thief: { playerId: ME, picking: false },
+          thief: { playerId: ME, selecting: false },
           picks: [{ playerId: ME, position: 3 }],
         }),
         ME,
       ),
     ).toBe('stealdone');
-    expect(watchStage(stealing({ thief: { playerId: ME, picking: false } }), ME)).toBe('stealdone');
+    expect(watchStage(stealing({ thief: { playerId: ME, selecting: false } }), ME)).toBe('stealdone');
   });
 
   it('is reveal once the song is shown', () => {

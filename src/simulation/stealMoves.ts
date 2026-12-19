@@ -72,11 +72,11 @@ const claimChange =
   (before, after) => {
     const { thief, stealEndsAt, clock } = after.table?.turn ?? {};
 
-    if (thief?.playerId !== thiefId || !thief.picking) {
+    if (thief?.playerId !== thiefId || !thief.selecting) {
       throw new Error(`the thief is ${thief?.playerId}`);
     }
 
-    if (stealEndsAt !== null || clock?.name !== 'thiefPick') {
+    if (stealEndsAt !== null || clock?.name !== 'thiefSelection') {
       throw new Error(`the window is not frozen: ${stealEndsAt}, clock ${clock?.name}`);
     }
 
@@ -116,7 +116,7 @@ const claimMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ pla
 export const passCounts = { early: 0, afterThief: 0 };
 
 /**
- * The pass that leaves nobody who can still steal (and no thief picking) reveals at once. A Phoneless player that
+ * The pass that leaves nobody who can still steal (and no thief selecting) reveals at once. A Phoneless player that
  * has a token keeps the window open.
  */
 export const pass = (player: number, able: boolean): SimCommand =>
@@ -141,7 +141,7 @@ export const pass = (player: number, able: boolean): SimCommand =>
     const accepted = mayPass(who.playerId);
     const nobodyCanStealAnyMore =
       accepted &&
-      !open?.thief?.picking &&
+      !open?.thief?.selecting &&
       state.players.every(
         ({ id, phone }) =>
           id === open?.playerId ||
@@ -200,7 +200,7 @@ const stealPickMove = fc
         const timeline = activeTimeline(state);
         const thiefId = state.players.find(({ id }) => id === turn?.thief?.playerId)?.id;
 
-        if (valid && !(turn?.thief?.picking && thiefId)) {
+        if (valid && !(turn?.thief?.selecting && thiefId)) {
           return null;
         }
 
@@ -222,7 +222,7 @@ const stealPickMove = fc
           !!turn &&
           turn.thief?.playerId === who &&
           state.players.some(({ id }) => id === who) &&
-          turn.thief.picking &&
+          turn.thief.selecting &&
           position <= timeline.length &&
           position !== turn.position;
         const ends = may && noOneLeftAfterThief(state, turn);
@@ -250,7 +250,7 @@ const stealPickMove = fc
               throw new Error(`the steals are ${JSON.stringify(now?.steals)}, not ${who} on ${position}`);
             }
 
-            if (now.thief?.picking !== false || now.stealEndsAt === null || now.step !== 'stealing') {
+            if (now.thief?.selecting !== false || now.stealEndsAt === null || now.step !== 'stealing') {
               throw new Error('the window did not run on after the pick');
             }
 
@@ -266,7 +266,7 @@ const stealPickMove = fc
 export const windowEnds = move('stealWindowEnds', async (sim, state) => {
   const turn = windowOf(state);
 
-  if (!turn || turn.thief?.picking || !(await sim.clockRunsOut())) {
+  if (!turn || turn.thief?.selecting || !(await sim.clockRunsOut())) {
     return null;
   }
 
@@ -297,7 +297,7 @@ export const wrongAnswer = (min: number) =>
     return { res, expect: 'ok', changes: positionChange('answer', wrong[0]) } satisfies Sent;
   });
 
-export const thiefPicks = (right: boolean) =>
+export const thiefSelects = (right: boolean) =>
   move(right ? 'rightSteal' : 'wrongSteal', async (sim, state) => {
     const turn = windowOf(state);
     const thief = state.players.find(({ id }) => id === turn?.thief?.playerId);
@@ -309,7 +309,7 @@ export const thiefPicks = (right: boolean) =>
       : wrongPositions(state);
     const position = positions.find((other) => other !== turn?.position);
 
-    if (!turn?.thief?.picking || !thief || position === undefined) {
+    if (!turn?.thief?.selecting || !thief || position === undefined) {
       return null;
     }
 
@@ -330,7 +330,7 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
     check: () => true,
     run: async (model, sim) => {
-      for (const part of [toPlacing, wrongAnswer(right ? 1 : 2), claim(0, true), thiefPicks(right), windowEnds]) {
+      for (const part of [toPlacing, wrongAnswer(right ? 1 : 2), claim(0, true), thiefSelects(right), windowEnds]) {
         await part.run(model, sim);
       }
     },
@@ -350,7 +350,7 @@ const passRun = fc.constant({
 const passDuringPickRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toPlacing, wrongAnswer(2), claim(0, true), pass(0, true), thiefPicks(false)]) {
+    for (const part of [toPlacing, wrongAnswer(2), claim(0, true), pass(0, true), thiefSelects(false)]) {
       await part.run(model, sim);
     }
   },
@@ -361,7 +361,7 @@ const thiefClockMove = fc.constant(
   move('thiefClockRunsOut', async (sim, state) => {
     const turn = windowOf(state);
 
-    if (!turn?.thief?.picking || !(await sim.clockRunsOut())) {
+    if (!turn?.thief?.selecting || !(await sim.clockRunsOut())) {
       return null;
     }
 
@@ -384,8 +384,8 @@ const thiefClockMove = fc.constant(
           return;
         }
 
-        if (now?.step !== 'stealing' || now.thief?.picking !== false || now.stealEndsAt === null) {
-          throw new Error(`the window did not run on: step ${now?.step}, picking ${now?.thief?.picking}`);
+        if (now?.step !== 'stealing' || now.thief?.selecting !== false || now.stealEndsAt === null) {
+          throw new Error(`the window did not run on: step ${now?.step}, selecting ${now?.thief?.selecting}`);
         }
 
         if (now.steals.length) {

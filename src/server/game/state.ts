@@ -104,8 +104,8 @@ export const turnSchema = z.object({
   stealEndsAt: z.number().nullable().default(null),
   stealMs: z.number().default(STEAL_MS),
   stealRemaining: z.number().nullable().default(null),
-  /** The one thief of the window. `picking`: the thief-pick clock runs and the steal window is frozen. */
-  thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
+  /** The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. */
+  thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable().default(null),
   passed: z.array(z.string()).default([]),
   stolenBy: z.string().nullable().default(null),
   autoAdvanceStopped: z.boolean().default(false),
@@ -161,7 +161,7 @@ export const settingsSchema = z.object({
       answerVoice: clockSettingSchema.default(times.answerVoice),
       answerType: clockSettingSchema.default(times.answerType),
       steal: clockSettingSchema.default(times.steal),
-      thiefPick: clockSettingSchema.default(times.thiefPick),
+      thiefSelection: clockSettingSchema.default(times.thiefSelection),
       autoAdvance: clockSettingSchema.default(times.autoAdvance),
     })
     .default(times),

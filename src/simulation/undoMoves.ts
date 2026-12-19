@@ -80,7 +80,7 @@ const undoRestores =
       throw new Error(`the clock is ${JSON.stringify(turn.clock)}, not ${JSON.stringify(clock)} (a full time)`);
     }
 
-    const open = was.step === 'stealing' && !was.thief?.picking;
+    const open = was.step === 'stealing' && !was.thief?.selecting;
     const [ends, left] = open ? [nowMs + was.stealMs, null] : [was.stealEndsAt, was.stealRemaining];
 
     if (turn.stealEndsAt !== ends || turn.stealRemaining !== left) {

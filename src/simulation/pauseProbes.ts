@@ -55,7 +55,7 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     answer: placing && via(active, 'answer', { position, ...answer }),
     claim: turn.step === 'stealing' && !turn.thief && !!challenger && via(challenger.playerId, 'claim'),
     pass: turn.step === 'stealing' && !!challenger && via(challenger.playerId, 'pass'),
-    steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { position: positionNextToConfirmed }),
+    steal: !!turn.thief?.selecting && !!thief && via(thief.id, 'steal', { position: positionNextToConfirmed }),
     skip: placing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
     trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),
   };

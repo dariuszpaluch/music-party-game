@@ -419,4 +419,35 @@ describe('the saved game document', () => {
     expect(game.undo[0].move).toBe('answer');
     store.close();
   });
+
+  it('reads a game saved in the middle of a steal window under the old thief names, also in the undo steps', async () => {
+    const started = startedGame();
+    const clock = { name: 'thiefPick', endsAt: 1_000, leftMs: null, ms: 10_000 };
+    const thief = { playerId: 'p2', picking: true };
+    const oldTable = { ...started.table!, turn: { ...started.table!.turn, step: 'stealing', thief, clock } };
+    const { thiefSelection: _time, ...times } = { ...started.settings.times, thiefPick: 12 };
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 9,
+      data: {
+        ...started,
+        settings: { ...started.settings, times },
+        table: oldTable,
+        undo: [{ move: 'steal', player: 'p2', snapshot: { ...started, table: oldTable }, drawn: [] }],
+      },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    for (const read of [game.table?.turn, game.undo[0].snapshot.table?.turn]) {
+      expect(read).toMatchObject({
+        step: 'stealing',
+        thief: { playerId: 'p2', selecting: true },
+        clock: { name: 'thiefSelection' },
+      });
+    }
+
+    expect(game.settings.times.thiefSelection).toBe(12);
+    store.close();
+  });
 });

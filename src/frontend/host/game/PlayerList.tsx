@@ -37,7 +37,7 @@ export const PlayerList = ({
       return t.stealTag(t.positionRange(positionBounds(active.timeline, pick.position)));
     }
 
-    return thief?.playerId === id && thief.picking ? t.stealTagPicking : undefined;
+    return thief?.playerId === id && thief.selecting ? t.stealTagSelecting : undefined;
   };
 
   return (

@@ -64,6 +64,11 @@ export const SAVED_RENAMES = {
         { key: 'settings.times.gapPick', to: 'selection' },
         { value: 'undo.*.move', from: 'lock-in', to: 'answer' },
       ],
+      [
+        { key: 'table.turn.thief.picking', to: 'selecting' },
+        { value: 'table.turn.clock.name', from: 'thiefPick', to: 'thiefSelection' },
+        { key: 'settings.times.thiefPick', to: 'thiefSelection' },
+      ],
     ],
   },
   collections: { formerKey: 'decks', steps: [] },

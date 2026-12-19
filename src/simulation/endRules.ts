@@ -210,7 +210,7 @@ export const goOn = (state: GameState): GoOn | null => {
       return null;
     }
 
-    return turn.thief?.picking ? 'thiefClock' : 'windowEnds';
+    return turn.thief?.selecting ? 'thiefClock' : 'windowEnds';
   }
 
   return turn.answer?.verdict === 'pending' ? 'verdict' : 'next';

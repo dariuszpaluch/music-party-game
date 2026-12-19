@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'util';
 import type { GameState, Table, Turn } from '../server/game/state';
 import type { Invariant, Sent } from './harness';
 
-const PAUSE_STEPS = ['selection', 'ask', 'answerStep', 'window', 'thiefPick', 'reveal'] as const;
+const PAUSE_STEPS = ['selection', 'ask', 'answerStep', 'window', 'thiefSelection', 'reveal'] as const;
 type PauseStep = (typeof PAUSE_STEPS)[number];
 
 const stepCounts = (): Record<PauseStep, number> => ({
@@ -11,7 +11,7 @@ const stepCounts = (): Record<PauseStep, number> => ({
   ask: 0,
   answerStep: 0,
   window: 0,
-  thiefPick: 0,
+  thiefSelection: 0,
   reveal: 0,
 });
 export const pauseCounts = stepCounts();
@@ -28,7 +28,7 @@ export const stepOf = (turn: Turn): PauseStep => {
   }
 
   if (turn.step === 'stealing') {
-    return turn.thief?.picking ? 'thiefPick' : 'window';
+    return turn.thief?.selecting ? 'thiefSelection' : 'window';
   }
 
   return placingClock(turn);
@@ -80,7 +80,7 @@ export const pauseChange =
       }
     }
 
-    if (was.step === 'stealing' && !was.thief?.picking) {
+    if (was.step === 'stealing' && !was.thief?.selecting) {
       const left = Math.max(0, (was.stealEndsAt ?? NaN) - nowMs);
 
       if (turn.stealEndsAt !== null || turn.stealRemaining !== left) {
@@ -119,7 +119,7 @@ export const resumeChange =
       }
     }
 
-    if (was.step === 'stealing' && !was.thief?.picking) {
+    if (was.step === 'stealing' && !was.thief?.selecting) {
       const ends = nowMs + (was.stealRemaining ?? NaN);
 
       if (turn.stealEndsAt !== ends || turn.stealRemaining !== null) {
@@ -146,7 +146,7 @@ export const clocksFollowPause: Invariant = ({ phase, table }) => {
     throw new Error(`paused is ${paused}, but the clock ${turn.clock.name} has endsAt ${turn.clock.endsAt}`);
   }
 
-  if (turn.step === 'stealing' && !turn.thief?.picking && (turn.stealEndsAt === null) !== paused) {
+  if (turn.step === 'stealing' && !turn.thief?.selecting && (turn.stealEndsAt === null) !== paused) {
     throw new Error(`paused is ${paused}, but the steal window has stealEndsAt ${turn.stealEndsAt}`);
   }
 };
@@ -157,7 +157,7 @@ const clockNeeded = (turn: Turn): string | null => {
   }
 
   if (turn.step === 'stealing') {
-    return turn.thief?.picking ? 'thiefPick' : null;
+    return turn.thief?.selecting ? 'thiefSelection' : null;
   }
 
   return turn.autoAdvanceStopped || turn.answer?.verdict === 'pending' ? null : 'autoAdvance';

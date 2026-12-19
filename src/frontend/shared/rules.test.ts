@@ -37,7 +37,7 @@ describe('buildRules', () => {
   it('reads the times and the target from the settings', () => {
     const rules = buildRules(
       'pl',
-      { selection: 45, answerVoice: 8, answerType: 15, steal: 8, thiefPick: 12, autoAdvance: 30 },
+      { selection: 45, answerVoice: 8, answerType: 15, steal: 8, thiefSelection: 12, autoAdvance: 30 },
       7,
     );
     expect(rules[0].text).toContain('Zbierz 7 kart');

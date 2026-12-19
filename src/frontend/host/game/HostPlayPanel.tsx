@@ -39,8 +39,8 @@ export const hostStepOf = (confirmedSelection: number | null, steal: StealWindow
 export const STEP_NUMBER: Record<HostStep, number> = { place: 1, answerStep: 2, steal: 3 };
 
 const stealLeadOf = (thiefPlayer: PublicPlayer | undefined, thief: StealWindow['thief'] | null): string => {
-  if (thiefPlayer && !thiefPlayer.phone && thief?.picking) {
-    return t.hostThiefPicking(thiefPlayer.name);
+  if (thiefPlayer && !thiefPlayer.phone && thief?.selecting) {
+    return t.hostThiefSelecting(thiefPlayer.name);
   }
 
   return thief ? '' : t.hostStealLead;
@@ -197,7 +197,7 @@ export const HostPlayPanel = ({
                 {t.hostStealFor(player.name)}
               </Button>
             ))}
-          {!thief?.picking && (
+          {!thief?.selecting && (
             <Button
               variant={thief || (steal?.picks.length ?? 0) > 0 ? 'primary' : 'secondary'}
               size="xl"
