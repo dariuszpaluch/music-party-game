@@ -1,10 +1,9 @@
 import { findOldWords, type NameRules } from './findOldWords';
-import { EXCEPTIONS, NOT_RENAMED_YET, OLD_WORDS } from './oldWords';
+import { EXCEPTIONS, OLD_WORDS } from './oldWords';
 
 const rules: NameRules = {
   oldWords: [{ word: 'seat', ticket: 'GS 05' }],
   exceptions: [],
-  notRenamedYet: {},
 };
 
 const wordsIn = (text: string, path = 'src/a.ts'): string[] =>
@@ -29,31 +28,23 @@ describe('findOldWords', () => {
 });
 
 describe('the rules of docs/code-names.md', () => {
-  const allWords = (notRenamedYet: NameRules['notRenamedYet'] = {}): NameRules => ({
-    oldWords: OLD_WORDS,
-    exceptions: EXCEPTIONS,
-    notRenamedYet,
-  });
-  const usesIn = (path: string, text: string, rules = allWords()): string[] =>
-    findOldWords([{ path, text }], rules).map(({ word, line }) => `${line} ${word}`);
+  const allWords: NameRules = { oldWords: OLD_WORDS, exceptions: EXCEPTIONS };
+  const usesIn = (path: string, text: string): string[] =>
+    findOldWords([{ path, text }], allWords).map(({ word, line }) => `${line} ${word}`);
 
-  test('the check passes on old words that are not renamed yet', () => {
-    expect(
-      usesIn('src/a.ts', 'const hostGame = isHost;', allWords({ 'host game': 'anywhere', 'is host': 'anywhere' })),
-    ).toEqual([]);
+  test('every old word fails in a source file', () => {
+    const name = 'Hit' + 'ster';
+
+    const uses = usesIn('src/a.ts', OLD_WORDS.map(({ word }) => (word === 'game name' ? name : word)).join('\n'));
+
+    OLD_WORDS.forEach(({ word }, index) => expect(uses).toContain(`${index + 1} ${word}`));
   });
 
-  test('a word removed from the temporary list fails where it is still used, with the line', () => {
-    expect(
-      usesIn('src/tv/hostGame.ts', 'const turn = 1;\nconst hostGameMark = turn;', allWords({ 'is host': 'anywhere' })),
-    ).toEqual(['0 host game', '2 host game']);
-  });
-
-  test('a word allowed only in some folders fails in the others', () => {
-    const rules = allWords({ ...NOT_RENAMED_YET, gap: /^src\/frontend\// });
-
-    expect(usesIn('src/frontend/a.ts', 'gap', rules)).toEqual([]);
-    expect(usesIn('src/server/a.ts', 'gap', rules)).toEqual(['1 gap']);
+  test('an old word fails where it is used, with the file and the line', () => {
+    expect(usesIn('src/tv/hostGame.ts', 'const turn = 1;\nconst hostGameMark = turn;')).toEqual([
+      '0 host game',
+      '2 host game',
+    ]);
   });
 
   test('skips the CSS gap property', () => {
@@ -122,18 +113,9 @@ describe('the rules of docs/code-names.md', () => {
   });
 
   test('skips other senses only as narrow text, not the renamed sense in the same file', () => {
-    const only = (word: string): NameRules['notRenamedYet'] =>
-      Object.fromEntries(Object.entries(NOT_RENAMED_YET).filter(([other]) => other !== word));
-
-    expect(
-      usesIn('src/server/app.test.ts', 'after a server restart\n/game/restart', allWords(only('restart'))),
-    ).toEqual(['2 restart']);
-    expect(usesIn('src/frontend/phone/PhoneGame.tsx', 'skip.enabled\nsong.enabled', allWords(only('enabled')))).toEqual(
-      ['2 enabled'],
-    );
-    expect(
-      usesIn('src/frontend/tv/SettingsPanel.tsx', 'pending.current\ntable.pending', allWords(only('pending'))),
-    ).toEqual(['2 pending']);
-    expect(usesIn('GLOSSARY.md', 'the **Host** picks the **Collections**', allWords(only('pick')))).toEqual([]);
+    expect(usesIn('src/server/app.test.ts', 'after a server restart\n/game/restart')).toEqual(['2 restart']);
+    expect(usesIn('src/frontend/phone/PhoneGame.tsx', 'skip.enabled\nsong.enabled')).toEqual(['2 enabled']);
+    expect(usesIn('src/frontend/tv/SettingsPanel.tsx', 'pending.current\ntable.pending')).toEqual(['2 pending']);
+    expect(usesIn('GLOSSARY.md', 'the **Host** picks the **Collections**')).toEqual([]);
   });
 });

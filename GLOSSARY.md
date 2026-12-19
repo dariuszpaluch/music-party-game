@@ -2,7 +2,7 @@
 
 A music party game: players place songs they hear on a timeline by year. The game runs on the TV, and each player plays on a phone.
 
-The `_PL_` line of a term gives the word of the Polish UI. A term with no `_PL_` line is not shown in the UI. Some code still uses old words: [docs/code-names.md](docs/code-names.md) gives the new code word for each.
+The `_PL_` line of a term gives the word of the Polish UI. A term with no `_PL_` line is not shown in the UI. [docs/code-names.md](docs/code-names.md) lists the old code words and the new word for each.
 
 ## Language
 

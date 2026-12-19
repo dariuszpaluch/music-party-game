@@ -122,6 +122,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   {
     words: GLOSSARY_WORDS,
     files: /^src\/server\/core\/kv\/(fixtures\/before-glossary-sync\/|beforeGlossarySync\.test\.ts$)/,
+  },
 
   { words: ['gap'], files: /\.css$/, text: /(?<![\w-])(row-|column-)?gap\s*:/g },
   { words: ['gap'], files: /\.tsx$/, text: /\b(rowGap|columnGap)\b/g },
@@ -287,9 +288,3 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['slot'], files: /^src\/server\/game\/turn\.ts$/, text: /`slotFits`/g },
   { words: ['slot'], files: /^src\/simulation\/(undoMoves|endMoves)\.ts$/, text: /\bslot\b/g },
 ];
-
-/**
- * shortcut: temporary, the last ticket of the glossary sync deletes it. A ticket deletes the words it renamed, so the
- * check then fails where a word is still used.
- */
-export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {};

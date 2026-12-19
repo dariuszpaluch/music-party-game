@@ -7,13 +7,9 @@ export type OldWord = { word: string; ticket?: string; match?: RegExp };
  */
 export type Exception = { words?: readonly string[]; files?: RegExp; text?: RegExp };
 
-/** Old words that are not renamed yet: allowed anywhere, or only in the paths that the RegExp matches. */
-export type NotRenamedYet = Partial<Record<string, 'anywhere' | RegExp>>;
-
 export type NameRules = {
   oldWords: readonly OldWord[];
   exceptions: readonly Exception[];
-  notRenamedYet: NotRenamedYet;
 };
 
 export type SourceFile = { path: string; text: string };
@@ -50,9 +46,6 @@ const matcherOf = ({ word, match }: OldWord, oldWords: readonly OldWord[]): ((li
   return ({ parts }) => pattern.test(longer.reduce((rest, other) => rest.replace(other, ' '), parts));
 };
 
-const isAllowedPath = (allowed: 'anywhere' | RegExp | undefined, path: string): boolean =>
-  allowed === 'anywhere' || (allowed instanceof RegExp && allowed.test(path));
-
 const exceptionsFor = (rules: NameRules, word: string, path: string): Exception[] =>
   rules.exceptions.filter(({ words, files }) => (!words || words.includes(word)) && (!files || files.test(path)));
 
@@ -69,7 +62,7 @@ export const findOldWords = (files: readonly SourceFile[], rules: NameRules): Ol
     return matchers.flatMap(({ oldWord: { word, ticket }, isIn }) => {
       const exceptions = exceptionsFor(rules, word, path);
 
-      if (isAllowedPath(rules.notRenamedYet[word], path) || exceptions.some((exception) => !exception.text)) {
+      if (exceptions.some((exception) => !exception.text)) {
         return [];
       }
 

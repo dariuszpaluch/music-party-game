@@ -10,7 +10,7 @@
 - [GLOSSARY.md](GLOSSARY.md) names the terms of the game. Use its words in code, UI text, tests and docs. Do not use its _Avoid_ words.
 - The Polish UI uses the `_PL_` word of a term.
 - Add a new term to the glossary before you use it.
-- Some code still uses old words. [docs/code-names.md](docs/code-names.md) gives the new code word for each.
+- [docs/code-names.md](docs/code-names.md) lists the old code words and the new word for each. `pnpm check` fails on an old word.
 
 ## Code style
 

@@ -1,6 +1,6 @@
 # Code names
 
-Some code still uses old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that does the rename (GS 03 - GS 12).
+The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12).
 
 - Use the new word in all new code, tests and docs.
 - Code names are camelCase. Routes, test ids, error codes and move names are kebab-case.
@@ -117,11 +117,10 @@ The kv `game` document saves each Card with its `trackId` key, so the rename nee
 
 - `OLD_WORDS`: the old words. A word matches a part of a name (camelCase, kebab-case, snake_case) or a word of prose, also in the plural: `seatToken`, `SEAT_KEY` and "seats" hold `seat`, `pauseAt` does not.
 - `EXCEPTIONS`: the Exceptions above, as narrow rules (a file, a text pattern, or both).
-- `NOT_RENAMED_YET`: the temporary list of words that are not renamed yet. They pass.
 
-When a ticket has renamed a word, it deletes the word from `NOT_RENAMED_YET`. To keep a word only in some folders for a while, give a RegExp of these paths instead of `'anywhere'`. When the check then finds the word in another sense, add a narrow rule to `EXCEPTIONS` and a line to the Exceptions above.
+Every old word of the list fails outside the Exceptions. When the check finds an old word in another sense, add a narrow rule to `EXCEPTIONS` and a line to the Exceptions above.
 
-The check cannot see these old words, because the new code uses the same word: `endGame` of `ending.ts`, `answer` for the Verdict, the saved field `token` of a Player key, `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`, a `picked` Position, the simulator's `locked`. The ticket renames them by hand. The check also allows a bare `disabled` name in a `.tsx` file, because it reads it as the prop of a button: GS 04 checked these names by hand.
+The check cannot see these old words, because the new code uses the same word: `endGame` of `ending.ts`, `answer` for the Verdict, the saved field `token` of a Player key, `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`, a `picked` Position, the simulator's `locked`. The tickets renamed them by hand. The check also allows a bare `disabled` name in a `.tsx` file, because it reads it as the prop of a button: GS 04 checked these names by hand.
 
 ## Old saved data
 
