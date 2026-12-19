@@ -147,6 +147,7 @@ describe('game routes (start, Answer, next)', () => {
     });
     expect(started.table!.turn).toEqual({
       playerId: ola.playerId,
+      cardKey: expect.any(String),
       step: 'placing',
       position: null,
       confirmedSelection: null,
@@ -189,6 +190,7 @@ describe('game routes (start, Answer, next)', () => {
     const second = await tvView();
     expect(second.table!.turn).toEqual({
       playerId: kasia.playerId,
+      cardKey: expect.any(String),
       step: 'placing',
       position: null,
       confirmedSelection: null,
@@ -679,6 +681,7 @@ describe('game routes (start, Answer, next)', () => {
       expect(tokensOf(view, ola.playerId)).toBe(1);
       expect(view.table!.turn).toEqual({
         playerId: ola.playerId,
+        cardKey: expect.any(String),
         step: 'placing',
         position: null,
         confirmedSelection: null,
