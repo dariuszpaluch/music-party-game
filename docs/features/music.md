@@ -13,7 +13,7 @@
 
 ## Design
 
-The speaker picker and the test icon are on the host screen, and the picker stays in the lobby side panel (it is needed before Start).
+The speaker picker and the test icon are on the TV, and the picker stays in the lobby side panel (it is needed before Start).
 
 ## Code
 
@@ -28,7 +28,7 @@ The speaker picker and the test icon are on the host screen, and the picker stay
 - The size swap of covers is not a documented Spotify API. If it stops working, drop it and keep 300 px.
 - After a music effect asks for the speaker, it reads the game again and stops when the game is paused or the turn moved on (the host may have paused, or pressed "Następny", while the speaker was asked).
 - The retry route plays the reveal again, not the song, when the turn is already revealed. A server restart between the saved reveal and its music would leave the volume at half and no cover.
-- The adapter keeps its tokens in the kv key `spotify-auth`, never in a view. A request times out after 8 s: a Spotify that does not answer must not hold the game, because the host screen waits for card data.
+- The adapter keeps its tokens in the kv key `spotify-auth`, never in a view. A request times out after 8 s: a Spotify that does not answer must not hold the game, because the TV waits for card data.
 - A card data request (`MusicBackend.track`) gets one more try after a 429, a 5xx or a failed request, after 0.5 s or the `Retry-After` time (at most 3 s). Without it, a rate limit would drop every card as "not playable". A second failure throws `failed`. A 401 or 403 says nothing about the song either, so it is `failed`, not `null`.
 - Spotify status to problem: 401 `token-invalid`, 403 `speaker-restricted` (`premium-required` when the reason is `PREMIUM_REQUIRED`: that is not the speaker's fault), 404 `speaker-offline`, 429 `rate-limited`. An answer of the wrong shape or an unreachable Spotify is `failed`, not a crash. A refused refresh token (400 or 401) means the host must log in again. A 401 on a call refreshes the token once and tries again. Calls that run at the same time share one refresh.
 - When `play` fails with `speaker-offline` or `speaker-restricted`, a check of the song decides if the song is the cause (`song-unavailable`). A failed check counts as playable. A failed length request only hides the length on the TV.

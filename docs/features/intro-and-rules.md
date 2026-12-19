@@ -4,7 +4,7 @@
 
 - "Start gry" opens the intro on the TV: 6 scenes in a 30 s loop. A click on a step bar shows that scene. "Pomiń" or "Zaczynamy" closes it, and then the start request goes out. Nothing plays and no clock runs before.
 - "Zasady" in the TV header, the lobby and the phone header opens the rules screen: the same texts, with "Pokaż animację" and "Wróć do gry".
-- Texts are built from settings: times from `HostView.settings`, target from `table.target`. The phone view has no settings, so the phone shows the default times.
+- Texts are built from settings: times from `TvView.settings`, target from `table.target`. The phone view has no settings, so the phone shows the default times.
 
 ## Design
 
@@ -15,7 +15,7 @@ Design notes:
 
 ## Code
 
-- `src/frontend/host/Intro.tsx`, `RulesScreen.tsx`; `src/frontend/shared/rules.ts` - `buildRules`, `buildIntroScenes`.
+- `src/frontend/tv/Intro.tsx`, `RulesScreen.tsx`; `src/frontend/shared/rules.ts` - `buildRules`, `buildIntroScenes`.
 
 ## Decisions and limits
 

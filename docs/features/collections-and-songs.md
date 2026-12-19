@@ -21,7 +21,7 @@
 ## Design
 
 Design notes:
-- The Song list is a window over the host screen, not a page. "Wróć" is in the footer.
+- The Song list is a window over the TV, not a page. "Wróć" is in the footer.
 - The edit dialog has no cover upload. The "Zapisano w bazie" badge is not shown.
 - A hand-fixed year cannot go back to the MusicBrainz year with a button (the button shows only in a conflict).
 
@@ -31,7 +31,7 @@ Design notes:
 - `src/server/collections/buildDeck.ts` - `buildDeck`, `isComplete`. `collectionRoutes.ts` - `createCollections`; `current()` is the one place that feeds the Deck builder, the Song list and the status (it applies edits).
 - `src/server/collections/deckLoader.ts` - `createDeckLoader` (`prepare` before the start, `refill` and `ready` around every change, `forget`), `takeLoaded`. `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
 - `src/server/songs/songRoutes.ts` - `listedRow`: what the Song list shows during a game.
-- `src/frontend/host/CollectionPicker.tsx` - the Collection tiles of the lobby. `SongListScreen.tsx` - the Song list.
+- `src/frontend/tv/CollectionPicker.tsx` - the Collection tiles of the lobby. `SongListScreen.tsx` - the Song list.
 - Host route `GET /api/host/game/loading` - the progress the loading screen (`DeckLoading`) polls.
 
 ## Decisions and limits

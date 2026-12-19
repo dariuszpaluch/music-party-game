@@ -38,4 +38,4 @@ Design notes:
 - A failed save of the target slider is silent.
 - "Następny" that ends the game pauses the speaker. "Cofnij ruch" on the end screen can undo it.
 - `PhoneEnd` floats notes by medal (`NOTES`): the more, the better the place, and none below 3rd. The colour of the record follows the real place, so a shared place gets the same record. A player who joined after the end has no place and no cards in this game, and the screen shows no medal. The title heading carries the accessible name; its letters are `aria-hidden`.
-- `HostEnd` has one "Zakończ grę" button (`ranking-end-game`): it goes back to the lobby, where the settings are, with the same players. It is the same End game as "Zakończ grę" in the settings (`POST /api/host/game/end-game`).
+- `TvEnd` has one "Zakończ grę" button (`ranking-end-game`): it goes back to the lobby, where the settings are, with the same players. It is the same End game as "Zakończ grę" in the settings (`POST /api/host/game/end-game`).

@@ -288,12 +288,4 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
  * shortcut: temporary, the last ticket of the glossary sync deletes it. A ticket deletes the words it renamed, so the
  * check then fails where a word is still used.
  */
-export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
-  'host screen': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
-  'host game': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
-  'host end': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
-  'host gate': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
-  'host view': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
-  'host lobby': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
-  'frontend/host': /^(docs\/|README\.md$|AGENTS\.md$|\.env\.example$)/,
-};
+export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {};

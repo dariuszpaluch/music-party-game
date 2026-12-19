@@ -2,7 +2,7 @@
 
 One file per feature, with the sections What it does, Design, Code (1-3 entry points) and Decisions and limits. A doc with a large rule set may add one more section. No test lists: the tests name themselves. The map of the code, the invariants and the shared parts: [../architecture.md](../architecture.md). Update the file in the same commit as the behaviour. Where the app differs from the design on purpose, a "Design notes" list says so.
 
-- [lobby-and-join.md](lobby-and-join.md) - host lobby, joining from a phone, avatars, names, the Turn skip of a join in a running game.
+- [lobby-and-join.md](lobby-and-join.md) - the TV lobby, joining from a phone, avatars, names, the Turn skip of a join in a running game.
 - [collections-and-songs.md](collections-and-songs.md) - Collections, the Song list, switching songs off, song edits.
 - [years.md](years.md) - original years from MusicBrainz and the "unsure" rule.
 - [turn.md](turn.md) - Selection, Ask step, Answer step, answer check, clocks, reveal.

@@ -1,6 +1,6 @@
 # Host controls
 
-The host screen (`/admin`, on the TV). How to run a party: [`../party.md`](../party.md).
+The controls of the host on the TV page (`/admin`). How to run a party: [`../party.md`](../party.md).
 
 ## What it does
 
@@ -30,13 +30,13 @@ Design notes:
 
 ## Code
 
-- `src/frontend/host/game/HostGame.tsx` (game screen, footer), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
+- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
 
 ## Decisions and limits
 
 - `POST /api/host/game/end-game` (End game) works on the end screen and in a running game (it pauses the speaker first). In the lobby it is refused (`not-playing`).
 - `POST /api/host/game/replay-song` plays the song from the Song start at the volume of its step. It is refused while paused.
-- `POST /api/host/game/stop-auto-advance` ("Zatrzymaj") stops the Auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the host screen may show an old turn. A turn that is not revealed is refused.
+- `POST /api/host/game/stop-auto-advance` ("Zatrzymaj") stops the Auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the TV may show an old turn. A turn that is not revealed is refused.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
 - A Verdict (`POST /api/host/game/verdict`), Omit song (`omit-song`) and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`).
 - `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards. The route sets its `starting` flag before its first `await`, so two fast clicks cannot both pass.
@@ -46,11 +46,11 @@ Design notes:
 - `TimeField` (settings dialog) saves a valid time 400 ms after the last key, and at once when the field or the dialog closes, so closing right after typing loses nothing. An invalid value goes back to the saved one on blur. `useSlider` sends a volume 300 ms after the last move and at once on release, so a reload right after the move loses nothing.
 - The lobby settings window has only the volumes: the speaker picker is in the lobby side panel, next to Spotify. The game window has the picker too. A picked speaker that Spotify no longer lists stays in the picker, so the host sees what is wrong. In the lobby panel the first option names the list, so the label is for screen readers only. "Zakończ grę" in the settings closes the dialog with the screen (End game replaces it with the lobby); a refusal shows in the settings.
 - "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it. Every step before the reveal plays the Quiet volume, as the speaker does (`turnEffects`); `SongControls` follows the same rule.
-- `HostGate` opens the host screen when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. The host screen is in Polish, because the TV is for everyone at the table. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.
+- `TvGate` shows `TvScreen` when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. The TV is in Polish, because everyone at the table reads it. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.
 - `SongControls` ticks the song time inside itself, not in the game screen: a render every second would redraw the whole TV.
 - `TradeNotice` does not announce a trade that was there when the screen opened. A trade that is undone takes its id back (or clears it): the notice hides, and the next trade is new again. The effect depends on the id only, because every view brings a new `trade` object for the same trade.
 - The show of a reveal plays once per turn (`shownTurnId`). A screen that opens on a reveal that is already there (a reload) skips it.
-- `RevealAnimation` keeps `onDone` in a ref (`latestOnDone`): the host screen renders every 100 ms with a new callback, and its `setTimeout` must not be armed anew (a Jest test covers it). Its verdict sign sits outside the shaking wrapper, so it stays lit when the card drops and turns grey.
+- `RevealAnimation` keeps `onDone` in a ref (`latestOnDone`): the TV renders every 100 ms with a new callback, and its `setTimeout` must not be armed anew (a Jest test covers it). Its verdict sign sits outside the shaking wrapper, so it stays lit when the card drops and turns grey.
 - The reveal summary asks the host only for an answer the app did not accept (spoken, empty, wrong, no time). In a steal summary the thief comes first: the others only lost a token. A stolen card does not fall off the timeline: the timeline of the thief shows it flying in.
 - `useFlip` stores the places again in a `ResizeObserver`, because the layout can change without a render (fonts load, a scrollbar comes, the window resizes), and the next render would slide the elements in from their old places. It skips this while a slide runs: the place saved at its start is already its end. It cancels running moves before it measures, because a move would shift the measured place.
 - `UndoButton` hides its question when the stack is cleared under it (a join or a removal), so the next move is not asked about. The undo carries `move` and `depth`: when a phone or a clock made another move meanwhile, the server refuses.

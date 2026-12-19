@@ -2,7 +2,7 @@
 
 A party music game for the home. A laptop on the TV shows the board. Guests join from their phones by scanning a QR code. Spotify plays the songs on a speaker. Each player puts the songs on a timeline, in the order of their release years.
 
-The game state lives on the server, so a reload of any screen loses nothing. The host screen is in Polish. The phone screens are in Polish and English.
+The game state lives on the server, so a reload of any screen loses nothing. The TV is in Polish. The phone screens are in Polish and English.
 
 The idea comes from the card game Hitster. This app is not affiliated with it or with its publisher.
 
@@ -56,11 +56,11 @@ A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see
 Two addresses matter in production, and they can differ:
 
 - `MUSIC_PARTY_PUBLIC_URL` is the address the phones open. It goes into the QR code, for example `http://192.168.1.10:3007`.
-- `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login: the redirect URI is `<this address>/api/spotify/callback`. Spotify accepts an `http` redirect only on `127.0.0.1`. Without an `https` domain set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
+- `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login: the redirect URI is `<this address>/api/spotify/callback`. Spotify accepts an `http` redirect only on `127.0.0.1`. Without an `https` domain set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
 
 With a domain behind a reverse proxy, set only `MUSIC_PARTY_PUBLIC_URL` to the `https` address: the login uses it too.
 
-Open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`. How to run an evening: [`docs/party.md`](docs/party.md).
+Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`. How to run an evening: [`docs/party.md`](docs/party.md).
 
 ## Run from source
 
@@ -75,12 +75,12 @@ This is how you run a party without Docker. `pnpm dev` is only for development: 
 
 Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. The repo has no Collections of its own, so also set `COLLECTIONS_DIR=src/server/collections/fixtures` in `.env`. That folder holds made-up test Collections.
 
-Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The host screen must stay on one address, also after the login, so open it on `127.0.0.1` (`pnpm dev` redirects `localhost` there).
+Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The TV must stay on one address, also after the login, so open it on `127.0.0.1` (`pnpm dev` redirects `localhost` there).
 
 ## Security
 
 - Run the app only on your home network. Never put it on the internet.
-- The host screen (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API.
+- The TV (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API.
 - The Spotify tokens are stored as plain text in `store.sqlite` (`DATA_DIR`). Keep that folder private.
 - The server answers only to an IP address, `localhost` or the host of `MUSIC_PARTY_PUBLIC_URL` or `MUSIC_PARTY_LOGIN_URL`. With a host name behind a proxy, set one of them, or requests get a 403.
 - Please set `MUSICBRAINZ_CONTACT` (an e-mail or a project URL). MusicBrainz asks for a contact in the User-Agent. Without it the app sends the project URL.
@@ -93,9 +93,9 @@ The app reads its variables in one place, `src/config.ts`.
 
 | Variable | Meaning |
 | --- | --- |
-| `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `http://192.168.1.10:3007`. It goes into the QR code. Default: the address the host screen uses |
+| `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `http://192.168.1.10:3007`. It goes into the QR code. Default: the address the TV uses |
 | `MUSIC_PARTY_LOGIN_URL` | Optional. Address of the Spotify login, e.g. `http://127.0.0.1:3007`. It builds the redirect URI. Default: `MUSIC_PARTY_PUBLIC_URL` |
-| `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the host screen is open to the network |
+| `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the TV is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `<login address>/api/spotify/callback` there (see Run with Docker). Required in production. Empty elsewhere: a fake speaker |
 | `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
@@ -163,7 +163,7 @@ How the code is built:
 | Folder | What |
 | --- | --- |
 | `src/server/` | Express: game rules (`game/`), Collections (`collections/`), songs, years, music, realtime, host and player routes |
-| `src/frontend/host/`, `phone/` | The TV and the phone screens. `ui/` is the design system, `shared/` holds texts (`i18n.ts`) and helpers |
+| `src/frontend/tv/`, `phone/` | The TV and the phone screens. `ui/` is the design system, `shared/` holds texts (`i18n.ts`) and helpers |
 | `src/shared/` | Types and limits that both sides read |
 | `src/simulation/` | The game simulator (random games in Jest) |
 
