@@ -140,7 +140,7 @@ export const steal = (state: GameState, playerId: string, position: number, nowM
   }
 
   if (!turn.thief.selecting) {
-    return refuse(turn.steals.some((claim) => claim.playerId === playerId) ? 'already-stole' : 'time-over');
+    return refuse(turn.steals.some((confirmed) => confirmed.playerId === playerId) ? 'already-stole' : 'time-over');
   }
 
   if (turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {

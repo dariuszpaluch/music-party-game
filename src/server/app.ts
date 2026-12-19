@@ -74,7 +74,7 @@ export type AppOptions = {
   covers?: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
 };
 
-/** Resolves when the look-ahead of a deck with only Spotify links has nothing left to load. */
+/** Resolves when the look-ahead of a Collection with only Spotify links has nothing left to load. */
 export const whenDeckIdle = (app: Express): Promise<void> =>
   (app.locals.deckIdle as (() => Promise<void>) | undefined)?.() ?? Promise.resolve();
 

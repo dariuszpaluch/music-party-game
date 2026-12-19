@@ -16,7 +16,7 @@
 - Empty deck in the middle of a tie-break round: the tied leaders share 1st place. Ties below 1st place keep the shared place, with no extra turns.
 - A removed player leaves the tie-break. One undo goes back across the start of a tie-break.
 - On the last turn of the last round the button says "Pokaż wyniki" even when a tie then starts (the server cannot tell before the reveal is judged).
-- End game ("Zakończ grę" on the end screen, with a confirmation) goes back to the lobby with the same players (also hand-added), target, Collections and settings. Tokens, cards and stats start from zero, `removed` is cleared.
+- End game ("Zakończ grę" on the end screen, with a confirmation) goes back to the lobby with the same players (also Phoneless players), target, Collections and settings. Tokens, cards and stats start from zero, `removed` is cleared.
 
 ## Design
 

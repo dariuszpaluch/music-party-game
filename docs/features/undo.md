@@ -26,7 +26,8 @@ Board: `UI-SongControls`.
 
 ## Decisions and limits
 
-- The stack is in the kv document `game`, so a server restart keeps it. A snapshot leaves out the deck. A game saved with the old move names (`answer` for a Verdict, `disable`, `repeat`) loads with the new ones (`verdict`, `omit-song`, `repeat-turn`): step 6 of the old-data reader. It holds only the cards the move drew, so the document stays small.
+- The stack is in the kv document `game`, so a server restart keeps it. A snapshot leaves out the Deck: an undo step holds only the cards the move drew, so the document stays small.
+- A game saved with the old move names loads with the new ones: `answer` for a Verdict, `disable` and `repeat` become `verdict`, `omit-song` and `repeat-turn` (step 6 of the old-data reader), and the old name of the Answer move becomes `answer` (step 9).
 - A song that Spotify could not play and the game swapped after the move is not put back in the deck by an undo.
 - After an undo of an Answer, every screen already knows the song. The turn opens again with the same song.
 - A restored turn leaves `upcoming` as it is now: the deck loader moved those ids on since the snapshot, and the old list would load them twice.
