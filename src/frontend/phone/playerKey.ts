@@ -29,12 +29,17 @@ export const savePlayerKey = (joinedPlayer: JoinedPlayer | undefined): void => {
   } catch {}
 };
 
-/** Storage can be blocked (private mode): then the phone has no Player key. A key under the old name moves to the new name. */
+/**
+ * Storage can be blocked (private mode): then the phone has no Player key. A key under the old name moves to the new
+ * name. When both names hold a key, the new one wins and the old one is cleared.
+ */
 export const readPlayerKey = (): JoinedPlayer | undefined => {
   try {
     const saved = joinedPlayerFrom(parse(PLAYER_KEY_STORAGE), 'playerKey');
 
     if (saved) {
+      localStorage.removeItem(FORMER_PLAYER_KEY_STORAGE);
+
       return saved;
     }
 
