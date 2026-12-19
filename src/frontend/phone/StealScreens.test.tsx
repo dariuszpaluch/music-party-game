@@ -41,12 +41,12 @@ const show = (node: React.ReactNode): HTMLElement => {
 };
 
 describe('StealOffer', () => {
-  const offer = (tokens: number, steal: Partial<StealWindow> = {}) =>
+  const offer = (canSteal: boolean, steal: Partial<StealWindow> = {}) =>
     show(
       <StealOffer
         t={t}
         playerKey="x"
-        tokens={tokens}
+        canSteal={canSteal}
         active={ACTIVE}
         confirmedSelection={2}
         steal={{ ...WINDOW, ...steal }}
@@ -54,7 +54,7 @@ describe('StealOffer', () => {
     );
 
   it('shows who bets on which position and the "Kradnę!" button with its cost and the seconds', () => {
-    const host = offer(1);
+    const host = offer(true);
     expect(host.textContent).toContain(t.stealPlacesOn('Kasia'));
     expect(host.textContent).toContain('1983 - 1992');
     expect(host.textContent).toContain(t.stealThink);
@@ -66,13 +66,13 @@ describe('StealOffer', () => {
   });
 
   it('names the button with the cost and the time left', () => {
-    expect(byId(offer(1), 'steal-button')?.getAttribute('aria-label')).toBe(t.stealButtonLabel(5));
+    expect(byId(offer(true), 'steal-button')?.getAttribute('aria-label')).toBe(t.stealButtonLabel(5));
   });
 
   it('drains by the time left in the window, not by a fixed loop', () => {
-    const half = byId(offer(1), 'steal-button') as HTMLElement;
+    const half = byId(offer(true), 'steal-button') as HTMLElement;
     expect(half.style.getPropertyValue('--share')).toBe('0.5');
-    const full = byId(offer(1, { remainingMs: 10_000 }), 'steal-button') as HTMLElement;
+    const full = byId(offer(true, { remainingMs: 10_000 }), 'steal-button') as HTMLElement;
     expect(full.style.getPropertyValue('--share')).toBe('1');
   });
 
@@ -80,7 +80,7 @@ describe('StealOffer', () => {
     jest.useFakeTimers();
 
     try {
-      const host = offer(1, { frozen: true });
+      const host = offer(true, { frozen: true });
       act(() => jest.advanceTimersByTime(3_000));
       expect((byId(host, 'steal-button') as HTMLElement).style.getPropertyValue('--share')).toBe('0.5');
     } finally {
@@ -88,15 +88,15 @@ describe('StealOffer', () => {
     }
   });
 
-  it('has no button without a token, only the grey line', () => {
-    const host = offer(0);
+  it('has no button when the view does not allow a steal, only the grey line', () => {
+    const host = offer(false);
     expect(byId(host, 'steal-button')).toBeNull();
     expect(byId(host, 'steal-no-token')?.textContent).toBe(t.stealNoTokens);
     expect(byId(host, 'steal-pass')).toBeNull();
   });
 
-  it('has "Nie kradnę" under the steal button, with a token', () => {
-    const host = offer(1);
+  it('has "Nie kradnę" under the steal button when the view allows a steal', () => {
+    const host = offer(true);
     const pass = byId(host, 'steal-pass') as HTMLButtonElement;
     expect(pass.textContent).toBe(t.stealPass);
     expect(byId(host, 'steal-button')?.compareDocumentPosition(pass)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

@@ -2,7 +2,7 @@ import type { PublicPlayer, TableView } from '../../shared/game';
 import { rankByScore } from '../../shared/ranking';
 
 /** A player with a Turn skip (not in the order yet) goes last. */
-export const turnOrderOf = (order: readonly string[], players: readonly PublicPlayer[]): PublicPlayer[] => {
+export const turnOrderOf = <T extends PublicPlayer>(order: readonly string[], players: readonly T[]): T[] => {
   const inOrder = order.flatMap((id) => players.filter((player) => player.id === id));
 
   return [...inOrder, ...players.filter(({ id }) => !order.includes(id))];

@@ -21,10 +21,13 @@ Tokens are drawn as LED records. Design note: at 5 tokens the "+1 żeton" hint i
 
 ## Code
 
+- `src/server/game/spendRules.ts` - `spendRefusal`: who may Skip, Trade or Steal now, and the refusal code when not. The rules and the views both use it, so a screen shows a button only when the Move is not refused.
 - `src/server/game/spend.ts` - `skip` and `trade`. The song of a turn is never in the deck, so a trade cannot take it.
 - `src/server/game/turn.ts` - `judgeAnswer`: the verdict and the token move.
 
 ## Decisions and limits
 
 - Phoneless players trade and steal through the host (see `phoneless-players.md`).
+- The phone shows "Wymień" whenever the view says `canTrade`, also to the active player in the Selection, the Ask step and the Answer step.
+- With an empty Deck the view allows no Skip and no Trade.
 - The last trade is saved as `table.lastTrade` (a face-up card carries no Spotify id).

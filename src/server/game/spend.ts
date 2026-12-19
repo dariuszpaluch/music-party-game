@@ -1,5 +1,6 @@
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
 import { refuse } from './refusal';
+import { checkSpend } from './spendRules';
 import type { GameState, Player } from './state';
 import { drawCard, insertSorted, newTurn, tableOf } from './turn';
 
@@ -9,23 +10,9 @@ const changePlayer = (state: GameState, playerId: string, change: (player: Playe
 });
 
 export const skip = (state: GameState, playerId: string): GameState => {
+  checkSpend(state, { spend: 'skip', playerId });
   const table = tableOf(state);
   const { turn } = table;
-
-  if (table.paused) {
-    return refuse('paused');
-  }
-
-  if (turn.playerId !== playerId || turn.step !== 'placing') {
-    return refuse('not-your-turn');
-  }
-
-  const me = state.players.find(({ id }) => id === playerId);
-
-  if (!me || me.tokens < SKIP_COST) {
-    return refuse('no-tokens');
-  }
-
   const drawn = drawCard(table.deck) ?? refuse('deck-empty');
   const paid = changePlayer(state, playerId, (player) => ({ ...player, tokens: player.tokens - SKIP_COST }));
 
@@ -41,22 +28,8 @@ export const skip = (state: GameState, playerId: string): GameState => {
 };
 
 export const trade = (state: GameState, playerId: string): GameState => {
+  checkSpend(state, { spend: 'trade', playerId });
   const table = tableOf(state);
-
-  if (table.paused) {
-    return refuse('paused');
-  }
-
-  const me = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
-
-  if (table.turn.step === 'stealing' && table.turn.playerId === playerId) {
-    return refuse('answer-given');
-  }
-
-  if (me.tokens < TRADE_COST) {
-    return refuse('no-tokens');
-  }
-
   const drawn = drawCard(table.deck) ?? refuse('deck-empty');
   const paid = changePlayer(state, playerId, (player) => ({
     ...player,

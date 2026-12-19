@@ -1,6 +1,7 @@
 import type {
   TvView,
   PlayerView,
+  PlayerWithSpends,
   PublicCard,
   PublicPlayer,
   RemovedView,
@@ -10,6 +11,7 @@ import type {
 import { clockView } from './clock';
 import { targetReached } from './ending';
 import { clockMs } from './settings';
+import { spendsOf } from './spendRules';
 import type { Card, GameState, Player, Table, Turn } from './state';
 import { nextUndo } from './undo';
 
@@ -24,6 +26,11 @@ const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats 
   tokens,
   timeline: timeline.map(publicCard),
   stats,
+});
+
+const playerWithSpends = (state: GameState, player: Player, nowMs: number): PlayerWithSpends => ({
+  ...publicPlayer(player),
+  ...spendsOf(state, player.id, nowMs),
 });
 
 const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | null =>
@@ -82,7 +89,7 @@ const tableOfView = (state: GameState, nowMs: number): TableView | null =>
 export const tvView = (state: GameState, nowMs: number = Date.now()): TvView => ({
   phase: state.phase,
   undo: nextUndo(state),
-  players: state.players.map(publicPlayer),
+  players: state.players.map((player) => playerWithSpends(state, player, nowMs)),
   table: tableOfView(state, nowMs),
   turnId: state.table ? state.table.turn.id : null,
   problem: state.table?.turn.problem ?? null,
@@ -109,7 +116,7 @@ export const playerView = (
     phase: state.phase,
     answerMode: state.settings.answerMode,
     answerMs: clockMs(state, 'answerStep'),
-    me: publicPlayer(me),
+    me: playerWithSpends(state, me, nowMs),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),
     standings: state.result,

@@ -1,13 +1,13 @@
-import type { PublicPlayer, RevealView, StealWindow, TableView, TurnView } from '../../shared/game';
-import { canTrade, gameScreen, type GameView } from './gameScreen';
+import type { PublicPlayer, RevealView, Spends, StealWindow, TableView, TurnView } from '../../shared/game';
+import { gameScreen, type GameView } from './gameScreen';
 
-const player = (id: string, tokens = 2): PublicPlayer => ({
+const player = (id: string): PublicPlayer => ({
   id,
   name: id,
   color: '#33c0e4',
   avatar: 'avatar-1',
   phone: true,
-  tokens,
+  tokens: 2,
   timeline: [{ year: 1990, title: 'T', artist: 'A' }],
   stats: { steals: 0, right: 0 },
 });
@@ -47,8 +47,11 @@ const REVEAL: RevealView = {
 };
 const REVEALED: TurnView = { ...STEALING, step: 'revealed', steal: null, reveal: REVEAL };
 
-const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameView => {
-  const me = player('Ola', tokens);
+const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false };
+const TRADE = { canTrade: true };
+
+const view = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): GameView => {
+  const me = { ...player('Ola'), ...NO_SPENDS, ...spends };
 
   return {
     phase: 'playing',
@@ -84,33 +87,39 @@ describe('gameScreen', () => {
 
   it('is paused while the host paused the game, on any turn, and the same screen comes back after the resume', () => {
     for (const turn of [SELECTING, MY_TURN, STEALING, REVEALED]) {
-      expect(gameScreen(view(turn, 3, { paused: true }), 'trade')).toBe('paused');
+      expect(gameScreen(view(turn, TRADE, { paused: true }), 'trade')).toBe('paused');
     }
 
-    expect(gameScreen(view(ANSWER_STEP, 3, { paused: false }), 'trade')).toBe('exch');
+    expect(gameScreen(view(ANSWER_STEP, TRADE, { paused: false }), 'trade')).toBe('exch');
   });
 
-  it('is exch while I ask to trade on another turn with 3 tokens, also in the steal window', () => {
-    expect(gameScreen(view(SELECTING, 3), 'trade')).toBe('exch');
-    expect(gameScreen(view(STEALING, 3), 'trade')).toBe('exch');
-    expect(gameScreen(view(REVEALED, 3), 'trade')).toBe('exch');
+  it('is exch while I ask to trade and the view allows it, on any turn and in any step', () => {
+    for (const turn of [
+      SELECTING,
+      STEALING,
+      REVEALED,
+      MY_TURN,
+      { ...MY_TURN, confirmedSelection: 1, ask: 'open' as const },
+    ]) {
+      expect(gameScreen(view(turn, TRADE), 'trade')).toBe('exch');
+    }
   });
 
-  it('drops the trade question when the trade is not possible any more', () => {
-    expect(gameScreen(view(SELECTING, 2), 'trade')).toBe('wait');
-    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }, 3), 'trade')).toBe('ownsteal');
-    expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('selection');
+  it('drops the trade question when the view does not allow the trade any more', () => {
+    expect(gameScreen(view(SELECTING), 'trade')).toBe('wait');
+    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }), 'trade')).toBe('ownsteal');
+    expect(gameScreen(view(MY_TURN), 'trade')).toBe('selection');
   });
 
   it('is selection on my Selection, and skip while I ask to skip the song', () => {
     expect(gameScreen(view(MY_TURN))).toBe('selection');
-    expect(gameScreen(view(MY_TURN), 'skip')).toBe('skip');
+    expect(gameScreen(view(MY_TURN, { canSkipSong: true }), 'skip')).toBe('skip');
   });
 
-  it('drops the skip question without a token, in the Answer step and during a pause', () => {
-    expect(gameScreen(view(MY_TURN, 0), 'skip')).toBe('selection');
-    expect(gameScreen(view({ ...MY_TURN, confirmedSelection: 1 }), 'skip')).toBe('say');
-    expect(gameScreen(view(MY_TURN, 2, { paused: true }), 'skip')).toBe('paused');
+  it('drops the skip question when the view does not allow it, in the Answer step and during a pause', () => {
+    expect(gameScreen(view(MY_TURN), 'skip')).toBe('selection');
+    expect(gameScreen(view({ ...MY_TURN, confirmedSelection: 1 }, { canSkipSong: true }), 'skip')).toBe('say');
+    expect(gameScreen(view(MY_TURN, { canSkipSong: true }, { paused: true }), 'skip')).toBe('paused');
   });
 
   it('is ask while my confirmed position waits for "Znasz tytuł i wykonawcę?", with no skip question', () => {
@@ -165,8 +174,8 @@ describe('gameScreen in the steal window', () => {
   });
 
   it('is steal while the window is open and nobody steals yet, with or without a token', () => {
+    expect(gameScreen(view(STEALING, { canSteal: true }))).toBe('steal');
     expect(gameScreen(view(STEALING))).toBe('steal');
-    expect(gameScreen(view(STEALING, 0))).toBe('steal');
   });
 
   it('is passed after my "Nie kradnę", until someone steals', () => {
@@ -196,20 +205,7 @@ describe('gameScreen in the steal window', () => {
 
   it('is paused in every steal state while the host paused the game', () => {
     for (const turn of [STEALING, thief('Ola', true), thief('Tomek', true), { ...STEALING, playerId: 'Ola' }]) {
-      expect(gameScreen(view(turn, 2, { paused: true }))).toBe('paused');
+      expect(gameScreen(view(turn, {}, { paused: true }))).toBe('paused');
     }
-  });
-});
-
-describe('canTrade', () => {
-  it('is true only on another turn, also in the steal window, from 3 tokens and not paused', () => {
-    expect(canTrade(view(SELECTING, 3))).toBe(true);
-    expect(canTrade(view(ANSWER_STEP, 3))).toBe(true);
-    expect(canTrade(view(REVEALED, 3))).toBe(true);
-    expect(canTrade(view(SELECTING, 2))).toBe(false);
-    expect(canTrade(view(STEALING, 3))).toBe(true);
-    expect(canTrade(view(MY_TURN, 3))).toBe(false);
-    expect(canTrade(view({ ...STEALING, playerId: 'Ola' }, 3))).toBe(false);
-    expect(canTrade(view(SELECTING, 3, { paused: true }))).toBe(false);
   });
 });

@@ -4,7 +4,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import type { PublicPlayer, RevealView, TableView, TurnView } from '../../shared/game';
+import type { PublicPlayer, RevealView, Spends, TableView, TurnView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { PhoneGame, type PhoneGameView } from './PhoneGame';
 import { sendPlayerAction } from './playerActions';
@@ -13,13 +13,13 @@ jest.mock('./playerActions', () => ({ sendPlayerAction: jest.fn(async () => null
 
 const t = DICTIONARY.pl;
 
-const player = (id: string, tokens = 2): PublicPlayer => ({
+const player = (id: string): PublicPlayer => ({
   id,
   name: id,
   color: '#33c0e4',
   avatar: 'avatar-1',
   phone: true,
-  tokens,
+  tokens: 2,
   timeline: [{ year: 1990, title: 'T', artist: 'A' }],
   stats: { steals: 0, right: 0 },
 });
@@ -42,8 +42,12 @@ const STEAL_OPEN: TurnView = {
   steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, confirmedSelections: [], thief: null, passed: [] },
 };
 
-const gameView = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): PhoneGameView => {
-  const me = player('Ola', tokens);
+const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false };
+const TRADE = { canTrade: true };
+const SKIP = { canSkipSong: true };
+
+const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): PhoneGameView => {
+  const me = { ...player('Ola'), ...NO_SPENDS, ...spends };
 
   return {
     phase: 'playing',
@@ -92,7 +96,7 @@ describe('PhoneGame frame', () => {
     host.remove();
   });
 
-  it('shows "me" on top and the wait screen on another turn, with no trade below 3 tokens', () => {
+  it('shows "me" on top and the wait screen on another turn, with no trade when the view does not allow it', () => {
     show(gameView(SELECTING));
 
     expect(byId('me-bar')).not.toBeNull();
@@ -101,7 +105,7 @@ describe('PhoneGame frame', () => {
   });
 
   it('asks NIE / TAK before a trade, and NIE goes back to the wait screen', () => {
-    show(gameView(SELECTING, 3));
+    show(gameView(SELECTING, TRADE));
     act(() => byId('trade')?.click());
 
     expect(byId('ask')?.textContent).toContain(t.tradeAsk);
@@ -114,35 +118,40 @@ describe('PhoneGame frame', () => {
     expect(byId('their-turn')).not.toBeNull();
   });
 
-  it('has trade in the steal window for another player, and none for the active player after the Answer', () => {
-    show(gameView(STEAL_OPEN, 3));
+  it('shows trade wherever the view allows it, also on my own Selection, and asks before it', () => {
+    show(gameView(STEAL_OPEN, TRADE));
 
     expect(byId('trade')).not.toBeNull();
 
-    show(gameView({ ...STEAL_OPEN, playerId: 'Ola' }, 3));
+    show(gameView({ ...STEAL_OPEN, playerId: 'Ola' }));
 
     expect(byId('trade')).toBeNull();
+
+    show(gameView({ ...SELECTING, playerId: 'Ola' }, TRADE));
+    act(() => byId('trade')?.click());
+
+    expect(byId('ask')?.textContent).toContain(t.tradeAsk);
   });
 
   it('a pause shows one screen under "me" with nothing to tap, and the trade question comes back after it', () => {
-    show(gameView(SELECTING, 3));
+    show(gameView(SELECTING, TRADE));
     act(() => byId('trade')?.click());
-    show(gameView(SELECTING, 3, { paused: true }));
+    show(gameView(SELECTING, {}, { paused: true }));
 
     expect(byId('phone-paused')?.textContent).toContain('Gra wstrzymana');
     expect(byId('phone-paused')?.textContent).toContain('Host wstrzymał grę.');
     expect([...host.querySelectorAll('button')].map((b) => b.dataset.testid)).toEqual(['me-bar']);
 
-    show(gameView(SELECTING, 3));
+    show(gameView(SELECTING, TRADE));
 
     expect(byId('ask')).not.toBeNull();
   });
 
   it('drops an open trade question when the turn moves on, so it does not pop up again on the next wait screen', () => {
-    show(gameView(SELECTING, 3));
+    show(gameView(SELECTING, TRADE));
     act(() => byId('trade')?.click());
-    show(gameView(STEAL_OPEN, 3));
-    show(gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null }, 3));
+    show(gameView(STEAL_OPEN, TRADE));
+    show(gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null }, TRADE));
 
     expect(byId('ask')).toBeNull();
   });
@@ -176,7 +185,7 @@ describe('PhoneGame frame', () => {
     it('keeps my Selection across a pause', () => {
       show(gameView(THIEF_SELECTING));
       act(() => byId('steal-position-0')?.click());
-      show(gameView(THIEF_SELECTING, 2, { paused: true }));
+      show(gameView(THIEF_SELECTING, {}, { paused: true }));
       expect(byId('steal-position-0')).toBeNull();
 
       show(gameView(THIEF_SELECTING));
@@ -196,7 +205,7 @@ describe('PhoneGame frame', () => {
       steals: [],
       stolenBy: null,
     };
-    show(gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null, reveal }, 3));
+    show(gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null, reveal }, TRADE));
 
     expect(host.querySelector('[data-screen="reveal"]')).not.toBeNull();
     expect(byId('phone-result')?.textContent).toContain(t.resultKept('Kasia'));
@@ -204,7 +213,7 @@ describe('PhoneGame frame', () => {
   });
 
   it('shows the Turn skip and the last round as a line under "me"', () => {
-    show(gameView(SELECTING, 2, { turnSkip: ['Ola'], lastRound: true }));
+    show(gameView(SELECTING, {}, { turnSkip: ['Ola'], lastRound: true }));
 
     expect(byId('turn-skip-banner')?.textContent).toBe(t.turnSkipTitle);
     expect(byId('phone-last-round')?.textContent).toBe(t.lastRound);
@@ -215,7 +224,7 @@ describe('PhoneGame frame', () => {
     const mine: TurnView = { ...SELECTING, playerId: 'Ola' };
 
     it('shows the question with its ring, the positions, "Zatwierdź" off until there is a Selection, and the skip line', () => {
-      show(gameView(mine));
+      show(gameView(mine, SKIP));
 
       expect(byId('my-turn')?.textContent).toContain(t.whereFitsSong);
       expect(byId('my-turn')?.textContent).toContain(t.selectionSub);
@@ -227,14 +236,14 @@ describe('PhoneGame frame', () => {
       expect(byId('skip')?.hasAttribute('disabled')).toBe(false);
     });
 
-    it('has the skip line off without a token', () => {
-      show(gameView(mine, 0));
+    it('has the skip line off when the view does not allow a skip', () => {
+      show(gameView(mine, NO_SPENDS));
 
       expect(byId('skip')?.hasAttribute('disabled')).toBe(true);
     });
 
     it('asks NIE / TAK before a skip, and NIE goes back to the Selection with the Selection kept', () => {
-      show({ ...gameView(mine), selection: 1 });
+      show({ ...gameView(mine, SKIP), selection: 1 });
       act(() => byId('skip')?.click());
 
       expect(byId('ask')?.textContent).toContain(t.skipAsk);
@@ -250,7 +259,7 @@ describe('PhoneGame frame', () => {
 
     it('sends my Confirmed selection once on a double tap', () => {
       jest.mocked(sendPlayerAction).mockReturnValueOnce(new Promise(() => undefined));
-      show({ ...gameView(mine), selection: 1 });
+      show({ ...gameView(mine, SKIP), selection: 1 });
       act(() => byId('confirm-selection')?.click());
       act(() => byId('confirm-selection')?.click());
 
@@ -259,7 +268,7 @@ describe('PhoneGame frame', () => {
 
     it('shows the problem of my latest tap: a new Selection clears a confirm refusal, and its own refusal shows', async () => {
       jest.mocked(sendPlayerAction).mockResolvedValueOnce('time-over').mockResolvedValueOnce(null);
-      show({ ...gameView(mine), selection: 1 });
+      show({ ...gameView(mine, SKIP), selection: 1 });
       await act(async () => byId('confirm-selection')?.click());
       expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors['time-over']);
 
@@ -273,7 +282,7 @@ describe('PhoneGame frame', () => {
 
     it('clears the last skip refusal when I open the skip question again', async () => {
       jest.mocked(sendPlayerAction).mockResolvedValueOnce('paused');
-      show(gameView(mine));
+      show(gameView(mine, SKIP));
       act(() => byId('skip')?.click());
       await act(async () => byId('ask-yes')?.click());
       expect(byId('spend-problem')).not.toBeNull();
@@ -301,7 +310,7 @@ describe('PhoneGame frame', () => {
     });
 
     it('closes the timeline sheet when the Ask step and the Answer step start, so the 10 s ask clock is not hidden', () => {
-      show(gameView(mine));
+      show(gameView(mine, SKIP));
       act(() => byId('me-bar')?.click());
       expect(byId('my-timeline-sheet')).not.toBeNull();
 

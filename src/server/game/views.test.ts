@@ -75,6 +75,7 @@ const PUBLIC_PLAYERS = [
     stats: { steals: 0, right: 0 },
   },
 ];
+const NO_SPENDS = { canSkipSong: false, canTrade: false, canSteal: false };
 
 const SECRET = { spotifyId: 'SecretSpotifyId123', title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 };
 const COVER = 'https://i.scdn.co/image/hidden-cover';
@@ -97,7 +98,7 @@ describe('views', () => {
 
     expect(view).toEqual({
       phase: 'lobby',
-      players: PUBLIC_PLAYERS,
+      players: PUBLIC_PLAYERS.map((player) => ({ ...player, ...NO_SPENDS })),
       table: null,
       turnId: null,
       problem: null,
@@ -118,7 +119,7 @@ describe('views', () => {
       phase: 'lobby',
       answerMode: 'type',
       answerMs: 20_000,
-      me: PUBLIC_PLAYERS[1],
+      me: { ...PUBLIC_PLAYERS[1], ...NO_SPENDS },
       players: PUBLIC_PLAYERS,
       table: null,
       standings: null,
@@ -175,6 +176,19 @@ describe('views', () => {
     expect(tvView(answered).table?.turn).toMatchObject({ step: 'stealing', position: 0, confirmedSelection: null });
     expectNoSecret(tvView(answered));
     expectNoSecret(playerView(answered, 'p1'));
+  });
+
+  it('tells the phone and each TV row what the player may spend tokens on now', () => {
+    const nowMs = Date.parse(AT);
+    const open = withTurn(giveAnswer(playing, 'p2', 0), { step: 'stealing', stealEndsAt: nowMs + 10_000 });
+    const p1 = { canSkipSong: false, canTrade: false, canSteal: true };
+    const p2 = { canSkipSong: false, canTrade: false, canSteal: false };
+
+    expect(playerView(open, 'p1', nowMs)).toMatchObject({ me: p1 });
+    expect(playerView(open, 'p2', nowMs)).toMatchObject({ me: p2 });
+    expect(tvView(open, nowMs).players).toMatchObject([p1, p2]);
+    expect((playerView(open, 'p1', nowMs) as PlayerView).players[1]).not.toHaveProperty('canSteal');
+    expect(playerView(open, 'p1', nowMs + 10_000)).toMatchObject({ me: { canSteal: false } });
   });
 
   it('shows a Selection that is not confirmed yet, and drops it after the confirm and in other steps', () => {

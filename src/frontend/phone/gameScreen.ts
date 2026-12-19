@@ -1,4 +1,4 @@
-import { SKIP_COST, TRADE_COST, type PlayerView, type RevealView, type TableView } from '../../shared/game';
+import type { PlayerView, RevealView, TableView } from '../../shared/game';
 import type { SpendAction } from './SpendActions';
 import { watchStage } from './watchStage';
 
@@ -26,9 +26,6 @@ export type GameScreen =
   | 'sbad'
   | 'reveal';
 
-export const canTrade = ({ me, table }: GameView): boolean =>
-  !table.paused && table.turn.playerId !== me.id && me.tokens >= TRADE_COST;
-
 const resultScreen = (reveal: RevealView | null, meId: string): GameScreen => {
   if (reveal?.stolenBy === meId) {
     return 'swin';
@@ -43,6 +40,10 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
 
   if (table.paused) {
     return 'paused';
+  }
+
+  if (asking === 'trade' && me.canTrade) {
+    return 'exch';
   }
 
   if (turn.playerId === me.id) {
@@ -62,11 +63,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
       return view.answerMode === 'voice' ? 'say' : 'type';
     }
 
-    return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'selection';
-  }
-
-  if (asking === 'trade' && canTrade(view)) {
-    return 'exch';
+    return asking === 'skip' && me.canSkipSong ? 'skip' : 'selection';
   }
 
   switch (watchStage(turn, me.id)) {

@@ -1,6 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { AnswerView, PublicCard, PublicPlayer, RevealView, TableView } from '../../../shared/game';
+import type {
+  AnswerView,
+  PlayerWithSpends,
+  PublicCard,
+  PublicPlayer,
+  RevealView,
+  TableView,
+} from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { positionBounds, yearColor } from '../../shared/timeline';
@@ -280,14 +287,14 @@ export const RevealMain = ({
   rowActions,
 }: {
   active: PublicPlayer;
-  players: PublicPlayer[];
+  players: PlayerWithSpends[];
   table: TableView;
   position: number;
   reveal: RevealView;
   spotifyId: string | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
-  rowActions?: (player: PublicPlayer) => RowActionProps;
+  rowActions?: (player: PlayerWithSpends) => RowActionProps;
 }): ReactNode => {
   const t = useTvText();
   const { card, cover, outcome } = reveal;

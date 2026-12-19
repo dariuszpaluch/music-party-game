@@ -13,7 +13,7 @@ import { SayScreen, TypeScreen } from './AnswerStepScreen';
 import { AskScreen } from './AskScreen';
 import { AskStepScreen } from './AskStepScreen';
 import { clearDraft } from './draft';
-import { canTrade, gameScreen, type GameScreen, type GameView } from './gameScreen';
+import { gameScreen, type GameScreen, type GameView } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
@@ -173,8 +173,7 @@ export const PhoneGame = ({
   const spend = useSpend({
     t,
     playerKey,
-    tokens: me.tokens,
-    paused: table.paused,
+    allowed: { skip: me.canSkipSong, trade: me.canTrade },
     turnKey: `${turn.playerId}:${turn.step}:${turn.confirmedSelection !== null}`,
     onSkipped: clearDraft,
   });
@@ -307,7 +306,7 @@ export const PhoneGame = ({
             <StealOffer
               t={t}
               playerKey={playerKey}
-              tokens={me.tokens}
+              canSteal={me.canSteal}
               active={active}
               confirmedSelection={turn.position ?? 0}
               steal={steal}
@@ -354,7 +353,7 @@ export const PhoneGame = ({
     }
   };
 
-  const trade = canTrade(view) && screen !== 'exch';
+  const trade = me.canTrade && screen !== 'exch';
 
   return (
     <section className={styles.game} data-testid="phone-game" data-screen={screen} data-led>

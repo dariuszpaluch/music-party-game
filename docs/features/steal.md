@@ -25,6 +25,7 @@ Design notes:
 ## Code
 
 - `src/server/game/steal.ts` - `claimSteal`, `steal` (the Thief's Confirmed selection), `allPassed` (when the window may end early).
+- `src/server/game/spendRules.ts` - `spendRefusal`: who may claim a Steal now. The view's `canSteal` comes from it, so the phone's "Kradnę!" and the host's "Kradnij za" never differ from the rule.
 
 ## Decisions and limits
 

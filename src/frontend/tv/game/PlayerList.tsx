@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { PublicPlayer, TableView } from '../../../shared/game';
+import type { PlayerWithSpends, PublicPlayer, TableView } from '../../../shared/game';
 import { positionBounds } from '../../shared/timeline';
 import { nextPlayerOf, placesOf, turnOrderOf } from '../../shared/turnList';
 import { PlayerRow, type PlayerRowProps } from '../../ui/PlayerRow';
@@ -17,9 +17,9 @@ export const PlayerList = ({
   gained,
 }: {
   active: PublicPlayer;
-  players: PublicPlayer[];
+  players: PlayerWithSpends[];
   table: TableView;
-  rowActions?: (player: PublicPlayer) => RowActionProps;
+  rowActions?: (player: PlayerWithSpends) => RowActionProps;
   gained?: { id: string; tone: 'hit' | 'steal' };
 }): ReactNode => {
   const t = useTvText();

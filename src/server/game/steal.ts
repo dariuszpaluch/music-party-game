@@ -1,6 +1,7 @@
 import { STEAL_COST } from '../../shared/game';
 import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
+import { checkSpend } from './spendRules';
 import type { GameState, Player } from './state';
 import { reveal, tableOf, withTurn } from './turn';
 
@@ -49,20 +50,8 @@ const checkWindow = (state: GameState, playerId: string, nowMs: number): Player 
 
 /** The token is paid here. Works for any player id, so the host can steal for a Phoneless player. */
 export const claimSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
-  const me = checkWindow(state, playerId, nowMs);
+  checkSpend(state, { spend: 'steal', playerId, nowMs });
   const { turn } = tableOf(state);
-
-  if (turn.passed.includes(playerId)) {
-    return refuse('already-passed');
-  }
-
-  if (turn.thief) {
-    return refuse('steal-taken');
-  }
-
-  if (me.tokens < STEAL_COST) {
-    return refuse('no-tokens');
-  }
 
   const paid: GameState = {
     ...state,

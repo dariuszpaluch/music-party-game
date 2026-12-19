@@ -1,6 +1,14 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type { AnswerMode, AskStep, ClockView, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
+import type {
+  AnswerMode,
+  AskStep,
+  ClockView,
+  PlayerWithSpends,
+  PublicPlayer,
+  StealWindow,
+  TableView,
+} from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { positionBounds } from '../../shared/timeline';
@@ -68,7 +76,7 @@ export const TurnMain = ({
   rowActions,
 }: {
   active: PublicPlayer;
-  players: PublicPlayer[];
+  players: PlayerWithSpends[];
   table: TableView;
   position: number | null;
   confirmedSelection: number | null;
@@ -79,7 +87,7 @@ export const TurnMain = ({
   answerMode?: AnswerMode;
   hostPlay?: HostPlay;
   hostTurn?: boolean;
-  rowActions?: (player: PublicPlayer) => RowActionProps;
+  rowActions?: (player: PlayerWithSpends) => RowActionProps;
 }): ReactNode => {
   const t = useTvText();
   const { timeline } = active;

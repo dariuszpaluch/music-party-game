@@ -1,13 +1,6 @@
 import { useState, type ReactNode } from 'react';
 
-import {
-  ANSWER_MAX_LENGTH,
-  STEAL_COST,
-  TRADE_COST,
-  type PublicPlayer,
-  type StealWindow,
-  type TableView,
-} from '../../../shared/game';
+import { ANSWER_MAX_LENGTH, type PlayerWithSpends, type PublicPlayer, type StealWindow } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
@@ -73,7 +66,7 @@ export const HostPlayPanel = ({
   hostPlay,
 }: {
   active: PublicPlayer;
-  players: PublicPlayer[];
+  players: PlayerWithSpends[];
   step: HostStep;
   /** The host's Selection (not confirmed in step 1), or null. */
   position: number | null;
@@ -88,9 +81,7 @@ export const HostPlayPanel = ({
   const { thief } = steal ?? { thief: null };
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
   const stealLead = stealLeadOf(t, thiefPlayer, thief);
-  const playersWhoCanSteal = players.filter(
-    (player) => !player.phone && player.id !== active.id && player.tokens >= STEAL_COST,
-  );
+  const playersWhoCanSteal = players.filter((player) => !player.phone && player.canSteal);
 
   const answer = (mode: 'type' | 'voice'): void => {
     if (position !== null) {
@@ -195,20 +186,19 @@ export const HostPlayPanel = ({
             />
           )}
           <span className={styles.lead}>{stealLead}</span>
-          {!thief &&
-            playersWhoCanSteal.map((player) => (
-              <Button
-                key={player.id}
-                variant="steal"
-                size="xl"
-                data-testid="host-steal-for"
-                data-player-id={player.id}
-                disabled={busy}
-                onClick={() => act({ name: 'hostClaimSteal', playerId: player.id })}
-              >
-                {t.hostStealFor(player.name)}
-              </Button>
-            ))}
+          {playersWhoCanSteal.map((player) => (
+            <Button
+              key={player.id}
+              variant="steal"
+              size="xl"
+              data-testid="host-steal-for"
+              data-player-id={player.id}
+              disabled={busy}
+              onClick={() => act({ name: 'hostClaimSteal', playerId: player.id })}
+            >
+              {t.hostStealFor(player.name)}
+            </Button>
+          ))}
           {!thief?.selecting && (
             <Button
               variant={thief || (steal?.confirmedSelections.length ?? 0) > 0 ? 'primary' : 'secondary'}
@@ -226,25 +216,13 @@ export const HostPlayPanel = ({
   );
 };
 
-export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: HostPlay): RowActionProps => {
-  const { turn, paused } = table;
-
-  if (player.phone || paused) {
-    return {};
-  }
-
-  const canSteal =
-    turn.step === 'stealing' &&
-    turn.steal !== null &&
-    !turn.steal.thief &&
-    player.id !== turn.playerId &&
-    player.tokens >= STEAL_COST;
-  const canTrade = player.tokens >= TRADE_COST && !(turn.step === 'stealing' && player.id === turn.playerId);
-
-  return {
-    stealAction: canSteal ? 'can' : undefined,
-    onSteal: () => hostPlay.act({ name: 'hostClaimSteal', playerId: player.id }),
-    onSwap: canTrade ? () => hostPlay.act({ name: 'hostTrade', playerId: player.id }) : undefined,
-    busy: hostPlay.busy,
-  };
-};
+/** The host acts on the row of a Phoneless player only. */
+export const rowActionsOf = (player: PlayerWithSpends, hostPlay: HostPlay): RowActionProps =>
+  player.phone
+    ? {}
+    : {
+        stealAction: player.canSteal ? 'can' : undefined,
+        onSteal: () => hostPlay.act({ name: 'hostClaimSteal', playerId: player.id }),
+        onSwap: player.canTrade ? () => hostPlay.act({ name: 'hostTrade', playerId: player.id }) : undefined,
+        busy: hostPlay.busy,
+      };

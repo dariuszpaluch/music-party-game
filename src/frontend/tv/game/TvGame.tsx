@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { TvView, PublicPlayer, TableView, TradeView } from '../../../shared/game';
+import type { TvView, PlayerWithSpends, PublicPlayer, TableView, TradeView } from '../../../shared/game';
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import type { Dictionary } from '../../shared/i18n';
 import { revealKind } from '../../shared/reveal';
@@ -174,7 +174,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
     busy: sending,
     act: (hostAction) => void send(hostAction),
   };
-  const rowActions = (player: PublicPlayer) => rowActionsOf(player, table, hostPlay);
+  const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostPlay);
   const nextLabel = nextLabelOf(t, revealed, finalTurn, nextPlayer);
   const nextState = nextStateOf(revealed, autoAdvance !== null, waitingForVerdict);
 

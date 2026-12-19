@@ -56,14 +56,14 @@ const DrainButton = ({
 export const StealOffer = ({
   t,
   playerKey,
-  tokens,
+  canSteal,
   active,
   confirmedSelection,
   steal,
 }: {
   t: Dictionary;
   playerKey: string;
-  tokens: number;
+  canSteal: boolean;
   active: PublicPlayer;
   confirmedSelection: number;
   steal: StealWindow;
@@ -94,14 +94,14 @@ export const StealOffer = ({
             {t.gameErrors[problem]}
           </p>
         )}
-        {tokens >= STEAL_COST ? (
+        {canSteal ? (
           <DrainButton t={t} steal={steal} disabled={sending} onClick={() => send('claimSteal')} />
         ) : (
           <p className={styles.noToken} data-testid="steal-no-token">
             {t.stealNoTokens}
           </p>
         )}
-        {tokens >= STEAL_COST && (
+        {canSteal && (
           <Button
             variant="ghost"
             size="lg"

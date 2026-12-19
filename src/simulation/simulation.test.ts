@@ -11,6 +11,7 @@ import { pauseCounts, resumeCounts } from './pauseRules';
 import { playerMoves } from './playerMoves';
 import { playerCounts, resetPlayerCounts } from './playerRules';
 import { revealCounts } from './reveals';
+import { spendViewCounts } from './spendViews';
 import { passCounts, stealMoves } from './stealMoves';
 import { activeTradeCounts, rareTokenMoves, resetActiveTradeCounts, tokenMoves } from './tokenMoves';
 import { capCounts } from './tokenRules';
@@ -74,6 +75,7 @@ const expectCoverage = (): void => {
   expect(unseen(pausedRefusals)).toEqual([]);
   expect(unseen(undoCounts.undone)).toEqual([]);
   expect(unseen(undoCounts.refused)).toEqual([]);
+  expect(unseen(spendViewCounts)).toEqual([]);
 };
 
 describe('game simulator', () => {
