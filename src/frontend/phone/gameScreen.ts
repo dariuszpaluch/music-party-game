@@ -18,7 +18,7 @@ export type GameScreen =
   | 'bad'
   | 'steal'
   | 'passed'
-  | 'spick'
+  | 'thiefSelection'
   | 'sdone'
   | 'osteal'
   | 'ownsteal'
@@ -80,7 +80,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
     case 'othersteals':
       return 'osteal';
     case 'isteal':
-      return 'spick';
+      return 'thiefSelection';
     case 'stealdone':
       return 'sdone';
   }

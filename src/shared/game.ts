@@ -127,15 +127,15 @@ export type PublicPlayer = {
 /** Equal scores share a place (1, 1, 3). */
 export type Standing = { playerId: string; place: number };
 
-export type StealPick = { playerId: string; position: number };
+export type ConfirmedSelection = { playerId: string; position: number };
 
 /** `remainingMs` is what was left when the view was made; the screen counts down from its own clock. It stays the same while `frozen`. */
 export type StealWindow = {
   remainingMs: number;
   frozen: boolean;
   durationMs: number;
-  picks: StealPick[];
-  /** `selecting`: the thief picks a Position and the window waits. */
+  confirmedSelections: ConfirmedSelection[];
+  /** `selecting`: the thief selects a Position and the window waits. */
   thief: { playerId: string; selecting: boolean } | null;
   passed: string[];
 };
@@ -151,8 +151,8 @@ export type RevealView = {
   cover: string | null;
   outcome: Outcome;
   answer: AnswerView | null;
-  /** First pick first. */
-  steals: StealPick[];
+  /** First claim first. */
+  steals: ConfirmedSelection[];
   stolenBy: string | null;
 };
 

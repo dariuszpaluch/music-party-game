@@ -82,7 +82,7 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
   const refunded =
     current?.turn.playerId === playerId && current.turn.step === 'stealing'
       ? [
-          ...current.turn.steals.map((pick) => pick.playerId),
+          ...current.turn.steals.map(({ playerId }) => playerId),
           ...(current.turn.thief?.selecting ? [current.turn.thief.playerId] : []),
         ]
       : [];

@@ -21,20 +21,20 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
   const [problem, setProblem] = useState<JoinProblem>();
   const [busy, setBusy] = useState(false);
 
-  const refreshTaken = (): Promise<{ now: AvatarId[]; pick?: AvatarId }> =>
+  const refreshTaken = (): Promise<{ now: AvatarId[]; free?: AvatarId }> =>
     fetchTakenAvatars().then((now) => {
-      const pick = avatar && !now.includes(avatar) ? avatar : rollAvatar(now, undefined);
+      const free = avatar && !now.includes(avatar) ? avatar : rollAvatar(now, undefined);
       setTaken(now);
-      setAvatar(pick);
+      setAvatar(free);
 
-      return { now, pick };
+      return { now, free };
     });
   useEffect(() => {
     void refreshTaken();
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const pickAvatar = (next: AvatarId | undefined): void => {
+  const chooseAvatar = (next: AvatarId | undefined): void => {
     setAvatar(next);
     setIsAvatarChosen(true);
   };
@@ -47,15 +47,15 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
     }
 
     setBusy(true);
-    void refreshTaken().then(({ pick }) => {
-      if (isAvatarChosen && pick !== avatar) {
+    void refreshTaken().then(({ free }) => {
+      if (isAvatarChosen && free !== avatar) {
         setProblem('avatar-taken');
         setBusy(false);
 
         return;
       }
 
-      joinGame(name, pick)
+      joinGame(name, free)
         .then(onJoined)
         .catch((error: unknown) => {
           setProblem(error instanceof JoinFailure ? error.problem : 'failed');
@@ -94,7 +94,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
             shape="pill"
             icon="dice-5"
             data-testid="avatar-roll"
-            onClick={() => pickAvatar(rollAvatar(taken, avatar))}
+            onClick={() => chooseAvatar(rollAvatar(taken, avatar))}
           >
             {t.avatarRoll}
           </Button>
@@ -114,7 +114,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
                 disabled={isTaken}
                 data-testid="avatar-option"
                 data-avatar={id}
-                onClick={() => pickAvatar(id)}
+                onClick={() => chooseAvatar(id)}
               >
                 <PlayerAvatar avatar={id} className={styles.avatarImage} />
               </button>

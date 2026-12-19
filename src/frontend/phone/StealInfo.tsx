@@ -27,12 +27,12 @@ export const OtherSteals = ({
   thief: PublicPlayer | undefined;
 }): ReactNode => {
   const selecting = steal.thief?.selecting ?? false;
-  const timedOut = !selecting && !steal.picks.some(({ playerId }) => playerId === steal.thief?.playerId);
+  const timedOut = !selecting && !steal.confirmedSelections.some(({ playerId }) => playerId === steal.thief?.playerId);
   const title = stealTitleOf(t, thief, timedOut);
 
   return (
     <InfoScreen
-      data-testid="steal-challenger"
+      data-testid="steal-thief"
       art={
         thief && (
           <Avatar
@@ -75,15 +75,15 @@ export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer
 
 export const StealDone = ({
   t,
-  pick,
+  confirmedSelection,
   active,
 }: {
   t: Dictionary;
   /** The position I sent, or null when the time ran out without one. */
-  pick: number | null;
+  confirmedSelection: number | null;
   active: PublicPlayer;
 }): ReactNode =>
-  pick === null ? (
+  confirmedSelection === null ? (
     <InfoScreen role="status" data-testid="steal-timeout" title={t.stealTimeoutTitle} sub={t.stealTimeout} />
   ) : (
     <InfoScreen
@@ -94,7 +94,7 @@ export const StealDone = ({
         </span>
       }
       title={t.stealSaved}
-      sub={t.stealSavedLead(t.positionShort(positionBounds(active.timeline, pick)))}
+      sub={t.stealSavedLead(t.positionShort(positionBounds(active.timeline, confirmedSelection)))}
     >
       <Chip tone="steal">{t.oneTokenLost}</Chip>
     </InfoScreen>

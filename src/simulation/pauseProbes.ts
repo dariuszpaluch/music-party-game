@@ -40,7 +40,7 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   const placing = turn.step === 'placing';
   const position = positionOf(state, 'right');
   const answer = { title: turn.card.title, artist: turn.card.artist };
-  const challenger = others.find(({ playerId }) => tokensOf(state, playerId) >= STEAL_COST);
+  const playerWhoCanSteal = others.find(({ playerId }) => tokensOf(state, playerId) >= STEAL_COST);
   const thief = state.players.find(({ id }) => id === turn.thief?.playerId);
   const trader = actorsOf(sim, state).find(
     ({ playerId }) => tokensOf(state, playerId) >= TRADE_COST && !(turn.step === 'stealing' && playerId === active),
@@ -53,8 +53,8 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     confirm: placing && via(active, 'confirm', { position }),
     ask: placing && turn.ask === 'open' && via(active, 'ask', { knows: true }),
     answer: placing && via(active, 'answer', { position, ...answer }),
-    claim: turn.step === 'stealing' && !turn.thief && !!challenger && via(challenger.playerId, 'claim'),
-    pass: turn.step === 'stealing' && !!challenger && via(challenger.playerId, 'pass'),
+    claim: turn.step === 'stealing' && !turn.thief && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'claim'),
+    pass: turn.step === 'stealing' && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'pass'),
     steal: !!turn.thief?.selecting && !!thief && via(thief.id, 'steal', { position: positionNextToConfirmed }),
     skip: placing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
     trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),

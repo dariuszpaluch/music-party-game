@@ -8,7 +8,7 @@ import type { PublicPlayer, StealWindow } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { OtherSteals, OwnSteal, StealDone, StealPassed } from './StealInfo';
 import { StealOffer } from './StealOffer';
-import { StealPick } from './StealPick';
+import { ThiefSelection } from './ThiefSelection';
 
 const t = DICTIONARY.pl;
 const player = (id: string, tokens: number, years: number[]): PublicPlayer => ({
@@ -26,7 +26,7 @@ const WINDOW: StealWindow = {
   remainingMs: 5_000,
   frozen: false,
   durationMs: 10_000,
-  picks: [],
+  confirmedSelections: [],
   thief: null,
   passed: [],
 };
@@ -112,11 +112,11 @@ describe('StealPassed', () => {
   });
 });
 
-const PickHolder = ({ paused = false }: { paused?: boolean }) => {
+const ThiefSelectionHolder = ({ paused = false }: { paused?: boolean }) => {
   const [position, setPosition] = useState<number | null>(null);
 
   return (
-    <StealPick
+    <ThiefSelection
       t={t}
       playerKey="x"
       active={ACTIVE}
@@ -130,19 +130,19 @@ const PickHolder = ({ paused = false }: { paused?: boolean }) => {
   );
 };
 
-describe('StealPick', () => {
-  const pick = () => show(<PickHolder />);
+describe('ThiefSelection', () => {
+  const thiefSelection = () => show(<ThiefSelectionHolder />);
 
-  it('names the task, shows the thief ring, the Confirmed selection with its text and no pick on it', () => {
-    const host = pick();
-    expect(byId(host, 'steal-ring')?.textContent).toContain(t.stealPickTitle);
+  it('names the task, shows the thief ring, the Confirmed selection of the active player with its text and no Selection on it', () => {
+    const host = thiefSelection();
+    expect(byId(host, 'steal-ring')?.textContent).toContain(t.thiefSelectionTitle);
     expect(byId(host, 'steal-clock')).not.toBeNull();
-    expect(byId(host, 'steal-position-confirmed')?.textContent).toBe(t.stealConfirmedSelection('1983 - 1992'));
+    expect(byId(host, 'steal-position-confirmed')?.textContent).toBe(t.activeConfirmedSelection('1983 - 1992'));
     expect(byId(host, 'steal-position-2')).toBeNull();
   });
 
   it('keeps "Zatwierdź" off until a free position is the Selection', () => {
-    const host = pick();
+    const host = thiefSelection();
     expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(true);
     act(() => (byId(host, 'steal-position-3') as HTMLButtonElement).click());
     expect(byId(host, 'steal-position-3')?.getAttribute('aria-pressed')).toBe('true');
@@ -150,7 +150,7 @@ describe('StealPick', () => {
   });
 
   it('keeps every control off while the game is paused', () => {
-    const host = show(<PickHolder paused />);
+    const host = show(<ThiefSelectionHolder paused />);
     expect((byId(host, 'steal-position-3') as HTMLButtonElement).disabled).toBe(true);
     expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(true);
   });
@@ -158,14 +158,14 @@ describe('StealPick', () => {
 
 describe('StealDone', () => {
   it('shows the saved steal with my place and the lost token', () => {
-    const host = show(<StealDone t={t} pick={3} active={ACTIVE} />);
+    const host = show(<StealDone t={t} confirmedSelection={3} active={ACTIVE} />);
     expect(byId(host, 'steal-done')?.textContent).toContain(t.stealSaved);
     expect(host.textContent).toContain(t.stealSavedLead('po 1992'));
     expect(host.textContent).toContain(t.oneTokenLost);
   });
 
-  it('shows its own message when the time ran out without a pick', () => {
-    const host = show(<StealDone t={t} pick={null} active={ACTIVE} />);
+  it('shows its own message when the time ran out without a Confirmed selection', () => {
+    const host = show(<StealDone t={t} confirmedSelection={null} active={ACTIVE} />);
     expect(byId(host, 'steal-timeout')?.textContent).toContain(t.stealTimeout);
     expect(byId(host, 'steal-done')).toBeNull();
   });
@@ -176,16 +176,16 @@ describe('OtherSteals', () => {
   const screen = (steal: Partial<StealWindow>, who: PublicPlayer | null = thief) =>
     show(<OtherSteals t={t} steal={{ ...WINDOW, ...steal }} thief={who ?? undefined} />);
 
-  it('says who steals and that the time stands still while they pick', () => {
+  it('says who steals and that the time stands still while they select', () => {
     const host = screen({ thief: { playerId: 'Tomek', selecting: true } });
-    expect(byId(host, 'steal-challenger')?.textContent).toContain(t.stealingName('Tomek'));
+    expect(byId(host, 'steal-thief')?.textContent).toContain(t.stealingName('Tomek'));
     expect(host.textContent).toContain(t.stealStill);
   });
 
-  it('says the reveal is next once their pick is sent', () => {
+  it('says the reveal is next once their Confirmed selection is sent', () => {
     const host = screen({
       thief: { playerId: 'Tomek', selecting: false },
-      picks: [{ playerId: 'Tomek', position: 3 }],
+      confirmedSelections: [{ playerId: 'Tomek', position: 3 }],
     });
     expect(host.textContent).toContain(t.stealingName('Tomek'));
     expect(host.textContent).toContain(t.stealSoon);

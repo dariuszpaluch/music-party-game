@@ -90,7 +90,7 @@ const STEP_OF: Record<string, Move> = {
   rightAnswer: 'answer',
   claim: 'steal',
   pass: 'pass',
-  stealPick: 'steal',
+  thiefSelection: 'steal',
   rightSteal: 'steal',
   wrongSteal: 'steal',
   stealWindowEnds: 'reveal',

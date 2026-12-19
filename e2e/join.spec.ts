@@ -67,7 +67,7 @@ test(
 );
 
 test(
-  'a guest picks an avatar, the taken ones are greyed out, and the avatar stays after a reload',
+  'a guest chooses an avatar, the taken ones are greyed out, and the avatar stays after a reload',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     await party.joinByApi('Kasia');

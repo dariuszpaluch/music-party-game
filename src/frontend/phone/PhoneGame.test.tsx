@@ -36,7 +36,7 @@ const STEAL_OPEN: TurnView = {
   step: 'stealing',
   position: 1,
   clock: null,
-  steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, picks: [], thief: null, passed: [] },
+  steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, confirmedSelections: [], thief: null, passed: [] },
 };
 
 const gameView = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): PhoneGameView => {
@@ -151,13 +151,13 @@ describe('PhoneGame frame', () => {
   });
 
   describe('as the thief', () => {
-    const SPICK: TurnView = {
+    const THIEF_SELECTING: TurnView = {
       ...STEAL_OPEN,
       steal: { ...STEAL_OPEN.steal!, thief: { playerId: 'Ola', selecting: true } },
     };
 
-    it('does not let "me" open the timeline over "Kradnę!" or my steal pick', () => {
-      for (const turn of [STEAL_OPEN, SPICK]) {
+    it('does not let "me" open the timeline over "Kradnę!" or my Selection as the thief', () => {
+      for (const turn of [STEAL_OPEN, THIEF_SELECTING]) {
         show(gameView(turn));
         act(() => byId('me-bar')?.click());
 
@@ -167,12 +167,12 @@ describe('PhoneGame frame', () => {
     });
 
     it('keeps my Selection across a pause', () => {
-      show(gameView(SPICK));
+      show(gameView(THIEF_SELECTING));
       act(() => byId('steal-position-0')?.click());
-      show(gameView(SPICK, 2, { paused: true }));
+      show(gameView(THIEF_SELECTING, 2, { paused: true }));
       expect(byId('steal-position-0')).toBeNull();
 
-      show(gameView(SPICK));
+      show(gameView(THIEF_SELECTING));
 
       expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('true');
       expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(false);
@@ -232,7 +232,7 @@ describe('PhoneGame frame', () => {
 
       expect(byId('ask')?.textContent).toContain(t.skipAsk);
       expect(byId('ask')?.textContent).toContain(t.skipChip);
-      expect(byId('position-picker')).toBeNull();
+      expect(byId('selection-timeline')).toBeNull();
 
       act(() => byId('ask-no')?.click());
 
@@ -254,7 +254,7 @@ describe('PhoneGame frame', () => {
       expect(byId('ask')?.textContent).toContain(t.askStep);
       expect(byId('ask')?.textContent).toContain(t.askStepLead('voice', 10));
       expect(byId('ask-clock')).not.toBeNull();
-      expect(byId('position-picker')).toBeNull();
+      expect(byId('selection-timeline')).toBeNull();
     });
 
     it('closes the timeline sheet when the Ask step and the Answer step start, so the 10 s ask clock is not hidden', () => {

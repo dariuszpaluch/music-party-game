@@ -68,7 +68,7 @@ const fairAct =
 
       const windowRunsOn: NonNullable<Sent['changes']> = ({ table: was }, { table: now }) =>
         now?.turn.step === 'revealed' && was
-          ? assertThat(noOneLeftAfterThief(state, was.turn), 'the window ended with a challenger left')
+          ? assertThat(noOneLeftAfterThief(state, was.turn), 'the window ended with a player who can steal left')
           : assertThat(now?.turn.step === 'stealing' && !now.turn.thief?.selecting, 'the window did not run on');
 
       return {

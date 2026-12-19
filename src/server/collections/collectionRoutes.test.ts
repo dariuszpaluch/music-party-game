@@ -42,7 +42,7 @@ describe('collection routes (host settings, fixture collections)', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  it('lists the collections of the folder with counts; picks the first one until the host chooses', async () => {
+  it('lists the collections of the folder with counts; uses the first one until the host chooses', async () => {
     await start(FIXTURES);
     const status = (await (await host('GET')).json()) as CollectionPickStatus;
     expect(status.folderFound).toBe(true);
@@ -65,7 +65,7 @@ describe('collection routes (host settings, fixture collections)', () => {
     expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);
   });
 
-  it('saves the pick, counts each song once and saves an empty pick', async () => {
+  it('saves the chosen collections, counts each song once and saves an empty choice', async () => {
     await start(FIXTURES);
     const saved = await host('POST', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
     expect(await saved.json()).toMatchObject({
@@ -104,7 +104,7 @@ describe('collection routes (host settings, fixture collections)', () => {
   });
 });
 
-describe('createCollections with a pick saved under an old code', () => {
+describe('createCollections with a choice saved under an old code', () => {
   it('reads the old code (file name up to the first -) as the whole file name', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
 
@@ -126,7 +126,7 @@ describe('createCollections with a pick saved under an old code', () => {
   });
 });
 
-describe('createCollections with a pick saved under the old kv key', () => {
+describe('createCollections with a choice saved under the old kv key', () => {
   const collectionsOf = (store: KvStore) =>
     createCollections({
       store,
@@ -136,7 +136,7 @@ describe('createCollections with a pick saved under the old kv key', () => {
       edits: async () => ({}),
     });
 
-  it('reads the pick saved under the old key `decks`', async () => {
+  it('reads the choice saved under the old key `decks`', async () => {
     const store = new KvStore(':memory:');
     await store.put('decks', { picked: ['aaae0002'] });
 

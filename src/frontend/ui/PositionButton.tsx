@@ -4,8 +4,8 @@ import { Chip, type ChipTone } from './Chip';
 import { Icon } from './Icon';
 import styles from './PositionButton.module.css';
 
-/** `picked`: the player's choice. `steal`: others may steal it. `stealing`: someone steals it now. */
-export type PositionState = 'idle' | 'picked' | 'steal' | 'stealing';
+/** `selection`: the player's Selection. `steal`: others may steal it. `stealing`: someone steals it now. */
+export type PositionState = 'idle' | 'selection' | 'steal' | 'stealing';
 
 export type PositionButtonProps = ComponentProps<'button'> & {
   /** `v` is upright (TV), `h` is a row (phone). */
@@ -34,7 +34,7 @@ export const PositionButton = ({
   return (
     <button
       type="button"
-      aria-pressed={state === 'picked' || state === 'stealing'}
+      aria-pressed={state === 'selection' || state === 'stealing'}
       {...rest}
       className={[styles.position, styles[dir], styles[state], fill && styles.fill, className]
         .filter(Boolean)

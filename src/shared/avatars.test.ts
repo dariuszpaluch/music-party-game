@@ -1,7 +1,7 @@
 import { AVATARS, rollAvatar } from './avatars';
 
 describe('rollAvatar', () => {
-  it('picks a free avatar other than the current one', () => {
+  it('chooses a free avatar other than the current one', () => {
     const taken = AVATARS.filter((id) => id !== 'avatar-12' && id !== 'avatar-9' && id !== 'avatar-1');
 
     expect(rollAvatar(taken, 'avatar-9', () => 0)).toBe('avatar-1');

@@ -38,9 +38,9 @@ const joining = (phone: boolean): SimCommand =>
   });
 const joinMove = fc.boolean().map(joining);
 
-export const removal = (label: string, pick: (state: GameState) => string): SimCommand =>
+export const removal = (label: string, whoOf: (state: GameState) => string): SimCommand =>
   move(label, async (sim, state) => {
-    const id = pick(state);
+    const id = whoOf(state);
     const res = await sim.send(`/host/players/${id}`, {}, undefined, 'DELETE');
     const may = state.phase !== 'ended' && state.players.some((player) => player.id === id);
 
@@ -108,21 +108,21 @@ const hostForPhoneMove = fc
     }),
   );
 
-const removeWho = (label: string, pick: (state: GameState) => string | undefined): SimCommand =>
-  removal(label, (state) => pick(state) ?? 'nobody');
+const removeWho = (label: string, whoOf: (state: GameState) => string | undefined): SimCommand =>
+  removal(label, (state) => whoOf(state) ?? 'nobody');
 
 /**
  * Random moves seldom make a window with a thief. Removing the active player gives the thief the token back; removing
  * the thief takes their player away with the steal.
  */
-export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 'right'): SimCommand => ({
+export const windowRemoval = (who: 'active' | 'thief', selection: 'none' | 'wrong' | 'right'): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     for (const part of [
       toPlacing,
-      wrongAnswer(pick === 'wrong' ? 2 : 1),
+      wrongAnswer(selection === 'wrong' ? 2 : 1),
       claim(0, true),
-      ...(pick === 'none' ? [] : [thiefSelects(pick === 'right')]),
+      ...(selection === 'none' ? [] : [thiefSelects(selection === 'right')]),
     ]) {
       await part.run(model, sim);
     }
@@ -131,7 +131,7 @@ export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 
       who === 'active' ? activeId(state) : state.table?.turn.thief?.playerId,
     ).run(model, sim);
   },
-  toString: () => `removeInWindow(${who}${pick === 'none' ? '' : ', picked'})`,
+  toString: () => `removeInWindow(${who}${selection === 'none' ? '' : ', confirmed'})`,
 });
 
 const everybodyLeaves: SimCommand = {

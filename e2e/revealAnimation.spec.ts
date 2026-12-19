@@ -55,14 +55,14 @@ test.describe('with motion', () => {
     await table.active.getByTestId('confirm-selection').click();
     await knowTitle(table.active);
     await giveAnswer(table.active);
-    await table.stealer.getByTestId('steal-button').click();
-    await table.stealer.getByTestId(`steal-position-${table.right}`).click();
-    await table.stealer.getByTestId('steal-confirm').click();
+    await table.thief.getByTestId('steal-button').click();
+    await table.thief.getByTestId(`steal-position-${table.right}`).click();
+    await table.thief.getByTestId('steal-confirm').click();
 
     await expect(table.host.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'stolen');
     await expect(table.host.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
     await expect(table.host.getByRole('img', { name: 'KRADZIEŻ!' })).toBeVisible();
-    await expect(table.host.getByTestId('reveal-animation-steal')).toContainText(table.stealerName);
+    await expect(table.host.getByTestId('reveal-animation-steal')).toContainText(table.thiefName);
     await expect(table.host.getByTestId('reveal-animation-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
     await expect(table.host.getByTestId('reveal-animation-steal')).toContainText('+1 karta');
     await table.host.getByTestId('reveal-skip').click();

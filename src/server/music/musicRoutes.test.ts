@@ -126,7 +126,7 @@ describe('music routes (host settings, fake speaker)', () => {
     expect((await status()).connected).toBe(false);
   });
 
-  it('goes back to the host screen with spotify=failed when the code exchange fails', async () => {
+  it('goes back to the host screen with spotify=failed when Spotify refuses the login code', async () => {
     music.completeLogin = async () => {
       throw new MusicError('failed');
     };

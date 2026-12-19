@@ -96,7 +96,7 @@ export const passSteal = (state: GameState, playerId: string, nowMs: number): Ga
   return withTurn(state, { passed: [...turn.passed, playerId] });
 };
 
-/** Whether the window may end early: nobody can steal any more. False while a thief picks and while any other player is a Phoneless player. */
+/** Whether the window may end early: nobody can steal any more. False while a thief selects and while any other player is a Phoneless player. */
 export const allPassed = (state: GameState): boolean => {
   const table = state.table;
 
@@ -113,7 +113,7 @@ export const allPassed = (state: GameState): boolean => {
   );
 };
 
-/** Call it after a move that can leave the last player unable to act: a pass, the end of a thief's pick. */
+/** Call it after a move that can leave the last player unable to act: a pass, the end of a Thief's Selection. */
 export const endIfAllPassed = (state: GameState): GameState => (allPassed(state) ? endSteal(state) : state);
 
 const resumeWindow = (state: GameState, nowMs: number): GameState =>
@@ -140,7 +140,7 @@ export const steal = (state: GameState, playerId: string, position: number, nowM
   }
 
   if (!turn.thief.selecting) {
-    return refuse(turn.steals.some((pick) => pick.playerId === playerId) ? 'already-stole' : 'time-over');
+    return refuse(turn.steals.some((claim) => claim.playerId === playerId) ? 'already-stole' : 'time-over');
   }
 
   if (turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {
@@ -172,7 +172,7 @@ export const finishSteal = (state: GameState, nowMs: number): GameState => {
   return (table.turn.stealEndsAt ?? Infinity) <= nowMs ? reveal(state) : state;
 };
 
-/** Refused while a thief picks: the thief has paid and the pick clock decides. */
+/** Refused while a thief selects: the thief has paid and the thiefSelection clock decides. */
 export const endSteal = (state: GameState): GameState => {
   const table = tableOf(state);
 

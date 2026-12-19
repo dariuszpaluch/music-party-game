@@ -128,7 +128,7 @@ test('the host steals and trades for a player from the player list', { tag: '@de
 });
 
 test(
-  'on the turn of a player with a phone the host steals for a guest without one and picks the position on the TV',
+  'on the turn of a player with a phone the host steals for a guest without one and selects the position on the TV',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);

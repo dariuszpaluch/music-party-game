@@ -51,7 +51,7 @@ export const unchanged = (before: GameState, after: GameState): void => {
   }
 };
 
-/** A thief who picks has a frozen window already. A game that is paused already must stay as it is. */
+/** A thief who selects has a frozen window already. A game that is paused already must stay as it is. */
 export const pauseChange =
   (nowMs: number): NonNullable<Sent['changes']> =>
   (before, after) => {

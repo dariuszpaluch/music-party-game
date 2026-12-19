@@ -9,7 +9,7 @@ import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
 import { PositionButton } from '../ui/PositionButton';
-import styles from './StealPick.module.css';
+import styles from './ThiefSelection.module.css';
 import { CardRow } from './Timeline';
 
 const PLAYER_KEY_HEADER = 'X-Player-Key';
@@ -18,7 +18,7 @@ const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' 
   <ClockRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
 );
 
-export const StealPick = ({
+export const ThiefSelection = ({
   t,
   playerKey,
   active,
@@ -74,24 +74,24 @@ export const StealPick = ({
       return (
         <div className={styles.confirmed} data-testid="steal-position-confirmed">
           <Icon name="lock" size={18} strokeWidth={2.2} />
-          <span className={styles.rowText}>{t.stealConfirmedSelection(t.positionShort(bounds))}</span>
+          <span className={styles.rowText}>{t.activeConfirmedSelection(t.positionShort(bounds))}</span>
         </div>
       );
     }
 
-    const picked = position === index;
+    const isSelection = position === index;
 
     return (
       <PositionButton
         dir="h"
-        state={picked ? 'stealing' : 'steal'}
+        state={isSelection ? 'stealing' : 'steal'}
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`steal-position-${index}`}
         disabled={sending || paused}
         onClick={() => onPosition(index)}
       >
-        {picked ? t.positionPicked(bounds) : t.positionHere}
+        {isSelection ? t.positionSelection(bounds) : t.positionHere}
       </PositionButton>
     );
   };
@@ -100,8 +100,8 @@ export const StealPick = ({
     <>
       <div className={styles.head} data-testid="steal-ring">
         <div className={styles.text}>
-          <h1 className={styles.title}>{t.stealPickTitle}</h1>
-          <span className={styles.sub}>{t.stealPickSub(active.name)}</span>
+          <h1 className={styles.title}>{t.thiefSelectionTitle}</h1>
+          <span className={styles.sub}>{t.thiefSelectionSub(active.name)}</span>
         </div>
         <ThiefRing clock={clock?.name === 'thiefSelection' ? clock : steal} />
       </div>

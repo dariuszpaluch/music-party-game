@@ -79,7 +79,7 @@ export const HostPlayPanel = ({
   const { thief } = steal ?? { thief: null };
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
   const stealLead = stealLeadOf(thiefPlayer, thief);
-  const stealers = players.filter(
+  const playersWhoCanSteal = players.filter(
     (player) =>
       !player.phone && player.id !== active.id && player.tokens >= STEAL_COST && !turnSkip.includes(player.id),
   );
@@ -184,7 +184,7 @@ export const HostPlayPanel = ({
           )}
           <span className={styles.lead}>{stealLead}</span>
           {!thief &&
-            stealers.map((player) => (
+            playersWhoCanSteal.map((player) => (
               <Button
                 key={player.id}
                 variant="steal"
@@ -199,13 +199,13 @@ export const HostPlayPanel = ({
             ))}
           {!thief?.selecting && (
             <Button
-              variant={thief || (steal?.picks.length ?? 0) > 0 ? 'primary' : 'secondary'}
+              variant={thief || (steal?.confirmedSelections.length ?? 0) > 0 ? 'primary' : 'secondary'}
               size="xl"
               data-testid="host-end-steal"
               disabled={busy}
               onClick={() => act('end-steal')}
             >
-              {thief || (steal?.picks.length ?? 0) > 0 ? t.hostRevealCard : t.hostNobodySteals}
+              {thief || (steal?.confirmedSelections.length ?? 0) > 0 ? t.hostRevealCard : t.hostNobodySteals}
             </Button>
           )}
         </div>

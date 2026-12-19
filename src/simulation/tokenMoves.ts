@@ -21,7 +21,7 @@ import {
 const runningTable = (state: GameState): Table | undefined =>
   state.phase === 'playing' && state.table && !state.table.paused ? state.table : undefined;
 
-const pickJoinedPlayer = <T extends { playerId: string }>(
+const chooseJoinedPlayer = <T extends { playerId: string }>(
   joinedPlayers: readonly T[],
   index: number,
   may: (player: T) => boolean,
@@ -93,7 +93,7 @@ const skipOnce = (player: number, able: boolean): SimCommand =>
       table.turn.step === 'placing' &&
       tokensOf(state, playerId) >= SKIP_COST &&
       table.deck.length > 0;
-    const who = pickJoinedPlayer(sim.joinedPlayers, player, may, able);
+    const who = chooseJoinedPlayer(sim.joinedPlayers, player, may, able);
 
     if (!who) {
       return null;
@@ -176,7 +176,7 @@ export const mayTrade = (state: GameState, playerId: string): boolean => {
 
 const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) =>
   move(`trade(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
-    const who = pickJoinedPlayer(actorsOf(sim, state), player, ({ playerId }) => mayTrade(state, playerId), able);
+    const who = chooseJoinedPlayer(actorsOf(sim, state), player, ({ playerId }) => mayTrade(state, playerId), able);
 
     if (!who) {
       return null;

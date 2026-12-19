@@ -101,7 +101,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
           </span>
         </div>
       </div>
-      <div className={styles.coinPop}>
+      <div className={styles.tokenPop}>
         <Token size={56} />
         +1
       </div>
@@ -120,7 +120,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
         <Avatar avatar="avatar-3" name="Tomek" color="var(--steal)" size={72} ring="steal" />
         <span className={styles.personName}>Tomek</span>
         <span className={styles.cost}>
-          <span className={styles.coinOut}>
+          <span className={styles.tokenOut}>
             <Token size={26} />
           </span>
           −1 żeton

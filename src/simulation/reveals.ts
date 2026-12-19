@@ -29,10 +29,10 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   }
 
   const timeline = activeTimeline(before);
-  const pick = turn.steals.find(({ playerId }) => before.players.some(({ id }) => id === playerId));
+  const confirmed = turn.steals.find(({ playerId }) => before.players.some(({ id }) => id === playerId));
   const activeRight = fits(timeline, turn.position, turn.card.year);
-  const thiefRight = !activeRight && !!pick && fits(timeline, pick.position, turn.card.year);
-  const thiefId = thiefRight ? pick.playerId : null;
+  const thiefRight = !activeRight && !!confirmed && fits(timeline, confirmed.position, turn.card.year);
+  const thiefId = thiefRight ? confirmed.playerId : null;
   const receiver = activeRight ? turn.playerId : thiefId;
   const lengthOf = (state: GameState, id: string) => state.players.find((player) => player.id === id)?.timeline.length;
 
@@ -62,12 +62,12 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
     throw new Error(`the card is not on the timeline of ${receiver}`);
   }
 
-  if (!activeRight && pick && !thiefRight) {
+  if (!activeRight && confirmed && !thiefRight) {
     revealCounts.wrongThief += 1;
   }
 
   revealCounts[revealKindOf(activeRight, thiefRight)] += 1;
-  const stolenBy = thiefRight ? pick.playerId : null;
+  const stolenBy = thiefRight ? confirmed.playerId : null;
 
   if (next.turn.stolenBy !== stolenBy) {
     throw new Error(`stolenBy is ${next.turn.stolenBy}, not ${stolenBy}`);

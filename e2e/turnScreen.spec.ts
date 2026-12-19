@@ -97,11 +97,11 @@ const showTurn = async (host: Page, hostView: HostView, size = { width: 1440, he
   await expect(host.getByTestId('host-game')).toBeVisible();
 };
 
-const stealOf = (picks: StealWindow['picks'], selecting = false): StealWindow => ({
+const stealOf = (confirmedSelections: StealWindow['confirmedSelections'], selecting = false): StealWindow => ({
   remainingMs: 6_000,
   frozen: false,
   durationMs: 10_000,
-  picks,
+  confirmedSelections,
   thief: { playerId: 'tomek', selecting },
   passed: [],
 });
@@ -195,7 +195,7 @@ test('the steal window has the call and the ring', { tag: '@desktop-only' }, asy
   await expect(host.getByTestId('steal-countdown').getByRole('timer')).toBeVisible();
 });
 
-test('a thief who picks stops the steal clock', { tag: '@desktop-only' }, async ({ party }) => {
+test('a thief who selects stops the steal clock', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
   await showTurn(host, view({ steal: stealOf([], true), clock: clockOf('thiefSelection', 8_000, 10_000) }));
   await expect(host.getByTestId('thief-countdown')).toContainText('Czas stoi…');

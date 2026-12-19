@@ -84,13 +84,16 @@ describe('steal routes (a real window of 400 ms)', () => {
     return { active, others, right, wrong };
   };
 
-  it('opens the window at the Answer, takes a steal, and gives the card to the stealer at the end', async () => {
+  it('opens the window at the Answer, takes a steal, and gives the card to the thief at the end', async () => {
     const { active, others, right, wrong } = await started(['Babcia']);
     expect(wrong.length).toBeGreaterThan(0);
 
     await send('/api/player/answer', { position: wrong[0] }, as(active));
     const open = await phoneView(others[0]);
-    expect(open.table!.turn).toMatchObject({ step: 'stealing', steal: { picks: [], durationMs: WINDOW_MS } });
+    expect(open.table!.turn).toMatchObject({
+      step: 'stealing',
+      steal: { confirmedSelections: [], durationMs: WINDOW_MS },
+    });
     expect(JSON.stringify(open)).not.toContain('"year"' + ':1990');
 
     expect(await errorOf(await send('/api/player/steal', { position: right[0] }, as(others[0])))).toEqual([
@@ -114,9 +117,9 @@ describe('steal routes (a real window of 400 ms)', () => {
     const revealed = await phoneView(others[1]);
     expect(revealed.table!.turn).toMatchObject({ step: 'revealed' });
     expect(revealed.table!.turn.reveal).toMatchObject({ outcome: 'wrong', stolenBy: others[0].playerId });
-    const stealer = revealed.players.find(({ id }) => id === others[0].playerId)!;
-    expect(stealer).toMatchObject({ tokens: 1, stats: { steals: 1 } });
-    expect(stealer.timeline).toHaveLength(2);
+    const thief = revealed.players.find(({ id }) => id === others[0].playerId)!;
+    expect(thief).toMatchObject({ tokens: 1, stats: { steals: 1 } });
+    expect(thief.timeline).toHaveLength(2);
   });
 
   it('reveals at once when every phone passed, and a pass is final', async () => {
@@ -138,7 +141,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect(await errorOf(await send('/api/player/steal/pass', {}, as(others[1])))).toEqual([400, 'not-stealing']);
   });
 
-  it('reveals at once when the thief picks after the others passed during the pick', async () => {
+  it('reveals at once when the thief confirms after the others passed during the Selection', async () => {
     const { active, others, right, wrong } = await started();
     await send('/api/player/answer', { position: wrong[0] }, as(active));
 
@@ -154,7 +157,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect(music.calls.slice(calls).some(({ action }) => action === 'setVolume')).toBe(true);
   });
 
-  it('reveals at once when the thief picks and the third phone did not pass', async () => {
+  it('reveals at once when the thief confirms and the third phone did not pass', async () => {
     const { active, others, right, wrong } = await started();
     await send('/api/player/answer', { position: wrong[0] }, as(active));
     await send('/api/player/steal/claim', {}, as(others[0]));
@@ -167,7 +170,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     expect(music.calls.slice(calls).some(({ action }) => action === 'setVolume')).toBe(true);
   });
 
-  it('runs the full window after the thief pick while a Phoneless player plays', async () => {
+  it('runs the full window after the Confirmed selection of the thief while a Phoneless player plays', async () => {
     const { active, others, right, wrong } = await started(['Babcia']);
     await send('/api/player/answer', { position: wrong[0] }, as(active));
     await send('/api/player/steal/claim', {}, as(others[0]));

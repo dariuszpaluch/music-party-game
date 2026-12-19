@@ -12,7 +12,7 @@ import {
   finishSteal,
   passSteal,
   startSteal,
-  steal as pickAt,
+  steal as thiefConfirms,
   thiefTimeout,
 } from './steal';
 import { giveAnswer, start, withTurn } from './turn';
@@ -75,7 +75,7 @@ const claim = (state: GameState, playerId: string, at = NOW + 1_000): GameState 
   settleClock(claimSteal(state, playerId, at), at);
 
 const steal = (state: GameState, playerId: string, position: number, at = NOW + 1_000): GameState =>
-  settleClock(pickAt(claim(state, playerId, at), playerId, position, at), at);
+  settleClock(thiefConfirms(claim(state, playerId, at), playerId, position, at), at);
 
 const end = (state: GameState): GameState => finishSteal(state, NOW + STEAL_MS);
 
@@ -140,9 +140,11 @@ describe('steal', () => {
     expect(refusal(() => steal(open, 'p2', 0))).toBe('own-turn');
     expect(refusal(() => steal(open, 'p3', 1))).toBe('position-taken');
     expect(refusal(() => claim(claim(open, 'p3'), 'p1'))).toBe('steal-taken');
-    expect(refusal(() => pickAt(steal(window(1, offline()), 'p3', 0), 'p3', 0, NOW + 2_000))).toBe('already-stole');
-    expect(refusal(() => pickAt(claim(open, 'p3'), 'p1', 0, NOW + 2_000))).toBe('not-thief');
-    expect(refusal(() => pickAt(open, 'p3', 0, NOW + 2_000))).toBe('not-thief');
+    expect(refusal(() => thiefConfirms(steal(window(1, offline()), 'p3', 0), 'p3', 0, NOW + 2_000))).toBe(
+      'already-stole',
+    );
+    expect(refusal(() => thiefConfirms(claim(open, 'p3'), 'p1', 0, NOW + 2_000))).toBe('not-thief');
+    expect(refusal(() => thiefConfirms(open, 'p3', 0, NOW + 2_000))).toBe('not-thief');
     expect(refusal(() => steal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', 0))).toBe('no-tokens');
     expect(refusal(() => steal(open, 'p3', 5))).toBe('bad-position');
     expect(refusal(() => steal(setPaused(open, true, NOW), 'p3', 0))).toBe('paused');
@@ -159,7 +161,7 @@ describe('steal', () => {
 });
 
 describe('the reveal with steals', () => {
-  it('keeps the card for the active player who was right; challengers still lose the token', () => {
+  it('keeps the card for the active player who was right; thieves still lose the token', () => {
     const revealed = end(steal(window(1), 'p3', 0));
 
     expect(turnOf(revealed)).toMatchObject({ outcome: 'right', stolenBy: null });
@@ -168,7 +170,7 @@ describe('the reveal with steals', () => {
     expect(playerOf(revealed, 'p3').timeline).toHaveLength(1);
   });
 
-  it('gives the card to a challenger with a right position when the active player was wrong', () => {
+  it('gives the card to a thief with a right position when the active player was wrong', () => {
     const revealed = end(steal(window(0), 'p3', 1));
 
     expect(turnOf(revealed)).toMatchObject({ outcome: 'wrong', stolenBy: 'p3' });
@@ -178,7 +180,7 @@ describe('the reveal with steals', () => {
     expect(revealed.table!.droppedCards).toEqual([]);
   });
 
-  it('drops the card when the active player and every challenger were wrong', () => {
+  it('drops the card when the active player and every thief were wrong', () => {
     const longer = withPlayer(playing(), 'p2', { timeline: [card(1, 1970), card(7, 1975), card(8, 2000)] });
     const revealed = end(steal(window(0, longer), 'p3', 3));
 
@@ -188,7 +190,7 @@ describe('the reveal with steals', () => {
     expect(playerOf(revealed, 'p3').stats.steals).toBe(0);
   });
 
-  it('counts a same-year neighbour as a right position for a challenger', () => {
+  it('counts a same-year neighbour as a right position for a thief', () => {
     const longer = withPlayer(playing(), 'p2', { timeline: [card(1, 1970), card(7, 1990), card(8, 2000)] });
     const revealed = end(steal(window(0, longer), 'p3', 1));
 
@@ -211,7 +213,7 @@ describe('the window and other changes', () => {
     expect(after.table!.droppedCards).toContainEqual(card(4, 1990));
   });
 
-  it('does not refund the challengers when the active player is removed after the reveal', () => {
+  it('does not refund the thieves when the active player is removed after the reveal', () => {
     const revealed = end(steal(window(1), 'p3', 0));
     const after = removePlayer(revealed, 'p2');
 
@@ -222,14 +224,14 @@ describe('the window and other changes', () => {
     expect(refusal(() => claim(window(1), 'p3', NOW + STEAL_MS))).toBe('not-stealing');
   });
 
-  it('ignores the pick of a challenger who was removed', () => {
+  it('ignores the Confirmed selection of a thief who was removed', () => {
     const after = end(removePlayer(steal(window(0, offline()), 'p3', 1), 'p3'));
 
     expect(turnOf(after)).toMatchObject({ outcome: 'wrong', stolenBy: null });
     expect(after.table!.droppedCards).toContainEqual(card(4, 1990));
   });
 
-  it('shows the picks and the time left, and nothing of the song', () => {
+  it('shows the Confirmed selections and the time left, and nothing of the song', () => {
     const open = steal(window(0, offline()), 'p3', 1);
     const view = playerView(open, 'p1', NOW + 3_000);
 
@@ -237,7 +239,7 @@ describe('the window and other changes', () => {
       remainingMs: 7_000,
       frozen: false,
       durationMs: 10_000,
-      picks: [{ playerId: 'p3', position: 1 }],
+      confirmedSelections: [{ playerId: 'p3', position: 1 }],
       thief: { playerId: 'p3', selecting: false },
       passed: [],
     });
@@ -251,13 +253,13 @@ describe('the window and other changes', () => {
     expect(frozen).toMatchObject({ remainingMs: 6_000, frozen: true });
   });
 
-  it('keeps the token that a thief paid before the pick when the active player is removed', () => {
+  it('keeps the token that a thief paid before the Confirmed selection when the active player is removed', () => {
     const after = removePlayer(claim(window(1), 'p3'), 'p2');
 
     expect(playerOf(after, 'p3').tokens).toBe(2);
   });
 
-  it('lists the picks in the reveal', () => {
+  it('lists the Confirmed selections in the reveal', () => {
     const revealed = end(steal(window(0), 'p3', 1));
 
     expect(hostView(revealed).table!.turn.reveal).toMatchObject({
@@ -293,8 +295,8 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     expect(refusal(() => claim(withPlayer(window(0), 'p1', { tokens: 0 }), 'p1'))).toBe('no-tokens');
   });
 
-  it('a pick keeps the paid token, records the position and runs the steal clock on', () => {
-    const after = settleClock(pickAt(thief(), 'p3', 1, T + 3_000), T + 3_000);
+  it('a Confirmed selection keeps the paid token, records the position and runs the steal clock on', () => {
+    const after = settleClock(thiefConfirms(thief(), 'p3', 1, T + 3_000), T + 3_000);
 
     expect(turnOf(after)).toMatchObject({
       steals: [{ playerId: 'p3', position: 1 }],
@@ -305,12 +307,12 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     });
     expect(playerOf(after, 'p3').tokens).toBe(1);
     expect(refusal(() => claim(after, 'p1', T + 4_000))).toBe('steal-taken');
-    expect(refusal(() => pickAt(after, 'p3', 0, T + 4_000))).toBe('already-stole');
+    expect(refusal(() => thiefConfirms(after, 'p3', 0, T + 4_000))).toBe('already-stole');
     expect(turnOf(finishClocks(after, T + 3_000 + 6_000)!.state).step).toBe('revealed');
   });
 
-  it('refuses a pick after the thief clock, before the ClockTimer fires', () => {
-    expect(refusal(() => pickAt(thief(), 'p3', 1, T + 10_000))).toBe('time-over');
+  it('refuses a Confirmed selection after the thief clock, before the ClockTimer fires', () => {
+    expect(refusal(() => thiefConfirms(thief(), 'p3', 1, T + 10_000))).toBe('time-over');
   });
 
   it('a timeout takes the token for good and runs the steal clock on', () => {
@@ -326,7 +328,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     });
     expect(playerOf(after, 'p3').tokens).toBe(1);
     expect(refusal(() => claim(after, 'p1', T + 11_000))).toBe('steal-taken');
-    expect(refusal(() => pickAt(after, 'p3', 1, T + 11_000))).toBe('time-over');
+    expect(refusal(() => thiefConfirms(after, 'p3', 1, T + 11_000))).toBe('time-over');
   });
 
   it('pause keeps the frozen steal clock and the thief clock time, and resume runs the thief clock on', () => {
@@ -338,21 +340,26 @@ describe('"Kradnę!": the steal that stops the clock', () => {
       clock: { endsAt: null, leftMs: 8_000 },
     });
     expect(finishClocks(paused, T + 999_999)).toBeNull();
-    expect(refusal(() => pickAt(paused, 'p3', 1, T + 3_000))).toBe('paused');
+    expect(refusal(() => thiefConfirms(paused, 'p3', 1, T + 3_000))).toBe('paused');
     const resumed = setPaused(paused, false, T + 50_000);
     expect(turnOf(resumed)).toMatchObject({ stealEndsAt: null, stealRemaining: 6_000, clock: { endsAt: T + 58_000 } });
   });
 
-  it('undo of "Kradnę!", of the pick and of the timeout restores the earlier state', () => {
+  it('undo of "Kradnę!", of the Confirmed selection and of the timeout restores the earlier state', () => {
     const open = window(0);
     const claimed = recordUndo(open, 'steal', 'p3', claim(open, 'p3', T));
     const back = undoLast(claimed, T + 1_000);
     expect(playerOf(back, 'p3').tokens).toBe(2);
     expect(turnOf(back)).toMatchObject({ thief: null, clock: null, stealEndsAt: T + 1_000 + STEAL_MS });
 
-    const picked = recordUndo(claimed, 'steal', 'p3', settleClock(pickAt(claimed, 'p3', 1, T + 1_000), T + 1_000));
-    const unpicked = settleClock(undoLast(picked, T + 2_000), T + 2_000);
-    expect(turnOf(unpicked)).toMatchObject({
+    const confirmed = recordUndo(
+      claimed,
+      'steal',
+      'p3',
+      settleClock(thiefConfirms(claimed, 'p3', 1, T + 1_000), T + 1_000),
+    );
+    const unconfirmed = settleClock(undoLast(confirmed, T + 2_000), T + 2_000);
+    expect(turnOf(unconfirmed)).toMatchObject({
       steals: [],
       thief: { playerId: 'p3', selecting: true },
       stealEndsAt: null,
@@ -367,7 +374,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
 });
 
 describe('endSteal', () => {
-  it('reveals the open window now, and refuses outside it or while a thief picks', () => {
+  it('reveals the open window now, and refuses outside it or while a thief selects', () => {
     const open = window(1);
 
     expect(turnOf(endSteal(open)).step).toBe('revealed');
@@ -425,7 +432,7 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(allPassed(passSteal(withPlayer(open, 'p1', { tokens: 0 }), 'p3', NOW))).toBe(false);
   });
 
-  it('does not end the window while a thief picks, but ends it after the pick', () => {
+  it('does not end the window while a thief selects, but ends it after the Confirmed selection', () => {
     const claimed = claim(window(1), 'p3');
     const passed = passSteal(claimed, 'p1', NOW + 2_000);
 
@@ -433,20 +440,20 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(allPassed(withTurn(passed, { thief: { playerId: 'p3', selecting: false } }))).toBe(true);
   });
 
-  it('ends the window after the thief pick or time-out although another player did not pass (one thief per window)', () => {
-    const picked = withTurn(claim(window(1), 'p3'), { thief: { playerId: 'p3', selecting: false } });
+  it('ends the window after the Confirmed selection of the thief or time-out although another player did not pass (one thief per window)', () => {
+    const confirmed = withTurn(claim(window(1), 'p3'), { thief: { playerId: 'p3', selecting: false } });
 
-    expect(allPassed(picked)).toBe(true);
-    expect(turnOf(pickAt(claim(window(1), 'p3'), 'p3', 0, NOW + 3_000)).step).toBe('revealed');
+    expect(allPassed(confirmed)).toBe(true);
+    expect(turnOf(thiefConfirms(claim(window(1), 'p3'), 'p3', 0, NOW + 3_000)).step).toBe('revealed');
     expect(turnOf(thiefTimeout(claim(window(1), 'p3'), NOW + 3_000)).step).toBe('revealed');
-    expect(refusal(() => claimSteal(picked, 'p1', NOW + 4_000))).toBe('steal-taken');
+    expect(refusal(() => claimSteal(confirmed, 'p1', NOW + 4_000))).toBe('steal-taken');
   });
 
-  it('reveals at once when the thief picks and everybody else passed meanwhile', () => {
+  it('reveals at once when the thief confirms and everybody else passed meanwhile', () => {
     const claimed = claim(window(1), 'p3');
     const passed = passSteal(claimed, 'p1', NOW + 2_000);
 
-    expect(turnOf(pickAt(passed, 'p3', 0, NOW + 3_000))).toMatchObject({ step: 'revealed', stealEndsAt: null });
+    expect(turnOf(thiefConfirms(passed, 'p3', 0, NOW + 3_000))).toMatchObject({ step: 'revealed', stealEndsAt: null });
   });
 
   it('reveals at once when the thief time runs out and everybody else passed meanwhile', () => {
@@ -464,11 +471,11 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(turnOf(done.state).step).toBe('revealed');
   });
 
-  it('keeps the window open after the thief pick while a Phoneless player has a token', () => {
+  it('keeps the window open after the Confirmed selection of the thief while a Phoneless player has a token', () => {
     const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
-    const picked = pickAt(claim(open, 'p3'), 'p3', 0, NOW + 3_000);
+    const confirmed = thiefConfirms(claim(open, 'p3'), 'p3', 0, NOW + 3_000);
 
-    expect(turnOf(picked)).toMatchObject({ step: 'stealing', stealEndsAt: NOW + 3_000 + STEAL_MS - 1_000 });
+    expect(turnOf(confirmed)).toMatchObject({ step: 'stealing', stealEndsAt: NOW + 3_000 + STEAL_MS - 1_000 });
     expect(turnOf(thiefTimeout(claim(open, 'p3'), NOW + 3_000)).step).toBe('stealing');
   });
 

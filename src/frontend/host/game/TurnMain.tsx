@@ -41,9 +41,9 @@ const askStateOf = ({
   return ask === 'yes' && !isStealing ? answering : null;
 };
 
-const positionStateOf = (isPicked: boolean, isHostSelecting: boolean): 'picked' | 'idle' | 'steal' => {
-  if (isPicked) {
-    return 'picked';
+const positionStateOf = (isSelection: boolean, isHostSelecting: boolean): 'selection' | 'idle' | 'steal' => {
+  if (isSelection) {
+    return 'selection';
   }
 
   return isHostSelecting ? 'idle' : 'steal';
@@ -88,7 +88,7 @@ export const TurnMain = ({
   const askState = askStateOf({ ask, name: active.name, answering, isStealing: steal !== null });
   const hostSelects = turnStep === 'place' || turnStep === 'answerStep';
   const thief = steal?.thief;
-  const thiefHostPicks =
+  const hostSelectsForThief =
     step === 'steal' && thief?.selecting && players.find(({ id }) => id === thief.playerId)?.phone === false;
   const hostStatus = {
     place: t.hostStatus.place(active.name),
@@ -109,44 +109,44 @@ export const TurnMain = ({
       setHostSelection(index);
     } else if (turnStep === 'answerStep') {
       hostPlay.act('confirm', { position: index });
-    } else if (thiefHostPicks && thief) {
+    } else if (hostSelectsForThief && thief) {
       hostPlay.act('steal', { playerId: thief.playerId, position: index });
     }
   };
 
-  const positionClickable = hostSelects || !!thiefHostPicks;
-  const picks = steal?.picks ?? [];
+  const positionClickable = hostSelects || !!hostSelectsForThief;
+  const confirmedSelections = steal?.confirmedSelections ?? [];
   const size = cardSizeOf(
-    timeline.length + (hostSelects ? 0 : 1) + picks.length,
+    timeline.length + (hostSelects ? 0 : 1) + confirmedSelections.length,
     screenTierOf({ tall, low }),
     positionClickable,
   );
-  const pickAt = (index: number) => picks.find((pick) => pick.position === index);
+  const selectionAt = (index: number) => confirmedSelections.find((confirmed) => confirmed.position === index);
   const playerOf = (id: string) => players.find((player) => player.id === id);
   const left = useRef<HTMLElement>(null);
   useFlip(left);
 
   const positionAt = (index: number): ReactNode => {
-    const stealer = ((pick) => pick && playerOf(pick.playerId))(pickAt(index));
+    const thiefHere = ((confirmed) => confirmed && playerOf(confirmed.playerId))(selectionAt(index));
 
-    if (stealer) {
-      return <StealCard thief={stealer} size={size} className={styles.inPosition} />;
+    if (thiefHere) {
+      return <StealCard thief={thiefHere} size={size} className={styles.inPosition} />;
     }
 
     if (!positionClickable) {
       return <span className={styles.spacer} />;
     }
 
-    const picked = hostSelects && index === shownPosition;
-    const positionState = positionStateOf(picked, hostSelects);
-    const buttonLabel = { picked: active.name, idle: t.positionHere, steal: t.rowSteal }[positionState];
+    const isSelection = hostSelects && index === shownPosition;
+    const positionState = positionStateOf(isSelection, hostSelects);
+    const buttonLabel = { selection: active.name, idle: t.positionHere, steal: t.rowSteal }[positionState];
 
     return (
       <PositionButton
         className={styles.positionButton}
         state={positionState}
         color={active.color}
-        tag={picked ? active.name : undefined}
+        tag={isSelection ? active.name : undefined}
         data-testid={`host-position-${index}`}
         aria-label={t.positionLabel(positionBounds(timeline, index))}
         disabled={hostPlay?.busy}

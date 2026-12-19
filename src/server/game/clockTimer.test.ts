@@ -153,7 +153,7 @@ describe('clock timer: the steal window', () => {
     expect(await step()).toBe('revealed');
   });
 
-  it('a thief who does not pick in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
+  it('a thief who does not confirm in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
     await game.update((state) => ({
       ...state,
       players: [...state.players, { ...state.players[0], id: 'p3', playerKey: 't3', name: 'Tomek', phone: false }],
@@ -175,7 +175,7 @@ describe('clock timer: the steal window', () => {
     expect(await step()).toBe('revealed');
   });
 
-  it('a thief who does not pick in 10 s ends the window early when nobody else can steal, with the reveal music', async () => {
+  it('a thief who does not confirm in 10 s ends the window early when nobody else can steal, with the reveal music', async () => {
     await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
     await timerOf().sync();
 
@@ -277,7 +277,7 @@ describe('clock timer: the steal window', () => {
       expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'ask-no', player: 'Ola' });
     });
 
-    it('locks the picked position in with no answer when the Answer step time is up, then the steal window runs', async () => {
+    it('confirms the Selection with no answer when the Answer step time is up, then the steal window runs', async () => {
       await game.update((state) => settleClock(answerAsk(confirmSelection(state, 'p2', 1), 'p2', true, clock), clock));
       await timerOf().sync();
 

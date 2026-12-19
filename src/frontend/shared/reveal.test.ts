@@ -1,7 +1,7 @@
 import { revealKind, rightPositionBounds } from './reveal';
 
 describe('reveal helpers', () => {
-  it('picks the show by outcome and steal winner', () => {
+  it('chooses the show by outcome and steal winner', () => {
     expect(revealKind({ outcome: 'right', stolenBy: null })).toBe('hit');
     expect(revealKind({ outcome: 'wrong', stolenBy: null })).toBe('miss');
     expect(revealKind({ outcome: 'wrong', stolenBy: 'p2' })).toBe('stolen');

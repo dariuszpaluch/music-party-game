@@ -92,7 +92,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'arrow-down',
           color: 'var(--steal)',
           title: `Steal · ${STEAL_COST} token`,
-          text: `The others have ${times.steal} s. The first one to press "Steal!" stops the clock and has ${times.thiefSelection} s to pick a position. Too slow? They lose the token and the clock runs on. "I do not steal" ends your chance this turn. When everybody has a phone and nobody can steal any more (everyone pressed "I do not steal" or has no token, or somebody already stole), the reveal comes at once.`,
+          text: `The others have ${times.steal} s. The first one to press "Steal!" stops the clock and has ${times.thiefSelection} s to select a position. Too slow? They lose the token and the clock runs on. "I do not steal" ends your chance this turn. When everybody has a phone and nobody can steal any more (everyone pressed "I do not steal" or has no token, or somebody already stole), the reveal comes at once.`,
         },
         {
           icon: 'rotate-ccw',
@@ -177,7 +177,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'steal',
           step: 'Steal',
           title: 'Steal',
-          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then pick a position in ${times.thiefSelection} s and pay ${STEAL_COST} token. Too slow? The token is gone. Right? The card is yours. "I do not steal" ends your chance in this turn. When everybody has a phone and nobody can steal any more (everyone pressed "I do not steal" or has no token, or somebody already stole), the reveal comes at once.`,
+          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then select a position in ${times.thiefSelection} s and pay ${STEAL_COST} token. Too slow? The token is gone. Right? The card is yours. "I do not steal" ends your chance in this turn. When everybody has a phone and nobody can steal any more (everyone pressed "I do not steal" or has no token, or somebody already stole), the reveal comes at once.`,
         },
         {
           id: 'trade',

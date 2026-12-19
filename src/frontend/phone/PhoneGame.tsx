@@ -21,7 +21,7 @@ import { ResultScreen } from './ResultScreen';
 import { useSpend } from './SpendActions';
 import { StealDone, OtherSteals, OwnSteal, StealPassed } from './StealInfo';
 import { StealOffer } from './StealOffer';
-import { StealPick } from './StealPick';
+import { ThiefSelection } from './ThiefSelection';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
 import { WaitScreen } from './WaitScreen';
@@ -50,7 +50,7 @@ const SelectionRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-const PositionPicker = ({
+const SelectionTimeline = ({
   t,
   me,
   playerKey,
@@ -101,19 +101,19 @@ const PositionPicker = ({
 
   const positionButton = (index: number): ReactNode => {
     const bounds = positionBounds(timeline, index);
-    const picked = mySelection === index;
+    const isSelection = mySelection === index;
 
     return (
       <PositionButton
         dir="h"
-        state={picked ? 'picked' : 'idle'}
+        state={isSelection ? 'selection' : 'idle'}
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`position-${index}`}
         disabled={paused}
         onClick={() => select(index)}
       >
-        {picked ? t.positionPicked(bounds) : t.positionHere}
+        {isSelection ? t.positionSelection(bounds) : t.positionHere}
       </PositionButton>
     );
   };
@@ -121,7 +121,7 @@ const PositionPicker = ({
   return (
     <>
       <SelectionHead t={t} clock={clock} />
-      <div role="group" aria-label={t.selectionGroup} className={styles.timeline} data-testid="position-picker">
+      <div role="group" aria-label={t.selectionGroup} className={styles.timeline} data-testid="selection-timeline">
         {timeline.map((card, i) => (
           <Fragment key={i}>
             {positionButton(i)}
@@ -155,7 +155,7 @@ const PositionPicker = ({
   );
 };
 
-const URGENT = new Set<GameScreen>(['steal', 'spick', 'ask', 'say', 'type']);
+const URGENT = new Set<GameScreen>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 
 export const PhoneGame = ({
   t,
@@ -181,11 +181,11 @@ export const PhoneGame = ({
   const screen = gameScreen(view, spend.question);
   const [sheet, setSheet] = useState(false);
   const stealKey = `${table.round}-${turn.playerId}`;
-  const [stealPick, setStealPick] = useState<{ key: string; position: number | null }>({
+  const [thiefSelection, setThiefSelection] = useState<{ key: string; position: number | null }>({
     key: stealKey,
     position: null,
   });
-  const stealPosition = stealPick.key === stealKey ? stealPick.position : null;
+  const stealPosition = thiefSelection.key === stealKey ? thiefSelection.position : null;
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (URGENT.has(screen)) {
@@ -264,7 +264,7 @@ export const PhoneGame = ({
         );
       case 'selection':
         return (
-          <PositionPicker
+          <SelectionTimeline
             t={t}
             me={me}
             playerKey={playerKey}
@@ -316,11 +316,11 @@ export const PhoneGame = ({
         );
       case 'passed':
         return active && <StealPassed t={t} active={active} />;
-      case 'spick':
+      case 'thiefSelection':
         return (
           active &&
           steal && (
-            <StealPick
+            <ThiefSelection
               t={t}
               playerKey={playerKey}
               active={active}
@@ -329,7 +329,7 @@ export const PhoneGame = ({
               clock={turn.clock}
               paused={table.paused}
               position={stealPosition}
-              onPosition={(position) => setStealPick({ key: stealKey, position })}
+              onPosition={(position) => setThiefSelection({ key: stealKey, position })}
             />
           )
         );
@@ -338,7 +338,9 @@ export const PhoneGame = ({
           active && (
             <StealDone
               t={t}
-              pick={steal?.picks.find(({ playerId }) => playerId === me.id)?.position ?? null}
+              confirmedSelection={
+                steal?.confirmedSelections.find(({ playerId }) => playerId === me.id)?.position ?? null
+              }
               active={active}
             />
           )

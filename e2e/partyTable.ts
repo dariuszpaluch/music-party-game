@@ -71,10 +71,10 @@ export const expectHidden = (
 
 /** A card of the same year fits on either side. */
 export const positionsFor = async (phone: Page, year: number): Promise<{ right: number[]; wrong: number[] }> => {
-  await expect(phone.getByTestId('position-picker')).toBeVisible();
+  await expect(phone.getByTestId('selection-timeline')).toBeVisible();
   const years = (
     await phone
-      .locator('[data-testid="position-picker"] [data-testid="phone-card"] > span:first-child')
+      .locator('[data-testid="selection-timeline"] [data-testid="phone-card"] > span:first-child')
       .allTextContents()
   ).map(Number);
   const right: number[] = [];

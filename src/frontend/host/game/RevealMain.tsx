@@ -213,18 +213,18 @@ const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicP
 
 const shownTimeline = (
   active: PublicPlayer,
-  stealer: PublicPlayer | undefined,
+  thief: PublicPlayer | undefined,
   { card, outcome }: RevealView,
   position: number,
 ): { owner: PublicPlayer; cards: { card: PublicCard; role?: CardRole }[] } => {
   const plain = (cards: PublicCard[]) => cards.map((other) => ({ card: other }));
 
-  if (stealer) {
+  if (thief) {
     const isNew = (other: PublicCard) => other.title === card.title && other.year === card.year;
 
     return {
-      owner: stealer,
-      cards: stealer.timeline.map((other) => ({ card: other, role: isNew(other) ? ('flying' as const) : undefined })),
+      owner: thief,
+      cards: thief.timeline.map((other) => ({ card: other, role: isNew(other) ? ('flying' as const) : undefined })),
     };
   }
 
@@ -287,8 +287,8 @@ export const RevealMain = ({
   const right = outcome === 'right';
   const timelineBeforeTurn = right ? active.timeline.filter((_, i) => i !== position) : active.timeline;
   const positionText = t.positionShort(positionBounds(timelineBeforeTurn, position));
-  const stealer = players.find(({ id }) => id === reveal.stolenBy);
-  const { owner, cards } = shownTimeline(active, stealer, reveal, position);
+  const thief = players.find(({ id }) => id === reveal.stolenBy);
+  const { owner, cards } = shownTimeline(active, thief, reveal, position);
 
   return (
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
@@ -337,7 +337,7 @@ export const RevealMain = ({
           </div>
         </div>
 
-        <RevealTimeline owner={owner} cards={cards} stolen={stealer !== undefined}>
+        <RevealTimeline owner={owner} cards={cards} stolen={thief !== undefined}>
           <StealResult reveal={reveal} players={players} />
         </RevealTimeline>
       </section>

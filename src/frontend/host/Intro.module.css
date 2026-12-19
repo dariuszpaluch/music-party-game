@@ -557,7 +557,7 @@
   }
 }
 
-.coinPop {
+.tokenPop {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -570,11 +570,11 @@
     0 0 10px var(--yellow),
     0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
   opacity: 0;
-  animation: coin-pop 30s infinite;
+  animation: token-pop 30s infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
-@keyframes coin-pop {
+@keyframes token-pop {
   0%,
   9% {
     opacity: 0;
@@ -622,13 +622,13 @@
   color: var(--text-2);
 }
 
-.coinOut {
+.tokenOut {
   display: block;
-  animation: coin-out 30s infinite;
+  animation: token-out 30s infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
-@keyframes coin-out {
+@keyframes token-out {
   0%,
   3% {
     opacity: 1;
@@ -804,8 +804,8 @@
   .typed,
   .voice,
   .mic,
-  .coinPop,
-  .coinOut,
+  .tokenPop,
+  .tokenOut,
   .fly,
   .merge,
   .born,
@@ -845,7 +845,7 @@
   }
 
   .voice,
-  .coinPop,
+  .tokenPop,
   .born,
   .goldRecord,
   .fill {

@@ -1,7 +1,7 @@
 import { expect, test } from './support';
 
 test(
-  'the host picks collections, sees the deck size and the choice survives a reload',
+  'the host chooses collections, sees the deck size and the choice survives a reload',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();

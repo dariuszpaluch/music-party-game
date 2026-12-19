@@ -135,7 +135,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
-  it('steal (the token comes back, the pick is gone)', () => {
+  it('steal (the token comes back, the Confirmed selection is gone)', () => {
     const open = startSteal(giveAnswer(playing(), 'p2', wrongPosition), NOW);
     const after = recordUndo(open, 'steal', 'p1', steal(claimSteal(open, 'p1', NOW + 500), 'p1', 1, NOW + 1_000));
 

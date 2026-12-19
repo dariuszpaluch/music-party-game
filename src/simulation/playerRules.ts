@@ -104,7 +104,7 @@ const nextAfterOutsideTieBreak = (
 
 /**
  * A removal must take one player out and no one else: the removed player is remembered with the Player key, the cards of the player
- * and the card of an open turn are dropped, the challengers who paid for a steal that is not played get their
+ * and the card of an open turn are dropped, the thieves who paid for a steal that is not played get their
  * token back (only when the active player goes in the window), the player leaves the order, and the undo steps are
  * gone. When the active player goes, the next one starts with a new card, or nobody is left and the turn waits.
  */

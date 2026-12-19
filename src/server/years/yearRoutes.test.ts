@@ -340,7 +340,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(await row('UNKNOWN')).toMatchObject({ year: 2011, source: 'fixed' });
   });
 
-  it('a queued "Ponów" of a song whose MusicBrainz year the host picks meanwhile is dropped', async () => {
+  it('a queued "Ponów" of a song whose MusicBrainz year the host chooses meanwhile is dropped', async () => {
     await runCheck(['NEWER']);
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => {

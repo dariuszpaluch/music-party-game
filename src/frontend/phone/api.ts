@@ -62,7 +62,7 @@ export const openSession = (playerKey: string): Promise<'ok' | 'gone' | 'failed'
     })
     .catch(() => 'failed');
 
-/** None when the server cannot be reached (the join then checks the pick again). */
+/** None when the server cannot be reached (the join then checks the avatar again). */
 export const fetchTakenAvatars = (): Promise<AvatarId[]> =>
   fetch('/api/avatars')
     .then((res) => res.json() as Promise<{ taken: AvatarId[] }>)

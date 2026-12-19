@@ -34,27 +34,27 @@
   font-size: 14px;
 }
 
-.picked,
+.selection,
 .steal,
 .stealing {
   font-weight: 700;
 }
 
-.picked {
+.selection {
   border-color: var(--selection);
   background: color-mix(in srgb, var(--selection) 12%, transparent);
   color: var(--selection);
   box-shadow: 0 0 14px color-mix(in srgb, var(--selection) 40%, transparent);
 }
 
-.picked.fill {
+.selection.fill {
   border-style: solid;
   background: var(--selection);
   color: var(--bg);
 }
 
-/* The phone timeline: the cards are solid colours, so the picked position is a glowing yellow outline, not one more fill */
-.h.picked.fill {
+/* The phone timeline: the cards are solid colours, so the selected position is a glowing yellow outline, not one more fill */
+.h.selection.fill {
   border-width: 3px;
   border-color: var(--yellow);
   background: var(--yellow-label);

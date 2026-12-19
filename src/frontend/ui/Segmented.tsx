@@ -60,7 +60,7 @@ export const Segmented = <V extends string>({
   const chosen = options.findIndex((option) => option.value === value);
   const tabStop = chosen >= 0 && !isOff(chosen) ? chosen : enabled[0];
 
-  const pick = (index: number): void => {
+  const choose = (index: number): void => {
     const next = options[index].value;
 
     if (next !== value) {
@@ -81,7 +81,7 @@ export const Segmented = <V extends string>({
     }
 
     event.preventDefault();
-    pick(target);
+    choose(target);
     buttons.current[target]?.focus();
   };
 
@@ -116,7 +116,7 @@ export const Segmented = <V extends string>({
             tabIndex={index === tabStop ? 0 : -1}
             disabled={isOff(index)}
             className={[styles.option, wide && styles.wide].filter(Boolean).join(' ')}
-            onClick={() => pick(index)}
+            onClick={() => choose(index)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
             {option.icon && <Icon name={option.icon} size={18} />}

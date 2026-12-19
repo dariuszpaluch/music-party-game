@@ -237,12 +237,12 @@ export const reveal = (state: GameState): GameState => {
 
   const active = state.players.find(({ id }) => id === turn.playerId);
   const right = placementIsRight(active?.timeline ?? [], turn.position, turn.card.year);
-  const stealer = right
+  const thief = right
     ? undefined
     : turn.steals.find(
-        (pick) =>
-          state.players.some(({ id }) => id === pick.playerId) &&
-          placementIsRight(active?.timeline ?? [], pick.position, turn.card.year),
+        (confirmed) =>
+          state.players.some(({ id }) => id === confirmed.playerId) &&
+          placementIsRight(active?.timeline ?? [], confirmed.position, turn.card.year),
       );
   const placed: GameState = {
     ...state,
@@ -255,7 +255,7 @@ export const reveal = (state: GameState): GameState => {
         };
       }
 
-      if (player.id !== stealer?.playerId) {
+      if (player.id !== thief?.playerId) {
         return player;
       }
 
@@ -267,12 +267,12 @@ export const reveal = (state: GameState): GameState => {
     }),
     table: {
       ...table,
-      droppedCards: right || stealer ? table.droppedCards : [...table.droppedCards, turn.card],
+      droppedCards: right || thief ? table.droppedCards : [...table.droppedCards, turn.card],
       turn: {
         ...turn,
         step: 'revealed',
         outcome: right ? 'right' : 'wrong',
-        stolenBy: stealer?.playerId ?? null,
+        stolenBy: thief?.playerId ?? null,
         stealEndsAt: null,
         stealRemaining: null,
       },

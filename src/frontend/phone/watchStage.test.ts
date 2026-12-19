@@ -22,7 +22,7 @@ const WINDOW: StealWindow = {
   remainingMs: 8_000,
   frozen: false,
   durationMs: 10_000,
-  picks: [],
+  confirmedSelections: [],
   thief: null,
   passed: [],
 };
@@ -73,23 +73,23 @@ describe('watchStage', () => {
       watchStage(
         stealing({
           thief: { playerId: 'tomek', selecting: false },
-          picks: [{ playerId: 'tomek', position: 3 }],
+          confirmedSelections: [{ playerId: 'tomek', position: 3 }],
         }),
         ME,
       ),
     ).toBe('othersteals');
   });
 
-  it('is isteal while I am the thief and pick a position', () => {
+  it('is isteal while I am the thief and select a position', () => {
     expect(watchStage(stealing({ thief: { playerId: ME, selecting: true } }), ME)).toBe('isteal');
   });
 
-  it('is stealdone once my pick is in, or my pick time ran out', () => {
+  it('is stealdone once my Confirmed selection is in, or my Selection time ran out', () => {
     expect(
       watchStage(
         stealing({
           thief: { playerId: ME, selecting: false },
-          picks: [{ playerId: ME, position: 3 }],
+          confirmedSelections: [{ playerId: ME, position: 3 }],
         }),
         ME,
       ),

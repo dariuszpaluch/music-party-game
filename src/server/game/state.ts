@@ -62,7 +62,7 @@ function withVerdict(raw: unknown): unknown {
   return { ...rest, verdict: correct ? 'given' : 'none' };
 }
 
-/** Never in a view before the reveal. `verdict` is the token decision: verdict `pending` until the host picks `given` or `none`. `tokenGranted` is false at the cap. */
+/** Never in a view before the reveal. `verdict` is the token decision: verdict `pending` until the host sets `given` or `none`. `tokenGranted` is false at the cap. */
 export const answerSchema = z.preprocess(
   withVerdict,
   z.object({

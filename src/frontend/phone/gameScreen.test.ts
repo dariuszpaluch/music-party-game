@@ -31,7 +31,7 @@ const WINDOW: StealWindow = {
   remainingMs: 8_000,
   frozen: false,
   durationMs: 10_000,
-  picks: [],
+  confirmedSelections: [],
   thief: null,
   passed: [],
 };
@@ -178,12 +178,12 @@ describe('gameScreen in the steal window', () => {
     ).toBe('osteal');
   });
 
-  it('is spick while I pick as the thief, and sdone once my pick is sent or ran out', () => {
-    expect(gameScreen(view(thief('Ola', true)))).toBe('spick');
+  it('is thiefSelection while I select as the thief, and sdone once my Confirmed selection is sent or the time ran out', () => {
+    expect(gameScreen(view(thief('Ola', true)))).toBe('thiefSelection');
     expect(gameScreen(view(thief('Ola', false)))).toBe('sdone');
   });
 
-  it('is osteal while someone else is the thief, in any state of their pick', () => {
+  it('is osteal while someone else is the thief, in any state of their Selection', () => {
     expect(gameScreen(view(thief('Tomek', true)))).toBe('osteal');
     expect(gameScreen(view(thief('Tomek', false)))).toBe('osteal');
   });
