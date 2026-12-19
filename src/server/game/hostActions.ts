@@ -1,9 +1,8 @@
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
 import { pauseClock } from './clock';
-import { finishGame } from './ending';
 import { refuse } from './refusal';
-import type { GameState, Turn } from './state';
-import { drawCard, moveTo, newTurn, nextTable, tieShare, skipUnavailable, tableOf } from './turn';
+import type { GameState, Table, Turn } from './state';
+import { endedTurn, skipUnavailable, startNextTurn, tableOf } from './turn';
 
 /** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {
@@ -118,44 +117,17 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
   }
 
   const cardInPlay = turn.step === 'placing' || turn.step === 'stealing';
-  const withDropped = cardInPlay ? { ...base, droppedCards: [...base.droppedCards, turn.card] } : base;
-  const moved = moveTo({ ...withDropped, paused: false }, index);
-  const playerAfter = moved.order[moved.turnIndex];
+  const ended: Table = {
+    ...base,
+    paused: false,
+    droppedCards: cardInPlay ? [...base.droppedCards, turn.card] : base.droppedCards,
+    turn: endedTurn(turn, 'ended'),
+  };
 
-  if (!playerAfter) {
-    const ended: Turn = {
-      ...turn,
-      step: 'revealed',
-      position: null,
-      answer: null,
-      outcome: 'ended',
-      ask: null,
-      autoAdvanceStopped: true,
-      clock: null,
-    };
-
-    return { ...left, table: { ...withDropped, paused: false, turn: ended } };
+  // Nobody left: the ended Turn waits until the host adds a player.
+  if (!ended.order.length && !ended.turnSkip.length) {
+    return { ...left, table: ended };
   }
 
-  const drawn = drawCard(moved.deck);
-  const after = drawn && nextTable(left, { ...withDropped, paused: false }, index);
-
-  if (!drawn || !after) {
-    const over: Turn = {
-      ...turn,
-      step: 'revealed',
-      position: null,
-      answer: null,
-      outcome: 'ended',
-      ask: null,
-      clock: null,
-    };
-
-    return finishGame(
-      { ...left, table: { ...withDropped, paused: false, turn: over } },
-      drawn ? undefined : tieShare(withDropped, index),
-    );
-  }
-
-  return { ...left, table: { ...after, deck: drawn.deck, turn: newTurn(after.order[after.turnIndex], drawn.card) } };
+  return startNextTurn(left, ended, index);
 };

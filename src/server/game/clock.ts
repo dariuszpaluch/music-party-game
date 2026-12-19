@@ -4,7 +4,7 @@ import { refuse } from './refusal';
 import { clockMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
 import { finishSteal, thiefTimeout } from './steal';
-import { toConfirmedSelection, giveAnswer, next, tableOf, withTurn } from './turn';
+import { endedTurn, toConfirmedSelection, giveAnswer, next, tableOf, withTurn } from './turn';
 
 const clockFor = (turn: Turn): ClockName | null => {
   if (turn.step === 'revealed') {
@@ -28,23 +28,10 @@ const clockFor = (turn: Turn): ClockName | null => {
 
 const dropCard = (state: GameState): GameState => {
   const table = tableOf(state);
-  const { turn } = table;
 
   return {
     ...state,
-    table: {
-      ...table,
-      droppedCards: [...table.droppedCards, turn.card],
-      turn: {
-        ...turn,
-        step: 'revealed',
-        position: null,
-        selection: null,
-        answer: null,
-        outcome: 'timeout',
-        clock: null,
-      },
-    },
+    table: { ...table, droppedCards: [...table.droppedCards, table.turn.card], turn: endedTurn(table.turn, 'timeout') },
   };
 };
 

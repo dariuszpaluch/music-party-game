@@ -44,7 +44,7 @@ Design notes:
 ## Code
 
 - The turn steps are `placing` (the Selection, the Ask step and the Answer step), `stealing` and `revealed`.
-- `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
+- `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `startNextTurn` moves the game to the next Turn, for "Następny" and for the removal of the Active player. `whatComesNext` tells what comes next without a change. `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
 
 ## Decisions and limits
 

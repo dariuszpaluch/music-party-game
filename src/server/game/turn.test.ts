@@ -2,6 +2,7 @@ import { joinLobby } from './lobby';
 import { Refusal } from './refusal';
 import { newGame, type Card, type GameState } from './state';
 import {
+  endedTurn,
   insertSorted,
   judgeAnswer,
   giveAnswer,
@@ -13,6 +14,8 @@ import {
   setProblem,
   skipUnavailable,
   start,
+  startNextTurn,
+  whatComesNext,
   withTurn,
 } from './turn';
 
@@ -239,6 +242,65 @@ describe('a full turn: Answer, reveal, next', () => {
     expect(refusal(() => confirmSelection(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => confirmSelection(started, 'p2', 2))).toBe('bad-position');
     expect(refusal(() => confirmSelection(reveal(giveAnswer(started, 'p2', 1)), 'p2', 0))).toBe('not-your-turn');
+  });
+});
+
+describe('the next Turn', () => {
+  const revealed = reveal(
+    giveAnswer(start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST }), 'p2', 1),
+  );
+
+  it('tells who plays next and with which card, and changes nothing', () => {
+    const copy = structuredClone(revealed);
+    const coming = whatComesNext(revealed, revealed.table!, 1);
+
+    expect(coming).toMatchObject({ kind: 'turn', playerId: 'p1', card: card(4, 2018) });
+    expect(revealed).toEqual(copy);
+  });
+
+  it('starts that Turn', () => {
+    const after = startNextTurn(revealed, revealed.table!, 1);
+
+    expect(after.table).toMatchObject({ turnIndex: 1, deck: DECK.slice(4) });
+    expect(after.table!.turn).toMatchObject({ playerId: 'p1', card: card(4, 2018), step: 'placing' });
+  });
+
+  it('tells that the game ends when no card is left, and ends it', () => {
+    const empty = { ...revealed.table!, deck: [] };
+
+    expect(whatComesNext(revealed, empty, 1)).toEqual({ kind: 'end' });
+    expect(startNextTurn(revealed, empty, 1).phase).toBe('ended');
+  });
+
+  it('tells that nobody can play, and refuses to start a Turn', () => {
+    const nobody = { ...revealed.table!, order: [], turnSkip: [] };
+
+    expect(whatComesNext(revealed, nobody, 0)).toEqual({ kind: 'nobody' });
+    expect(refusal(() => startNextTurn(revealed, nobody, 0))).toBe('no-players');
+  });
+});
+
+describe('endedTurn', () => {
+  const turn = {
+    ...start(lobby('Kasia'), { cards: DECK, collections: [], random: FIRST }).table!.turn,
+    ask: 'open' as const,
+  };
+
+  it('reveals the Turn with no card placed and no clock', () => {
+    expect(endedTurn({ ...turn, selection: 1, position: 1 }, 'timeout')).toMatchObject({
+      step: 'revealed',
+      outcome: 'timeout',
+      position: null,
+      selection: null,
+      answer: null,
+      ask: null,
+      clock: null,
+      autoAdvanceStopped: false,
+    });
+  });
+
+  it('stops the Auto-advance when the Turn ends because nobody plays on', () => {
+    expect(endedTurn(turn, 'ended')).toMatchObject({ outcome: 'ended', autoAdvanceStopped: true });
   });
 });
 
