@@ -15,13 +15,13 @@ import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Input } from '../../ui/Input';
 import { Tokens } from '../../ui/Tokens';
+import type { HostAction } from '../hostActions';
 import { useTvText } from '../tvLang';
 import styles from './HostPlayPanel.module.css';
 import type { RowActionProps } from './PlayerList';
 
 export type HostPlay = {
-  /** The turn id is added by the caller. */
-  act: (action: string, body?: object) => void;
+  act: (action: HostAction) => void;
   busy: boolean;
 };
 
@@ -92,7 +92,11 @@ export const HostPlayPanel = ({
     (player) => !player.phone && player.id !== active.id && player.tokens >= STEAL_COST,
   );
 
-  const answer = (mode: 'type' | 'voice'): void => act('answer', { position, title, artist, mode });
+  const answer = (mode: 'type' | 'voice'): void => {
+    if (position !== null) {
+      act({ name: 'hostAnswer', position, title, artist, mode });
+    }
+  };
 
   return (
     <section className={styles.panel} data-testid="host-play" data-step={step}>
@@ -114,7 +118,7 @@ export const HostPlayPanel = ({
             iconRight="chevron-right"
             data-testid="host-place-confirm"
             disabled={position === null || busy}
-            onClick={() => act('confirm', { position })}
+            onClick={() => position !== null && act({ name: 'hostConfirm', position })}
           >
             {t.hostPlaceConfirm}
           </Button>
@@ -200,7 +204,7 @@ export const HostPlayPanel = ({
                 data-testid="host-steal-for"
                 data-player-id={player.id}
                 disabled={busy}
-                onClick={() => act('steal/claim', { playerId: player.id })}
+                onClick={() => act({ name: 'hostClaimSteal', playerId: player.id })}
               >
                 {t.hostStealFor(player.name)}
               </Button>
@@ -211,7 +215,7 @@ export const HostPlayPanel = ({
               size="xl"
               data-testid="host-end-steal"
               disabled={busy}
-              onClick={() => act('end-steal')}
+              onClick={() => act({ name: 'hostCloseStealWindow' })}
             >
               {thief || (steal?.confirmedSelections.length ?? 0) > 0 ? t.hostRevealCard : t.hostNobodySteals}
             </Button>
@@ -239,8 +243,8 @@ export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: H
 
   return {
     stealAction: canSteal ? 'can' : undefined,
-    onSteal: () => hostPlay.act('steal/claim', { playerId: player.id }),
-    onSwap: canTrade ? () => hostPlay.act('trade', { playerId: player.id }) : undefined,
+    onSteal: () => hostPlay.act({ name: 'hostClaimSteal', playerId: player.id }),
+    onSwap: canTrade ? () => hostPlay.act({ name: 'hostTrade', playerId: player.id }) : undefined,
     busy: hostPlay.busy,
   };
 };

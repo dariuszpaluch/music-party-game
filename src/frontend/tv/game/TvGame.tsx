@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { TvView, PublicPlayer, TableView, TradeView } from '../../../shared/game';
 import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
-import type { Dictionary, GameProblem } from '../../shared/i18n';
-import { postAction } from '../../shared/postAction';
+import type { Dictionary } from '../../shared/i18n';
 import { revealKind } from '../../shared/reveal';
 import { positionBounds } from '../../shared/timeline';
 import { nextPlayerOf } from '../../shared/turnList';
+import { useAction } from '../../shared/useAction';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
@@ -15,6 +15,7 @@ import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
 import { NextButton, type NextState } from '../../ui/NextButton';
 import { Slider } from '../../ui/Slider';
+import { sendHostAction, type HostAction } from '../hostActions';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
 import { SettingsDialog } from '../SettingsDialog';
@@ -31,7 +32,7 @@ import styles from './TvGame.module.css';
 
 const MS_PER_S = 1_000;
 
-export type GameView = TvView & { table: TableView };
+export type GameView = TvView & { table: TableView; turnId: string };
 
 const TRADE_NOTICE_MS = 7_000;
 
@@ -143,55 +144,35 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const active = players.find(({ id }) => id === turn.playerId);
   const nextPlayer = nextPlayerOf(table, players);
   const finalTurn = table.lastRound && !table.tieBreak && table.order.at(-1) === turn.playerId;
-  const [sending, setSending] = useState(false);
+  const action = useAction();
+  const { sending, problem } = action;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
   const autoAdvanceLeft = useCountdown(autoAdvance);
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const kind = turn.reveal ? revealKind(turn.reveal) : null;
   const showReveal = turn.reveal !== null && kind !== null && turn.reveal.turnId !== shownTurnId;
   const waitingForVerdict = turn.reveal?.answer?.verdict === 'pending';
-  const [problem, setProblem] = useState<GameProblem | null>(null);
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
   const fullscreen = useFullscreen();
   const { paused } = table;
 
+  const send = (hostAction: HostAction) => action.run(() => sendHostAction(hostAction, view.turnId));
+
   const judge = (accepted: boolean): void => {
     if (!turn.reveal) {
       return;
     }
 
-    setSending(true);
-    postAction('/api/host/game/verdict', { accepted, turnId: turn.reveal.turnId })
-      .then(setProblem)
-      .finally(() => setSending(false));
-  };
-
-  const send = (
-    action: 'next' | 'stop-auto-advance' | 'retry' | 'pause' | 'resume' | 'omit-song' | 'repeat-turn' | 'seek',
-  ): Promise<void> => {
-    setSending(true);
-    const body =
-      action === 'next' || action === 'omit-song' || action === 'repeat-turn' || action === 'stop-auto-advance'
-        ? { turnId: view.turnId }
-        : {};
-
-    return postAction(`/api/host/game/${action}`, body)
-      .then(setProblem)
-      .finally(() => setSending(false));
+    void send({ name: 'verdict', accepted });
   };
 
   const placing = turn.step === 'placing';
   const quietVolumePlays = turn.step !== 'revealed';
   const hostPlay: HostPlay = {
     busy: sending,
-    act: (action, body = {}) => {
-      setSending(true);
-      void postAction(`/api/host/game/host-play/${action}`, { ...body, turnId: view.turnId })
-        .then(setProblem)
-        .finally(() => setSending(false));
-    },
+    act: (hostAction) => void send(hostAction),
   };
   const rowActions = (player: PublicPlayer) => rowActionsOf(player, table, hostPlay);
   const nextLabel = nextLabelOf(t, revealed, finalTurn, nextPlayer);
@@ -329,7 +310,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               icon="refresh-cw"
               data-testid="retry-music"
               disabled={sending}
-              onClick={() => send('retry')}
+              onClick={() => void send({ name: 'retry' })}
             >
               {t.retryMusic}
             </Button>
@@ -360,10 +341,10 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           canRepeat={placing && !paused}
           canOmitSong={placing && !paused}
           disabled={sending}
-          onTogglePause={() => void send(paused ? 'resume' : 'pause')}
-          onSeek={() => send('seek')}
-          onRepeat={() => void send('repeat-turn')}
-          onOmitSong={() => void send('omit-song')}
+          onTogglePause={() => void send({ name: paused ? 'resume' : 'pause' })}
+          onSeek={() => send({ name: 'seek' })}
+          onRepeat={() => void send({ name: 'repeatTurn' })}
+          onOmitSong={() => void send({ name: 'omitSong' })}
         />
         {problem && (
           <span className={styles.footerProblem} role="alert" data-testid="next-problem">
@@ -371,7 +352,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           </span>
         )}
         <div className={styles.controls}>
-          <UndoButton undo={view.undo} paused={paused} onProblem={setProblem} />
+          <UndoButton undo={view.undo} paused={paused} action={action} />
           <Button
             variant="secondary"
             icon="settings"
@@ -388,7 +369,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               title={t.autoAdvanceStop}
               data-testid="auto-advance-stop"
               disabled={sending}
-              onClick={() => void send('stop-auto-advance')}
+              onClick={() => void send({ name: 'stopAutoAdvance' })}
             />
           )}
           <NextButton
@@ -398,7 +379,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             fill={autoAdvance ? 1 - Math.min(1, autoAdvanceLeft / autoAdvance.durationMs) : 0}
             data-testid="next-turn"
             disabled={!revealed || sending || paused}
-            onClick={() => void send('next')}
+            onClick={() => void send({ name: 'next' })}
           >
             {nextLabel}
           </NextButton>

@@ -17,7 +17,7 @@ import {
 } from '../../shared/game';
 import type { SongTab } from '../../shared/songs';
 import type { GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
@@ -25,6 +25,7 @@ import { Input } from '../ui/Input';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Segmented } from '../ui/Segmented';
 import { ConfirmDialog } from './ConfirmDialog';
+import { sendHostAction, type NoTurnAction } from './hostActions';
 import { Modal } from './Modal';
 import { PlayersDialog } from './PlayersDialog';
 import styles from './SettingsDialog.module.css';
@@ -36,12 +37,13 @@ import type { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
 const TYPE_DEBOUNCE_MS = 400;
-const SETTINGS_URL = '/api/host/game/settings';
 
 const validTime = (seconds: number): boolean =>
   Number.isInteger(seconds) && seconds >= CLOCK_MIN_S && seconds <= CLOCK_MAX_S;
 
-const TimeField = ({ clock, saved }: { clock: ClockSetting; saved: number }): ReactNode => {
+type Change = (action: NoTurnAction) => void;
+
+const TimeField = ({ clock, saved, change }: { clock: ClockSetting; saved: number; change: Change }): ReactNode => {
   const t = useTvText();
   const [text, setText] = useState(String(saved));
   const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -54,9 +56,9 @@ const TimeField = ({ clock, saved }: { clock: ClockSetting; saved: number }): Re
       return;
     }
 
-    void postAction(SETTINGS_URL, { times: { [clock]: pending.current } });
+    change({ name: 'settings', times: { [clock]: pending.current } });
     pending.current = undefined;
-  }, [clock]);
+  }, [clock, change]);
   useEffect(() => flush, [flush]);
   const id = `time-${clock}`;
   const { label, hint } = t.times[clock];
@@ -105,7 +107,7 @@ const TimeField = ({ clock, saved }: { clock: ClockSetting; saved: number }): Re
   );
 };
 
-const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode => {
+const AnswerModeSwitch = ({ settings, change }: { settings: GameSettings; change: Change }): ReactNode => {
   const t = useTvText();
 
   return (
@@ -123,7 +125,7 @@ const AnswerModeSwitch = ({ settings }: { settings: GameSettings }): ReactNode =
           icon: mode === 'type' ? 'keyboard' : 'mic',
         }))}
         value={settings.answerMode}
-        onChange={(answerMode) => void postAction(SETTINGS_URL, { answerMode })}
+        onChange={(answerMode) => change({ name: 'settings', answerMode })}
       />
       <span className={styles.hint}>
         {t.answerModeHint(settings.times[settings.answerMode === 'voice' ? 'answerVoice' : 'answerType'])}
@@ -176,24 +178,18 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const t = useTvText();
   const { lang, setLang } = useContext(TvLangContext);
   const { settings, onClose } = props;
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
+  const action = useAction();
+  const [changeProblem, setChangeProblem] = useState<GameProblem | null>(null);
+  const problem = action.problem ?? changeProblem;
   const [confirming, setConfirming] = useState(false);
   const [managing, setManaging] = useState(false);
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
 
-  const send = (action: 'replay-song' | 'end-game'): Promise<GameProblem | null> => {
-    setBusy(true);
-
-    return postAction(`/api/host/game/${action}`)
-      .then((refused) => {
-        setProblem(refused);
-
-        return refused;
-      })
-      .finally(() => setBusy(false));
-  };
+  const change = useCallback<Change>((settingsAction) => {
+    setChangeProblem(null);
+    void sendHostAction(settingsAction).then(setChangeProblem);
+  }, []);
 
   return (
     <Modal
@@ -227,9 +223,9 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
             step={SONG_START_STEP_S}
             unit={` ${t.timesUnit}`}
             saved={settings.songStart}
-            onChange={(value) => void postAction(SETTINGS_URL, { songStart: value })}
+            onChange={(value) => change({ name: 'settings', songStart: value })}
           />
-          <AnswerModeSwitch settings={settings} />
+          <AnswerModeSwitch settings={settings} change={change} />
           <Button
             variant="tonal"
             size="lg"
@@ -247,7 +243,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
         <fieldset className={styles.group} data-testid="times">
           <legend className={styles.legend}>{t.timesTitle}</legend>
           {CLOCK_SETTINGS.map((clock) => (
-            <TimeField key={clock} clock={clock} saved={settings.times[clock]} />
+            <TimeField key={clock} clock={clock} saved={settings.times[clock]} change={change} />
           ))}
           <span className={styles.hint}>{t.timesNote}</span>
         </fieldset>
@@ -261,7 +257,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
               unit={` ${t.cardsUnit(props.target)}`}
               ticks
               saved={props.target}
-              onChange={(value) => void postAction('/api/host/game/target', { target: value })}
+              onChange={(value) => change({ name: 'target', target: value })}
             />
             <section className={styles.years} aria-labelledby="years-title">
               <h3 id="years-title" className={styles.yearsTitle}>
@@ -290,8 +286,8 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
               variant="secondary"
               icon="rotate-ccw"
               data-testid="replay-song"
-              disabled={busy || props.paused}
-              onClick={() => void send('replay-song')}
+              disabled={action.sending || props.paused}
+              onClick={() => void action.run(() => sendHostAction({ name: 'replaySong' }))}
             >
               {t.replaySong}
             </Button>
@@ -311,8 +307,8 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
         <ConfirmDialog
           title={t.confirmEndGame}
           lead={t.confirmEndGameLead}
-          busy={busy}
-          onConfirm={() => void send('end-game').then(() => setConfirming(false))}
+          busy={action.sending}
+          onConfirm={() => void action.run(() => sendHostAction({ name: 'endGame' }))?.then(() => setConfirming(false))}
           onCancel={() => setConfirming(false)}
         />
       )}

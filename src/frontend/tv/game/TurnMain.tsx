@@ -112,9 +112,9 @@ export const TurnMain = ({
     if (turnStep === 'place') {
       setHostSelection(index);
     } else if (turnStep === 'answerStep') {
-      hostPlay.act('confirm', { position: index });
+      hostPlay.act({ name: 'hostConfirm', position: index });
     } else if (hostSelectsForThief && thief) {
-      hostPlay.act('steal', { playerId: thief.playerId, position: index });
+      hostPlay.act({ name: 'hostConfirmSteal', playerId: thief.playerId, position: index });
     }
   };
 

@@ -63,8 +63,8 @@ export const TvScreen = (): ReactNode => {
     );
   }
 
-  if (view?.table) {
-    return <TvGame view={{ ...view, table: view.table }} />;
+  if (view?.table && view.turnId !== null) {
+    return <TvGame view={{ ...view, table: view.table, turnId: view.turnId }} />;
   }
 
   return <TvLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;

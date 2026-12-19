@@ -45,8 +45,8 @@ export const SongControls = ({
   canOmitSong: boolean;
   disabled: boolean;
   onTogglePause: () => void;
-  /** Resolves when the speaker was asked; "+15 s" then moves the shown time. */
-  onSeek: () => Promise<void>;
+  /** Resolves when the speaker was asked; "+15 s" then moves the shown time. Null: nothing was sent. */
+  onSeek: () => Promise<unknown> | null;
   onRepeat: () => void;
   onOmitSong: () => void;
 }): ReactNode => {
@@ -106,7 +106,7 @@ export const SongControls = ({
           aria-label={t.seekForwardLabel}
           data-testid="seek-forward"
           disabled={disabled}
-          onClick={() => void onSeek().then(() => song.add(SEEK_STEP_MS))}
+          onClick={() => void onSeek()?.then(() => song.add(SEEK_STEP_MS))}
         >
           {t.seekForward}
         </Button>

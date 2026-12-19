@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
 
 import type { PublicCard, PublicPlayer, Standing, UndoView } from '../../../shared/game';
-import type { GameProblem } from '../../shared/i18n';
-import { postAction } from '../../shared/postAction';
+import { useAction } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { sendHostAction } from '../hostActions';
 import { useTvText } from '../tvLang';
 import { UndoButton } from '../UndoButton';
 import { EndChart } from './EndChart';
@@ -33,22 +33,19 @@ export const TvEnd = ({
 }): ReactNode => {
   const t = useTvText();
   const [asking, setAsking] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
+  const action = useAction();
+  const { problem } = action;
   const rows = rowsOf(players, standings);
   const [winner, ...others] = rows;
 
   const endGame = (): void => {
-    setSending(true);
-    postAction('/api/host/game/end-game')
-      .then((error) => {
-        setProblem(error);
-
-        if (!error) {
+    void action
+      .run(() => sendHostAction({ name: 'endGame' }))
+      ?.then((refused) => {
+        if (!refused) {
           setAsking(false);
         }
-      })
-      .finally(() => setSending(false));
+      });
   };
 
   return (
@@ -82,7 +79,7 @@ export const TvEnd = ({
             {t.gameErrors[problem]}
           </span>
         )}
-        <UndoButton undo={undo} onProblem={setProblem} />
+        <UndoButton undo={undo} action={action} />
         <Button variant="primary" icon="rotate-ccw" data-testid="ranking-end-game" onClick={() => setAsking(true)}>
           {t.rankingEndGame}
         </Button>
@@ -92,7 +89,7 @@ export const TvEnd = ({
         <ConfirmDialog
           title={t.rankingEndGameTitle}
           lead={t.rankingEndGameLead}
-          busy={sending}
+          busy={action.sending}
           onConfirm={endGame}
           onCancel={() => setAsking(false)}
         />
