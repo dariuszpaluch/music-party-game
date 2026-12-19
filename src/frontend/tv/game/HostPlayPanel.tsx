@@ -36,7 +36,11 @@ export const hostStepOf = (confirmedSelection: number | null, steal: StealWindow
   return confirmedSelection === null ? 'place' : 'answerStep';
 };
 
-export const STEP_NUMBER: Record<HostStep, number> = { place: 1, answerStep: 2, steal: 3 };
+export const STEP_NUMBER: Record<HostStep, number> = {
+  place: 1,
+  answerStep: 2,
+  steal: 3,
+};
 
 const stealLeadOf = (thiefPlayer: PublicPlayer | undefined, thief: StealWindow['thief'] | null): string => {
   if (thiefPlayer && !thiefPlayer.phone && thief?.selecting) {
@@ -55,7 +59,6 @@ export const StepTag = ({ n }: { n: number }): ReactNode => (
 export const HostPlayPanel = ({
   active,
   players,
-  turnSkip,
   step,
   position,
   steal,
@@ -64,8 +67,6 @@ export const HostPlayPanel = ({
 }: {
   active: PublicPlayer;
   players: PublicPlayer[];
-  /** Players with a Turn skip (ids): they cannot steal yet. */
-  turnSkip: string[];
   step: HostStep;
   /** The host's Selection (not confirmed in step 1), or null. */
   position: number | null;
@@ -80,8 +81,7 @@ export const HostPlayPanel = ({
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
   const stealLead = stealLeadOf(thiefPlayer, thief);
   const playersWhoCanSteal = players.filter(
-    (player) =>
-      !player.phone && player.id !== active.id && player.tokens >= STEAL_COST && !turnSkip.includes(player.id),
+    (player) => !player.phone && player.id !== active.id && player.tokens >= STEAL_COST,
   );
 
   const answer = (mode: 'type' | 'voice'): void => act('answer', { position, title, artist, mode });
@@ -226,8 +226,7 @@ export const rowActionsOf = (player: PublicPlayer, table: TableView, hostPlay: H
     turn.steal !== null &&
     !turn.steal.thief &&
     player.id !== turn.playerId &&
-    player.tokens >= STEAL_COST &&
-    !table.turnSkip.includes(player.id);
+    player.tokens >= STEAL_COST;
   const canTrade = player.tokens >= TRADE_COST && !(turn.step === 'stealing' && player.id === turn.playerId);
 
   return {

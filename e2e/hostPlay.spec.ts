@@ -149,3 +149,26 @@ test(
     await expect(tv.getByTestId('reveal')).toBeVisible();
   },
 );
+
+test('the host steals for a Phoneless player with a Turn skip', { tag: '@desktop-only' }, async ({ party }) => {
+  const { tv, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
+  await tv.getByTestId('game-settings-open').click();
+  await tv.getByTestId('settings-players').click();
+  await tv.getByTestId('add-player-name').fill('Wnuczek');
+  await tv.getByTestId('add-player').click();
+  await expect(tv.getByTestId('dialog-player').filter({ hasText: 'Wnuczek' })).toBeVisible();
+  await tv.getByTestId('players-close').click();
+  await tv.getByTestId('settings-close').click();
+  await expect(row(tv, 'Wnuczek').getByTestId('tv-turn-skip')).toHaveText('od następnej rundy');
+
+  await tv.getByTestId(`host-position-${right}`).click();
+  await tv.getByTestId('host-place-confirm').click();
+  await tv.getByTestId('host-title').fill('nie ta piosenka');
+  await tv.getByTestId('host-artist').fill('nikt');
+  await tv.getByTestId('host-next').click();
+
+  await expect(tv.getByTestId('host-steal-for').filter({ hasText: 'Wnuczek' })).toBeVisible();
+  await row(tv, 'Wnuczek').getByTestId('row-steal').click();
+  await tv.getByTestId(`host-position-${1 - right}`).click();
+  await expect(tv.getByTestId('steal-position')).toContainText('Wnuczek');
+});

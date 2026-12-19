@@ -234,7 +234,6 @@ export const TurnMain = ({
           <HostPlayPanel
             active={active}
             players={players}
-            turnSkip={table.turnSkip}
             step={turnStep}
             position={shownPosition}
             steal={steal}
