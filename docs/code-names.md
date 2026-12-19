@@ -15,14 +15,14 @@ Some code still uses old words for the terms of [GLOSSARY.md](../GLOSSARY.md). T
 | `DECKS_DIR` | `COLLECTIONS_DIR` | GS 03 | The app still reads `DECKS_DIR` when `COLLECTIONS_DIR` is not set. The `Dockerfile` sets its default under the old name, so a `DECKS_DIR` set at run time still wins. |
 | `SongsScreen` | `SongListScreen` | GS 03 | |
 | `DeckCard` (a song of a collection file) | `Song` | GS 04 | |
-| `trackId` (`revealedTrackId`, `/songs/:trackId`) | `spotifyId` (`revealedSpotifyId`, `/songs/:spotifyId`) | GS 04 | The kv `game` document saves it in each Card: see Song keys. |
-| `track` for a Song (`track-unavailable`) | `song` (`song-unavailable`) | GS 04 | |
-| `disabled` / `enabled` for a Song (`disabledSongs`, `DisabledSongs`, `disabledCount`, `/songs/disabled-count`) | `switchedOff` / `switchedOn` (`switchedOffSongs`, `SwitchedOffSongs`, `switchedOffCount`, `/songs/switched-off-count`) | GS 04 | |
+| `trackId` (`revealedTrackId`, `/songs/:trackId`, `trackIds` of `POST /years/check`) | `spotifyId` (`revealedSpotifyId`, `/songs/:spotifyId`, `spotifyIds`) | GS 04 | The kv `game` document saves it in each Card: the old-data reader maps it (step 8 of `game`, see Song keys). The Spotify adapter (`spotifyMusic.ts`) also says `spotifyId`. |
+| `track` for a Song (`track-unavailable`, `track-unknown`, `releaseTracks` of the e2e helpers) | `song` (`song-unavailable`, `song-unknown`, `releaseSongs`) | GS 04 | The kv `game` document saves the music problem in `table.turn.problem`: the old-data reader maps `track-unavailable` (step 8 of `game`). |
+| `disabled` / `enabled` for a Song (`disabledSongs`, `DisabledSongs`, `disabledCount`, `/songs/disabled-count`, `SongRow.enabled`, `SongsPage.disabled`, the body `enabled` of `POST /songs/:spotifyId`) | `switchedOff` / `switchedOn` (`switchedOffSongs`, `SwitchedOffSongs`, `switchedOffCount`, `/songs/switched-off-count`, `SongRow.switchedOn`, `SongsPage.switchedOff`, the body `switchedOn`) | GS 04 | The kv document `switchedOffSongs` reads the old key `disabledSongs` (`formerKey`). |
 | song source `card` in the code (`SONG_SOURCES`, `source: 'card'`) | `printed` | GS 04 | The collection CSV files do not change: see Exceptions. |
 | year source `manual` (also `YearStatus` of `SongEditDialog.tsx`) | `fixed` | GS 04 | `YearStatus` of `src/shared/years.ts` already says `fixed`. |
-| `mbYear` (`picksMb`) | `originalYear` (`usesOriginalYear`) | GS 04 | |
-| `csvYear`, `later-than-csv` | `collectionYear`, `later-than-collection` | GS 04 | The year in the collection file. |
-| `years` for the check (`YearsJobStatus`, `yearsCheck`) | `yearCheck` (`YearCheckStatus`) | GS 04 | |
+| `mbYear` (`picksMb`) | `originalYear` (`usesOriginalYear`) | GS 04 | The kv `years` document saves it: the old-data reader maps it (step 1 of `years`). |
+| `csvYear`, `later-than-csv` | `collectionYear`, `later-than-collection` | GS 04 | The year in the collection file. The kv `years` document saves both: the old-data reader maps them (step 1 of `years`). |
+| `years` for the check (`YearsJobStatus`, i18n `yearsCheck`, `yearsCheckAll`, `yearsChecking`, test ids `years-check`, `years-check-all`) | `yearCheck` (`YearCheckStatus`, `yearCheck`, `yearCheckAll`, `yearCheckRunning`, `year-check`, `year-check-all`) | GS 04 | `YearsStatus`, `useYears` and the `Years*` components keep `years`: they show the years, not only the check. |
 | `seat` for a Player (`requireSeat`, `seatOf`, `seatExists`, `seatingRules`, `src/frontend/phone/seat.ts`) | `player` (`requirePlayer`, `joinedPlayerOf`, `playerExists`, `playerRules`, `src/frontend/phone/playerKey.ts`) | GS 05 | A name that holds a `Seat` value takes `joinedPlayer`, not `player`: `seatOf` -> `joinedPlayerOf`, `sim.seats` -> `sim.joinedPlayers`, `seatsInGame` -> `joinedPlayersInGame`, `ableSeats` -> `ableJoinedPlayers`. So it does not meet `state.players` or the count `players`. |
 | `Seat` (the join answer: player id and key) | `JoinedPlayer` | GS 05 | |
 | seat token (`Seat.token`, `tokenOf`, `findPlayerByToken`, `TOKEN_HEADER`, `TOKEN_BYTES`, `SEAT_COOKIE`, `SEAT_KEY`, cookie `mp_seat`, local storage `music-party-seat`, header `X-Player-Token`) | `playerKey` (`playerKeyOf`, `findPlayerByKey`, `PLAYER_KEY_HEADER`, `PLAYER_KEY_BYTES`, `PLAYER_KEY_COOKIE`, `PLAYER_KEY_STORAGE`, cookie `mp_player_key`, local storage `music-party-player-key`, header `X-Player-Key`) | GS 05 | The old cookie, storage and header names still load. `token` alone is also the Token, so the name check bans only these names. The `token` prop of the phone screens and the `token` argument of the simulator's `send` and `read` are `playerKey` too. |
@@ -71,9 +71,10 @@ These keep the old word:
 
 - The CSS `gap` and `position` properties.
 - The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, and the `disabled` prop of a component). A property of song data (`data.disabled`) is not an exception.
+- "disabled" of a button or a tile in the docs ("Start gry" is disabled, `MeBar` is disabled). It is not a Switched-off song.
 - `enabled` of a button or an option (`Segmented`, `SpendActions`, `PhoneGame`) and the browser's `fullscreenEnabled`.
-- "track" in Spotify URLs and URIs (also the `TRACK_LINK` pattern of `parseCsv.ts` and `TEST_TRACK_URI`), Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
-- "track" in the music interface that talks to Spotify (`musicPlayer.ts`, `fakeMusic.ts`): `MusicBackend.track`, `SpotifyTrack`, `fakeTrack`, `trackGate`, `FAKE_UNAVAILABLE_TRACK`. `trackId` and `track-unavailable` are still renamed there.
+- "track" in Spotify URLs and URIs (also the `TRACK_LINK` pattern of `parseCsv.ts` and `TEST_TRACK_URI`), the Spotify API path `GET /tracks/{id}`, Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
+- "track" in the music interface that talks to Spotify (`musicPlayer.ts`, `fakeMusic.ts`): `MusicBackend.track` (also its `track:` method in `musicPlayer.ts`, `fakeMusic.ts` and `simulation/harness.ts`), `SpotifyTrack`, `fakeTrack`, `trackGate`, `FAKE_UNAVAILABLE_TRACK`. `trackId` and `track-unavailable` are still renamed there.
 - "track" of a UI control: the `track` class of `Switch` and of the CSS files, the `track` prop of `Segmented`, the `track` ring of `TimerRing`.
 - `manual` of a fetch (`redirect: 'manual'`) and of `renovate.json`.
 - `positionMs` and `position_ms`: the playback position in a recording (the Spotify word). It is not a Position.
@@ -84,7 +85,7 @@ These keep the old word:
 - The collection CSV files: the `card` column (the card number of a printed Collection) and the value `year_source=card`. The parser keeps reading them, so the files on the NAS and the test fixtures do not change.
 - The `decks/` folder in the repo and on the NAS, and the `/decks` path in the container. The name check allows these paths (also the line `decks` of `.dockerignore`).
 - `DECKS_DIR`: the old name of the setting, still read when `COLLECTIONS_DIR` is not set.
-- The old kv keys `decks`, `table.editions`, `table.pending`, `table.discard` and `gap` of `table.turn` and `table.turn.steals`, and the old saved names `guessing`, `titleVoice`, `titleType`, `guessVolume`, `autoNext`, `autoNextStopped` and the moves `disable` and `repeat`: the old-data reader still reads them (`savedData.ts`, its tests, and "the old key" in the docs).
+- The old kv keys `decks`, `table.editions`, `table.pending`, `table.discard` and `gap` of `table.turn` and `table.turn.steals`, and the old saved names `guessing`, `titleVoice`, `titleType`, `guessVolume`, `autoNext`, `autoNextStopped` and the moves `disable` and `repeat`, the `trackId` of a Card, the music problem `track-unavailable`, the kv key `disabledSongs`, and `csvYear`, `mbYear` and `later-than-csv` of `years`: the old-data reader still reads them (`savedData.ts`, its tests, the old-data tests of `state.test.ts`, `yearRoutes.test.ts` and `switchedOffSongs.test.ts`, and "the old key" in the docs).
 - The old names of the Player key: the cookie `mp_seat`, the local storage `music-party-seat` and the header `X-Player-Token`. The phone and the server still read them, so a phone that joined before the update gets its player back.
 - "2nd edition": the name of a fixture Collection (a printed edition of a game).
 - The TV page address `/admin`.
@@ -100,9 +101,9 @@ These keep the old word:
 
 ## Song keys
 
-`songEdits`, `disabledSongs` and `years` find a song by its Spotify id: the id in the `spotify` link of the collection file (`parseCsv.ts`). `songEdits` and `years` are objects with the Spotify id as the key. `disabledSongs` is a list of Spotify ids. So the rename of `trackId` needs no step for these documents.
+`songEdits`, `switchedOffSongs` and `years` find a song by its Spotify id: the id in the `spotify` link of the collection file (`parseCsv.ts`). `songEdits` and `years` are objects with the Spotify id as the key. `switchedOffSongs` is a list of Spotify ids. So the rename of `trackId` needs no step for their keys. Their values: an entry of `songEdits` holds only `title` and `artist` (no step). An entry of `years` held `csvYear`, `mbYear` and the reason `later-than-csv` (step 1 of `years`). The kv key `disabledSongs` is now `switchedOffSongs` (`formerKey`).
 
-The kv `game` document saves each Card with its `trackId` key, so the rename needs a step there. Cards are in `players[].timeline`, `table.deck`, `table.droppedCards`, `table.turn.card`, `table.lastTrade.card`, `undo[].drawn`, and in the same places of `undo[].snapshot`. The step `{ key: '**.trackId', to: 'spotifyId' }` reaches all of them.
+The kv `game` document saves each Card with its `trackId` key, so the rename needs a step there. Cards are in `players[].timeline`, `table.deck`, `table.droppedCards`, `table.turn.card`, `table.lastTrade.card`, `undo[].drawn`, and in the same places of `undo[].snapshot`. The step `{ key: '**.trackId', to: 'spotifyId' }` (step 8 of `game`) reaches all of them. `trackId` has no other meaning in the `game` document.
 
 ## Name check
 
@@ -114,11 +115,11 @@ The kv `game` document saves each Card with its `trackId` key, so the rename nee
 
 When a ticket has renamed a word, it deletes the word from `NOT_RENAMED_YET`. To keep a word only in some folders for a while, give a RegExp of these paths instead of `'anywhere'`. When the check then finds the word in another sense, add a narrow rule to `EXCEPTIONS` and a line to the Exceptions above.
 
-The check cannot see these old words, because the new code uses the same word: `endGame` of `ending.ts`, `answer` for the Verdict, the saved field `token` of a Player key, `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`. The ticket renames them by hand. The check also allows a bare `disabled` name in a `.tsx` file, because it reads it as the prop of a button: GS 04 checks these names by hand.
+The check cannot see these old words, because the new code uses the same word: `endGame` of `ending.ts`, `answer` for the Verdict, the saved field `token` of a Player key, `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`. The ticket renames them by hand. The check also allows a bare `disabled` name in a `.tsx` file, because it reads it as the prop of a button: GS 04 checked these names by hand.
 
 ## Old saved data
 
-`KvDocument` reads each kv document through its renames in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`). This covers `game` (also the snapshots of its undo steps), `collections`, `songEdits`, `disabledSongs`, `years`, `music` and `spotify-auth`. A new kv document needs a row there: the key of `KvDocument` must be a key of `SAVED_RENAMES`.
+`KvDocument` reads each kv document through its renames in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`). This covers `game` (also the snapshots of its undo steps), `collections`, `songEdits`, `switchedOffSongs`, `years`, `music` and `spotify-auth`. A new kv document needs a row there: the key of `KvDocument` must be a key of `SAVED_RENAMES`.
 
 A ticket that renames a saved key or value adds one new step to the list of the document: `{ key: 'table.pending', to: 'turnSkip' }` or `{ value: 'table.turn.step', from: 'guessing', to: 'placing' }`. `*` in a path is every item of a list or every value of an object. `**` is every depth: `{ key: '**.trackId', to: 'spotifyId' }` renames the key in every place that holds it. Use `**` only for a key with one meaning in the whole document. Never change a step that is already there. A document is saved with the number of its steps, so a read applies only the steps that came after the save. So a name that gets a new meaning later (move `answer`) is safe. When a document gets a new kv key, rename its entry and set `formerKey` to the old key.
 
