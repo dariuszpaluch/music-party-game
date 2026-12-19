@@ -90,14 +90,15 @@ describe('gameScreen', () => {
     expect(gameScreen(view(ANSWER_STEP, 3, { paused: false }), 'trade')).toBe('exch');
   });
 
-  it('is exch while I ask to trade on another turn with 3 tokens', () => {
+  it('is exch while I ask to trade on another turn with 3 tokens, also in the steal window', () => {
     expect(gameScreen(view(SELECTING, 3), 'trade')).toBe('exch');
+    expect(gameScreen(view(STEALING, 3), 'trade')).toBe('exch');
     expect(gameScreen(view(REVEALED, 3), 'trade')).toBe('exch');
   });
 
   it('drops the trade question when the trade is not possible any more', () => {
     expect(gameScreen(view(SELECTING, 2), 'trade')).toBe('wait');
-    expect(gameScreen(view(STEALING, 3), 'trade')).toBe('steal');
+    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }, 3), 'trade')).toBe('ownsteal');
     expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('selection');
   });
 
@@ -201,13 +202,14 @@ describe('gameScreen in the steal window', () => {
 });
 
 describe('canTrade', () => {
-  it('is true only on another turn, outside the steal window, from 3 tokens and not paused', () => {
+  it('is true only on another turn, also in the steal window, from 3 tokens and not paused', () => {
     expect(canTrade(view(SELECTING, 3))).toBe(true);
     expect(canTrade(view(ANSWER_STEP, 3))).toBe(true);
     expect(canTrade(view(REVEALED, 3))).toBe(true);
     expect(canTrade(view(SELECTING, 2))).toBe(false);
-    expect(canTrade(view(STEALING, 3))).toBe(false);
+    expect(canTrade(view(STEALING, 3))).toBe(true);
     expect(canTrade(view(MY_TURN, 3))).toBe(false);
+    expect(canTrade(view({ ...STEALING, playerId: 'Ola' }, 3))).toBe(false);
     expect(canTrade(view(SELECTING, 3, { paused: true }))).toBe(false);
   });
 });

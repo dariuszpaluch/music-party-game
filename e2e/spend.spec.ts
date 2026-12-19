@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
-import { expect, expectTokens, knowTitle, myTimelineYears, startGame, test } from './support';
+import { giveAnswer } from './partyTable';
+import { expect, expectTokens, knowTitle, myTimelineYears, OPEN_STEAL_MS, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
 const turnCard = async (page: Page): Promise<{ title: string; artist: string }> =>
@@ -99,5 +100,43 @@ test(
     await tv.getByTestId('confirm-yes').click();
     await expect(tv.getByTestId('trade-notice')).toBeHidden();
     await expectTokens(trader, 3);
+  },
+);
+
+test(
+  'another phone trades in the steal window, and the active player has no trade after the Answer',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page, true);
+    await startGame(tv);
+    const first = await activePhones(tv, phones);
+    const { title, artist } = await turnCard(page);
+    await first.active.getByTestId('position-0').click();
+    await first.active.getByTestId('confirm-selection').click();
+    await knowTitle(first.active);
+    await first.active.getByTestId('answer-title').fill(title);
+    await first.active.getByTestId('answer-artist').fill(artist);
+    await first.active.getByTestId('give-answer').click();
+    await expectTokens(first.active, 3);
+    await party.setStealMs(OPEN_STEAL_MS);
+    await tv.getByTestId('next-turn').click();
+    const [trader, active] = [first.active, first.other];
+    await expect(active.getByTestId('my-turn')).toBeVisible();
+    await active.getByTestId('position-0').click();
+    await active.getByTestId('confirm-selection').click();
+    await knowTitle(active);
+    await giveAnswer(active);
+    await expect(trader.getByTestId('steal-button')).toBeVisible();
+    await expect(active.getByTestId('trade')).toHaveCount(0);
+    const cardCount = tv.getByTestId('tv-player').filter({ hasText: first.name }).getByTestId('tv-card-count');
+    const cards = Number(await cardCount.textContent());
+
+    await trader.getByTestId('trade').click();
+    await trader.getByTestId('ask-yes').click();
+
+    await expectTokens(trader, 0);
+    await expect(tv.getByTestId('trade-notice')).toContainText(`${first.name} wymienia 3 żetony na kartę: `);
+    await expect(cardCount).toHaveText(String(cards + 1));
+    await expect(active.getByTestId('trade')).toHaveCount(0);
   },
 );

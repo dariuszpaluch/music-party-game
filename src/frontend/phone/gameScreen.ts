@@ -27,7 +27,7 @@ export type GameScreen =
   | 'reveal';
 
 export const canTrade = ({ me, table }: GameView): boolean =>
-  !table.paused && table.turn.playerId !== me.id && table.turn.step !== 'stealing' && me.tokens >= TRADE_COST;
+  !table.paused && table.turn.playerId !== me.id && me.tokens >= TRADE_COST;
 
 const resultScreen = (reveal: RevealView | null, meId: string): GameScreen => {
   if (reveal?.stolenBy === meId) {

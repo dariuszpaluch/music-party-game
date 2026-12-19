@@ -111,8 +111,12 @@ describe('PhoneGame frame', () => {
     expect(byId('their-turn')).not.toBeNull();
   });
 
-  it('has no trade in the steal window', () => {
+  it('has trade in the steal window for another player, and none for the active player after the Answer', () => {
     show(gameView(STEAL_OPEN, 3));
+
+    expect(byId('trade')).not.toBeNull();
+
+    show(gameView({ ...STEAL_OPEN, playerId: 'Ola' }, 3));
 
     expect(byId('trade')).toBeNull();
   });
