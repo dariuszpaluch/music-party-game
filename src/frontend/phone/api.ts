@@ -1,8 +1,8 @@
 import type { AvatarId } from '../../shared/avatars';
 import { JOIN_ERRORS, type JoinError, type JoinedPlayer } from '../../shared/game';
 import type { JoinProblem } from '../shared/i18n';
+import { PLAYER_KEY_HEADER } from './playerActions';
 
-const PLAYER_KEY_HEADER = 'X-Player-Key';
 const HTTP_NOT_FOUND = 404;
 
 const isJoinError = (value: unknown): value is JoinError => JOIN_ERRORS.some((code) => code === value);

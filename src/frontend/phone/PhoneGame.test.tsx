@@ -7,6 +7,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { PublicPlayer, RevealView, TableView, TurnView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { PhoneGame, type PhoneGameView } from './PhoneGame';
+import { sendPlayerAction } from './playerActions';
+
+jest.mock('./playerActions', () => ({ sendPlayerAction: jest.fn(async () => null) }));
 
 const t = DICTIONARY.pl;
 
@@ -245,6 +248,15 @@ describe('PhoneGame frame', () => {
       expect(byId('confirm-selection')?.hasAttribute('disabled')).toBe(false);
     });
 
+    it('sends my Confirmed selection once on a double tap', () => {
+      jest.mocked(sendPlayerAction).mockReturnValueOnce(new Promise(() => undefined));
+      show({ ...gameView(mine), selection: 1 });
+      act(() => byId('confirm-selection')?.click());
+      act(() => byId('confirm-selection')?.click());
+
+      expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([['x', { name: 'confirm', position: 1 }]]);
+    });
+
     it('asks "Znasz tytuł i wykonawcę?" once my position is confirmed, with the ask clock and no sheet', () => {
       const asking: TurnView = {
         ...mine,
@@ -312,14 +324,12 @@ describe('PhoneGame frame', () => {
     });
 
     it('sends the voice Answer with no text when I press "Gotowe"', () => {
-      const fetched = jest.fn(() => Promise.resolve({ ok: true }));
-      Object.assign(globalThis, { fetch: fetched });
       show(gameView(answering));
       act(() => byId('give-answer')?.click());
 
-      const [url, init] = fetched.mock.calls[0] as unknown as [string, RequestInit];
-      expect(url).toBe('/api/player/answer');
-      expect(JSON.parse(String(init.body))).toEqual({ position: 1, title: '', artist: '', mode: 'voice' });
+      expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([
+        ['x', { name: 'answer', position: 1, title: '', artist: '', mode: 'voice' }],
+      ]);
     });
 
     it('shows two fields, the ring and "Wyślij" when the host chose typing', () => {

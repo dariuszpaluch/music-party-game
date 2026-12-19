@@ -1,18 +1,17 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 
 import type { ClockView, PublicPlayer, StealWindow } from '../../shared/game';
-import type { Dictionary, GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import type { Dictionary } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
+import { useAction } from '../shared/useAction';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
 import { PositionButton } from '../ui/PositionButton';
+import { sendPlayerAction } from './playerActions';
 import styles from './ThiefSelection.module.css';
 import { CardRow } from './Timeline';
-
-const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' | 'durationMs'> }): ReactNode => (
   <ClockRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
@@ -40,9 +39,7 @@ export const ThiefSelection = ({
   position: number | null;
   onPosition: (position: number | null) => void;
 }): ReactNode => {
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
-  const inFlight = useRef(false);
+  const { sending, problem, run } = useAction();
   const listRef = useRef<HTMLDivElement>(null);
   const { timeline } = active;
   useEffect(() => {
@@ -53,18 +50,11 @@ export const ThiefSelection = ({
   }, []);
 
   const confirm = (): void => {
-    if (position === null || inFlight.current) {
+    if (position === null) {
       return;
     }
 
-    inFlight.current = true;
-    setSending(true);
-    void postAction('/api/player/steal', { position }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
-      setProblem(refused);
-      inFlight.current = false;
-      setSending(false);
-      onPosition(null);
-    });
+    void run(() => sendPlayerAction(playerKey, { name: 'confirmSteal', position }))?.then(() => onPosition(null));
   };
 
   const positionRow = (index: number): ReactNode => {

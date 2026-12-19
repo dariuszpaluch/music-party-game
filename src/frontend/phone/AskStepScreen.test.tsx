@@ -7,6 +7,9 @@ import { createRoot } from 'react-dom/client';
 import type { ClockView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { AskStepScreen } from './AskStepScreen';
+import { sendPlayerAction } from './playerActions';
+
+jest.mock('./playerActions', () => ({ sendPlayerAction: jest.fn() }));
 
 const t = DICTIONARY.pl;
 const CLOCK: ClockView = { name: 'ask', remainingMs: 7_000, frozen: false, durationMs: 10_000 };
@@ -22,12 +25,9 @@ const show = (mode: 'type' | 'voice' = 'type'): HTMLElement => {
   return host;
 };
 
-let fetchMock: jest.Mock;
+const sent = jest.mocked(sendPlayerAction);
 beforeAll(() => Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }));
-beforeEach(() => {
-  fetchMock = jest.fn().mockResolvedValue({ ok: true });
-  Object.assign(globalThis, { fetch: fetchMock });
-});
+beforeEach(() => sent.mockResolvedValue(null));
 
 describe('AskStepScreen', () => {
   it('asks "Znasz tytuł i wykonawcę?" with the token chip, the Answer step time of the host mode and NIE / TAK', () => {
@@ -47,25 +47,19 @@ describe('AskStepScreen', () => {
   it('sends TAK or NIE once, with the Player key', async () => {
     const host = show();
     await act(async () => byId(host, 'ask-yes')?.click());
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/player/ask',
-      expect.objectContaining({
-        body: JSON.stringify({ knows: true }),
-        headers: expect.objectContaining({ 'X-Player-Key': 'key-1' }),
-      }),
-    );
     expect(byId(host, 'ask-no')?.disabled).toBe(true);
+    await act(async () => byId(host, 'ask-no')?.click());
 
     const other = show();
     await act(async () => byId(other, 'ask-no')?.click());
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      '/api/player/ask',
-      expect.objectContaining({ body: JSON.stringify({ knows: false }) }),
-    );
+    expect(sent.mock.calls).toEqual([
+      ['key-1', { name: 'ask', knows: true }],
+      ['key-1', { name: 'ask', knows: false }],
+    ]);
   });
 
   it('shows a refusal and lets the player answer again', async () => {
-    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'time-over' }) });
+    sent.mockResolvedValue('time-over');
     const host = show();
     await act(async () => byId(host, 'ask-yes')?.click());
 

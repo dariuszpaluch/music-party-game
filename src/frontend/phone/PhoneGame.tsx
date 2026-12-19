@@ -2,8 +2,8 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { ClockView, PublicPlayer } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
 import { positionBounds } from '../shared/timeline';
+import { useAction } from '../shared/useAction';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
@@ -17,6 +17,7 @@ import { canTrade, gameScreen, type GameScreen, type GameView } from './gameScre
 import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
+import { sendPlayerAction } from './playerActions';
 import { ResultScreen } from './ResultScreen';
 import { useSpend } from './SpendActions';
 import { StealDone, OtherSteals, OwnSteal, StealPassed } from './StealInfo';
@@ -25,8 +26,6 @@ import { ThiefSelection } from './ThiefSelection';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
 import { WaitScreen } from './WaitScreen';
-
-const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 export type PhoneGameView = GameView;
 
@@ -70,7 +69,9 @@ const SelectionTimeline = ({
   const { timeline } = me;
   const [mySelection, setMySelection] = useState(selection);
   const selecting = useRef(0);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
+  const [selectProblem, setSelectProblem] = useState<GameProblem | null>(null);
+  const confirming = useAction();
+  const problem = confirming.problem ?? selectProblem;
 
   useEffect(() => {
     if (!selecting.current) {
@@ -80,11 +81,11 @@ const SelectionTimeline = ({
 
   const select = (next: number): void => {
     setMySelection(next);
-    setProblem(null);
+    setSelectProblem(null);
     selecting.current += 1;
-    void postAction('/api/player/select', { position: next }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
+    void sendPlayerAction(playerKey, { name: 'select', position: next }).then((refused) => {
       selecting.current -= 1;
-      setProblem(refused);
+      setSelectProblem(refused);
     });
   };
 
@@ -93,10 +94,8 @@ const SelectionTimeline = ({
       return;
     }
 
-    setProblem(null);
-    void postAction('/api/player/confirm', { position: mySelection }, { [PLAYER_KEY_HEADER]: playerKey }).then(
-      setProblem,
-    );
+    setSelectProblem(null);
+    void confirming.run(() => sendPlayerAction(playerKey, { name: 'confirm', position: mySelection }));
   };
 
   const positionButton = (index: number): ReactNode => {
@@ -142,7 +141,7 @@ const SelectionTimeline = ({
           size="xl"
           full
           data-testid="confirm-selection"
-          disabled={paused || mySelection === null}
+          disabled={paused || mySelection === null || confirming.sending}
           onClick={confirm}
         >
           {t.confirmSelectionShort}
