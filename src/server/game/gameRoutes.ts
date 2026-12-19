@@ -175,7 +175,13 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   host.post('/game/resume', async (_req, res) => {
-    await changeGame((state) => setPaused(state, false, now()));
+    const { before } = await changeGame((state) => setPaused(state, false, now()));
+
+    // The game ran already, so this resume is a music command: the speaker may be paused (e.g. in the Spotify app).
+    if (!before.table?.paused) {
+      await effects.resumeTurn();
+    }
+
     res.status(204).end();
   });
   host.post('/game/omit-song', async (req, res) => {

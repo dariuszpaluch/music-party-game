@@ -501,6 +501,16 @@ describe('game routes (start, Answer, next)', () => {
       expect((await secretCard()).spotifyId).not.toBe(before.spotifyId);
     });
 
+    it('sends resume to the speaker on a resume of a running game, e.g. after a pause in the Spotify app', async () => {
+      await ready();
+      await send('/api/host/game/start');
+      const calls = music.calls.length;
+
+      expect((await send('/api/host/game/resume')).status).toBe(204);
+
+      expect(music.calls.slice(calls)).toEqual([{ action: 'resume', ...SALON }]);
+    });
+
     it('refuses a retry during a pause and keeps the speaker silent', async () => {
       await ready();
       await send('/api/host/game/start');
