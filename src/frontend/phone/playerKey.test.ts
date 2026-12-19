@@ -55,7 +55,7 @@ describe('the Player key on the phone', () => {
     savePlayerKey(undefined);
 
     expect(readPlayerKey()).toBeUndefined();
-    expect(localStorage.length).toBe(0);
+    expect({ ...localStorage }).toEqual({});
   });
 
   it('has no Player key when the saved value is broken', () => {
