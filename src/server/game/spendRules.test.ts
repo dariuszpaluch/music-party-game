@@ -107,4 +107,10 @@ describe('spendsOf', () => {
     expect(spendsOf(stealWindow(), 'p1', NOW)).toEqual({ canSkipSong: false, canTrade: true, canSteal: true });
     expect(spendsOf(newGame(), 'p1', NOW)).toEqual({ canSkipSong: false, canTrade: false, canSteal: false });
   });
+
+  it('allows Skip and Trade while the Deck is empty but cards still wait to load', () => {
+    const loading: GameState = { ...playing(), table: { ...playing().table!, deck: [], upcoming: ['song-9'] } };
+
+    expect(spendsOf(loading, 'p2', NOW)).toEqual({ canSkipSong: true, canTrade: true, canSteal: false });
+  });
 });

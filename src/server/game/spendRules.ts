@@ -7,6 +7,10 @@ export type SpendRequest =
   | { spend: 'skip' | 'trade'; playerId: string }
   | { spend: 'steal'; playerId: string; nowMs: number };
 
+// The app loads a card from `upcoming` before it plays a Skip or Trade on an empty Deck.
+const deckRefusal = ({ deck, upcoming }: Table): GameError | null =>
+  deck.length || upcoming.length ? null : 'deck-empty';
+
 const skipRefusal = (table: Table, me: Player | undefined): GameError | null => {
   const { turn } = table;
 
@@ -18,7 +22,7 @@ const skipRefusal = (table: Table, me: Player | undefined): GameError | null => 
     return 'no-tokens';
   }
 
-  return table.deck.length ? null : 'deck-empty';
+  return deckRefusal(table);
 };
 
 const tradeRefusal = (table: Table, me: Player | undefined): GameError | null => {
@@ -34,7 +38,7 @@ const tradeRefusal = (table: Table, me: Player | undefined): GameError | null =>
     return 'no-tokens';
   }
 
-  return table.deck.length ? null : 'deck-empty';
+  return deckRefusal(table);
 };
 
 const stealRefusal = (
