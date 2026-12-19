@@ -283,8 +283,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['gap'], files: /^src\/server\/years\/musicBrainz\.ts$/, text: /\bMIN_GAP_MS\b/g },
   // The space between an avatar and its ring.
   { words: ['gap'], files: /\.(tsx|css)$/, text: /\b(ringGap|gapWidth)\b|--(ring-gap|gap-w)\b/g },
-  // The year difference of a song to its CSV year, in the reasons of an unsure year.
-  { words: ['gap'], files: /^src\/frontend\/shared\/i18n\.ts$/, text: /\bthe gap to the CSV\b/g },
   { words: ['slot'], files: /^src\/server\/game\/turn\.ts$/, text: /`slotFits`/g },
   { words: ['slot'], files: /^src\/simulation\/(undoMoves|endMoves)\.ts$/, text: /\bslot\b/g },
 ];

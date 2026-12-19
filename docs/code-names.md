@@ -85,7 +85,6 @@ These keep the old word:
 - `slotFits`: the name of the Needledrop function that `placementIsRight` is ported from.
 - `slot` for an entry of the weighted move list of the simulator (`undoMoves.ts`, `endMoves.ts`).
 - `gap` for the space between an avatar and its ring (`ringGap`, `gapWidth`, `--ring-gap`, `--gap-w` of `Avatar`).
-- "the gap to the CSV": the year difference in the reasons of an unsure year (`i18n.ts`).
 - The collection CSV files: the `card` column (the card number of a printed Collection) and the value `year_source=card`. The parser keeps reading them, so the files on the NAS and the test fixtures do not change.
 - The `decks/` folder in the repo and on the NAS, and the `/decks` path in the container. The name check allows these paths (also the line `decks` of `.dockerignore`).
 - `DECKS_DIR`: the old name of the setting, still read when `COLLECTIONS_DIR` is not set.

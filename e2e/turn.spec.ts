@@ -264,7 +264,7 @@ test(
 );
 
 test(
-  'a confirmed position asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the Answer step clock; when it runs out the position goes in with no answer',
+  'a confirmed position asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the Answer step clock; when it runs out the position is sent with no answer',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { tv, phones } = await setUpTable(party, page);

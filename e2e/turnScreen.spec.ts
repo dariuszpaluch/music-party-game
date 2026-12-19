@@ -236,7 +236,7 @@ test(
     await expect(tv.getByTestId('host-step')).toHaveText('Krok 2 z 4 · czas na odpowiedź');
     await expect(tv.getByTestId('answer-step-seconds')).toHaveText('12');
     await expect(tv.getByTestId('host-position-1')).toHaveAttribute('aria-pressed', 'true');
-    await expect(tv.getByTestId('host-play')).toContainText('Po 20 s miejsce idzie bez odpowiedzi.');
+    await expect(tv.getByTestId('host-play')).toContainText('Po 20 s miejsce zostanie wysłane bez odpowiedzi.');
   },
 );
 
