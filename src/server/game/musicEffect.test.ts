@@ -1,0 +1,215 @@
+import { KvStore } from '../core';
+import { createFakeMusic, type FakeCall, type FakeMusic } from '../music/fakeMusic';
+import { createHub } from '../realtime/hub';
+import { settleClock } from './clock';
+import { endGame, setTarget } from './ending';
+import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
+import { removePlayer, setPaused } from './hostActions';
+import { joinLobby } from './lobby';
+import { playMove, type MoveInput } from './move';
+import { withMusic } from './musicEffect';
+import { setSettings } from './settings';
+import { newGame, type Card, type GameState } from './state';
+import { start } from './turn';
+import { createTurnEffects } from './turnEffects';
+import { undoLast } from './undo';
+
+const AT = '2026-12-07T18:00:00.000Z';
+const NOW = 1_000_000;
+const LATER = NOW + 10_000_000;
+const SALON = {
+  id: 'sonos-salon',
+  name: 'Sonos Salon',
+  restricted: false,
+  supportsVolume: true,
+};
+const QUIET = 35;
+const REVEAL = 70;
+const card = (n: number, year: number): Card => ({
+  spotifyId: `song-${n}`,
+  title: `Song ${n}`,
+  artist: 'x',
+  year,
+});
+const wrong = { title: 'nope', artist: 'nope' };
+
+const lobby = (): GameState =>
+  ['Kasia', 'Ola'].reduce((state, name, i) => {
+    const result = joinLobby(state, {
+      name,
+      id: `p${i + 1}`,
+      playerKey: `t${i + 1}`,
+      joinedAt: AT,
+    });
+
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+
+    return result.state;
+  }, newGame());
+const startGame = (state: GameState): GameState =>
+  start(state, {
+    cards: [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000), card(6, 1950)],
+    collections: [],
+    random: () => 0,
+  });
+const move =
+  (input: MoveInput, nowMs = NOW) =>
+  (state: GameState) =>
+    settleClock(playMove(state, input, nowMs), nowMs);
+/** A host Move that names the current Turn. */
+const onTurn =
+  (input: (turnId: string) => MoveInput) =>
+  (state: GameState): GameState =>
+    move(input(state.table!.turn.id))(state);
+const withTokens = (state: GameState, id: string, tokens: number): GameState => ({
+  ...state,
+  players: state.players.map((player) => (player.id === id ? { ...player, tokens } : player)),
+});
+const noDeck = (state: GameState): GameState => ({
+  ...state,
+  table: { ...state.table!, deck: [], upcoming: [] },
+});
+
+// Ola (p2) plays the first Turn.
+const placing = (): GameState => settleClock(startGame(lobby()), NOW);
+const asking = (): GameState => move({ kind: 'confirm', playerId: 'p2', position: 1, by: 'player' })(placing());
+const typing = (): GameState => move({ kind: 'ask', playerId: 'p2', knows: true })(asking());
+const answer = (): MoveInput => ({
+  kind: 'answer',
+  playerId: 'p2',
+  position: 1,
+  answer: wrong,
+  by: 'player',
+});
+const windowOpen = (): GameState => move(answer())(typing());
+const claimed = (): GameState => move({ kind: 'claim-steal', playerId: 'p1', by: 'player' })(windowOpen());
+const revealed = (): GameState => move({ kind: 'pass', playerId: 'p1' })(windowOpen());
+const judged = (): GameState => onTurn((turnId) => ({ kind: 'verdict', accepted: false, turnId }))(revealed());
+const ended = (): GameState => move({ kind: 'next' })(noDeck(judged()));
+const undo = (state: GameState): GameState => undoLast(state, NOW);
+const paused = (): GameState => setPaused(placing(), true, NOW);
+
+const quietPlay = (after: GameState): FakeCall[] => [
+  { action: 'setVolume', deviceId: SALON.id, percent: QUIET },
+  {
+    action: 'play',
+    deviceId: SALON.id,
+    trackUri: `spotify:track:${after.table!.turn.card.spotifyId}`,
+    positionMs: 30_000,
+  },
+];
+const revealPlay = (after: GameState): FakeCall[] => [
+  { action: 'setVolume', deviceId: SALON.id, percent: REVEAL },
+  {
+    action: 'play',
+    deviceId: SALON.id,
+    trackUri: `spotify:track:${after.table!.turn.card.spotifyId}`,
+    positionMs: 30_000,
+  },
+  { action: 'setVolume', deviceId: SALON.id, percent: REVEAL },
+];
+const reveal: FakeCall[] = [{ action: 'setVolume', deviceId: SALON.id, percent: REVEAL }];
+const level: FakeCall[] = [{ action: 'setVolume', deviceId: SALON.id, percent: QUIET }];
+const pause: FakeCall[] = [{ action: 'pause', deviceId: SALON.id }];
+const resume: FakeCall[] = [{ action: 'resume', deviceId: SALON.id }];
+const none: FakeCall[] = [];
+
+type Row = [
+  name: string,
+  before: () => GameState,
+  change: (state: GameState) => GameState,
+  calls: FakeCall[] | ((after: GameState) => FakeCall[]),
+];
+
+const ROWS: Row[] = [
+  ['start', lobby, startGame, quietPlay],
+  ['Target in the lobby', lobby, (state) => setTarget(state, 8), none],
+  ['settings', placing, (state) => setSettings(state, { songStart: 40 }), none],
+  ['Selection', placing, move({ kind: 'select', playerId: 'p2', position: 1 }), none],
+  ['Confirmed selection', placing, move({ kind: 'confirm', playerId: 'p2', position: 1, by: 'player' }), none],
+  ['ask: yes', asking, move({ kind: 'ask', playerId: 'p2', knows: true }), none],
+  ['ask: no, the Steal window opens', asking, move({ kind: 'ask', playerId: 'p2', knows: false }), none],
+  [
+    'ask: no, nobody can steal',
+    () => withTokens(asking(), 'p1', 0),
+    move({ kind: 'ask', playerId: 'p2', knows: false }),
+    reveal,
+  ],
+  ['Answer, the Steal window opens', typing, move(answer()), none],
+  ['Answer, nobody can steal', () => withTokens(typing(), 'p1', 0), move(answer()), reveal],
+  ['claim a Steal', windowOpen, move({ kind: 'claim-steal', playerId: 'p1', by: 'player' }), none],
+  ['Steal, the last one', claimed, move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' }), reveal],
+  ['pass, the last one', windowOpen, move({ kind: 'pass', playerId: 'p1' }), reveal],
+  ['host ends the Steal window', windowOpen, onTurn((turnId) => ({ kind: 'reveal', turnId })), reveal],
+  ['verdict', revealed, onTurn((turnId) => ({ kind: 'verdict', accepted: true, turnId })), none],
+  ['Next', judged, move({ kind: 'next' }), quietPlay],
+  ['Next, the last card ends the game', () => noDeck(judged()), move({ kind: 'next' }), pause],
+  ['Next of a Turn that is over', placing, move({ kind: 'next', turnId: 'old' }), none],
+  ['stop the Auto-advance', judged, onTurn((turnId) => ({ kind: 'stop-auto-advance', turnId })), none],
+  ['Skip', placing, move({ kind: 'skip', playerId: 'p2' }), quietPlay],
+  ['Trade', () => withTokens(placing(), 'p1', 3), move({ kind: 'trade', playerId: 'p1', by: 'player' }), none],
+  ['Omit song', placing, onTurn((turnId) => ({ kind: 'omit-song', turnId })), quietPlay],
+  ['Repeat turn', placing, onTurn((turnId) => ({ kind: 'repeat-turn', turnId })), quietPlay],
+  ['clock: the Selection ends', placing, move({ kind: 'clock-end' }, LATER), reveal],
+  ['clock: the Answer step ends, the Steal window opens', typing, move({ kind: 'clock-end' }, LATER), none],
+  ['clock: the Steal window ends', windowOpen, move({ kind: 'clock-end' }, LATER), reveal],
+  ['clock: the Auto-advance ends', judged, move({ kind: 'clock-end' }, LATER), quietPlay],
+  ['clock: nothing is due', placing, move({ kind: 'clock-end' }), none],
+  ['Pause', placing, (state) => setPaused(state, true, NOW), pause],
+  ['resume', paused, (state) => setPaused(state, false, NOW), resume],
+  // Before AC 10 the route sent a second pause to the speaker.
+  ['Pause of a game that is paused', paused, (state) => setPaused(state, true, NOW), none],
+  ['End game', placing, endGame, pause],
+  ['End game after the end', ended, endGame, none],
+  ['Undo of Next', () => move({ kind: 'next' })(judged()), undo, revealPlay],
+  ['Undo of a Skip', () => move({ kind: 'skip', playerId: 'p2' })(placing()), undo, quietPlay],
+  ['Undo of the last pass, back to the Steal window', revealed, undo, level],
+  ['Undo of a Steal', () => move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' })(claimed()), undo, level],
+  ['Undo of a claim', claimed, undo, none],
+  // Before AC 10 the Undo sent the Reveal volume again.
+  ['Undo of a verdict', judged, undo, none],
+  ['Undo of the Next that ended the game', ended, undo, revealPlay],
+  ['removal of a player who is not on turn', placing, (state) => removePlayer(state, 'p1'), none],
+  ['removal of the active player', placing, (state) => removePlayer(state, 'p2'), quietPlay],
+  ['removal of the last player', () => removePlayer(placing(), 'p1'), (state) => removePlayer(state, 'p2'), pause],
+  [
+    'removal of the active player with no card left',
+    () => noDeck(placing()),
+    (state) => removePlayer(state, 'p2'),
+    pause,
+  ],
+];
+
+describe('music effect of a change (fake speaker)', () => {
+  let store: KvStore;
+  let game: GameDocument;
+  let music: FakeMusic;
+
+  beforeEach(async () => {
+    store = new KvStore(':memory:');
+    game = createGameDocument(store);
+    music = createFakeMusic();
+    await music.completeLogin('c', 'r');
+  });
+  afterEach(() => store.close());
+
+  it.each(ROWS)('%s', async (_name, before, change, calls) => {
+    const changeGame = createChangeGame(game, createHub());
+    const effects = createTurnEffects({
+      game,
+      changeGame,
+      player: music.player,
+      speaker: async () => SALON,
+      revealVolume: async () => REVEAL,
+      quietVolume: async () => QUIET,
+      cover: async () => null,
+    });
+    await game.set(before());
+
+    const { after } = await withMusic(changeGame, effects)(change);
+
+    expect(music.calls).toEqual(typeof calls === 'function' ? calls(after) : calls);
+  });
+});

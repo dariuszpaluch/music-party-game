@@ -8,24 +8,28 @@ export type GameDocument = KvDocument<GameState>;
 /** A missing document reads as an empty lobby. */
 export const createGameDocument = (store: Kv): GameDocument => new KvDocument(store, 'game', gameSchema, newGame);
 
-export type ChangeGame = (change: (state: GameState) => GameState) => Promise<GameState>;
+/** The saved state before and after one change. */
+export type GameChange = { before: GameState; after: GameState };
+
+export type ChangeGame = (change: (state: GameState) => GameState) => Promise<GameChange>;
 
 /** A change that throws (e.g. a `Refusal`) saves nothing. */
 export const createChangeGame =
   (game: GameDocument, hub: Hub, log: Log = () => undefined): ChangeGame =>
   async (change) => {
-    let prev: GameState | undefined;
-    const next = await game.update((state) => {
-      prev = state;
+    let before: GameState | undefined;
+    const after = await game.update((state) => {
+      before = state;
 
       return change(state);
     });
 
-    if (prev) {
-      describeChange(prev, next).forEach(log);
+    if (!before) {
+      throw new Error('the game document did not run the change');
     }
 
-    hub.publish(next);
+    describeChange(before, after).forEach(log);
+    hub.publish(after);
 
-    return next;
+    return { before, after };
   };

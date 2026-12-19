@@ -9,7 +9,6 @@ import { removePlayer } from '../game/hostActions';
 import { findPlayerByKey, joinLobby } from '../game/lobby';
 import { refuse } from '../game/refusal';
 import type { GameState, Player } from '../game/state';
-import type { createTurnEffects } from '../game/turnEffects';
 import { playerView } from '../game/views';
 import type { Hub } from '../realtime/hub';
 import { readCookie, secretCookieOptions } from '../security/cookies';
@@ -33,7 +32,6 @@ type PlayerRouteOptions = {
   game: GameDocument;
   hub: Hub;
   changeGame: ChangeGame;
-  effects: ReturnType<typeof createTurnEffects>;
   now: () => Date;
 };
 
@@ -73,7 +71,7 @@ const setPlayerKeyCookie = (res: Response, playerKey: string): void => {
   res.clearCookie(FORMER_PLAYER_KEY_COOKIE, { ...secretCookieOptions, path: PLAYER_COOKIE_PATH });
 };
 
-export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: PlayerRouteOptions) => {
+export const createPlayerRoutes = ({ game, hub, changeGame, now }: PlayerRouteOptions) => {
   const router = express.Router();
 
   const addPlayer = async (name: string, phone: boolean, avatar?: string): Promise<JoinedPlayer> => {
@@ -141,25 +139,7 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     res.status(204).end();
   });
   host.delete('/players/:id', async (req, res) => {
-    let before: string | undefined;
-    let hadOrder = false;
-    const after = await changeGame((state) => {
-      before = state.table?.turn.card.spotifyId;
-      hadOrder = Boolean(state.table?.order.length);
-
-      return removePlayer(state, req.params.id);
-    });
-
-    const activePlayerWentSoNextTurnHasNewSong =
-      after.table?.turn.step === 'placing' && after.table.turn.card.spotifyId !== before;
-    const nobodyLeftToPlay = after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length);
-
-    if (activePlayerWentSoNextTurnHasNewSong) {
-      await effects.playTurn();
-    } else if (nobodyLeftToPlay) {
-      await effects.pauseTurn();
-    }
-
+    await changeGame((state) => removePlayer(state, req.params.id));
     res.status(204).end();
   });
 

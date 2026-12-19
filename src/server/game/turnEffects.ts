@@ -86,7 +86,7 @@ export const createTurnEffects = ({
           return;
         }
 
-        const after = await changeGame((state) => keepDrawn(state, skipUnavailable(state, spotifyId)));
+        const { after } = await changeGame((state) => keepDrawn(state, skipUnavailable(state, spotifyId)));
 
         if (after.table?.turn.card.spotifyId === spotifyId) {
           return;
@@ -148,25 +148,23 @@ export const createTurnEffects = ({
     }
   };
 
+  // With no Turn (the game just went back to the lobby) the speaker still stops, and a failure has no Turn to show on.
   const setSpeakerPaused = (paused: boolean) => async (): Promise<void> => {
     const turn = (await game.get()).table?.turn;
-
-    if (!turn) {
-      return;
-    }
-
-    const { spotifyId } = turn.card;
 
     try {
       const device = await speaker();
       await (paused ? player.pause(device.id) : player.resume(device.id));
 
-      if (turn.problem) {
-        await changeGame((state) => setProblem(state, spotifyId, null));
+      if (turn?.problem) {
+        await changeGame((state) => setProblem(state, turn.card.spotifyId, null));
       }
     } catch (error) {
       const problem = problemOf(error);
-      await changeGame((state) => setProblem(state, spotifyId, problem));
+
+      if (turn) {
+        await changeGame((state) => setProblem(state, turn.card.spotifyId, problem));
+      }
     }
   };
 
@@ -192,8 +190,12 @@ export const createTurnEffects = ({
     playTurn: () => serial(() => playNow()),
     replaySong: () => serial(() => playNow(true)),
     levelTurn: () => serial(levelNow),
+    /** The host's retry after a music problem: the reveal on a revealed Turn, else the song. */
+    retryTurn: () => serial(async () => ((await game.get()).table?.turn.step === 'revealed' ? revealNow() : playNow())),
     revealTurn: () => serial(revealNow),
     pauseTurn: () => serial(setSpeakerPaused(true)),
     resumeTurn: () => serial(setSpeakerPaused(false)),
   };
 };
+
+export type TurnEffects = ReturnType<typeof createTurnEffects>;

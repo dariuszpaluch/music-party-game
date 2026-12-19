@@ -12,6 +12,7 @@ import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
 import { findPlayerByKey } from './game/lobby';
+import { withMusic } from './game/musicEffect';
 import { Refusal } from './game/refusal';
 import { withClockOverride } from './game/settings';
 import { createTurnEffects } from './game/turnEffects';
@@ -127,20 +128,18 @@ export const createApp = ({
       }
 
       const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
-      const next = await saveChange((state) =>
+      const played = await saveChange((state) =>
         withClockOverride(lengths, () => settleClock(change(state), now().getTime())),
       );
       await clockTimer.sync();
+      const { after } = played;
 
-      if (next.table?.upcoming.length && next.table.deck.length < LOOK_AHEAD) {
+      if (after.table?.upcoming.length && after.table.deck.length < LOOK_AHEAD) {
         deckLoader.refill().catch((error: unknown) => console.error(`[${NAME}] deck loading failed`, error));
       }
 
-      return next;
+      return played;
     };
-
-  const changeGame = changeWith(true);
-  const endGameChange = changeWith(false);
 
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
@@ -182,24 +181,25 @@ export const createApp = ({
   });
   const effects = createTurnEffects({
     game,
-    changeGame,
+    changeGame: changeWith(true),
     player: music.player,
     speaker: musicRoutes.speaker,
     revealVolume: musicRoutes.revealVolume,
     quietVolume: musicRoutes.quietVolume,
     cover: covers,
   });
+  const changeGame = withMusic(changeWith(true), effects);
+  const endGameChange = withMusic(changeWith(false), effects);
   const clockTimer = createClockTimer({
     game,
     changeGame,
-    effects,
     now: () => now().getTime(),
   });
   onClockTimer?.(clockTimer);
   app.locals.stopClock = clockTimer.stop;
   app.locals.deckIdle = deckLoader.idle;
   endGameChange((state) => state)
-    .then(async (state) => {
+    .then(async ({ after: state }) => {
       if (state.phase === 'ended') {
         await endGameChange(endGame);
       }
@@ -241,7 +241,7 @@ export const createApp = ({
     songEdits,
     saveYearEntry: years.save,
   });
-  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, effects, now });
+  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, now });
   api.use(createHostKeyRoutes(hostKey));
   api.use(
     '/host',
