@@ -114,7 +114,12 @@ const mapEntries = (node: Container, segment: string, change: (item: unknown) =>
 };
 
 const moveInto = (node: Record<string, unknown>, from: string, to: string): Container => {
-  const [object, key] = to.split('.');
+  const [object, key, ...deeper] = to.split('.');
+
+  if (deeper.length > 0) {
+    throw new Error(`cannot rename ${from} to ${to}: a \`to\` may have only one dot`);
+  }
+
   const { [from]: value, ...rest } = node;
   const target = node[object] ?? {};
 

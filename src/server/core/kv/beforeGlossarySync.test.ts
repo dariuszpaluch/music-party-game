@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 
+import { STEAL_MS } from '../../../shared/game';
 import { createCollections } from '../../collections/collectionRoutes';
 import { createGameDocument } from '../../game/gameStore';
 import { createFakeMusic } from '../../music/fakeMusic';
@@ -99,6 +100,39 @@ describe('kv data saved before the glossary sync', () => {
       oldGame.undo.map(({ snapshot }) => window(snapshot.table.turn)),
     );
     expect(game.table!.turn).not.toHaveProperty('stealEndsAt');
+  });
+
+  it('reads a Steal window saved with only some of the old fields, with the old defaults', async () => {
+    const without = (turn: OldTurn, ...keys: (keyof OldTurn)[]): Partial<OldTurn> =>
+      Object.fromEntries(Object.entries(turn).filter(([key]) => !keys.includes(key as keyof OldTurn)));
+    // Undo steps 0 (placing), 2 (stealing) and 4 (revealed).
+    const droppedInUndo: Record<number, (keyof OldTurn)[]> = {
+      0: ['stealRemaining', 'stealMs'],
+      2: ['stealMs'],
+      4: ['stealMs'],
+    };
+    const partial = {
+      ...oldGame,
+      table: { ...oldGame.table, turn: without(oldGame.table.turn, 'stealRemaining', 'stealMs') },
+      undo: oldGame.undo.map(({ snapshot, ...step }, index) => ({
+        ...step,
+        snapshot: {
+          ...snapshot,
+          table: { ...snapshot.table, turn: without(snapshot.table.turn, ...(droppedInUndo[index] ?? [])) },
+        },
+      })),
+    };
+    await store.put('game', partial);
+
+    const game = await createGameDocument(store).get();
+    const windows = [0, 2, 4].map((index) => game.undo[index].snapshot.table!.turn.stealWindow);
+
+    expect(game.table!.turn.stealWindow).toEqual({ endsAt: null, leftMs: null, ms: STEAL_MS });
+    expect(windows).toEqual([
+      { endsAt: null, leftMs: null, ms: STEAL_MS },
+      { endsAt: oldGame.undo[2].snapshot.table.turn.stealEndsAt, leftMs: null, ms: STEAL_MS },
+      { endsAt: null, leftMs: null, ms: STEAL_MS },
+    ]);
   });
 
   it('reads the old undo moves answer (Verdict) and lock-in as verdict and answer', async () => {

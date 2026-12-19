@@ -70,6 +70,14 @@ describe('readSavedData', () => {
     );
   });
 
+  test('a `to` with more than one dot is refused', () => {
+    const deep: DocumentRenames = { steps: [[{ key: 'turn.endsAt', to: 'window.deadline.at' }]] };
+
+    expect(() => readSavedData({ turn: { endsAt: 5 } }, deep)).toThrow(
+      'cannot rename endsAt to window.deadline.at: a `to` may have only one dot',
+    );
+  });
+
   test('`**` in a path is the key at every depth, also in the copies', () => {
     const cards: DocumentRenames = { copies: ['undo.*.snapshot'], steps: [[{ key: '**.trackId', to: 'spotifyId' }]] };
     const card = (id: string): Record<string, string> => ({ trackId: id, title: 'T' });
