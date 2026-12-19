@@ -2,15 +2,14 @@ import { SKIP_COST, STEAL_COST, TRADE_COST, type GameError, type Spends } from '
 import { isOver } from './deadline';
 import { refuse } from './refusal';
 import type { GameState, Player, Table } from './state';
+import { deckIsEmpty } from './turn';
 
 /** `nowMs` (milliseconds since 1970) only matters for a Steal: the Steal window has a deadline. */
 export type SpendRequest =
   | { spend: 'skip' | 'trade'; playerId: string }
   | { spend: 'steal'; playerId: string; nowMs: number };
 
-// The app loads a card from `upcoming` before it plays a Skip or Trade on an empty Deck.
-const deckRefusal = ({ deck, upcoming }: Table): GameError | null =>
-  deck.length || upcoming.length ? null : 'deck-empty';
+const deckRefusal = (table: Table): GameError | null => (deckIsEmpty(table) ? 'deck-empty' : null);
 
 const skipRefusal = (table: Table, me: Player | undefined): GameError | null => {
   const { turn } = table;

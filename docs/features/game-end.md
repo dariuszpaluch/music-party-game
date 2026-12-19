@@ -6,7 +6,7 @@
 - The game ends when "Następny" is pressed at the end of a round (the order wraps to its first player) and a player has at least the target number of cards. Everyone then had the same number of turns. Steals and trades count the same: only the cards at the wrap matter.
 - An empty deck ends the game at "Następny", even in the middle of a round. Removing the active player follows the same rules.
 - After someone reaches the target, the TV and the phones show "Ostatnia runda".
-- After the reveal, the "Następny" button says what it does: "Następny: <name>", or "Pokaż wyniki" when it ends the game (the last turn of the last round, or an empty deck). The server works it out with `whatComesNext`, the same rule that "Następny" runs, and sends it as `next` in the TV view. A Tie-break that starts names its first tied player.
+- After the reveal, the "Następny" button says what it does: "Następny: <name>", or "Pokaż wyniki" when it ends the game (the last turn of the last round, or an empty deck). The server works it out with `whoComesNext`, the rule that "Następny" runs without the Card, and sends it as `next` in the TV view. A card that still loads counts as a card of the Deck, because "Następny" waits for it. A Tie-break that starts names its first tied player.
 - After the end, no turn action works (`not-playing`). A player who joins after the end waits like in the lobby.
 
 ## Ranking and tie-break

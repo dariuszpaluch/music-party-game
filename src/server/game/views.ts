@@ -15,7 +15,7 @@ import { targetReached } from './ending';
 import { clockMs } from './settings';
 import { spendsOf } from './spendRules';
 import type { Card, GameState, Player, Table, Turn } from './state';
-import { whatComesNext } from './turn';
+import { whoComesNext } from './turn';
 import { nextUndo } from './undo';
 
 const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, artist, year });
@@ -89,13 +89,12 @@ const tableView = (
 const tableOfView = (state: GameState, nowMs: number): TableView | null =>
   state.table && tableView(state.table, nowMs, state.phase === 'playing' && targetReached(state));
 
-/** The card of the next Turn stays on the server: it is song data before the Reveal. */
 const nextView = (state: GameState): NextView | null => {
   if (state.phase !== 'playing' || !state.table) {
     return null;
   }
 
-  const coming = whatComesNext(state, state.table, state.table.turnIndex + 1);
+  const coming = whoComesNext(state, state.table, state.table.turnIndex + 1);
 
   return coming.kind === 'turn' ? { kind: 'turn', playerId: coming.playerId } : { kind: coming.kind };
 };

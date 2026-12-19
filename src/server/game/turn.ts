@@ -319,20 +319,21 @@ export const nextTable = (state: GameState, table: Table, index: number): Table 
 export const tieShare = (table: Table, index: number): string[] | undefined =>
   table.tieBreak && moveTo(table, index).round === table.round ? table.tieBreak : undefined;
 
-/** What comes after a Turn. `nobody`: nobody is in the Turn order and nobody has a Turn skip. */
-export type WhatComesNext =
-  | { kind: 'turn'; table: Table; playerId: string; card: Card }
+/** True when the Deck has no card left, also none in `upcoming`: the app loads an upcoming card before it draws. */
+export const deckIsEmpty = ({ deck, upcoming }: Table): boolean => !deck.length && !upcoming.length;
+
+/** Who plays after a Turn. `nobody`: nobody is in the Turn order and nobody has a Turn skip. */
+export type WhoComesNext =
+  | { kind: 'turn'; table: Table; playerId: string }
   | { kind: 'end'; shared?: string[] }
   | { kind: 'nobody' };
 
 /**
- * What comes after the Turn at `index`: the next player with the next card (maybe in a new round or a tie-break), or the
- * end of the game. Changes nothing. The scores come from `state`, which may be older than `table`.
+ * Who plays after the Turn at `index` (maybe in a new round or a tie-break), or the end of the game. Changes nothing.
+ * The scores come from `state`, which may be older than `table`.
  */
-export const whatComesNext = (state: GameState, table: Table, index: number): WhatComesNext => {
-  const drawn = drawCard(table.deck);
-
-  if (!drawn) {
+export const whoComesNext = (state: GameState, table: Table, index: number): WhoComesNext => {
+  if (deckIsEmpty(table)) {
     return { kind: 'end', shared: tieShare(table, index) };
   }
 
@@ -344,9 +345,27 @@ export const whatComesNext = (state: GameState, table: Table, index: number): Wh
 
   const playerId = moved.order[moved.turnIndex];
 
-  return playerId
-    ? { kind: 'turn', table: { ...moved, deck: drawn.deck }, playerId, card: drawn.card }
-    : { kind: 'nobody' };
+  return playerId ? { kind: 'turn', table: moved, playerId } : { kind: 'nobody' };
+};
+
+/** `whoComesNext` with the next card of the Deck. */
+export type WhatComesNext =
+  | Exclude<WhoComesNext, { kind: 'turn' }>
+  | { kind: 'turn'; table: Table; playerId: string; card: Card };
+
+/** `whoComesNext`, with the card drawn from `table.deck`. Changes nothing. Call it after the upcoming cards loaded. */
+export const whatComesNext = (state: GameState, table: Table, index: number): WhatComesNext => {
+  const drawn = drawCard(table.deck);
+
+  if (!drawn) {
+    return { kind: 'end', shared: tieShare(table, index) };
+  }
+
+  const coming = whoComesNext(state, table, index);
+
+  return coming.kind === 'turn'
+    ? { ...coming, table: { ...coming.table, deck: drawn.deck }, card: drawn.card }
+    : coming;
 };
 
 /** Starts the Turn that `whatComesNext` gives, or ends the game with `table`. Refused when nobody can play. */

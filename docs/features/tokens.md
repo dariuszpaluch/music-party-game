@@ -29,5 +29,5 @@ Tokens are drawn as LED records. Design note: at 5 tokens the "+1 żeton" hint i
 
 - Phoneless players trade and steal through the host (see `phoneless-players.md`).
 - The phone shows "Wymień" whenever the view says `canTrade`, also to the active player in the Selection, the Ask step and the Answer step.
-- With an empty Deck the view allows no Skip and no Trade.
+- With an empty Deck the view allows no Skip and no Trade. A card that still loads (`upcoming`) counts as a card of the Deck: the app loads it before the Skip or Trade (`deckIsEmpty`).
 - The last trade is saved as `table.lastTrade` (a face-up card carries no Spotify id).

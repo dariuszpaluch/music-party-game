@@ -1,6 +1,7 @@
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
 import { startDeadline } from './deadline';
 import { finishGame } from './ending';
+import { playMove } from './move';
 import { skip } from './spend';
 import type { GameState } from './state';
 import {
@@ -15,7 +16,7 @@ import {
   start,
   withTurn,
 } from './turn';
-import { recordUndo } from './undo';
+import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -178,6 +179,15 @@ describe('views', () => {
     expect(revealed.table!.deck).toEqual([SECRET]);
     expect(tvView(revealed).next).toEqual({ kind: 'turn', playerId: other });
     expectNoSecret(tvView(revealed));
+  });
+
+  it('tells the TV that Next starts a Turn while the Deck has cards only in the upcoming ones', () => {
+    const oneTurn = start(STATE, { cards: [...STARTERS, SECRET], collections: ['aaae0001'], random: () => 0 });
+    const revealed = reveal(giveAnswer(oneTurn, oneTurn.table!.turn.playerId, 0));
+    const other = revealed.table!.order.find((id) => id !== revealed.table!.turn.playerId);
+    const loading = { ...revealed, table: { ...revealed.table!, deck: [], upcoming: ['upcoming-1'] } };
+
+    expect(tvView(loading).next).toEqual({ kind: 'turn', playerId: other });
   });
 
   it('shows a Confirmed selection as the pointed one, the position of the Answer after the Answer, and no song data', () => {
