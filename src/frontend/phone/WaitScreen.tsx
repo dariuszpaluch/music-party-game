@@ -4,12 +4,12 @@ import type { AnswerMode, ClockView, PublicPlayer, TurnView } from '../../shared
 import type { Dictionary } from '../shared/i18n';
 import { useCountdown } from '../shared/useCountdown';
 import { Avatar } from '../ui/Avatar';
-import { TimerRing } from '../ui/TimerRing';
+import { ClockRing } from '../ui/ClockRing';
 import { InfoScreen } from './InfoScreen';
 import styles from './WaitScreen.module.css';
 
 const Ring = ({ clock, color }: { clock: ClockView; color: string }): ReactNode => (
-  <TimerRing
+  <ClockRing
     size="md"
     leftMs={useCountdown(clock)}
     totalMs={clock.durationMs}
@@ -28,7 +28,7 @@ export const WaitScreen = ({
   active: PublicPlayer;
   mode: AnswerMode;
 }): ReactNode => {
-  const answerStep = turn.pickedGap !== null;
+  const answerStep = turn.confirmedSelection !== null;
   const titleSub = mode === 'voice' ? t.waitSaying : t.waitTyping;
 
   const waitingFor = (): string => {
@@ -36,7 +36,7 @@ export const WaitScreen = ({
       return t.waitAsking;
     }
 
-    return answerStep ? titleSub : t.waitPicking;
+    return answerStep ? titleSub : t.waitSelecting;
   };
 
   return (

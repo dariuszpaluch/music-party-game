@@ -81,7 +81,7 @@ test('the rules open on the phone from the info icon, in English, and the back a
   await page.getByTestId('rules-open').click();
   const rules = page.getByTestId('phone-rules');
   await expect(rules).toContainText('Rules');
-  await expect(rules).toContainText('You have 60 s to pick the position');
+  await expect(rules).toContainText('You have 60 s to select the position');
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 

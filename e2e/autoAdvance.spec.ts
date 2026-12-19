@@ -10,9 +10,9 @@ test(
     let { active } = await activePhones(host, phones);
 
     await active.getByTestId('position-0').click();
-    await active.getByTestId('gap-confirm').click();
+    await active.getByTestId('confirm-selection').click();
     await knowTitle(active);
-    await active.getByTestId('lock-in').click();
+    await active.getByTestId('give-answer').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('verdict-no')).toBeVisible();
     await expect(host.getByTestId('next-countdown')).toHaveCount(0);
@@ -30,9 +30,9 @@ test(
 
     ({ active } = await activePhones(host, phones));
     await active.getByTestId('position-0').click();
-    await active.getByTestId('gap-confirm').click();
+    await active.getByTestId('confirm-selection').click();
     await knowTitle(active);
-    await active.getByTestId('lock-in').click();
+    await active.getByTestId('give-answer').click();
     await host.getByTestId('verdict-no').click();
     await expect(host.getByTestId('next-countdown')).toBeVisible();
     await party.endClock();

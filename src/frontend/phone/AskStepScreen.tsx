@@ -4,7 +4,7 @@ import type { AnswerMode, ClockView } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
-import { TimerRing } from '../ui/TimerRing';
+import { ClockRing } from '../ui/ClockRing';
 import { AskScreen } from './AskScreen';
 import styles from './AskStepScreen.module.css';
 
@@ -15,7 +15,7 @@ const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode =
   const left = useCountdown(clock);
 
   return (
-    <TimerRing
+    <ClockRing
       size="sm"
       leftMs={left}
       totalMs={clock.durationMs}

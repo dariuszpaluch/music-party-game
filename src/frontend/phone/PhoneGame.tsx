@@ -6,9 +6,9 @@ import { postAction } from '../shared/postAction';
 import { positionBounds } from '../shared/timeline';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
+import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
 import { PositionButton } from '../ui/PositionButton';
-import { TimerRing } from '../ui/TimerRing';
 import { SayScreen, TypeScreen } from './AnswerStepScreen';
 import { AskScreen } from './AskScreen';
 import { AskStepScreen } from './AskStepScreen';
@@ -30,22 +30,22 @@ const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 export type PhoneGameView = GameView;
 
-const PickHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
-  <div className={styles.pickHead} data-testid="my-turn">
-    <div className={styles.pickText}>
-      <h1 className={styles.pickTitle}>{t.whereFitsSong}</h1>
-      <span className={styles.pickSub}>{t.pickGapSub}</span>
+const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
+  <div className={styles.selectionHead} data-testid="my-turn">
+    <div className={styles.selectionText}>
+      <h1 className={styles.selectionTitle}>{t.whereFitsSong}</h1>
+      <span className={styles.selectionSub}>{t.selectionSub}</span>
     </div>
-    {clock && <PickRing clock={clock} />}
+    {clock && <SelectionRing clock={clock} />}
   </div>
 );
 
-const PickRing = ({ clock }: { clock: ClockView }): ReactNode => (
-  <TimerRing
+const SelectionRing = ({ clock }: { clock: ClockView }): ReactNode => (
+  <ClockRing
     size="sm"
     leftMs={useCountdown(clock)}
     totalMs={clock.durationMs}
-    data-testid="gap-clock"
+    data-testid="selection-clock"
     data-frozen={clock.frozen}
   />
 );
@@ -55,7 +55,7 @@ const PositionPicker = ({
   me,
   playerKey,
   paused,
-  selectedGap,
+  selection,
   clock,
   skip,
 }: {
@@ -63,23 +63,23 @@ const PositionPicker = ({
   me: PublicPlayer;
   playerKey: string;
   paused: boolean;
-  selectedGap: number | null;
+  selection: number | null;
   clock: ClockView | null;
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
   const { timeline } = me;
-  const [selected, setSelected] = useState(selectedGap);
+  const [mySelection, setMySelection] = useState(selection);
   const selecting = useRef(0);
   const [problem, setProblem] = useState<GameProblem | null>(null);
 
   useEffect(() => {
     if (!selecting.current) {
-      setSelected(selectedGap);
+      setMySelection(selection);
     }
-  }, [selectedGap]);
+  }, [selection]);
 
   const select = (next: number): void => {
-    setSelected(next);
+    setMySelection(next);
     setProblem(null);
     selecting.current += 1;
     void postAction('/api/player/select', { position: next }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
@@ -89,17 +89,19 @@ const PositionPicker = ({
   };
 
   const confirm = (): void => {
-    if (selected === null) {
+    if (mySelection === null) {
       return;
     }
 
     setProblem(null);
-    void postAction('/api/player/pick', { position: selected }, { [PLAYER_KEY_HEADER]: playerKey }).then(setProblem);
+    void postAction('/api/player/confirm', { position: mySelection }, { [PLAYER_KEY_HEADER]: playerKey }).then(
+      setProblem,
+    );
   };
 
   const positionButton = (index: number): ReactNode => {
     const bounds = positionBounds(timeline, index);
-    const picked = selected === index;
+    const picked = mySelection === index;
 
     return (
       <PositionButton
@@ -118,8 +120,8 @@ const PositionPicker = ({
 
   return (
     <>
-      <PickHead t={t} clock={clock} />
-      <div role="group" aria-label={t.pickGapGroup} className={styles.timeline} data-testid="position-picker">
+      <SelectionHead t={t} clock={clock} />
+      <div role="group" aria-label={t.selectionGroup} className={styles.timeline} data-testid="position-picker">
         {timeline.map((card, i) => (
           <Fragment key={i}>
             {positionButton(i)}
@@ -130,7 +132,7 @@ const PositionPicker = ({
       </div>
       <div className={styles.actions}>
         {problem && (
-          <p className={styles.problem} role="alert" data-testid="lock-in-problem">
+          <p className={styles.problem} role="alert" data-testid="confirm-selection-problem">
             {t.gameErrors[problem]}
           </p>
         )}
@@ -139,11 +141,11 @@ const PositionPicker = ({
           variant="primary"
           size="xl"
           full
-          data-testid="gap-confirm"
-          disabled={paused || selected === null}
+          data-testid="confirm-selection"
+          disabled={paused || mySelection === null}
           onClick={confirm}
         >
-          {t.confirmGapShort}
+          {t.confirmSelectionShort}
         </Button>
         <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
           {t.skip}
@@ -173,7 +175,7 @@ export const PhoneGame = ({
     playerKey,
     tokens: me.tokens,
     paused: table.paused,
-    turnKey: `${turn.playerId}:${turn.step}:${turn.pickedGap !== null}`,
+    turnKey: `${turn.playerId}:${turn.step}:${turn.confirmedSelection !== null}`,
     onSkipped: clearDraft,
   });
   const screen = gameScreen(view, spend.question);
@@ -260,14 +262,14 @@ export const PhoneGame = ({
             clock={turn.clock}
           />
         );
-      case 'pick':
+      case 'selection':
         return (
           <PositionPicker
             t={t}
             me={me}
             playerKey={playerKey}
             paused={table.paused}
-            selectedGap={view.selectedGap}
+            selection={view.selection}
             clock={turn.clock}
             skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
           />
@@ -275,14 +277,14 @@ export const PhoneGame = ({
       case 'say':
 
       case 'type': {
-        if (turn.pickedGap === null) {
+        if (turn.confirmedSelection === null) {
           return null;
         }
 
         const props = {
           t,
           playerKey,
-          position: turn.pickedGap,
+          position: turn.confirmedSelection,
           turnKey: `${table.round}-${turn.playerId}`,
           clock: turn.clock,
         };
@@ -307,7 +309,7 @@ export const PhoneGame = ({
               playerKey={playerKey}
               tokens={me.tokens}
               active={active}
-              lockedGap={turn.position ?? 0}
+              confirmedSelection={turn.position ?? 0}
               steal={steal}
             />
           )
@@ -322,7 +324,7 @@ export const PhoneGame = ({
               t={t}
               playerKey={playerKey}
               active={active}
-              lockedGap={turn.position ?? 0}
+              confirmedSelection={turn.position ?? 0}
               steal={steal}
               clock={turn.clock}
               paused={table.paused}
@@ -346,7 +348,7 @@ export const PhoneGame = ({
           steal && <OtherSteals t={t} steal={steal} thief={players.find(({ id }) => id === steal.thief?.playerId)} />
         );
       case 'ownsteal':
-        return <OwnSteal t={t} me={me} lockedGap={turn.position ?? 0} />;
+        return <OwnSteal t={t} me={me} confirmedSelection={turn.position ?? 0} />;
     }
   };
 

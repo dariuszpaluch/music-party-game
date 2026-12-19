@@ -5,7 +5,7 @@ import type { JoinedPlayer } from '../shared/game';
 import { toPlacing, fairStep } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
 import { guestName, joinChange, mayJoin, playerCounts, removeChange } from './playerRules';
-import { claim, thiefPicks, wrongLock } from './stealMoves';
+import { claim, thiefPicks, wrongAnswer } from './stealMoves';
 import { mayTrade, tradeChange } from './tokenMoves';
 import {
   activeId,
@@ -63,7 +63,7 @@ const removeMove = fc
     }),
   );
 
-const REMOVED_ROUTES: PlayerRoute[] = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'];
+const REMOVED_ROUTES: PlayerRoute[] = ['select', 'confirm', 'answer', 'claim', 'steal', 'skip', 'trade'];
 
 const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
   move(`removedPhone(${route})`, async (sim, state) => {
@@ -85,13 +85,13 @@ const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
 );
 
 const hostForPhoneMove = fc
-  .record({ route: fc.constantFrom<PlayerRoute>('pick', 'lock-in', 'claim', 'steal', 'trade'), index: fc.nat() })
+  .record({ route: fc.constantFrom<PlayerRoute>('confirm', 'answer', 'claim', 'steal', 'trade'), index: fc.nat() })
   .map(({ route, index }) =>
     move(`hostForPhone(${route})`, async (sim, state) => {
       const phones = state.players.filter(({ phone }) => phone);
       const active = state.players.find(({ id }) => id === activeId(state));
       const activeWithPhone = active?.phone ? active : undefined;
-      const who = route === 'pick' || route === 'lock-in' ? activeWithPhone : phones[index % (phones.length || 1)];
+      const who = route === 'confirm' || route === 'answer' ? activeWithPhone : phones[index % (phones.length || 1)];
 
       if (!who || state.phase !== 'playing' || !state.table) {
         return null;
@@ -120,7 +120,7 @@ export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 
   run: async (model, sim) => {
     for (const part of [
       toPlacing,
-      wrongLock(pick === 'wrong' ? 2 : 1),
+      wrongAnswer(pick === 'wrong' ? 2 : 1),
       claim(0, true),
       ...(pick === 'none' ? [] : [thiefPicks(pick === 'right')]),
     ]) {
@@ -167,28 +167,28 @@ const everybodyLeaves: SimCommand = {
 
 const MAX_TRADE_STEPS = 60;
 
-const rightLockIn = move('rightLockIn', async (sim, state) => {
+const rightAnswer = move('rightAnswer', async (sim, state) => {
   const position = positionOf(state, 'right');
 
   if (!mayChoosePosition(state, position)) {
     return null;
   }
 
-  const res = await sendPosition(sim, state, 'lock-in', { position, ...answerOf(state, 'right') });
+  const res = await sendPosition(sim, state, 'answer', { position, ...answerOf(state, 'right') });
 
-  return { res, expect: 'ok', changes: positionChange('lock-in', position) } satisfies Sent;
+  return { res, expect: 'ok', changes: positionChange('answer', position) } satisfies Sent;
 });
 
-const rightPick = move('pick(host)', async (sim, state) => {
+const rightConfirm = move('confirm(host)', async (sim, state) => {
   const position = positionOf(state, 'right');
 
   if (!mayChoosePosition(state, position) || state.table?.turn.position !== null) {
     return null;
   }
 
-  const res = await sendPosition(sim, state, 'pick', { position });
+  const res = await sendPosition(sim, state, 'confirm', { position });
 
-  return { res, expect: 'ok', changes: positionChange('pick', position) } satisfies Sent;
+  return { res, expect: 'ok', changes: positionChange('confirm', position) } satisfies Sent;
 });
 
 const hostTrade: SimCommand = {
@@ -219,8 +219,8 @@ const hostTrade: SimCommand = {
       const active = state.players.find(({ id }) => id === activeId(state));
 
       if (active && !active.phone && state.table.turn.step === 'placing' && !state.table.paused) {
-        await rightPick.run(model, sim);
-        await rightLockIn.run(model, sim);
+        await rightConfirm.run(model, sim);
+        await rightAnswer.run(model, sim);
       } else {
         await fairStep('none', true).run(model, sim);
       }

@@ -30,7 +30,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'audio-lines',
           color: 'var(--blue)',
           title: 'Twoja tura',
-          text: `Leci piosenka. Masz ${times.gapPick} s na wskazanie miejsca, w którym pasuje jej rok. Gdy czas minie, karta odpada, bez żetonu.`,
+          text: `Leci piosenka. Masz ${times.selection} s na wskazanie miejsca, w którym pasuje jej rok. Gdy czas minie, karta odpada, bez żetonu.`,
         },
         {
           icon: 'mic',
@@ -80,7 +80,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'audio-lines',
           color: 'var(--blue)',
           title: 'Your turn',
-          text: `A song plays. You have ${times.gapPick} s to pick the position where its year fits. When time runs out, the card drops and you get no token.`,
+          text: `A song plays. You have ${times.selection} s to select the position where its year fits. When time runs out, the card drops and you get no token.`,
         },
         {
           icon: 'mic',
@@ -121,13 +121,13 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'listen',
           step: 'Słuchaj piosenki',
           title: 'Słuchaj piosenki',
-          text: `Leci piosenka. Masz ${times.gapPick} s, by wskazać na telefonie miejsce na osi, w którym pasuje jej rok.`,
+          text: `Leci piosenka. Masz ${times.selection} s, by wskazać na telefonie miejsce na osi, w którym pasuje jej rok.`,
         },
         {
           id: 'timeline',
           step: 'Oś czasu',
           title: 'Oś czasu',
-          text: `Dobre miejsce? Karta zostaje na Twojej osi. Złe miejsce albo brak wyboru w ${times.gapPick} s? Karta odpada.`,
+          text: `Dobre miejsce? Karta zostaje na Twojej osi. Złe miejsce albo brak wyboru w ${times.selection} s? Karta odpada.`,
         },
         {
           id: 'title',
@@ -159,13 +159,13 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'listen',
           step: 'Listen',
           title: 'Listen to the song',
-          text: `A song plays. You have ${times.gapPick} s to pick, on your phone, the place on the timeline where its year fits.`,
+          text: `A song plays. You have ${times.selection} s to select, on your phone, the place on the timeline where its year fits.`,
         },
         {
           id: 'timeline',
           step: 'Timeline',
           title: 'Timeline',
-          text: `Right position? The card stays on your timeline. Wrong position, or no pick in ${times.gapPick} s? The card drops.`,
+          text: `Right position? The card stays on your timeline. Wrong position, or no selection in ${times.selection} s? The card drops.`,
         },
         {
           id: 'title',

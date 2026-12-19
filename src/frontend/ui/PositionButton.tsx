@@ -39,7 +39,7 @@ export const PositionButton = ({
       className={[styles.position, styles[dir], styles[state], fill && styles.fill, className]
         .filter(Boolean)
         .join(' ')}
-      style={color ? ({ ...style, '--pick': color } as CSSProperties) : style}
+      style={color ? ({ ...style, '--selection': color } as CSSProperties) : style}
     >
       {tag && (
         <span className={styles.tag}>

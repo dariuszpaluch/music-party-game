@@ -41,12 +41,12 @@ const askStateOf = ({
   return ask === 'yes' && !isStealing ? answering : null;
 };
 
-const positionStateOf = (isPicked: boolean, isHostPicking: boolean): 'picked' | 'idle' | 'steal' => {
+const positionStateOf = (isPicked: boolean, isHostSelecting: boolean): 'picked' | 'idle' | 'steal' => {
   if (isPicked) {
     return 'picked';
   }
 
-  return isHostPicking ? 'idle' : 'steal';
+  return isHostSelecting ? 'idle' : 'steal';
 };
 
 export const TurnMain = ({
@@ -54,8 +54,8 @@ export const TurnMain = ({
   players,
   table,
   position,
-  pickedGap,
-  selectedGap,
+  confirmedSelection,
+  selection,
   steal,
   clock,
   ask = null,
@@ -68,8 +68,8 @@ export const TurnMain = ({
   players: PublicPlayer[];
   table: TableView;
   position: number | null;
-  pickedGap: number | null;
-  selectedGap: number | null;
+  confirmedSelection: number | null;
+  selection: number | null;
   steal: StealWindow | null;
   clock: ClockView | null;
   ask?: AskStep | null;
@@ -79,14 +79,14 @@ export const TurnMain = ({
   rowActions?: (player: PublicPlayer) => RowActionProps;
 }): ReactNode => {
   const { timeline } = active;
-  const [selected, setSelected] = useState<number | null>(null);
+  const [hostSelection, setHostSelection] = useState<number | null>(null);
   const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
-  const step = hostPlay && hostStepOf(pickedGap, steal);
+  const step = hostPlay && hostStepOf(confirmedSelection, steal);
   const turnStep = hostTurn ? step : undefined;
   const answering = answerMode === 'voice' ? t.sayingTv(active.name) : t.typingTitleTv(active.name);
   const askState = askStateOf({ ask, name: active.name, answering, isStealing: steal !== null });
-  const hostPicks = turnStep === 'place' || turnStep === 'answerStep';
+  const hostSelects = turnStep === 'place' || turnStep === 'answerStep';
   const thief = steal?.thief;
   const thiefHostPicks =
     step === 'steal' && thief?.picking && players.find(({ id }) => id === thief.playerId)?.phone === false;
@@ -96,8 +96,8 @@ export const TurnMain = ({
     steal: t.hostStatus.steal,
   };
   const turnState = turnStep ? hostStatus[turnStep] : askState;
-  const shownPosition = position ?? selectedGap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
-  const mysteryPosition = hostPicks ? null : shownPosition;
+  const shownPosition = position ?? selection ?? confirmedSelection ?? (turnStep === 'place' ? hostSelection : null);
+  const mysteryPosition = hostSelects ? null : shownPosition;
   const pointed = position === null && mysteryPosition !== null;
 
   const clickPosition = (index: number): void => {
@@ -106,18 +106,18 @@ export const TurnMain = ({
     }
 
     if (turnStep === 'place') {
-      setSelected(index);
+      setHostSelection(index);
     } else if (turnStep === 'answerStep') {
-      hostPlay.act('pick', { position: index });
+      hostPlay.act('confirm', { position: index });
     } else if (thiefHostPicks && thief) {
       hostPlay.act('steal', { playerId: thief.playerId, position: index });
     }
   };
 
-  const positionClickable = hostPicks || !!thiefHostPicks;
+  const positionClickable = hostSelects || !!thiefHostPicks;
   const picks = steal?.picks ?? [];
   const size = cardSizeOf(
-    timeline.length + (hostPicks ? 0 : 1) + picks.length,
+    timeline.length + (hostSelects ? 0 : 1) + picks.length,
     screenTierOf({ tall, low }),
     positionClickable,
   );
@@ -137,8 +137,8 @@ export const TurnMain = ({
       return <span className={styles.spacer} />;
     }
 
-    const picked = hostPicks && index === shownPosition;
-    const positionState = positionStateOf(picked, hostPicks);
+    const picked = hostSelects && index === shownPosition;
+    const positionState = positionStateOf(picked, hostSelects);
     const buttonLabel = { picked: active.name, idle: t.positionHere, steal: t.rowSteal }[positionState];
 
     return (
@@ -182,7 +182,7 @@ export const TurnMain = ({
 
     const kinds: Partial<Record<ClockView['name'], ClockKind>> = {
       answerStep: 'answerStep',
-      gapPick: 'pick',
+      selection: 'selection',
       ask: 'ask',
     };
     const kind = clock && kinds[clock.name];
@@ -210,7 +210,7 @@ export const TurnMain = ({
             )}
           </div>
           <div className={styles.right}>
-            {shownPosition === null && !hostPicks && mystery(false)}
+            {shownPosition === null && !hostSelects && mystery(false)}
             {heroClock()}
           </div>
         </div>

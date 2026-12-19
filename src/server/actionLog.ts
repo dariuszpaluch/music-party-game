@@ -12,7 +12,7 @@ export type ActionEntry = {
   /** The player's name, `host`, or `guest` (a phone without a Player key, e.g. the join). */
   who: string;
   method: string;
-  /** The path without `/api`, e.g. `player/pick`. */
+  /** The path without `/api`, e.g. `player/confirm`. */
   action: string;
   body: unknown;
   status: number;

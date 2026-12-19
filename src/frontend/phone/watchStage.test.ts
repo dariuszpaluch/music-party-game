@@ -6,11 +6,11 @@ const PLACING: TurnView = {
   playerId: 'kasia',
   step: 'placing',
   position: null,
-  pickedGap: null,
-  selectedGap: null,
+  confirmedSelection: null,
+  selection: null,
   steal: null,
   clock: {
-    name: 'gapPick',
+    name: 'selection',
     remainingMs: 42_000,
     frozen: false,
     durationMs: 60_000,
@@ -45,14 +45,14 @@ const stealing = (steal: Partial<StealWindow>): TurnView => ({
 });
 
 describe('watchStage', () => {
-  it('is picking while the active player looks for a position', () => {
-    expect(watchStage(PLACING, ME)).toBe('picking');
+  it('is selecting while the active player looks for a position', () => {
+    expect(watchStage(PLACING, ME)).toBe('selecting');
   });
 
   it('is typing once the active player has confirmed a position', () => {
     const typing: TurnView = {
       ...PLACING,
-      pickedGap: 2,
+      confirmedSelection: 2,
       clock: {
         name: 'answerStep',
         remainingMs: 14_000,

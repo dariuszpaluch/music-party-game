@@ -19,14 +19,14 @@ const KASIA: PublicPlayer = {
   timeline: [],
   stats: { steals: 0, right: 0 },
 };
-const GAP_PICK: TurnView = {
+const SELECTING: TurnView = {
   playerId: 'Kasia',
   step: 'placing',
   position: null,
-  pickedGap: null,
-  selectedGap: null,
+  confirmedSelection: null,
+  selection: null,
   steal: null,
-  clock: { name: 'gapPick', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
+  clock: { name: 'selection', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
   ask: null,
   reveal: null,
 };
@@ -48,31 +48,31 @@ afterEach(() => {
 const screen = () => host.querySelector('[data-testid="their-turn"]');
 
 describe('WaitScreen', () => {
-  it('shows who plays, that they pick a place, and their clock', () => {
-    act(() => root.render(<WaitScreen t={t} turn={GAP_PICK} active={KASIA} mode="type" />));
+  it('shows who plays, that they select a place, and their clock', () => {
+    act(() => root.render(<WaitScreen t={t} turn={SELECTING} active={KASIA} mode="type" />));
 
     expect(screen()?.querySelector('h1')?.textContent).toBe(t.theirTurn('Kasia'));
-    expect(screen()?.textContent).toContain(t.waitPicking);
+    expect(screen()?.textContent).toContain(t.waitSelecting);
     expect(host.querySelector('[data-testid="watch-clock"]')?.textContent).toContain(t.waitClock('Kasia'));
   });
 
   it('shows the sub of the Answer step once the position is confirmed', () => {
     const answerStep: TurnView = {
-      ...GAP_PICK,
-      pickedGap: 1,
+      ...SELECTING,
+      confirmedSelection: 1,
       clock: { name: 'answerStep', remainingMs: 8_000, frozen: true, durationMs: 10_000 },
     };
     act(() => root.render(<WaitScreen t={t} turn={answerStep} active={KASIA} mode="type" />));
 
     expect(screen()?.textContent).toContain(t.waitTyping);
-    expect(screen()?.textContent).not.toContain(t.waitPicking);
+    expect(screen()?.textContent).not.toContain(t.waitSelecting);
     expect(host.querySelector('[data-testid="watch-clock"]')?.getAttribute('data-frozen')).toBe('true');
   });
 
   it('says the saying sub in the Answer step when the host chose voice', () => {
     const answerStep: TurnView = {
-      ...GAP_PICK,
-      pickedGap: 1,
+      ...SELECTING,
+      confirmedSelection: 1,
       ask: 'yes',
       clock: { name: 'answerStep', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
     };
@@ -83,8 +83,8 @@ describe('WaitScreen', () => {
 
   it('shows the sub of the ask step while they think whether they know the title', () => {
     const asking: TurnView = {
-      ...GAP_PICK,
-      pickedGap: 1,
+      ...SELECTING,
+      confirmedSelection: 1,
       ask: 'open',
       clock: { name: 'ask', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
     };
@@ -95,7 +95,7 @@ describe('WaitScreen', () => {
   });
 
   it('has no ring when the turn has no clock', () => {
-    act(() => root.render(<WaitScreen t={t} turn={{ ...GAP_PICK, clock: null }} active={KASIA} mode="type" />));
+    act(() => root.render(<WaitScreen t={t} turn={{ ...SELECTING, clock: null }} active={KASIA} mode="type" />));
 
     expect(host.querySelector('[data-testid="watch-clock"]')).toBeNull();
   });

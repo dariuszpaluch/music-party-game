@@ -4,12 +4,12 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { TimerRing } from './TimerRing';
+import { ClockRing } from './ClockRing';
 
 let container: HTMLDivElement;
 let root: Root;
 
-describe('TimerRing', () => {
+describe('ClockRing', () => {
   beforeAll(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   });
@@ -31,22 +31,22 @@ describe('TimerRing', () => {
     [400, '1'],
     [0, '0'],
   ])('shows %i ms left as %s seconds', (leftMs, seconds) => {
-    act(() => root.render(<TimerRing leftMs={leftMs} totalMs={10_000} tone="steal" />));
+    act(() => root.render(<ClockRing leftMs={leftMs} totalMs={10_000} tone="steal" />));
     expect(container.querySelector('[role="timer"]')?.textContent).toBe(seconds);
   });
 
   it('never shows less than 0 seconds', () => {
-    act(() => root.render(<TimerRing leftMs={-1_500} totalMs={10_000} />));
+    act(() => root.render(<ClockRing leftMs={-1_500} totalMs={10_000} />));
     expect(container.querySelector('[role="timer"]')?.textContent).toBe('0');
   });
 
   it('draws no NaN when the full time is 0', () => {
-    act(() => root.render(<TimerRing leftMs={0} totalMs={0} />));
+    act(() => root.render(<ClockRing leftMs={0} totalMs={0} />));
     expect(container.innerHTML).not.toContain('NaN');
   });
 
-  it('names the timer with the seconds and the unit', () => {
-    act(() => root.render(<TimerRing leftMs={6_200} totalMs={10_000} />));
+  it('names the clock with the seconds and the unit', () => {
+    act(() => root.render(<ClockRing leftMs={6_200} totalMs={10_000} />));
     expect(container.querySelector('[role="timer"]')?.getAttribute('aria-label')).toBe('7 s');
   });
 
@@ -56,7 +56,7 @@ describe('TimerRing', () => {
     ['steal', 'steal'],
     ['miss', 'miss'],
   ] as const)('puts the %s tone on the ring', (tone, className) => {
-    act(() => root.render(<TimerRing leftMs={5_000} totalMs={10_000} tone={tone} />));
+    act(() => root.render(<ClockRing leftMs={5_000} totalMs={10_000} tone={tone} />));
     expect(container.firstElementChild?.className).toContain(className);
   });
 });

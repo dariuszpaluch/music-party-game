@@ -16,8 +16,8 @@ import {
   START_TOKENS,
   STEAL_MS,
   SONG_START_MAX_S,
-  TIMER_MAX_S,
-  TIMER_MIN_S,
+  CLOCK_MAX_S,
+  CLOCK_MIN_S,
   TURN_STEPS,
   MOVES,
   type GameSettings,
@@ -91,13 +91,13 @@ export const turnSchema = z.object({
   card: cardSchema,
   step: z.enum(TURN_STEPS),
   position: z.number().int().nullable(),
-  selected: z.number().int().nullable().default(null),
+  selection: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
   cover: z.string().nullable(),
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
   /** In ms; null when the speaker did not report it. */
   durationMs: z.number().nullable().default(null),
-  /** Null before the lock-in and when there was none. */
+  /** Null before the Answer and when there was none. */
   answer: answerSchema.nullable().default(null),
   steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })).default([]),
   /** In ms since 1970; null while paused. */
@@ -149,7 +149,7 @@ export const undoEntrySchema = z.object({
 export type UndoEntry = z.infer<typeof undoEntrySchema>;
 
 /** In seconds. */
-export const timerSchema = z.number().int().min(TIMER_MIN_S).max(TIMER_MAX_S);
+export const clockSettingSchema = z.number().int().min(CLOCK_MIN_S).max(CLOCK_MAX_S);
 const { times, answerMode, songStart } = DEFAULT_SETTINGS;
 /** In seconds. */
 export const songStartSchema = z.number().int().min(0).max(SONG_START_MAX_S);
@@ -157,12 +157,12 @@ export const songStartSchema = z.number().int().min(0).max(SONG_START_MAX_S);
 export const settingsSchema = z.object({
   times: z
     .object({
-      gapPick: timerSchema.default(times.gapPick),
-      answerVoice: timerSchema.default(times.answerVoice),
-      answerType: timerSchema.default(times.answerType),
-      steal: timerSchema.default(times.steal),
-      thiefPick: timerSchema.default(times.thiefPick),
-      autoAdvance: timerSchema.default(times.autoAdvance),
+      selection: clockSettingSchema.default(times.selection),
+      answerVoice: clockSettingSchema.default(times.answerVoice),
+      answerType: clockSettingSchema.default(times.answerType),
+      steal: clockSettingSchema.default(times.steal),
+      thiefPick: clockSettingSchema.default(times.thiefPick),
+      autoAdvance: clockSettingSchema.default(times.autoAdvance),
     })
     .default(times),
   answerMode: z.enum(ANSWER_MODES).default(answerMode),

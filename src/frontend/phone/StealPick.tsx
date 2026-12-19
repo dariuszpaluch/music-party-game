@@ -6,23 +6,23 @@ import { postAction } from '../shared/postAction';
 import { positionBounds } from '../shared/timeline';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
+import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
 import { PositionButton } from '../ui/PositionButton';
-import { TimerRing } from '../ui/TimerRing';
 import styles from './StealPick.module.css';
 import { CardRow } from './Timeline';
 
 const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' | 'durationMs'> }): ReactNode => (
-  <TimerRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
+  <ClockRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
 );
 
 export const StealPick = ({
   t,
   playerKey,
   active,
-  lockedGap,
+  confirmedSelection,
   steal,
   clock,
   paused,
@@ -32,11 +32,11 @@ export const StealPick = ({
   t: Dictionary;
   playerKey: string;
   active: PublicPlayer;
-  lockedGap: number;
+  confirmedSelection: number;
   steal: StealWindow;
   clock: ClockView | null;
   paused: boolean;
-  /** The position I selected, kept by the parent so a pause (which unmounts this screen) does not lose it. */
+  /** My Selection, kept by the parent so a pause (which unmounts this screen) does not lose it. */
   position: number | null;
   onPosition: (position: number | null) => void;
 }): ReactNode => {
@@ -70,11 +70,11 @@ export const StealPick = ({
   const positionRow = (index: number): ReactNode => {
     const bounds = positionBounds(timeline, index);
 
-    if (index === lockedGap) {
+    if (index === confirmedSelection) {
       return (
-        <div className={styles.locked} data-testid="steal-gap-locked">
+        <div className={styles.confirmed} data-testid="steal-position-confirmed">
           <Icon name="lock" size={18} strokeWidth={2.2} />
-          <span className={styles.rowText}>{t.stealLockedGap(t.positionShort(bounds))}</span>
+          <span className={styles.rowText}>{t.stealConfirmedSelection(t.positionShort(bounds))}</span>
         </div>
       );
     }
@@ -129,7 +129,7 @@ export const StealPick = ({
           disabled={position === null || sending || paused}
           onClick={confirm}
         >
-          {t.confirmGapShort}
+          {t.confirmSelectionShort}
         </Button>
       </div>
     </>

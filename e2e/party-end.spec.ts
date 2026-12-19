@@ -1,4 +1,4 @@
-import { positionsFor, lockIn, openParty, PARTY_SEED, prepare, TARGET, turnInfo } from './partyTable';
+import { positionsFor, giveAnswer, openParty, PARTY_SEED, prepare, TARGET, turnInfo } from './partyTable';
 import { expect, expectTokens, meBar, OPEN_STEAL_MS, startGame, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: 0 });
@@ -13,7 +13,7 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
     const card = await turnInfo(page);
     await prepare(winner, (await positionsFor(winner, card.year)).right[0], card);
     await checkHidden();
-    await lockIn(winner);
+    await giveAnswer(winner);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expect(host.getByTestId('reveal-token-won')).toBeVisible();
     await next(card);
@@ -27,7 +27,7 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
   const positions2 = await positionsFor(p2, card2.year);
   expect(positions2.wrong.length).toBeGreaterThan(0);
   await prepare(p2, positions2.wrong[0]);
-  await lockIn(p2);
+  await giveAnswer(p2);
   await winner.getByTestId('steal-button').click();
   await winner.getByTestId(`steal-position-${positions2.right[0]}`).click();
   await winner.getByTestId('steal-confirm').click();

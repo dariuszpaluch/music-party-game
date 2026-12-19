@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { lockIn as lockInPhone } from './partyTable';
+import { giveAnswer as giveAnswerOnPhone } from './partyTable';
 import {
   expect,
   expectTokens,
@@ -16,11 +16,11 @@ import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
 
-const lockIn = async (active: Page, position: number): Promise<void> => {
+const giveAnswer = async (active: Page, position: number): Promise<void> => {
   await active.getByTestId(`position-${position}`).click();
-  await active.getByTestId('gap-confirm').click();
+  await active.getByTestId('confirm-selection').click();
   await knowTitle(active);
-  await lockInPhone(active);
+  await giveAnswerOnPhone(active);
 };
 
 test(
@@ -32,7 +32,7 @@ test(
     const shortPhone = { width: 320, height: 520 };
     await table.stealer.setViewportSize(shortPhone);
 
-    await lockIn(table.active, table.wrong);
+    await giveAnswer(table.active, table.wrong);
 
     await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
     await expect(table.host.getByTestId('steal-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
@@ -61,7 +61,7 @@ test(
     await expectWholeRing(table.other.getByTestId('steal-challenger').locator('img').first());
     await expect(table.stealer.getByTestId('steal-ring')).toBeVisible();
     await expect(table.stealer.getByTestId('steal-ring')).toContainText('Wybierz miejsce');
-    await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
+    await expect(table.stealer.getByTestId('steal-position-confirmed')).toBeVisible();
     await expect(table.stealer.getByTestId('steal-confirm')).toBeDisabled();
     await table.stealer.getByTestId(`steal-position-${table.right}`).click();
     await expect(table.stealer.getByTestId(`steal-position-${table.right}`)).toHaveAttribute('aria-pressed', 'true');
@@ -86,7 +86,7 @@ test(
 
 test('a thief who does not pick in time loses the token and the reveal comes at once', async ({ page, party }) => {
   const table = await startThree(page, party);
-  await lockIn(table.active, table.wrong);
+  await giveAnswer(table.active, table.wrong);
 
   await table.stealer.getByTestId('steal-button').click();
   await expect(table.host.getByTestId('thief-countdown')).toBeVisible();
@@ -107,7 +107,7 @@ test('NIE to "Znasz tytuł i wykonawcę?" opens the steal window at once, with n
 }) => {
   const table = await startThree(page, party);
   await table.active.getByTestId(`position-${table.wrong}`).click();
-  await table.active.getByTestId('gap-confirm').click();
+  await table.active.getByTestId('confirm-selection').click();
   await askStep(table.active).getByTestId('ask-no').click();
 
   await expect(table.host.getByTestId('steal-countdown')).toBeVisible();
@@ -129,7 +129,7 @@ test('"Nie kradnę" is final, dims the player on the TV, and the last pass revea
 }) => {
   const table = await startThree(page, party);
   await table.active.getByTestId(`position-${table.wrong}`).click();
-  await table.active.getByTestId('gap-confirm').click();
+  await table.active.getByTestId('confirm-selection').click();
   await askStep(table.active).getByTestId('ask-no').click();
   await expect(table.stealer.getByTestId('steal-button')).toBeVisible();
 

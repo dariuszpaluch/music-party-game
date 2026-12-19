@@ -3,11 +3,11 @@ import { finishGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
 import {
-  lockIn,
+  giveAnswer,
   newTurn,
-  pickGap,
+  confirmSelection,
   reveal,
-  selectGap,
+  select,
   setCover,
   setDuration,
   setProblem,
@@ -122,7 +122,7 @@ describe('views', () => {
       players: PUBLIC_PLAYERS,
       table: null,
       standings: null,
-      selectedGap: null,
+      selection: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
@@ -148,8 +148,8 @@ describe('views', () => {
         playerId: 'p2',
         step: 'placing',
         position: null,
-        pickedGap: null,
-        selectedGap: null,
+        confirmedSelection: null,
+        selection: null,
         steal: null,
         clock: null,
         ask: null,
@@ -166,30 +166,34 @@ describe('views', () => {
     expectNoSecret(hostView(setCover(playing, SECRET.spotifyId, COVER)));
   });
 
-  it('shows a picked position as the pointed one, the locked position after the lock-in, and no song data', () => {
-    const picked = pickGap(playing, 'p2', 0);
-    expect(hostView(picked).table?.turn).toMatchObject({ step: 'placing', position: null, pickedGap: 0 });
-    expectNoSecret(hostView(picked));
+  it('shows a Confirmed selection as the pointed one, the position of the Answer after the Answer, and no song data', () => {
+    const confirmed = confirmSelection(playing, 'p2', 0);
+    expect(hostView(confirmed).table?.turn).toMatchObject({ step: 'placing', position: null, confirmedSelection: 0 });
+    expectNoSecret(hostView(confirmed));
 
-    const locked = withTurn(lockIn(playing, 'p2', 0), { step: 'stealing' });
-    expect(hostView(locked).table?.turn).toMatchObject({ step: 'stealing', position: 0, pickedGap: null });
-    expectNoSecret(hostView(locked));
-    expectNoSecret(playerView(locked, 'p1'));
+    const answered = withTurn(giveAnswer(playing, 'p2', 0), { step: 'stealing' });
+    expect(hostView(answered).table?.turn).toMatchObject({ step: 'stealing', position: 0, confirmedSelection: null });
+    expectNoSecret(hostView(answered));
+    expectNoSecret(playerView(answered, 'p1'));
   });
 
-  it('shows a selected position that is not confirmed yet, and drops it after the confirm and in other steps', () => {
-    const selected = selectGap(playing, 'p2', 1);
-    expect(hostView(selected).table?.turn).toMatchObject({ position: null, pickedGap: null, selectedGap: 1 });
-    expectNoSecret(hostView(selected));
+  it('shows a Selection that is not confirmed yet, and drops it after the confirm and in other steps', () => {
+    const withSelection = select(playing, 'p2', 1);
+    expect(hostView(withSelection).table?.turn).toMatchObject({
+      position: null,
+      confirmedSelection: null,
+      selection: 1,
+    });
+    expectNoSecret(hostView(withSelection));
 
-    const picked = pickGap(selected, 'p2', 1);
-    expect(hostView(picked).table?.turn).toMatchObject({ pickedGap: 1, selectedGap: null });
+    const confirmed = confirmSelection(withSelection, 'p2', 1);
+    expect(hostView(confirmed).table?.turn).toMatchObject({ confirmedSelection: 1, selection: null });
 
-    const moved = selectGap(picked, 'p2', 0);
-    expect(hostView(moved).table?.turn).toMatchObject({ pickedGap: 1, selectedGap: 0 });
+    const moved = select(confirmed, 'p2', 0);
+    expect(hostView(moved).table?.turn).toMatchObject({ confirmedSelection: 1, selection: 0 });
 
-    const revealed = withTurn(lockIn(selected, 'p2', 1), { step: 'stealing' });
-    expect(hostView(revealed).table?.turn).toMatchObject({ position: 1, selectedGap: null });
+    const revealed = withTurn(giveAnswer(withSelection, 'p2', 1), { step: 'stealing' });
+    expect(hostView(revealed).table?.turn).toMatchObject({ position: 1, selection: null });
   });
 
   it('gives only the host the id of the turn, also before the reveal, and the id does not hold the song', () => {
@@ -212,7 +216,7 @@ describe('views', () => {
   });
 
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {
-    const revealed = setCover(reveal(lockIn(playing, 'p2', 0)), SECRET.spotifyId, COVER);
+    const revealed = setCover(reveal(giveAnswer(playing, 'p2', 0)), SECRET.spotifyId, COVER);
     const shown = {
       turnId: revealed.table?.turn.id,
       card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 },
@@ -229,7 +233,7 @@ describe('views', () => {
   });
 
   it('gives the host the Spotify id of the song only after the reveal, and never to a phone', () => {
-    const revealed = reveal(lockIn(playing, 'p2', 0));
+    const revealed = reveal(giveAnswer(playing, 'p2', 0));
     expect(hostView(playing).revealedSpotifyId).toBeNull();
     expect(hostView(revealed).revealedSpotifyId).toBe(SECRET.spotifyId);
     expect(JSON.stringify(playerView(revealed, 'p1'))).not.toContain(SECRET.spotifyId);
@@ -237,9 +241,9 @@ describe('views', () => {
 
   it('keeps the typed answer out of every view until the reveal', () => {
     const typed = { title: 'Typed Secret Title', artist: 'Typed Secret Artist' };
-    const locked = lockIn(playing, 'p2', 0, typed);
+    const answered = giveAnswer(playing, 'p2', 0, typed);
 
-    [hostView(locked), playerView(locked, 'p1'), playerView(locked, 'p2')].forEach((view) => {
+    [hostView(answered), playerView(answered, 'p1'), playerView(answered, 'p2')].forEach((view) => {
       expect(JSON.stringify(view)).not.toContain('Typed Secret');
       expect(JSON.stringify(view)).not.toContain('tokenGranted');
     });
@@ -247,7 +251,7 @@ describe('views', () => {
 
   it('shows the typed answer, the verdict and the token to everyone after the reveal', () => {
     const typed = { title: 'hidden title', artist: 'HIDDEN ARTIST' };
-    const revealed = reveal(lockIn(playing, 'p2', 0, typed));
+    const revealed = reveal(giveAnswer(playing, 'p2', 0, typed));
     const answer = {
       title: 'hidden title',
       artist: 'HIDDEN ARTIST',

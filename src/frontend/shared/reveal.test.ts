@@ -7,7 +7,7 @@ describe('reveal helpers', () => {
     expect(revealKind({ outcome: 'wrong', stolenBy: 'p2' })).toBe('stolen');
   });
 
-  it('plays no show when the gap pick ran out or the turn was ended', () => {
+  it('plays no show when the Selection clock ran out or the turn was ended', () => {
     expect(revealKind({ outcome: 'timeout', stolenBy: null })).toBeNull();
     expect(revealKind({ outcome: 'ended', stolenBy: null })).toBeNull();
   });

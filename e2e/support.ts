@@ -27,7 +27,7 @@ export type Party = {
   /** 0 = none. */
   setStealMs: (ms: number) => Promise<void>;
   endStealWindow: () => Promise<void>;
-  /** Position pick: the card drops. Answer step: the position is locked with no answer. */
+  /** Selection: the card drops. Answer step: the position goes in with no answer. */
   endClock: () => Promise<void>;
   /** Lets the held card data requests of a link-only collection answer (`test.use({ collections: 'link-only' })`). */
   releaseSongs: () => Promise<void>;
@@ -74,7 +74,7 @@ const skipRevealShow = (): void => {
 
 export const test = base.extend<{
   party: Party;
-  /** The steal window in ms. 0 = none: a lock-in reveals at once. */
+  /** The steal window in ms. 0 = none: an Answer reveals at once. */
   stealMs: number;
   /** Fixes the deck order and the turn order, for a script that needs known cards. 0 = random. */
   seed: number;

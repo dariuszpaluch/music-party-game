@@ -170,7 +170,7 @@ export type GoOn =
   | 'addPlayer'
   | 'endGame'
   | 'resume'
-  | 'lockIn'
+  | 'giveAnswer'
   | 'windowEnds'
   | 'thiefClock'
   | 'verdict'
@@ -202,7 +202,7 @@ export const goOn = (state: GameState): GoOn | null => {
   const { turn } = table;
 
   if (turn.step === 'placing') {
-    return 'lockIn';
+    return 'giveAnswer';
   }
 
   if (turn.step === 'stealing') {

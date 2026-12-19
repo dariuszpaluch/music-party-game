@@ -34,8 +34,8 @@ const table: TableView = {
     playerId: 'p0',
     step: 'revealed',
     position: 1,
-    pickedGap: null,
-    selectedGap: null,
+    confirmedSelection: null,
+    selection: null,
     steal: null,
     clock: null,
     ask: null,
@@ -329,7 +329,7 @@ const openEnded = async (page: Page, mine: number, places: number[]): Promise<vo
     players,
     table,
     standings: players.map(({ id }, i) => ({ playerId: id, place: places[i] ?? i + 1 })),
-    selectedGap: null,
+    selection: null,
   });
   await page.reload();
   await joinWithoutLobby(page);

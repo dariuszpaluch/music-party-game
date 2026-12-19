@@ -62,13 +62,13 @@ export type AppOptions = {
   music?: MusicBackend;
   collectionsDir: string;
   musicBrainz?: MusicBrainzClient;
-  /** Fixed length of the steal window in ms; 0 = no window. A function is read at each lock-in. Default: the "steal window" setting. */
+  /** Fixed length of the steal window in ms; 0 = no window. A function is read at each Answer. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
-  /** Fixed length of every turn clock (the gap pick, the Answer step) in ms. Default: the settings. */
+  /** Fixed length of every turn clock (the Selection, the Answer step) in ms. Default: the settings. */
   clockMs?: number;
   now?: () => Date;
   /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */
-  onClockTimer?: (timer: ClockTimer) => void;
+  onClockTimer?: (clockTimer: ClockTimer) => void;
   random?: () => number;
   /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
   covers?: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
@@ -78,7 +78,7 @@ export type AppOptions = {
 export const whenDeckIdle = (app: Express): Promise<void> =>
   (app.locals.deckIdle as (() => Promise<void>) | undefined)?.() ?? Promise.resolve();
 
-/** Stops the game clock, so no timer fires on a closed store (shutdown, end of a test). */
+/** Stops the game clock, so no `ClockTimer` fires on a closed store (shutdown, end of a test). */
 export const stopApp = (app: Express): void => (app.locals.stopClock as ClockTimer['stop'] | undefined)?.();
 
 export const createApp = ({

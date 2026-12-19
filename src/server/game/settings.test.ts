@@ -1,9 +1,9 @@
 import { endGame } from './ending';
 import { joinLobby } from './lobby';
-import { setSettings, timerMs } from './settings';
+import { setSettings, clockSettingMs } from './settings';
 import { gameSchema, newGame, type Card, type GameState } from './state';
 import { finishSteal, startSteal } from './steal';
-import { lockIn, next, start } from './turn';
+import { giveAnswer, next, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
@@ -30,12 +30,12 @@ describe('game settings', () => {
   it('start with the default times and the typed answer', () => {
     const game = newGame();
     expect(game.settings).toEqual({
-      times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
+      times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
       answerMode: 'type',
       songStart: 30,
     });
-    expect(timerMs(game, 'gapPick')).toBe(60_000);
-    expect(timerMs(game, 'autoAdvance')).toBe(20_000);
+    expect(clockSettingMs(game, 'selection')).toBe(60_000);
+    expect(clockSettingMs(game, 'autoAdvance')).toBe(20_000);
   });
 
   it('read a game saved before the settings existed with the defaults', () => {
@@ -45,9 +45,12 @@ describe('game settings', () => {
   });
 
   it('read a game saved with the old single `title` clock with both Answer step times at their defaults', () => {
-    const saved = { ...newGame(), settings: { times: { gapPick: 90, title: 45 }, answerMode: 'voice', songStart: 0 } };
+    const saved = {
+      ...newGame(),
+      settings: { times: { selection: 90, title: 45 }, answerMode: 'voice', songStart: 0 },
+    };
     expect(gameSchema.parse(saved).settings).toEqual({
-      times: { gapPick: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
+      times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
       answerMode: 'voice',
       songStart: 0,
     });
@@ -56,12 +59,12 @@ describe('game settings', () => {
   it('change only the given times, the answer mode and the song start, in the lobby and during a game', () => {
     const lobby = setSettings(newGame(), { times: { answerType: 30 }, answerMode: 'voice' });
     expect(lobby.settings).toEqual({
-      times: { gapPick: 60, answerVoice: 10, answerType: 30, steal: 10, thiefPick: 10, autoAdvance: 20 },
+      times: { selection: 60, answerVoice: 10, answerType: 30, steal: 10, thiefPick: 10, autoAdvance: 20 },
       answerMode: 'voice',
       songStart: 30,
     });
     expect(setSettings(lobby, { songStart: 0 }).settings).toEqual({ ...lobby.settings, songStart: 0 });
-    expect(setSettings(playing(), { times: { gapPick: 90 } }).settings.times.gapPick).toBe(90);
+    expect(setSettings(playing(), { times: { selection: 90 } }).settings.times.selection).toBe(90);
   });
 
   it('stay after the game ends and the host plays again', () => {
@@ -70,7 +73,7 @@ describe('game settings', () => {
   });
 
   it('give the steal window its time; a change during the window applies from the next window', () => {
-    const open = startSteal(lockIn(setSettings(playing(), { times: { steal: 15 } }), 'p2', 1), NOW);
+    const open = startSteal(giveAnswer(setSettings(playing(), { times: { steal: 15 } }), 'p2', 1), NOW);
     expect(open.table!.turn).toMatchObject({ step: 'stealing', stealMs: 15_000, stealEndsAt: NOW + 15_000 });
 
     const changed = setSettings(open, { times: { steal: 40 } });
@@ -78,7 +81,7 @@ describe('game settings', () => {
     expect(finishSteal(changed, NOW + 15_000).table!.turn.step).toBe('revealed');
 
     const later = NOW + 60_000;
-    const nextWindow = startSteal(lockIn(next(finishSteal(changed, NOW + 15_000)), 'p3', 0), later);
+    const nextWindow = startSteal(giveAnswer(next(finishSteal(changed, NOW + 15_000)), 'p3', 0), later);
     expect(nextWindow.table!.turn).toMatchObject({ step: 'stealing', stealMs: 40_000, stealEndsAt: later + 40_000 });
   });
 });

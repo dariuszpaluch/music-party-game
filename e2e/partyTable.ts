@@ -98,7 +98,7 @@ export const prepare = async (
   if (!(await answerStep(phone).isVisible())) {
     if (!(await askStep(phone).isVisible())) {
       await phone.getByTestId(`position-${position}`).click();
-      await phone.getByTestId('gap-confirm').click();
+      await phone.getByTestId('confirm-selection').click();
     }
 
     await knowTitle(phone);
@@ -112,9 +112,9 @@ export const prepare = async (
   await phone.getByTestId('answer-artist').fill(answer.artist);
 };
 
-export const lockIn = async (phone: Page): Promise<void> => {
-  await phone.getByTestId('lock-in').click();
-  await expect(phone.getByTestId('lock-in')).toBeHidden();
+export const giveAnswer = async (phone: Page): Promise<void> => {
+  await phone.getByTestId('give-answer').click();
+  await expect(phone.getByTestId('give-answer')).toBeHidden();
 };
 
 /** The server cuts the stream of the phone and the others, which come back by themselves. */
@@ -189,7 +189,7 @@ export const openParty = async (party: Party, page: Page) => {
     },
     skipTurn: async (card: Card): Promise<void> => {
       const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
-      await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera miejsce');
+      await expect(host.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
       await expect(phones[name].getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
       await party.endClock();
       await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'timeout');

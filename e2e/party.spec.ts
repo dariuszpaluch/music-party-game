@@ -1,7 +1,7 @@
 import {
   expectHidden,
   positionsFor,
-  lockIn,
+  giveAnswer,
   loseWifi,
   openParty,
   PARTY_SEED,
@@ -40,7 +40,7 @@ test(
     const viewsBefore = received[third].length;
     await loseWifi(party, sleeper);
     await checkHidden();
-    await lockIn(p1);
+    await giveAnswer(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expectTokens(p1, 3);
     await sleeper.context().setOffline(false);
@@ -52,12 +52,12 @@ test(
     expect(received[third].length).toBeGreaterThan(viewsBefore);
 
     await host.getByTestId('undo').click();
-    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie miejsca (${first})?`);
+    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: odpowiedź (${first})?`);
     await host.getByTestId('confirm-yes').click();
     await expect(answerStep(p1)).toBeVisible();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(3);
     await prepare(p1, position1, card);
-    await lockIn(p1);
+    await giveAnswer(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expectTokens(p1, 3);
     expect(await myTimelineYears(p1)).toHaveLength(2);
@@ -85,7 +85,7 @@ test(
     await expect(host.getByTestId('active-player')).toHaveText(second);
     await checkHidden();
     expectHidden(skipped, skippedCover, shown, received);
-    await lockIn(p2);
+    await giveAnswer(p2);
 
     const thief = phones[first];
     await expect(host.getByTestId('steal-countdown')).toBeVisible();

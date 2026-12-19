@@ -146,7 +146,7 @@ export const tradeChange =
     if (turnWas?.playerId === playerId && turnWas.step === 'placing') {
       activeTradeCounts[turnWas.position === null ? 'placing' : 'answerStep'] += 1;
 
-      if (turn?.position !== null || turn?.clock?.name !== 'gapPick') {
+      if (turn?.position !== null || turn?.clock?.name !== 'selection') {
         throw new Error(
           `the trade of the active player left the position ${turn?.position} and the clock ${turn?.clock?.name}`,
         );
@@ -162,7 +162,7 @@ export const resetActiveTradeCounts = (): void => {
   Object.assign(activeTradeCounts, { placing: 0, answerStep: 0 });
 };
 
-/** The active player may not trade after the lock-in: the timeline must not change before the reveal. */
+/** The active player may not trade after the Answer: the timeline must not change before the reveal. */
 export const mayTrade = (state: GameState, playerId: string): boolean => {
   const table = runningTable(state);
 
@@ -194,7 +194,7 @@ const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ pla
 
 const MAX_ACTIVE_TRADE_STEPS = 40;
 
-const activeTrade = (picked: boolean): SimCommand => ({
+const activeTrade = (confirmed: boolean): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     for (let i = 0; i < MAX_ACTIVE_TRADE_STEPS; i += 1) {
@@ -210,17 +210,17 @@ const activeTrade = (picked: boolean): SimCommand => ({
         continue;
       }
 
-      if (picked && state.table.turn.position === null) {
+      if (confirmed && state.table.turn.position === null) {
         const position = positionOf(state, 'right');
 
         if (!mayChoosePosition(state, position)) {
           return;
         }
 
-        await move('pick(active)', async (s, now) => {
-          const res = await sendPosition(s, now, 'pick', { position });
+        await move('confirm(active)', async (s, now) => {
+          const res = await sendPosition(s, now, 'confirm', { position });
 
-          return { res, expect: 'ok', changes: positionChange('pick', position) } satisfies Sent;
+          return { res, expect: 'ok', changes: positionChange('confirm', position) } satisfies Sent;
         }).run(model, sim);
       }
 
@@ -237,7 +237,7 @@ const activeTrade = (picked: boolean): SimCommand => ({
       return;
     }
   },
-  toString: () => `activeTrade(${picked ? 'answer step' : 'position pick'})`,
+  toString: () => `activeTrade(${confirmed ? 'answer step' : 'Selection'})`,
 });
 
 const verdictMove = fc
@@ -285,9 +285,9 @@ const playOnMove = fc
           return null;
         }
 
-        const res = await sendPosition(sim, state, 'lock-in', { position, ...answerOf(state, answer) });
+        const res = await sendPosition(sim, state, 'answer', { position, ...answerOf(state, answer) });
 
-        return { res, expect: 'ok', kind: 'lock-in', changes: positionChange('lock-in', position) } satisfies Sent;
+        return { res, expect: 'ok', kind: 'answer', changes: positionChange('answer', position) } satisfies Sent;
       }
 
       if (turn.step === 'stealing') {

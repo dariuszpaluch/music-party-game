@@ -84,11 +84,11 @@ describe('steal routes (a real window of 400 ms)', () => {
     return { active, others, right, wrong };
   };
 
-  it('opens the window at the lock-in, takes a steal, and gives the card to the stealer at the end', async () => {
+  it('opens the window at the Answer, takes a steal, and gives the card to the stealer at the end', async () => {
     const { active, others, right, wrong } = await started(['Babcia']);
     expect(wrong.length).toBeGreaterThan(0);
 
-    await send('/api/player/lock-in', { position: wrong[0] }, as(active));
+    await send('/api/player/answer', { position: wrong[0] }, as(active));
     const open = await phoneView(others[0]);
     expect(open.table!.turn).toMatchObject({ step: 'stealing', steal: { picks: [], durationMs: WINDOW_MS } });
     expect(JSON.stringify(open)).not.toContain('"year"' + ':1990');
@@ -121,7 +121,7 @@ describe('steal routes (a real window of 400 ms)', () => {
 
   it('reveals at once when every phone passed, and a pass is final', async () => {
     const { active, others, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong[0] }, as(active));
+    await send('/api/player/answer', { position: wrong[0] }, as(active));
 
     expect((await send('/api/player/steal/pass', {}, as(others[0]))).status).toBe(204);
     expect(await errorOf(await send('/api/player/steal/pass', {}, as(others[0])))).toEqual([400, 'already-passed']);
@@ -140,7 +140,7 @@ describe('steal routes (a real window of 400 ms)', () => {
 
   it('reveals at once when the thief picks after the others passed during the pick', async () => {
     const { active, others, right, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong[0] }, as(active));
+    await send('/api/player/answer', { position: wrong[0] }, as(active));
 
     await send('/api/player/steal/claim', {}, as(others[0]));
     expect((await send('/api/player/steal/pass', {}, as(others[1]))).status).toBe(204);
@@ -156,7 +156,7 @@ describe('steal routes (a real window of 400 ms)', () => {
 
   it('reveals at once when the thief picks and the third phone did not pass', async () => {
     const { active, others, right, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong[0] }, as(active));
+    await send('/api/player/answer', { position: wrong[0] }, as(active));
     await send('/api/player/steal/claim', {}, as(others[0]));
     expect((await phoneView(others[1])).table!.turn.step).toBe('stealing');
     const calls = music.calls.length;
@@ -169,7 +169,7 @@ describe('steal routes (a real window of 400 ms)', () => {
 
   it('runs the full window after the thief pick while a Phoneless player plays', async () => {
     const { active, others, right, wrong } = await started(['Babcia']);
-    await send('/api/player/lock-in', { position: wrong[0] }, as(active));
+    await send('/api/player/answer', { position: wrong[0] }, as(active));
     await send('/api/player/steal/claim', {}, as(others[0]));
     await send('/api/player/steal', { position: right[0] }, as(others[0]));
 
@@ -185,7 +185,7 @@ describe('steal routes (a real window of 400 ms)', () => {
       'not-stealing',
     ]);
 
-    await send('/api/player/lock-in', { position: wrong[0] }, as(active));
+    await send('/api/player/answer', { position: wrong[0] }, as(active));
 
     expect(await errorOf(await send('/api/player/skip', {}, as(active)))).toEqual([400, 'not-your-turn']);
     await send('/api/player/steal/claim', {}, as(others[0]));
@@ -195,7 +195,7 @@ describe('steal routes (a real window of 400 ms)', () => {
 
   it('freezes the window on pause and ends it after the resume', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong[0] }, as(active));
+    await send('/api/player/answer', { position: wrong[0] }, as(active));
     await send('/api/host/game/pause');
 
     await wait(WINDOW_MS + 300);
@@ -216,10 +216,10 @@ describe('steal routes (a real window of 400 ms)', () => {
       windowMs = WINDOW_MS;
     });
 
-    it('opens the window with the time set before the lock-in and keeps it when the host changes it', async () => {
+    it('opens the window with the time set before the Answer and keeps it when the host changes it', async () => {
       const { active, others, wrong } = await started();
       await send('/api/host/game/settings', { times: { steal: 15 } });
-      await send('/api/player/lock-in', { position: wrong[0] }, as(active));
+      await send('/api/player/answer', { position: wrong[0] }, as(active));
       const before = (await createGameDocument(store).get()).table!.turn;
       expect(before).toMatchObject({ step: 'stealing', stealMs: 15_000 });
 

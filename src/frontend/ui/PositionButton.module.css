@@ -1,5 +1,5 @@
 .position {
-  --pick: var(--blue);
+  --selection: var(--blue);
   position: relative;
   display: flex;
   align-items: center;
@@ -25,7 +25,7 @@
 }
 
 .h {
-  --pick: var(--text);
+  --selection: var(--text);
   flex-direction: row;
   gap: 8px;
   width: 100%;
@@ -41,15 +41,15 @@
 }
 
 .picked {
-  border-color: var(--pick);
-  background: color-mix(in srgb, var(--pick) 12%, transparent);
-  color: var(--pick);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--pick) 40%, transparent);
+  border-color: var(--selection);
+  background: color-mix(in srgb, var(--selection) 12%, transparent);
+  color: var(--selection);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--selection) 40%, transparent);
 }
 
 .picked.fill {
   border-style: solid;
-  background: var(--pick);
+  background: var(--selection);
   color: var(--bg);
 }
 

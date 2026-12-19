@@ -6,14 +6,14 @@ import {
   MIN_TARGET,
   SONG_START_MAX_S,
   SONG_START_STEP_S,
-  TIMER_MAX_S,
-  TIMER_MIN_S,
-  TIMER_STEP_S,
-  TIMERS,
+  CLOCK_MAX_S,
+  CLOCK_MIN_S,
+  CLOCK_STEP_S,
+  CLOCK_SETTINGS,
   type GameSettings,
   type PublicPlayer,
   type TableView,
-  type Timer,
+  type ClockSetting,
 } from '../../shared/game';
 import type { SongTab } from '../../shared/songs';
 import { DICTIONARY, type GameProblem } from '../shared/i18n';
@@ -38,9 +38,9 @@ const TYPE_DEBOUNCE_MS = 400;
 const SETTINGS_URL = '/api/host/game/settings';
 
 const validTime = (seconds: number): boolean =>
-  Number.isInteger(seconds) && seconds >= TIMER_MIN_S && seconds <= TIMER_MAX_S;
+  Number.isInteger(seconds) && seconds >= CLOCK_MIN_S && seconds <= CLOCK_MAX_S;
 
-const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode => {
+const TimeField = ({ clock, saved }: { clock: ClockSetting; saved: number }): ReactNode => {
   const [text, setText] = useState(String(saved));
   const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pending = useRef<number>(undefined);
@@ -52,12 +52,12 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
       return;
     }
 
-    void postAction(SETTINGS_URL, { times: { [timer]: pending.current } });
+    void postAction(SETTINGS_URL, { times: { [clock]: pending.current } });
     pending.current = undefined;
-  }, [timer]);
+  }, [clock]);
   useEffect(() => flush, [flush]);
-  const id = `time-${timer}`;
-  const { label, hint } = t.times[timer];
+  const id = `time-${clock}`;
+  const { label, hint } = t.times[clock];
   const valid = validTime(Number(text));
 
   return (
@@ -73,9 +73,9 @@ const TimeField = ({ timer, saved }: { timer: Timer; saved: number }): ReactNode
           size="sm"
           tone="panel"
           type="number"
-          min={TIMER_MIN_S}
-          max={TIMER_MAX_S}
-          step={TIMER_STEP_S}
+          min={CLOCK_MIN_S}
+          max={CLOCK_MAX_S}
+          step={CLOCK_STEP_S}
           value={text}
           warn={!valid}
           data-testid={id}
@@ -232,8 +232,8 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
         </div>
         <fieldset className={styles.group} data-testid="times">
           <legend className={styles.legend}>{t.timesTitle}</legend>
-          {TIMERS.map((timer) => (
-            <TimeField key={timer} timer={timer} saved={settings.times[timer]} />
+          {CLOCK_SETTINGS.map((clock) => (
+            <TimeField key={clock} clock={clock} saved={settings.times[clock]} />
           ))}
           <span className={styles.hint}>{t.timesNote}</span>
         </fieldset>

@@ -5,22 +5,22 @@ import { move, type Sent, type Sim, type SimCommand } from './harness';
 
 type PositionChoice = 'right' | number;
 type AnswerChoice = 'right' | 'wrong' | 'empty';
-export type PositionAction = 'select' | 'pick' | 'lock-in';
+export type PositionAction = 'select' | 'confirm' | 'answer';
 
 const positionArb: fc.Arbitrary<PositionChoice> = fc.oneof(
   { arbitrary: fc.constant('right' as const), weight: 1 },
   { arbitrary: fc.nat({ max: 20 }), weight: 2 },
 );
 const answerArb = fc.constantFrom<AnswerChoice>('right', 'wrong', 'empty');
-const actionArb = fc.constantFrom<PositionAction>('select', 'pick', 'lock-in', 'lock-in');
+const actionArb = fc.constantFrom<PositionAction>('select', 'confirm', 'answer', 'answer');
 const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
 
-export type PlayerRoute = 'select' | 'pick' | 'lock-in' | 'ask' | 'claim' | 'pass' | 'steal' | 'skip' | 'trade';
+export type PlayerRoute = 'select' | 'confirm' | 'answer' | 'ask' | 'claim' | 'pass' | 'steal' | 'skip' | 'trade';
 
 const PHONE_ROUTES: Record<PlayerRoute, string> = {
   select: '/player/select',
-  pick: '/player/pick',
-  'lock-in': '/player/lock-in',
+  confirm: '/player/confirm',
+  answer: '/player/answer',
   ask: '/player/ask',
   claim: '/player/steal/claim',
   pass: '/player/steal/pass',
@@ -29,8 +29,8 @@ const PHONE_ROUTES: Record<PlayerRoute, string> = {
   trade: '/player/trade',
 };
 const HOST_ROUTES: Partial<Record<PlayerRoute, string>> = {
-  pick: '/host/game/host-play/pick',
-  'lock-in': '/host/game/host-play/lock-in',
+  confirm: '/host/game/host-play/confirm',
+  answer: '/host/game/host-play/answer',
   claim: '/host/game/host-play/steal/claim',
   steal: '/host/game/host-play/steal',
   trade: '/host/game/host-play/trade',
@@ -128,25 +128,25 @@ export const answerOf = (state: GameState, choice: AnswerChoice): { title?: stri
 export const sendPosition = (sim: Sim, state: GameState, action: PositionAction, body: object): Promise<Response> =>
   sendAs(sim, state, activeId(state), action, body);
 
-/** After a lock-in the turn leaves the placing step for a steal window or a reveal: `stealWindowOpens` checks which one. */
+/** After an Answer the turn leaves the placing step for a steal window or a reveal: `stealWindowOpens` checks which one. */
 export const positionChange =
   (action: PositionAction, position: number): NonNullable<Sent['changes']> =>
   (_before, { table }) => {
     const turn = table?.turn;
 
-    if (action === 'select' && turn?.selected !== position) {
-      throw new Error(`selected is ${turn?.selected}, not ${position}`);
+    if (action === 'select' && turn?.selection !== position) {
+      throw new Error(`the selection is ${turn?.selection}, not ${position}`);
     }
 
-    if (action === 'pick' && (turn?.position !== position || turn.step !== 'placing')) {
+    if (action === 'confirm' && (turn?.position !== position || turn.step !== 'placing')) {
       throw new Error(`position is ${turn?.position} in step ${turn?.step}, not ${position} in placing`);
     }
 
     const opened = turn?.step === 'stealing' || (turn?.step === 'revealed' && !!turn.outcome);
 
-    if (action === 'lock-in' && (!opened || turn?.position !== position)) {
+    if (action === 'answer' && (!opened || turn?.position !== position)) {
       throw new Error(
-        `step is ${turn?.step} with position ${turn?.position} and outcome ${turn?.outcome}, not locked on ${position}`,
+        `step is ${turn?.step} with position ${turn?.position} and outcome ${turn?.outcome}, not answered at ${position}`,
       );
     }
   };
@@ -154,9 +154,9 @@ export const positionChange =
 const positionMove = fc
   .record({ action: actionArb, position: positionArb, answer: answerArb })
   .map(({ action, position: choice, answer }) =>
-    move(`${action}(position=${choice}${action === 'lock-in' ? `, answer=${answer}` : ''})`, async (sim, state) => {
+    move(`${action}(position=${choice}${action === 'answer' ? `, answer=${answer}` : ''})`, async (sim, state) => {
       const position = positionOf(state, choice);
-      const body = action === 'lock-in' ? { position, ...answerOf(state, answer) } : { position };
+      const body = action === 'answer' ? { position, ...answerOf(state, answer) } : { position };
 
       if (!canSendAs(sim, activeId(state), action)) {
         return null;
@@ -179,7 +179,7 @@ export const mayAsk = (state: GameState, playerId: string): boolean => {
   return !!turn && !table.paused && turn.playerId === playerId && turn.step === 'placing' && turn.ask === 'open';
 };
 
-/** NIE locks in the selected position (after "Wróć" it may differ from the picked one) with no answer and no token. */
+/** NIE gives the Answer at the Selection (after "Wróć" it may differ from the Confirmed selection) with no answer and no token. */
 export const askChange =
   (knows: boolean): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -193,12 +193,12 @@ export const askChange =
       return;
     }
 
-    const locked = was?.selected ?? was?.position;
+    const answered = was?.selection ?? was?.position;
     const answer = now?.answer;
 
-    if (now?.ask !== 'no' || now.step === 'placing' || now.position !== locked) {
+    if (now?.ask !== 'no' || now.step === 'placing' || now.position !== answered) {
       throw new Error(
-        `NIE left the ask ${now?.ask} in step ${now?.step} with position ${now?.position}, not locked on ${locked}`,
+        `NIE left the ask ${now?.ask} in step ${now?.step} with position ${now?.position}, not answered at ${answered}`,
       );
     }
 
@@ -207,8 +207,8 @@ export const askChange =
     }
   };
 
-const pickFirst = move(
-  'pick',
+const confirmFirst = move(
+  'confirm',
   async (sim, state) => {
     const position = positionOf(state, 'right');
     const joinedPlayer = sim.joinedPlayers.some(({ playerId }) => playerId === activeId(state));
@@ -218,9 +218,9 @@ const pickFirst = move(
     }
 
     return {
-      res: await sendPosition(sim, state, 'pick', { position }),
+      res: await sendPosition(sim, state, 'confirm', { position }),
       expect: 'ok',
-      changes: positionChange('pick', position),
+      changes: positionChange('confirm', position),
     };
   },
   true,
@@ -231,7 +231,7 @@ const askMove = fc
   .map(({ knows, other }): SimCommand => ({
     check: () => true,
     run: async (model, sim) => {
-      for (const part of [pickFirst, answerAsk(knows, other)]) {
+      for (const part of [confirmFirst, answerAsk(knows, other)]) {
         await part.run(model, sim);
       }
     },
@@ -313,10 +313,10 @@ const nextMove = fc.constant(
 const stepOf = ({ phase, table }: GameState): string =>
   `${phase}/${table?.turn.card.spotifyId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
-export const clockCounts = { gapPickSelected: 0, gapPickEmpty: 0, askTimeout: 0, titleOtherPosition: 0 };
+export const clockCounts = { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0, titleOtherPosition: 0 };
 
 export const resetClockCounts = (): void => {
-  Object.assign(clockCounts, { gapPickSelected: 0, gapPickEmpty: 0, askTimeout: 0, titleOtherPosition: 0 });
+  Object.assign(clockCounts, { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0, titleOtherPosition: 0 });
 };
 
 const clockRuleHolds = (before: GameState, after: GameState): void => {
@@ -326,35 +326,39 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     throw new Error('a clock ran out with no turn');
   }
 
-  if (was.clock?.name === 'gapPick' && was.selected !== null) {
-    clockCounts.gapPickSelected += 1;
+  if (was.clock?.name === 'selection' && was.selection !== null) {
+    clockCounts.selectionTaken += 1;
     const phone = before.players.find(({ id }) => id === was.playerId)?.phone;
 
-    if (now.position !== was.selected || now.step !== 'placing' || now.clock?.name !== (phone ? 'ask' : 'answerStep')) {
+    if (
+      now.position !== was.selection ||
+      now.step !== 'placing' ||
+      now.clock?.name !== (phone ? 'ask' : 'answerStep')
+    ) {
       throw new Error(
-        `the position pick ran out with the position ${was.selected} selected: position ${now.position}, step ${now.step}, clock ${now.clock?.name}`,
+        `the Selection clock ran out with the Selection ${was.selection}: position ${now.position}, step ${now.step}, clock ${now.clock?.name}`,
       );
     }
-  } else if (was.clock?.name === 'gapPick') {
-    clockCounts.gapPickEmpty += 1;
+  } else if (was.clock?.name === 'selection') {
+    clockCounts.selectionEmpty += 1;
     const dropped = after.table?.droppedCards.length === (before.table?.droppedCards.length ?? 0) + 1;
 
     if (now.step !== 'revealed' || now.outcome !== 'timeout' || now.position !== null || !dropped) {
-      throw new Error(`the position pick ran out with nothing selected: step ${now.step}, outcome ${now.outcome}`);
+      throw new Error(`the Selection clock ran out with no Selection: step ${now.step}, outcome ${now.outcome}`);
     }
   } else if (was.clock?.name === 'ask') {
     clockCounts.askTimeout += 1;
     askChange(false)(before, after);
   } else if (was.clock?.name === 'answerStep') {
-    const locked = was.selected ?? was.position;
+    const answered = was.selection ?? was.position;
 
-    if (locked !== was.position) {
+    if (answered !== was.position) {
       clockCounts.titleOtherPosition += 1;
     }
 
-    if (now.position !== locked || now.answer?.title !== '' || now.answer.artist !== '') {
+    if (now.position !== answered || now.answer?.title !== '' || now.answer.artist !== '') {
       throw new Error(
-        `the Answer step ran out with the position ${locked}: locked ${now.position}, answer ${JSON.stringify(now.answer)}`,
+        `the Answer step ran out with the position ${answered}: answered at ${now.position}, answer ${JSON.stringify(now.answer)}`,
       );
     }
   }

@@ -32,7 +32,7 @@ test(
     const typedTitle = card.title.toUpperCase();
     const typedArtist = card.artist.toLowerCase();
     await active.getByTestId('position-0').click();
-    await active.getByTestId('gap-confirm').click();
+    await active.getByTestId('confirm-selection').click();
     await knowTitle(active);
     await active.getByTestId('answer-title').fill(typedTitle);
     await active.getByTestId('answer-artist').fill(typedArtist);
@@ -47,7 +47,7 @@ test(
       [card.title, card.artist, typedTitle, typedArtist].forEach((secret) => expect(received).not.toContain(secret));
     }
 
-    await active.getByTestId('lock-in').click();
+    await active.getByTestId('give-answer').click();
 
     await expect(host.getByTestId('reveal-answer-text')).toHaveText(`„${typedTitle}” · „${typedArtist}”`);
     await expect(host.getByTestId('reveal-token-won')).toBeVisible();
@@ -76,9 +76,9 @@ test('the phone keeps the fields and "Wyślij" in reach at 320 px', { tag: '@pho
   await active.setViewportSize({ width: 320, height: 504 });
 
   await expect(active.getByTestId('skip')).toBeInViewport();
-  await expect(active.getByTestId('gap-confirm')).toBeInViewport();
+  await expect(active.getByTestId('confirm-selection')).toBeInViewport();
   await active.getByTestId('position-0').click();
-  await active.getByTestId('gap-confirm').click();
+  await active.getByTestId('confirm-selection').click();
   await expect(askStep(active).getByTestId('ask-no')).toBeInViewport();
   await expect(askStep(active).getByTestId('ask-yes')).toBeInViewport();
   expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -88,10 +88,10 @@ test('the phone keeps the fields and "Wyślij" in reach at 320 px', { tag: '@pho
   expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await expect(active.getByTestId('answer-title')).toBeInViewport();
   await expect(active.getByTestId('answer-artist')).toBeInViewport();
-  await expect(active.getByTestId('lock-in')).toBeInViewport();
+  await expect(active.getByTestId('give-answer')).toBeInViewport();
 
   await expect(active.getByTestId('skip')).toHaveCount(0);
-  await expect(active.getByTestId('gap-confirm')).toHaveCount(0);
+  await expect(active.getByTestId('confirm-selection')).toHaveCount(0);
 });
 
 test(
@@ -110,7 +110,7 @@ test(
     const { name, active, other } = await activePhones(host, phones);
 
     await active.getByTestId('position-0').click();
-    await active.getByTestId('gap-confirm').click();
+    await active.getByTestId('confirm-selection').click();
     await expect(askStep(active)).toContainText('Tak: masz 10 s, żeby powiedzieć na głos.');
     await knowTitle(active);
     await expect(active.getByRole('radio')).toHaveCount(0);
@@ -122,10 +122,10 @@ test(
     await expect(active.getByTestId('answer-title')).toHaveCount(0);
     await active.setViewportSize({ width: 320, height: 568 });
     await expect(active.getByTestId('answer-step-clock')).toBeInViewport({ ratio: 1 });
-    await expect(active.getByTestId('lock-in')).toBeInViewport({ ratio: 1 });
+    await expect(active.getByTestId('give-answer')).toBeInViewport({ ratio: 1 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    await expect(active.getByTestId('lock-in')).toHaveText('Gotowe');
-    await active.getByTestId('lock-in').click();
+    await expect(active.getByTestId('give-answer')).toHaveText('Gotowe');
+    await active.getByTestId('give-answer').click();
 
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'pending');
     await expect(host.getByTestId('reveal-answer')).toHaveAttribute('data-mode', 'voice');

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { lockIn, prepare } from './partyTable';
+import { giveAnswer, prepare } from './partyTable';
 import { expect, OPEN_STEAL_MS, startGame, test, type Party } from './support';
 import { activePhones, setUpTable } from './table';
 
@@ -140,7 +140,7 @@ test(
     test.skip(!active, `${name} is a Phoneless player`);
 
     await prepare(active, 0);
-    await lockIn(active);
+    await giveAnswer(active);
     await row(host, 'Babcia').getByTestId('row-steal').click();
     await expect(host.getByTestId('host-position-1')).toBeVisible();
     await host.getByTestId('host-position-1').click();

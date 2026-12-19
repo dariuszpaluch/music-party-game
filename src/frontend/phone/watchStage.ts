@@ -1,6 +1,6 @@
 import type { TurnView } from '../../shared/game';
 
-export type WatchStage = 'picking' | 'typing' | 'stealopen' | 'othersteals' | 'isteal' | 'stealdone' | 'reveal';
+export type WatchStage = 'selecting' | 'typing' | 'stealopen' | 'othersteals' | 'isteal' | 'stealdone' | 'reveal';
 
 /** `stealdone` also covers a thief pick that ran out of time: my steal is over either way. */
 export const watchStage = (turn: TurnView, meId: string): WatchStage => {
@@ -11,7 +11,7 @@ export const watchStage = (turn: TurnView, meId: string): WatchStage => {
   const { steal } = turn;
 
   if (!steal) {
-    return turn.pickedGap === null ? 'picking' : 'typing';
+    return turn.confirmedSelection === null ? 'selecting' : 'typing';
   }
 
   if (!steal.thief) {

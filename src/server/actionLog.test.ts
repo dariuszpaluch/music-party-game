@@ -10,20 +10,20 @@ import { KvStore } from './core';
 describe('actionLine', () => {
   it('names who did what, with the payload and the answer', () => {
     expect(
-      actionLine({ who: 'Ola', method: 'POST', action: 'player/pick', body: { position: 2 }, status: 204, ms: 3 }),
-    ).toBe('Ola POST player/pick {"position":2} -> 204 3ms');
+      actionLine({ who: 'Ola', method: 'POST', action: 'player/confirm', body: { position: 2 }, status: 204, ms: 3 }),
+    ).toBe('Ola POST player/confirm {"position":2} -> 204 3ms');
     expect(
       actionLine({
         who: 'Ola',
         method: 'POST',
-        action: 'player/lock-in',
+        action: 'player/answer',
         body: { position: 1, title: 'Wonderwall', artist: 'Oasis', mode: 'type' },
         status: 400,
         error: 'time-over',
         ms: 2,
       }),
     ).toBe(
-      'Ola POST player/lock-in {"position":1,"title":"Wonderwall","artist":"Oasis","mode":"type"} -> 400 time-over 2ms',
+      'Ola POST player/answer {"position":1,"title":"Wonderwall","artist":"Oasis","mode":"type"} -> 400 time-over 2ms',
     );
   });
 

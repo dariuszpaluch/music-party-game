@@ -99,15 +99,15 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     const { activeId, card, right, otherId } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
 
-    expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: 'old', position: right }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/confirm', { turnId: 'old', position: right }))).toEqual([
       400,
       'stale-turn',
     ]);
-    expect((await send('/api/host/game/host-play/pick', { turnId: id, position: right })).status).toBe(204);
+    expect((await send('/api/host/game/host-play/confirm', { turnId: id, position: right })).status).toBe(204);
     expect((await state()).table!.turn).toMatchObject({ step: 'placing', position: right });
 
-    const lock = { turnId: id, position: right, title: card.title, artist: card.artist };
-    expect((await send('/api/host/game/host-play/lock-in', lock)).status).toBe(204);
+    const body = { turnId: id, position: right, title: card.title, artist: card.artist };
+    expect((await send('/api/host/game/host-play/answer', body)).status).toBe(204);
     expect((await state()).table!.turn.step).toBe('stealing');
 
     expect(
@@ -133,7 +133,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       ['reveal', 'stealing'],
       ['steal', 'stealing'],
       ['steal', 'stealing'],
-      ['lock-in', 'placing'],
+      ['answer', 'placing'],
     ] as const) {
       const { undo } = await hostView();
       expect(undo?.move).toBe(move);
@@ -151,8 +151,8 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       400,
       'no-tokens',
     ]);
-    const lock = { turnId: id, position: right, title: card.title, artist: card.artist };
-    await send('/api/host/game/host-play/lock-in', lock);
+    const body = { turnId: id, position: right, title: card.title, artist: card.artist };
+    await send('/api/host/game/host-play/answer', body);
     await send('/api/host/game/host-play/end-steal', { turnId: id });
     expect((await state()).players.find((p) => p.id === activeId)).toMatchObject({ tokens: 3 });
 
@@ -171,7 +171,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     const id = await turnId();
     expect((await state()).players.find((p) => p.id === activeId)!.phone).toBe(false);
 
-    await send('/api/host/game/host-play/lock-in', {
+    await send('/api/host/game/host-play/answer', {
       turnId: id,
       position: right,
       title: card.title,
@@ -186,11 +186,11 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     const { joinedPlayers, activeId } = await started([], ['Kasia', 'Ola']);
     const id = await turnId();
 
-    expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: id, position: 0 }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/confirm', { turnId: id, position: 0 }))).toEqual([
       400,
       'has-phone',
     ]);
-    expect(await errorOf(await send('/api/host/game/host-play/lock-in', { turnId: id, position: 0 }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/answer', { turnId: id, position: 0 }))).toEqual([
       400,
       'has-phone',
     ]);

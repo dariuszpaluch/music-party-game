@@ -36,7 +36,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   card,
   step: 'placing',
   position: null,
-  selected: null,
+  selection: null,
   outcome: null,
   cover: null,
   problem: null,
@@ -134,38 +134,38 @@ const checkPositionChoice = (state: GameState, playerId: string, position: numbe
   }
 };
 
-export const selectGap = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
+export const select = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
   checkPositionChoice(state, playerId, position, nowMs);
 
-  return withTurn(state, { selected: position });
+  return withTurn(state, { selection: position });
 };
 
-export const confirmGap = (state: GameState, position: number): GameState => {
+export const toConfirmedSelection = (state: GameState, position: number): GameState => {
   const { turn } = tableOf(state);
   const phone = state.players.find(({ id }) => id === turn.playerId)?.phone ?? false;
 
   return withTurn(state, {
     position,
-    selected: position,
+    selection: position,
     ...(turn.position === null && phone ? { ask: 'open' as const } : {}),
   });
 };
 
-export const pickGap = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
+export const confirmSelection = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
   checkPositionChoice(state, playerId, position, nowMs);
 
-  return confirmGap(state, position);
+  return toConfirmedSelection(state, position);
 };
 
 /** `mode: 'voice'` carries no text. */
-export type LockInAnswer = Answer & { mode?: AnswerMode };
+export type GivenAnswer = Answer & { mode?: AnswerMode };
 
 /** Counts as TAK when the ask step is open. The verdict stays open; the reveal follows. */
-export const lockIn = (
+export const giveAnswer = (
   state: GameState,
   playerId: string,
   position: number,
-  typed: LockInAnswer = { title: '', artist: '' },
+  typed: GivenAnswer = { title: '', artist: '' },
   nowMs?: number,
 ): GameState => {
   checkPositionChoice(state, playerId, position, nowMs);

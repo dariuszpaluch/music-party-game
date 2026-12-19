@@ -58,6 +58,12 @@ export const SAVED_RENAMES = {
         { key: '**.trackId', to: 'spotifyId' },
         { value: 'table.turn.problem', from: 'track-unavailable', to: 'song-unavailable' },
       ],
+      [
+        { key: 'table.turn.selected', to: 'selection' },
+        { value: 'table.turn.clock.name', from: 'gapPick', to: 'selection' },
+        { key: 'settings.times.gapPick', to: 'selection' },
+        { value: 'undo.*.move', from: 'lock-in', to: 'answer' },
+      ],
     ],
   },
   collections: { formerKey: 'decks', steps: [] },

@@ -25,11 +25,11 @@ test(
 
     const turn = (await (await host.request.get('/__e2e/turn-card')).json()) as { spotifyId: string; order: string[] };
     const active = joinedPlayers[turn.order[0] as keyof typeof joinedPlayers];
-    const lockIn = await host.request.post('/api/player/lock-in', {
+    const giveAnswer = await host.request.post('/api/player/answer', {
       headers: { 'X-Player-Key': active.playerKey },
       data: { position: 0, title: '', artist: '' },
     });
-    expect(lockIn.ok()).toBe(true);
+    expect(giveAnswer.ok()).toBe(true);
     await expect(host.getByTestId('reveal-title')).toHaveText(fakeTrack(turn.spotifyId).title);
   },
 );

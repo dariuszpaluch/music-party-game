@@ -14,9 +14,9 @@ import {
   sendPosition,
 } from './turnMoves';
 
-type Case = 'empty' | 'selected' | 'ask' | 'answerStepSame' | 'answerStepOther';
+type Case = 'empty' | 'selection' | 'ask' | 'answerStepSame' | 'answerStepOther';
 
-const positionStep = (action: 'select' | 'pick', positionOf: (state: GameState, count: number) => number) =>
+const positionStep = (action: 'select' | 'confirm', positionOf: (state: GameState, count: number) => number) =>
   move(
     action,
     async (sim, state) => {
@@ -33,20 +33,20 @@ const positionStep = (action: 'select' | 'pick', positionOf: (state: GameState, 
     true,
   );
 
-const picked = (state: GameState): number => state.table?.turn.position ?? 0;
+const confirmed = (state: GameState): number => state.table?.turn.position ?? 0;
 
 const clockCase = (kind: Case): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     const parts = {
       empty: [],
-      selected: [positionStep('select', (_state, count) => count - 1)],
-      ask: [positionStep('pick', (_state, count) => count - 1)],
-      answerStepSame: [positionStep('pick', (_state, count) => count - 1), answerAsk(true, false, true)],
+      selection: [positionStep('select', (_state, count) => count - 1)],
+      ask: [positionStep('confirm', (_state, count) => count - 1)],
+      answerStepSame: [positionStep('confirm', (_state, count) => count - 1), answerAsk(true, false, true)],
       answerStepOther: [
-        positionStep('pick', (_state, count) => count - 1),
+        positionStep('confirm', (_state, count) => count - 1),
         answerAsk(true, false, true),
-        positionStep('select', (state) => (picked(state) + 1) % 2),
+        positionStep('select', (state) => (confirmed(state) + 1) % 2),
       ],
     }[kind];
     await toPlacing.run(model, sim);
@@ -65,5 +65,5 @@ const clockCase = (kind: Case): SimCommand => ({
 
 /** A rare move (`tokenMoves.ts`): each case plays turns first. */
 export const clockCaseMove: fc.Arbitrary<SimCommand> = fc
-  .constantFrom<Case>('empty', 'selected', 'ask', 'answerStepSame', 'answerStepOther', 'answerStepOther')
+  .constantFrom<Case>('empty', 'selection', 'ask', 'answerStepSame', 'answerStepOther', 'answerStepOther')
   .map(clockCase);

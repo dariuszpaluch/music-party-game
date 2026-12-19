@@ -11,7 +11,7 @@ import { createGameDocument } from './gameStore';
 const HOST: Record<string, string> = {};
 const COVER = 'https://i.scdn.co/image/test-cover';
 
-describe('game routes (start, lock-in, next)', () => {
+describe('game routes (start, Answer, next)', () => {
   let store: KvStore;
   let app: ReturnType<typeof createApp>;
   let server: Server;
@@ -121,7 +121,7 @@ describe('game routes (start, lock-in, next)', () => {
     expect(await Promise.all(statuses.map(errorOrOk))).toEqual([204, [400, 'already-started']]);
   });
 
-  it('plays one full turn: start, song at half volume, lock-in, reveal at full volume with the cover, next', async () => {
+  it('plays one full turn: start, song at half volume, Answer, reveal at full volume with the cover, next', async () => {
     const { kasia, ola } = await ready();
 
     expect((await send('/api/host/game/start')).status).toBe(204);
@@ -137,10 +137,10 @@ describe('game routes (start, lock-in, next)', () => {
       playerId: ola.playerId,
       step: 'placing',
       position: null,
-      pickedGap: null,
-      selectedGap: null,
+      confirmedSelection: null,
+      selection: null,
       steal: null,
-      clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
+      clock: { name: 'selection', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
       ask: null,
       reveal: null,
     });
@@ -159,10 +159,10 @@ describe('game routes (start, lock-in, next)', () => {
     }
 
     expect(
-      await errorOf(await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': kasia.playerKey })),
+      await errorOf(await send('/api/player/answer', { position: 0 }, { 'X-Player-Key': kasia.playerKey })),
     ).toEqual([400, 'not-your-turn']);
     expect(await errorOf(await send('/api/host/game/next'))).toEqual([400, 'not-revealed']);
-    expect((await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': ola.playerKey })).status).toBe(204);
+    expect((await send('/api/player/answer', { position: 0 }, { 'X-Player-Key': ola.playerKey })).status).toBe(204);
 
     const revealed = await phoneView(kasia);
     expect(revealed.table!.turn).toMatchObject({ step: 'revealed', position: 0 });
@@ -184,10 +184,10 @@ describe('game routes (start, lock-in, next)', () => {
       playerId: kasia.playerId,
       step: 'placing',
       position: null,
-      pickedGap: null,
-      selectedGap: null,
+      confirmedSelection: null,
+      selection: null,
       steal: null,
-      clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
+      clock: { name: 'selection', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
       ask: null,
       reveal: null,
     });
@@ -197,7 +197,7 @@ describe('game routes (start, lock-in, next)', () => {
   it('plays the reveal again, not the song, on retry after the reveal', async () => {
     const { ola } = await ready();
     await send('/api/host/game/start');
-    await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': ola.playerKey });
+    await send('/api/player/answer', { position: 0 }, { 'X-Player-Key': ola.playerKey });
     const before = music.calls.length;
 
     expect((await send('/api/host/game/retry')).status).toBe(204);
@@ -210,11 +210,11 @@ describe('game routes (start, lock-in, next)', () => {
     const { ola } = await ready();
     await send('/api/host/game/start');
 
-    expect(
-      await errorOf(await send('/api/player/lock-in', { position: 5 }, { 'X-Player-Key': ola.playerKey })),
-    ).toEqual([400, 'bad-position']);
-    expect((await send('/api/player/lock-in', { position: 'x' }, { 'X-Player-Key': ola.playerKey })).status).toBe(400);
-    expect((await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': 'nope' })).status).toBe(404);
+    expect(await errorOf(await send('/api/player/answer', { position: 5 }, { 'X-Player-Key': ola.playerKey }))).toEqual(
+      [400, 'bad-position'],
+    );
+    expect((await send('/api/player/answer', { position: 'x' }, { 'X-Player-Key': ola.playerKey })).status).toBe(400);
+    expect((await send('/api/player/answer', { position: 0 }, { 'X-Player-Key': 'nope' })).status).toBe(404);
   });
 
   it('starts the game even when the speaker fails, shows the problem and plays on retry', async () => {
@@ -238,12 +238,12 @@ describe('game routes (start, lock-in, next)', () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
       const secret = await secretCard();
-      const lockedIn = await send(
-        '/api/player/lock-in',
+      const answered = await send(
+        '/api/player/answer',
         { position: 1, title: ` ${secret.title.toUpperCase()} `, artist: secret.artist.toLowerCase() },
         { 'X-Player-Key': ola.playerKey },
       );
-      expect(lockedIn.status).toBe(204);
+      expect(answered.status).toBe(204);
 
       const revealed = await hostView();
       expect(revealed.table!.turn.reveal!.answer).toEqual({
@@ -267,7 +267,7 @@ describe('game routes (start, lock-in, next)', () => {
       const open = { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false };
 
       await send(
-        '/api/player/lock-in',
+        '/api/player/answer',
         { position: 1, title: 'ignored', mode: 'voice' },
         { 'X-Player-Key': ola.playerKey },
       );
@@ -292,7 +292,7 @@ describe('game routes (start, lock-in, next)', () => {
     it('auto-advance: no countdown while the verdict is open, one after it; "stop" removes it for this reveal', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
-      await send('/api/player/lock-in', { position: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
+      await send('/api/player/answer', { position: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
       expect((await hostView()).table!.turn.clock).toBeNull();
 
       await send('/api/host/game/verdict', { accepted: false, turnId: await turnId() });
@@ -307,13 +307,13 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await send('/api/host/game/stop-auto-advance', { turnId: await turnId() })).status).toBe(204);
       expect((await hostView()).table!.turn.clock).toBeNull();
       expect((await send('/api/host/game/next')).status).toBe(204);
-      expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'gapPick' });
+      expect((await hostView()).table!.turn.clock).toMatchObject({ name: 'selection' });
     });
 
     it('"next" with the id of a turn that is over is a no-op success: a lost race does not skip a player', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
-      await send('/api/player/lock-in', { position: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
+      await send('/api/player/answer', { position: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
       const revealedId = await turnId();
 
       expect((await send('/api/host/game/next', { turnId: revealedId })).status).toBe(204);
@@ -334,7 +334,7 @@ describe('game routes (start, lock-in, next)', () => {
     it('refuses a verdict that names another turn', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
-      await send('/api/player/lock-in', { position: 0, title: 'x' }, { 'X-Player-Key': ola.playerKey });
+      await send('/api/player/answer', { position: 0, title: 'x' }, { 'X-Player-Key': ola.playerKey });
 
       expect(await errorOf(await send('/api/host/game/verdict', { accepted: true, turnId: 'old-turn' }))).toEqual([
         400,
@@ -347,7 +347,7 @@ describe('game routes (start, lock-in, next)', () => {
       const { kasia, ola } = await ready();
       await send('/api/host/game/start');
       await send(
-        '/api/player/lock-in',
+        '/api/player/answer',
         { position: 9, title: 'Typed Secret', artist: 'Typed Artist' },
         { 'X-Player-Key': ola.playerKey },
       );
@@ -372,7 +372,7 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
 
       const res = await send(
-        '/api/player/lock-in',
+        '/api/player/answer',
         { position: 0, title: 'x'.repeat(81) },
         { 'X-Player-Key': ola.playerKey },
       );
@@ -384,10 +384,10 @@ describe('game routes (start, lock-in, next)', () => {
   describe('host turn controls', () => {
     const SALON = { deviceId: 'sonos-salon' };
     const removePlayer = (id: string) => fetch(`${url}/api/host/players/${id}`, { method: 'DELETE', headers: HOST });
-    const lockInAs = (joinedPlayer: JoinedPlayer, body: object = { position: 0 }) =>
-      send('/api/player/lock-in', body, { 'X-Player-Key': joinedPlayer.playerKey });
+    const answerAs = (joinedPlayer: JoinedPlayer, body: object = { position: 0 }) =>
+      send('/api/player/answer', body, { 'X-Player-Key': joinedPlayer.playerKey });
 
-    it('pauses the music and refuses a phone lock-in and "Next" until the host resumes', async () => {
+    it('pauses the music and refuses a phone Answer and "Next" until the host resumes', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
 
@@ -395,14 +395,14 @@ describe('game routes (start, lock-in, next)', () => {
 
       expect(music.calls.at(-1)).toEqual({ action: 'pause', ...SALON });
       expect((await hostView()).table!.paused).toBe(true);
-      expect(await errorOf(await lockInAs(ola))).toEqual([400, 'paused']);
+      expect(await errorOf(await answerAs(ola))).toEqual([400, 'paused']);
       expect(await errorOf(await send('/api/host/game/next'))).toEqual([400, 'paused']);
       expect((await hostView()).table!.turn.position).toBeNull();
 
       expect((await send('/api/host/game/resume')).status).toBe(204);
 
       expect(music.calls.at(-1)).toEqual({ action: 'resume', ...SALON });
-      expect((await lockInAs(ola)).status).toBe(204);
+      expect((await answerAs(ola)).status).toBe(204);
     });
 
     it('shows a pause that the speaker refuses as a music problem, not as an error answer', async () => {
@@ -417,21 +417,21 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.problem).toBe('speaker-offline');
     });
 
-    it('refuses a lock-in and a pick after the position-pick deadline, when the timer fires too late', async () => {
+    it('refuses an Answer and a Confirmed selection after the Selection deadline, when the ClockTimer fires too late', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
       skewMs = 61_000;
 
-      expect(await errorOf(await send('/api/player/pick', { position: 0 }, { 'X-Player-Key': ola.playerKey }))).toEqual(
-        [400, 'time-over'],
-      );
       expect(
-        await errorOf(await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': ola.playerKey })),
+        await errorOf(await send('/api/player/confirm', { position: 0 }, { 'X-Player-Key': ola.playerKey })),
+      ).toEqual([400, 'time-over']);
+      expect(
+        await errorOf(await send('/api/player/answer', { position: 0 }, { 'X-Player-Key': ola.playerKey })),
       ).toEqual([400, 'time-over']);
       expect((await hostView()).table!.turn).toMatchObject({ step: 'placing', position: null });
     });
 
-    it('runs the position-pick clock: frozen while paused, full again after an undo; "Zakończ turę" is gone', async () => {
+    it('runs the Selection clock: frozen while paused, full again after an undo; "Zakończ turę" is gone', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
       const clock = async () => (await hostView()).table!.turn.clock!;
@@ -443,9 +443,9 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await clock()).remainingMs).toBe(frozen.remainingMs);
       await send('/api/host/game/resume');
 
-      await lockInAs(ola);
+      await answerAs(ola);
       expect((await hostView()).table!.turn.clock).toBeNull();
-      expect((await send('/api/host/game/undo', { move: 'lock-in', depth: 1 })).status).toBe(204);
+      expect((await send('/api/host/game/undo', { move: 'answer', depth: 1 })).status).toBe(204);
       expect(await clock()).toMatchObject({ frozen: false, durationMs: 60_000 });
       expect((await clock()).remainingMs).toBeGreaterThan(55_000);
 
@@ -474,7 +474,7 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.me).toMatchObject({ name: 'Tomek', tokens: 2 });
       expect(view.me.timeline).toHaveLength(1);
       expect(view.table).toMatchObject({ order: [ola.playerId, kasia.playerId], turnSkip: [tomek.playerId] });
-      expect(await errorOf(await lockInAs(tomek))).toEqual([400, 'not-your-turn']);
+      expect(await errorOf(await answerAs(tomek))).toEqual([400, 'not-your-turn']);
       expect((await hostView()).players).toHaveLength(3);
     });
 
@@ -496,7 +496,7 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.players.map(({ id }) => id)).toEqual([ola.playerId]);
       expect(view.table!.order).toEqual([ola.playerId]);
       expect(await phoneView(kasia)).toEqual({ removed: true });
-      expect(await errorOf(await lockInAs(kasia))).toEqual([404, 'no-player-key']);
+      expect(await errorOf(await answerAs(kasia))).toEqual([404, 'no-player-key']);
       expect((await removePlayer('nope')).status).toBe(400);
     });
 
@@ -554,26 +554,26 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
       const active = (await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola;
       const other = active === kasia ? ola : kasia;
-      const pick = (joinedPlayer: JoinedPlayer, position: number) =>
-        send('/api/player/pick', { position }, { 'X-Player-Key': joinedPlayer.playerKey });
+      const confirm = (joinedPlayer: JoinedPlayer, position: number) =>
+        send('/api/player/confirm', { position }, { 'X-Player-Key': joinedPlayer.playerKey });
 
-      expect((await pick(active, 1)).status).toBe(204);
+      expect((await confirm(active, 1)).status).toBe(204);
       expect((await hostView()).table!.turn).toMatchObject({
         position: null,
-        pickedGap: 1,
+        confirmedSelection: 1,
         ask: 'open',
         clock: { name: 'ask' },
       });
-      expect((await pick(active, 0)).status).toBe(204);
-      expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 0, clock: { name: 'ask' } });
-      expect(await errorOf(await pick(other, 0))).toEqual([400, 'not-your-turn']);
-      expect(await errorOf(await pick(active, 5))).toEqual([400, 'bad-position']);
+      expect((await confirm(active, 0)).status).toBe(204);
+      expect((await hostView()).table!.turn).toMatchObject({ confirmedSelection: 0, clock: { name: 'ask' } });
+      expect(await errorOf(await confirm(other, 0))).toEqual([400, 'not-your-turn']);
+      expect(await errorOf(await confirm(active, 5))).toEqual([400, 'bad-position']);
 
-      await lockInAs(active, { position: 0 });
-      expect((await hostView()).table!.turn.pickedGap).toBeNull();
+      await answerAs(active, { position: 0 });
+      expect((await hostView()).table!.turn.confirmedSelection).toBeNull();
     });
 
-    it('keeps a selected position off the TV: only the own phone gets it, and it starts no Answer step', async () => {
+    it('keeps a Selection off the TV: only the own phone gets it, and it starts no Answer step', async () => {
       const { kasia, ola } = await ready();
       await send('/api/host/game/start');
       const active = (await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola;
@@ -584,16 +584,16 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await select(active, 1)).status).toBe(204);
       expect((await hostView()).table!.turn).toMatchObject({
         position: null,
-        pickedGap: null,
-        clock: { name: 'gapPick' },
+        confirmedSelection: null,
+        clock: { name: 'selection' },
       });
-      expect((await phoneView(active)).selectedGap).toBe(1);
-      expect((await phoneView(other)).selectedGap).toBeNull();
+      expect((await phoneView(active)).selection).toBe(1);
+      expect((await phoneView(other)).selection).toBeNull();
       expect(await errorOf(await select(other, 0))).toEqual([400, 'not-your-turn']);
       expect(await errorOf(await select(active, 5))).toEqual([400, 'bad-position']);
 
-      await send('/api/player/pick', { position: 1 }, { 'X-Player-Key': active.playerKey });
-      expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 1, clock: { name: 'ask' } });
+      await send('/api/player/confirm', { position: 1 }, { 'X-Player-Key': active.playerKey });
+      expect((await hostView()).table!.turn).toMatchObject({ confirmedSelection: 1, clock: { name: 'ask' } });
     });
 
     it('answers "Znasz tytuł i wykonawcę?": TAK starts the Answer step, NIE reveals with no answer, both undoable', async () => {
@@ -605,7 +605,7 @@ describe('game routes (start, lock-in, next)', () => {
         send('/api/player/ask', { knows }, { 'X-Player-Key': joinedPlayer.playerKey });
 
       expect(await errorOf(await ask(active, true))).toEqual([400, 'not-your-turn']);
-      await send('/api/player/pick', { position: 1 }, { 'X-Player-Key': active.playerKey });
+      await send('/api/player/confirm', { position: 1 }, { 'X-Player-Key': active.playerKey });
       expect(await errorOf(await ask(other, true))).toEqual([400, 'not-your-turn']);
       expect((await ask(active, 'tak')).status).toBe(400);
 
@@ -644,7 +644,7 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/music/quiet-volume', { percent: 30 });
       expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 30 });
 
-      await lockInAs((await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola);
+      await answerAs((await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola);
       expect(music.calls.at(-1)).toEqual({ action: 'setVolume', ...SALON, percent: 80 });
       const revealed = music.calls.length;
       await send('/api/host/music/quiet-volume', { percent: 10 });
@@ -681,7 +681,7 @@ describe('game routes (start, lock-in, next)', () => {
 
     const earnToken = async (joinedPlayer: JoinedPlayer) => {
       const { title, artist } = await secretCard();
-      await send('/api/player/lock-in', { position: 0, title, artist }, as(joinedPlayer));
+      await send('/api/player/answer', { position: 0, title, artist }, as(joinedPlayer));
     };
 
     it('skips my song for 1 playerKey: a new song plays from the start at half volume, and nothing leaks', async () => {
@@ -699,10 +699,10 @@ describe('game routes (start, lock-in, next)', () => {
         playerId: ola.playerId,
         step: 'placing',
         position: null,
-        pickedGap: null,
-        selectedGap: null,
+        confirmedSelection: null,
+        selection: null,
         steal: null,
-        clock: { name: 'gapPick', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
+        clock: { name: 'selection', remainingMs: expect.any(Number), frozen: false, durationMs: 60_000 },
         ask: null,
         reveal: null,
       });
@@ -925,7 +925,7 @@ describe('game routes (start, lock-in, next)', () => {
     const playTurn = async (joinedPlayers: JoinedPlayer[]): Promise<number> => {
       const view = await hostView();
       const active = joinedPlayers.find(({ playerId }) => playerId === view.table!.turn.playerId)!;
-      await send('/api/player/lock-in', { position: 0 }, as(active));
+      await send('/api/player/answer', { position: 0 }, as(active));
 
       return (await send('/api/host/game/next')).status;
     };
@@ -944,19 +944,19 @@ describe('game routes (start, lock-in, next)', () => {
 
     it('saves the settings in the store, in the lobby and during a game, and refuses a time out of 5-180 s', async () => {
       expect((await hostView()).settings).toEqual({
-        times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
+        times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
         answerMode: 'type',
         songStart: 30,
       });
       expect(
-        (await send('/api/host/game/settings', { times: { gapPick: 90 }, answerMode: 'voice', songStart: 0 })).status,
+        (await send('/api/host/game/settings', { times: { selection: 90 }, answerMode: 'voice', songStart: 0 })).status,
       ).toBe(204);
       await ready();
       await send('/api/host/game/start');
       expect((await send('/api/host/game/settings', { times: { autoAdvance: 30 } })).status).toBe(204);
 
       const saved = {
-        times: { gapPick: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 30 },
+        times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 30 },
         answerMode: 'voice',
         songStart: 0,
       };

@@ -1,11 +1,12 @@
-import { ASK_MS, type ClockName, type GameSettings, type Timer } from '../../shared/game';
+import { ASK_MS, type ClockName, type GameSettings, type ClockSetting } from '../../shared/game';
 import type { GameState } from './state';
 
 const MS_PER_S = 1_000;
 
 export type SettingsChange = { times?: Partial<GameSettings['times']> } & Partial<Omit<GameSettings, 'times'>>;
 
-export const timerMs = (state: GameState, timer: Timer): number => state.settings.times[timer] * MS_PER_S;
+export const clockSettingMs = (state: GameState, setting: ClockSetting): number =>
+  state.settings.times[setting] * MS_PER_S;
 
 export const clockMs = (state: GameState, clock: ClockName): number => {
   if (clock === 'ask') {
@@ -13,10 +14,10 @@ export const clockMs = (state: GameState, clock: ClockName): number => {
   }
 
   if (clock === 'answerStep') {
-    return timerMs(state, state.settings.answerMode === 'voice' ? 'answerVoice' : 'answerType');
+    return clockSettingMs(state, state.settings.answerMode === 'voice' ? 'answerVoice' : 'answerType');
   }
 
-  return timerMs(state, clock);
+  return clockSettingMs(state, clock);
 };
 
 export const setSettings = (state: GameState, { times = {}, answerMode, songStart }: SettingsChange): GameState => ({

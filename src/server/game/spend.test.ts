@@ -3,7 +3,7 @@ import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { lockIn, reveal, selectGap, start } from './turn';
+import { giveAnswer, reveal, select, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
@@ -83,7 +83,7 @@ describe('skip', () => {
   });
 
   it('is refused after the reveal', () => {
-    const revealed = reveal(lockIn(playing(), 'p2', 0));
+    const revealed = reveal(giveAnswer(playing(), 'p2', 0));
 
     expect(refusal(() => skip(revealed, 'p2'))).toBe('not-your-turn');
   });
@@ -151,9 +151,9 @@ describe('trade', () => {
     expect(twice.table!.lastTrade).toEqual({ id: 2, playerId: 'p1', card: card(5, 1990) });
   });
 
-  it('drops the position the active player selected: the new card shifts the positions', () => {
-    const selected = selectGap(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 1);
-    expect(trade(selected, 'p2').table!.turn).toMatchObject({ position: null, selected: null });
+  it('drops the position the active player selection: the new card shifts the positions', () => {
+    const withSelection = select(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 1);
+    expect(trade(withSelection, 'p2').table!.turn).toMatchObject({ position: null, selection: null });
   });
 
   it('works for the active player in the placing step, and after the reveal', () => {
@@ -161,7 +161,7 @@ describe('trade', () => {
     expect(playerOf(placing, 'p2').timeline).toHaveLength(2);
     expect(placing.table!.turn.card).toEqual(card(3, 1992));
 
-    const revealed = trade(reveal(lockIn(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 0)), 'p2');
+    const revealed = trade(reveal(giveAnswer(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 0)), 'p2');
     expect(playerOf(revealed, 'p2').tokens).toBe(0);
   });
 

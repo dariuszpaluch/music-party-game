@@ -4,28 +4,28 @@ import type { AnswerMode } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { secondsLeft, useCountdown, type Running } from '../../shared/useCountdown';
 import { Chip } from '../../ui/Chip';
+import { ClockRing, type ClockTone } from '../../ui/ClockRing';
 import { Icon } from '../../ui/Icon';
-import { TimerRing, type TimerTone } from '../../ui/TimerRing';
 import type { HostStep } from './HostPlayPanel';
 import { STEP_NUMBER } from './HostPlayPanel';
 import styles from './TurnClock.module.css';
 
 const t = DICTIONARY.pl;
 
-export type ClockKind = 'pick' | 'ask' | 'answerStep' | 'steal' | 'thief';
+export type ClockKind = 'selection' | 'ask' | 'answerStep' | 'steal' | 'thief';
 
 /** Test ids are kebab-case. */
 const testIdOf = (kind: ClockKind): string => (kind === 'answerStep' ? 'answer-step' : kind);
 
-const RING_TONES: Record<ClockKind, TimerTone> = {
-  pick: 'turn',
+const RING_TONES: Record<ClockKind, ClockTone> = {
+  selection: 'turn',
   ask: 'title',
   answerStep: 'title',
   steal: 'steal',
   thief: 'steal',
 };
 const CALL_COLORS: Record<ClockKind, string> = {
-  pick: styles.turn,
+  selection: styles.turn,
   ask: styles.title,
   answerStep: styles.title,
   steal: styles.steal,
@@ -34,7 +34,7 @@ const CALL_COLORS: Record<ClockKind, string> = {
 const callOf = (kind: ClockKind, answerMode: AnswerMode): string =>
   kind === 'answerStep' && answerMode === 'voice' ? t.sayingTvCall : CALLS[kind];
 const CALLS: Record<ClockKind, string> = {
-  pick: t.gapPickTv,
+  selection: t.selectionTv,
   ask: t.askTvCall,
   answerStep: t.typingTv,
   steal: t.stealTv,
@@ -71,7 +71,7 @@ export const TurnClock = ({
           </Chip>
         )}
       </div>
-      <TimerRing className={styles.ring} leftMs={left} totalMs={clock.durationMs} tone={RING_TONES[kind]} size={size} />
+      <ClockRing className={styles.ring} leftMs={left} totalMs={clock.durationMs} tone={RING_TONES[kind]} size={size} />
     </div>
   );
 };
@@ -84,7 +84,7 @@ export const HostStepTile = ({
   clock: (Running & { durationMs: number }) | null;
 }): ReactNode => {
   const left = useCountdown(clock);
-  const kind = step === 'place' ? 'pick' : 'answerStep';
+  const kind = step === 'place' ? 'selection' : 'answerStep';
 
   return (
     <div

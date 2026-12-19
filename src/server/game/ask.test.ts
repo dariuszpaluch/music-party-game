@@ -4,7 +4,7 @@ import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { setSettings } from './settings';
 import { newGame, type Card, type GameState } from './state';
-import { lockIn, pickGap, start } from './turn';
+import { giveAnswer, confirmSelection, start } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { hostView, playerView } from './views';
 
@@ -30,7 +30,7 @@ const placing = (): GameState => {
 };
 
 const turnOf = (state: GameState) => state.table!.turn;
-const asking = (): GameState => settleClock(pickGap(placing(), 'p2', 1, NOW), NOW);
+const asking = (): GameState => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
 
 describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   it('starts when a phone confirms its position, with a fixed 10 s clock that no setting changes', () => {
@@ -40,12 +40,16 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       ask: 'open',
       clock: { name: 'ask', endsAt: NOW + ASK_MS, leftMs: null, ms: ASK_MS },
     });
-    const slow = setSettings(placing(), { times: { answerType: 60, answerVoice: 60, gapPick: 180 } });
-    expect(turnOf(settleClock(pickGap(slow, 'p2', 1, NOW), NOW)).clock?.ms).toBe(ASK_MS);
+    const slow = setSettings(placing(), { times: { answerType: 60, answerVoice: 60, selection: 180 } });
+    expect(turnOf(settleClock(confirmSelection(slow, 'p2', 1, NOW), NOW)).clock?.ms).toBe(ASK_MS);
   });
 
   it('shows the step and its clock to the TV and to every phone', () => {
-    const expected = { ask: 'open', pickedGap: 1, clock: { name: 'ask', remainingMs: 4_000, durationMs: ASK_MS } };
+    const expected = {
+      ask: 'open',
+      confirmedSelection: 1,
+      clock: { name: 'ask', remainingMs: 4_000, durationMs: ASK_MS },
+    };
     expect(hostView(asking(), NOW + 6_000).table!.turn).toMatchObject(expected);
     expect(playerView(asking(), 'p1', NOW + 6_000)).toMatchObject({ table: { turn: expected } });
     expect(hostView(placing(), NOW).table!.turn.ask).toBeNull();
@@ -61,14 +65,14 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     const state = placing();
     const phoneless = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
 
-    expect(turnOf(settleClock(pickGap(phoneless, 'p2', 1), NOW))).toMatchObject({
+    expect(turnOf(settleClock(confirmSelection(phoneless, 'p2', 1), NOW))).toMatchObject({
       ask: null,
       clock: { name: 'answerStep' },
     });
   });
 
   it('keeps the step when the player confirms another position', () => {
-    expect(turnOf(settleClock(pickGap(asking(), 'p2', 0, NOW + 1_000), NOW + 1_000))).toMatchObject({
+    expect(turnOf(settleClock(confirmSelection(asking(), 'p2', 0, NOW + 1_000), NOW + 1_000))).toMatchObject({
       position: 0,
       ask: 'open',
       clock: { name: 'ask', endsAt: NOW + ASK_MS },
@@ -147,10 +151,10 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     expect(() => answerAsk(asking(), 'p2', true, NOW + ASK_MS)).toThrow('time-over');
   });
 
-  it('takes a lock-in sent in the step as TAK with the answer', () => {
-    const locked = lockIn(asking(), 'p2', 1, { title: 'Song 3', artist: 'x' }, NOW);
+  it('takes an Answer sent in the step as TAK with the answer', () => {
+    const answered = giveAnswer(asking(), 'p2', 1, { title: 'Song 3', artist: 'x' }, NOW);
 
-    expect(turnOf(locked)).toMatchObject({ ask: 'yes', answer: { title: 'Song 3' } });
+    expect(turnOf(answered)).toMatchObject({ ask: 'yes', answer: { title: 'Song 3' } });
   });
 
   it('"Cofnij ruch" takes TAK and NIE back to the question with its full time', () => {

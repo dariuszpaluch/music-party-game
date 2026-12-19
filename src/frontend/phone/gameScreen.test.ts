@@ -11,20 +11,20 @@ const player = (id: string, tokens = 2): PublicPlayer => ({
   timeline: [{ year: 1990, title: 'T', artist: 'A' }],
   stats: { steals: 0, right: 0 },
 });
-const GAP_PICK: TurnView = {
+const SELECTING: TurnView = {
   playerId: 'Kasia',
   step: 'placing',
   position: null,
-  pickedGap: null,
-  selectedGap: null,
+  confirmedSelection: null,
+  selection: null,
   steal: null,
-  clock: { name: 'gapPick', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
+  clock: { name: 'selection', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
   ask: null,
   reveal: null,
 };
 const ANSWER_STEP: TurnView = {
-  ...GAP_PICK,
-  pickedGap: 1,
+  ...SELECTING,
+  confirmedSelection: 1,
   clock: { name: 'answerStep', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
 };
 const WINDOW: StealWindow = {
@@ -35,7 +35,7 @@ const WINDOW: StealWindow = {
   thief: null,
   passed: [],
 };
-const STEALING: TurnView = { ...GAP_PICK, step: 'stealing', position: 1, clock: null, steal: WINDOW };
+const STEALING: TurnView = { ...SELECTING, step: 'stealing', position: 1, clock: null, steal: WINDOW };
 const REVEAL: RevealView = {
   turnId: 'x',
   card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
@@ -57,7 +57,7 @@ const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameV
     me,
     players: [player('Kasia'), me],
     standings: null,
-    selectedGap: null,
+    selection: null,
     table: {
       paused: false,
       turnSkip: [],
@@ -74,16 +74,16 @@ const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameV
   };
 };
 
-const MY_TURN: TurnView = { ...GAP_PICK, playerId: 'Ola' };
+const MY_TURN: TurnView = { ...SELECTING, playerId: 'Ola' };
 
 describe('gameScreen', () => {
-  it('is wait while another player picks a position or gives the title', () => {
-    expect(gameScreen(view(GAP_PICK))).toBe('wait');
+  it('is wait while another player selects a position or gives the title', () => {
+    expect(gameScreen(view(SELECTING))).toBe('wait');
     expect(gameScreen(view(ANSWER_STEP))).toBe('wait');
   });
 
   it('is paused while the host paused the game, on any turn, and the same screen comes back after the resume', () => {
-    for (const turn of [GAP_PICK, MY_TURN, STEALING, REVEALED]) {
+    for (const turn of [SELECTING, MY_TURN, STEALING, REVEALED]) {
       expect(gameScreen(view(turn, 3, { paused: true }), 'trade')).toBe('paused');
     }
 
@@ -91,37 +91,37 @@ describe('gameScreen', () => {
   });
 
   it('is exch while I ask to trade on another turn with 3 tokens', () => {
-    expect(gameScreen(view(GAP_PICK, 3), 'trade')).toBe('exch');
+    expect(gameScreen(view(SELECTING, 3), 'trade')).toBe('exch');
     expect(gameScreen(view(REVEALED, 3), 'trade')).toBe('exch');
   });
 
   it('drops the trade question when the trade is not possible any more', () => {
-    expect(gameScreen(view(GAP_PICK, 2), 'trade')).toBe('wait');
+    expect(gameScreen(view(SELECTING, 2), 'trade')).toBe('wait');
     expect(gameScreen(view(STEALING, 3), 'trade')).toBe('steal');
-    expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('pick');
+    expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('selection');
   });
 
-  it('is pick on my position pick, and skip while I ask to skip the song', () => {
-    expect(gameScreen(view(MY_TURN))).toBe('pick');
+  it('is selection on my Selection, and skip while I ask to skip the song', () => {
+    expect(gameScreen(view(MY_TURN))).toBe('selection');
     expect(gameScreen(view(MY_TURN), 'skip')).toBe('skip');
   });
 
   it('drops the skip question without a token, in the Answer step and during a pause', () => {
-    expect(gameScreen(view(MY_TURN, 0), 'skip')).toBe('pick');
-    expect(gameScreen(view({ ...MY_TURN, pickedGap: 1 }), 'skip')).toBe('say');
+    expect(gameScreen(view(MY_TURN, 0), 'skip')).toBe('selection');
+    expect(gameScreen(view({ ...MY_TURN, confirmedSelection: 1 }), 'skip')).toBe('say');
     expect(gameScreen(view(MY_TURN, 2, { paused: true }), 'skip')).toBe('paused');
   });
 
   it('is ask while my confirmed position waits for "Znasz tytuł i wykonawcę?", with no skip question', () => {
-    const asking: TurnView = { ...MY_TURN, pickedGap: 1, ask: 'open' };
+    const asking: TurnView = { ...MY_TURN, confirmedSelection: 1, ask: 'open' };
     expect(gameScreen(view(asking))).toBe('ask');
     expect(gameScreen(view(asking), 'skip')).toBe('ask');
     expect(gameScreen(view({ ...asking, ask: 'yes' }))).toBe('say');
-    expect(gameScreen(view({ ...GAP_PICK, pickedGap: 1, ask: 'open' }))).toBe('wait');
+    expect(gameScreen(view({ ...SELECTING, confirmedSelection: 1, ask: 'open' }))).toBe('wait');
   });
 
   it('is say in the Answer step when the host chose voice, and type when the host chose typing', () => {
-    const answerStep: TurnView = { ...MY_TURN, pickedGap: 1, ask: 'yes' };
+    const answerStep: TurnView = { ...MY_TURN, confirmedSelection: 1, ask: 'yes' };
     expect(gameScreen({ ...view(answerStep), answerMode: 'voice' })).toBe('say');
     expect(gameScreen({ ...view(answerStep), answerMode: 'type' })).toBe('type');
   });
@@ -202,12 +202,12 @@ describe('gameScreen in the steal window', () => {
 
 describe('canTrade', () => {
   it('is true only on another turn, outside the steal window, from 3 tokens and not paused', () => {
-    expect(canTrade(view(GAP_PICK, 3))).toBe(true);
+    expect(canTrade(view(SELECTING, 3))).toBe(true);
     expect(canTrade(view(ANSWER_STEP, 3))).toBe(true);
     expect(canTrade(view(REVEALED, 3))).toBe(true);
-    expect(canTrade(view(GAP_PICK, 2))).toBe(false);
+    expect(canTrade(view(SELECTING, 2))).toBe(false);
     expect(canTrade(view(STEALING, 3))).toBe(false);
     expect(canTrade(view(MY_TURN, 3))).toBe(false);
-    expect(canTrade(view(GAP_PICK, 3, { paused: true }))).toBe(false);
+    expect(canTrade(view(SELECTING, 3, { paused: true }))).toBe(false);
   });
 });

@@ -41,15 +41,15 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
 };
 
 /**
- * After the lock-in (a lock-in or the end of the Answer step) the steal window opens only in a game that has one, and
+ * After the Answer (sent, or the end of the Answer step) the steal window opens only in a game that has one, and
  * only when another player has a token to steal with. Else the card is revealed at once.
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
   const [was, turn] = [before?.phase === 'playing' ? before.table?.turn : undefined, table?.turn];
   const locked = !!before && !!was && !!turn && was.card.spotifyId === turn.card.spotifyId && was.step === 'placing';
-  const endsTheTurnWithoutLockIn = sim.lastMove === 'undo' || sim.lastMove === 'remove';
+  const endsTheTurnWithoutAnswer = sim.lastMove === 'undo' || sim.lastMove === 'remove';
 
-  if (!locked || endsTheTurnWithoutLockIn || turn.step === 'placing') {
+  if (!locked || endsTheTurnWithoutAnswer || turn.step === 'placing') {
     return;
   }
 
@@ -62,7 +62,7 @@ export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
 
   if ((turn.step === 'stealing') !== opens) {
     throw new Error(
-      `after the lock-in the turn is ${turn.step}, but with ${sim.stealWindow ? 'a' : 'no'} steal window and ${challenger ? 'a' : 'no'} challenger with a token it must ${opens ? 'open a window' : 'reveal at once'}`,
+      `after the Answer the turn is ${turn.step}, but with ${sim.stealWindow ? 'a' : 'no'} steal window and ${challenger ? 'a' : 'no'} challenger with a token it must ${opens ? 'open a window' : 'reveal at once'}`,
     );
   }
 };
@@ -284,17 +284,17 @@ const wrongPositions = (state: GameState): number[] => {
 };
 
 /** `min`: the wrong positions the timeline must have (2: a thief could pick another wrong one). */
-export const wrongLock = (min: number) =>
-  move('wrongLock', async (sim, state) => {
+export const wrongAnswer = (min: number) =>
+  move('wrongAnswer', async (sim, state) => {
     const wrong = wrongPositions(state);
 
     if (!mayChoosePosition(state, wrong[0] ?? Infinity) || wrong.length < min) {
       return null;
     }
 
-    const res = await sendPosition(sim, state, 'lock-in', { position: wrong[0] });
+    const res = await sendPosition(sim, state, 'answer', { position: wrong[0] });
 
-    return { res, expect: 'ok', changes: positionChange('lock-in', wrong[0]) } satisfies Sent;
+    return { res, expect: 'ok', changes: positionChange('answer', wrong[0]) } satisfies Sent;
   });
 
 export const thiefPicks = (right: boolean) =>
@@ -330,7 +330,7 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
     check: () => true,
     run: async (model, sim) => {
-      for (const part of [toPlacing, wrongLock(right ? 1 : 2), claim(0, true), thiefPicks(right), windowEnds]) {
+      for (const part of [toPlacing, wrongAnswer(right ? 1 : 2), claim(0, true), thiefPicks(right), windowEnds]) {
         await part.run(model, sim);
       }
     },
@@ -340,7 +340,7 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
 const passRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toPlacing, wrongLock(1), ...sim.joinedPlayers.map(() => pass(0, true))]) {
+    for (const part of [toPlacing, wrongAnswer(1), ...sim.joinedPlayers.map(() => pass(0, true))]) {
       await part.run(model, sim);
     }
   },
@@ -350,7 +350,7 @@ const passRun = fc.constant({
 const passDuringPickRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toPlacing, wrongLock(2), claim(0, true), pass(0, true), thiefPicks(false)]) {
+    for (const part of [toPlacing, wrongAnswer(2), claim(0, true), pass(0, true), thiefPicks(false)]) {
       await part.run(model, sim);
     }
   },

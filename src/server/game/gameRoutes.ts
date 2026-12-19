@@ -16,14 +16,14 @@ import { refuse, type ChangeGame, type GameDocument } from './gameStore';
 import { omitSong, repeatTurn, requirePhoneless, setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip, trade } from './spend';
-import { songStartSchema, timerSchema, type GameState } from './state';
+import { songStartSchema, clockSettingSchema, type GameState } from './state';
 import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
-import { judgeAnswer, lockIn, type LockInAnswer, next, pickGap, selectGap, start, tableOf } from './turn';
+import { judgeAnswer, giveAnswer, type GivenAnswer, next, confirmSelection, select, start, tableOf } from './turn';
 import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
-const lockInSchema = z.object({
+const answerSchema = z.object({
   position: z.number().int().min(0),
   title: typed,
   artist: typed,
@@ -35,12 +35,12 @@ const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX
 const settingsSchema = z.object({
   times: z
     .object({
-      gapPick: timerSchema,
-      answerVoice: timerSchema,
-      answerType: timerSchema,
-      steal: timerSchema,
-      thiefPick: timerSchema,
-      autoAdvance: timerSchema,
+      selection: clockSettingSchema,
+      answerVoice: clockSettingSchema,
+      answerType: clockSettingSchema,
+      steal: clockSettingSchema,
+      thiefPick: clockSettingSchema,
+      autoAdvance: clockSettingSchema,
     })
     .partial()
     .optional(),
@@ -51,7 +51,7 @@ const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1
 const turnSchema = z.object({ turnId: z.string() });
 const optionalTurnSchema = turnSchema.partial();
 const hostPositionSchema = turnSchema.extend({ position: z.number().int().min(0) });
-const hostLockInSchema = turnSchema.extend(lockInSchema.shape);
+const hostAnswerSchema = turnSchema.extend(answerSchema.shape);
 const hostThiefSchema = turnSchema.extend({ playerId: z.string() });
 const hostStealSchema = hostThiefSchema.extend({ position: z.number().int().min(0) });
 const tradeSchema = z.object({ playerId: z.string() });
@@ -88,18 +88,18 @@ export const createGameRoutes = ({
   random,
 }: GameRouteOptions) => {
   const windowMs = (): number | undefined => (typeof stealMs === 'function' ? stealMs() : stealMs);
-  const lockInAndOpenWindow = (
+  const giveAnswerAndOpenWindow = (
     state: GameState,
     playerId: string,
     position: number,
-    answer: LockInAnswer,
+    answer: GivenAnswer,
     nowMs?: number,
   ): GameState =>
     recordUndo(
       state,
-      'lock-in',
+      'answer',
       playerId,
-      startSteal(lockIn(state, playerId, position, answer, nowMs), now(), windowMs()),
+      startSteal(giveAnswer(state, playerId, position, answer, nowMs), now(), windowMs()),
     );
 
   const host = express.Router();
@@ -270,21 +270,21 @@ export const createGameRoutes = ({
     requirePhoneless(state, tableOf(state).turn.playerId);
   };
 
-  host.post('/game/host-play/pick', async (req, res) => {
+  host.post('/game/host-play/confirm', async (req, res) => {
     const { turnId, position } = parseWith(hostPositionSchema, req.body);
     await changeGame((state) => {
       hostTurn(state, turnId);
 
-      return pickGap(state, tableOf(state).turn.playerId, position);
+      return confirmSelection(state, tableOf(state).turn.playerId, position);
     });
     res.status(204).end();
   });
-  host.post('/game/host-play/lock-in', async (req, res) => {
-    const { turnId, position, title, artist, mode } = parseWith(hostLockInSchema, req.body);
+  host.post('/game/host-play/answer', async (req, res) => {
+    const { turnId, position, title, artist, mode } = parseWith(hostAnswerSchema, req.body);
     const after = await changeGame((state) => {
       hostTurn(state, turnId);
 
-      return lockInAndOpenWindow(state, tableOf(state).turn.playerId, position, { title, artist, mode });
+      return giveAnswerAndOpenWindow(state, tableOf(state).turn.playerId, position, { title, artist, mode });
     });
 
     if (after.table?.turn.step === 'revealed') {
@@ -396,13 +396,13 @@ export const createGameRoutes = ({
   player.post('/player/select', async (req, res) => {
     const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => selectGap(state, id, position, now()));
+    await changeGame((state) => select(state, id, position, now()));
     res.status(204).end();
   });
-  player.post('/player/pick', async (req, res) => {
+  player.post('/player/confirm', async (req, res) => {
     const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => pickGap(state, id, position, now()));
+    await changeGame((state) => confirmSelection(state, id, position, now()));
     res.status(204).end();
   });
   player.post('/player/ask', async (req, res) => {
@@ -418,10 +418,12 @@ export const createGameRoutes = ({
 
     res.status(204).end();
   });
-  player.post('/player/lock-in', async (req, res) => {
-    const { position, title, artist, mode } = parseWith(lockInSchema, req.body);
+  player.post('/player/answer', async (req, res) => {
+    const { position, title, artist, mode } = parseWith(answerSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    const after = await changeGame((state) => lockInAndOpenWindow(state, id, position, { title, artist, mode }, now()));
+    const after = await changeGame((state) =>
+      giveAnswerAndOpenWindow(state, id, position, { title, artist, mode }, now()),
+    );
 
     if (after.table?.turn.step === 'revealed') {
       await effects.revealTurn();

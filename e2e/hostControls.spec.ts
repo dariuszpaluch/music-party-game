@@ -3,10 +3,10 @@ import type { Page } from '@playwright/test';
 import { expect, knowTitle, meBar, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
-const forceLockIn = (phone: Page): Promise<[number, string]> =>
+const forceAnswer = (phone: Page): Promise<[number, string]> =>
   phone.evaluate(async () => {
     const joinedPlayer = JSON.parse(localStorage.getItem('music-party-player-key') ?? '{}') as { playerKey: string };
-    const res = await fetch('/api/player/lock-in', {
+    const res = await fetch('/api/player/answer', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -49,7 +49,7 @@ test(
     await startGame(host);
     const { active, other } = await activePhones(host, phones);
     await active.getByTestId('position-0').click();
-    await active.getByTestId('gap-confirm').click();
+    await active.getByTestId('confirm-selection').click();
     await knowTitle(active);
 
     await host.getByTestId('pause-toggle').click();
@@ -59,18 +59,18 @@ test(
     await expect(other.getByTestId('phone-paused')).toBeVisible();
     await expect(active.getByTestId('phone-paused')).toContainText('Host wstrzymał grę.');
     await expect(active.getByTestId('me-bar')).toBeVisible();
-    await expect(active.getByTestId('lock-in')).toHaveCount(0);
+    await expect(active.getByTestId('give-answer')).toHaveCount(0);
     await expect(active.getByTestId('position-1')).toHaveCount(0);
     await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
     await expect(host.getByTestId('next-turn')).toBeDisabled();
-    expect(await forceLockIn(active)).toEqual([400, 'paused']);
+    expect(await forceAnswer(active)).toEqual([400, 'paused']);
     await expect(host.getByTestId('answer-step-countdown')).toBeVisible();
 
     await host.getByTestId('pause-toggle').click();
 
     await expect(host.getByTestId('paused-banner')).toBeHidden();
     await expect(active.getByTestId('phone-paused')).toBeHidden();
-    await active.getByTestId('lock-in').click();
+    await active.getByTestId('give-answer').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
   },
 );
@@ -99,7 +99,7 @@ test(
 
     await expect(active.getByTestId('turn-skip-banner')).toContainText('Gramy od następnej rundy');
     await expect(meBar(active)).toHaveAccessibleName(/Masz 1 kartę i 2 z 5 żetonów/);
-    await expect(active.getByTestId('lock-in')).toBeHidden();
+    await expect(active.getByTestId('give-answer')).toBeHidden();
     await expect(host.getByTestId('tv-player')).toHaveCount(2);
     await expect(host.getByTestId('tv-turn-skip')).toHaveText('od następnej rundy');
   },

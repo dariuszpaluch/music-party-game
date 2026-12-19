@@ -233,8 +233,8 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         players={players}
         table={table}
         position={turn.position}
-        pickedGap={turn.pickedGap}
-        selectedGap={turn.selectedGap}
+        confirmedSelection={turn.confirmedSelection}
+        selection={turn.selection}
         steal={turn.steal}
         clock={turn.clock}
         ask={turn.ask}

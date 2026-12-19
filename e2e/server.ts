@@ -56,8 +56,8 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
     stealMs: () => window.ms,
     clockMs: OPEN_CLOCK_MS,
     now: () => new Date(Date.now() + clock.offset),
-    onClockTimer: (timer) => {
-      got.clockTimer = timer;
+    onClockTimer: (armed) => {
+      got.clockTimer = armed;
     },
     random: seed ? seededRandom(seed) : undefined,
     covers: covers ? async (spotifyId) => coverUrl(spotifyId) : undefined,

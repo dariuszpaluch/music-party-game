@@ -34,13 +34,13 @@ const players = (activeCards: number, activePhone = true): PublicPlayer[] =>
 
 const view = ({
   activeCards = 3,
-  pickedGap = null,
+  confirmedSelection = null,
   steal = null,
   clock = null,
   activePhone = true,
 }: {
   activeCards?: number;
-  pickedGap?: number | null;
+  confirmedSelection?: number | null;
   steal?: StealWindow | null;
   clock?: ClockView | null;
   activePhone?: boolean;
@@ -57,8 +57,8 @@ const view = ({
       playerId: 'kasia',
       step: steal ? 'stealing' : 'placing',
       position: steal ? 2 : null,
-      pickedGap,
-      selectedGap: null,
+      confirmedSelection,
+      selection: null,
       steal,
       clock,
       ask: null,
@@ -169,20 +169,20 @@ const clockOf = (name: ClockView['name'], remaining: number, duration: number): 
 });
 
 test(
-  'the TV shows the position call while the player picks a position',
+  'the TV shows the position call while the player selects a position',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
-    await showTurn(host, view({ clock: clockOf('gapPick', 41_000, 60_000) }));
-    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera miejsce');
-    await expect(host.getByTestId('pick-countdown').getByRole('timer')).toHaveAccessibleName('41 s');
+    await showTurn(host, view({ clock: clockOf('selection', 41_000, 60_000) }));
+    await expect(host.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
+    await expect(host.getByTestId('selection-countdown').getByRole('timer')).toHaveAccessibleName('41 s');
     await expect(host.getByTestId('turn-state')).toHaveCount(0);
   },
 );
 
 test('the TV shows the title call while the player types', { tag: '@desktop-only' }, async ({ party }) => {
   const host = await party.openHost();
-  await showTurn(host, view({ pickedGap: 1, clock: clockOf('answerStep', 12_000, 20_000) }));
+  await showTurn(host, view({ confirmedSelection: 1, clock: clockOf('answerStep', 12_000, 20_000) }));
   await expect(host.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
   await expect(host.getByTestId('answer-step-countdown').getByRole('timer')).toHaveAccessibleName('12 s');
   await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
@@ -209,11 +209,11 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
-    await showTurn(host, view({ activePhone: false, clock: clockOf('gapPick', 41_000, 60_000) }));
+    await showTurn(host, view({ activePhone: false, clock: clockOf('selection', 41_000, 60_000) }));
     await expect(host.getByTestId('host-plays-for')).toHaveText('host gra za Kasia');
     await expect(host.getByTestId('host-step')).toHaveText('Krok 1 z 4 · miejsce');
     await expect(host.getByTestId('turn-state')).toHaveText('Host klika za Kasia · wskaż miejsce');
-    await expect(host.getByTestId('pick-seconds')).toHaveText('41');
+    await expect(host.getByTestId('selection-seconds')).toHaveText('41');
     await expect(host.getByTestId('mystery-card')).toHaveCount(0);
     await expect(host.getByTestId('host-position-0')).toHaveText('Tutaj');
     expect((await host.getByTestId('host-position-0').boundingBox())?.width).toBe(68);
@@ -229,11 +229,14 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const host = await party.openHost();
-    await showTurn(host, view({ activePhone: false, pickedGap: 1, clock: clockOf('answerStep', 12_000, 20_000) }));
+    await showTurn(
+      host,
+      view({ activePhone: false, confirmedSelection: 1, clock: clockOf('answerStep', 12_000, 20_000) }),
+    );
     await expect(host.getByTestId('host-step')).toHaveText('Krok 2 z 4 · czas na odpowiedź');
     await expect(host.getByTestId('answer-step-seconds')).toHaveText('12');
     await expect(host.getByTestId('host-position-1')).toHaveAttribute('aria-pressed', 'true');
-    await expect(host.getByTestId('host-play')).toContainText('Po 20 s miejsce zostaje zablokowane bez odpowiedzi.');
+    await expect(host.getByTestId('host-play')).toContainText('Po 20 s miejsce idzie bez odpowiedzi.');
   },
 );
 
@@ -273,7 +276,7 @@ const SIZES = [
 
 for (const size of SIZES) {
   for (const [label, hostView] of [
-    ['15 cards and the "?" card', view({ activeCards: 15, pickedGap: 7 })],
+    ['15 cards and the "?" card', view({ activeCards: 15, confirmedSelection: 7 })],
     [
       '14 cards, the "?" card and a steal card',
       view({ activeCards: 14, steal: stealOf([{ playerId: 'tomek', position: 5 }]) }),
@@ -301,7 +304,7 @@ for (const size of SIZES) {
     { tag: '@desktop-only' },
     async ({ party }) => {
       const host = await party.openHost();
-      await showTurn(host, view({ activeCards: 15, activePhone: false, pickedGap: 7 }), size);
+      await showTurn(host, view({ activeCards: 15, activePhone: false, confirmedSelection: 7 }), size);
       await expect(host.getByTestId('host-position-7')).toHaveAttribute('aria-pressed', 'true');
       await host.screenshot({ path: test.info().outputPath(`host-turn-${size.width}x${size.height}.png`) });
       expect(await timelineLayoutOf(host)).toEqual({

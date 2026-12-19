@@ -1,13 +1,13 @@
 import { STEAL_COST } from '../../shared/game';
 import { refuse } from './gameStore';
-import { timerMs } from './settings';
+import { clockSettingMs } from './settings';
 import type { GameState, Player } from './state';
 import { reveal, tableOf, withTurn } from './turn';
 
 const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
 
 /** Reveals at once when nobody can steal. A `durationMs` of 0 or less means no window. */
-export const startSteal = (state: GameState, nowMs: number, durationMs = timerMs(state, 'steal')): GameState => {
+export const startSteal = (state: GameState, nowMs: number, durationMs = clockSettingMs(state, 'steal')): GameState => {
   const { turn } = tableOf(state);
 
   if (durationMs <= 0 || !state.players.some((player) => canSteal(player, turn.playerId))) {

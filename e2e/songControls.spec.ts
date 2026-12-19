@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { lockIn, prepare } from './partyTable';
+import { giveAnswer, prepare } from './partyTable';
 import { expect, OPEN_STEAL_MS, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
@@ -120,7 +120,7 @@ test(
     await startGame(host);
     const { active } = await activePhones(host, phones);
     await prepare(active, 0);
-    await lockIn(active);
+    await giveAnswer(active);
     await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'stealing');
 
     const value = host.getByTestId('volume-value');

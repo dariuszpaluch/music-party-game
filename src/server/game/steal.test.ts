@@ -15,7 +15,7 @@ import {
   steal as pickAt,
   thiefTimeout,
 } from './steal';
-import { lockIn, start, withTurn } from './turn';
+import { giveAnswer, start, withTurn } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { hostView, playerView } from './views';
 
@@ -46,7 +46,7 @@ const playing = (): GameState => {
 };
 
 const window = (position: number, state = playing(), typed?: { title: string; artist: string }): GameState =>
-  startSteal(lockIn(state, 'p2', position, typed), NOW);
+  startSteal(giveAnswer(state, 'p2', position, typed), NOW);
 
 const offline = (): GameState => withPlayer(playing(), 'p1', { phone: false });
 
@@ -80,7 +80,7 @@ const steal = (state: GameState, playerId: string, position: number, at = NOW + 
 const end = (state: GameState): GameState => finishSteal(state, NOW + STEAL_MS);
 
 describe('the steal window', () => {
-  it('opens at the lock-in with a 10 s deadline', () => {
+  it('opens at the Answer with a 10 s deadline', () => {
     const open = window(1);
 
     expect(STEAL_MS).toBe(10_000);
@@ -153,7 +153,7 @@ describe('steal', () => {
     const open = window(1);
     const rich = withPlayer(withPlayer(open, 'p2', { tokens: 3 }), 'p3', { tokens: 3 });
 
-    expect(refusal(() => trade(rich, 'p2'))).toBe('locked-in');
+    expect(refusal(() => trade(rich, 'p2'))).toBe('answer-given');
     expect(playerOf(trade(rich, 'p3'), 'p3').timeline).toHaveLength(2);
   });
 });
@@ -218,7 +218,7 @@ describe('the window and other changes', () => {
     expect(playerOf(after, 'p3').tokens).toBe(1);
   });
 
-  it('refuses "Kradnę!" after the deadline, before the timer fires', () => {
+  it('refuses "Kradnę!" after the deadline, before the ClockTimer fires', () => {
     expect(refusal(() => claim(window(1), 'p3', NOW + STEAL_MS))).toBe('not-stealing');
   });
 
@@ -309,7 +309,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     expect(turnOf(finishClocks(after, T + 3_000 + 6_000)!.state).step).toBe('revealed');
   });
 
-  it('refuses a pick after the thief clock, before the timer fires', () => {
+  it('refuses a pick after the thief clock, before the ClockTimer fires', () => {
     expect(refusal(() => pickAt(thief(), 'p3', 1, T + 10_000))).toBe('time-over');
   });
 

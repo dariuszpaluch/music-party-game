@@ -25,7 +25,7 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   const next = after.table;
 
   if (!turn || !next || turn.position === null) {
-    throw new Error('the window had no locked position');
+    throw new Error('the window had no answered position');
   }
 
   const timeline = activeTimeline(before);

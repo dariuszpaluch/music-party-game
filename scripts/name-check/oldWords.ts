@@ -153,7 +153,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /(?<![\w.-])track: /g,
   },
   { words: ['track'], files: /\.css$/ },
-  { words: ['track'], files: /(Switch|Segmented|TimerRing)\.tsx$/, text: /\btrack\b/g },
+  { words: ['track'], files: /(Switch|Segmented|ClockRing)\.tsx$/, text: /\btrack\b/g },
   { words: ['track'], files: /\.tsx$/, text: /(?<![\w-])track="/g },
   { words: ['track', 'enabled', 'manual'], files: /^renovate\.json$/ },
   { words: ['manual'], text: /redirect: 'manual'/g },
@@ -231,9 +231,25 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['timer'], files: /clockTimer(\.test)?\.ts$/ },
   {
     words: ['timer'],
-    text: /\b(set|clear)(Timeout|Interval)\b|\b\w*FakeTimers\b|\b\w*Timers\w*\b|\bconst timer = set\w+|\(timer\)|\bclockTimer\b|\bClockTimer\b/g,
+    text: /\b(set|clear)(Timeout|Interval)\b|\b\w*FakeTimers\b|\b\w*Timers\w*\b|\bconst timer = set\w+|\(timer\)|\b\w*(clockTimer|ClockTimer)\w*\b|\bclock timer\b/g,
   },
+  // The ARIA role of a countdown.
+  { words: ['timer'], text: /\brole="timer"|\bgetByRole\('timer'\)/g },
+  // A JavaScript timer that waits before it sends or gives up.
+  { words: ['timer'], files: /SettingsPanel\.tsx$/, text: /\btimer(\.current\b| = useRef\b)/g },
+  {
+    words: ['timer'],
+    files: /^src\/server\/collections\/deckLoader\.ts$/,
+    text: /\blet timer: NodeJS\.Timeout\b|\btimer = |\(timer\)/g,
+  },
+  { words: ['timer'], files: /^e2e\/speaker\.spec\.ts$/, text: /\bthe pause timer\b/g },
   { words: ['host end'], text: /\bhost-end-steal\b/g },
+  // The old saved names of the Selection clock, its time and the Answer move that the old-data reader still reads.
+  {
+    words: ['gap pick', 'lock in', 'picked gap'],
+    files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
+    text: /\bgapPick\b|'lock-in'|\bpickedGap: null\b/g,
+  },
   // The old saved key `gap` of a Position that the old-data reader still reads.
   {
     words: ['gap'],

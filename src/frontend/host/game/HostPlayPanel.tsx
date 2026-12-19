@@ -28,12 +28,12 @@ export type HostPlay = {
 
 export type HostStep = 'place' | 'answerStep' | 'steal';
 
-export const hostStepOf = (pickedGap: number | null, steal: StealWindow | null): HostStep => {
+export const hostStepOf = (confirmedSelection: number | null, steal: StealWindow | null): HostStep => {
   if (steal) {
     return 'steal';
   }
 
-  return pickedGap === null ? 'place' : 'answerStep';
+  return confirmedSelection === null ? 'place' : 'answerStep';
 };
 
 export const STEP_NUMBER: Record<HostStep, number> = { place: 1, answerStep: 2, steal: 3 };
@@ -67,7 +67,7 @@ export const HostPlayPanel = ({
   /** Players with a Turn skip (ids): they cannot steal yet. */
   turnSkip: string[];
   step: HostStep;
-  /** The position the host picked (not confirmed in step 1), or null. */
+  /** The host's Selection (not confirmed in step 1), or null. */
   position: number | null;
   steal: StealWindow | null;
   titleSeconds?: number;
@@ -84,7 +84,7 @@ export const HostPlayPanel = ({
       !player.phone && player.id !== active.id && player.tokens >= STEAL_COST && !turnSkip.includes(player.id),
   );
 
-  const answer = (mode: 'type' | 'voice'): void => act('lock-in', { position, title, artist, mode });
+  const answer = (mode: 'type' | 'voice'): void => act('answer', { position, title, artist, mode });
 
   return (
     <section className={styles.panel} data-testid="host-play" data-step={step}>
@@ -106,7 +106,7 @@ export const HostPlayPanel = ({
             iconRight="chevron-right"
             data-testid="host-place-confirm"
             disabled={position === null || busy}
-            onClick={() => act('pick', { position })}
+            onClick={() => act('confirm', { position })}
           >
             {t.hostPlaceConfirm}
           </Button>

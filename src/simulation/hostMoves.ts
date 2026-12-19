@@ -105,9 +105,9 @@ const toAnswerStep = move('toAnswerStep', async (sim, state) => {
   }
 
   return {
-    res: await sendPosition(sim, state, 'pick', { position }),
+    res: await sendPosition(sim, state, 'confirm', { position }),
     expect: 'ok',
-    changes: positionChange('pick', position),
+    changes: positionChange('confirm', position),
   } satisfies Sent;
 });
 
@@ -119,9 +119,9 @@ const toWindow = move('toWindow', async (sim, state) => {
   }
 
   return {
-    res: await sendPosition(sim, state, 'lock-in', { position }),
+    res: await sendPosition(sim, state, 'answer', { position }),
     expect: 'ok',
-    changes: positionChange('lock-in', position),
+    changes: positionChange('answer', position),
   } satisfies Sent;
 });
 
@@ -192,8 +192,8 @@ const newSongChange =
 
     const { clock } = now.turn;
 
-    if (clock?.name !== 'gapPick' || clock.endsAt !== nowMs + clock.ms) {
-      throw new Error(`the new turn has the clock ${JSON.stringify(clock)}, not a position pick of the full time`);
+    if (clock?.name !== 'selection' || clock.endsAt !== nowMs + clock.ms) {
+      throw new Error(`the new turn has the clock ${JSON.stringify(clock)}, not a Selection clock of the full time`);
     }
   };
 

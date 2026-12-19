@@ -1,4 +1,4 @@
-import { positionsFor, lockIn, openParty, PARTY_SEED, prepare, turnInfo } from './partyTable';
+import { positionsFor, giveAnswer, openParty, PARTY_SEED, prepare, turnInfo } from './partyTable';
 import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: OPEN_STEAL_MS });
@@ -24,7 +24,7 @@ test(
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('tv-card-count')).toHaveCount(3);
     await checkHidden();
-    await lockIn(p3);
+    await giveAnswer(p3);
 
     const fool = phones[first];
     await fool.getByTestId('steal-button').click();

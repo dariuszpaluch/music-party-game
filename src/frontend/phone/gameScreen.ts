@@ -9,7 +9,7 @@ export type GameScreen =
   | 'paused'
   | 'wait'
   | 'exch'
-  | 'pick'
+  | 'selection'
   | 'skip'
   | 'ask'
   | 'say'
@@ -58,11 +58,11 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
       return 'ask';
     }
 
-    if (turn.pickedGap !== null) {
+    if (turn.confirmedSelection !== null) {
       return view.answerMode === 'voice' ? 'say' : 'type';
     }
 
-    return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'pick';
+    return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'selection';
   }
 
   if (asking === 'trade' && canTrade(view)) {
@@ -70,7 +70,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
   }
 
   switch (watchStage(turn, me.id)) {
-    case 'picking':
+    case 'selecting':
     case 'typing':
       return 'wait';
     case 'reveal':

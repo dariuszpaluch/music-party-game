@@ -38,7 +38,7 @@ test(
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera miejsce');
+    await expect(host.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
     await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'false');
     await expect(active.getByTestId('skip')).toBeEnabled();
 
@@ -47,7 +47,7 @@ test(
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '0 z 5 żetonów' })).toHaveCount(1);
     await expect(active.getByTestId('skip')).toBeDisabled();
     await active.getByTestId('position-0').click();
-    await active.getByTestId('gap-confirm').click();
+    await active.getByTestId('confirm-selection').click();
     await knowTitle(active);
     await expect(active.getByTestId('skip')).toHaveCount(0);
   },
@@ -62,11 +62,11 @@ test(
     const first = await activePhones(host, phones);
     const { title, artist } = await turnCard(page);
     await first.active.getByTestId('position-0').click();
-    await first.active.getByTestId('gap-confirm').click();
+    await first.active.getByTestId('confirm-selection').click();
     await knowTitle(first.active);
     await first.active.getByTestId('answer-title').fill(title);
     await first.active.getByTestId('answer-artist').fill(artist);
-    await first.active.getByTestId('lock-in').click();
+    await first.active.getByTestId('give-answer').click();
     await expectTokens(first.active, 3);
     await host.getByTestId('next-turn').click();
     await expect(first.other.getByTestId('my-turn')).toBeVisible();

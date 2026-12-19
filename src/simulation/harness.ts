@@ -38,7 +38,7 @@ const MAX_SMALL_COLLECTION_PLAYERS = 8;
 
 /**
  * `players` have phones; `phoneless` more players are added by the host, who plays for them on the TV.
- * Without `stealWindow` the lock-in reveals at once. `appSeed` drives the deck order and the turn order.
+ * Without `stealWindow` the Answer reveals at once. `appSeed` drives the deck order and the turn order.
  */
 export type GameSetup = {
   players: number;
@@ -197,7 +197,7 @@ export const startSim = async (
 ): Promise<Sim> => {
   const store = new KvStore(':memory:');
   let nowMs = START_MS;
-  let timer: ClockTimer | undefined;
+  let clockTimer: ClockTimer | undefined;
   const app = createApp({
     store,
     rootDir: path.join(__dirname, '../..'),
@@ -209,8 +209,8 @@ export const startSim = async (
     stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,
     clockMs: CLOCK_MS,
     now: () => new Date(nowMs),
-    onClockTimer: (clockTimer) => {
-      timer = clockTimer;
+    onClockTimer: (armed) => {
+      clockTimer = armed;
     },
   });
   const server = await new Promise<Server>((resolve) => {
@@ -295,17 +295,17 @@ export const startSim = async (
         return false;
       }
 
-      if (!timer) {
-        throw new Error('simulator: the game has a deadline but the app armed no clock timer');
+      if (!clockTimer) {
+        throw new Error('simulator: the game has a deadline but the app armed no ClockTimer');
       }
 
       nowMs = Math.max(nowMs, at);
-      await timer.sync();
+      await clockTimer.sync();
       await waitOneTickForClockTimer();
       const left = nextDeadline(await game());
 
       if (left !== null && left <= nowMs) {
-        throw new Error('the clock timer did not apply the rule of the clock that ran out');
+        throw new Error('the ClockTimer did not apply the rule of the clock that ran out');
       }
 
       return true;
@@ -313,7 +313,7 @@ export const startSim = async (
 
     const passTime = async (ms: number): Promise<void> => {
       nowMs += ms;
-      await timer?.sync();
+      await clockTimer?.sync();
       await waitOneTickForClockTimer();
     };
 

@@ -113,12 +113,12 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
   });
 
-  it('lock-in, steal and the reveal by the timer: four undos go back to the start', async () => {
+  it('Answer, steal and the reveal by the clock: four undos go back to the start', async () => {
     const { active, others, wrong } = await started(['Babcia']);
     const start = await snapshotOf();
 
-    await send('/api/player/lock-in', { position: wrong }, as(active));
-    const locked = await snapshotOf();
+    await send('/api/player/answer', { position: wrong }, as(active));
+    const answered = await snapshotOf();
     await send('/api/player/steal/claim', {}, as(others[0]));
     await send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, as(others[0]));
     await wait(WINDOW_MS + 300);
@@ -140,13 +140,13 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect((await snapshotOf()).table.turn).toMatchObject({ step: 'stealing', thief: null });
     await host('undo');
     expect(await snapshotOf()).toEqual(start);
-    expect(locked.undo).toBe(1);
+    expect(answered.undo).toBe(1);
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
   });
 
   it('"Next" then undo: the host view names the move, the old song plays again at the reveal volume', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS + 300);
     const revealed = await snapshotOf();
     await host('next');
@@ -166,7 +166,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     ]);
   });
 
-  it('undo of a lock-in or a skip plays the song again from the start at half the volume', async () => {
+  it('undo of an Answer or a skip plays the song again from the start at half the volume', async () => {
     const { active } = await started();
     await send('/api/player/skip', {}, as(active));
     music.calls.length = 0;
@@ -182,7 +182,7 @@ describe('undo routes (a real window of 400 ms)', () => {
 
   it('removing a player clears the steps and the player stays removed', async () => {
     const { active, others, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS + 300);
 
     const gone = await fetch(`${url}/api/host/players/${others[1].playerId}`, { method: 'DELETE', headers: HOST });
@@ -192,11 +192,11 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect((await hostSteps()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
   });
 
-  it('refuses a step the host did not confirm: the timer revealed meanwhile, and a double tap (stale-undo)', async () => {
+  it('refuses a step the host did not confirm: the clock revealed meanwhile, and a double tap (stale-undo)', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     const asked = (await hostSteps()).undo;
-    expect(asked).toMatchObject({ move: 'lock-in', depth: 1 });
+    expect(asked).toMatchObject({ move: 'answer', depth: 1 });
     await wait(WINDOW_MS + 300);
 
     expect(await errorOf(await send('/api/host/game/undo', asked))).toEqual([400, 'stale-undo']);
@@ -205,12 +205,12 @@ describe('undo routes (a real window of 400 ms)', () => {
     const second = (await hostSteps()).undo;
     expect((await send('/api/host/game/undo', second)).status).toBe(204);
     expect(await errorOf(await send('/api/host/game/undo', second))).toEqual([400, 'stale-undo']);
-    expect((await hostSteps()).undo).toMatchObject({ move: 'lock-in', depth: 1 });
+    expect((await hostSteps()).undo).toMatchObject({ move: 'answer', depth: 1 });
   });
 
-  it('undo of the lock-in stops the steal timer: no reveal and no new step after the old deadline', async () => {
+  it('undo of the Answer stops the steal clock: no reveal and no new step after the old deadline', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS - 150);
 
     expect((await host('undo')).status).toBe(204);
@@ -222,7 +222,7 @@ describe('undo routes (a real window of 400 ms)', () => {
 
   it('undo of a steal keeps the same song playing: no new play call, no volume change', async () => {
     const { active, others, wrong } = await started(['Babcia']);
-    await send('/api/player/lock-in', { position: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await send('/api/player/steal/claim', {}, as(others[0]));
     await send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, as(others[0]));
     music.calls.length = 0;
@@ -234,7 +234,7 @@ describe('undo routes (a real window of 400 ms)', () => {
 
   it('undo of the reveal in the stealing step keeps the song and only lowers the volume to half', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { position: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS + 300);
     music.calls.length = 0;
 

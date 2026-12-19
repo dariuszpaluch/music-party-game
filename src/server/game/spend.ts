@@ -50,7 +50,7 @@ export const trade = (state: GameState, playerId: string): GameState => {
   const me = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
 
   if (table.turn.step === 'stealing' && table.turn.playerId === playerId) {
-    return refuse('locked-in');
+    return refuse('answer-given');
   }
 
   if (me.tokens < TRADE_COST) {
@@ -72,7 +72,7 @@ export const trade = (state: GameState, playerId: string): GameState => {
       lastTrade: { id: (table.lastTrade?.id ?? 0) + 1, playerId, card: drawn.card },
       turn:
         table.turn.playerId === playerId && table.turn.step === 'placing'
-          ? { ...table.turn, position: null, selected: null, ask: null }
+          ? { ...table.turn, position: null, selection: null, ask: null }
           : table.turn,
     },
   };

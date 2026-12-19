@@ -3,7 +3,7 @@ import { finishGame, rankPlayers, endGame, setTarget, targetReached } from './en
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { lockIn, next, reveal, start } from './turn';
+import { giveAnswer, next, reveal, start } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { hostView } from './views';
 
@@ -50,7 +50,7 @@ const play = (state: GameState): GameState => {
   const table = state.table!;
   const active = state.players.find(({ id }) => id === table.turn.playerId)!;
 
-  return reveal(lockIn(state, active.id, active.timeline.length));
+  return reveal(giveAnswer(state, active.id, active.timeline.length));
 };
 
 const score = (state: GameState, id: string, cards: number, tokens: number): GameState => ({
@@ -122,7 +122,7 @@ describe('the end of the round', () => {
   it('counts cards that came outside the own turn (a trade) at the wrap', () => {
     const second = next(play(started));
     const traded = trade(score(second, 'p1', 4, 3), 'p1');
-    const wrong = reveal(lockIn(traded, 'p1', 0));
+    const wrong = reveal(giveAnswer(traded, 'p1', 0));
 
     expect(wrong.table?.turn.outcome).toBe('wrong');
     expect(wrong.players.find(({ id }) => id === 'p1')?.timeline).toHaveLength(5);
@@ -191,7 +191,7 @@ describe('the tie-break', () => {
 
     const first = current.table!.turn.playerId;
     const afterFirst = next(play(current));
-    const wrong = reveal(lockIn(afterFirst, afterFirst.table!.turn.playerId, 0));
+    const wrong = reveal(giveAnswer(afterFirst, afterFirst.table!.turn.playerId, 0));
     const ended = next(wrong);
 
     expect(ended.phase).toBe('ended');

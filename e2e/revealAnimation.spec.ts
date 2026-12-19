@@ -1,4 +1,4 @@
-import { lockIn } from './partyTable';
+import { giveAnswer } from './partyTable';
 import { expect, knowTitle, OPEN_STEAL_MS, test } from './support';
 import { startThree } from './table';
 
@@ -13,9 +13,9 @@ test.describe('with motion', () => {
   }) => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`position-${table.right}`).click();
-    await table.active.getByTestId('gap-confirm').click();
+    await table.active.getByTestId('confirm-selection').click();
     await knowTitle(table.active);
-    await lockIn(table.active);
+    await giveAnswer(table.active);
     await party.endStealWindow();
 
     const show = table.host.getByTestId('reveal-animation');
@@ -35,9 +35,9 @@ test.describe('with motion', () => {
     const table = await startThree(page, party);
     test.skip(table.same, 'both positions are right when the years are equal');
     await table.active.getByTestId(`position-${table.wrong}`).click();
-    await table.active.getByTestId('gap-confirm').click();
+    await table.active.getByTestId('confirm-selection').click();
     await knowTitle(table.active);
-    await lockIn(table.active);
+    await giveAnswer(table.active);
     await party.endStealWindow();
 
     await expect(table.host.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'miss');
@@ -52,9 +52,9 @@ test.describe('with motion', () => {
     const table = await startThree(page, party);
     test.skip(table.same, 'both positions are right when the years are equal');
     await table.active.getByTestId(`position-${table.wrong}`).click();
-    await table.active.getByTestId('gap-confirm').click();
+    await table.active.getByTestId('confirm-selection').click();
     await knowTitle(table.active);
-    await lockIn(table.active);
+    await giveAnswer(table.active);
     await table.stealer.getByTestId('steal-button').click();
     await table.stealer.getByTestId(`steal-position-${table.right}`).click();
     await table.stealer.getByTestId('steal-confirm').click();
@@ -72,9 +72,9 @@ test.describe('with motion', () => {
   test('a reload on the reveal does not play the show again', async ({ page, party }) => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`position-${table.right}`).click();
-    await table.active.getByTestId('gap-confirm').click();
+    await table.active.getByTestId('confirm-selection').click();
     await knowTitle(table.active);
-    await lockIn(table.active);
+    await giveAnswer(table.active);
     await party.endStealWindow();
     await expect(table.host.getByTestId('reveal-animation')).toBeVisible();
 
@@ -90,9 +90,9 @@ test.describe('with reduced motion', () => {
   test('the TV shows the sign lit and still, then the turn summary', async ({ page, party }) => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`position-${table.right}`).click();
-    await table.active.getByTestId('gap-confirm').click();
+    await table.active.getByTestId('confirm-selection').click();
     await knowTitle(table.active);
-    await lockIn(table.active);
+    await giveAnswer(table.active);
     await party.endStealWindow();
 
     const show = table.host.getByTestId('reveal-animation');

@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 
 import { secondsLeft } from '../shared/useCountdown';
+import styles from './ClockRing.module.css';
 import { SlideDigits } from './SlideDigits';
-import styles from './TimerRing.module.css';
 
 const SIZES = {
   sm: { box: 60, radius: 27, track: 3, lit: 4 },
@@ -10,25 +10,25 @@ const SIZES = {
   lg: { box: 140, radius: 66, track: 6, lit: 8 },
 } as const;
 
-export type TimerRingSize = keyof typeof SIZES;
+export type ClockRingSize = keyof typeof SIZES;
 
-export type TimerTone = 'turn' | 'title' | 'steal' | 'miss';
+export type ClockTone = 'turn' | 'title' | 'steal' | 'miss';
 
-export type TimerRingProps = Omit<ComponentProps<'div'>, 'children'> & {
+export type ClockRingProps = Omit<ComponentProps<'div'>, 'children'> & {
   leftMs: number;
   totalMs: number;
-  tone?: TimerTone;
-  size?: TimerRingSize;
+  tone?: ClockTone;
+  size?: ClockRingSize;
 };
 
-export const TimerRing = ({
+export const ClockRing = ({
   leftMs,
   totalMs,
   tone = 'turn',
   size = 'lg',
   className,
   ...rest
-}: TimerRingProps): ReactNode => {
+}: ClockRingProps): ReactNode => {
   const { box, radius, track, lit } = SIZES[size];
   const length = 2 * Math.PI * radius;
   const left = Math.max(0, leftMs);

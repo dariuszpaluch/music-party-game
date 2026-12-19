@@ -464,7 +464,7 @@ describe('a server start with a running game while Spotify is down', () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
 
-    expect((await app.stored()).table!.turn.clock).toMatchObject({ name: 'gapPick' });
+    expect((await app.stored()).table!.turn.clock).toMatchObject({ name: 'selection' });
     await app.stop();
   });
 });

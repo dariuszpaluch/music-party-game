@@ -59,14 +59,14 @@ export const StealOffer = ({
   playerKey,
   tokens,
   active,
-  lockedGap,
+  confirmedSelection,
   steal,
 }: {
   t: Dictionary;
   playerKey: string;
   tokens: number;
   active: PublicPlayer;
-  lockedGap: number;
+  confirmedSelection: number;
   steal: StealWindow;
 }): ReactNode => {
   const [sending, setSending] = useState(false);
@@ -101,7 +101,7 @@ export const StealOffer = ({
           gapWidth={4}
         />
         <span className={styles.places}>{t.stealPlacesOn(active.name)}</span>
-        <span className={styles.range}>{t.positionShort(positionBounds(active.timeline, lockedGap))}</span>
+        <span className={styles.range}>{t.positionShort(positionBounds(active.timeline, confirmedSelection))}</span>
         <h1 className={styles.think}>{t.stealThink}</h1>
       </div>
       <div className={styles.under}>

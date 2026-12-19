@@ -8,13 +8,13 @@ test(
     await expect(host.getByTestId('target-summary')).toHaveText('Gramy do 10 kart');
     await host.getByTestId('settings-open').click();
     const dialog = host.getByTestId('lobby-settings');
-    await expect(dialog.getByTestId('time-gapPick')).toHaveValue('60');
+    await expect(dialog.getByTestId('time-selection')).toHaveValue('60');
     await expect(dialog.getByTestId('time-autoAdvance')).toHaveValue('20');
     await expect(dialog.getByRole('radio', { name: 'Wpisywany' })).toBeChecked();
     await expect(dialog.getByTestId('song-start-value')).toHaveText('30 s');
 
     const timeSaved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/settings'));
-    await dialog.getByTestId('time-gapPick').fill('90');
+    await dialog.getByTestId('time-selection').fill('90');
     expect((await timeSaved).status()).toBe(204);
     await expect(dialog.getByTestId('time-answerVoice')).toHaveValue('10');
     await expect(dialog.getByTestId('time-answerType')).toHaveValue('20');
@@ -35,7 +35,7 @@ test(
 
     await host.reload();
     await host.getByTestId('settings-open').click();
-    await expect(dialog.getByTestId('time-gapPick')).toHaveValue('90');
+    await expect(dialog.getByTestId('time-selection')).toHaveValue('90');
     await expect(dialog.getByTestId('time-answerVoice')).toHaveValue('10');
     await expect(dialog.getByTestId('time-answerType')).toHaveValue('20');
     await expect(dialog.getByRole('radio', { name: 'Na głos' })).toBeChecked();

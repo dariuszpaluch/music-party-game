@@ -390,4 +390,33 @@ describe('the saved game document', () => {
     expect(read.undo[0].snapshot.table?.turn.problem).toBe('song-unavailable');
     store.close();
   });
+
+  it('reads a game saved in the middle of a Selection under the old names, also in the undo steps', async () => {
+    const started = startedGame();
+    const { selection: _selection, ...turn } = started.table!.turn;
+    const clock = { name: 'gapPick', endsAt: 1_000, leftMs: null, ms: 45_000 };
+    const oldTable = { ...started.table!, turn: { ...turn, position: 0, selected: 1, clock } };
+    const { selection: _time, ...times } = { ...started.settings.times, gapPick: 45 };
+    const store = new KvStore(':memory:');
+    await store.put('game', {
+      dataVersion: 8,
+      data: {
+        ...started,
+        settings: { ...started.settings, times },
+        table: oldTable,
+        undo: [{ move: 'lock-in', player: 'p1', snapshot: { ...started, table: oldTable }, drawn: [] }],
+      },
+    });
+
+    const game = await createGameDocument(store).get();
+
+    for (const read of [game.table?.turn, game.undo[0].snapshot.table?.turn]) {
+      expect(read).toMatchObject({ position: 0, selection: 1, clock: { name: 'selection' } });
+      expect(read).not.toHaveProperty('selected');
+    }
+
+    expect(game.settings.times.selection).toBe(45);
+    expect(game.undo[0].move).toBe('answer');
+    store.close();
+  });
 });

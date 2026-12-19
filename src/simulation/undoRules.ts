@@ -21,7 +21,7 @@ export const undoCounts = {
       [
         'ask-yes',
         'ask-no',
-        'lock-in',
+        'answer',
         'reveal',
         'verdict',
         'skip',
@@ -63,7 +63,7 @@ export const CLEARING_MOVES: ReadonlySet<string> = new Set(['endGame', 'startNex
 
 const NO_STEP = new Set([
   'select',
-  'pick',
+  'confirm',
   'toAnswerStep',
   'outOfTurn',
   'pause',
@@ -78,16 +78,16 @@ const NO_STEP = new Set([
 const STEP_OF: Record<string, Move> = {
   askYes: 'ask-yes',
   askNo: 'ask-no',
-  'lock-in': 'lock-in',
-  toWindow: 'lock-in',
-  wrongLock: 'lock-in',
+  answer: 'answer',
+  toWindow: 'answer',
+  wrongAnswer: 'answer',
   next: 'next',
   skip: 'skip',
   trade: 'trade',
   verdict: 'verdict',
   repeatTurn: 'repeat-turn',
   omitSong: 'omit-song',
-  rightLockIn: 'lock-in',
+  rightAnswer: 'answer',
   claim: 'steal',
   pass: 'pass',
   stealPick: 'steal',
@@ -100,13 +100,13 @@ const STEP_OF: Record<string, Move> = {
 const stepOfClock = (before: GameState): Move | 'none' | undefined => {
   const clock = before.table?.turn.clock?.name;
 
-  if (clock === 'gapPick') {
-    return before.table?.turn.selected === null ? 'reveal' : 'none';
+  if (clock === 'selection') {
+    return before.table?.turn.selection === null ? 'reveal' : 'none';
   }
 
   const steps: Partial<Record<string, Move>> = {
     ask: 'ask-no',
-    answerStep: 'lock-in',
+    answerStep: 'answer',
     autoAdvance: 'next',
     thiefPick: 'steal',
   };

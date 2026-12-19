@@ -3,7 +3,7 @@ import { nextDeadline, settleClock } from './clock';
 import { omitSong, removePlayer, requirePhoneless, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card, type GameState } from './state';
-import { judgeAnswer, lockIn, next, reveal, start, withTurn } from './turn';
+import { judgeAnswer, giveAnswer, next, reveal, start, withTurn } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
@@ -76,10 +76,10 @@ describe('pause', () => {
     expect(setPaused(paused, false).table?.paused).toBe(false);
   });
 
-  it('refuses a lock-in of the active phone and "Next" while paused', () => {
+  it('refuses an Answer of the active phone and "Next" while paused', () => {
     const paused = setPaused(playing('Kasia', 'Ola'), true);
 
-    expect(refusal(() => lockIn(paused, 'p2', 0))).toBe('paused');
+    expect(refusal(() => giveAnswer(paused, 'p2', 0))).toBe('paused');
     expect(refusal(() => next(paused))).toBe('paused');
     expect(paused.table?.turn.position).toBeNull();
   });
@@ -87,7 +87,7 @@ describe('pause', () => {
   it('lets the game go on after the resume', () => {
     const resumed = setPaused(setPaused(playing('Kasia', 'Ola'), true), false);
 
-    expect(lockIn(resumed, 'p2', 0).table?.turn.position).toBe(0);
+    expect(giveAnswer(resumed, 'p2', 0).table?.turn.position).toBe(0);
   });
 
   it('is refused in the lobby', () => {
@@ -105,10 +105,10 @@ describe('omitSong', () => {
     expect(after.players.map(({ tokens }) => tokens)).toEqual([2, 2]);
   });
 
-  it('is refused after the lock-in, while paused, with an empty deck and in the lobby', () => {
+  it('is refused after the Answer, while paused, with an empty deck and in the lobby', () => {
     const started = playing('Kasia', 'Ola');
 
-    expect(refusal(() => omitSong(reveal(lockIn(started, 'p2', 0))))).toBe('not-placing');
+    expect(refusal(() => omitSong(reveal(giveAnswer(started, 'p2', 0))))).toBe('not-placing');
     expect(refusal(() => omitSong(setPaused(started, true)))).toBe('paused');
     expect(refusal(() => omitSong({ ...started, table: { ...started.table!, deck: [] } }))).toBe('deck-empty');
     expect(refusal(() => omitSong(lobby('Kasia')))).toBe('not-playing');
@@ -156,7 +156,7 @@ describe('removePlayer', () => {
   });
 
   it('moves the pointer back when a player before it is removed', () => {
-    const second = next(reveal(lockIn(playing('Kasia', 'Ola', 'Tomek'), 'p2', 0)));
+    const second = next(reveal(giveAnswer(playing('Kasia', 'Ola', 'Tomek'), 'p2', 0)));
     const after = removePlayer(second, 'p2');
 
     expect(after.table).toMatchObject({ order: ['p3', 'p1'], turnIndex: 0 });
@@ -175,7 +175,7 @@ describe('removePlayer', () => {
   });
 
   it('starts a new round with the players with a Turn skip when the last player of the order is removed', () => {
-    const withTurnSkip = joinRunningGame(next(reveal(lockIn(playing('Kasia', 'Ola'), 'p2', 0))), 'Tomek', 'p3');
+    const withTurnSkip = joinRunningGame(next(reveal(giveAnswer(playing('Kasia', 'Ola'), 'p2', 0))), 'Tomek', 'p3');
     const after = removePlayer(withTurnSkip, 'p1');
 
     expect(after.table).toMatchObject({ order: ['p2', 'p3'], turnSkip: [], round: 2, turnIndex: 0 });
@@ -189,7 +189,7 @@ describe('removePlayer', () => {
   });
 
   it('does not drop a card twice when the active player is removed after a right reveal', () => {
-    const revealed = reveal(lockIn(playing('Kasia', 'Ola', 'Tomek'), 'p2', 1));
+    const revealed = reveal(giveAnswer(playing('Kasia', 'Ola', 'Tomek'), 'p2', 1));
     const after = removePlayer(revealed, 'p2');
 
     expect(after.table?.droppedCards).toEqual([DECK[0], DECK[3]]);
@@ -214,7 +214,7 @@ describe('removePlayer', () => {
 
   it('leaves no clock when the last player is removed, also from a paused game', () => {
     const NOW = 1_000;
-    const running = settleClock(judgeAnswer(reveal(lockIn(playing('Kasia'), 'p1', 0)), false), NOW);
+    const running = settleClock(judgeAnswer(reveal(giveAnswer(playing('Kasia'), 'p1', 0)), false), NOW);
     expect(running.table?.turn.clock?.name).toBe('autoAdvance');
     const paused = setPaused(running, true, NOW);
 
@@ -254,8 +254,8 @@ describe('removePlayer', () => {
 
   it('ends the game when the active player leaves at the end of a round and someone is at the target', () => {
     const state = start({ ...lobby('Kasia', 'Ola'), target: 2 }, { cards: DECK, collections: [], random: FIRST });
-    const second = next(reveal(lockIn(state, 'p2', 1)));
-    const lastTurn = lockIn(second, 'p1', 1);
+    const second = next(reveal(giveAnswer(state, 'p2', 1)));
+    const lastTurn = giveAnswer(second, 'p1', 1);
 
     expect(removePlayer(lastTurn, 'p1').phase).toBe('ended');
   });
@@ -280,10 +280,10 @@ describe('Turn skip', () => {
 
   it('joins the end of the order when "Next" wraps past the last player', () => {
     const withTurnSkip = joinRunningGame(playing('Kasia', 'Ola'), 'Tomek', 'p3');
-    const second = next(reveal(lockIn(withTurnSkip, 'p2', 0)));
+    const second = next(reveal(giveAnswer(withTurnSkip, 'p2', 0)));
 
     expect(second.table).toMatchObject({ order: ['p2', 'p1'], turnSkip: ['p3'], round: 1 });
-    const third = next(reveal(lockIn(second, 'p1', 0)));
+    const third = next(reveal(giveAnswer(second, 'p1', 0)));
 
     expect(third.table).toMatchObject({ order: ['p2', 'p1', 'p3'], turnSkip: [], round: 2, turnIndex: 0 });
     expect(third.table?.turn.playerId).toBe('p2');
@@ -291,9 +291,9 @@ describe('Turn skip', () => {
 
   it('plays after the others in the next round', () => {
     const withTurnSkip = joinRunningGame(playing('Kasia', 'Ola'), 'Tomek', 'p3');
-    const round2 = [0, 1].reduce((state, i) => next(reveal(lockIn(state, state.table!.order[i], 0))), withTurnSkip);
-    const third = next(reveal(lockIn(round2, 'p2', 0)));
-    const fourth = next(reveal(lockIn(third, 'p1', 0)));
+    const round2 = [0, 1].reduce((state, i) => next(reveal(giveAnswer(state, state.table!.order[i], 0))), withTurnSkip);
+    const third = next(reveal(giveAnswer(round2, 'p2', 0)));
+    const fourth = next(reveal(giveAnswer(third, 'p1', 0)));
 
     expect(fourth.table?.turn.playerId).toBe('p3');
   });
@@ -321,7 +321,7 @@ describe('Turn skip', () => {
 
   it('is refused when the deck has no card left for the starting card', () => {
     const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 4), collections: [], random: FIRST });
-    const afterNext = next(reveal(lockIn(state, 'p2', 0)));
+    const afterNext = next(reveal(giveAnswer(state, 'p2', 0)));
 
     expect(joinLobby(afterNext, { name: 'Tomek', id: 'x', playerKey: 'x', joinedAt: AT })).toEqual({
       ok: false,

@@ -2,7 +2,7 @@ import { expect, knowTitle, startGame, test, askStep, answerStep } from './suppo
 import { activePhones, setUpTable } from './table';
 
 test(
-  '"Cofnij ruch" takes back the lock-in and then "Next", on the TV and on both phones',
+  '"Cofnij ruch" takes back the Answer and then "Next", on the TV and on both phones',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page, true);
@@ -11,14 +11,14 @@ test(
     await expect(host.getByTestId('undo')).toBeDisabled();
 
     await first.active.getByTestId('position-0').click();
-    await first.active.getByTestId('gap-confirm').click();
+    await first.active.getByTestId('confirm-selection').click();
     await knowTitle(first.active);
-    await first.active.getByTestId('lock-in').click();
+    await first.active.getByTestId('give-answer').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('undo')).toBeEnabled();
 
     await host.getByTestId('undo').click();
-    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie miejsca (${first.name})?`);
+    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: odpowiedź (${first.name})?`);
     await host.getByTestId('confirm-no').click();
     await expect(host.getByTestId('confirm-dialog')).toBeHidden();
     await expect(host.getByTestId('reveal')).toBeVisible();
@@ -35,7 +35,7 @@ test(
     await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: „TAK, znam tytuł” (${first.name})?`);
     await host.getByTestId('confirm-no').click();
 
-    await first.active.getByTestId('lock-in').click();
+    await first.active.getByTestId('give-answer').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     const title = await host.getByTestId('reveal-title').textContent();
     await host.getByTestId('next-turn').click();

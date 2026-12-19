@@ -43,7 +43,14 @@ const show = (node: React.ReactNode): HTMLElement => {
 describe('StealOffer', () => {
   const offer = (tokens: number, steal: Partial<StealWindow> = {}) =>
     show(
-      <StealOffer t={t} playerKey="x" tokens={tokens} active={ACTIVE} lockedGap={2} steal={{ ...WINDOW, ...steal }} />,
+      <StealOffer
+        t={t}
+        playerKey="x"
+        tokens={tokens}
+        active={ACTIVE}
+        confirmedSelection={2}
+        steal={{ ...WINDOW, ...steal }}
+      />,
     );
 
   it('shows who bets on which position and the "Kradnę!" button with its cost and the seconds', () => {
@@ -113,7 +120,7 @@ const PickHolder = ({ paused = false }: { paused?: boolean }) => {
       t={t}
       playerKey="x"
       active={ACTIVE}
-      lockedGap={2}
+      confirmedSelection={2}
       steal={WINDOW}
       clock={null}
       paused={paused}
@@ -126,15 +133,15 @@ const PickHolder = ({ paused = false }: { paused?: boolean }) => {
 describe('StealPick', () => {
   const pick = () => show(<PickHolder />);
 
-  it('names the task, shows the thief ring, the locked position with its text and no pick on it', () => {
+  it('names the task, shows the thief ring, the Confirmed selection with its text and no pick on it', () => {
     const host = pick();
     expect(byId(host, 'steal-ring')?.textContent).toContain(t.stealPickTitle);
     expect(byId(host, 'steal-clock')).not.toBeNull();
-    expect(byId(host, 'steal-gap-locked')?.textContent).toBe(t.stealLockedGap('1983 - 1992'));
+    expect(byId(host, 'steal-position-confirmed')?.textContent).toBe(t.stealConfirmedSelection('1983 - 1992'));
     expect(byId(host, 'steal-position-2')).toBeNull();
   });
 
-  it('keeps "Zatwierdź" off until a free position is selected', () => {
+  it('keeps "Zatwierdź" off until a free position is the Selection', () => {
     const host = pick();
     expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(true);
     act(() => (byId(host, 'steal-position-3') as HTMLButtonElement).click());
@@ -194,8 +201,8 @@ describe('OtherSteals', () => {
 });
 
 describe('OwnSteal', () => {
-  it('asks if anyone steals and names my locked position', () => {
-    const host = show(<OwnSteal t={t} me={ACTIVE} lockedGap={2} />);
+  it('asks if anyone steals and names my Confirmed selection', () => {
+    const host = show(<OwnSteal t={t} me={ACTIVE} confirmedSelection={2} />);
     expect(byId(host, 'steal-others')?.textContent).toContain(t.stealOwnTitle);
     expect(host.textContent).toContain(t.stealOwnLead('1983 - 1992'));
   });

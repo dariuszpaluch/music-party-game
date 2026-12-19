@@ -8,7 +8,7 @@ import { joinLobby } from './lobby';
 import { setSettings } from './settings';
 import { skip } from './spend';
 import { newGame, type Card, type GameState } from './state';
-import { lockIn, next, reveal, start } from './turn';
+import { giveAnswer, next, reveal, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -96,7 +96,7 @@ describe('turn effects (fake speaker)', () => {
 
   it('turns the volume up at the reveal without a new play call, and adds the cover', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
-    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+    await game.update((state: GameState) => reveal(giveAnswer(state, 'p1', 1)));
 
     await effects.revealTurn();
 
@@ -106,7 +106,7 @@ describe('turn effects (fake speaker)', () => {
 
   it('does not turn the volume up for a song that "Next" already replaced (slow speaker)', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)]);
-    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+    await game.update((state: GameState) => reveal(giveAnswer(state, 'p1', 1)));
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
 
@@ -130,7 +130,7 @@ describe('turn effects (fake speaker)', () => {
 
   it('runs the music effects one after another: the old full volume comes before the new half volume', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)]);
-    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+    await game.update((state: GameState) => reveal(giveAnswer(state, 'p1', 1)));
     const setVolume = music.player.setVolume;
 
     music.player.setVolume = async (percent, deviceId) => {
@@ -219,7 +219,7 @@ describe('turn effects (fake speaker)', () => {
     await game.update((state: GameState) => setPaused(state, true));
 
     await effects.playTurn();
-    await game.update((state: GameState) => setPaused(reveal(lockIn(setPaused(state, false), 'p1', 1)), true));
+    await game.update((state: GameState) => setPaused(reveal(giveAnswer(setPaused(state, false), 'p1', 1)), true));
     await effects.revealTurn();
 
     expect(music.calls).toEqual([]);

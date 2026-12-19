@@ -53,9 +53,9 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
       .forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at position ${s.position}`));
 
     if (turn.step === 'placing' && turn.position !== null && turn.position !== before.position) {
-      lines.push(`${nameOf(turn.playerId)} picked position ${turn.position}`);
+      lines.push(`${nameOf(turn.playerId)} confirmed position ${turn.position}`);
     } else if (before.step === 'placing' && turn.step !== 'placing' && turn.position !== null) {
-      lines.push(`${nameOf(turn.playerId)} locked in at position ${turn.position}`);
+      lines.push(`${nameOf(turn.playerId)} gave the answer at position ${turn.position}`);
     }
 
     if (before.step !== turn.step) {

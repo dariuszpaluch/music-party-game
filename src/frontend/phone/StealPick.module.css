@@ -36,7 +36,7 @@
   min-width: 0;
 }
 
-.locked {
+.confirmed {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -51,7 +51,7 @@
   font-weight: 700;
 }
 
-.locked > svg {
+.confirmed > svg {
   flex: none;
 }
 

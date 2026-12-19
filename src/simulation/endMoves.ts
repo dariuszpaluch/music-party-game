@@ -53,12 +53,12 @@ const fairAct =
       return { res, expect: 'ok', kind: 'join', changes: joinChange(false) };
     }
 
-    if (kind === 'lockIn') {
+    if (kind === 'giveAnswer') {
       const position = positionOf(state, 'right');
       const answer = types(typist, sim, table) ? { title: table.turn.card.title, artist: table.turn.card.artist } : {};
-      const res = await sendPosition(sim, state, 'lock-in', { position, ...answer });
+      const res = await sendPosition(sim, state, 'answer', { position, ...answer });
 
-      return { res, expect: 'ok', kind: 'lock-in', changes: positionChange('lock-in', position) };
+      return { res, expect: 'ok', kind: 'answer', changes: positionChange('answer', position) };
     }
 
     if (kind === 'windowEnds' || kind === 'thiefClock') {

@@ -5,9 +5,9 @@ import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
+import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
-import { TimerRing } from '../ui/TimerRing';
 import styles from './AnswerStepScreen.module.css';
 import { clearDraft, loadDraft, saveDraft, type Draft } from './draft';
 
@@ -25,7 +25,7 @@ type TypeProps = AnswerProps & {
   tokens: number;
 };
 
-const useLockIn = (
+const useGiveAnswer = (
   playerKey: string,
   position: number,
   mode: AnswerMode,
@@ -44,7 +44,7 @@ const useLockIn = (
     setSending(true);
     setProblem(null);
     clearDraft();
-    void postAction('/api/player/lock-in', { position, ...answer, mode }, { [PLAYER_KEY_HEADER]: playerKey }).then(
+    void postAction('/api/player/answer', { position, ...answer, mode }, { [PLAYER_KEY_HEADER]: playerKey }).then(
       (refused) => {
         setProblem(refused === 'not-your-turn' ? null : refused);
 
@@ -72,7 +72,7 @@ const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNod
 };
 
 const AnswerStepRing = ({ clock }: { clock: ClockView }): ReactNode => (
-  <TimerRing
+  <ClockRing
     size="sm"
     tone="title"
     leftMs={useCountdown(clock)}
@@ -83,7 +83,7 @@ const AnswerStepRing = ({ clock }: { clock: ClockView }): ReactNode => (
 );
 
 export const SayScreen = ({ t, playerKey, position, turnKey, clock }: AnswerProps): ReactNode => {
-  const { sending, problem, send } = useLockIn(playerKey, position, 'voice', turnKey);
+  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'voice', turnKey);
 
   return (
     <>
@@ -97,7 +97,7 @@ export const SayScreen = ({ t, playerKey, position, turnKey, clock }: AnswerProp
       </div>
       <div className={styles.actions}>
         {problem && (
-          <p className={styles.problem} role="alert" data-testid="lock-in-problem">
+          <p className={styles.problem} role="alert" data-testid="give-answer-problem">
             {t.gameErrors[problem]}
           </p>
         )}
@@ -106,7 +106,7 @@ export const SayScreen = ({ t, playerKey, position, turnKey, clock }: AnswerProp
           size="xl"
           icon="check"
           full
-          data-testid="lock-in"
+          data-testid="give-answer"
           disabled={sending}
           onClick={() => send(EMPTY_ANSWER)}
         >
@@ -121,7 +121,7 @@ export const TypeScreen = ({ t, playerKey, position, turnKey, clock, tokens }: T
   const [draft] = useState(() => loadDraft(turnKey));
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
-  const { sending, problem, send } = useLockIn(playerKey, position, 'type', turnKey);
+  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'type', turnKey);
   const titleField = useRef<HTMLInputElement>(null);
 
   useEffect(() => titleField.current?.focus({ preventScroll: true }), []);
@@ -170,7 +170,7 @@ export const TypeScreen = ({ t, playerKey, position, turnKey, clock, tokens }: T
       </div>
       <div className={styles.actions}>
         {problem && (
-          <p className={styles.problem} role="alert" data-testid="lock-in-problem">
+          <p className={styles.problem} role="alert" data-testid="give-answer-problem">
             {t.gameErrors[problem]}
           </p>
         )}
@@ -179,11 +179,11 @@ export const TypeScreen = ({ t, playerKey, position, turnKey, clock, tokens }: T
           size="xl"
           icon="check"
           full
-          data-testid="lock-in"
+          data-testid="give-answer"
           disabled={sending}
           onClick={() => send({ title, artist })}
         >
-          {sending ? t.lockInSending : t.typeSend}
+          {sending ? t.answerSending : t.typeSend}
         </Button>
       </div>
     </>

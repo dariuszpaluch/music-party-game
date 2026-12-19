@@ -58,11 +58,11 @@ export const JOIN_ERRORS = [
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
 /** The clocks the host sets, in seconds. The Answer step takes `answerVoice` or `answerType` by the answer mode. */
-export const TIMERS = ['gapPick', 'answerVoice', 'answerType', 'steal', 'thiefPick', 'autoAdvance'] as const;
-export type Timer = (typeof TIMERS)[number];
-export const TIMER_MIN_S = 5;
-export const TIMER_MAX_S = 180;
-export const TIMER_STEP_S = 5;
+export const CLOCK_SETTINGS = ['selection', 'answerVoice', 'answerType', 'steal', 'thiefPick', 'autoAdvance'] as const;
+export type ClockSetting = (typeof CLOCK_SETTINGS)[number];
+export const CLOCK_MIN_S = 5;
+export const CLOCK_MAX_S = 180;
+export const CLOCK_STEP_S = 5;
 /** The max stays well under the length of any song in the collections, so the song start needs no check against the song length. */
 export const SONG_START_MAX_S = 90;
 export const SONG_START_STEP_S = 5;
@@ -73,9 +73,9 @@ export const VERDICTS = ['pending', 'given', 'none'] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
 /** Settings stay between games. A clock reads its time when it starts, so a change applies from the next clock. `songStart` is in seconds. */
-export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode; songStart: number };
+export type GameSettings = { times: Record<ClockSetting, number>; answerMode: AnswerMode; songStart: number };
 export const DEFAULT_SETTINGS: GameSettings = {
-  times: { gapPick: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
+  times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefPick: 10, autoAdvance: 20 },
   answerMode: 'type',
   songStart: 30,
 };
@@ -85,7 +85,7 @@ export const deckIsEnough = (cards: number, players: number): boolean => cards >
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /** The clocks of a turn besides the steal window. At most one runs at a time. The step of the turn decides which. */
-export const CLOCKS = ['gapPick', 'ask', 'answerStep', 'thiefPick', 'autoAdvance'] as const;
+export const CLOCKS = ['selection', 'ask', 'answerStep', 'thiefPick', 'autoAdvance'] as const;
 export type ClockName = (typeof CLOCKS)[number];
 export const ASK_MS = 10_000;
 
@@ -93,11 +93,11 @@ export const ASK_MS = 10_000;
 export const ASK_STEPS = ['open', 'yes', 'no'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
 
-/** `placing` ends with the lock-in. `stealing` is the countdown until the reveal. */
+/** `placing` ends with the Answer. `stealing` is the countdown until the reveal. */
 export const TURN_STEPS = ['placing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
-/** Every outcome but `right` drops the card. `timeout`: the gap pick ran out. `ended`: the active player left. */
+/** Every outcome but `right` drops the card. `timeout`: the Selection clock ran out. `ended`: the active player left. */
 export const OUTCOMES = ['right', 'wrong', 'timeout', 'ended'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
@@ -152,15 +152,15 @@ export type RevealView = {
 /** `tokenGranted` is false when the token was not given because the player was at the cap. `mode` `voice`: no text. */
 export type AnswerView = { title: string; artist: string; mode: AnswerMode; verdict: Verdict; tokenGranted: boolean };
 
-/** `position` is the locked Position: an index into the active player's timeline, 0 = before the first card. */
+/** `position` is the Position of the Answer: an index into the active player's timeline, 0 = before the first card. */
 export type TurnView = {
   playerId: string;
   step: TurnStep;
   position: number | null;
-  /** Confirmed but not locked in yet (the Answer step). */
-  pickedGap: number | null;
+  /** The Confirmed selection before the Answer (the Answer step). */
+  confirmedSelection: number | null;
   /** A tapped Position that is not confirmed; the TV shows it. */
-  selectedGap: number | null;
+  selection: number | null;
   steal: StealWindow | null;
   clock: ClockView | null;
   /** Stays `no` after NIE or a timeout until the next turn. */
@@ -189,7 +189,7 @@ export type TableView = {
 export const MOVES = [
   'ask-yes',
   'ask-no',
-  'lock-in',
+  'answer',
   'reveal',
   'verdict',
   'skip',
@@ -238,7 +238,7 @@ export type PlayerView = {
   table: TableView | null;
   standings: Standing[] | null;
   /** My own turn only. Never on the TV. */
-  selectedGap: number | null;
+  selection: number | null;
 };
 
 export type RemovedView = { removed: true };
@@ -267,7 +267,7 @@ export const GAME_ERRORS = [
   'already-passed',
   'steal-taken',
   'not-thief',
-  'locked-in',
+  'answer-given',
   'nothing-to-undo',
   'stale-undo',
   'time-over',

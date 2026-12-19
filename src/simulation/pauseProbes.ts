@@ -8,9 +8,9 @@ import { stackOf, undoCounts } from './undoRules';
 
 const PHONE_KINDS = [
   'select',
-  'pick',
+  'confirm',
   'ask',
-  'lock-in',
+  'answer',
   'claim',
   'pass',
   'steal',
@@ -47,15 +47,15 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   );
   const via = (playerId: string, route: PhoneKind, body: object = {}) =>
     canSendAs(sim, playerId, route) ? () => sendAs(sim, state, playerId, route, body) : false;
-  const positionNextToLocked = turn.position === 0 ? 1 : 0;
+  const positionNextToConfirmed = turn.position === 0 ? 1 : 0;
   const requests: Record<PhoneKind, (() => Promise<Response>) | false | undefined> = {
     select: placing && via(active, 'select', { position }),
-    pick: placing && via(active, 'pick', { position }),
+    confirm: placing && via(active, 'confirm', { position }),
     ask: placing && turn.ask === 'open' && via(active, 'ask', { knows: true }),
-    'lock-in': placing && via(active, 'lock-in', { position, ...answer }),
+    answer: placing && via(active, 'answer', { position, ...answer }),
     claim: turn.step === 'stealing' && !turn.thief && !!challenger && via(challenger.playerId, 'claim'),
     pass: turn.step === 'stealing' && !!challenger && via(challenger.playerId, 'pass'),
-    steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { position: positionNextToLocked }),
+    steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { position: positionNextToConfirmed }),
     skip: placing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
     trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),
   };
