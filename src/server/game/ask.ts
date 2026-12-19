@@ -1,3 +1,4 @@
+import { isOver } from './deadline';
 import { refuse } from './refusal';
 import type { GameState } from './state';
 import { giveAnswer, tableOf, withTurn } from './turn';
@@ -22,7 +23,7 @@ export const answerAsk = (state: GameState, playerId: string, knows: boolean, no
     return refuse('not-your-turn');
   }
 
-  if (turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {
+  if (turn.clock && isOver(turn.clock, nowMs)) {
     return refuse('time-over');
   }
 

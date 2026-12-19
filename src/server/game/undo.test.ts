@@ -79,7 +79,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
 
     expect(revealed.table!.turn.step).toBe('revealed');
     const restored = undoLast(revealed, NOW + 50_000);
-    expect(restored.table!.turn).toMatchObject({ step: 'stealing', stealEndsAt: NOW + 50_000 + STEAL_MS });
+    expect(restored.table!.turn).toMatchObject({ step: 'stealing', stealWindow: { endsAt: NOW + 50_000 + STEAL_MS } });
     expect(bare(restored).players).toEqual(open.players);
     expect(restored.table!.droppedCards).toEqual(open.table!.droppedCards);
   });

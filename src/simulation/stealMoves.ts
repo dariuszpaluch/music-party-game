@@ -70,14 +70,14 @@ export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
 const claimChange =
   (thiefId: string): NonNullable<Sent['changes']> =>
   (before, after) => {
-    const { thief, stealEndsAt, clock } = after.table?.turn ?? {};
+    const { thief, stealWindow, clock } = after.table?.turn ?? {};
 
     if (thief?.playerId !== thiefId || !thief.selecting) {
       throw new Error(`the thief is ${thief?.playerId}`);
     }
 
-    if (stealEndsAt !== null || clock?.name !== 'thiefSelection') {
-      throw new Error(`the window is not frozen: ${stealEndsAt}, clock ${clock?.name}`);
+    if (stealWindow?.endsAt !== null || clock?.name !== 'thiefSelection') {
+      throw new Error(`the window is not frozen: ${stealWindow?.endsAt}, clock ${clock?.name}`);
     }
 
     for (const { id } of before.players) {
@@ -250,7 +250,11 @@ const thiefConfirmedSelectionMove = fc
               throw new Error(`the steals are ${JSON.stringify(now?.steals)}, not ${who} on ${position}`);
             }
 
-            if (now.thief?.selecting !== false || now.stealEndsAt === null || now.step !== 'stealing') {
+            if (
+              now.thief?.selecting !== false ||
+              (now.stealWindow?.endsAt ?? null) === null ||
+              now.step !== 'stealing'
+            ) {
               throw new Error('the window did not run on after the Confirmed selection');
             }
 
@@ -390,7 +394,7 @@ const thiefClockMove = fc.constant(
           return;
         }
 
-        if (now?.step !== 'stealing' || now.thief?.selecting !== false || now.stealEndsAt === null) {
+        if (now?.step !== 'stealing' || now.thief?.selecting !== false || (now.stealWindow?.endsAt ?? null) === null) {
           throw new Error(`the window did not run on: step ${now?.step}, selecting ${now?.thief?.selecting}`);
         }
 

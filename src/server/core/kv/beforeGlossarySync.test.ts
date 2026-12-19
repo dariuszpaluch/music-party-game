@@ -17,7 +17,15 @@ const COLLECTIONS = path.join(FIXTURES, 'collections');
 const OLD_KEYS = ['game', 'decks', 'songEdits', 'disabledSongs', 'years', 'music', 'spotify-auth'] as const;
 
 type OldCard = { trackId: string };
-type OldTurn = { gap: number; selected: number | null; thief: { playerId: string }; steals: { gap: number }[] };
+type OldTurn = {
+  gap: number;
+  selected: number | null;
+  thief: { playerId: string };
+  steals: { gap: number }[];
+  stealEndsAt: number | null;
+  stealRemaining: number | null;
+  stealMs: number;
+};
 type OldGame = {
   players: { id: string; token: string }[];
   removed: { id: string; token: string }[];
@@ -76,6 +84,21 @@ describe('kv data saved before the glossary sync', () => {
       thief: { playerId: oldGame.table.turn.thief.playerId, selecting: true },
       clock: { name: 'thiefSelection' },
     });
+  });
+
+  it('reads the old Steal window fields as one Deadline, in the turn and in the undo snapshots', async () => {
+    const game = await createGameDocument(store).get();
+    const window = ({ stealEndsAt, stealRemaining, stealMs }: OldTurn) => ({
+      endsAt: stealEndsAt,
+      leftMs: stealRemaining,
+      ms: stealMs,
+    });
+
+    expect(game.table!.turn.stealWindow).toEqual({ endsAt: null, leftMs: 600_000, ms: 600_000 });
+    expect(game.undo.map(({ snapshot }) => snapshot.table!.turn.stealWindow)).toEqual(
+      oldGame.undo.map(({ snapshot }) => window(snapshot.table.turn)),
+    );
+    expect(game.table!.turn).not.toHaveProperty('stealEndsAt');
   });
 
   it('reads the old undo moves answer (Verdict) and lock-in as verdict and answer', async () => {

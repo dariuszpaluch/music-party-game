@@ -76,7 +76,12 @@ describe('the steal window', () => {
     const open = window(1);
 
     expect(STEAL_MS).toBe(10_000);
-    expect(turnOf(open)).toMatchObject({ step: 'stealing', position: 1, stealEndsAt: NOW + 10_000, steals: [] });
+    expect(turnOf(open)).toMatchObject({
+      step: 'stealing',
+      position: 1,
+      stealWindow: { endsAt: NOW + 10_000, ms: 10_000 },
+      steals: [],
+    });
   });
 
   it('reveals at once when nobody can steal (no token)', () => {
@@ -99,10 +104,10 @@ describe('the steal window', () => {
   it('freezes on pause and gets a new deadline on resume', () => {
     const paused = setPaused(window(1), true, NOW + 4_000);
 
-    expect(turnOf(paused)).toMatchObject({ stealRemaining: 6_000, stealEndsAt: null });
+    expect(turnOf(paused)).toMatchObject({ stealWindow: { endsAt: null, leftMs: 6_000 } });
     expect(finishSteal(paused, NOW + 999_999)).toBe(paused);
     const resumed = setPaused(paused, false, NOW + 50_000);
-    expect(turnOf(resumed)).toMatchObject({ stealRemaining: null, stealEndsAt: NOW + 56_000 });
+    expect(turnOf(resumed)).toMatchObject({ stealWindow: { endsAt: NOW + 56_000, leftMs: null } });
   });
 });
 
@@ -270,8 +275,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
 
     expect(turnOf(state)).toMatchObject({
       thief: { playerId: 'p3', selecting: true },
-      stealEndsAt: null,
-      stealRemaining: 6_000,
+      stealWindow: { endsAt: null, leftMs: 6_000 },
       clock: { name: 'thiefSelection', endsAt: T + 10_000, ms: 10_000 },
     });
     expect(playerOf(state, 'p3').tokens).toBe(1);
@@ -293,8 +297,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     expect(turnOf(after)).toMatchObject({
       steals: [{ playerId: 'p3', position: 1 }],
       thief: { playerId: 'p3', selecting: false },
-      stealEndsAt: T + 3_000 + 6_000,
-      stealRemaining: null,
+      stealWindow: { endsAt: T + 3_000 + 6_000, leftMs: null },
       clock: null,
     });
     expect(playerOf(after, 'p3').tokens).toBe(1);
@@ -315,7 +318,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     expect(turnOf(after)).toMatchObject({
       steals: [],
       thief: { playerId: 'p3', selecting: false },
-      stealEndsAt: T + 10_000 + 6_000,
+      stealWindow: { endsAt: T + 10_000 + 6_000 },
       clock: null,
     });
     expect(playerOf(after, 'p3').tokens).toBe(1);
@@ -327,14 +330,16 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     const paused = setPaused(thief(), true, T + 2_000);
 
     expect(turnOf(paused)).toMatchObject({
-      stealEndsAt: null,
-      stealRemaining: 6_000,
+      stealWindow: { endsAt: null, leftMs: 6_000 },
       clock: { endsAt: null, leftMs: 8_000 },
     });
     expect(finishClocks(paused, T + 999_999)).toBeNull();
     expect(refusal(() => thiefConfirms(paused, 'p3', 1, T + 3_000))).toBe('paused');
     const resumed = setPaused(paused, false, T + 50_000);
-    expect(turnOf(resumed)).toMatchObject({ stealEndsAt: null, stealRemaining: 6_000, clock: { endsAt: T + 58_000 } });
+    expect(turnOf(resumed)).toMatchObject({
+      stealWindow: { endsAt: null, leftMs: 6_000 },
+      clock: { endsAt: T + 58_000 },
+    });
   });
 
   it('undo of "Kradnę!", of the Confirmed selection and of the timeout restores the earlier state', () => {
@@ -342,7 +347,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     const claimed = recordUndo(open, 'steal', 'p3', claim(open, 'p3', T));
     const back = undoLast(claimed, T + 1_000);
     expect(playerOf(back, 'p3').tokens).toBe(2);
-    expect(turnOf(back)).toMatchObject({ thief: null, clock: null, stealEndsAt: T + 1_000 + STEAL_MS });
+    expect(turnOf(back)).toMatchObject({ thief: null, clock: null, stealWindow: { endsAt: T + 1_000 + STEAL_MS } });
 
     const confirmed = recordUndo(
       claimed,
@@ -354,8 +359,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
     expect(turnOf(unconfirmed)).toMatchObject({
       steals: [],
       thief: { playerId: 'p3', selecting: true },
-      stealEndsAt: null,
-      stealRemaining: 6_000,
+      stealWindow: { endsAt: null, leftMs: 6_000 },
       clock: { name: 'thiefSelection', endsAt: T + 2_000 + 10_000 },
     });
 
@@ -445,7 +449,7 @@ describe('passSteal ("Nie kradnę")', () => {
     const claimed = claim(window(1), 'p3');
     const passed = passSteal(claimed, 'p1', NOW + 2_000);
 
-    expect(turnOf(thiefConfirms(passed, 'p3', 0, NOW + 3_000))).toMatchObject({ step: 'revealed', stealEndsAt: null });
+    expect(turnOf(thiefConfirms(passed, 'p3', 0, NOW + 3_000))).toMatchObject({ step: 'revealed', stealWindow: null });
   });
 
   it('reveals at once when the thief time runs out and everybody else passed meanwhile', () => {
@@ -467,14 +471,17 @@ describe('passSteal ("Nie kradnę")', () => {
     const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
     const confirmed = thiefConfirms(claim(open, 'p3'), 'p3', 0, NOW + 3_000);
 
-    expect(turnOf(confirmed)).toMatchObject({ step: 'stealing', stealEndsAt: NOW + 3_000 + STEAL_MS - 1_000 });
+    expect(turnOf(confirmed)).toMatchObject({
+      step: 'stealing',
+      stealWindow: { endsAt: NOW + 3_000 + STEAL_MS - 1_000 },
+    });
     expect(turnOf(thiefTimeout(claim(open, 'p3'), NOW + 3_000)).step).toBe('stealing');
   });
 
   it('ends the window with the same reveal as the normal end', () => {
     const passed = passSteal(passSteal(window(1), 'p3', NOW), 'p1', NOW);
 
-    expect(turnOf(endSteal(passed))).toMatchObject({ step: 'revealed', outcome: 'right', stealEndsAt: null });
+    expect(turnOf(endSteal(passed))).toMatchObject({ step: 'revealed', outcome: 'right', stealWindow: null });
   });
 
   it('undo of the pass that ended the window brings the window back, not yet passed by that player', () => {
@@ -482,7 +489,11 @@ describe('passSteal ("Nie kradnę")', () => {
     const ended = recordUndo(one, 'pass', 'p1', endSteal(passSteal(one, 'p1', NOW)));
     const back = undoLast(ended, NOW + 2_000);
 
-    expect(turnOf(back)).toMatchObject({ step: 'stealing', passed: ['p3'], stealEndsAt: NOW + 2_000 + STEAL_MS });
+    expect(turnOf(back)).toMatchObject({
+      step: 'stealing',
+      passed: ['p3'],
+      stealWindow: { endsAt: NOW + 2_000 + STEAL_MS },
+    });
   });
 
   it('is undone by "Cofnij ruch"', () => {

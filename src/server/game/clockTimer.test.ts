@@ -171,7 +171,7 @@ describe('clock timer: the steal window', () => {
     beforeEach(async () => {
       await game.update((state) => {
         const table = state.table!;
-        const turn = { ...table.turn, step: 'placing' as const, position: null, stealEndsAt: null, clock: null };
+        const turn = { ...table.turn, step: 'placing' as const, position: null, stealWindow: null, clock: null };
 
         return settleClock({ ...state, table: { ...table, turn } }, clock);
       });

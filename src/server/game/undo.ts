@@ -1,5 +1,6 @@
 // Idea from Needledrop (MIT): undo as a stack of state snapshots.
 import { UNDO_LIMIT, type Move, type UndoView } from '../../shared/game';
+import { startDeadline } from './deadline';
 import { refuse } from './refusal';
 import type { GameState, UndoEntry } from './state';
 
@@ -72,8 +73,10 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     turn: {
       ...snapshot.table.turn,
       clock: null,
-      ...(snapshot.table.turn.step === 'stealing' && !snapshot.table.turn.thief?.selecting
-        ? { stealEndsAt: nowMs + snapshot.table.turn.stealMs, stealRemaining: null }
+      ...(snapshot.table.turn.step === 'stealing' &&
+      snapshot.table.turn.stealWindow &&
+      !snapshot.table.turn.thief?.selecting
+        ? { stealWindow: startDeadline(snapshot.table.turn.stealWindow.ms, nowMs) }
         : {}),
     },
   };

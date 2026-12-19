@@ -218,12 +218,11 @@ describe('steal routes (a real window of 400 ms)', () => {
       await send('/api/host/game/settings', { times: { steal: 15 } });
       await send('/api/player/answer', { position: wrong[0] }, as(active));
       const before = (await createGameDocument(store).get()).table!.turn;
-      expect(before).toMatchObject({ step: 'stealing', stealMs: 15_000 });
+      expect(before).toMatchObject({ step: 'stealing', stealWindow: { ms: 15_000 } });
 
       expect((await send('/api/host/game/settings', { times: { steal: 60 } })).status).toBe(204);
       expect((await createGameDocument(store).get()).table!.turn).toMatchObject({
-        stealMs: 15_000,
-        stealEndsAt: before.stealEndsAt,
+        stealWindow: { ms: 15_000, endsAt: before.stealWindow!.endsAt },
       });
       expect((await phoneView(others[0])).table!.turn.steal).toMatchObject({ durationMs: 15_000 });
     });

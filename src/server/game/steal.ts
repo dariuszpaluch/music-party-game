@@ -1,4 +1,5 @@
 import { STEAL_COST } from '../../shared/game';
+import { freezeDeadline, isOver, resumeDeadline, startDeadline } from './deadline';
 import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
 import { checkSpend } from './spendRules';
@@ -18,9 +19,7 @@ export const startSteal = (state: GameState, nowMs: number): GameState => {
 
   return withTurn(state, {
     step: 'stealing',
-    stealEndsAt: nowMs + durationMs,
-    stealRemaining: null,
-    stealMs: durationMs,
+    stealWindow: startDeadline(durationMs, nowMs),
     thief: null,
   });
 };
@@ -37,7 +36,7 @@ const checkWindow = (state: GameState, playerId: string, nowMs: number): Player 
     return refuse('not-stealing');
   }
 
-  if (turn.stealEndsAt !== null && nowMs >= turn.stealEndsAt) {
+  if (turn.stealWindow && isOver(turn.stealWindow, nowMs)) {
     return refuse('not-stealing');
   }
 
@@ -62,8 +61,7 @@ export const claimSteal = (state: GameState, playerId: string, nowMs: number): G
 
   return withTurn(paid, {
     thief: { playerId, selecting: true },
-    stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs),
-    stealEndsAt: null,
+    stealWindow: turn.stealWindow && freezeDeadline(turn.stealWindow, nowMs),
   });
 };
 
@@ -106,12 +104,14 @@ export const allPassed = (state: GameState): boolean => {
 /** Call it after a move that can leave the last player unable to act: a pass, the end of a Thief's Selection. */
 export const endIfAllPassed = (state: GameState): GameState => (allPassed(state) ? endSteal(state) : state);
 
-const resumeWindow = (state: GameState, nowMs: number): GameState =>
-  withTurn(state, {
-    thief: { ...(tableOf(state).turn.thief ?? { playerId: '' }), selecting: false },
-    stealEndsAt: nowMs + (tableOf(state).turn.stealRemaining ?? 0),
-    stealRemaining: null,
+const resumeWindow = (state: GameState, nowMs: number): GameState => {
+  const { thief, stealWindow } = tableOf(state).turn;
+
+  return withTurn(state, {
+    thief: { ...(thief ?? { playerId: '' }), selecting: false },
+    stealWindow: stealWindow && resumeDeadline(stealWindow, nowMs),
   });
+};
 
 export const steal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
   const table = tableOf(state);
@@ -133,7 +133,7 @@ export const steal = (state: GameState, playerId: string, position: number, nowM
     return refuse(turn.steals.some((confirmed) => confirmed.playerId === playerId) ? 'already-stole' : 'time-over');
   }
 
-  if (turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {
+  if (turn.clock && isOver(turn.clock, nowMs)) {
     return refuse('time-over');
   }
 
@@ -159,7 +159,9 @@ export const finishSteal = (state: GameState, nowMs: number): GameState => {
     return state;
   }
 
-  return (table.turn.stealEndsAt ?? Infinity) <= nowMs ? reveal(state) : state;
+  const { stealWindow } = table.turn;
+
+  return stealWindow && isOver(stealWindow, nowMs) ? reveal(state) : state;
 };
 
 /** Refused while a thief selects: the thief has paid and the thiefSelection clock decides. */

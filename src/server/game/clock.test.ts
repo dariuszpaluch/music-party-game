@@ -215,7 +215,7 @@ describe('the Answer step clock', () => {
       step: 'stealing',
       position: 1,
       answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
-      stealEndsAt: TAP + ANSWER_MS + 10_000,
+      stealWindow: { endsAt: TAP + ANSWER_MS + 10_000 },
     });
     expect(turnOf(settleClock(done, TAP + ANSWER_MS)).clock).toBeNull();
   });

@@ -101,7 +101,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       position: 1,
       ask: 'no',
       answer: { title: '', artist: '', verdict: 'none', tokenGranted: false },
-      stealEndsAt: NOW + 2_000 + STEAL_MS,
+      stealWindow: { endsAt: NOW + 2_000 + STEAL_MS },
     });
     expect(turnOf(settleClock(no, NOW + 2_000)).clock).toBeNull();
     expect(tvView(no, NOW + 2_000).table!.turn).toMatchObject({
@@ -132,7 +132,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       position: 1,
       ask: 'no',
       answer: { title: '', artist: '', verdict: 'none' },
-      stealEndsAt: NOW + ASK_MS + STEAL_MS,
+      stealWindow: { endsAt: NOW + ASK_MS + STEAL_MS },
     });
   });
 

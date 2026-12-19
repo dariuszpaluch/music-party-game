@@ -198,6 +198,9 @@ The time limit of one step of a **Turn**. A **Pause** freezes every clock.
 _Avoid_: timer
 _PL_: zegar
 
+**Deadline**:
+A time limit that a **Pause** freezes: a **Clock** or the **Steal window**. A frozen deadline keeps the time left. The resume gives it a new end.
+
 **Answer**:
 The title and the artist that the **Active player** gives for the **Card** of the **Turn**, typed or said out loud. A right answer earns a **Token**, also when the **Position** is wrong.
 _Avoid_: guess

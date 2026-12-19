@@ -14,7 +14,6 @@ import {
   PHASES,
   PLAYER_COLORS,
   START_TOKENS,
-  STEAL_MS,
   SONG_START_MAX_S,
   CLOCK_MAX_S,
   CLOCK_MIN_S,
@@ -23,6 +22,7 @@ import {
   type GameSettings,
 } from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
+import { deadlineSchema } from './deadline';
 
 export const cardSchema = z.object({
   spotifyId: z.string(),
@@ -75,13 +75,8 @@ export const answerSchema = z.preprocess(
 );
 export type StoredAnswer = z.infer<typeof answerSchema>;
 
-/** `endsAt` is the deadline in ms since 1970. While paused it is null and `leftMs` holds the time left. */
-export const clockSchema = z.object({
-  name: z.enum(CLOCKS),
-  endsAt: z.number().nullable(),
-  leftMs: z.number().nullable(),
-  ms: z.number(),
-});
+/** Frozen while paused. */
+export const clockSchema = deadlineSchema.extend({ name: z.enum(CLOCKS) });
 export type Clock = z.infer<typeof clockSchema>;
 
 export const turnSchema = z.object({
@@ -100,10 +95,8 @@ export const turnSchema = z.object({
   /** Null before the Answer and when there was none. */
   answer: answerSchema.nullable().default(null),
   steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })).default([]),
-  /** In ms since 1970; null while paused. */
-  stealEndsAt: z.number().nullable().default(null),
-  stealMs: z.number().default(STEAL_MS),
-  stealRemaining: z.number().nullable().default(null),
+  /** Null outside the stealing step. Frozen while paused and while the thief selects. */
+  stealWindow: deadlineSchema.nullable().default(null),
   /** The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. */
   thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable().default(null),
   passed: z.array(z.string()).default([]),

@@ -151,11 +151,13 @@ const main = (): void => {
 
     const turn = (await createGameDocument(tenant.store).get()).table?.turn;
 
-    if (turn?.step !== 'stealing' || turn.stealEndsAt == null) {
+    const endsAt = turn?.step === 'stealing' ? turn.stealWindow?.endsAt : null;
+
+    if (endsAt == null) {
       return void res.status(HTTP_CONFLICT).end();
     }
 
-    tenant.clock.offset += Math.max(0, turn.stealEndsAt - (Date.now() + tenant.clock.offset));
+    tenant.clock.offset += Math.max(0, endsAt - (Date.now() + tenant.clock.offset));
     await tenant.clockTimer.sync();
     res.sendStatus(204);
   });

@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto';
 
-import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS, type AnswerMode, type Verdict } from '../../shared/game';
+import { deckIsEnough, MAX_TOKENS, START_TOKENS, type AnswerMode, type Verdict } from '../../shared/game';
 import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../collections/buildDeck';
 import { checkAnswer, type Answer } from './answer';
+import { isOver } from './deadline';
 import { finishGame, leadersOf, targetReached } from './ending';
 import { refuse } from './refusal';
 import type { Card, GameState, Player, Table, Turn } from './state';
@@ -43,9 +44,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   durationMs: null,
   answer: null,
   steals: [],
-  stealEndsAt: null,
-  stealRemaining: null,
-  stealMs: STEAL_MS,
+  stealWindow: null,
   thief: null,
   passed: [],
   stolenBy: null,
@@ -123,7 +122,7 @@ const checkPositionChoice = (state: GameState, playerId: string, position: numbe
     refuse('not-your-turn');
   }
 
-  if (nowMs !== undefined && turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {
+  if (nowMs !== undefined && turn.clock && isOver(turn.clock, nowMs)) {
     refuse('time-over');
   }
 
@@ -273,8 +272,7 @@ export const reveal = (state: GameState): GameState => {
         step: 'revealed',
         outcome: right ? 'right' : 'wrong',
         stolenBy: thief?.playerId ?? null,
-        stealEndsAt: null,
-        stealRemaining: null,
+        stealWindow: null,
       },
     },
   };

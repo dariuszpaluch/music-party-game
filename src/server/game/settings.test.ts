@@ -74,14 +74,17 @@ describe('game settings', () => {
 
   it('give the steal window its time; a change during the window applies from the next window', () => {
     const open = startSteal(giveAnswer(setSettings(playing(), { times: { steal: 15 } }), 'p2', 1), NOW);
-    expect(open.table!.turn).toMatchObject({ step: 'stealing', stealMs: 15_000, stealEndsAt: NOW + 15_000 });
+    expect(open.table!.turn).toMatchObject({ step: 'stealing', stealWindow: { ms: 15_000, endsAt: NOW + 15_000 } });
 
     const changed = setSettings(open, { times: { steal: 40 } });
-    expect(changed.table!.turn).toMatchObject({ stealMs: 15_000, stealEndsAt: NOW + 15_000 });
+    expect(changed.table!.turn).toMatchObject({ stealWindow: { ms: 15_000, endsAt: NOW + 15_000 } });
     expect(finishSteal(changed, NOW + 15_000).table!.turn.step).toBe('revealed');
 
     const later = NOW + 60_000;
     const nextWindow = startSteal(giveAnswer(next(finishSteal(changed, NOW + 15_000)), 'p3', 0), later);
-    expect(nextWindow.table!.turn).toMatchObject({ step: 'stealing', stealMs: 40_000, stealEndsAt: later + 40_000 });
+    expect(nextWindow.table!.turn).toMatchObject({
+      step: 'stealing',
+      stealWindow: { ms: 40_000, endsAt: later + 40_000 },
+    });
   });
 });

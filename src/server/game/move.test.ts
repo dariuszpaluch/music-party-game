@@ -78,7 +78,7 @@ describe('playMove: the Answer', () => {
       step: 'stealing',
       position: 1,
       answer: { title: 'Song 3', verdict: 'pending' },
-      stealEndsAt: NOW + 1_000 + STEAL_MS,
+      stealWindow: { endsAt: NOW + 1_000 + STEAL_MS },
     });
     expect(after.undo.length).toBe(before.undo.length + 1);
     expect(after.undo.at(-1)).toMatchObject({ move: 'answer', player: 'Ola' });
@@ -123,7 +123,7 @@ describe('playMove: the Ask step', () => {
       step: 'stealing',
       ask: 'no',
       answer: { title: '', artist: '', verdict: 'none' },
-      stealEndsAt: NOW + 2_000 + STEAL_MS,
+      stealWindow: { endsAt: NOW + 2_000 + STEAL_MS },
     });
     expect(no.undo.at(-1)).toMatchObject({ move: 'ask-no', player: 'Ola' });
   });
@@ -143,7 +143,7 @@ describe('playMove: the end of a clock', () => {
       step: 'stealing',
       ask: 'no',
       answer: { verdict: 'none' },
-      stealEndsAt: NOW + ASK_MS + STEAL_MS,
+      stealWindow: { endsAt: NOW + ASK_MS + STEAL_MS },
     });
     expect(done.undo.at(-1)).toMatchObject({ move: 'ask-no', player: 'Ola' });
   });
@@ -154,7 +154,7 @@ describe('playMove: the end of a clock', () => {
     expect(turnOf(done)).toMatchObject({
       step: 'stealing',
       answer: { title: '', artist: '', verdict: 'pending' },
-      stealEndsAt: NOW + ANSWER_MS + STEAL_MS,
+      stealWindow: { endsAt: NOW + ANSWER_MS + STEAL_MS },
     });
     expect(done.undo.at(-1)).toMatchObject({ move: 'answer', player: 'Ola' });
   });

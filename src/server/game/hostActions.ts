@@ -1,7 +1,7 @@
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
-import { pauseClock } from './clock';
+import { freezeDeadline, resumeDeadline } from './deadline';
 import { refuse } from './refusal';
-import type { GameState, Table, Turn } from './state';
+import type { GameState, Table } from './state';
 import { endedTurn, skipUnavailable, startNextTurn, tableOf } from './turn';
 
 /** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
@@ -13,22 +13,15 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   }
 
   const { turn } = table;
-  const clock = turn.clock && pauseClock(turn.clock, paused, nowMs);
-  const timing = stealTiming(turn, paused, nowMs);
+  const pause = paused ? freezeDeadline : resumeDeadline;
+  const clock = turn.clock && pause(turn.clock, nowMs);
+  // While the thief selects, the Steal window stays frozen after a resume.
+  const stealWindow =
+    turn.step === 'stealing' && turn.stealWindow && !turn.thief?.selecting
+      ? pause(turn.stealWindow, nowMs)
+      : turn.stealWindow;
 
-  return { ...state, table: { ...table, paused, turn: { ...turn, ...timing, clock } } };
-};
-
-const stealTiming = (turn: Turn, paused: boolean, nowMs: number) => {
-  if (turn.step !== 'stealing' || turn.thief?.selecting) {
-    return {};
-  }
-
-  if (paused) {
-    return { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null };
-  }
-
-  return { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
+  return { ...state, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } };
 };
 
 /** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game runs. */

@@ -82,7 +82,7 @@ describe('spendRefusal', () => {
     expect(spendRefusal(withTurnSkip(open), steal('p9'))).toBeNull();
     expect(spendRefusal(open, steal('p2'))).toBe('own-turn');
     expect(spendRefusal(playing(), steal('p1'))).toBe('not-stealing');
-    expect(spendRefusal(open, steal('p1', open.table!.turn.stealEndsAt!))).toBe('not-stealing');
+    expect(spendRefusal(open, steal('p1', open.table!.turn.stealWindow!.endsAt!))).toBe('not-stealing');
     expect(spendRefusal(passSteal(open, 'p1', NOW + 1), steal('p1'))).toBe('already-passed');
     expect(spendRefusal(claimSteal(open, 'p3', NOW + 1), steal('p1'))).toBe('steal-taken');
     expect(spendRefusal(withPlayer(open, 'p1', { tokens: 0 }), steal('p1'))).toBe('no-tokens');

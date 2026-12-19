@@ -45,6 +45,31 @@ describe('readSavedData', () => {
     );
   });
 
+  test('a `to` with a dot moves keys into a new object next to them, also in the copies', () => {
+    const moved: DocumentRenames = {
+      copies: ['undo.*.snapshot'],
+      steps: [
+        [
+          { key: 'turn.endsAt', to: 'window.at' },
+          { key: 'turn.leftMs', to: 'window.left' },
+        ],
+      ],
+    };
+    const turn = { endsAt: 5, leftMs: null, step: 'stealing' };
+    const read = { step: 'stealing', window: { at: 5, left: null } };
+
+    expect(readSavedData({ turn, undo: [{ snapshot: { turn } }, { snapshot: { turn: {} } }] }, moved)).toEqual({
+      turn: read,
+      undo: [{ snapshot: { turn: read } }, { snapshot: { turn: {} } }],
+    });
+    expect(() => readSavedData({ turn: { endsAt: 5, window: { at: 1 } } }, moved)).toThrow(
+      'cannot rename endsAt to window.at: window.at is already there',
+    );
+    expect(() => readSavedData({ turn: { endsAt: 5, window: 1 } }, moved)).toThrow(
+      'cannot rename endsAt to window.at: window is not an object',
+    );
+  });
+
   test('`**` in a path is the key at every depth, also in the copies', () => {
     const cards: DocumentRenames = { copies: ['undo.*.snapshot'], steps: [[{ key: '**.trackId', to: 'spotifyId' }]] };
     const card = (id: string): Record<string, string> => ({ trackId: id, title: 'T' });

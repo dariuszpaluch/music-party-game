@@ -1,8 +1,9 @@
 import type { ClockName, ClockView, Move } from '../../shared/game';
 import { giveUp } from './ask';
+import { isFrozen, isOver, startDeadline, timeLeft } from './deadline';
 import { refuse } from './refusal';
 import { clockMs } from './settings';
-import type { Clock, GameState, Turn } from './state';
+import type { GameState, Turn } from './state';
 import { finishSteal, thiefTimeout } from './steal';
 import { endedTurn, toConfirmedSelection, giveAnswer, next, tableOf, withTurn } from './turn';
 
@@ -68,12 +69,7 @@ export const settleClock = (state: GameState, nowMs: number): GameState => {
     return withTurn(state, { clock: null });
   }
 
-  const ms = clockMs(state, name);
-  const clock: Clock = table.paused
-    ? { name, endsAt: null, leftMs: ms, ms }
-    : { name, endsAt: nowMs + ms, leftMs: null, ms };
-
-  return withTurn(state, { clock });
+  return withTurn(state, { clock: { name, ...startDeadline(clockMs(state, name), nowMs, table.paused) } });
 };
 
 export const stopAutoAdvance = (state: GameState): GameState => {
@@ -84,11 +80,6 @@ export const stopAutoAdvance = (state: GameState): GameState => {
   return withTurn(state, { autoAdvanceStopped: true, clock: null });
 };
 
-export const pauseClock = (clock: Clock, paused: boolean, nowMs: number): Clock =>
-  paused
-    ? { ...clock, endsAt: null, leftMs: Math.max(0, (clock.endsAt ?? nowMs) - nowMs) }
-    : { ...clock, endsAt: nowMs + (clock.leftMs ?? 0), leftMs: null };
-
 /** The next deadline in ms since 1970; null while paused. */
 export const nextDeadline = (state: GameState): number | null => {
   const table = state.phase === 'playing' ? state.table : null;
@@ -98,7 +89,7 @@ export const nextDeadline = (state: GameState): number | null => {
   }
 
   const { turn } = table;
-  const deadlines = [turn.step === 'stealing' ? turn.stealEndsAt : null, turn.clock?.endsAt ?? null];
+  const deadlines = [turn.step === 'stealing' ? (turn.stealWindow?.endsAt ?? null) : null, turn.clock?.endsAt ?? null];
   const due = deadlines.filter((at): at is number => at !== null);
 
   return due.length ? Math.min(...due) : null;
@@ -115,7 +106,7 @@ export const finishClocks = (state: GameState, nowMs: number): { state: GameStat
   const table = state.phase === 'playing' ? state.table : null;
   const clock = table?.turn.clock;
 
-  if (!table || table.paused || clock?.endsAt == null || clock.endsAt > nowMs) {
+  if (!table || table.paused || !clock || !isOver(clock, nowMs)) {
     return null;
   }
 
@@ -133,7 +124,7 @@ export const finishClocks = (state: GameState, nowMs: number): { state: GameStat
 export const clockView = ({ clock }: Turn, nowMs: number): ClockView | null =>
   clock && {
     name: clock.name,
-    remainingMs: clock.endsAt === null ? (clock.leftMs ?? 0) : Math.max(0, clock.endsAt - nowMs),
-    frozen: clock.endsAt === null,
+    remainingMs: timeLeft(clock, nowMs),
+    frozen: isFrozen(clock),
     durationMs: clock.ms,
   };

@@ -1,4 +1,5 @@
 import { SKIP_COST, STEAL_COST, TRADE_COST, type GameError, type Spends } from '../../shared/game';
+import { isOver } from './deadline';
 import { refuse } from './refusal';
 import type { GameState, Player, Table } from './state';
 
@@ -48,7 +49,7 @@ const stealRefusal = (
 ): GameError | null => {
   const { turn } = table;
 
-  if (turn.step !== 'stealing' || (turn.stealEndsAt !== null && request.nowMs >= turn.stealEndsAt)) {
+  if (turn.step !== 'stealing' || (turn.stealWindow && isOver(turn.stealWindow, request.nowMs))) {
     return 'not-stealing';
   }
 

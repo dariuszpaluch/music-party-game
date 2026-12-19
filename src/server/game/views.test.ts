@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
+import { startDeadline } from './deadline';
 import { finishGame } from './ending';
 import { skip } from './spend';
 import type { GameState } from './state';
@@ -192,7 +193,10 @@ describe('views', () => {
 
   it('tells the phone and each TV row what the player may spend tokens on now', () => {
     const nowMs = Date.parse(AT);
-    const open = withTurn(giveAnswer(playing, 'p2', 0), { step: 'stealing', stealEndsAt: nowMs + 10_000 });
+    const open = withTurn(giveAnswer(playing, 'p2', 0), {
+      step: 'stealing',
+      stealWindow: startDeadline(10_000, nowMs),
+    });
     const p1 = { canSkipSong: false, canTrade: false, canSteal: true };
     const p2 = { canSkipSong: false, canTrade: false, canSteal: false };
 

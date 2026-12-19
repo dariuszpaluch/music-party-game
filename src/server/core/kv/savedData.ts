@@ -1,7 +1,8 @@
 type Path = string;
 
 /**
- * `key`: the path of an old key, renamed to `to`. `value`: the path of a string; the value `from` becomes `to`. A path
+ * `key`: the path of an old key, renamed to `to`. A `to` with one dot (`a.b`) moves the value to key `b` of the object
+ * `a` next to it; `a` is made when it is missing. `value`: the path of a string; the value `from` becomes `to`. A path
  * is a dot path into the document. `*` is every item of an array or every value of an object. `**` is the container
  * there and every container under it, so `**.trackId` is the key at every depth.
  */
@@ -69,6 +70,11 @@ export const SAVED_RENAMES = {
         { value: 'table.turn.clock.name', from: 'thiefPick', to: 'thiefSelection' },
         { key: 'settings.times.thiefPick', to: 'thiefSelection' },
       ],
+      [
+        { key: 'table.turn.stealEndsAt', to: 'stealWindow.endsAt' },
+        { key: 'table.turn.stealRemaining', to: 'stealWindow.leftMs' },
+        { key: 'table.turn.stealMs', to: 'stealWindow.ms' },
+      ],
     ],
   },
   collections: { formerKey: 'decks', steps: [] },
@@ -107,9 +113,29 @@ const mapEntries = (node: Container, segment: string, change: (item: unknown) =>
     : Object.fromEntries(Object.entries(node).map(([key, item]) => [key, isHit(key) ? change(item) : item]));
 };
 
+const moveInto = (node: Record<string, unknown>, from: string, to: string): Container => {
+  const [object, key] = to.split('.');
+  const { [from]: value, ...rest } = node;
+  const target = node[object] ?? {};
+
+  if (!isContainer(target) || Array.isArray(target)) {
+    throw new Error(`cannot rename ${from} to ${to}: ${object} is not an object`);
+  }
+
+  if (key in target) {
+    throw new Error(`cannot rename ${from} to ${to}: ${to} is already there`);
+  }
+
+  return { ...rest, [object]: { ...target, [key]: value } };
+};
+
 const renameKey = (node: Container, from: string, to: string): Container => {
   if (Array.isArray(node) || !(from in node)) {
     return node;
+  }
+
+  if (to.includes('.')) {
+    return moveInto(node, from, to);
   }
 
   if (to in node) {
