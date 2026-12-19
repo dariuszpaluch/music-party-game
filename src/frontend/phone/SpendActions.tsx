@@ -43,7 +43,10 @@ export const useSpend = ({
   const question = asking && enabled[asking] ? asking : null;
   useEffect(() => setAsking(null), [turnKey]);
 
-  const ask = (action: SpendAction): void => setAsking(action);
+  const ask = (action: SpendAction): void => {
+    spending.clear();
+    setAsking(action);
+  };
 
   const confirm = (action: SpendAction): void => {
     void spending

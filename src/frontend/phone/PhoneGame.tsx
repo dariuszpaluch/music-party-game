@@ -82,6 +82,7 @@ const SelectionTimeline = ({
   const select = (next: number): void => {
     setMySelection(next);
     setSelectProblem(null);
+    confirming.clear();
     selecting.current += 1;
     void sendPlayerAction(playerKey, { name: 'select', position: next }).then((refused) => {
       selecting.current -= 1;

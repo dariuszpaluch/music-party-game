@@ -257,6 +257,33 @@ describe('PhoneGame frame', () => {
       expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([['x', { name: 'confirm', position: 1 }]]);
     });
 
+    it('shows the problem of my latest tap: a new Selection clears a confirm refusal, and its own refusal shows', async () => {
+      jest.mocked(sendPlayerAction).mockResolvedValueOnce('time-over').mockResolvedValueOnce(null);
+      show({ ...gameView(mine), selection: 1 });
+      await act(async () => byId('confirm-selection')?.click());
+      expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors['time-over']);
+
+      await act(async () => byId('position-0')?.click());
+      expect(byId('confirm-selection-problem')).toBeNull();
+
+      jest.mocked(sendPlayerAction).mockResolvedValueOnce('paused');
+      await act(async () => byId('position-1')?.click());
+      expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors.paused);
+    });
+
+    it('clears the last skip refusal when I open the skip question again', async () => {
+      jest.mocked(sendPlayerAction).mockResolvedValueOnce('paused');
+      show(gameView(mine));
+      act(() => byId('skip')?.click());
+      await act(async () => byId('ask-yes')?.click());
+      expect(byId('spend-problem')).not.toBeNull();
+
+      act(() => byId('skip')?.click());
+      act(() => byId('ask-no')?.click());
+
+      expect(byId('spend-problem')).toBeNull();
+    });
+
     it('asks "Znasz tytuł i wykonawcę?" once my position is confirmed, with the ask clock and no sheet', () => {
       const asking: TurnView = {
         ...mine,
