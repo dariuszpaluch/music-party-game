@@ -169,8 +169,6 @@ const versionOf = (dataVersion: unknown, renames: DocumentRenames): number => {
   return dataVersion;
 };
 
-export const renamesOf = (key: KvDocumentKey): DocumentRenames => SAVED_RENAMES[key];
-
 /**
  * Gives the stored value in the current shape. A value without a version gets every step. Throws for a version that
  * is not from 0 to the number of steps, and for a rename onto a key that is already there.

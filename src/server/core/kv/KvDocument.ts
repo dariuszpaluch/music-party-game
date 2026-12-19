@@ -1,5 +1,5 @@
 import type { Kv } from './KvStore';
-import { readSavedData, renamesOf, toSavedData, type DocumentRenames, type KvDocumentKey } from './savedData';
+import { readSavedData, SAVED_RENAMES, toSavedData, type DocumentRenames, type KvDocumentKey } from './savedData';
 
 export type KvSchema<T> = { parse(raw: unknown): T };
 
@@ -17,7 +17,6 @@ export class KvDocument<T> {
     readonly key: KvDocumentKey,
     private readonly schema: KvSchema<T>,
     private readonly defaults: () => T,
-    private readonly renames: DocumentRenames = renamesOf(key),
   ) {}
 
   /** The returned value must not be mutated: use `update` to change it. */
@@ -66,7 +65,8 @@ export class KvDocument<T> {
       return this.cached.value;
     }
 
-    const { formerKey } = this.renames;
+    const renames: DocumentRenames = SAVED_RENAMES[this.key];
+    const { formerKey } = renames;
     const entry =
       (await this.store.get<unknown>(this.key)) ?? (formerKey ? await this.store.get<unknown>(formerKey) : null);
     let value: T;
@@ -75,7 +75,7 @@ export class KvDocument<T> {
       value = this.defaults();
     } else {
       try {
-        value = this.schema.parse(readSavedData(entry.value, this.renames));
+        value = this.schema.parse(readSavedData(entry.value, renames));
       } catch (error) {
         throw new Error(`${this.key} is invalid: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -87,7 +87,7 @@ export class KvDocument<T> {
   }
 
   private async write(next: T): Promise<void> {
-    await this.store.put(this.key, toSavedData(next, this.renames));
+    await this.store.put(this.key, toSavedData(next, SAVED_RENAMES[this.key]));
     this.cached = { value: next };
   }
 }
