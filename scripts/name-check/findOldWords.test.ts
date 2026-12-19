@@ -44,7 +44,7 @@ describe('the rules of docs/code-names.md', () => {
   test('a word removed from the temporary list fails where it is still used, with the line', () => {
     const withoutPick = Object.fromEntries(Object.entries(NOT_RENAMED_YET).filter(([word]) => word !== 'pick'));
 
-    expect(usesIn('src/phone/pick.ts', 'const gap = 1;\nconst pickMark = gap;', allWords(withoutPick))).toEqual([
+    expect(usesIn('src/phone/pick.ts', 'const turn = 1;\nconst pickMark = turn;', allWords(withoutPick))).toEqual([
       '0 pick',
       '2 pick',
     ]);
