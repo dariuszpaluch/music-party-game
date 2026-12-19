@@ -84,6 +84,8 @@ const view = ({
     target: 10,
     settings: DEFAULT_SETTINGS,
     standings: null,
+    // The server says who plays next; here it is the player after Kasia in the order.
+    next: { kind: 'turn', playerId: list[list.findIndex(({ id }) => id === 'kasia') + 1].id },
   };
 };
 

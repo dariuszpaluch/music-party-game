@@ -108,6 +108,7 @@ describe('views', () => {
       settings: DEFAULT_SETTINGS,
       standings: null,
       undo: null,
+      next: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
@@ -165,6 +166,17 @@ describe('views', () => {
     expectNoSecret(playerView(playing, 'p1'));
     expectNoSecret(playerView(playing, 'p2'));
     expectNoSecret(tvView(setCover(playing, SECRET.spotifyId, COVER)));
+  });
+
+  it('tells the TV who plays after Next, but nothing of the card of that Turn', () => {
+    const NOW = { spotifyId: 'now-1', title: 'Now', artist: 'Now Artist', year: 2001 };
+    const twoTurns = start(STATE, { cards: [...STARTERS, NOW, SECRET], collections: ['aaae0001'], random: () => 0 });
+    const revealed = reveal(giveAnswer(twoTurns, twoTurns.table!.turn.playerId, 0));
+    const other = revealed.table!.order.find((id) => id !== revealed.table!.turn.playerId);
+
+    expect(revealed.table!.deck).toEqual([SECRET]);
+    expect(tvView(revealed).next).toEqual({ kind: 'turn', playerId: other });
+    expectNoSecret(tvView(revealed));
   });
 
   it('shows a Confirmed selection as the pointed one, the position of the Answer after the Answer, and no song data', () => {

@@ -224,6 +224,9 @@ export type UndoView = {
 
 export const UNDO_LIMIT = 20;
 
+/** What the host's Next does: start the Turn of `playerId`, end the game, or nothing, as nobody can play. */
+export type NextView = { kind: 'turn'; playerId: string } | { kind: 'end' } | { kind: 'nobody' };
+
 /** `standings` is set when the phase is `ended`. */
 export type TvView = {
   phase: Phase;
@@ -240,6 +243,8 @@ export type TvView = {
   target: number;
   settings: GameSettings;
   standings: Standing[] | null;
+  /** Null when no game is playing. */
+  next: NextView | null;
 };
 
 export type PlayerView = {

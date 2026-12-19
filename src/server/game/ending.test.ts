@@ -135,6 +135,12 @@ describe('the end of the round', () => {
     expect(next(play(small)).phase).toBe('ended');
   });
 
+  it('tells the TV that Next ends the game when the deck is used up in the middle of a round', () => {
+    const small = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards: DECK.slice(0, 4), collections: [], random: FIRST });
+
+    expect(tvView(play(small)).next).toEqual({ kind: 'end' });
+  });
+
   it('refuses every turn action after the end', () => {
     const ended = finishGame(started);
 
@@ -213,6 +219,22 @@ describe('the tie-break', () => {
     expect(back.table?.round).toBe(1);
     expect(back.table?.tieBreak).toBeNull();
     expect(tvView(back).table?.tieBreak).toBeNull();
+  });
+
+  it('tells the TV that Next starts the tie-break with the first tied player, not the next player in the order', () => {
+    const started = start(lobby(['Kasia', 'Ola', 'Tomek', 'Ala']), { cards: DECK, collections: [], random: FIRST });
+    const scored = [
+      ['p1', 5],
+      ['p2', 5],
+      ['p3', 1],
+      ['p4', 1],
+    ].reduce((current, [id, cards]) => score(current, id as string, cards as number, 2), started);
+    // The last Turn of the round. Tomek, the next player in the order, is not tied.
+    const table = { ...scored.table!, order: ['p3', 'p1', 'p2', 'p4'], turnIndex: 3 };
+    const lastTurn = play({ ...scored, table: { ...table, turn: { ...table.turn, playerId: 'p4' } } });
+
+    expect(tvView(lastTurn).next).toEqual({ kind: 'turn', playerId: 'p1' });
+    expect(next(lastTurn).table).toMatchObject({ tieBreak: ['p1', 'p2'], turn: { playerId: 'p1' } });
   });
 
   it('keeps a shared place below 1st with no extra turns', () => {
