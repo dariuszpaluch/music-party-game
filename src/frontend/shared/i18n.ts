@@ -551,7 +551,7 @@ const pl = {
   hostPlaceLead: (name: string) => `Wskaż na osi czasu miejsce dla: ${name}.`,
   hostPlaceChosen: 'Wybrane miejsce:',
   hostPlaceConfirm: 'Zatwierdź miejsce',
-  hostTitleLead: (name: string, seconds?: number) =>
+  hostAnswerStepLead: (name: string, seconds?: number) =>
     `Wpisz odpowiedź (${name}) albo wybierz „Na głos”.${seconds ? ` Po ${seconds} s miejsce zostanie wysłane bez odpowiedzi.` : ''}`,
   hostTitleBonus: '+1 żeton za tytuł i wykonawcę',
   hostVoice: 'Na głos',
@@ -1161,7 +1161,7 @@ const en: Dictionary = {
   hostPlaceLead: (name: string) => `Select a position on the timeline for ${name}.`,
   hostPlaceChosen: 'Selection:',
   hostPlaceConfirm: 'Confirm the selection',
-  hostTitleLead: (name: string, seconds?: number) =>
+  hostAnswerStepLead: (name: string, seconds?: number) =>
     `Type what ${name} said, or choose "Out loud".${seconds ? ` After ${seconds} s the position is sent with no answer.` : ''}`,
   hostTitleBonus: '+1 token for the title and artist',
   hostVoice: 'Out loud',

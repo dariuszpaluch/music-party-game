@@ -238,7 +238,7 @@ export const TurnMain = ({
             step={turnStep}
             position={shownPosition}
             steal={steal}
-            titleSeconds={clock?.name === 'answerStep' ? Math.round(clock.durationMs / MS_PER_S) : undefined}
+            answerStepSeconds={clock?.name === 'answerStep' ? Math.round(clock.durationMs / MS_PER_S) : undefined}
             hostPlay={hostPlay}
           />
         )}

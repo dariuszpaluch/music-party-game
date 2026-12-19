@@ -59,7 +59,7 @@ export const HostPlayPanel = ({
   step,
   position,
   steal,
-  titleSeconds,
+  answerStepSeconds,
   hostPlay,
 }: {
   active: PublicPlayer;
@@ -70,7 +70,7 @@ export const HostPlayPanel = ({
   /** The host's Selection (not confirmed in step 1), or null. */
   position: number | null;
   steal: StealWindow | null;
-  titleSeconds?: number;
+  answerStepSeconds?: number;
   hostPlay: HostPlay;
 }): ReactNode => {
   const [title, setTitle] = useState('');
@@ -119,7 +119,7 @@ export const HostPlayPanel = ({
               <Tokens count={1} max={1} size="md" lang="pl" />
               {t.hostTitleBonus}
             </Chip>
-            <span className={styles.hint}>{t.hostTitleLead(active.name, titleSeconds)}</span>
+            <span className={styles.hint}>{t.hostAnswerStepLead(active.name, answerStepSeconds)}</span>
           </div>
           <div className={styles.fields}>
             <Input
