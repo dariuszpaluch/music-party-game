@@ -108,7 +108,7 @@ describe('RevealAnimation', () => {
     expect(render(null)).toBeNull();
   });
 
-  it('closes itself after the show time, although the host re-renders it with a new callback', () => {
+  it('closes itself after the show time, although the parent re-renders it with a new callback', () => {
     jest.useFakeTimers();
     const onDone = jest.fn();
     const root = createRoot(document.createElement('div'));

@@ -306,7 +306,7 @@ for (const size of SIZES) {
       const tv = await party.openTv();
       await showTurn(tv, view({ activeCards: 15, activePhone: false, confirmedSelection: 7 }), size);
       await expect(tv.getByTestId('host-position-7')).toHaveAttribute('aria-pressed', 'true');
-      await tv.screenshot({ path: test.info().outputPath(`host-turn-${size.width}x${size.height}.png`) });
+      await tv.screenshot({ path: test.info().outputPath(`tv-turn-${size.width}x${size.height}.png`) });
       expect(await timelineLayoutOf(tv)).toEqual({
         rows: 2,
         timelineScrolls: false,

@@ -34,7 +34,7 @@ const footerProblems = (tv: Page): Promise<string[]> =>
 
 for (const size of SIZES) {
   test(
-    `the host footer with the song buttons fits ${size.width}x${size.height}`,
+    `the TV footer with the song buttons fits ${size.width}x${size.height}`,
     { tag: '@desktop-only' },
     async ({ page, party }) => {
       const { tv } = await setUpTable(party, page);

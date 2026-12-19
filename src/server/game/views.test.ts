@@ -92,7 +92,7 @@ const expectNoSecret = (view: unknown): void => {
 };
 
 describe('views', () => {
-  it('shows the host the players without their tokens', () => {
+  it('shows the TV the players without their tokens', () => {
     const view = tvView(STATE);
 
     expect(view).toEqual({
@@ -196,7 +196,7 @@ describe('views', () => {
     expect(tvView(revealed).table?.turn).toMatchObject({ position: 1, selection: null });
   });
 
-  it('gives only the host the id of the turn, also before the reveal, and the id does not hold the song', () => {
+  it('gives only the TV the id of the turn, also before the reveal, and the id does not hold the song', () => {
     const { turnId } = tvView(playing);
     expect(turnId).toBe(playing.table?.turn.id);
     expect(turnId).not.toContain(SECRET.spotifyId);
@@ -209,7 +209,7 @@ describe('views', () => {
     expect([...ids][0]).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('gives only the host the length of the song, and not for a song the turn moved past', () => {
+  it('gives only the TV the length of the song, and not for a song the turn moved past', () => {
     expect(tvView(setDuration(playing, SECRET.spotifyId, 225_000)).songDurationMs).toBe(225_000);
     expect(tvView(setDuration(playing, 'other', 225_000)).songDurationMs).toBeNull();
     expect(playerView(setDuration(playing, SECRET.spotifyId, 225_000), 'p1')).not.toHaveProperty('songDurationMs');
@@ -232,7 +232,7 @@ describe('views', () => {
     expect(JSON.stringify(tvView(revealed).table)).not.toContain(SECRET.spotifyId);
   });
 
-  it('gives the host the Spotify id of the song only after the reveal, and never to a phone', () => {
+  it('gives the TV the Spotify id of the song only after the reveal, and never to a phone', () => {
     const revealed = reveal(giveAnswer(playing, 'p2', 0));
     expect(tvView(playing).revealedSpotifyId).toBeNull();
     expect(tvView(revealed).revealedSpotifyId).toBe(SECRET.spotifyId);
@@ -265,7 +265,7 @@ describe('views', () => {
     expect(tvView(revealed).players.map(({ tokens }) => tokens)).toEqual([2, 3]);
   });
 
-  it('shows the music problem to the host only', () => {
+  it('shows the music problem to the TV only', () => {
     const failing = setProblem(playing, SECRET.spotifyId, 'speaker-offline');
 
     expect(tvView(failing).problem).toBe('speaker-offline');

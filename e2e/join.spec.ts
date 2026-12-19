@@ -97,7 +97,7 @@ test(
 );
 
 test(
-  'a reloaded phone gets its Player back and a reloaded host keeps the lobby',
+  'a reloaded phone gets its Player back and a reloaded TV keeps the lobby',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const tv = await party.openTv();
