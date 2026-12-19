@@ -67,11 +67,11 @@ describe('playMove: the Answer', () => {
   });
 
   it('refuses a player after the Answer step clock, but takes the Answer the host gives for a Phoneless player', () => {
-    const late = NOW + ANSWER_MS;
+    const afterClock = NOW + ANSWER_MS;
     const fromPhone = { kind: 'answer', playerId: 'p2', position: 1, answer, by: 'player' } as const;
 
-    expect(() => playMove(typing(), fromPhone, late)).toThrow('time-over');
-    const byHost = playMove(phoneless(), { ...fromPhone, by: 'host' }, late);
+    expect(() => playMove(typing(), fromPhone, afterClock)).toThrow('time-over');
+    const byHost = playMove(phoneless(), { ...fromPhone, by: 'host' }, afterClock);
     expect(turnOf(byHost)).toMatchObject({ step: 'stealing', answer: { title: 'Song 3' } });
     expect(byHost.undo.at(-1)).toMatchObject({ move: 'answer', player: 'Ola' });
   });
