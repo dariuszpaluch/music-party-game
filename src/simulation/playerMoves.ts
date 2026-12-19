@@ -73,7 +73,7 @@ const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
       return null;
     }
 
-    const res = await sendAs(sim, state, gone[0].playerId, route, { gap: 0 });
+    const res = await sendAs(sim, state, gone[0].playerId, route, { position: 0 });
     const text = await res.clone().text();
 
     if (res.ok || !text.includes('no-player-key')) {
@@ -97,7 +97,7 @@ const hostForPhoneMove = fc
         return null;
       }
 
-      const res = await sendByHost(sim, state, who.id, route, { gap: 0 });
+      const res = await sendByHost(sim, state, who.id, route, { position: 0 });
       const text = await res.clone().text();
 
       if (res.ok || !text.includes('has-phone')) {
@@ -174,7 +174,7 @@ const rightLockIn = move('rightLockIn', async (sim, state) => {
     return null;
   }
 
-  const res = await sendPosition(sim, state, 'lock-in', { gap: position, ...answerOf(state, 'right') });
+  const res = await sendPosition(sim, state, 'lock-in', { position, ...answerOf(state, 'right') });
 
   return { res, expect: 'ok', changes: positionChange('lock-in', position) } satisfies Sent;
 });
@@ -186,7 +186,7 @@ const rightPick = move('pick(host)', async (sim, state) => {
     return null;
   }
 
-  const res = await sendPosition(sim, state, 'pick', { gap: position });
+  const res = await sendPosition(sim, state, 'pick', { position });
 
   return { res, expect: 'ok', changes: positionChange('pick', position) } satisfies Sent;
 });

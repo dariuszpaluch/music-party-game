@@ -1,23 +1,23 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
 import { Chip, type ChipTone } from './Chip';
-import styles from './GapSlot.module.css';
 import { Icon } from './Icon';
+import styles from './PositionButton.module.css';
 
 /** `picked`: the player's choice. `steal`: others may steal it. `stealing`: someone steals it now. */
-export type GapState = 'idle' | 'picked' | 'steal' | 'stealing';
+export type PositionState = 'idle' | 'picked' | 'steal' | 'stealing';
 
-export type GapSlotProps = ComponentProps<'button'> & {
+export type PositionButtonProps = ComponentProps<'button'> & {
   /** `v` is upright (TV), `h` is a row (phone). */
   dir?: 'v' | 'h';
-  state?: GapState;
+  state?: PositionState;
   color?: string;
   fill?: boolean;
   tag?: ReactNode;
   tagTone?: ChipTone;
 };
 
-export const GapSlot = ({
+export const PositionButton = ({
   dir = 'v',
   state = 'idle',
   color,
@@ -28,7 +28,7 @@ export const GapSlot = ({
   style,
   children,
   ...rest
-}: GapSlotProps): ReactNode => {
+}: PositionButtonProps): ReactNode => {
   const stealing = state === 'steal' || state === 'stealing';
 
   return (
@@ -36,7 +36,9 @@ export const GapSlot = ({
       type="button"
       aria-pressed={state === 'picked' || state === 'stealing'}
       {...rest}
-      className={[styles.gap, styles[dir], styles[state], fill && styles.fill, className].filter(Boolean).join(' ')}
+      className={[styles.position, styles[dir], styles[state], fill && styles.fill, className]
+        .filter(Boolean)
+        .join(' ')}
       style={color ? ({ ...style, '--pick': color } as CSSProperties) : style}
     >
       {tag && (

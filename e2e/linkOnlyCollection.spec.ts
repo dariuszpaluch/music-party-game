@@ -27,7 +27,7 @@ test(
     const active = joinedPlayers[turn.order[0] as keyof typeof joinedPlayers];
     const lockIn = await host.request.post('/api/player/lock-in', {
       headers: { 'X-Player-Key': active.playerKey },
-      data: { gap: 0, title: '', artist: '' },
+      data: { position: 0, title: '', artist: '' },
     });
     expect(lockIn.ok()).toBe(true);
     await expect(host.getByTestId('reveal-title')).toHaveText(fakeTrack(turn.spotifyId).title);

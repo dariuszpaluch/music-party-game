@@ -150,11 +150,11 @@ export const steal = (state: GameState, playerId: string, position: number, nowM
   const length = state.players.find(({ id }) => id === turn.playerId)?.timeline.length ?? 0;
 
   if (!Number.isInteger(position) || position < 0 || position > length) {
-    return refuse('bad-gap');
+    return refuse('bad-position');
   }
 
   if (position === turn.position) {
-    return refuse('gap-taken');
+    return refuse('position-taken');
   }
 
   return endIfAllPassed(resumeWindow(withTurn(state, { steals: [...turn.steals, { playerId, position }] }), nowMs));

@@ -1,4 +1,4 @@
-import { gapBounds, yearColor } from './timeline';
+import { positionBounds, yearColor } from './timeline';
 
 describe('timeline helpers', () => {
   it('gives neighbouring years different colours and the same year the same colour', () => {
@@ -8,10 +8,10 @@ describe('timeline helpers', () => {
     expect(yearColor(2023)).toBe(yearColor(1993));
   });
 
-  it('names the years around a gap', () => {
+  it('names the years around a position', () => {
     const timeline = [1977, 1992].map((year) => ({ title: 't', artist: 'a', year }));
-    expect(gapBounds(timeline, 0)).toEqual({ before: null, after: 1977 });
-    expect(gapBounds(timeline, 1)).toEqual({ before: 1977, after: 1992 });
-    expect(gapBounds(timeline, 2)).toEqual({ before: 1992, after: null });
+    expect(positionBounds(timeline, 0)).toEqual({ before: null, after: 1977 });
+    expect(positionBounds(timeline, 1)).toEqual({ before: 1977, after: 1992 });
+    expect(positionBounds(timeline, 2)).toEqual({ before: 1992, after: null });
   });
 });

@@ -27,7 +27,7 @@ export type Party = {
   /** 0 = none. */
   setStealMs: (ms: number) => Promise<void>;
   endStealWindow: () => Promise<void>;
-  /** Gap pick: the card drops. Answer step: the gap is locked with no answer. */
+  /** Position pick: the card drops. Answer step: the position is locked with no answer. */
   endClock: () => Promise<void>;
   /** Lets the held card data requests of a link-only collection answer (`test.use({ collections: 'link-only' })`). */
   releaseSongs: () => Promise<void>;

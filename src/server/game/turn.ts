@@ -130,7 +130,7 @@ const checkPositionChoice = (state: GameState, playerId: string, position: numbe
   const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
 
   if (!Number.isInteger(position) || position < 0 || position > timeline.length) {
-    refuse('bad-gap');
+    refuse('bad-position');
   }
 };
 

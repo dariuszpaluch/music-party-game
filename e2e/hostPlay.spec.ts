@@ -46,64 +46,68 @@ const expectPanelOnScreen = async (host: Page): Promise<void> => {
 
 const row = (host: Page, name: string) => host.getByTestId('tv-player').filter({ hasText: name });
 
-test('a full turn of Phoneless players: gap, answer, steal, check', { tag: '@desktop-only' }, async ({ party }) => {
-  const { host, active, other, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
-  const step = host.getByTestId('host-step');
-  await expect(host.getByTestId('turn-state')).toHaveText(`Host klika za ${active} · wskaż lukę`);
-  await expect(host.getByTestId('host-plays-for')).toHaveText(`host gra za ${active}`);
+test(
+  'a full turn of Phoneless players: position, answer, steal, check',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const { host, active, other, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
+    const step = host.getByTestId('host-step');
+    await expect(host.getByTestId('turn-state')).toHaveText(`Host klika za ${active} · wskaż miejsce`);
+    await expect(host.getByTestId('host-plays-for')).toHaveText(`host gra za ${active}`);
 
-  await expect(step).toHaveText('Krok 1 z 4 · miejsce');
-  await expect(host.getByTestId('host-place-confirm')).toBeDisabled();
-  await host.getByTestId(`host-gap-${1 - right}`).click();
-  await expect(host.getByTestId('host-place-confirm')).toBeEnabled();
-  await host.getByTestId(`host-gap-${right}`).click();
-  await host.getByTestId('host-place-confirm').click();
+    await expect(step).toHaveText('Krok 1 z 4 · miejsce');
+    await expect(host.getByTestId('host-place-confirm')).toBeDisabled();
+    await host.getByTestId(`host-position-${1 - right}`).click();
+    await expect(host.getByTestId('host-place-confirm')).toBeEnabled();
+    await host.getByTestId(`host-position-${right}`).click();
+    await host.getByTestId('host-place-confirm').click();
 
-  await expect(step).toHaveText('Krok 2 z 4 · czas na odpowiedź');
-  await expect(host.getByTestId('turn-state')).toHaveText('Luka zapisana · zapytaj o tytuł');
-  await expectPanelOnScreen(host);
-  await host.getByTestId('host-title').fill('nie ta piosenka');
-  await host.getByTestId('host-artist').fill('nikt');
-  await host.getByTestId('host-next').click();
+    await expect(step).toHaveText('Krok 2 z 4 · czas na odpowiedź');
+    await expect(host.getByTestId('turn-state')).toHaveText('Miejsce zapisane · zapytaj o tytuł');
+    await expectPanelOnScreen(host);
+    await host.getByTestId('host-title').fill('nie ta piosenka');
+    await host.getByTestId('host-artist').fill('nikt');
+    await host.getByTestId('host-next').click();
 
-  await expect(host.getByTestId('turn-state')).toHaveText('Krok 3 z 4 · kto kradnie?');
-  await host.getByTestId('host-steal-for').filter({ hasText: other }).click();
-  await expect(host.getByTestId('host-play')).toContainText(`${other} kradnie`);
-  await expectPanelOnScreen(host);
-  await host.getByTestId(`host-gap-${1 - right}`).click();
-  await expect(host.getByTestId('steal-gap')).toContainText(other);
-  await host.getByTestId('undo').click();
-  await host.getByTestId('confirm-yes').click();
-  await expect(host.getByTestId('host-play')).toContainText(`${other} kradnie`);
-  await host.getByTestId('undo').click();
-  await host.getByTestId('confirm-yes').click();
-  await expect(host.getByTestId('host-steal-for').filter({ hasText: other })).toBeVisible();
-  await host.getByTestId('host-end-steal').click();
+    await expect(host.getByTestId('turn-state')).toHaveText('Krok 3 z 4 · kto kradnie?');
+    await host.getByTestId('host-steal-for').filter({ hasText: other }).click();
+    await expect(host.getByTestId('host-play')).toContainText(`${other} kradnie`);
+    await expectPanelOnScreen(host);
+    await host.getByTestId(`host-position-${1 - right}`).click();
+    await expect(host.getByTestId('steal-position')).toContainText(other);
+    await host.getByTestId('undo').click();
+    await host.getByTestId('confirm-yes').click();
+    await expect(host.getByTestId('host-play')).toContainText(`${other} kradnie`);
+    await host.getByTestId('undo').click();
+    await host.getByTestId('confirm-yes').click();
+    await expect(host.getByTestId('host-steal-for').filter({ hasText: other })).toBeVisible();
+    await host.getByTestId('host-end-steal').click();
 
-  await expect(host.getByTestId('reveal')).toBeVisible();
-  await expect(step).toHaveText('Krok 4 z 4');
-  await expect(host.getByTestId('verdict-give')).toHaveText('Dobrze · +1 żeton');
-  await expect(host.getByTestId('verdict-no')).toHaveText('Źle');
-  await host.getByTestId('verdict-give').click();
-  await expect(host.getByTestId('reveal-token-won')).toBeVisible();
-  await expect(row(host, active).getByTestId('tv-card-count')).toBeVisible();
-  await host.getByTestId('undo').click();
-  await host.getByTestId('confirm-yes').click();
-  await expect(host.getByTestId('verdict-give')).toBeVisible();
-  await host.getByTestId('verdict-no').click();
-  await expect(host.getByTestId('reveal-token-won')).toBeHidden();
+    await expect(host.getByTestId('reveal')).toBeVisible();
+    await expect(step).toHaveText('Krok 4 z 4');
+    await expect(host.getByTestId('verdict-give')).toHaveText('Dobrze · +1 żeton');
+    await expect(host.getByTestId('verdict-no')).toHaveText('Źle');
+    await host.getByTestId('verdict-give').click();
+    await expect(host.getByTestId('reveal-token-won')).toBeVisible();
+    await expect(row(host, active).getByTestId('tv-card-count')).toBeVisible();
+    await host.getByTestId('undo').click();
+    await host.getByTestId('confirm-yes').click();
+    await expect(host.getByTestId('verdict-give')).toBeVisible();
+    await host.getByTestId('verdict-no').click();
+    await expect(host.getByTestId('reveal-token-won')).toBeHidden();
 
-  await host.getByTestId('next-turn').click();
-  await expect(host.getByTestId('active-player')).toHaveText(other);
-  await expect(step).toHaveText('Krok 1 z 4 · miejsce');
-});
+    await host.getByTestId('next-turn').click();
+    await expect(host.getByTestId('active-player')).toHaveText(other);
+    await expect(step).toHaveText('Krok 1 z 4 · miejsce');
+  },
+);
 
 test('the host steals and trades for a player from the player list', { tag: '@desktop-only' }, async ({ party }) => {
   const { host, active, other, card, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
   await expect(host.getByTestId('row-trade')).toHaveCount(0);
   await expect(host.getByTestId('row-steal')).toHaveCount(0);
 
-  await host.getByTestId(`host-gap-${right}`).click();
+  await host.getByTestId(`host-position-${right}`).click();
   await host.getByTestId('host-place-confirm').click();
   await host.getByTestId('host-title').fill(card.title);
   await host.getByTestId('host-artist').fill(card.artist);
@@ -111,8 +115,8 @@ test('the host steals and trades for a player from the player list', { tag: '@de
 
   await row(host, other).getByTestId('row-steal').click();
   await expect(row(host, other).getByTestId('row-steal')).toHaveCount(0);
-  await host.getByTestId(`host-gap-${1 - right}`).click();
-  await expect(host.getByTestId('steal-gap')).toContainText(other);
+  await host.getByTestId(`host-position-${1 - right}`).click();
+  await expect(host.getByTestId('steal-position')).toContainText(other);
   await host.getByTestId('host-end-steal').click();
   await expect(host.getByTestId('reveal-token-won')).toBeVisible();
 
@@ -124,7 +128,7 @@ test('the host steals and trades for a player from the player list', { tag: '@de
 });
 
 test(
-  'on the turn of a player with a phone the host steals for a guest without one and picks the gap on the TV',
+  'on the turn of a player with a phone the host steals for a guest without one and picks the position on the TV',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -138,9 +142,9 @@ test(
     await prepare(active, 0);
     await lockIn(active);
     await row(host, 'Babcia').getByTestId('row-steal').click();
-    await expect(host.getByTestId('host-gap-1')).toBeVisible();
-    await host.getByTestId('host-gap-1').click();
-    await expect(host.getByTestId('steal-gap')).toContainText('Babcia');
+    await expect(host.getByTestId('host-position-1')).toBeVisible();
+    await host.getByTestId('host-position-1').click();
+    await expect(host.getByTestId('steal-position')).toContainText('Babcia');
     await party.endStealWindow();
     await expect(host.getByTestId('reveal')).toBeVisible();
   },

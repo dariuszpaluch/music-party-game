@@ -9,7 +9,7 @@ test(
     await startGame(host);
     let { active } = await activePhones(host, phones);
 
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('gap-confirm').click();
     await knowTitle(active);
     await active.getByTestId('lock-in').click();
@@ -29,7 +29,7 @@ test(
     await expect(host.getByTestId('reveal')).toBeHidden();
 
     ({ active } = await activePhones(host, phones));
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('gap-confirm').click();
     await knowTitle(active);
     await active.getByTestId('lock-in').click();

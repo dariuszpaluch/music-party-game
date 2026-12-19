@@ -156,7 +156,7 @@ const positionMove = fc
   .map(({ action, position: choice, answer }) =>
     move(`${action}(position=${choice}${action === 'lock-in' ? `, answer=${answer}` : ''})`, async (sim, state) => {
       const position = positionOf(state, choice);
-      const body = action === 'lock-in' ? { gap: position, ...answerOf(state, answer) } : { gap: position };
+      const body = action === 'lock-in' ? { position, ...answerOf(state, answer) } : { position };
 
       if (!canSendAs(sim, activeId(state), action)) {
         return null;
@@ -218,7 +218,7 @@ const pickFirst = move(
     }
 
     return {
-      res: await sendPosition(sim, state, 'pick', { gap: position }),
+      res: await sendPosition(sim, state, 'pick', { position }),
       expect: 'ok',
       changes: positionChange('pick', position),
     };
@@ -272,7 +272,7 @@ const outOfTurnMove = fc
         return null;
       }
 
-      const res = await sim.send(`/player/${action}`, { gap: position }, others[player % others.length].playerKey);
+      const res = await sim.send(`/player/${action}`, { position }, others[player % others.length].playerKey);
 
       return { res, expect: 'refused' } satisfies Sent;
     }),
@@ -332,7 +332,7 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
 
     if (now.position !== was.selected || now.step !== 'placing' || now.clock?.name !== (phone ? 'ask' : 'answerStep')) {
       throw new Error(
-        `the gap pick ran out with the position ${was.selected} selected: position ${now.position}, step ${now.step}, clock ${now.clock?.name}`,
+        `the position pick ran out with the position ${was.selected} selected: position ${now.position}, step ${now.step}, clock ${now.clock?.name}`,
       );
     }
   } else if (was.clock?.name === 'gapPick') {
@@ -340,7 +340,7 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     const dropped = after.table?.droppedCards.length === (before.table?.droppedCards.length ?? 0) + 1;
 
     if (now.step !== 'revealed' || now.outcome !== 'timeout' || now.position !== null || !dropped) {
-      throw new Error(`the gap pick ran out with nothing selected: step ${now.step}, outcome ${now.outcome}`);
+      throw new Error(`the position pick ran out with nothing selected: step ${now.step}, outcome ${now.outcome}`);
     }
   } else if (was.clock?.name === 'ask') {
     clockCounts.askTimeout += 1;

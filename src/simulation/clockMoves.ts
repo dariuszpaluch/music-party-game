@@ -26,7 +26,7 @@ const positionStep = (action: 'select' | 'pick', positionOf: (state: GameState, 
         return null;
       }
 
-      const res = await sendPosition(sim, state, action, { gap: position });
+      const res = await sendPosition(sim, state, action, { position });
 
       return { res, expect: 'ok', changes: positionChange(action, position) } satisfies Sent;
     },

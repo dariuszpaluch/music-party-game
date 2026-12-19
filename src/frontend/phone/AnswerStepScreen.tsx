@@ -17,7 +17,7 @@ const EMPTY_ANSWER: Draft = { title: '', artist: '' };
 type AnswerProps = {
   t: Dictionary;
   playerKey: string;
-  gap: number;
+  position: number;
   turnKey: string;
   clock: ClockView | null;
 };
@@ -27,7 +27,7 @@ type TypeProps = AnswerProps & {
 
 const useLockIn = (
   playerKey: string,
-  gap: number,
+  position: number,
   mode: AnswerMode,
   turnKey: string,
 ): { sending: boolean; problem: GameProblem | null; send: (answer: Draft) => void } => {
@@ -44,7 +44,7 @@ const useLockIn = (
     setSending(true);
     setProblem(null);
     clearDraft();
-    void postAction('/api/player/lock-in', { gap, ...answer, mode }, { [PLAYER_KEY_HEADER]: playerKey }).then(
+    void postAction('/api/player/lock-in', { position, ...answer, mode }, { [PLAYER_KEY_HEADER]: playerKey }).then(
       (refused) => {
         setProblem(refused === 'not-your-turn' ? null : refused);
 
@@ -82,8 +82,8 @@ const AnswerStepRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-export const SayScreen = ({ t, playerKey, gap, turnKey, clock }: AnswerProps): ReactNode => {
-  const { sending, problem, send } = useLockIn(playerKey, gap, 'voice', turnKey);
+export const SayScreen = ({ t, playerKey, position, turnKey, clock }: AnswerProps): ReactNode => {
+  const { sending, problem, send } = useLockIn(playerKey, position, 'voice', turnKey);
 
   return (
     <>
@@ -117,11 +117,11 @@ export const SayScreen = ({ t, playerKey, gap, turnKey, clock }: AnswerProps): R
   );
 };
 
-export const TypeScreen = ({ t, playerKey, gap, turnKey, clock, tokens }: TypeProps): ReactNode => {
+export const TypeScreen = ({ t, playerKey, position, turnKey, clock, tokens }: TypeProps): ReactNode => {
   const [draft] = useState(() => loadDraft(turnKey));
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
-  const { sending, problem, send } = useLockIn(playerKey, gap, 'type', turnKey);
+  const { sending, problem, send } = useLockIn(playerKey, position, 'type', turnKey);
   const titleField = useRef<HTMLInputElement>(null);
 
   useEffect(() => titleField.current?.focus({ preventScroll: true }), []);

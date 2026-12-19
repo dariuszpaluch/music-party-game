@@ -61,7 +61,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
       </div>
       <div className={styles.mystery}>?</div>
       <div className={styles.phone} aria-hidden="true">
-        <span className={styles.phoneGap} />
+        <span className={styles.phonePosition} />
         <span className={styles.phoneRow} />
         <span className={styles.phoneRow} />
       </div>
@@ -70,8 +70,8 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
   timeline: () => (
     <div className={styles.timeline}>
       <Card artist="Maryla Rodowicz" year={1977} />
-      <div className={styles.slotGap}>
-        <div className={styles.slot}>
+      <div className={styles.newPosition}>
+        <div className={styles.drop}>
           <Card artist="Obywatel G.C." year={1988} glow />
         </div>
         <span className={styles.check}>
@@ -113,7 +113,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
         <Avatar avatar="avatar-1" name="Kasia" color="var(--blue)" size={72} ring="player" />
         <span className={styles.personName}>Kasia</span>
         <Chip tone="red" size="sm">
-          zła luka
+          złe miejsce
         </Chip>
       </div>
       <div className={styles.person}>

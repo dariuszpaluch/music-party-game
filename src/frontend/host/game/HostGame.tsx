@@ -5,7 +5,7 @@ import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { postAction } from '../../shared/postAction';
 import { revealKind } from '../../shared/reveal';
-import { gapBounds } from '../../shared/timeline';
+import { positionBounds } from '../../shared/timeline';
 import { nextPlayerOf } from '../../shared/turnList';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
@@ -198,10 +198,12 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           spotifyId={view.revealedSpotifyId}
           active={current}
           thief={players.find(({ id }) => id === turn.reveal?.stolenBy)}
-          gapText={t.gapShort(
-            gapBounds(
-              turn.reveal.outcome === 'right' ? current.timeline.filter((_, i) => i !== turn.gap) : current.timeline,
-              turn.gap ?? 0,
+          positionText={t.positionShort(
+            positionBounds(
+              turn.reveal.outcome === 'right'
+                ? current.timeline.filter((_, i) => i !== turn.position)
+                : current.timeline,
+              turn.position ?? 0,
             ),
           )}
           onDone={() => setShownTurnId(turn.reveal?.turnId ?? null)}
@@ -215,7 +217,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
           active={current}
           players={players}
           table={table}
-          gap={turn.gap ?? 0}
+          position={turn.position ?? 0}
           reveal={turn.reveal}
           spotifyId={view.revealedSpotifyId}
           onJudge={judge}
@@ -230,7 +232,7 @@ export const HostGame = ({ view }: { view: GameView }): ReactNode => {
         active={current}
         players={players}
         table={table}
-        gap={turn.gap}
+        position={turn.position}
         pickedGap={turn.pickedGap}
         selectedGap={turn.selectedGap}
         steal={turn.steal}

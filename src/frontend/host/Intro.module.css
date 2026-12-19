@@ -282,14 +282,14 @@
     inset 0 0 12px color-mix(in srgb, var(--text-2) 15%, transparent);
 }
 
-.phoneGap,
+.phonePosition,
 .phoneRow {
   width: 64px;
   height: 26px;
   border-radius: var(--radius-sm);
 }
 
-.phoneGap {
+.phonePosition {
   border: 2px dashed var(--steal);
   box-shadow: 0 0 10px color-mix(in srgb, var(--steal) 50%, transparent);
 }
@@ -355,16 +355,16 @@
   padding-top: 40px;
 }
 
-.slotGap {
+.newPosition {
   position: relative;
   width: 0;
   height: 170px;
   flex: none;
-  animation: gap 30s ease-out infinite;
+  animation: open-position 30s ease-out infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
-@keyframes gap {
+@keyframes open-position {
   0%,
   3% {
     width: 0;
@@ -376,15 +376,15 @@
   }
 }
 
-.slot {
+.drop {
   position: absolute;
   top: 0;
   left: 0;
-  animation: slot 30s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
+  animation: drop 30s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
-@keyframes slot {
+@keyframes drop {
   0%,
   4% {
     transform: translate(0, -230px) rotate(-10deg);
@@ -798,8 +798,8 @@
   .bar::after,
   .eqBar,
   .mystery,
-  .slotGap,
-  .slot,
+  .newPosition,
+  .drop,
   .check,
   .typed,
   .voice,
@@ -832,7 +832,7 @@
     transform: none;
   }
 
-  .slotGap {
+  .newPosition {
     width: 150px;
   }
 

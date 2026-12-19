@@ -147,7 +147,7 @@ describe('views', () => {
       turn: {
         playerId: 'p2',
         step: 'placing',
-        gap: null,
+        position: null,
         pickedGap: null,
         selectedGap: null,
         steal: null,
@@ -166,20 +166,20 @@ describe('views', () => {
     expectNoSecret(hostView(setCover(playing, SECRET.spotifyId, COVER)));
   });
 
-  it('shows a picked gap as the pointed one, the locked gap after the lock-in, and no song data', () => {
+  it('shows a picked position as the pointed one, the locked position after the lock-in, and no song data', () => {
     const picked = pickGap(playing, 'p2', 0);
-    expect(hostView(picked).table?.turn).toMatchObject({ step: 'placing', gap: null, pickedGap: 0 });
+    expect(hostView(picked).table?.turn).toMatchObject({ step: 'placing', position: null, pickedGap: 0 });
     expectNoSecret(hostView(picked));
 
     const locked = withTurn(lockIn(playing, 'p2', 0), { step: 'stealing' });
-    expect(hostView(locked).table?.turn).toMatchObject({ step: 'stealing', gap: 0, pickedGap: null });
+    expect(hostView(locked).table?.turn).toMatchObject({ step: 'stealing', position: 0, pickedGap: null });
     expectNoSecret(hostView(locked));
     expectNoSecret(playerView(locked, 'p1'));
   });
 
-  it('shows a selected gap that is not confirmed yet, and drops it after the confirm and in other steps', () => {
+  it('shows a selected position that is not confirmed yet, and drops it after the confirm and in other steps', () => {
     const selected = selectGap(playing, 'p2', 1);
-    expect(hostView(selected).table?.turn).toMatchObject({ gap: null, pickedGap: null, selectedGap: 1 });
+    expect(hostView(selected).table?.turn).toMatchObject({ position: null, pickedGap: null, selectedGap: 1 });
     expectNoSecret(hostView(selected));
 
     const picked = pickGap(selected, 'p2', 1);
@@ -189,7 +189,7 @@ describe('views', () => {
     expect(hostView(moved).table?.turn).toMatchObject({ pickedGap: 1, selectedGap: 0 });
 
     const revealed = withTurn(lockIn(selected, 'p2', 1), { step: 'stealing' });
-    expect(hostView(revealed).table?.turn).toMatchObject({ gap: 1, selectedGap: null });
+    expect(hostView(revealed).table?.turn).toMatchObject({ position: 1, selectedGap: null });
   });
 
   it('gives only the host the id of the turn, also before the reveal, and the id does not hold the song', () => {

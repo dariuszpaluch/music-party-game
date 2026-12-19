@@ -3,11 +3,11 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, PublicPlayer, StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { gapBounds } from '../shared/timeline';
+import { positionBounds } from '../shared/timeline';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
-import { GapSlot } from '../ui/GapSlot';
 import { Icon } from '../ui/Icon';
+import { PositionButton } from '../ui/PositionButton';
 import { TimerRing } from '../ui/TimerRing';
 import styles from './StealPick.module.css';
 import { CardRow } from './Timeline';
@@ -26,8 +26,8 @@ export const StealPick = ({
   steal,
   clock,
   paused,
-  gap,
-  onGap,
+  position,
+  onPosition,
 }: {
   t: Dictionary;
   playerKey: string;
@@ -36,9 +36,9 @@ export const StealPick = ({
   steal: StealWindow;
   clock: ClockView | null;
   paused: boolean;
-  /** The gap I selected, kept by the parent so a pause (which unmounts this screen) does not lose it. */
-  gap: number | null;
-  onGap: (gap: number | null) => void;
+  /** The position I selected, kept by the parent so a pause (which unmounts this screen) does not lose it. */
+  position: number | null;
+  onPosition: (position: number | null) => void;
 }): ReactNode => {
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<GameProblem | null>(null);
@@ -46,53 +46,53 @@ export const StealPick = ({
   const listRef = useRef<HTMLDivElement>(null);
   const { timeline } = active;
   useEffect(() => {
-    if (gap === null) {
+    if (position === null) {
       listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, []);
 
   const confirm = (): void => {
-    if (gap === null || inFlight.current) {
+    if (position === null || inFlight.current) {
       return;
     }
 
     inFlight.current = true;
     setSending(true);
-    void postAction('/api/player/steal', { gap }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
+    void postAction('/api/player/steal', { position }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       setProblem(refused);
       inFlight.current = false;
       setSending(false);
-      onGap(null);
+      onPosition(null);
     });
   };
 
-  const gapRow = (index: number): ReactNode => {
-    const bounds = gapBounds(timeline, index);
+  const positionRow = (index: number): ReactNode => {
+    const bounds = positionBounds(timeline, index);
 
     if (index === lockedGap) {
       return (
         <div className={styles.locked} data-testid="steal-gap-locked">
           <Icon name="lock" size={18} strokeWidth={2.2} />
-          <span className={styles.rowText}>{t.stealLockedGap(t.gapShort(bounds))}</span>
+          <span className={styles.rowText}>{t.stealLockedGap(t.positionShort(bounds))}</span>
         </div>
       );
     }
 
-    const picked = gap === index;
+    const picked = position === index;
 
     return (
-      <GapSlot
+      <PositionButton
         dir="h"
         state={picked ? 'stealing' : 'steal'}
         fill
-        aria-label={t.gapLabel(bounds)}
-        data-testid={`steal-gap-${index}`}
+        aria-label={t.positionLabel(bounds)}
+        data-testid={`steal-position-${index}`}
         disabled={sending || paused}
-        onClick={() => onGap(index)}
+        onClick={() => onPosition(index)}
       >
-        {picked ? t.gapPicked(bounds) : t.gapHere}
-      </GapSlot>
+        {picked ? t.positionPicked(bounds) : t.positionHere}
+      </PositionButton>
     );
   };
 
@@ -108,11 +108,11 @@ export const StealPick = ({
       <div role="group" ref={listRef} aria-label={t.stealGroup(active.name)} className={styles.list}>
         {timeline.map((card, i) => (
           <Fragment key={i}>
-            {gapRow(i)}
+            {positionRow(i)}
             <CardRow card={card} />
           </Fragment>
         ))}
-        {gapRow(timeline.length)}
+        {positionRow(timeline.length)}
       </div>
       <div className={styles.actions}>
         {problem && (
@@ -126,7 +126,7 @@ export const StealPick = ({
           icon="check"
           full
           data-testid="steal-confirm"
-          disabled={gap === null || sending || paused}
+          disabled={position === null || sending || paused}
           onClick={confirm}
         >
           {t.confirmGapShort}

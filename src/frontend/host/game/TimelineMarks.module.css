@@ -75,7 +75,7 @@
     inset 0 0 16px color-mix(in srgb, var(--yellow) 30%, transparent);
 }
 
-/* The phone only points at this gap: a dashed frame and a softer glow (useFlip slides it from gap to gap) */
+/* The phone only points at this Position: a dashed frame and a softer glow (useFlip slides it from Position to Position) */
 .pointed {
   box-shadow:
     0 0 12px color-mix(in srgb, var(--yellow) 40%, transparent),
@@ -168,7 +168,7 @@
   }
 }
 
-/* A confirmed steal: the thief has paid the token, the card goes into this gap. Lime is the steal colour. */
+/* A confirmed steal: the thief has paid the token, the card goes into this Position. Lime is the steal colour. */
 .steal {
   gap: 6px;
   border: 2px dashed var(--steal);

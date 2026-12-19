@@ -19,8 +19,8 @@ const LIMITS = {
 } as const;
 
 /** `places` counts the "?" card and each steal card too. */
-export const cardSizeOf = (places: number, tier: ScreenTier, withSlots = false): MarkSize => {
-  const [big, middle, small] = LIMITS[withSlots ? 'host' : 'phone'][tier];
+export const cardSizeOf = (places: number, tier: ScreenTier, withPositions = false): MarkSize => {
+  const [big, middle, small] = LIMITS[withPositions ? 'host' : 'phone'][tier];
 
   if (places <= big) {
     return 'md';

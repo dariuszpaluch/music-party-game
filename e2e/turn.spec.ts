@@ -27,7 +27,7 @@ test(
     await expect(host.getByTestId('host-game')).toBeVisible();
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
     await expect(host.getByTestId('tv-card-count')).toHaveText(['1', '1']);
-    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
+    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera miejsce');
     await expect(host.getByTestId('turn-state')).toHaveCount(0);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
     await expect(host.getByTestId('next-turn')).toBeDisabled();
@@ -71,8 +71,8 @@ test(
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
-    await active.getByTestId('gap-0').click();
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
+    await active.getByTestId('position-0').click();
+    await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'true');
     await expect(answerStep(active)).toBeHidden();
     await expect(host.getByTestId('pick-countdown')).toBeVisible();
     await active.getByTestId('gap-confirm').click();
@@ -100,7 +100,7 @@ test(
     }
 
     const outcome = await host.getByTestId('reveal').getAttribute('data-outcome');
-    await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobra luka' : 'zła luka');
+    await expect(host.getByTestId('reveal-outcome')).toHaveText(outcome === 'right' ? 'dobre miejsce' : 'złe miejsce');
     await expect(host.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
     await expect(host.getByTestId('verdict-give')).toBeVisible();
     await expect(active.getByTestId('phone-token-won')).toHaveCount(0);
@@ -137,7 +137,7 @@ test(
 );
 
 test(
-  'the TV shows the gap a phone points at, and a reload of the host screen and of the phones in the middle of a turn keeps the turn',
+  'the TV shows the position a phone points at, and a reload of the host screen and of the phones in the middle of a turn keeps the turn',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -145,7 +145,7 @@ test(
     const { name, active, other } = await activePhones(host, phones);
     const timeline = host.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
-    await active.getByTestId('gap-1').click();
+    await active.getByTestId('position-1').click();
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await active.getByTestId('gap-confirm').click();
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
@@ -227,7 +227,7 @@ test.describe('with motion', () => {
       await expect(host.getByTestId('tv-player')).toHaveCount(3);
       expect(await slides()).toBe(0);
 
-      await active.getByTestId('gap-0').click();
+      await active.getByTestId('position-0').click();
       await active.getByTestId('gap-confirm').click();
       await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
       await expect.poll(slides).toBe(1);
@@ -236,17 +236,17 @@ test.describe('with motion', () => {
 });
 
 test(
-  'a selected gap counts when the gap pick runs out: it survives a reload and the ask step opens; its timeout is NIE',
+  'a selected position counts when the position pick runs out: it survives a reload and the ask step opens; its timeout is NIE',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
     await startGame(host);
     const { active } = await activePhones(host, phones);
 
-    await Promise.all([active.waitForResponse('**/api/player/select'), active.getByTestId('gap-1').click()]);
+    await Promise.all([active.waitForResponse('**/api/player/select'), active.getByTestId('position-1').click()]);
     await expect(active.getByTestId('gap-confirm')).toBeVisible();
     await active.reload();
-    await expect(active.getByTestId('gap-1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(active.getByTestId('position-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(host.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
 
     await party.endClock();
@@ -264,7 +264,7 @@ test(
 );
 
 test(
-  'a confirmed gap asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the Answer step clock; when it runs out the gap is locked with no answer',
+  'a confirmed position asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the Answer step clock; when it runs out the position is locked with no answer',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones } = await setUpTable(party, page);
@@ -272,7 +272,7 @@ test(
     const { name, active, other } = await activePhones(host, phones);
     await expect(host.getByTestId('pick-countdown')).toBeVisible();
 
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('gap-confirm').click();
 
     await expect(askStep(active)).toContainText('Tak: masz 20 s, żeby wpisać.');

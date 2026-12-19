@@ -225,7 +225,7 @@
   .falling {
     animation:
       fall 1.4s ease-in 0.8s forwards,
-      close-gap 0.4s ease-in-out 2.2s forwards;
+      close-space 0.4s ease-in-out 2.2s forwards;
   }
 }
 
@@ -248,8 +248,8 @@
   }
 }
 
-/* After the fall the empty slot closes; the negative margin takes back the gap after the card */
-@keyframes close-gap {
+/* After the fall the empty place closes; the negative margin takes back the space after the card */
+@keyframes close-space {
   to {
     width: 0;
     padding-inline: 0;

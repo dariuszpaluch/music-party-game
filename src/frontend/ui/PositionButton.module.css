@@ -1,4 +1,4 @@
-.gap {
+.position {
   --pick: var(--blue);
   position: relative;
   display: flex;
@@ -53,7 +53,7 @@
   color: var(--bg);
 }
 
-/* The phone timeline: the cards are solid colours, so the picked gap is a glowing yellow outline, not one more fill */
+/* The phone timeline: the cards are solid colours, so the picked position is a glowing yellow outline, not one more fill */
 .h.picked.fill {
   border-width: 3px;
   border-color: var(--yellow);
@@ -80,12 +80,12 @@
   color: var(--neon-steal);
 }
 
-.gap:focus-visible {
+.position:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
-.gap:disabled {
+.position:disabled {
   cursor: default;
 }
 

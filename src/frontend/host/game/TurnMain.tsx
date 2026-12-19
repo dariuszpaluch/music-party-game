@@ -3,9 +3,9 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { AnswerMode, AskStep, ClockView, PublicPlayer, StealWindow, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
-import { gapBounds } from '../../shared/timeline';
-import { GapSlot } from '../../ui/GapSlot';
+import { positionBounds } from '../../shared/timeline';
 import { Icon } from '../../ui/Icon';
+import { PositionButton } from '../../ui/PositionButton';
 import { SongCard } from '../../ui/SongCard';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
@@ -41,7 +41,7 @@ const askStateOf = ({
   return ask === 'yes' && !isStealing ? answering : null;
 };
 
-const slotStateOf = (isPicked: boolean, isHostPicking: boolean): 'picked' | 'idle' | 'steal' => {
+const positionStateOf = (isPicked: boolean, isHostPicking: boolean): 'picked' | 'idle' | 'steal' => {
   if (isPicked) {
     return 'picked';
   }
@@ -53,7 +53,7 @@ export const TurnMain = ({
   active,
   players,
   table,
-  gap,
+  position,
   pickedGap,
   selectedGap,
   steal,
@@ -67,7 +67,7 @@ export const TurnMain = ({
   active: PublicPlayer;
   players: PublicPlayer[];
   table: TableView;
-  gap: number | null;
+  position: number | null;
   pickedGap: number | null;
   selectedGap: number | null;
   steal: StealWindow | null;
@@ -96,11 +96,11 @@ export const TurnMain = ({
     steal: t.hostStatus.steal,
   };
   const turnState = turnStep ? hostStatus[turnStep] : askState;
-  const shownGap = gap ?? selectedGap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
-  const mysteryGap = hostPicks ? null : shownGap;
-  const pointed = gap === null && mysteryGap !== null;
+  const shownPosition = position ?? selectedGap ?? pickedGap ?? (turnStep === 'place' ? selected : null);
+  const mysteryPosition = hostPicks ? null : shownPosition;
+  const pointed = position === null && mysteryPosition !== null;
 
-  const clickGap = (index: number): void => {
+  const clickPosition = (index: number): void => {
     if (!hostPlay) {
       return;
     }
@@ -108,61 +108,61 @@ export const TurnMain = ({
     if (turnStep === 'place') {
       setSelected(index);
     } else if (turnStep === 'answerStep') {
-      hostPlay.act('pick', { gap: index });
+      hostPlay.act('pick', { position: index });
     } else if (thiefHostPicks && thief) {
-      hostPlay.act('steal', { playerId: thief.playerId, gap: index });
+      hostPlay.act('steal', { playerId: thief.playerId, position: index });
     }
   };
 
-  const gapClickable = hostPicks || !!thiefHostPicks;
+  const positionClickable = hostPicks || !!thiefHostPicks;
   const picks = steal?.picks ?? [];
   const size = cardSizeOf(
     timeline.length + (hostPicks ? 0 : 1) + picks.length,
     screenTierOf({ tall, low }),
-    gapClickable,
+    positionClickable,
   );
-  const pickAt = (index: number) => picks.find((pick) => pick.gap === index);
+  const pickAt = (index: number) => picks.find((pick) => pick.position === index);
   const playerOf = (id: string) => players.find((player) => player.id === id);
   const left = useRef<HTMLElement>(null);
   useFlip(left);
 
-  const gapAt = (index: number): ReactNode => {
+  const positionAt = (index: number): ReactNode => {
     const stealer = ((pick) => pick && playerOf(pick.playerId))(pickAt(index));
 
     if (stealer) {
-      return <StealCard thief={stealer} size={size} className={styles.inGap} />;
+      return <StealCard thief={stealer} size={size} className={styles.inPosition} />;
     }
 
-    if (!gapClickable) {
+    if (!positionClickable) {
       return <span className={styles.spacer} />;
     }
 
-    const picked = hostPicks && index === shownGap;
-    const slotState = slotStateOf(picked, hostPicks);
-    const slotLabel = { picked: active.name, idle: t.gapHere, steal: t.rowSteal }[slotState];
+    const picked = hostPicks && index === shownPosition;
+    const positionState = positionStateOf(picked, hostPicks);
+    const buttonLabel = { picked: active.name, idle: t.positionHere, steal: t.rowSteal }[positionState];
 
     return (
-      <GapSlot
-        className={styles.slotButton}
-        state={slotState}
+      <PositionButton
+        className={styles.positionButton}
+        state={positionState}
         color={active.color}
         tag={picked ? active.name : undefined}
-        data-testid={`host-gap-${index}`}
-        aria-label={t.gapLabel(gapBounds(timeline, index))}
+        data-testid={`host-position-${index}`}
+        aria-label={t.positionLabel(positionBounds(timeline, index))}
         disabled={hostPlay?.busy}
-        onClick={() => clickGap(index)}
+        onClick={() => clickPosition(index)}
       >
-        {slotLabel}
-      </GapSlot>
+        {buttonLabel}
+      </PositionButton>
     );
   };
 
-  const mystery = (inGap: boolean): ReactNode => (
+  const mystery = (inPosition: boolean): ReactNode => (
     <MysteryCard
-      player={inGap ? active : undefined}
-      size={inGap ? size : 'md'}
-      pointed={pointed && inGap}
-      className={inGap ? styles.inGap : undefined}
+      player={inPosition ? active : undefined}
+      size={inPosition ? size : 'md'}
+      pointed={pointed && inPosition}
+      className={inPosition ? styles.inPosition : undefined}
     />
   );
   const clockSize = low ? 'md' : 'lg';
@@ -210,7 +210,7 @@ export const TurnMain = ({
             )}
           </div>
           <div className={styles.right}>
-            {shownGap === null && !hostPicks && mystery(false)}
+            {shownPosition === null && !hostPicks && mystery(false)}
             {heroClock()}
           </div>
         </div>
@@ -222,12 +222,12 @@ export const TurnMain = ({
           </div>
           <div className={styles.timeline} data-testid="tv-timeline" data-size={size}>
             {timeline.map((card, i) => (
-              <div key={i} className={styles.slot}>
-                {i === mysteryGap ? mystery(true) : gapAt(i)}
+              <div key={i} className={styles.pair}>
+                {i === mysteryPosition ? mystery(true) : positionAt(i)}
                 <SongCard card={card} size={size} data-testid="tv-card" data-flip={`card-${i}`} />
               </div>
             ))}
-            {mysteryGap === timeline.length ? mystery(true) : gapAt(timeline.length)}
+            {mysteryPosition === timeline.length ? mystery(true) : positionAt(timeline.length)}
           </div>
         </div>
         {hostPlay && turnStep && (
@@ -236,7 +236,7 @@ export const TurnMain = ({
             players={players}
             turnSkip={table.turnSkip}
             step={turnStep}
-            gap={shownGap}
+            position={shownPosition}
             steal={steal}
             titleSeconds={clock?.name === 'answerStep' ? Math.round(clock.durationMs / MS_PER_S) : undefined}
             hostPlay={hostPlay}

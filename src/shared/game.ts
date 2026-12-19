@@ -113,14 +113,14 @@ export type PublicPlayer = {
   phone: boolean;
   tokens: number;
   timeline: PublicCard[];
-  /** `steals`: cards this player took from another's turn. `right`: own turns where the gap was right. */
+  /** `steals`: cards this player took from another's turn. `right`: own turns where the Position was right. */
   stats: { steals: number; right: number };
 };
 
 /** Equal scores share a place (1, 1, 3). */
 export type Standing = { playerId: string; place: number };
 
-export type StealPick = { playerId: string; gap: number };
+export type StealPick = { playerId: string; position: number };
 
 /** `remainingMs` is what was left when the view was made; the screen counts down from its own clock. It stays the same while `frozen`. */
 export type StealWindow = {
@@ -128,7 +128,7 @@ export type StealWindow = {
   frozen: boolean;
   durationMs: number;
   picks: StealPick[];
-  /** `picking`: the thief picks a gap and the window waits. */
+  /** `picking`: the thief picks a Position and the window waits. */
   thief: { playerId: string; picking: boolean } | null;
   passed: string[];
 };
@@ -152,14 +152,14 @@ export type RevealView = {
 /** `tokenGranted` is false when the token was not given because the player was at the cap. `mode` `voice`: no text. */
 export type AnswerView = { title: string; artist: string; mode: AnswerMode; verdict: Verdict; tokenGranted: boolean };
 
-/** `gap` is the locked gap: an index into the active player's timeline, 0 = before the first card. */
+/** `position` is the locked Position: an index into the active player's timeline, 0 = before the first card. */
 export type TurnView = {
   playerId: string;
   step: TurnStep;
-  gap: number | null;
+  position: number | null;
   /** Confirmed but not locked in yet (the Answer step). */
   pickedGap: number | null;
-  /** A tapped gap that is not confirmed; the TV shows it. */
+  /** A tapped Position that is not confirmed; the TV shows it. */
   selectedGap: number | null;
   steal: StealWindow | null;
   clock: ClockView | null;
@@ -251,7 +251,7 @@ export const GAME_ERRORS = [
   'not-playing',
   'already-started',
   'not-your-turn',
-  'bad-gap',
+  'bad-position',
   'not-revealed',
   'no-answer',
   'verdict-decided',
@@ -262,7 +262,7 @@ export const GAME_ERRORS = [
   'no-tokens',
   'not-stealing',
   'own-turn',
-  'gap-taken',
+  'position-taken',
   'already-stole',
   'already-passed',
   'steal-taken',

@@ -62,7 +62,7 @@ export const StealCard = ({
 }): ReactNode => (
   <div
     className={[styles.mark, styles[size], styles.steal, className].filter(Boolean).join(' ')}
-    data-testid="steal-gap"
+    data-testid="steal-position"
   >
     <span className={styles.chip}>
       <Chip tone="steal" solid size="sm" icon="arrow-down">

@@ -10,7 +10,7 @@ test(
     const first = await activePhones(host, phones);
     await expect(host.getByTestId('undo')).toBeDisabled();
 
-    await first.active.getByTestId('gap-0').click();
+    await first.active.getByTestId('position-0').click();
     await first.active.getByTestId('gap-confirm').click();
     await knowTitle(first.active);
     await first.active.getByTestId('lock-in').click();
@@ -18,7 +18,7 @@ test(
     await expect(host.getByTestId('undo')).toBeEnabled();
 
     await host.getByTestId('undo').click();
-    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie luki (${first.name})?`);
+    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie miejsca (${first.name})?`);
     await host.getByTestId('confirm-no').click();
     await expect(host.getByTestId('confirm-dialog')).toBeHidden();
     await expect(host.getByTestId('reveal')).toBeVisible();

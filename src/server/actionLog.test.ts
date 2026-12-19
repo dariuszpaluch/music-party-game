@@ -10,20 +10,20 @@ import { KvStore } from './core';
 describe('actionLine', () => {
   it('names who did what, with the payload and the answer', () => {
     expect(
-      actionLine({ who: 'Ola', method: 'POST', action: 'player/pick', body: { gap: 2 }, status: 204, ms: 3 }),
-    ).toBe('Ola POST player/pick {"gap":2} -> 204 3ms');
+      actionLine({ who: 'Ola', method: 'POST', action: 'player/pick', body: { position: 2 }, status: 204, ms: 3 }),
+    ).toBe('Ola POST player/pick {"position":2} -> 204 3ms');
     expect(
       actionLine({
         who: 'Ola',
         method: 'POST',
         action: 'player/lock-in',
-        body: { gap: 1, title: 'Wonderwall', artist: 'Oasis', mode: 'type' },
+        body: { position: 1, title: 'Wonderwall', artist: 'Oasis', mode: 'type' },
         status: 400,
         error: 'time-over',
         ms: 2,
       }),
     ).toBe(
-      'Ola POST player/lock-in {"gap":1,"title":"Wonderwall","artist":"Oasis","mode":"type"} -> 400 time-over 2ms',
+      'Ola POST player/lock-in {"position":1,"title":"Wonderwall","artist":"Oasis","mode":"type"} -> 400 time-over 2ms',
     );
   });
 
@@ -115,11 +115,13 @@ describe('request log of the app', () => {
 
   it('logs the player, the host and a refusal, and never the Player key', async () => {
     const joinedPlayer = (await (await post('/api/join', { name: 'Ola' })).json()) as JoinedPlayer;
-    await post('/api/player/select', { gap: 0 }, { 'X-Player-Key': joinedPlayer.playerKey });
+    await post('/api/player/select', { position: 0 }, { 'X-Player-Key': joinedPlayer.playerKey });
     await post('/api/host/game/next', {});
 
     expect(await lineOf('join')).toMatch(/^guest POST join \{"name":"Ola"\} -> 200 \d+ms$/);
-    expect(await lineOf('player/select')).toMatch(/^Ola POST player\/select \{"gap":0\} -> 400 not-playing \d+ms$/);
+    expect(await lineOf('player/select')).toMatch(
+      /^Ola POST player\/select \{"position":0\} -> 400 not-playing \d+ms$/,
+    );
     expect(await lineOf('host/game/next')).toMatch(/^host POST host\/game\/next -> 400 not-playing \d+ms$/);
     expect(lines.join('\n')).not.toContain(joinedPlayer.playerKey);
   });

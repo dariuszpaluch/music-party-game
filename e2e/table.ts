@@ -91,9 +91,9 @@ export const startThree = async (page: Page, party: Party) => {
   const startYear = Number(
     await host.getByTestId('tv-timeline').getByTestId('tv-card').locator('span').nth(1).textContent(),
   );
-  const [gapBeforeTheOnlyCard, gapAfterTheOnlyCard] = [0, 1];
-  const right = year >= startYear ? gapAfterTheOnlyCard : gapBeforeTheOnlyCard;
-  const wrong = right === gapAfterTheOnlyCard ? gapBeforeTheOnlyCard : gapAfterTheOnlyCard;
+  const [positionBeforeTheOnlyCard, positionAfterTheOnlyCard] = [0, 1];
+  const right = year >= startYear ? positionAfterTheOnlyCard : positionBeforeTheOnlyCard;
+  const wrong = right === positionAfterTheOnlyCard ? positionBeforeTheOnlyCard : positionAfterTheOnlyCard;
 
   return {
     host,

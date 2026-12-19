@@ -70,27 +70,34 @@ export const expectHidden = (
 };
 
 /** A card of the same year fits on either side. */
-export const gapsFor = async (phone: Page, year: number): Promise<{ right: number[]; wrong: number[] }> => {
-  await expect(phone.getByTestId('gap-picker')).toBeVisible();
+export const positionsFor = async (phone: Page, year: number): Promise<{ right: number[]; wrong: number[] }> => {
+  await expect(phone.getByTestId('position-picker')).toBeVisible();
   const years = (
-    await phone.locator('[data-testid="gap-picker"] [data-testid="phone-card"] > span:first-child').allTextContents()
+    await phone
+      .locator('[data-testid="position-picker"] [data-testid="phone-card"] > span:first-child')
+      .allTextContents()
   ).map(Number);
   const right: number[] = [];
   const wrong: number[] = [];
 
-  for (let gap = 0; gap <= years.length; gap += 1) {
-    const fits = (gap === 0 || years[gap - 1] <= year) && (gap === years.length || year <= years[gap]);
-    (fits ? right : wrong).push(gap);
+  for (let position = 0; position <= years.length; position += 1) {
+    const fits =
+      (position === 0 || years[position - 1] <= year) && (position === years.length || year <= years[position]);
+    (fits ? right : wrong).push(position);
   }
 
   return { right, wrong };
 };
 
-/** A title screen or a question that is open already (the server kept the gap, e.g. after an undo) is used as it is. */
-export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'title' | 'artist'>): Promise<void> => {
+/** A title screen or a question that is open already (the server kept the position, e.g. after an undo) is used as it is. */
+export const prepare = async (
+  phone: Page,
+  position: number,
+  answer?: Pick<Card, 'title' | 'artist'>,
+): Promise<void> => {
   if (!(await answerStep(phone).isVisible())) {
     if (!(await askStep(phone).isVisible())) {
-      await phone.getByTestId(`gap-${gap}`).click();
+      await phone.getByTestId(`position-${position}`).click();
       await phone.getByTestId('gap-confirm').click();
     }
 
@@ -182,7 +189,7 @@ export const openParty = async (party: Party, page: Page) => {
     },
     skipTurn: async (card: Card): Promise<void> => {
       const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
-      await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
+      await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera miejsce');
       await expect(phones[name].getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
       await party.endClock();
       await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'timeout');

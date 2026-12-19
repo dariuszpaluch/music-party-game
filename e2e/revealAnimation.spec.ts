@@ -7,9 +7,12 @@ test.use({ stealMs: OPEN_STEAL_MS });
 test.describe('with motion', () => {
   test.use({ motion: true });
 
-  test('a right gap plays the hit show, and "Dalej" opens the summary with the count-up', async ({ page, party }) => {
+  test('a right position plays the hit show, and "Dalej" opens the summary with the count-up', async ({
+    page,
+    party,
+  }) => {
     const table = await startThree(page, party);
-    await table.active.getByTestId(`gap-${table.right}`).click();
+    await table.active.getByTestId(`position-${table.right}`).click();
     await table.active.getByTestId('gap-confirm').click();
     await knowTitle(table.active);
     await lockIn(table.active);
@@ -28,10 +31,10 @@ test.describe('with motion', () => {
     await expect(table.host.getByTestId('tv-card-gain')).toBeVisible();
   });
 
-  test('a wrong gap plays the miss show with the PUDŁO sign', async ({ page, party }) => {
+  test('a wrong position plays the miss show with the PUDŁO sign', async ({ page, party }) => {
     const table = await startThree(page, party);
-    test.skip(table.same, 'both gaps are right when the years are equal');
-    await table.active.getByTestId(`gap-${table.wrong}`).click();
+    test.skip(table.same, 'both positions are right when the years are equal');
+    await table.active.getByTestId(`position-${table.wrong}`).click();
     await table.active.getByTestId('gap-confirm').click();
     await knowTitle(table.active);
     await lockIn(table.active);
@@ -47,13 +50,13 @@ test.describe('with motion', () => {
 
   test('a won steal plays the steal show: the card flies to the thief', async ({ page, party }) => {
     const table = await startThree(page, party);
-    test.skip(table.same, 'both gaps are right when the years are equal');
-    await table.active.getByTestId(`gap-${table.wrong}`).click();
+    test.skip(table.same, 'both positions are right when the years are equal');
+    await table.active.getByTestId(`position-${table.wrong}`).click();
     await table.active.getByTestId('gap-confirm').click();
     await knowTitle(table.active);
     await lockIn(table.active);
     await table.stealer.getByTestId('steal-button').click();
-    await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
+    await table.stealer.getByTestId(`steal-position-${table.right}`).click();
     await table.stealer.getByTestId('steal-confirm').click();
 
     await expect(table.host.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'stolen');
@@ -68,7 +71,7 @@ test.describe('with motion', () => {
 
   test('a reload on the reveal does not play the show again', async ({ page, party }) => {
     const table = await startThree(page, party);
-    await table.active.getByTestId(`gap-${table.right}`).click();
+    await table.active.getByTestId(`position-${table.right}`).click();
     await table.active.getByTestId('gap-confirm').click();
     await knowTitle(table.active);
     await lockIn(table.active);
@@ -86,7 +89,7 @@ test.describe('with reduced motion', () => {
 
   test('the TV shows the sign lit and still, then the turn summary', async ({ page, party }) => {
     const table = await startThree(page, party);
-    await table.active.getByTestId(`gap-${table.right}`).click();
+    await table.active.getByTestId(`position-${table.right}`).click();
     await table.active.getByTestId('gap-confirm').click();
     await knowTitle(table.active);
     await lockIn(table.active);

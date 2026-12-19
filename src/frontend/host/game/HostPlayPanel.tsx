@@ -9,7 +9,7 @@ import {
   type TableView,
 } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
-import { gapBounds } from '../../shared/timeline';
+import { positionBounds } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
@@ -57,7 +57,7 @@ export const HostPlayPanel = ({
   players,
   turnSkip,
   step,
-  gap,
+  position,
   steal,
   titleSeconds,
   hostPlay,
@@ -67,8 +67,8 @@ export const HostPlayPanel = ({
   /** Players with a Turn skip (ids): they cannot steal yet. */
   turnSkip: string[];
   step: HostStep;
-  /** The gap the host picked (not confirmed in step 1), or null. */
-  gap: number | null;
+  /** The position the host picked (not confirmed in step 1), or null. */
+  position: number | null;
   steal: StealWindow | null;
   titleSeconds?: number;
   hostPlay: HostPlay;
@@ -84,18 +84,19 @@ export const HostPlayPanel = ({
       !player.phone && player.id !== active.id && player.tokens >= STEAL_COST && !turnSkip.includes(player.id),
   );
 
-  const answer = (mode: 'type' | 'voice'): void => act('lock-in', { gap, title, artist, mode });
+  const answer = (mode: 'type' | 'voice'): void => act('lock-in', { position, title, artist, mode });
 
   return (
     <section className={styles.panel} data-testid="host-play" data-step={step}>
       {step === 'place' && (
         <div className={styles.row}>
           <span className={styles.lead}>
-            {gap === null ? (
+            {position === null ? (
               t.hostPlaceLead(active.name)
             ) : (
               <>
-                {t.hostPlaceChosen} <b className={styles.gap}>{t.gapShort(gapBounds(active.timeline, gap))}</b>
+                {t.hostPlaceChosen}{' '}
+                <b className={styles.position}>{t.positionShort(positionBounds(active.timeline, position))}</b>
               </>
             )}
           </span>
@@ -104,8 +105,8 @@ export const HostPlayPanel = ({
             size="xl"
             iconRight="chevron-right"
             data-testid="host-place-confirm"
-            disabled={gap === null || busy}
-            onClick={() => act('pick', { gap })}
+            disabled={position === null || busy}
+            onClick={() => act('pick', { position })}
           >
             {t.hostPlaceConfirm}
           </Button>

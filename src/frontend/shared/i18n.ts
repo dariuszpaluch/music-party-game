@@ -11,7 +11,7 @@ import {
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { SongSource, SongTab } from '../../shared/songs';
 import type { UnsureReason } from '../../shared/years';
-import type { GapBounds } from './timeline';
+import type { PositionBounds } from './timeline';
 
 export const LANGS = ['pl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -20,14 +20,14 @@ export type GameProblem = GameError | 'failed';
 
 const LANG_KEY = 'music-party-lang';
 
-type GapWords = {
+type PositionWords = {
   between: (before: number, after: number) => string;
   after: (before: number) => string;
   before: (after: number) => string;
   empty: string;
 };
 
-const gapText = ({ before, after }: GapBounds, words: GapWords): string => {
+const positionText = ({ before, after }: PositionBounds, words: PositionWords): string => {
   if (before !== null && after !== null) {
     return words.between(before, after);
   }
@@ -211,7 +211,7 @@ const pl = {
     'not-playing': 'Gra jeszcze się nie zaczęła.',
     'already-started': 'Gra już trwa.',
     'not-your-turn': 'To nie jest teraz twój ruch.',
-    'bad-gap': 'Wybierz lukę na osi czasu.',
+    'bad-position': 'Wybierz miejsce na osi czasu.',
     'not-revealed': 'Najpierw odsłona.',
     'no-answer': 'Gracz nie wpisał odpowiedzi.',
     'verdict-decided': 'Ta odpowiedź jest już oceniona.',
@@ -222,7 +222,7 @@ const pl = {
     'no-tokens': 'Masz za mało żetonów.',
     'not-stealing': 'Czas na kradzież już minął.',
     'own-turn': 'To twoja tura, nie możesz kraść.',
-    'gap-taken': 'Ktoś był szybszy: ta luka jest już zajęta.',
+    'position-taken': 'Ktoś był szybszy: to miejsce jest już zajęte.',
     'already-stole': 'Już kradniesz w tej turze.',
     'already-passed': 'Nie kradniesz w tej turze.',
     'steal-taken': 'Ktoś już kradnie w tej turze.',
@@ -277,30 +277,30 @@ const pl = {
   nowPlaying: 'Teraz gra',
   hostPlaysFor: (name: string) => `host gra za ${name}`,
   hostStatus: {
-    place: (name: string) => `Host klika za ${name} · wskaż lukę`,
-    answerStep: 'Luka zapisana · zapytaj o tytuł',
+    place: (name: string) => `Host klika za ${name} · wskaż miejsce`,
+    answerStep: 'Miejsce zapisane · zapytaj o tytuł',
     steal: 'Krok 3 z 4 · kto kradnie?',
   },
   hostStepName: { place: 'miejsce', answerStep: 'czas na odpowiedź' },
-  hostClockLine: { place: 'Wybór luki', answerStep: 'Tytuł i wykonawca' },
+  hostClockLine: { place: 'Wybór miejsca', answerStep: 'Tytuł i wykonawca' },
   songPlays: 'piosenka gra',
   stealClockStands: (seconds: number) => `zegar kradzieży stoi · zostało ${seconds} s`,
-  gapShort: (bounds: GapBounds) =>
-    gapText(bounds, {
+  positionShort: (bounds: PositionBounds) =>
+    positionText(bounds, {
       between: (before, after) => `${before} - ${after}`,
       after: (before) => `po ${before}`,
       before: (after) => `przed ${after}`,
       empty: 'na pustej osi',
     }),
-  gapLabel: (bounds: GapBounds) =>
-    gapText(bounds, {
+  positionLabel: (bounds: PositionBounds) =>
+    positionText(bounds, {
       between: (before, after) => `Między ${before} a ${after}`,
       after: (before) => `Po ${before}`,
       before: (after) => `Przed ${after}`,
       empty: 'Tutaj',
     }),
-  gapPicked: (bounds: GapBounds) =>
-    gapText(bounds, {
+  positionPicked: (bounds: PositionBounds) =>
+    positionText(bounds, {
       between: (before) => `Tutaj, po ${before}`,
       after: (before) => `Tutaj, po ${before}`,
       before: (after) => `Tutaj, przed ${after}`,
@@ -308,21 +308,21 @@ const pl = {
     }),
   timelineTitle: (name: string, n: number) => `Oś czasu · ${name} · ${n} ${plPlural(n, ['karta', 'karty', 'kart'])}`,
   olderNewer: 'starsze ← → nowsze',
-  gapHere: 'Tutaj',
+  positionHere: 'Tutaj',
   playingNowCard: 'gra teraz',
   playersTitle: 'Gracze',
   untilWin: (n: number) => `kolejność tur · do wygranej ${n}`,
   placeLabel: 'Miejsce w rankingu',
   nextBadge: 'następny',
-  gapRange: (bounds: GapBounds) =>
-    gapText(bounds, {
+  positionRange: (bounds: PositionBounds) =>
+    positionText(bounds, {
       between: (before, after) => `${before}–${after}`,
       after: (before) => `po ${before}`,
       before: (after) => `przed ${after}`,
       empty: 'na pustej osi',
     }),
   stealTag: (range: string) => `kradnie ${range}`,
-  stealTagPicking: 'kradnie · wybiera lukę…',
+  stealTagPicking: 'kradnie · wybiera miejsce…',
   stealCardLabel: 'Kradzież',
   cardsUnit: (n: number) => plPlural(n, ['karta', 'karty', 'kart']),
   nextAfterReveal: 'Następny po odsłonie',
@@ -335,20 +335,20 @@ const pl = {
   coverAlt: (title: string) => `Okładka: ${title}`,
   coverCredit: 'Okładka: Spotify',
   outcome: {
-    right: 'dobra luka',
-    wrong: 'zła luka',
+    right: 'dobre miejsce',
+    wrong: 'złe miejsce',
     timeout: 'czas minął',
     ended: 'tura zakończona',
   },
   outcomeSentence: {
-    right: (gap: string) => `Luka ${gap}. Karta zostaje na osi.`,
-    wrong: (gap: string) => `Luka ${gap}. Karta odpada.`,
-    timeout: () => 'Czas na lukę minął. Karta odpada, bez żetonu.',
+    right: (position: string) => `Miejsce ${position}. Karta zostaje na osi.`,
+    wrong: (position: string) => `Miejsce ${position}. Karta odpada.`,
+    timeout: () => 'Czas na wybór miejsca minął. Karta odpada, bez żetonu.',
     ended: () => 'Host zakończył turę. Karta odpada.',
   },
   falls: 'odpada',
   whereFitsSong: 'Gdzie pasuje piosenka?',
-  pickGapGroup: 'Wybierz lukę na osi czasu',
+  pickGapGroup: 'Wybierz miejsce na osi czasu',
   lockInSending: 'Wysyłam…',
   theirTurn: (name: string) => `Teraz gra ${name}`,
   waitPicking: 'Wybiera miejsce dla piosenki.',
@@ -382,7 +382,7 @@ const pl = {
     const moves: Record<Move, string> = {
       'ask-yes': `„TAK, znam tytuł” (${who})`,
       'ask-no': `„NIE, nie znam tytułu” (${who})`,
-      'lock-in': `zablokowanie luki (${who})`,
+      'lock-in': `zablokowanie miejsca (${who})`,
       reveal: 'odsłonięcie piosenki',
       verdict: 'ocenę odpowiedzi',
       skip: `pominięcie piosenki (${who})`,
@@ -513,17 +513,17 @@ const pl = {
   timesUnit: 's',
   times: {
     gapPick: {
-      label: 'Wybór luki',
+      label: 'Wybór miejsca',
       hint: 'Po tym czasie karta odpada, bez żetonu',
     },
-    answerVoice: { label: 'Czas na odpowiedź · na głos', hint: 'Tytuł i wykonawca po wyborze luki, mówione' },
-    answerType: { label: 'Czas na odpowiedź · wpisywanie', hint: 'Tytuł i wykonawca po wyborze luki, wpisywane' },
+    answerVoice: { label: 'Czas na odpowiedź · na głos', hint: 'Tytuł i wykonawca po wyborze miejsca, mówione' },
+    answerType: { label: 'Czas na odpowiedź · wpisywanie', hint: 'Tytuł i wykonawca po wyborze miejsca, wpisywane' },
     steal: {
       label: 'Okno kradzieży',
       hint: 'Tyle inni mogą kliknąć „Kradnę!”',
     },
     thiefPick: {
-      label: 'Złodziej na wybór luki',
+      label: 'Złodziej na wybór miejsca',
       hint: 'Nie zdąży? Traci żeton',
     },
     autoAdvance: {
@@ -548,11 +548,11 @@ const pl = {
   addPhonelessName: 'Imię',
   addPhoneless: 'Dodaj',
   hostStep: (n: number) => `Krok ${n} z 4`,
-  hostPlaceLead: (name: string) => `Wskaż na osi czasu lukę dla: ${name}.`,
-  hostPlaceChosen: 'Wybrana luka:',
+  hostPlaceLead: (name: string) => `Wskaż na osi czasu miejsce dla: ${name}.`,
+  hostPlaceChosen: 'Wybrane miejsce:',
   hostPlaceConfirm: 'Zatwierdź miejsce',
   hostTitleLead: (name: string, seconds?: number) =>
-    `Wpisz odpowiedź (${name}) albo wybierz „Na głos”.${seconds ? ` Po ${seconds} s luka zostaje zablokowana bez odpowiedzi.` : ''}`,
+    `Wpisz odpowiedź (${name}) albo wybierz „Na głos”.${seconds ? ` Po ${seconds} s miejsce zostaje zablokowane bez odpowiedzi.` : ''}`,
   hostTitleBonus: '+1 żeton za tytuł i wykonawcę',
   hostVoice: 'Na głos',
   hostVoiceHint: 'Gracz powie tytuł na głos, potwierdzisz po odsłonie',
@@ -560,7 +560,7 @@ const pl = {
   hostStealLead: 'Kto kradnie? Kliknij „Kradnij za…” albo „Kradnij” na liście graczy. Telefony też mogą kraść.',
   hostStealFor: (name: string) => `Kradnij za ${name}`,
   hostNobodySteals: 'Nikt nie kradnie',
-  hostThiefPicking: (name: string) => `${name} kradnie: wskaż na osi czasu lukę kradzieży (1 żeton).`,
+  hostThiefPicking: (name: string) => `${name} kradnie: wskaż na osi czasu miejsce kradzieży (1 żeton).`,
   hostRevealCard: 'Odsłoń kartę',
   hostRight: 'Dobrze · +1 żeton',
   hostWrong: 'Źle',
@@ -594,7 +594,7 @@ const pl = {
   stealButton: 'Kradnę!',
   stealCost: '1 żeton',
   stealThiefTimedOut: (name: string) => `${name}: czas na kradzież minął.`,
-  stealGroup: (name: string) => `Wybierz lukę na osi: ${name}`,
+  stealGroup: (name: string) => `Wybierz miejsce na osi: ${name}`,
   stealPlacesOn: (name: string) => `${name} stawia na`,
   stealThink: 'Myślisz, że źle?',
   stealNoTokens: 'Nie masz żetonu na kradzież',
@@ -604,23 +604,23 @@ const pl = {
   stealPassed: (name: string) => `${name}: nie kradnie`,
   stealButtonLabel: (seconds: number) => `Kradnę za 1 żeton, zostało ${seconds} s`,
   stealPickTitle: 'Kradniesz! Wybierz miejsce',
-  stealPickSub: (name: string) => `Oś: ${name}. Zajętej luki nie wybierzesz.`,
-  stealLockedGap: (gap: string) => `Luka: ${gap}`,
+  stealPickSub: (name: string) => `Oś: ${name}. Zajętego miejsca nie wybierzesz.`,
+  stealLockedGap: (position: string) => `Miejsce: ${position}`,
   stealSaved: 'Kradzież zapisana',
-  stealSavedLead: (gap: string) => `Twoje miejsce: ${gap}. Czekamy na odsłonę.`,
+  stealSavedLead: (position: string) => `Twoje miejsce: ${position}. Czekamy na odsłonę.`,
   stealSomeone: 'Ktoś kradnie',
   stealingName: (name: string) => `${name} kradnie`,
   stealTimeoutTitle: 'Czas minął',
-  stealTimeout: 'Nie wybrano luki. Żeton przepadł.',
+  stealTimeout: 'Nie wybrano miejsca. Żeton przepadł.',
 
   stealStill: 'Czas stoi. Zaraz odsłona.',
   stealSoon: 'Zaraz odsłona.',
   stealOwnTitle: 'Czy ktoś ukradnie?',
-  stealOwnLead: (gap: string) => `Twoja luka: ${gap}. Zaraz odsłona.`,
+  stealOwnLead: (position: string) => `Twoje miejsce: ${position}. Zaraz odsłona.`,
   confirmGapShort: 'Zatwierdź',
   stealTv: 'Kradnę!',
   thiefTvCall: 'Czas stoi…',
-  gapPickTv: 'Wybiera lukę',
+  gapPickTv: 'Wybiera miejsce',
   typingTv: 'Wpisuje tytuł…',
   sayingTvCall: 'Mówi tytuł…',
   askTvCall: 'Pytanie o tytuł',
@@ -638,11 +638,11 @@ const pl = {
   typeSub: 'Za dobrą odpowiedź: 1 żeton.',
   typeSend: 'Wyślij',
   oneTokenLost: '−1 żeton',
-  revealHitTitle: (name: string) => `${name}: dobra luka!`,
-  revealMissTitle: (name: string) => `${name}: zła luka`,
+  revealHitTitle: (name: string) => `${name}: dobre miejsce!`,
+  revealMissTitle: (name: string) => `${name}: złe miejsce`,
   resultGoodLead: 'Karta jest na twojej osi.',
-  resultBadLead: (gap: string) => `Dobre miejsce: ${gap}. Karta odpada.`,
-  resultBadStolenLead: (gap: string, name: string) => `Dobre miejsce: ${gap}. Kartę zabiera ${name}.`,
+  resultBadLead: (position: string) => `Dobre miejsce: ${position}. Karta odpada.`,
+  resultBadStolenLead: (position: string, name: string) => `Dobre miejsce: ${position}. Kartę zabiera ${name}.`,
   resultTimeoutLead: 'Czas minął. Karta odpada.',
   resultEndedLead: 'Host zakończył turę. Karta odpada.',
   resultStealWonLead: 'Ta karta jest teraz na twojej osi.',
@@ -651,7 +651,7 @@ const pl = {
   resultDropped: (name: string) => `${name}: karta odpada.`,
   resultTaken: (name: string) => `Kartę zabiera ${name}.`,
   revealPlusCard: '+1 karta',
-  stealRevealSentence: (gap: string, name: string) => `Dobra luka ${gap}. Karta leci na oś: ${name}.`,
+  stealRevealSentence: (position: string, name: string) => `Dobre miejsce ${position}. Karta leci na oś: ${name}.`,
   stealNobodyTitle: 'Nikt nie trafił',
   stealFailedTitle: 'Kradzież nie wyszła',
   neonSigns: {
@@ -821,7 +821,7 @@ const en: Dictionary = {
     'not-playing': 'The game has not started yet.',
     'already-started': 'The game is on already.',
     'not-your-turn': 'It is not your move now.',
-    'bad-gap': 'Pick a gap on the timeline.',
+    'bad-position': 'Pick a position on the timeline.',
     'not-revealed': 'Reveal first.',
     'no-answer': 'The player typed no answer.',
     'verdict-decided': 'This answer is already judged.',
@@ -832,7 +832,7 @@ const en: Dictionary = {
     'no-tokens': 'You do not have enough tokens.',
     'not-stealing': 'The time to steal is over.',
     'own-turn': 'It is your turn, you cannot steal.',
-    'gap-taken': 'Someone was faster: that gap is taken.',
+    'position-taken': 'Someone was faster: that position is taken.',
     'already-stole': 'You already steal in this turn.',
     'already-passed': 'You are not stealing in this turn.',
     'steal-taken': 'Someone else is already stealing.',
@@ -887,30 +887,30 @@ const en: Dictionary = {
   nowPlaying: 'Now playing',
   hostPlaysFor: (name: string) => `host plays for ${name}`,
   hostStatus: {
-    place: (name: string) => `Host clicks for ${name} · pick a gap`,
-    answerStep: 'Gap saved · ask for the title',
+    place: (name: string) => `Host clicks for ${name} · pick a position`,
+    answerStep: 'Position saved · ask for the title',
     steal: 'Step 3 of 4 · who steals?',
   },
-  hostStepName: { place: 'gap', answerStep: 'answer step' },
-  hostClockLine: { place: 'Gap pick', answerStep: 'Title and artist' },
+  hostStepName: { place: 'position', answerStep: 'answer step' },
+  hostClockLine: { place: 'Position pick', answerStep: 'Title and artist' },
   songPlays: 'song is playing',
   stealClockStands: (seconds: number) => `steal clock stands · ${seconds} s left`,
-  gapShort: (bounds: GapBounds) =>
-    gapText(bounds, {
+  positionShort: (bounds: PositionBounds) =>
+    positionText(bounds, {
       between: (before, after) => `${before} - ${after}`,
       after: (before) => `after ${before}`,
       before: (after) => `before ${after}`,
       empty: 'on an empty timeline',
     }),
-  gapLabel: (bounds: GapBounds) =>
-    gapText(bounds, {
+  positionLabel: (bounds: PositionBounds) =>
+    positionText(bounds, {
       between: (before, after) => `Between ${before} and ${after}`,
       after: (before) => `After ${before}`,
       before: (after) => `Before ${after}`,
       empty: 'Here',
     }),
-  gapPicked: (bounds: GapBounds) =>
-    gapText(bounds, {
+  positionPicked: (bounds: PositionBounds) =>
+    positionText(bounds, {
       between: (before) => `Here, after ${before}`,
       after: (before) => `Here, after ${before}`,
       before: (after) => `Here, before ${after}`,
@@ -918,21 +918,21 @@ const en: Dictionary = {
     }),
   timelineTitle: (name: string, n: number) => `Timeline · ${name} · ${n} ${n === 1 ? 'card' : 'cards'}`,
   olderNewer: 'older ← → newer',
-  gapHere: 'Here',
+  positionHere: 'Here',
   playingNowCard: 'playing now',
   playersTitle: 'Players',
   untilWin: (n: number) => `turn order · ${n} to win`,
   placeLabel: 'Place in the ranking',
   nextBadge: 'next',
-  gapRange: (bounds: GapBounds) =>
-    gapText(bounds, {
+  positionRange: (bounds: PositionBounds) =>
+    positionText(bounds, {
       between: (before, after) => `${before}–${after}`,
       after: (before) => `after ${before}`,
       before: (after) => `before ${after}`,
       empty: 'on an empty timeline',
     }),
   stealTag: (range: string) => `steals ${range}`,
-  stealTagPicking: 'steals · picking a gap…',
+  stealTagPicking: 'steals · picking a position…',
   stealCardLabel: 'Steal',
   cardsUnit: (n: number) => (n === 1 ? 'card' : 'cards'),
   nextAfterReveal: 'Next after the reveal',
@@ -945,20 +945,20 @@ const en: Dictionary = {
   coverAlt: (title: string) => `Cover: ${title}`,
   coverCredit: 'Cover: Spotify',
   outcome: {
-    right: 'right gap',
-    wrong: 'wrong gap',
+    right: 'right position',
+    wrong: 'wrong position',
     timeout: 'time is up',
     ended: 'turn ended',
   },
   outcomeSentence: {
-    right: (gap: string) => `Gap ${gap}. The card stays.`,
-    wrong: (gap: string) => `Gap ${gap}. The card is out.`,
-    timeout: () => 'The time for the gap is up. The card is out, no token.',
+    right: (position: string) => `Position ${position}. The card stays.`,
+    wrong: (position: string) => `Position ${position}. The card is out.`,
+    timeout: () => 'The time for the position is up. The card is out, no token.',
     ended: () => 'The host ended the turn. The card is out.',
   },
   falls: 'out',
   whereFitsSong: 'Where does the song fit?',
-  pickGapGroup: 'Pick a gap on the timeline',
+  pickGapGroup: 'Pick a position on the timeline',
   lockInSending: 'Sending…',
   theirTurn: (name: string) => `Now playing: ${name}`,
   waitPicking: 'Picking a place for the song.',
@@ -1122,17 +1122,17 @@ const en: Dictionary = {
   timesUnit: 's',
   times: {
     gapPick: {
-      label: 'Gap pick',
+      label: 'Position pick',
       hint: 'After this time the card is out, no token',
     },
-    answerVoice: { label: 'Answer step · out loud', hint: 'Title and artist after the gap pick, said' },
-    answerType: { label: 'Answer step · typing', hint: 'Title and artist after the gap pick, typed' },
+    answerVoice: { label: 'Answer step · out loud', hint: 'Title and artist after the position pick, said' },
+    answerType: { label: 'Answer step · typing', hint: 'Title and artist after the position pick, typed' },
     steal: {
       label: 'Steal window',
       hint: 'How long the others can press "Steal!"',
     },
     thiefPick: {
-      label: 'Thief picks a gap',
+      label: 'Thief picks a position',
       hint: 'Too slow? The thief loses the token',
     },
     autoAdvance: {
@@ -1158,11 +1158,11 @@ const en: Dictionary = {
   addPhonelessName: 'Name',
   addPhoneless: 'Add',
   hostStep: (n: number) => `Step ${n} of 4`,
-  hostPlaceLead: (name: string) => `Pick a gap on the timeline for ${name}.`,
-  hostPlaceChosen: 'Gap picked:',
+  hostPlaceLead: (name: string) => `Pick a position on the timeline for ${name}.`,
+  hostPlaceChosen: 'Position picked:',
   hostPlaceConfirm: 'Confirm the place',
   hostTitleLead: (name: string, seconds?: number) =>
-    `Type what ${name} said, or choose "Out loud".${seconds ? ` After ${seconds} s the gap is locked with no answer.` : ''}`,
+    `Type what ${name} said, or choose "Out loud".${seconds ? ` After ${seconds} s the position is locked with no answer.` : ''}`,
   hostTitleBonus: '+1 token for the title and artist',
   hostVoice: 'Out loud',
   hostVoiceHint: 'The player says the title out loud, you confirm after the reveal',
@@ -1170,7 +1170,7 @@ const en: Dictionary = {
   hostStealLead: 'Who steals? Click "Steal for..." or "Steal" in the player list. Phones can steal too.',
   hostStealFor: (name: string) => `Steal for ${name}`,
   hostNobodySteals: 'Nobody steals',
-  hostThiefPicking: (name: string) => `${name} steals: pick the gap they chose on the timeline (1 token).`,
+  hostThiefPicking: (name: string) => `${name} steals: pick the position they chose on the timeline (1 token).`,
   hostRevealCard: 'Reveal the card',
   hostRight: 'Right · +1 token',
   hostWrong: 'Wrong',
@@ -1204,7 +1204,7 @@ const en: Dictionary = {
   stealButton: 'Steal!',
   stealCost: '1 token',
   stealThiefTimedOut: (name: string) => `${name}: the time to steal ran out.`,
-  stealGroup: (name: string) => `Pick a gap on ${name}'s timeline`,
+  stealGroup: (name: string) => `Pick a position on ${name}'s timeline`,
   stealPlacesOn: (name: string) => `${name} bets on`,
   stealThink: 'Think it is wrong?',
   stealNoTokens: 'You have no token to steal',
@@ -1213,23 +1213,23 @@ const en: Dictionary = {
   stealPassedLead: 'You are not stealing in this turn.',
   stealPassed: (name: string) => `${name}: not stealing`,
   stealButtonLabel: (seconds: number) => `Steal for 1 token, ${seconds} s left`,
-  stealPickTitle: 'You steal! Pick a spot',
-  stealPickSub: (name: string) => `${name}'s timeline. You cannot pick the taken gap.`,
-  stealLockedGap: (gap: string) => `Gap: ${gap}`,
+  stealPickTitle: 'You steal! Pick a position',
+  stealPickSub: (name: string) => `${name}'s timeline. You cannot pick the taken position.`,
+  stealLockedGap: (position: string) => `Position: ${position}`,
   stealSaved: 'Steal saved',
-  stealSavedLead: (gap: string) => `Your spot: ${gap}. Waiting for the reveal.`,
+  stealSavedLead: (position: string) => `Your position: ${position}. Waiting for the reveal.`,
   stealSomeone: 'Someone steals',
   stealTimeoutTitle: 'Time is up',
-  stealTimeout: 'No gap picked. The token is gone.',
+  stealTimeout: 'No position picked. The token is gone.',
   stealingName: (name: string) => `${name} steals`,
   stealStill: 'Time stands still. The reveal is next.',
   stealSoon: 'The reveal is next.',
   stealOwnTitle: 'Will anyone steal?',
-  stealOwnLead: (gap: string) => `Your gap: ${gap}. The reveal is next.`,
+  stealOwnLead: (position: string) => `Your position: ${position}. The reveal is next.`,
   confirmGapShort: 'Confirm',
   stealTv: 'Steal!',
   thiefTvCall: 'Time stands still…',
-  gapPickTv: 'Picking a gap',
+  gapPickTv: 'Picking a position',
   typingTv: 'Typing the title…',
   sayingTvCall: 'Saying the title…',
   askTvCall: 'Title question',
@@ -1247,11 +1247,11 @@ const en: Dictionary = {
   typeSub: 'A right answer wins 1 token.',
   typeSend: 'Send',
   oneTokenLost: '−1 token',
-  revealHitTitle: (name: string) => `${name}: right gap!`,
-  revealMissTitle: (name: string) => `${name}: wrong gap`,
+  revealHitTitle: (name: string) => `${name}: right position!`,
+  revealMissTitle: (name: string) => `${name}: wrong position`,
   resultGoodLead: 'The card is on your timeline.',
-  resultBadLead: (gap: string) => `Right place: ${gap}. The card is out.`,
-  resultBadStolenLead: (gap: string, name: string) => `Right place: ${gap}. ${name} takes the card.`,
+  resultBadLead: (position: string) => `Right place: ${position}. The card is out.`,
+  resultBadStolenLead: (position: string, name: string) => `Right place: ${position}. ${name} takes the card.`,
   resultTimeoutLead: 'Time is up. The card is out.',
   resultEndedLead: 'The host ended the turn. The card is out.',
   resultStealWonLead: 'The card is on your timeline now.',
@@ -1260,7 +1260,8 @@ const en: Dictionary = {
   resultDropped: (name: string) => `${name}: the card is out.`,
   resultTaken: (name: string) => `${name} takes the card.`,
   revealPlusCard: '+1 card',
-  stealRevealSentence: (gap: string, name: string) => `Right gap ${gap}. The card flies to ${name}'s timeline.`,
+  stealRevealSentence: (position: string, name: string) =>
+    `Right position ${position}. The card flies to ${name}'s timeline.`,
   stealNobodyTitle: 'Nobody got it',
   stealFailedTitle: 'The steal failed',
   neonSigns: {

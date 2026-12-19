@@ -56,7 +56,7 @@ const fairAct =
     if (kind === 'lockIn') {
       const position = positionOf(state, 'right');
       const answer = types(typist, sim, table) ? { title: table.turn.card.title, artist: table.turn.card.artist } : {};
-      const res = await sendPosition(sim, state, 'lock-in', { gap: position, ...answer });
+      const res = await sendPosition(sim, state, 'lock-in', { position, ...answer });
 
       return { res, expect: 'ok', kind: 'lock-in', changes: positionChange('lock-in', position) };
     }

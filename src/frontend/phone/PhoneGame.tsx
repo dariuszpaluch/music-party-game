@@ -3,11 +3,11 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, PublicPlayer } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { gapBounds } from '../shared/timeline';
+import { positionBounds } from '../shared/timeline';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
-import { GapSlot } from '../ui/GapSlot';
 import { Icon } from '../ui/Icon';
+import { PositionButton } from '../ui/PositionButton';
 import { TimerRing } from '../ui/TimerRing';
 import { SayScreen, TypeScreen } from './AnswerStepScreen';
 import { AskScreen } from './AskScreen';
@@ -50,7 +50,7 @@ const PickRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-const GapPicker = ({
+const PositionPicker = ({
   t,
   me,
   playerKey,
@@ -82,7 +82,7 @@ const GapPicker = ({
     setSelected(next);
     setProblem(null);
     selecting.current += 1;
-    void postAction('/api/player/select', { gap: next }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
+    void postAction('/api/player/select', { position: next }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       selecting.current -= 1;
       setProblem(refused);
     });
@@ -94,39 +94,39 @@ const GapPicker = ({
     }
 
     setProblem(null);
-    void postAction('/api/player/pick', { gap: selected }, { [PLAYER_KEY_HEADER]: playerKey }).then(setProblem);
+    void postAction('/api/player/pick', { position: selected }, { [PLAYER_KEY_HEADER]: playerKey }).then(setProblem);
   };
 
-  const gapButton = (index: number): ReactNode => {
-    const bounds = gapBounds(timeline, index);
+  const positionButton = (index: number): ReactNode => {
+    const bounds = positionBounds(timeline, index);
     const picked = selected === index;
 
     return (
-      <GapSlot
+      <PositionButton
         dir="h"
         state={picked ? 'picked' : 'idle'}
         fill
-        aria-label={t.gapLabel(bounds)}
-        data-testid={`gap-${index}`}
+        aria-label={t.positionLabel(bounds)}
+        data-testid={`position-${index}`}
         disabled={paused}
         onClick={() => select(index)}
       >
-        {picked ? t.gapPicked(bounds) : t.gapHere}
-      </GapSlot>
+        {picked ? t.positionPicked(bounds) : t.positionHere}
+      </PositionButton>
     );
   };
 
   return (
     <>
       <PickHead t={t} clock={clock} />
-      <div role="group" aria-label={t.pickGapGroup} className={styles.timeline} data-testid="gap-picker">
+      <div role="group" aria-label={t.pickGapGroup} className={styles.timeline} data-testid="position-picker">
         {timeline.map((card, i) => (
           <Fragment key={i}>
-            {gapButton(i)}
+            {positionButton(i)}
             <CardRow card={card} />
           </Fragment>
         ))}
-        {gapButton(timeline.length)}
+        {positionButton(timeline.length)}
       </div>
       <div className={styles.actions}>
         {problem && (
@@ -179,8 +179,11 @@ export const PhoneGame = ({
   const screen = gameScreen(view, spend.question);
   const [sheet, setSheet] = useState(false);
   const stealKey = `${table.round}-${turn.playerId}`;
-  const [stealPick, setStealPick] = useState<{ key: string; gap: number | null }>({ key: stealKey, gap: null });
-  const stealGap = stealPick.key === stealKey ? stealPick.gap : null;
+  const [stealPick, setStealPick] = useState<{ key: string; position: number | null }>({
+    key: stealKey,
+    position: null,
+  });
+  const stealPosition = stealPick.key === stealKey ? stealPick.position : null;
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (URGENT.has(screen)) {
@@ -259,7 +262,7 @@ export const PhoneGame = ({
         );
       case 'pick':
         return (
-          <GapPicker
+          <PositionPicker
             t={t}
             me={me}
             playerKey={playerKey}
@@ -279,7 +282,7 @@ export const PhoneGame = ({
         const props = {
           t,
           playerKey,
-          gap: turn.pickedGap,
+          position: turn.pickedGap,
           turnKey: `${table.round}-${turn.playerId}`,
           clock: turn.clock,
         };
@@ -304,7 +307,7 @@ export const PhoneGame = ({
               playerKey={playerKey}
               tokens={me.tokens}
               active={active}
-              lockedGap={turn.gap ?? 0}
+              lockedGap={turn.position ?? 0}
               steal={steal}
             />
           )
@@ -319,12 +322,12 @@ export const PhoneGame = ({
               t={t}
               playerKey={playerKey}
               active={active}
-              lockedGap={turn.gap ?? 0}
+              lockedGap={turn.position ?? 0}
               steal={steal}
               clock={turn.clock}
               paused={table.paused}
-              gap={stealGap}
-              onGap={(gap) => setStealPick({ key: stealKey, gap })}
+              position={stealPosition}
+              onPosition={(position) => setStealPick({ key: stealKey, position })}
             />
           )
         );
@@ -333,7 +336,7 @@ export const PhoneGame = ({
           active && (
             <StealDone
               t={t}
-              pick={steal?.picks.find(({ playerId }) => playerId === me.id)?.gap ?? null}
+              pick={steal?.picks.find(({ playerId }) => playerId === me.id)?.position ?? null}
               active={active}
             />
           )
@@ -343,7 +346,7 @@ export const PhoneGame = ({
           steal && <OtherSteals t={t} steal={steal} thief={players.find(({ id }) => id === steal.thief?.playerId)} />
         );
       case 'ownsteal':
-        return <OwnSteal t={t} me={me} lockedGap={turn.gap ?? 0} />;
+        return <OwnSteal t={t} me={me} lockedGap={turn.position ?? 0} />;
     }
   };
 

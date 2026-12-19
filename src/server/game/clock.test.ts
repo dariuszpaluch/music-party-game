@@ -33,8 +33,8 @@ const placing = (): GameState => {
 const turnOf = (state: GameState) => state.table!.turn;
 const tick = (state: GameState, at: number): GameState => finishClocks(state, at)?.state ?? state;
 
-describe('the gap-pick clock', () => {
-  it('starts with the turn, with the "gap pick" setting (60 s by default)', () => {
+describe('the position-pick clock', () => {
+  it('starts with the turn, with the "position pick" setting (60 s by default)', () => {
     expect(turnOf(placing()).clock).toEqual({ name: 'gapPick', endsAt: NOW + GAP_PICK_MS, leftMs: null, ms: 60_000 });
 
     const slower = setSettings(placing(), { times: { gapPick: 90 } });
@@ -68,7 +68,7 @@ describe('the gap-pick clock', () => {
   it('takes the selected position as confirmed when it runs out: the ask step starts with its full clock', () => {
     const selected = selectGap(placing(), 'p2', 1, NOW + 1_000);
     expect(turnOf(selected)).toMatchObject({ position: null, selected: 1, clock: { name: 'gapPick' } });
-    expect(hostView(selected, NOW).table!.turn).toMatchObject({ gap: null, pickedGap: null, selectedGap: 1 });
+    expect(hostView(selected, NOW).table!.turn).toMatchObject({ position: null, pickedGap: null, selectedGap: 1 });
     expect(playerView(selected, 'p2', NOW)).toMatchObject({ selectedGap: 1 });
     expect(playerView(selected, 'p1', NOW)).toMatchObject({ selectedGap: null });
 
@@ -247,7 +247,7 @@ describe('the Answer step clock', () => {
     });
   });
 
-  it('goes back to the gap-pick clock (with its full time) when the player trades: the position is no longer right', () => {
+  it('goes back to the position-pick clock (with its full time) when the player trades: the position is no longer right', () => {
     const rich = { ...typing(), players: typing().players.map((p) => ({ ...p, tokens: 3 })) };
     const traded = settleClock(trade(rich, 'p2'), TAP + 5_000);
 

@@ -1,10 +1,10 @@
-import { gapsFor, lockIn, openParty, PARTY_SEED, prepare, turnInfo } from './partyTable';
+import { positionsFor, lockIn, openParty, PARTY_SEED, prepare, turnInfo } from './partyTable';
 import { expect, expectTokens, myTimelineYears, OPEN_STEAL_MS, test } from './support';
 
 test.use({ seed: PARTY_SEED, covers: true, stealMs: OPEN_STEAL_MS });
 
 test(
-  'a steal with the wrong gap costs a token, and a reload of the host screen loses nothing',
+  'a steal with the wrong position costs a token, and a reload of the host screen loses nothing',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { host, phones, order, checkHidden, waitFor, next, skipTurn } = await openParty(party, page);
@@ -16,8 +16,8 @@ test(
 
     const p3 = await waitFor(third);
     const card = await turnInfo(page);
-    const gaps = await gapsFor(p3, card.year);
-    await prepare(p3, gaps.right[0]);
+    const positions = await positionsFor(p3, card.year);
+    await prepare(p3, positions.right[0]);
     await host.reload();
     await expect(host.getByTestId('active-player')).toHaveText(third);
     await expect(host.getByTestId('round')).toHaveText('Runda 1');
@@ -28,7 +28,7 @@ test(
 
     const fool = phones[first];
     await fool.getByTestId('steal-button').click();
-    await fool.getByTestId(`steal-gap-${gaps.right[0] === 0 ? 1 : 0}`).click();
+    await fool.getByTestId(`steal-position-${positions.right[0] === 0 ? 1 : 0}`).click();
     await fool.getByTestId('steal-confirm').click();
     await expect(host.getByTestId('reveal')).toBeVisible();
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');

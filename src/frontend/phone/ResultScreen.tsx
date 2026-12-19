@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { AnswerView, PublicCard, PublicPlayer, RevealView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { rightGapBounds } from '../shared/reveal';
+import { rightPositionBounds } from '../shared/reveal';
 import { Chip } from '../ui/Chip';
 import { NeonSign } from '../ui/NeonSign';
 import { YearFill } from '../ui/SongCard';
@@ -39,9 +39,9 @@ const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief:
     return t.resultEndedLead;
   }
 
-  const gap = t.gapShort(rightGapBounds(active.timeline, reveal.card.year));
+  const position = t.positionShort(rightPositionBounds(active.timeline, reveal.card.year));
 
-  return thief ? t.resultBadStolenLead(gap, thief.name) : t.resultBadLead(gap);
+  return thief ? t.resultBadStolenLead(position, thief.name) : t.resultBadLead(position);
 };
 
 const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => {

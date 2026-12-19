@@ -23,7 +23,7 @@ const player = (id: string, tokens = 2): PublicPlayer => ({
 const GAP_PICK: TurnView = {
   playerId: 'Kasia',
   step: 'placing',
-  gap: null,
+  position: null,
   pickedGap: null,
   selectedGap: null,
   steal: null,
@@ -34,7 +34,7 @@ const GAP_PICK: TurnView = {
 const STEAL_OPEN: TurnView = {
   ...GAP_PICK,
   step: 'stealing',
-  gap: 1,
+  position: 1,
   clock: null,
   steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, picks: [], thief: null, passed: [] },
 };
@@ -135,7 +135,7 @@ describe('PhoneGame frame', () => {
     show(gameView(GAP_PICK, 3));
     act(() => byId('trade')?.click());
     show(gameView(STEAL_OPEN, 3));
-    show(gameView({ ...GAP_PICK, step: 'revealed', gap: 1, clock: null }, 3));
+    show(gameView({ ...GAP_PICK, step: 'revealed', position: 1, clock: null }, 3));
 
     expect(byId('ask')).toBeNull();
   });
@@ -166,15 +166,15 @@ describe('PhoneGame frame', () => {
       }
     });
 
-    it('keeps my selected gap across a pause', () => {
+    it('keeps my selected position across a pause', () => {
       show(gameView(SPICK));
-      act(() => byId('steal-gap-0')?.click());
+      act(() => byId('steal-position-0')?.click());
       show(gameView(SPICK, 2, { paused: true }));
-      expect(byId('steal-gap-0')).toBeNull();
+      expect(byId('steal-position-0')).toBeNull();
 
       show(gameView(SPICK));
 
-      expect(byId('steal-gap-0')?.getAttribute('aria-pressed')).toBe('true');
+      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('true');
       expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(false);
     });
   });
@@ -189,7 +189,7 @@ describe('PhoneGame frame', () => {
       steals: [],
       stolenBy: null,
     };
-    show(gameView({ ...GAP_PICK, step: 'revealed', gap: 1, clock: null, reveal }, 3));
+    show(gameView({ ...GAP_PICK, step: 'revealed', position: 1, clock: null, reveal }, 3));
 
     expect(host.querySelector('[data-screen="reveal"]')).not.toBeNull();
     expect(byId('phone-result')?.textContent).toContain(t.resultKept('Kasia'));
@@ -204,17 +204,17 @@ describe('PhoneGame frame', () => {
     expect(byId('their-turn')).not.toBeNull();
   });
 
-  describe('my gap pick', () => {
+  describe('my position pick', () => {
     const mine: TurnView = { ...GAP_PICK, playerId: 'Ola' };
 
-    it('shows the question with its ring, the gaps, "Zatwierdź" off until a gap is picked, and the skip line', () => {
+    it('shows the question with its ring, the positions, "Zatwierdź" off until a position is picked, and the skip line', () => {
       show(gameView(mine));
 
       expect(byId('my-turn')?.textContent).toContain(t.whereFitsSong);
       expect(byId('my-turn')?.textContent).toContain(t.pickGapSub);
       expect(byId('gap-clock')).not.toBeNull();
-      expect(byId('gap-0')).not.toBeNull();
-      expect(byId('gap-1')?.textContent).toBe(t.gapHere);
+      expect(byId('position-0')).not.toBeNull();
+      expect(byId('position-1')?.textContent).toBe(t.positionHere);
       expect(byId('gap-confirm')?.hasAttribute('disabled')).toBe(true);
       expect(byId('skip')?.textContent).toBe(t.skip);
       expect(byId('skip')?.hasAttribute('disabled')).toBe(false);
@@ -226,22 +226,22 @@ describe('PhoneGame frame', () => {
       expect(byId('skip')?.hasAttribute('disabled')).toBe(true);
     });
 
-    it('asks NIE / TAK before a skip, and NIE goes back to the gap pick with the picked gap kept', () => {
+    it('asks NIE / TAK before a skip, and NIE goes back to the position pick with the picked position kept', () => {
       show({ ...gameView(mine), selectedGap: 1 });
       act(() => byId('skip')?.click());
 
       expect(byId('ask')?.textContent).toContain(t.skipAsk);
       expect(byId('ask')?.textContent).toContain(t.skipChip);
-      expect(byId('gap-picker')).toBeNull();
+      expect(byId('position-picker')).toBeNull();
 
       act(() => byId('ask-no')?.click());
 
       expect(byId('ask')).toBeNull();
-      expect(byId('gap-1')?.getAttribute('aria-pressed')).toBe('true');
+      expect(byId('position-1')?.getAttribute('aria-pressed')).toBe('true');
       expect(byId('gap-confirm')?.hasAttribute('disabled')).toBe(false);
     });
 
-    it('asks "Znasz tytuł i wykonawcę?" once my gap is confirmed, with the ask clock and no sheet', () => {
+    it('asks "Znasz tytuł i wykonawcę?" once my position is confirmed, with the ask clock and no sheet', () => {
       const asking: TurnView = {
         ...mine,
         pickedGap: 1,
@@ -254,7 +254,7 @@ describe('PhoneGame frame', () => {
       expect(byId('ask')?.textContent).toContain(t.askStep);
       expect(byId('ask')?.textContent).toContain(t.askStepLead('voice', 10));
       expect(byId('ask-clock')).not.toBeNull();
-      expect(byId('gap-picker')).toBeNull();
+      expect(byId('position-picker')).toBeNull();
     });
 
     it('closes the timeline sheet when the Ask step and the Answer step start, so the 10 s ask clock is not hidden', () => {
@@ -315,7 +315,7 @@ describe('PhoneGame frame', () => {
 
       const [url, init] = fetched.mock.calls[0] as unknown as [string, RequestInit];
       expect(url).toBe('/api/player/lock-in');
-      expect(JSON.parse(String(init.body))).toEqual({ gap: 1, title: '', artist: '', mode: 'voice' });
+      expect(JSON.parse(String(init.body))).toEqual({ position: 1, title: '', artist: '', mode: 'voice' });
     });
 
     it('shows two fields, the ring and "Wyślij" when the host chose typing', () => {

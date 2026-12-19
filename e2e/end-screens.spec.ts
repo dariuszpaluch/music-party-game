@@ -33,7 +33,7 @@ const table: TableView = {
   turn: {
     playerId: 'p0',
     step: 'revealed',
-    gap: 1,
+    position: 1,
     pickedGap: null,
     selectedGap: null,
     steal: null,

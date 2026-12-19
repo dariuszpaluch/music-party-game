@@ -1,4 +1,4 @@
-import { revealKind, rightGapBounds } from './reveal';
+import { revealKind, rightPositionBounds } from './reveal';
 
 describe('reveal helpers', () => {
   it('picks the show by outcome and steal winner', () => {
@@ -14,10 +14,10 @@ describe('reveal helpers', () => {
 
   it('finds the cards around the right place of a year', () => {
     const timeline = [{ year: 1977 }, { year: 1983 }, { year: 1992 }];
-    expect(rightGapBounds(timeline, 1988)).toEqual({ before: 1983, after: 1992 });
-    expect(rightGapBounds(timeline, 1950)).toEqual({ before: null, after: 1977 });
-    expect(rightGapBounds(timeline, 2001)).toEqual({ before: 1992, after: null });
-    expect(rightGapBounds(timeline, 1983)).toEqual({ before: 1983, after: 1992 });
-    expect(rightGapBounds([], 1983)).toEqual({ before: null, after: null });
+    expect(rightPositionBounds(timeline, 1988)).toEqual({ before: 1983, after: 1992 });
+    expect(rightPositionBounds(timeline, 1950)).toEqual({ before: null, after: 1977 });
+    expect(rightPositionBounds(timeline, 2001)).toEqual({ before: 1992, after: null });
+    expect(rightPositionBounds(timeline, 1983)).toEqual({ before: 1983, after: 1992 });
+    expect(rightPositionBounds([], 1983)).toEqual({ before: null, after: null });
   });
 });

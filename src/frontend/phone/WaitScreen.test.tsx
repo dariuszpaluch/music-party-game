@@ -22,7 +22,7 @@ const KASIA: PublicPlayer = {
 const GAP_PICK: TurnView = {
   playerId: 'Kasia',
   step: 'placing',
-  gap: null,
+  position: null,
   pickedGap: null,
   selectedGap: null,
   steal: null,
@@ -56,7 +56,7 @@ describe('WaitScreen', () => {
     expect(host.querySelector('[data-testid="watch-clock"]')?.textContent).toContain(t.waitClock('Kasia'));
   });
 
-  it('shows the sub of the Answer step once the gap is confirmed', () => {
+  it('shows the sub of the Answer step once the position is confirmed', () => {
     const answerStep: TurnView = {
       ...GAP_PICK,
       pickedGap: 1,

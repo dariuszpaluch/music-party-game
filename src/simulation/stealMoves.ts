@@ -226,7 +226,7 @@ const stealPickMove = fc
           position <= timeline.length &&
           position !== turn.position;
         const ends = may && noOneLeftAfterThief(state, turn);
-        const res = await sendAs(sim, state, who, 'steal', { gap: position });
+        const res = await sendAs(sim, state, who, 'steal', { position });
 
         return {
           res,
@@ -292,7 +292,7 @@ export const wrongLock = (min: number) =>
       return null;
     }
 
-    const res = await sendPosition(sim, state, 'lock-in', { gap: wrong[0] });
+    const res = await sendPosition(sim, state, 'lock-in', { position: wrong[0] });
 
     return { res, expect: 'ok', changes: positionChange('lock-in', wrong[0]) } satisfies Sent;
   });
@@ -313,7 +313,7 @@ export const thiefPicks = (right: boolean) =>
       return null;
     }
 
-    const res = await sendAs(sim, state, thief.id, 'steal', { gap: position });
+    const res = await sendAs(sim, state, thief.id, 'steal', { position });
 
     return {
       res,

@@ -12,7 +12,7 @@ const forceLockIn = (phone: Page): Promise<[number, string]> =>
         'Content-Type': 'application/json',
         'X-Player-Key': joinedPlayer.playerKey,
       },
-      body: JSON.stringify({ gap: 0 }),
+      body: JSON.stringify({ position: 0 }),
     });
     const body = (await res.json().catch(() => ({}))) as { error?: string };
 
@@ -48,7 +48,7 @@ test(
     const { host, phones } = await setUpTable(party, page);
     await startGame(host);
     const { active, other } = await activePhones(host, phones);
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('gap-confirm').click();
     await knowTitle(active);
 
@@ -60,7 +60,7 @@ test(
     await expect(active.getByTestId('phone-paused')).toContainText('Host wstrzymał grę.');
     await expect(active.getByTestId('me-bar')).toBeVisible();
     await expect(active.getByTestId('lock-in')).toHaveCount(0);
-    await expect(active.getByTestId('gap-1')).toHaveCount(0);
+    await expect(active.getByTestId('position-1')).toHaveCount(0);
     await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
     await expect(host.getByTestId('next-turn')).toBeDisabled();
     expect(await forceLockIn(active)).toEqual([400, 'paused']);

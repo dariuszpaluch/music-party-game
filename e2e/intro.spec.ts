@@ -57,7 +57,7 @@ test('the rules open on the TV from the info icon, with the animation and back t
   await host.getByTestId('rules-open').click();
   const rules = host.getByTestId('rules-screen');
   await expect(rules).toContainText('Zasady gry');
-  await expect(rules).toContainText('Masz 60 s na wskazanie luki');
+  await expect(rules).toContainText('Masz 60 s na wskazanie miejsca');
   await expect(rules).toContainText('TAK: masz 10 s (na głos) lub 20 s (wpisywanie)');
   await expect(rules).toContainText('Wymiana');
 
@@ -81,7 +81,7 @@ test('the rules open on the phone from the info icon, in English, and the back a
   await page.getByTestId('rules-open').click();
   const rules = page.getByTestId('phone-rules');
   await expect(rules).toContainText('Rules');
-  await expect(rules).toContainText('You have 60 s to pick the gap');
+  await expect(rules).toContainText('You have 60 s to pick the position');
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 

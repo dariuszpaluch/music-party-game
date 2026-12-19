@@ -89,24 +89,24 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     const game = await state();
     const { turn } = game.table!;
     const timeline = game.players.find(({ id }) => id === turn.playerId)!.timeline;
-    const right = [0, 1].find((gap) => placementIsRight(timeline, gap, turn.card.year))!;
+    const right = [0, 1].find((position) => placementIsRight(timeline, position, turn.card.year))!;
     const other = game.players.find(({ id }) => id !== turn.playerId)!;
 
     return { joinedPlayers, activeId: turn.playerId, card: turn.card, right, otherId: other.id };
   };
 
-  it('plays the four steps: gap, answer, steal for a player and the reveal, with an undo for each', async () => {
+  it('plays the four steps: position, answer, steal for a player and the reveal, with an undo for each', async () => {
     const { activeId, card, right, otherId } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
 
-    expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: 'old', gap: right }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: 'old', position: right }))).toEqual([
       400,
       'stale-turn',
     ]);
-    expect((await send('/api/host/game/host-play/pick', { turnId: id, gap: right })).status).toBe(204);
+    expect((await send('/api/host/game/host-play/pick', { turnId: id, position: right })).status).toBe(204);
     expect((await state()).table!.turn).toMatchObject({ step: 'placing', position: right });
 
-    const lock = { turnId: id, gap: right, title: card.title, artist: card.artist };
+    const lock = { turnId: id, position: right, title: card.title, artist: card.artist };
     expect((await send('/api/host/game/host-play/lock-in', lock)).status).toBe(204);
     expect((await state()).table!.turn.step).toBe('stealing');
 
@@ -120,7 +120,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       'not-stealing',
     ]);
     expect(
-      (await send('/api/host/game/host-play/steal', { turnId: id, playerId: otherId, gap: 1 - right })).status,
+      (await send('/api/host/game/host-play/steal', { turnId: id, playerId: otherId, position: 1 - right })).status,
     ).toBe(204);
     expect((await state()).table!.turn.steals).toEqual([{ playerId: otherId, position: 1 - right }]);
 
@@ -151,7 +151,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       400,
       'no-tokens',
     ]);
-    const lock = { turnId: id, gap: right, title: card.title, artist: card.artist };
+    const lock = { turnId: id, position: right, title: card.title, artist: card.artist };
     await send('/api/host/game/host-play/lock-in', lock);
     await send('/api/host/game/host-play/end-steal', { turnId: id });
     expect((await state()).players.find((p) => p.id === activeId)).toMatchObject({ tokens: 3 });
@@ -171,9 +171,14 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     const id = await turnId();
     expect((await state()).players.find((p) => p.id === activeId)!.phone).toBe(false);
 
-    await send('/api/host/game/host-play/lock-in', { turnId: id, gap: right, title: card.title, artist: card.artist });
+    await send('/api/host/game/host-play/lock-in', {
+      turnId: id,
+      position: right,
+      title: card.title,
+      artist: card.artist,
+    });
     expect((await send('/api/player/steal/claim', {}, kasia)).status).toBe(204);
-    expect((await send('/api/player/steal', { gap: 1 - right }, kasia)).status).toBe(204);
+    expect((await send('/api/player/steal', { position: 1 - right }, kasia)).status).toBe(204);
     expect((await state()).table!.turn.steals).toEqual([{ playerId: joinedPlayers[0].playerId, position: 1 - right }]);
   });
 
@@ -181,11 +186,11 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     const { joinedPlayers, activeId } = await started([], ['Kasia', 'Ola']);
     const id = await turnId();
 
-    expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: id, gap: 0 }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: id, position: 0 }))).toEqual([
       400,
       'has-phone',
     ]);
-    expect(await errorOf(await send('/api/host/game/host-play/lock-in', { turnId: id, gap: 0 }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/lock-in', { turnId: id, position: 0 }))).toEqual([
       400,
       'has-phone',
     ]);

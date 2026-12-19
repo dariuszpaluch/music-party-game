@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { PublicPlayer, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
-import { gapBounds } from '../../shared/timeline';
+import { positionBounds } from '../../shared/timeline';
 import { nextPlayerOf, placesOf, turnOrderOf } from '../../shared/turnList';
 import { PlayerRow, type PlayerRowProps } from '../../ui/PlayerRow';
 import styles from './PlayerList.module.css';
@@ -34,7 +34,7 @@ export const PlayerList = ({
     const pick = turn.steal?.picks.find(({ playerId }) => playerId === id);
 
     if (pick) {
-      return t.stealTag(t.gapRange(gapBounds(active.timeline, pick.gap)));
+      return t.stealTag(t.positionRange(positionBounds(active.timeline, pick.position)));
     }
 
     return thief?.playerId === id && thief.picking ? t.stealTagPicking : undefined;

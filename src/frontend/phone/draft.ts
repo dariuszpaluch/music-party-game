@@ -14,7 +14,7 @@ export const loadDraft = (turnKey: string): Draft => {
   }
 };
 
-/** Saves the draft of a turn; one slot only, so the draft of an older turn is gone. */
+/** Saves the draft of a turn; it keeps one draft only, so the draft of an older turn is gone. */
 export const saveDraft = (turnKey: string, draft: Draft): void => {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ turnKey, ...draft }));

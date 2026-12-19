@@ -16,19 +16,19 @@ import { startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
 
-const lockIn = async (active: Page, gap: number): Promise<void> => {
-  await active.getByTestId(`gap-${gap}`).click();
+const lockIn = async (active: Page, position: number): Promise<void> => {
+  await active.getByTestId(`position-${position}`).click();
   await active.getByTestId('gap-confirm').click();
   await knowTitle(active);
   await lockInPhone(active);
 };
 
 test(
-  'the active player is wrong: another phone steals the right gap and the card flies to it',
+  'the active player is wrong: another phone steals the right position and the card flies to it',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const table = await startThree(page, party);
-    test.skip(table.same, 'both gaps are right when the years are equal');
+    test.skip(table.same, 'both positions are right when the years are equal');
     const shortPhone = { width: 320, height: 520 };
     await table.stealer.setViewportSize(shortPhone);
 
@@ -54,7 +54,7 @@ test(
     await expect(table.host.getByTestId('steal-stands')).toContainText('zegar kradzieży stoi');
     await expect(
       table.host.getByTestId('tv-player').filter({ hasText: table.stealerName }).getByTestId('tv-steal-tag'),
-    ).toHaveText('kradnie · wybiera lukę…');
+    ).toHaveText('kradnie · wybiera miejsce…');
     await expect(table.host.getByTestId('steal-countdown')).toBeHidden();
     await expect(table.other.getByTestId('steal-challenger')).toContainText(`${table.stealerName} kradnie`);
     await expect(table.other.getByTestId('steal-button')).toHaveCount(0);
@@ -63,8 +63,8 @@ test(
     await expect(table.stealer.getByTestId('steal-ring')).toContainText('Wybierz miejsce');
     await expect(table.stealer.getByTestId('steal-gap-locked')).toBeVisible();
     await expect(table.stealer.getByTestId('steal-confirm')).toBeDisabled();
-    await table.stealer.getByTestId(`steal-gap-${table.right}`).click();
-    await expect(table.stealer.getByTestId(`steal-gap-${table.right}`)).toHaveAttribute('aria-pressed', 'true');
+    await table.stealer.getByTestId(`steal-position-${table.right}`).click();
+    await expect(table.stealer.getByTestId(`steal-position-${table.right}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(table.stealer.getByTestId('steal-done')).toBeHidden();
     const box = await table.stealer.getByTestId('steal-confirm').boundingBox();
     expect(box).not.toBeNull();
@@ -90,7 +90,7 @@ test('a thief who does not pick in time loses the token and the reveal comes at 
 
   await table.stealer.getByTestId('steal-button').click();
   await expect(table.host.getByTestId('thief-countdown')).toBeVisible();
-  await table.stealer.getByTestId(`steal-gap-${table.wrong === 0 ? 1 : 0}`).click();
+  await table.stealer.getByTestId(`steal-position-${table.wrong === 0 ? 1 : 0}`).click();
   await expect(table.stealer.getByTestId('steal-confirm')).toBeEnabled();
   await party.endClock();
 
@@ -98,7 +98,7 @@ test('a thief who does not pick in time loses the token and the reveal comes at 
   await expect(table.stealer.getByTestId('steal-confirm')).toHaveCount(0);
   await expectTokens(table.stealer, 1);
   await expect(table.host.getByTestId('thief-countdown')).toBeHidden();
-  await expect(table.host.getByTestId('steal-gap')).toHaveCount(0);
+  await expect(table.host.getByTestId('steal-position')).toHaveCount(0);
 });
 
 test('NIE to "Znasz tytuł i wykonawcę?" opens the steal window at once, with no answer and no token', async ({
@@ -106,7 +106,7 @@ test('NIE to "Znasz tytuł i wykonawcę?" opens the steal window at once, with n
   party,
 }) => {
   const table = await startThree(page, party);
-  await table.active.getByTestId(`gap-${table.wrong}`).click();
+  await table.active.getByTestId(`position-${table.wrong}`).click();
   await table.active.getByTestId('gap-confirm').click();
   await askStep(table.active).getByTestId('ask-no').click();
 
@@ -128,7 +128,7 @@ test('"Nie kradnę" is final, dims the player on the TV, and the last pass revea
   party,
 }) => {
   const table = await startThree(page, party);
-  await table.active.getByTestId(`gap-${table.wrong}`).click();
+  await table.active.getByTestId(`position-${table.wrong}`).click();
   await table.active.getByTestId('gap-confirm').click();
   await askStep(table.active).getByTestId('ask-no').click();
   await expect(table.stealer.getByTestId('steal-button')).toBeVisible();

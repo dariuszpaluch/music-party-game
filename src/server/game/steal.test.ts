@@ -138,13 +138,13 @@ describe('steal', () => {
     const open = window(1);
     expect(refusal(() => steal(playing(), 'p3', 0))).toBe('not-stealing');
     expect(refusal(() => steal(open, 'p2', 0))).toBe('own-turn');
-    expect(refusal(() => steal(open, 'p3', 1))).toBe('gap-taken');
+    expect(refusal(() => steal(open, 'p3', 1))).toBe('position-taken');
     expect(refusal(() => claim(claim(open, 'p3'), 'p1'))).toBe('steal-taken');
     expect(refusal(() => pickAt(steal(window(1, offline()), 'p3', 0), 'p3', 0, NOW + 2_000))).toBe('already-stole');
     expect(refusal(() => pickAt(claim(open, 'p3'), 'p1', 0, NOW + 2_000))).toBe('not-thief');
     expect(refusal(() => pickAt(open, 'p3', 0, NOW + 2_000))).toBe('not-thief');
     expect(refusal(() => steal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', 0))).toBe('no-tokens');
-    expect(refusal(() => steal(open, 'p3', 5))).toBe('bad-gap');
+    expect(refusal(() => steal(open, 'p3', 5))).toBe('bad-position');
     expect(refusal(() => steal(setPaused(open, true, NOW), 'p3', 0))).toBe('paused');
     expect(refusal(() => steal(end(open), 'p3', 0))).toBe('not-stealing');
   });
@@ -237,7 +237,7 @@ describe('the window and other changes', () => {
       remainingMs: 7_000,
       frozen: false,
       durationMs: 10_000,
-      picks: [{ playerId: 'p3', gap: 1 }],
+      picks: [{ playerId: 'p3', position: 1 }],
       thief: { playerId: 'p3', picking: false },
       passed: [],
     });
@@ -262,7 +262,7 @@ describe('the window and other changes', () => {
 
     expect(hostView(revealed).table!.turn.reveal).toMatchObject({
       stolenBy: 'p3',
-      steals: [{ playerId: 'p3', gap: 1 }],
+      steals: [{ playerId: 'p3', position: 1 }],
     });
   });
 });

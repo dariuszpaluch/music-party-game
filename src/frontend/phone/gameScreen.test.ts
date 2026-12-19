@@ -14,7 +14,7 @@ const player = (id: string, tokens = 2): PublicPlayer => ({
 const GAP_PICK: TurnView = {
   playerId: 'Kasia',
   step: 'placing',
-  gap: null,
+  position: null,
   pickedGap: null,
   selectedGap: null,
   steal: null,
@@ -35,7 +35,7 @@ const WINDOW: StealWindow = {
   thief: null,
   passed: [],
 };
-const STEALING: TurnView = { ...GAP_PICK, step: 'stealing', gap: 1, clock: null, steal: WINDOW };
+const STEALING: TurnView = { ...GAP_PICK, step: 'stealing', position: 1, clock: null, steal: WINDOW };
 const REVEAL: RevealView = {
   turnId: 'x',
   card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
@@ -77,7 +77,7 @@ const view = (turn: TurnView, tokens = 2, table: Partial<TableView> = {}): GameV
 const MY_TURN: TurnView = { ...GAP_PICK, playerId: 'Ola' };
 
 describe('gameScreen', () => {
-  it('is wait while another player picks a gap or gives the title', () => {
+  it('is wait while another player picks a position or gives the title', () => {
     expect(gameScreen(view(GAP_PICK))).toBe('wait');
     expect(gameScreen(view(ANSWER_STEP))).toBe('wait');
   });
@@ -101,7 +101,7 @@ describe('gameScreen', () => {
     expect(gameScreen(view(MY_TURN, 3), 'trade')).toBe('pick');
   });
 
-  it('is pick on my gap pick, and skip while I ask to skip the song', () => {
+  it('is pick on my position pick, and skip while I ask to skip the song', () => {
     expect(gameScreen(view(MY_TURN))).toBe('pick');
     expect(gameScreen(view(MY_TURN), 'skip')).toBe('skip');
   });
@@ -112,7 +112,7 @@ describe('gameScreen', () => {
     expect(gameScreen(view(MY_TURN, 2, { paused: true }), 'skip')).toBe('paused');
   });
 
-  it('is ask while my confirmed gap waits for "Znasz tytuł i wykonawcę?", with no skip question', () => {
+  it('is ask while my confirmed position waits for "Znasz tytuł i wykonawcę?", with no skip question', () => {
     const asking: TurnView = { ...MY_TURN, pickedGap: 1, ask: 'open' };
     expect(gameScreen(view(asking))).toBe('ask');
     expect(gameScreen(view(asking), 'skip')).toBe('ask');
@@ -129,8 +129,8 @@ describe('gameScreen', () => {
   describe('after the reveal', () => {
     const revealed = (reveal: Partial<RevealView>, playerId = 'Kasia'): GameView =>
       view({ ...REVEALED, playerId, reveal: { ...REVEAL, ...reveal } });
-    const MINE_STEAL = { playerId: 'Ola', gap: 0 };
-    const OTHER_STEAL = { playerId: 'Kasia', gap: 0 };
+    const MINE_STEAL = { playerId: 'Ola', position: 0 };
+    const OTHER_STEAL = { playerId: 'Kasia', position: 0 };
 
     it('is good when I was right and bad on every other outcome of my turn', () => {
       expect(gameScreen(revealed({ outcome: 'right' }, 'Ola'))).toBe('good');
@@ -152,7 +152,7 @@ describe('gameScreen', () => {
 
     it('is reveal for a player who did not steal, also when someone else stole', () => {
       expect(gameScreen(revealed({}))).toBe('reveal');
-      expect(gameScreen(revealed({ stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', gap: 0 }] }))).toBe('reveal');
+      expect(gameScreen(revealed({ stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', position: 0 }] }))).toBe('reveal');
     });
   });
 });

@@ -42,7 +42,7 @@ const signsOf = (kind: RevealKind): string[] => {
         spotifyId={null}
         active={player}
         thief={kind === 'stolen' ? thief : undefined}
-        gapText=""
+        positionText=""
         onDone={() => undefined}
       />,
     ),
@@ -82,7 +82,7 @@ describe('RevealAnimation', () => {
             spotifyId="S1"
             active={player}
             thief={undefined}
-            gapText=""
+            positionText=""
             onDone={() => undefined}
           />,
         ),
@@ -119,7 +119,7 @@ describe('RevealAnimation', () => {
         spotifyId={null}
         active={player}
         thief={undefined}
-        gapText=""
+        positionText=""
         onDone={() => onDone()}
       />
     );
@@ -156,7 +156,7 @@ describe('RevealAnimation', () => {
             spotifyId={null}
             active={player}
             thief={kind === 'stolen' ? thief : undefined}
-            gapText=""
+            positionText=""
             onDone={onDone}
           />,
         ),

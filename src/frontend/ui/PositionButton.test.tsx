@@ -4,21 +4,21 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { GapSlot } from './GapSlot';
+import { PositionButton } from './PositionButton';
 
-describe('GapSlot', () => {
+describe('PositionButton', () => {
   beforeAll(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   });
 
-  it.each(['v', 'h'] as const)('shows the tag above a %s slot', (dir) => {
+  it.each(['v', 'h'] as const)('shows the tag above a %s position', (dir) => {
     const container = document.createElement('div');
     document.body.append(container);
     act(() =>
       createRoot(container).render(
-        <GapSlot dir={dir} tag="Kasia">
+        <PositionButton dir={dir} tag="Kasia">
           Tutaj
-        </GapSlot>,
+        </PositionButton>,
       ),
     );
     expect(container.textContent).toContain('Kasia');

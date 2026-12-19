@@ -49,13 +49,13 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     canSendAs(sim, playerId, route) ? () => sendAs(sim, state, playerId, route, body) : false;
   const positionNextToLocked = turn.position === 0 ? 1 : 0;
   const requests: Record<PhoneKind, (() => Promise<Response>) | false | undefined> = {
-    select: placing && via(active, 'select', { gap: position }),
-    pick: placing && via(active, 'pick', { gap: position }),
+    select: placing && via(active, 'select', { position }),
+    pick: placing && via(active, 'pick', { position }),
     ask: placing && turn.ask === 'open' && via(active, 'ask', { knows: true }),
-    'lock-in': placing && via(active, 'lock-in', { gap: position, ...answer }),
+    'lock-in': placing && via(active, 'lock-in', { position, ...answer }),
     claim: turn.step === 'stealing' && !turn.thief && !!challenger && via(challenger.playerId, 'claim'),
     pass: turn.step === 'stealing' && !!challenger && via(challenger.playerId, 'pass'),
-    steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { gap: positionNextToLocked }),
+    steal: !!turn.thief?.picking && !!thief && via(thief.id, 'steal', { position: positionNextToLocked }),
     skip: placing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
     trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),
   };

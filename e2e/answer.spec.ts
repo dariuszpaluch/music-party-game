@@ -31,7 +31,7 @@ test(
     const card = await turnCard(page);
     const typedTitle = card.title.toUpperCase();
     const typedArtist = card.artist.toLowerCase();
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('gap-confirm').click();
     await knowTitle(active);
     await active.getByTestId('answer-title').fill(typedTitle);
@@ -77,7 +77,7 @@ test('the phone keeps the fields and "Wyślij" in reach at 320 px', { tag: '@pho
 
   await expect(active.getByTestId('skip')).toBeInViewport();
   await expect(active.getByTestId('gap-confirm')).toBeInViewport();
-  await active.getByTestId('gap-0').click();
+  await active.getByTestId('position-0').click();
   await active.getByTestId('gap-confirm').click();
   await expect(askStep(active).getByTestId('ask-no')).toBeInViewport();
   await expect(askStep(active).getByTestId('ask-yes')).toBeInViewport();
@@ -109,7 +109,7 @@ test(
     await startGame(host);
     const { name, active, other } = await activePhones(host, phones);
 
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('gap-confirm').click();
     await expect(askStep(active)).toContainText('Tak: masz 10 s, żeby powiedzieć na głos.');
     await knowTitle(active);

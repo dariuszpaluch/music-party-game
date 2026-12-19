@@ -5,7 +5,7 @@ const ME = 'me';
 const PLACING: TurnView = {
   playerId: 'kasia',
   step: 'placing',
-  gap: null,
+  position: null,
   pickedGap: null,
   selectedGap: null,
   steal: null,
@@ -39,17 +39,17 @@ const REVEAL: RevealView = {
 const stealing = (steal: Partial<StealWindow>): TurnView => ({
   ...PLACING,
   step: 'stealing',
-  gap: 2,
+  position: 2,
   clock: null,
   steal: { ...WINDOW, ...steal },
 });
 
 describe('watchStage', () => {
-  it('is picking while the active player looks for a gap', () => {
+  it('is picking while the active player looks for a position', () => {
     expect(watchStage(PLACING, ME)).toBe('picking');
   });
 
-  it('is typing once the active player has confirmed a gap', () => {
+  it('is typing once the active player has confirmed a position', () => {
     const typing: TurnView = {
       ...PLACING,
       pickedGap: 2,
@@ -73,14 +73,14 @@ describe('watchStage', () => {
       watchStage(
         stealing({
           thief: { playerId: 'tomek', picking: false },
-          picks: [{ playerId: 'tomek', gap: 3 }],
+          picks: [{ playerId: 'tomek', position: 3 }],
         }),
         ME,
       ),
     ).toBe('othersteals');
   });
 
-  it('is isteal while I am the thief and pick a gap', () => {
+  it('is isteal while I am the thief and pick a position', () => {
     expect(watchStage(stealing({ thief: { playerId: ME, picking: true } }), ME)).toBe('isteal');
   });
 
@@ -89,7 +89,7 @@ describe('watchStage', () => {
       watchStage(
         stealing({
           thief: { playerId: ME, picking: false },
-          picks: [{ playerId: ME, gap: 3 }],
+          picks: [{ playerId: ME, position: 3 }],
         }),
         ME,
       ),
@@ -98,6 +98,6 @@ describe('watchStage', () => {
   });
 
   it('is reveal once the song is shown', () => {
-    expect(watchStage({ ...PLACING, step: 'revealed', gap: 2, clock: null, reveal: REVEAL }, ME)).toBe('reveal');
+    expect(watchStage({ ...PLACING, step: 'revealed', position: 2, clock: null, reveal: REVEAL }, ME)).toBe('reveal');
   });
 });

@@ -215,8 +215,8 @@ describe('a full turn: lock-in, reveal, next', () => {
   it('refuses moves out of turn', () => {
     expect(refusal(() => lockIn(newGame(), 'p1', 0))).toBe('not-playing');
     expect(refusal(() => lockIn(started, 'p1', 0))).toBe('not-your-turn');
-    expect(refusal(() => lockIn(started, 'p2', 2))).toBe('bad-gap');
-    expect(refusal(() => lockIn(started, 'p2', -1))).toBe('bad-gap');
+    expect(refusal(() => lockIn(started, 'p2', 2))).toBe('bad-position');
+    expect(refusal(() => lockIn(started, 'p2', -1))).toBe('bad-position');
     expect(refusal(() => reveal(started))).toBe('not-your-turn');
     expect(refusal(() => next(started))).toBe('not-revealed');
     const revealed = reveal(lockIn(started, 'p2', 1));
@@ -237,12 +237,12 @@ describe('a full turn: lock-in, reveal, next', () => {
 
   it('refuses a pick out of turn, off the timeline or after the turn left the placing step', () => {
     expect(refusal(() => pickGap(started, 'p1', 0))).toBe('not-your-turn');
-    expect(refusal(() => pickGap(started, 'p2', 2))).toBe('bad-gap');
+    expect(refusal(() => pickGap(started, 'p2', 2))).toBe('bad-position');
     expect(refusal(() => pickGap(reveal(lockIn(started, 'p2', 1)), 'p2', 0))).toBe('not-your-turn');
   });
 });
 
-describe('the deadline of the gap pick', () => {
+describe('the deadline of the position pick', () => {
   const clocked = (endsAt: number | null): GameState => {
     const state = start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST });
 

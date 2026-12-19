@@ -21,13 +21,13 @@ test(
     await expect(other.getByTestId('trade')).toHaveCount(0);
     await expect(active.getByTestId('trade')).toHaveCount(0);
 
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('skip').click();
     await expect(active.getByTestId('ask')).toContainText('Pominąć piosenkę?');
     await expect(active.getByTestId('ask')).toContainText('-1 żeton');
     await active.getByTestId('ask-no').click();
     await expect(active.getByTestId('ask')).toBeHidden();
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
+    await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'true');
     await expect(active.getByTestId('skip')).toBeEnabled();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
     expect((await turnCard(page)).title).toBe(before.title);
@@ -38,15 +38,15 @@ test(
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     expect((await turnCard(page)).title).not.toBe(before.title);
     await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'false');
+    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera miejsce');
+    await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'false');
     await expect(active.getByTestId('skip')).toBeEnabled();
 
     await active.getByTestId('skip').click();
     await active.getByTestId('ask-yes').click();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '0 z 5 żetonów' })).toHaveCount(1);
     await expect(active.getByTestId('skip')).toBeDisabled();
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('gap-confirm').click();
     await knowTitle(active);
     await expect(active.getByTestId('skip')).toHaveCount(0);
@@ -61,7 +61,7 @@ test(
     await startGame(host);
     const first = await activePhones(host, phones);
     const { title, artist } = await turnCard(page);
-    await first.active.getByTestId('gap-0').click();
+    await first.active.getByTestId('position-0').click();
     await first.active.getByTestId('gap-confirm').click();
     await knowTitle(first.active);
     await first.active.getByTestId('answer-title').fill(title);

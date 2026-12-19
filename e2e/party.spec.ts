@@ -1,6 +1,6 @@
 import {
   expectHidden,
-  gapsFor,
+  positionsFor,
   lockIn,
   loseWifi,
   openParty,
@@ -23,8 +23,8 @@ test(
     const p1 = await waitFor(first);
     const sleeper = phones[third];
     let card = await turnInfo(page);
-    const gap1 = (await gapsFor(p1, card.year)).right[0];
-    await prepare(p1, gap1, card);
+    const position1 = (await positionsFor(p1, card.year)).right[0];
+    await prepare(p1, position1, card);
     await host.getByTestId('pause-toggle').click();
     await expect(host.getByTestId('paused-banner')).toContainText('Pauza');
     await expect(sleeper.getByTestId('phone-paused')).toBeVisible();
@@ -52,11 +52,11 @@ test(
     expect(received[third].length).toBeGreaterThan(viewsBefore);
 
     await host.getByTestId('undo').click();
-    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie luki (${first})?`);
+    await expect(host.getByTestId('confirm-dialog')).toContainText(`Cofnąć: zablokowanie miejsca (${first})?`);
     await host.getByTestId('confirm-yes').click();
     await expect(answerStep(p1)).toBeVisible();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(3);
-    await prepare(p1, gap1, card);
+    await prepare(p1, position1, card);
     await lockIn(p1);
     await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expectTokens(p1, 3);
@@ -72,10 +72,10 @@ test(
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     await expect.poll(async () => (await turnInfo(page)).spotifyId).not.toBe(skipped.spotifyId);
     card = await turnInfo(page);
-    const gaps2 = await gapsFor(p2, card.year);
-    expect(gaps2.right).toHaveLength(1);
-    expect(gaps2.wrong).toHaveLength(1);
-    await prepare(p2, gaps2.wrong[0], { title: 'Nie wiem', artist: 'Nikt' });
+    const positions2 = await positionsFor(p2, card.year);
+    expect(positions2.right).toHaveLength(1);
+    expect(positions2.wrong).toHaveLength(1);
+    await prepare(p2, positions2.wrong[0], { title: 'Nie wiem', artist: 'Nikt' });
     await loseWifi(party, p2);
     await p2.context().setOffline(false);
     await p2.reload();
@@ -90,7 +90,7 @@ test(
     const thief = phones[first];
     await expect(host.getByTestId('steal-countdown')).toBeVisible();
     await thief.getByTestId('steal-button').click();
-    await thief.getByTestId(`steal-gap-${gaps2.right[0]}`).click();
+    await thief.getByTestId(`steal-position-${positions2.right[0]}`).click();
     await thief.getByTestId('steal-confirm').click();
     await expectTokens(thief, 2);
     await expect(host.getByTestId('reveal')).toBeVisible();

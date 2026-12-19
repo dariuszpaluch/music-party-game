@@ -19,8 +19,8 @@ describe('cardSizeOf', () => {
   });
 });
 
-describe('cardSizeOf with the host slots', () => {
-  it('gives the cards less room when a slot sits between them', () => {
+describe('cardSizeOf with the host Positions', () => {
+  it('gives the cards less room when a Position sits between them', () => {
     expect(cardSizeOf(12, 'tall', true)).toBe('md');
     expect(cardSizeOf(13, 'tall', true)).toBe('sm');
     expect(cardSizeOf(4, 'mid', true)).toBe('sm');

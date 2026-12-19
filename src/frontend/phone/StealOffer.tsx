@@ -3,7 +3,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { STEAL_COST, type PublicPlayer, type StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { gapBounds } from '../shared/timeline';
+import { positionBounds } from '../shared/timeline';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
@@ -101,7 +101,7 @@ export const StealOffer = ({
           gapWidth={4}
         />
         <span className={styles.places}>{t.stealPlacesOn(active.name)}</span>
-        <span className={styles.range}>{t.gapShort(gapBounds(active.timeline, lockedGap))}</span>
+        <span className={styles.range}>{t.positionShort(positionBounds(active.timeline, lockedGap))}</span>
         <h1 className={styles.think}>{t.stealThink}</h1>
       </div>
       <div className={styles.under}>

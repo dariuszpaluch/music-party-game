@@ -136,7 +136,7 @@ describe('game routes (start, lock-in, next)', () => {
     expect(started.table!.turn).toEqual({
       playerId: ola.playerId,
       step: 'placing',
-      gap: null,
+      position: null,
       pickedGap: null,
       selectedGap: null,
       steal: null,
@@ -158,15 +158,14 @@ describe('game routes (start, lock-in, next)', () => {
       );
     }
 
-    expect(await errorOf(await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Key': kasia.playerKey }))).toEqual([
-      400,
-      'not-your-turn',
-    ]);
+    expect(
+      await errorOf(await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': kasia.playerKey })),
+    ).toEqual([400, 'not-your-turn']);
     expect(await errorOf(await send('/api/host/game/next'))).toEqual([400, 'not-revealed']);
-    expect((await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Key': ola.playerKey })).status).toBe(204);
+    expect((await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': ola.playerKey })).status).toBe(204);
 
     const revealed = await phoneView(kasia);
-    expect(revealed.table!.turn).toMatchObject({ step: 'revealed', gap: 0 });
+    expect(revealed.table!.turn).toMatchObject({ step: 'revealed', position: 0 });
     expect(revealed.table!.turn.reveal).toEqual({
       turnId: expect.any(String),
       card: { title: secret.title, artist: secret.artist, year: secret.year },
@@ -184,7 +183,7 @@ describe('game routes (start, lock-in, next)', () => {
     expect(second.table!.turn).toEqual({
       playerId: kasia.playerId,
       step: 'placing',
-      gap: null,
+      position: null,
       pickedGap: null,
       selectedGap: null,
       steal: null,
@@ -198,7 +197,7 @@ describe('game routes (start, lock-in, next)', () => {
   it('plays the reveal again, not the song, on retry after the reveal', async () => {
     const { ola } = await ready();
     await send('/api/host/game/start');
-    await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Key': ola.playerKey });
+    await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': ola.playerKey });
     const before = music.calls.length;
 
     expect((await send('/api/host/game/retry')).status).toBe(204);
@@ -207,16 +206,15 @@ describe('game routes (start, lock-in, next)', () => {
     expect((await phoneView(ola)).table!.turn.reveal!.cover).toBe(COVER);
   });
 
-  it('refuses a bad gap and a phone without a Player key', async () => {
+  it('refuses a bad position and a phone without a Player key', async () => {
     const { ola } = await ready();
     await send('/api/host/game/start');
 
-    expect(await errorOf(await send('/api/player/lock-in', { gap: 5 }, { 'X-Player-Key': ola.playerKey }))).toEqual([
-      400,
-      'bad-gap',
-    ]);
-    expect((await send('/api/player/lock-in', { gap: 'x' }, { 'X-Player-Key': ola.playerKey })).status).toBe(400);
-    expect((await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Key': 'nope' })).status).toBe(404);
+    expect(
+      await errorOf(await send('/api/player/lock-in', { position: 5 }, { 'X-Player-Key': ola.playerKey })),
+    ).toEqual([400, 'bad-position']);
+    expect((await send('/api/player/lock-in', { position: 'x' }, { 'X-Player-Key': ola.playerKey })).status).toBe(400);
+    expect((await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': 'nope' })).status).toBe(404);
   });
 
   it('starts the game even when the speaker fails, shows the problem and plays on retry', async () => {
@@ -242,7 +240,7 @@ describe('game routes (start, lock-in, next)', () => {
       const secret = await secretCard();
       const lockedIn = await send(
         '/api/player/lock-in',
-        { gap: 1, title: ` ${secret.title.toUpperCase()} `, artist: secret.artist.toLowerCase() },
+        { position: 1, title: ` ${secret.title.toUpperCase()} `, artist: secret.artist.toLowerCase() },
         { 'X-Player-Key': ola.playerKey },
       );
       expect(lockedIn.status).toBe(204);
@@ -268,7 +266,11 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
       const open = { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false };
 
-      await send('/api/player/lock-in', { gap: 1, title: 'ignored', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
+      await send(
+        '/api/player/lock-in',
+        { position: 1, title: 'ignored', mode: 'voice' },
+        { 'X-Player-Key': ola.playerKey },
+      );
       expect((await hostView()).table!.turn.reveal!.answer).toEqual(open);
       expect(tokensOf(await hostView(), ola.playerId)).toBe(2);
 
@@ -290,7 +292,7 @@ describe('game routes (start, lock-in, next)', () => {
     it('auto-advance: no countdown while the verdict is open, one after it; "stop" removes it for this reveal', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
-      await send('/api/player/lock-in', { gap: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
+      await send('/api/player/lock-in', { position: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
       expect((await hostView()).table!.turn.clock).toBeNull();
 
       await send('/api/host/game/verdict', { accepted: false, turnId: await turnId() });
@@ -311,7 +313,7 @@ describe('game routes (start, lock-in, next)', () => {
     it('"next" with the id of a turn that is over is a no-op success: a lost race does not skip a player', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
-      await send('/api/player/lock-in', { gap: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
+      await send('/api/player/lock-in', { position: 1, title: '', mode: 'voice' }, { 'X-Player-Key': ola.playerKey });
       const revealedId = await turnId();
 
       expect((await send('/api/host/game/next', { turnId: revealedId })).status).toBe(204);
@@ -332,7 +334,7 @@ describe('game routes (start, lock-in, next)', () => {
     it('refuses a verdict that names another turn', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
-      await send('/api/player/lock-in', { gap: 0, title: 'x' }, { 'X-Player-Key': ola.playerKey });
+      await send('/api/player/lock-in', { position: 0, title: 'x' }, { 'X-Player-Key': ola.playerKey });
 
       expect(await errorOf(await send('/api/host/game/verdict', { accepted: true, turnId: 'old-turn' }))).toEqual([
         400,
@@ -346,7 +348,7 @@ describe('game routes (start, lock-in, next)', () => {
       await send('/api/host/game/start');
       await send(
         '/api/player/lock-in',
-        { gap: 9, title: 'Typed Secret', artist: 'Typed Artist' },
+        { position: 9, title: 'Typed Secret', artist: 'Typed Artist' },
         { 'X-Player-Key': ola.playerKey },
       );
 
@@ -371,7 +373,7 @@ describe('game routes (start, lock-in, next)', () => {
 
       const res = await send(
         '/api/player/lock-in',
-        { gap: 0, title: 'x'.repeat(81) },
+        { position: 0, title: 'x'.repeat(81) },
         { 'X-Player-Key': ola.playerKey },
       );
 
@@ -382,7 +384,7 @@ describe('game routes (start, lock-in, next)', () => {
   describe('host turn controls', () => {
     const SALON = { deviceId: 'sonos-salon' };
     const removePlayer = (id: string) => fetch(`${url}/api/host/players/${id}`, { method: 'DELETE', headers: HOST });
-    const lockInAs = (joinedPlayer: JoinedPlayer, body: object = { gap: 0 }) =>
+    const lockInAs = (joinedPlayer: JoinedPlayer, body: object = { position: 0 }) =>
       send('/api/player/lock-in', body, { 'X-Player-Key': joinedPlayer.playerKey });
 
     it('pauses the music and refuses a phone lock-in and "Next" until the host resumes', async () => {
@@ -395,7 +397,7 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await hostView()).table!.paused).toBe(true);
       expect(await errorOf(await lockInAs(ola))).toEqual([400, 'paused']);
       expect(await errorOf(await send('/api/host/game/next'))).toEqual([400, 'paused']);
-      expect((await hostView()).table!.turn.gap).toBeNull();
+      expect((await hostView()).table!.turn.position).toBeNull();
 
       expect((await send('/api/host/game/resume')).status).toBe(204);
 
@@ -415,23 +417,21 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.problem).toBe('speaker-offline');
     });
 
-    it('refuses a lock-in and a pick after the gap-pick deadline, when the timer fires too late', async () => {
+    it('refuses a lock-in and a pick after the position-pick deadline, when the timer fires too late', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
       skewMs = 61_000;
 
-      expect(await errorOf(await send('/api/player/pick', { gap: 0 }, { 'X-Player-Key': ola.playerKey }))).toEqual([
-        400,
-        'time-over',
-      ]);
-      expect(await errorOf(await send('/api/player/lock-in', { gap: 0 }, { 'X-Player-Key': ola.playerKey }))).toEqual([
-        400,
-        'time-over',
-      ]);
-      expect((await hostView()).table!.turn).toMatchObject({ step: 'placing', gap: null });
+      expect(await errorOf(await send('/api/player/pick', { position: 0 }, { 'X-Player-Key': ola.playerKey }))).toEqual(
+        [400, 'time-over'],
+      );
+      expect(
+        await errorOf(await send('/api/player/lock-in', { position: 0 }, { 'X-Player-Key': ola.playerKey })),
+      ).toEqual([400, 'time-over']);
+      expect((await hostView()).table!.turn).toMatchObject({ step: 'placing', position: null });
     });
 
-    it('runs the gap-pick clock: frozen while paused, full again after an undo; "Zakończ turę" is gone', async () => {
+    it('runs the position-pick clock: frozen while paused, full again after an undo; "Zakończ turę" is gone', async () => {
       const { ola } = await ready();
       await send('/api/host/game/start');
       const clock = async () => (await hostView()).table!.turn.clock!;
@@ -549,17 +549,17 @@ describe('game routes (start, lock-in, next)', () => {
       ]);
     });
 
-    it('shows the gap the active phone points at on the TV, and refuses it from another phone', async () => {
+    it('shows the position the active phone points at on the TV, and refuses it from another phone', async () => {
       const { kasia, ola } = await ready();
       await send('/api/host/game/start');
       const active = (await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola;
       const other = active === kasia ? ola : kasia;
-      const pick = (joinedPlayer: JoinedPlayer, gap: number) =>
-        send('/api/player/pick', { gap }, { 'X-Player-Key': joinedPlayer.playerKey });
+      const pick = (joinedPlayer: JoinedPlayer, position: number) =>
+        send('/api/player/pick', { position }, { 'X-Player-Key': joinedPlayer.playerKey });
 
       expect((await pick(active, 1)).status).toBe(204);
       expect((await hostView()).table!.turn).toMatchObject({
-        gap: null,
+        position: null,
         pickedGap: 1,
         ask: 'open',
         clock: { name: 'ask' },
@@ -567,28 +567,32 @@ describe('game routes (start, lock-in, next)', () => {
       expect((await pick(active, 0)).status).toBe(204);
       expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 0, clock: { name: 'ask' } });
       expect(await errorOf(await pick(other, 0))).toEqual([400, 'not-your-turn']);
-      expect(await errorOf(await pick(active, 5))).toEqual([400, 'bad-gap']);
+      expect(await errorOf(await pick(active, 5))).toEqual([400, 'bad-position']);
 
-      await lockInAs(active, { gap: 0 });
+      await lockInAs(active, { position: 0 });
       expect((await hostView()).table!.turn.pickedGap).toBeNull();
     });
 
-    it('keeps a selected gap off the TV: only the own phone gets it, and it starts no Answer step', async () => {
+    it('keeps a selected position off the TV: only the own phone gets it, and it starts no Answer step', async () => {
       const { kasia, ola } = await ready();
       await send('/api/host/game/start');
       const active = (await hostView()).table!.turn.playerId === kasia.playerId ? kasia : ola;
       const other = active === kasia ? ola : kasia;
-      const select = (joinedPlayer: JoinedPlayer, gap: number) =>
-        send('/api/player/select', { gap }, { 'X-Player-Key': joinedPlayer.playerKey });
+      const select = (joinedPlayer: JoinedPlayer, position: number) =>
+        send('/api/player/select', { position }, { 'X-Player-Key': joinedPlayer.playerKey });
 
       expect((await select(active, 1)).status).toBe(204);
-      expect((await hostView()).table!.turn).toMatchObject({ gap: null, pickedGap: null, clock: { name: 'gapPick' } });
+      expect((await hostView()).table!.turn).toMatchObject({
+        position: null,
+        pickedGap: null,
+        clock: { name: 'gapPick' },
+      });
       expect((await phoneView(active)).selectedGap).toBe(1);
       expect((await phoneView(other)).selectedGap).toBeNull();
       expect(await errorOf(await select(other, 0))).toEqual([400, 'not-your-turn']);
-      expect(await errorOf(await select(active, 5))).toEqual([400, 'bad-gap']);
+      expect(await errorOf(await select(active, 5))).toEqual([400, 'bad-position']);
 
-      await send('/api/player/pick', { gap: 1 }, { 'X-Player-Key': active.playerKey });
+      await send('/api/player/pick', { position: 1 }, { 'X-Player-Key': active.playerKey });
       expect((await hostView()).table!.turn).toMatchObject({ pickedGap: 1, clock: { name: 'ask' } });
     });
 
@@ -601,7 +605,7 @@ describe('game routes (start, lock-in, next)', () => {
         send('/api/player/ask', { knows }, { 'X-Player-Key': joinedPlayer.playerKey });
 
       expect(await errorOf(await ask(active, true))).toEqual([400, 'not-your-turn']);
-      await send('/api/player/pick', { gap: 1 }, { 'X-Player-Key': active.playerKey });
+      await send('/api/player/pick', { position: 1 }, { 'X-Player-Key': active.playerKey });
       expect(await errorOf(await ask(other, true))).toEqual([400, 'not-your-turn']);
       expect((await ask(active, 'tak')).status).toBe(400);
 
@@ -677,7 +681,7 @@ describe('game routes (start, lock-in, next)', () => {
 
     const earnToken = async (joinedPlayer: JoinedPlayer) => {
       const { title, artist } = await secretCard();
-      await send('/api/player/lock-in', { gap: 0, title, artist }, as(joinedPlayer));
+      await send('/api/player/lock-in', { position: 0, title, artist }, as(joinedPlayer));
     };
 
     it('skips my song for 1 playerKey: a new song plays from the start at half volume, and nothing leaks', async () => {
@@ -694,7 +698,7 @@ describe('game routes (start, lock-in, next)', () => {
       expect(view.table!.turn).toEqual({
         playerId: ola.playerId,
         step: 'placing',
-        gap: null,
+        position: null,
         pickedGap: null,
         selectedGap: null,
         steal: null,
@@ -921,7 +925,7 @@ describe('game routes (start, lock-in, next)', () => {
     const playTurn = async (joinedPlayers: JoinedPlayer[]): Promise<number> => {
       const view = await hostView();
       const active = joinedPlayers.find(({ playerId }) => playerId === view.table!.turn.playerId)!;
-      await send('/api/player/lock-in', { gap: 0 }, as(active));
+      await send('/api/player/lock-in', { position: 0 }, as(active));
 
       return (await send('/api/host/game/next')).status;
     };

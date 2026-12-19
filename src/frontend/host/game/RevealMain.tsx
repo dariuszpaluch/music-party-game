@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { AnswerView, PublicCard, PublicPlayer, RevealView, TableView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
-import { gapBounds, yearColor } from '../../shared/timeline';
+import { positionBounds, yearColor } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
@@ -50,7 +50,7 @@ const RevealTimeline = ({
       </div>
       <div className={turnStyles.timeline} data-size={size}>
         {cards.map(({ card, role }, i) => (
-          <div key={i} className={turnStyles.slot}>
+          <div key={i} className={turnStyles.pair}>
             <span className={turnStyles.spacer} />
             <SongCard
               card={card}
@@ -215,7 +215,7 @@ const shownTimeline = (
   active: PublicPlayer,
   stealer: PublicPlayer | undefined,
   { card, outcome }: RevealView,
-  gap: number,
+  position: number,
 ): { owner: PublicPlayer; cards: { card: PublicCard; role?: CardRole }[] } => {
   const plain = (cards: PublicCard[]) => cards.map((other) => ({ card: other }));
 
@@ -232,7 +232,10 @@ const shownTimeline = (
     case 'right':
       return {
         owner: active,
-        cards: active.timeline.map((other, i) => ({ card: other, role: i === gap ? ('landed' as const) : undefined })),
+        cards: active.timeline.map((other, i) => ({
+          card: other,
+          role: i === position ? ('landed' as const) : undefined,
+        })),
       };
     case 'timeout':
     case 'ended':
@@ -241,9 +244,9 @@ const shownTimeline = (
       return {
         owner: active,
         cards: [
-          ...plain(active.timeline.slice(0, gap)),
+          ...plain(active.timeline.slice(0, position)),
           { card, role: 'falling' },
-          ...plain(active.timeline.slice(gap)),
+          ...plain(active.timeline.slice(position)),
         ],
       };
   }
@@ -263,7 +266,7 @@ export const RevealMain = ({
   active,
   players,
   table,
-  gap,
+  position,
   reveal,
   spotifyId,
   onJudge,
@@ -273,7 +276,7 @@ export const RevealMain = ({
   active: PublicPlayer;
   players: PublicPlayer[];
   table: TableView;
-  gap: number;
+  position: number;
   reveal: RevealView;
   spotifyId: string | null;
   onJudge: (accepted: boolean) => void;
@@ -282,10 +285,10 @@ export const RevealMain = ({
 }): ReactNode => {
   const { card, cover, outcome } = reveal;
   const right = outcome === 'right';
-  const timelineBeforeTurn = right ? active.timeline.filter((_, i) => i !== gap) : active.timeline;
-  const gapText = t.gapShort(gapBounds(timelineBeforeTurn, gap));
+  const timelineBeforeTurn = right ? active.timeline.filter((_, i) => i !== position) : active.timeline;
+  const positionText = t.positionShort(positionBounds(timelineBeforeTurn, position));
   const stealer = players.find(({ id }) => id === reveal.stolenBy);
-  const { owner, cards } = shownTimeline(active, stealer, reveal, gap);
+  const { owner, cards } = shownTimeline(active, stealer, reveal, position);
 
   return (
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
@@ -329,7 +332,7 @@ export const RevealMain = ({
                 </Chip>
               </span>
             </div>
-            <p className={styles.sentence}>{t.outcomeSentence[outcome](gapText)}</p>
+            <p className={styles.sentence}>{t.outcomeSentence[outcome](positionText)}</p>
             <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} hostPlays={!active.phone} />
           </div>
         </div>

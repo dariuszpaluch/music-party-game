@@ -218,7 +218,7 @@ const activeTrade = (picked: boolean): SimCommand => ({
         }
 
         await move('pick(active)', async (s, now) => {
-          const res = await sendPosition(s, now, 'pick', { gap: position });
+          const res = await sendPosition(s, now, 'pick', { position });
 
           return { res, expect: 'ok', changes: positionChange('pick', position) } satisfies Sent;
         }).run(model, sim);
@@ -237,7 +237,7 @@ const activeTrade = (picked: boolean): SimCommand => ({
       return;
     }
   },
-  toString: () => `activeTrade(${picked ? 'answer step' : 'gap pick'})`,
+  toString: () => `activeTrade(${picked ? 'answer step' : 'position pick'})`,
 });
 
 const verdictMove = fc
@@ -285,7 +285,7 @@ const playOnMove = fc
           return null;
         }
 
-        const res = await sendPosition(sim, state, 'lock-in', { gap: position, ...answerOf(state, answer) });
+        const res = await sendPosition(sim, state, 'lock-in', { position, ...answerOf(state, answer) });
 
         return { res, expect: 'ok', kind: 'lock-in', changes: positionChange('lock-in', position) } satisfies Sent;
       }

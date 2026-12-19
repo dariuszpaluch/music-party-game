@@ -1,5 +1,5 @@
 import type { PublicCard, RevealView } from '../../shared/game';
-import type { GapBounds } from './timeline';
+import type { PositionBounds } from './timeline';
 
 export type RevealKind = 'hit' | 'miss' | 'stolen';
 
@@ -16,7 +16,7 @@ export const revealKind = ({ outcome, stolenBy }: Pick<RevealView, 'outcome' | '
   return outcome === 'wrong' ? 'miss' : null;
 };
 
-export const rightGapBounds = (timeline: readonly Pick<PublicCard, 'year'>[], year: number): GapBounds => ({
+export const rightPositionBounds = (timeline: readonly Pick<PublicCard, 'year'>[], year: number): PositionBounds => ({
   before: timeline.filter((card) => card.year <= year).at(-1)?.year ?? null,
   after: timeline.find((card) => card.year > year)?.year ?? null,
 });

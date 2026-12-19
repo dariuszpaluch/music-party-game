@@ -24,12 +24,12 @@ import { recordUndo, undoLast } from './undo';
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const lockInSchema = z.object({
-  gap: z.number().int().min(0),
+  position: z.number().int().min(0),
   title: typed,
   artist: typed,
   mode: z.enum(ANSWER_MODES).default('type'),
 });
-const gapSchema = z.object({ gap: z.number().int().min(0) });
+const positionSchema = z.object({ position: z.number().int().min(0) });
 const askSchema = z.object({ knows: z.boolean() });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
 const settingsSchema = z.object({
@@ -50,10 +50,10 @@ const settingsSchema = z.object({
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
 const optionalTurnSchema = turnSchema.partial();
-const hostGapSchema = turnSchema.extend({ gap: z.number().int().min(0) });
+const hostPositionSchema = turnSchema.extend({ position: z.number().int().min(0) });
 const hostLockInSchema = turnSchema.extend(lockInSchema.shape);
 const hostThiefSchema = turnSchema.extend({ playerId: z.string() });
-const hostStealSchema = hostThiefSchema.extend({ gap: z.number().int().min(0) });
+const hostStealSchema = hostThiefSchema.extend({ position: z.number().int().min(0) });
 const tradeSchema = z.object({ playerId: z.string() });
 const verdictSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
@@ -91,11 +91,16 @@ export const createGameRoutes = ({
   const lockInAndOpenWindow = (
     state: GameState,
     playerId: string,
-    gap: number,
+    position: number,
     answer: LockInAnswer,
     nowMs?: number,
   ): GameState =>
-    recordUndo(state, 'lock-in', playerId, startSteal(lockIn(state, playerId, gap, answer, nowMs), now(), windowMs()));
+    recordUndo(
+      state,
+      'lock-in',
+      playerId,
+      startSteal(lockIn(state, playerId, position, answer, nowMs), now(), windowMs()),
+    );
 
   const host = express.Router();
   let starting = false;
@@ -266,20 +271,20 @@ export const createGameRoutes = ({
   };
 
   host.post('/game/host-play/pick', async (req, res) => {
-    const { turnId, gap } = parseWith(hostGapSchema, req.body);
+    const { turnId, position } = parseWith(hostPositionSchema, req.body);
     await changeGame((state) => {
       hostTurn(state, turnId);
 
-      return pickGap(state, tableOf(state).turn.playerId, gap);
+      return pickGap(state, tableOf(state).turn.playerId, position);
     });
     res.status(204).end();
   });
   host.post('/game/host-play/lock-in', async (req, res) => {
-    const { turnId, gap, title, artist, mode } = parseWith(hostLockInSchema, req.body);
+    const { turnId, position, title, artist, mode } = parseWith(hostLockInSchema, req.body);
     const after = await changeGame((state) => {
       hostTurn(state, turnId);
 
-      return lockInAndOpenWindow(state, tableOf(state).turn.playerId, gap, { title, artist, mode });
+      return lockInAndOpenWindow(state, tableOf(state).turn.playerId, position, { title, artist, mode });
     });
 
     if (after.table?.turn.step === 'revealed') {
@@ -299,12 +304,12 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   host.post('/game/host-play/steal', async (req, res) => {
-    const { turnId, playerId, gap } = parseWith(hostStealSchema, req.body);
+    const { turnId, playerId, position } = parseWith(hostStealSchema, req.body);
     const after = await changeGame((state) => {
       checkTurnId(state, turnId);
       requirePhoneless(state, playerId);
 
-      return recordUndo(state, 'steal', playerId, steal(state, playerId, gap, now()));
+      return recordUndo(state, 'steal', playerId, steal(state, playerId, position, now()));
     });
 
     if (after.table?.turn.step === 'revealed') {
@@ -389,15 +394,15 @@ export const createGameRoutes = ({
 
   const player = express.Router();
   player.post('/player/select', async (req, res) => {
-    const { gap } = parseWith(gapSchema, req.body);
+    const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => selectGap(state, id, gap, now()));
+    await changeGame((state) => selectGap(state, id, position, now()));
     res.status(204).end();
   });
   player.post('/player/pick', async (req, res) => {
-    const { gap } = parseWith(gapSchema, req.body);
+    const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => pickGap(state, id, gap, now()));
+    await changeGame((state) => pickGap(state, id, position, now()));
     res.status(204).end();
   });
   player.post('/player/ask', async (req, res) => {
@@ -414,9 +419,9 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   player.post('/player/lock-in', async (req, res) => {
-    const { gap, title, artist, mode } = parseWith(lockInSchema, req.body);
+    const { position, title, artist, mode } = parseWith(lockInSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    const after = await changeGame((state) => lockInAndOpenWindow(state, id, gap, { title, artist, mode }, now()));
+    const after = await changeGame((state) => lockInAndOpenWindow(state, id, position, { title, artist, mode }, now()));
 
     if (after.table?.turn.step === 'revealed') {
       await effects.revealTurn();
@@ -444,9 +449,9 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   player.post('/player/steal', async (req, res) => {
-    const { gap } = parseWith(gapSchema, req.body);
+    const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    const after = await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, gap, now())));
+    const after = await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, position, now())));
 
     if (after.table?.turn.step === 'revealed') {
       await effects.revealTurn();

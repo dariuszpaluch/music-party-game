@@ -4,7 +4,7 @@ import type { PublicPlayer, RevealView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import type { RevealKind } from '../../shared/reveal';
-import { gapBounds, yearColor } from '../../shared/timeline';
+import { positionBounds, yearColor } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -29,7 +29,7 @@ export const RevealAnimation = ({
   spotifyId,
   active,
   thief,
-  gapText,
+  positionText,
   onDone,
 }: {
   kind: RevealKind;
@@ -37,7 +37,7 @@ export const RevealAnimation = ({
   spotifyId: string | null;
   active: PublicPlayer;
   thief: PublicPlayer | undefined;
-  gapText: string;
+  positionText: string;
   onDone: () => void;
 }): ReactNode => {
   const { card, cover } = reveal;
@@ -123,15 +123,15 @@ export const RevealAnimation = ({
               <span className={styles.verdictSentence}>
                 {stolen
                   ? t.stealRevealSentence(
-                      t.gapShort(
-                        gapBounds(
+                      t.positionShort(
+                        positionBounds(
                           active.timeline,
-                          reveal.steals.find((steal) => steal.playerId === thief.id)?.gap ?? 0,
+                          reveal.steals.find((steal) => steal.playerId === thief.id)?.position ?? 0,
                         ),
                       ),
                       thief.name,
                     )
-                  : t.outcomeSentence[reveal.outcome](gapText)}
+                  : t.outcomeSentence[reveal.outcome](positionText)}
               </span>
             </div>
           </div>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { PublicPlayer, StealWindow } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { gapBounds } from '../shared/timeline';
+import { positionBounds } from '../shared/timeline';
 import { Avatar } from '../ui/Avatar';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
@@ -79,7 +79,7 @@ export const StealDone = ({
   active,
 }: {
   t: Dictionary;
-  /** The gap I sent, or null when the time ran out without one. */
+  /** The position I sent, or null when the time ran out without one. */
   pick: number | null;
   active: PublicPlayer;
 }): ReactNode =>
@@ -94,7 +94,7 @@ export const StealDone = ({
         </span>
       }
       title={t.stealSaved}
-      sub={t.stealSavedLead(t.gapShort(gapBounds(active.timeline, pick)))}
+      sub={t.stealSavedLead(t.positionShort(positionBounds(active.timeline, pick)))}
     >
       <Chip tone="steal">{t.oneTokenLost}</Chip>
     </InfoScreen>
@@ -107,6 +107,6 @@ export const OwnSteal = ({ t, me, lockedGap }: { t: Dictionary; me: PublicPlayer
       <Avatar avatar={me.avatar} name={me.name} color={me.color} size={88} ring="player" ringWidth={4} gapWidth={4} />
     }
     title={t.stealOwnTitle}
-    sub={t.stealOwnLead(t.gapShort(gapBounds(me.timeline, lockedGap)))}
+    sub={t.stealOwnLead(t.positionShort(positionBounds(me.timeline, lockedGap)))}
   />
 );

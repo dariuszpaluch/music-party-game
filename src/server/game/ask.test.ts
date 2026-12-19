@@ -99,7 +99,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     expect(turnOf(settleClock(no, NOW + 2_000)).clock).toBeNull();
     expect(hostView(no, NOW + 2_000).table!.turn).toMatchObject({
       ask: 'no',
-      gap: 1,
+      position: 1,
       steal: { remainingMs: STEAL_MS },
     });
   });
