@@ -17,7 +17,7 @@ const IGNORED_CONSOLE = [
   /interactive-widget/,
   /Failed to load resource: WebKit encountered an internal error/,
 ];
-const WEBKIT_CANCELLED_FETCH = /\/api\/((tv|player)\/[\w-]+|avatars)(\?.*)? due to access control checks\.$/;
+const WEBKIT_CANCELLED_FETCH = /\/api\/((host|player)\/[\w-]+|avatars)(\?.*)? due to access control checks\.$/;
 
 export type Party = {
   openTv: () => Promise<Page>;
