@@ -2,7 +2,7 @@ import fc from 'fast-check';
 
 import { MAX_TARGET, MIN_TARGET } from '../shared/game';
 import { allInvariants } from './allInvariants';
-import { fairStep, playAgain, type Typist } from './endMoves';
+import { fairStep, endGameAndStart, type Typist } from './endMoves';
 import { latestGame, startSim, type GameSetup } from './harness';
 import { undoTheEnd } from './undoMoves';
 
@@ -12,19 +12,19 @@ const FAIR_TARGET = MIN_TARGET + 1;
 const FAIR_GAME_FULL_CHECK_EVERY = 6;
 const MAX_STEPS_PER_TURN = 4;
 
-const setupArb = (players: fc.Arbitrary<number>, editions: GameSetup['editions'], target: fc.Arbitrary<number>) =>
+const setupArb = (players: fc.Arbitrary<number>, collections: GameSetup['collections'], target: fc.Arbitrary<number>) =>
   fc.record({
     players,
     phoneless: fc.constant(0),
     target,
-    editions: fc.constant(editions),
+    collections: fc.constant(collections),
     stealWindow: fc.boolean(),
     appSeed: fc.noShrink(fc.integer()),
   });
 
 /**
- * The kinds of fair games: a big deck where the first seat types the right answer (the game ends by the target, and
- * the first seat reaches the cap of tokens), a big deck where the first leader of a tie-break round types (a tie-break
+ * The kinds of fair games: a big deck where the first player types the right answer (the game ends by the target, and
+ * the first player reaches the cap of tokens), a big deck where the first leader of a tie-break round types (a tie-break
  * round decides), and the small deck where nobody types and everybody stays level (it ends when the deck is used up).
  * Each kind has its own games, so the test can count on every case.
  */
@@ -44,7 +44,7 @@ export const fairGameKinds: Record<string, fc.Arbitrary<FairGame>> = {
 };
 
 /**
- * The turns of a fair game, from the rules and not from the game's code. Everybody starts with 1 card and a right gap
+ * The turns of a fair game, from the rules and not from the game's code. Everybody starts with 1 card and a right position
  * gives a card, so after `target - 1` rounds every player is at the target.
  * - `first`: that player has more tokens, leads alone, and the game ends after that round.
  * - `tieBreaker`: nobody leads, a tie-break round of every player follows, and its first player wins on tokens.
@@ -73,7 +73,7 @@ const playToTheEnd = async (
       return turns;
     }
 
-    if (state.table?.turn.step === 'guessing') {
+    if (state.table?.turn.step === 'placing') {
       turns += 1;
     }
 
@@ -83,9 +83,9 @@ const playToTheEnd = async (
   return turns;
 };
 
-export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<FairGame>) =>
+export const fairGamesEndInKnownTurns = (collectionsDir: string, games: fc.Arbitrary<FairGame>) =>
   fc.asyncProperty(games, async (game) => {
-    const sim = await startSim(game.setup, decksDir, allInvariants);
+    const sim = await startSim(game.setup, collectionsDir, allInvariants);
 
     try {
       for (let played = 1; played <= (game.setup.stealWindow ? 2 : 1); played += 1) {
@@ -99,7 +99,7 @@ export const fairGamesEndInKnownTurns = (decksDir: string, games: fc.Arbitrary<F
         }
 
         await undoTheEnd.run({}, sim);
-        await playAgain.run({}, sim);
+        await endGameAndStart.run({}, sim);
       }
     } finally {
       await sim.stop();

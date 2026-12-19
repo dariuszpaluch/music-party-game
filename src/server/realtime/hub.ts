@@ -3,10 +3,10 @@ import type { Request, Response } from 'express';
 import { VIEW_EVENT } from '../../shared/game';
 import type { Log } from '../game/gameLog';
 import type { GameState } from '../game/state';
-import { hostView, playerView } from '../game/views';
+import { tvView, playerView } from '../game/views';
 import { MAX_OPEN_STREAMS } from '../security/limits';
 
-export type Viewer = { kind: 'host' } | { kind: 'player'; playerId: string };
+export type Viewer = { kind: 'tv' } | { kind: 'player'; playerId: string };
 export type Hub = {
   open: (req: Request, res: Response, viewer: Viewer, state: GameState) => void;
   publish: (state: GameState) => void;
@@ -17,7 +17,7 @@ const RECONNECT_RETRY_MS = 2_000;
 const HTTP_UNAVAILABLE = 503;
 
 const viewOf = (state: GameState, viewer: Viewer, nowMs: number) =>
-  viewer.kind === 'host' ? hostView(state, nowMs) : playerView(state, viewer.playerId, nowMs);
+  viewer.kind === 'tv' ? tvView(state, nowMs) : playerView(state, viewer.playerId, nowMs);
 
 export const createHub = (
   now: () => number = Date.now,
@@ -56,8 +56,8 @@ export const createHub = (
       clients.set(res, viewer);
       send(res, viewer, state);
       const screen =
-        viewer.kind === 'host'
-          ? 'host screen'
+        viewer.kind === 'tv'
+          ? 'TV'
           : `phone of ${state.players.find(({ id }) => id === viewer.playerId)?.name ?? 'a removed player'}`;
       log(`${screen} connected (${clients.size} open)`);
       const heartbeat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);

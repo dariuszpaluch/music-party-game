@@ -3,12 +3,12 @@ import { isDeepStrictEqual } from 'util';
 
 import { nextDeadline } from '../server/game/clock';
 import type { GameState } from '../server/game/state';
-import { toGuessing } from './endMoves';
-import { checkInvariants, disabledCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
+import { toPlacing } from './endMoves';
+import { checkInvariants, switchedOffCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { probePaused, resetRefusalCounts } from './pauseProbes';
 import { pauseChange, playingTable, resetPauseCounts, resumeChange, stepOf, unchanged } from './pauseRules';
 import { claim } from './stealMoves';
-import { answerAsk, gapChange, gapOf, mayChooseGap, sendGap } from './turnMoves';
+import { answerAsk, positionChange, positionOf, mayChoosePosition, sendPosition } from './turnMoves';
 
 export const resetHostCounts = (): void => {
   resetPauseCounts();
@@ -97,41 +97,41 @@ const pauseBreakMove = fc
   .record({ quarters: fc.constantFrom(0, 1, 2, 3), seconds: fc.integer({ min: 1, max: 3600 }) })
   .map(({ quarters, seconds }) => pauseBreak(quarters, seconds));
 
-const toTitle = move('toTitle', async (sim, state) => {
-  const gap = gapOf(state, 'right');
+const toAnswerStep = move('toAnswerStep', async (sim, state) => {
+  const position = positionOf(state, 'right');
 
-  if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
+  if (!mayChoosePosition(state, position) || state.table?.turn.position !== null) {
     return null;
   }
 
   return {
-    res: await sendGap(sim, state, 'pick', { gap }),
+    res: await sendPosition(sim, state, 'confirm', { position }),
     expect: 'ok',
-    changes: gapChange('pick', gap),
+    changes: positionChange('confirm', position),
   } satisfies Sent;
 });
 
 const toWindow = move('toWindow', async (sim, state) => {
-  const gap = gapOf(state, 'right');
+  const position = positionOf(state, 'right');
 
-  if (!mayChooseGap(state, gap)) {
+  if (!mayChoosePosition(state, position)) {
     return null;
   }
 
   return {
-    res: await sendGap(sim, state, 'lock-in', { gap }),
+    res: await sendPosition(sim, state, 'answer', { position }),
     expect: 'ok',
-    changes: gapChange('lock-in', gap),
+    changes: positionChange('answer', position),
   } satisfies Sent;
 });
 
-const PAUSE_AT_STEPS = ['ask', 'title', 'window', 'thiefPick'] as const;
+const PAUSE_AT_STEPS = ['ask', 'answerStep', 'window', 'thiefSelection'] as const;
 
 const PREPARE: Record<(typeof PAUSE_AT_STEPS)[number], SimCommand[]> = {
-  ask: [toGuessing, toTitle],
-  title: [toGuessing, toTitle, answerAsk(true, false, true)],
-  window: [toGuessing, toWindow],
-  thiefPick: [toGuessing, toWindow, claim(0, true)],
+  ask: [toPlacing, toAnswerStep],
+  answerStep: [toPlacing, toAnswerStep, answerAsk(true, false, true)],
+  window: [toPlacing, toWindow],
+  thiefSelection: [toPlacing, toWindow, claim(0, true)],
 };
 
 const pauseAtMove = fc
@@ -168,9 +168,9 @@ const newSongChange =
     }
 
     const [top] = was.deck;
-    const ids = (cards: readonly { trackId: string }[]) => cards.map(({ trackId }) => trackId);
+    const ids = (cards: readonly { spotifyId: string }[]) => cards.map(({ spotifyId }) => spotifyId);
 
-    if (now.turn.card.trackId !== top?.trackId) {
+    if (now.turn.card.spotifyId !== top?.spotifyId) {
       throw new Error('the new song is not the top card of the deck');
     }
 
@@ -178,12 +178,12 @@ const newSongChange =
       throw new Error('the deck lost more than its top card');
     }
 
-    if (!isDeepStrictEqual(ids(now.discard), [...ids(was.discard), was.turn.card.trackId])) {
-      throw new Error('the old song is not the last card of the discard pile');
+    if (!isDeepStrictEqual(ids(now.droppedCards), [...ids(was.droppedCards), was.turn.card.spotifyId])) {
+      throw new Error('the old song is not the last Dropped card');
     }
 
-    if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'guessing' || now.turn.gap !== null) {
-      throw new Error(`the new turn is ${now.turn.playerId} in ${now.turn.step} with gap ${now.turn.gap}`);
+    if (now.turn.playerId !== was.turn.playerId || now.turn.step !== 'placing' || now.turn.position !== null) {
+      throw new Error(`the new turn is ${now.turn.playerId} in ${now.turn.step} with position ${now.turn.position}`);
     }
 
     if (!isDeepStrictEqual(before.players, after.players)) {
@@ -192,8 +192,8 @@ const newSongChange =
 
     const { clock } = now.turn;
 
-    if (clock?.name !== 'gapPick' || clock.endsAt !== nowMs + clock.ms) {
-      throw new Error(`the new turn has the clock ${JSON.stringify(clock)}, not a gap pick of the full time`);
+    if (clock?.name !== 'selection' || clock.endsAt !== nowMs + clock.ms) {
+      throw new Error(`the new turn has the clock ${JSON.stringify(clock)}, not a Selection clock of the full time`);
     }
   };
 
@@ -203,13 +203,13 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
     .map(({ stale, ready }): SimCommand => {
       const command = move(`${label}${stale ? '(stale)' : ''}`, async (sim, state) => {
         const table = playingTable(state);
-        const [nowMs, before] = [sim.now(), await disabledCount(sim)];
+        const [nowMs, before] = [sim.now(), await switchedOffCount(sim)];
         const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
-        const may = !!table && !table.paused && table.turn.step === 'guessing' && table.deck.length > 0 && !stale;
+        const may = !!table && !table.paused && table.turn.step === 'placing' && table.deck.length > 0 && !stale;
         const want = before + (may && disables ? 1 : 0);
 
-        if ((await disabledCount(sim)) !== want) {
-          throw new Error(`${label}: the disabled songs are not ${want}`);
+        if ((await switchedOffCount(sim)) !== want) {
+          throw new Error(`${label}: the switched-off songs are not ${want}`);
         }
 
         return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;
@@ -222,17 +222,17 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
       return {
         check: () => true,
         run: async (model, sim) => {
-          await toGuessing.run(model, sim);
+          await toPlacing.run(model, sim);
           await command.run(model, sim);
         },
         toString: () => `${command}(ready)`,
       };
     });
 
-const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) =>
-  move(`stopAutoNext${stale ? '(stale)' : ''}`, async (sim, state) => {
+const stopAutoAdvanceMove = fc.constantFrom(false, false, false, true).map((stale) =>
+  move(`stopAutoAdvance${stale ? '(stale)' : ''}`, async (sim, state) => {
     const table = playingTable(state);
-    const res = await sim.send('/host/game/stop-auto-next', { turnId: turnIdFor(state, stale) });
+    const res = await sim.send('/host/game/stop-auto-advance', { turnId: turnIdFor(state, stale) });
 
     if (!table || stale) {
       return { res, expect: 'ok', changes: unchanged } satisfies Sent;
@@ -254,7 +254,7 @@ const stopAutoNextMove = fc.constantFrom(false, false, false, true).map((stale) 
       res,
       expect: 'ok',
       changes: (before, after) => {
-        const stopped = { ...table, turn: { ...table.turn, autoNextStopped: true, clock: null } };
+        const stopped = { ...table, turn: { ...table.turn, autoAdvanceStopped: true, clock: null } };
 
         if (!isDeepStrictEqual(after, { ...before, table: stopped })) {
           throw new Error('the stop changed more than the auto-advance (or recorded an undo step)');
@@ -276,7 +276,7 @@ export const rareHostMoves: fc.Arbitrary<SimCommand>[] = [
   fc.oneof(
     timePassesMove,
     newSongMove('repeatTurn', '/host/game/repeat-turn', false),
-    newSongMove('disableSong', '/host/game/disable-song', true),
-    stopAutoNextMove,
+    newSongMove('omitSong', '/host/game/omit-song', true),
+    stopAutoAdvanceMove,
   ),
 ];

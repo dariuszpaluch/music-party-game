@@ -14,8 +14,8 @@ import { createGameDocument } from '../server/game/gameStore';
 import type { GameState, Table } from '../server/game/state';
 import { createFakeMusic } from '../server/music/fakeMusic';
 import { MusicError, type MusicBackend } from '../server/music/musicPlayer';
-import type { EditionCode } from '../shared/decks';
-import { MAX_TARGET, MIN_TARGET, type Seat } from '../shared/game';
+import type { CollectionCode } from '../shared/collections';
+import { MAX_TARGET, MIN_TARGET, type JoinedPlayer } from '../shared/game';
 
 const CLOCK_MS = 60 * 60 * 1000;
 const STEAL_WINDOW_MS = 30 * 60 * 1000;
@@ -25,26 +25,26 @@ const SPEAKER = 'sonos-salon';
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
 
-const TEST_DECKS: { code: EditionCode; from: number; to: number; linkOnly?: boolean }[] = [
+const TEST_COLLECTIONS: { code: CollectionCode; from: number; to: number; linkOnly?: boolean }[] = [
   { code: 'aaae0008', from: 0, to: 150 },
   { code: 'aaae0010', from: 100, to: 250 },
   { code: 'aaae0017', from: 1000, to: 1010 },
   { code: 'aaae0018', from: 2000, to: 2150, linkOnly: true },
   { code: 'aaae0019', from: 3000, to: 3010, linkOnly: true },
 ];
-const BIG_DECKS: EditionCode[] = ['aaae0008', 'aaae0010', 'aaae0018'];
-const SMALL_DECKS: EditionCode[] = ['aaae0017', 'aaae0019'];
-const MAX_SMALL_DECK_PLAYERS = 8;
+const BIG_COLLECTIONS: CollectionCode[] = ['aaae0008', 'aaae0010', 'aaae0018'];
+const SMALL_COLLECTIONS: CollectionCode[] = ['aaae0017', 'aaae0019'];
+const MAX_SMALL_COLLECTION_PLAYERS = 8;
 
 /**
  * `players` have phones; `phoneless` more players are added by the host, who plays for them on the TV.
- * Without `stealWindow` the lock-in reveals at once. `appSeed` drives the deck order and the turn order.
+ * Without `stealWindow` the Answer reveals at once. `appSeed` drives the deck order and the turn order.
  */
 export type GameSetup = {
   players: number;
   phoneless: number;
   target: number;
-  editions: EditionCode[];
+  collections: CollectionCode[];
   stealWindow: boolean;
   appSeed: number;
 };
@@ -63,54 +63,55 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
       { arbitrary: fc.integer({ min: MIN_TARGET, max: SMALL_TARGET }), weight: 2 },
       { arbitrary: fc.integer({ min: MIN_TARGET, max: MAX_TARGET }), weight: 1 },
     ),
-    editions: fc.oneof(
-      { arbitrary: fc.subarray(BIG_DECKS, { minLength: 1 }), weight: 4 },
-      { arbitrary: fc.constantFrom(...SMALL_DECKS.map((code) => [code])), weight: 1 },
+    collections: fc.oneof(
+      { arbitrary: fc.subarray(BIG_COLLECTIONS, { minLength: 1 }), weight: 4 },
+      { arbitrary: fc.constantFrom(...SMALL_COLLECTIONS.map((code) => [code])), weight: 1 },
     ),
     stealWindow: fc.oneof({ arbitrary: fc.constant(true), weight: 2 }, { arbitrary: fc.constant(false), weight: 1 }),
     appSeed: fc.noShrink(fc.integer()),
   })
   .map((setup) =>
-    SMALL_DECKS.includes(setup.editions[0]) && setup.players + setup.phoneless > MAX_SMALL_DECK_PLAYERS
-      ? { ...setup, phoneless: Math.max(0, MAX_SMALL_DECK_PLAYERS - setup.players) }
+    SMALL_COLLECTIONS.includes(setup.collections[0]) && setup.players + setup.phoneless > MAX_SMALL_COLLECTION_PLAYERS
+      ? { ...setup, phoneless: Math.max(0, MAX_SMALL_COLLECTION_PLAYERS - setup.players) }
       : setup,
   );
 
 const yearOf = (n: number): number => 1950 + ((n * 37) % 70);
 const linkOf = (n: number): string => `https://open.spotify.com/track/T${String(n).padStart(21, '0')}`;
-const numberOf = (trackId: string): number => Number(trackId.slice(1));
+const numberOf = (spotifyId: string): number => Number(spotifyId.slice(1));
 
-export const spotifyFails = (trackId: string): boolean => numberOf(trackId) >= 2000 && numberOf(trackId) % 11 === 5;
+export const spotifyFails = (spotifyId: string): boolean =>
+  numberOf(spotifyId) >= 2000 && numberOf(spotifyId) % 11 === 5;
 
-/** The cards still to come, in order. A queued track the fake Spotify cannot play is left out. */
+/** The cards still to come, in order. A queued song the fake Spotify cannot play is left out. */
 export const queueIds = ({ deck, upcoming }: Table): string[] => [
-  ...deck.map(({ trackId }) => trackId),
-  ...upcoming.filter((trackId) => !spotifyFails(trackId)),
+  ...deck.map(({ spotifyId }) => spotifyId),
+  ...upcoming.filter((spotifyId) => !spotifyFails(spotifyId)),
 ];
 
-const spotifyFlaky = (trackId: string): boolean => numberOf(trackId) >= 2000 && numberOf(trackId) % 11 === 7;
+const spotifyFlaky = (spotifyId: string): boolean => numberOf(spotifyId) >= 2000 && numberOf(spotifyId) % 11 === 7;
 
-const createSpotifyTrack = (): MusicBackend['track'] => {
+const createFakeSongData = (): MusicBackend['track'] => {
   const failedOnce = new Set<string>();
 
-  return async (trackId) => {
-    if (spotifyFlaky(trackId) && !failedOnce.has(trackId)) {
-      failedOnce.add(trackId);
+  return async (spotifyId) => {
+    if (spotifyFlaky(spotifyId) && !failedOnce.has(spotifyId)) {
+      failedOnce.add(spotifyId);
 
       throw new MusicError('failed');
     }
 
-    const n = numberOf(trackId);
+    const n = numberOf(spotifyId);
     const id = String(n).padStart(4, '0');
 
-    return spotifyFails(trackId) ? null : { title: `Song-${id}`, artist: `Artist-${id}`, year: yearOf(n) };
+    return spotifyFails(spotifyId) ? null : { title: `Song-${id}`, artist: `Artist-${id}`, year: yearOf(n) };
   };
 };
 
-export const writeTestDecks = async (): Promise<string> => {
+export const writeTestCollections = async (): Promise<string> => {
   const dir = await mkdtemp(path.join(tmpdir(), 'music-party-sim-'));
   await Promise.all(
-    TEST_DECKS.map(({ code, from, to, linkOnly }) => {
+    TEST_COLLECTIONS.map(({ code, from, to, linkOnly }) => {
       const rows = Array.from({ length: to - from }, (_, i) => {
         const n = from + i;
         const year = yearOf(n);
@@ -155,8 +156,8 @@ export const checkInvariants = async (state: GameState, sim: Sim, before?: GameS
 };
 
 export type Sim = {
-  /** In join order, late phones last. A seat stays when the host removes its player. Players without a phone have no seat. */
-  seats: Seat[];
+  /** In join order, phones that joined a running game last. A joined player stays here when the host removes them. Phoneless players are not here. */
+  joinedPlayers: JoinedPlayer[];
   readonly cards: ReadonlySet<string>;
   setCards: (cards: ReadonlySet<string>) => void;
   invariants: readonly Invariant[];
@@ -164,9 +165,9 @@ export type Sim = {
   readonly lastMove: string;
   setLastMove: (kind: string) => void;
   game: () => Promise<GameState>;
-  read: (apiPath: string, token?: string) => Promise<string>;
+  read: (apiPath: string, playerKey?: string) => Promise<string>;
   /** With a token it is a phone's request, without one the host's. */
-  send: (apiPath: string, body?: object, token?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
+  send: (apiPath: string, body?: object, playerKey?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
   clockRunsOut: () => Promise<boolean>;
   /** Milliseconds since 1970. */
   now: () => number;
@@ -176,8 +177,8 @@ export type Sim = {
   stop: () => Promise<void>;
 };
 
-export const seatsInGame = (sim: Sim, state: GameState): Seat[] =>
-  sim.seats.filter(({ playerId }) => state.players.some(({ id }) => id === playerId));
+export const joinedPlayersInGame = (sim: Sim, state: GameState): JoinedPlayer[] =>
+  sim.joinedPlayers.filter(({ playerId }) => state.players.some(({ id }) => id === playerId));
 
 export const cardsOf = ({ table, players }: GameState): Set<string> =>
   new Set([
@@ -185,27 +186,31 @@ export const cardsOf = ({ table, players }: GameState): Set<string> =>
       ...(table?.deck ?? []),
       ...players.flatMap(({ timeline }) => timeline),
       ...(table ? [table.turn.card] : []),
-    ].map(({ trackId }) => trackId),
+    ].map(({ spotifyId }) => spotifyId),
     ...(table?.upcoming ?? []),
   ]);
 
-export const startSim = async (setup: GameSetup, decksDir: string, invariants: readonly Invariant[]): Promise<Sim> => {
+export const startSim = async (
+  setup: GameSetup,
+  collectionsDir: string,
+  invariants: readonly Invariant[],
+): Promise<Sim> => {
   const store = new KvStore(':memory:');
   let nowMs = START_MS;
-  let timer: ClockTimer | undefined;
+  let clockTimer: ClockTimer | undefined;
   const app = createApp({
     store,
     rootDir: path.join(__dirname, '../..'),
     version: 'test',
     pageAssets: () => ({ js: '/x.js', css: [] }),
-    music: { ...createFakeMusic(), track: createSpotifyTrack() },
-    decksDir,
+    music: { ...createFakeMusic(), track: createFakeSongData() },
+    collectionsDir,
     random: seededRandom(setup.appSeed),
     stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,
     clockMs: CLOCK_MS,
     now: () => new Date(nowMs),
-    onClockTimer: (clockTimer) => {
-      timer = clockTimer;
+    onClockTimer: (armed) => {
+      clockTimer = armed;
     },
   });
   const server = await new Promise<Server>((resolve) => {
@@ -228,18 +233,18 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
   const send = (
     apiPath: string,
     body: object = {},
-    token?: string,
+    playerKey?: string,
     method: 'POST' | 'DELETE' = 'POST',
   ): Promise<Response> =>
     fetch(`${url}/api${apiPath}`, {
       method,
       redirect: 'manual',
-      headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Player-Token': token } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(playerKey ? { 'X-Player-Key': playerKey } : {}) },
       body: JSON.stringify(body),
     });
 
-  const read = async (apiPath: string, token?: string): Promise<string> => {
-    const res = await fetch(`${url}/api${apiPath}`, { headers: token ? { 'X-Player-Token': token } : {} });
+  const read = async (apiPath: string, playerKey?: string): Promise<string> => {
+    const res = await fetch(`${url}/api${apiPath}`, { headers: playerKey ? { 'X-Player-Key': playerKey } : {} });
     const body = await res.text();
 
     if (res.status >= HTTP_BAD_REQUEST) {
@@ -263,10 +268,10 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
   };
 
   try {
-    const seats: Seat[] = [];
+    const joinedPlayers: JoinedPlayer[] = [];
 
     for (let i = 0; i < setup.players; i += 1) {
-      seats.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as Seat);
+      joinedPlayers.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as JoinedPlayer);
     }
 
     for (let i = 0; i < setup.phoneless; i += 1) {
@@ -278,7 +283,7 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
     const callback = new URL(login.headers.get('location') ?? '');
     await ok(fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' }));
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
-    await ok(send('/host/decks', { picked: setup.editions }));
+    await ok(send('/host/collections', { picked: setup.collections }));
     await ok(send('/host/game/target', { target: setup.target }));
     await ok(send('/host/game/start'));
     await settle();
@@ -290,17 +295,17 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
         return false;
       }
 
-      if (!timer) {
-        throw new Error('simulator: the game has a deadline but the app armed no clock timer');
+      if (!clockTimer) {
+        throw new Error('simulator: the game has a deadline but the app armed no ClockTimer');
       }
 
       nowMs = Math.max(nowMs, at);
-      await timer.sync();
+      await clockTimer.sync();
       await waitOneTickForClockTimer();
       const left = nextDeadline(await game());
 
       if (left !== null && left <= nowMs) {
-        throw new Error('the clock timer did not apply the rule of the clock that ran out');
+        throw new Error('the ClockTimer did not apply the rule of the clock that ran out');
       }
 
       return true;
@@ -308,14 +313,14 @@ export const startSim = async (setup: GameSetup, decksDir: string, invariants: r
 
     const passTime = async (ms: number): Promise<void> => {
       nowMs += ms;
-      await timer?.sync();
+      await clockTimer?.sync();
       await waitOneTickForClockTimer();
     };
 
     let cards: ReadonlySet<string> = cardsOf(await game());
     let lastMove = '';
     const sim: Sim = {
-      seats,
+      joinedPlayers,
       get cards() {
         return cards;
       },
@@ -362,8 +367,8 @@ export type Sent = {
   kind?: string;
 };
 
-export const disabledCount = async (sim: Sim): Promise<number> =>
-  (JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number }).count;
+export const switchedOffCount = async (sim: Sim): Promise<number> =>
+  (JSON.parse(await sim.read('/host/songs/switched-off-count')) as { count: number }).count;
 
 const lastSeen = new WeakMap<Sim, GameState>();
 

@@ -4,6 +4,6 @@
     "noEmit": true,
     "types": ["node", "jest"]
   },
-  "include": ["src/**/*.ts", "jest.config.ts", "jest.setup.ts"],
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "jest.config.ts", "jest.setup.ts"],
   "exclude": ["src/public/**/*", "src/frontend/**/*", "src/dev.ts"]
 }

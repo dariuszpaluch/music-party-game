@@ -4,22 +4,22 @@ import { isDeepStrictEqual } from 'util';
 import type { GameState, Player, Table } from '../server/game/state';
 import { START_TOKENS } from '../shared/game';
 import { goOn } from './endRules';
-import { cardsOf, disabledCount, latestGame, move, type Sent, type Sim, type SimCommand } from './harness';
+import { cardsOf, switchedOffCount, latestGame, move, type Sent, type Sim, type SimCommand } from './harness';
 import { guestName, joinChange } from './playerRules';
 import { noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { verdictChange } from './tokenRules';
-import { gapChange, gapOf, nextChange, sendGap } from './turnMoves';
+import { positionChange, positionOf, nextChange, sendPosition } from './turnMoves';
 
 /**
  * Who types the right answer in fair turns. The others say nothing and the host presses "Nie".
- * `none`: nobody, so everybody stays level. `first`: the first seat, who then leads on tokens.
+ * `none`: nobody, so everybody stays level. `first`: the first player, who then leads on tokens.
  * `tieBreaker`: the first leader of a tie-break round, so the tie-break has a winner.
  */
 export type Typist = 'none' | 'first' | 'tieBreaker';
 
 const types = (typist: Typist, sim: Sim, table: Table): boolean =>
   typist === 'first'
-    ? table.turn.playerId === sim.seats[0].playerId
+    ? table.turn.playerId === sim.joinedPlayers[0].playerId
     : typist === 'tieBreaker' && table.tieBreak?.[0] === table.turn.playerId;
 
 const fairAct =
@@ -44,7 +44,7 @@ const fairAct =
     }
 
     if (kind === 'endGame') {
-      return { res: await sim.send('/host/game/restart'), expect: 'ok', kind: 'playAgain', changes: cleanLobby };
+      return { res: await sim.send('/host/game/end-game'), expect: 'ok', kind: 'endGame', changes: cleanLobby };
     }
 
     if (kind === 'addPlayer') {
@@ -53,12 +53,12 @@ const fairAct =
       return { res, expect: 'ok', kind: 'join', changes: joinChange(false) };
     }
 
-    if (kind === 'lockIn') {
-      const gap = gapOf(state, 'right');
+    if (kind === 'giveAnswer') {
+      const position = positionOf(state, 'right');
       const answer = types(typist, sim, table) ? { title: table.turn.card.title, artist: table.turn.card.artist } : {};
-      const res = await sendGap(sim, state, 'lock-in', { gap, ...answer });
+      const res = await sendPosition(sim, state, 'answer', { position, ...answer });
 
-      return { res, expect: 'ok', kind: 'lock-in', changes: gapChange('lock-in', gap) };
+      return { res, expect: 'ok', kind: 'answer', changes: positionChange('answer', position) };
     }
 
     if (kind === 'windowEnds' || kind === 'thiefClock') {
@@ -68,8 +68,8 @@ const fairAct =
 
       const windowRunsOn: NonNullable<Sent['changes']> = ({ table: was }, { table: now }) =>
         now?.turn.step === 'revealed' && was
-          ? assertThat(noOneLeftAfterThief(state, was.turn), 'the window ended with a challenger left')
-          : assertThat(now?.turn.step === 'stealing' && !now.turn.thief?.picking, 'the window did not run on');
+          ? assertThat(noOneLeftAfterThief(state, was.turn), 'the window ended with a player who can steal left')
+          : assertThat(now?.turn.step === 'stealing' && !now.turn.thief?.selecting, 'the window did not run on');
 
       return {
         expect: 'ok',
@@ -80,7 +80,7 @@ const fairAct =
 
     if (kind === 'verdict') {
       const accepted = types(typist, sim, table);
-      const res = await sim.send('/host/game/answer', { accepted, turnId: table.turn.id });
+      const res = await sim.send('/host/game/verdict', { accepted, turnId: table.turn.id });
 
       return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) };
     }
@@ -99,20 +99,20 @@ export const fairStep = (typist: Typist, quick = false): SimCommand =>
 
 const MAX_ADVANCE_STEPS = 5;
 
-export const toGuessing: SimCommand = {
+export const toPlacing: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
     for (let i = 0; i < MAX_ADVANCE_STEPS; i += 1) {
       const { phase, table } = await latestGame(sim);
 
-      if (phase !== 'playing' || !table || table.paused || table.turn.step === 'guessing') {
+      if (phase !== 'playing' || !table || table.paused || table.turn.step === 'placing') {
         return;
       }
 
       await fairStep('none', true).run(model, sim);
     }
   },
-  toString: () => 'toGuessing',
+  toString: () => 'toPlacing',
 };
 
 const FAIR_RUN_FULL_CHECK_EVERY = 4;
@@ -141,7 +141,7 @@ const fairRunMove = fc
   });
 
 const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
-  const seat = ({ tokens: _t, timeline: _l, stats: _s, ...player }: Player) => player;
+  const identity = ({ tokens: _t, timeline: _l, stats: _s, ...player }: Player) => player;
   const clean = after.players.every(
     ({ tokens, timeline, stats }) => tokens === START_TOKENS && !timeline.length && !stats.steals && !stats.right,
   );
@@ -150,7 +150,7 @@ const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
     throw new Error('the lobby is not clean');
   }
 
-  if (!isDeepStrictEqual(before.players.map(seat), after.players.map(seat))) {
+  if (!isDeepStrictEqual(before.players.map(identity), after.players.map(identity))) {
     throw new Error('the players changed');
   }
 
@@ -159,28 +159,28 @@ const cleanLobby: NonNullable<Sent['changes']> = (before, after) => {
   }
 };
 
-const playAgainPools = new WeakMap<Sim, number>();
+const endGamePools = new WeakMap<Sim, number>();
 
 const hasSongsForAnotherGame = async (sim: Sim, players: number): Promise<boolean> => {
-  const pool = playAgainPools.get(sim) ?? sim.cards.size;
-  playAgainPools.set(sim, pool);
+  const pool = endGamePools.get(sim) ?? sim.cards.size;
+  endGamePools.set(sim, pool);
 
-  return pool - (await disabledCount(sim)) > players;
+  return pool - (await switchedOffCount(sim)) > players;
 };
 
-const restartMove = move('playAgain', async (sim, state) => {
+const endGameMove = move('endGame', async (sim, state) => {
   if (state.phase !== 'ended' || !(await hasSongsForAnotherGame(sim, state.players.length))) {
     return null;
   }
 
   return {
-    res: await sim.send('/host/game/restart'),
+    res: await sim.send('/host/game/end-game'),
     expect: 'ok',
     changes: cleanLobby,
   } satisfies Sent;
 });
 
-const startAgainMove = move('startAgain', async (sim, state) => {
+const startNextGameMove = move('startNextGame', async (sim, state) => {
   if (state.phase !== 'lobby' || !state.players.length || !(await hasSongsForAnotherGame(sim, state.players.length))) {
     return null;
   }
@@ -197,31 +197,31 @@ const startAgainMove = move('startAgain', async (sim, state) => {
     changes: (before, { phase, table, players }) => {
       const fresh = players.every(({ tokens, timeline }) => tokens === START_TOKENS && timeline.length === 1);
 
-      if (phase !== 'playing' || !table || !fresh || table.round !== 1 || table.tieBreak || table.discard.length) {
+      if (phase !== 'playing' || !table || !fresh || table.round !== 1 || table.tieBreak || table.droppedCards.length) {
         throw new Error('the new game is not a fresh game');
       }
 
-      if (table.target !== before.target || table.turn.step !== 'guessing') {
+      if (table.target !== before.target || table.turn.step !== 'placing') {
         throw new Error('wrong target or turn');
       }
     },
   } satisfies Sent;
 });
 
-export const playAgain: SimCommand = {
+export const endGameAndStart: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
-    await restartMove.run(model, sim);
-    await startAgainMove.run(model, sim);
+    await endGameMove.run(model, sim);
+    await startNextGameMove.run(model, sim);
   },
-  toString: () => 'playAgainAndStart',
+  toString: () => 'endGameAndStart',
 };
-const playAgainMove = fc.constant(playAgain);
+const endGameAndStartMove = fc.constant(endGameAndStart);
 
-/** Fair turns and "play again" cost many requests, so they take a small part of a slot of `playOn`. */
+/** Fair turns and End game cost many requests, so they take a small part of a slot of `playOn`. */
 export const withEndMoves = (playOn: fc.Arbitrary<SimCommand>): fc.Arbitrary<SimCommand> =>
   fc.oneof(
     { arbitrary: playOn, weight: 6 },
     { arbitrary: fairRunMove, weight: 2 },
-    { arbitrary: playAgainMove, weight: 1 },
+    { arbitrary: endGameAndStartMove, weight: 1 },
   );

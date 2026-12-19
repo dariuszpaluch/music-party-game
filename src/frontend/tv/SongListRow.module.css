@@ -1,0 +1,143 @@
+/* The grid is shared with the header row of the screen. */
+.cols {
+  display: grid;
+  grid-template-columns: 92px 80px minmax(0, 1.3fr) minmax(0, 1fr) 110px 200px 212px;
+  gap: 14px;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.row {
+  min-height: 52px;
+  border-top: 1px solid var(--raised);
+  color: var(--text);
+}
+
+.row[data-check='checking'] {
+  background: var(--raised);
+}
+
+.row[data-off='true'] {
+  background: var(--sunken);
+  color: var(--text-4);
+}
+
+.row[data-off='true'] .year {
+  opacity: 0.45;
+}
+
+.year {
+  position: relative;
+  isolation: isolate;
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--bg);
+  font-family: var(--font-year);
+  font-size: 18px;
+  font-style: italic;
+  font-weight: 900;
+}
+
+/* The year colour sits behind the year text */
+.yearFill {
+  z-index: -1;
+}
+
+.row[data-check='checking'] .year {
+  animation: blink 0.9s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.title,
+.sub,
+.source {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.sub,
+.collection {
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.row[data-off='true'] .sub,
+.row[data-off='true'] .collection {
+  color: var(--text-4);
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.source > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.working {
+  color: var(--blue);
+}
+
+.waiting {
+  color: var(--text-3);
+}
+
+.source-musicbrainz {
+  color: var(--teal);
+}
+
+.source-fixed {
+  color: var(--periwinkle);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.check {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 104px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-check='checking'] .year {
+    animation: none;
+  }
+}
+
+/* A narrow window: the columns that are not needed to decide wrap away, the rest stays on one line */
+@media (width <= 900px) {
+  .cols {
+    grid-template-columns: 92px 70px minmax(0, 1fr) auto;
+  }
+
+  .cols > :nth-child(4),
+  .cols > :nth-child(5),
+  .cols > :nth-child(6) {
+    display: none;
+  }
+}

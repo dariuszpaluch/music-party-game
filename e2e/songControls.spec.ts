@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { lockIn, prepare } from './partyTable';
+import { giveAnswer, prepare } from './partyTable';
 import { expect, OPEN_STEAL_MS, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
@@ -10,8 +10,8 @@ const SIZES = [
   { width: 1920, height: 1080 },
 ];
 
-const footerProblems = (host: Page): Promise<string[]> =>
-  host.evaluate(() => {
+const footerProblems = (tv: Page): Promise<string[]> =>
+  tv.evaluate(() => {
     const problems: string[] = [];
     const footer = document.querySelector('footer');
 
@@ -34,15 +34,15 @@ const footerProblems = (host: Page): Promise<string[]> =>
 
 for (const size of SIZES) {
   test(
-    `the host footer with the song buttons fits ${size.width}x${size.height}`,
+    `the TV footer with the song buttons fits ${size.width}x${size.height}`,
     { tag: '@desktop-only' },
     async ({ page, party }) => {
-      const { host } = await setUpTable(party, page);
-      await startGame(host);
-      await host.setViewportSize(size);
-      await expect(host.getByTestId('repeat-turn')).toBeVisible();
+      const { tv } = await setUpTable(party, page);
+      await startGame(tv);
+      await tv.setViewportSize(size);
+      await expect(tv.getByTestId('repeat-turn')).toBeVisible();
 
-      expect(await footerProblems(host)).toEqual([]);
+      expect(await footerProblems(tv)).toEqual([]);
     },
   );
 }
@@ -51,24 +51,24 @@ test(
   'the host steps the volume by 10, seeks the song and repeats the turn, and undo takes the repeat back',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    await startGame(host);
-    const value = host.getByTestId('volume-value');
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
+    const value = tv.getByTestId('volume-value');
     await expect(value).toHaveText('25%');
 
-    await host.getByTestId('volume-up').click();
+    await tv.getByTestId('volume-up').click();
     await expect(value).toHaveText('35%');
-    await host.getByTestId('volume-down').click();
+    await tv.getByTestId('volume-down').click();
     await expect(value).toHaveText('25%');
-    await host.getByTestId('seek-forward').click();
-    await host.getByTestId('repeat-turn').click();
+    await tv.getByTestId('seek-forward').click();
+    await tv.getByTestId('repeat-turn').click();
 
-    await expect(host.getByTestId('game-music-problem')).toBeHidden();
-    await host.getByTestId('undo').click();
-    await expect(host.getByTestId('confirm-dialog')).toContainText('powtórzenie tury');
-    await host.getByTestId('confirm-yes').click();
-    await expect(host.getByTestId('confirm-dialog')).toBeHidden();
-    await expect(host.getByTestId('undo')).toBeDisabled();
+    await expect(tv.getByTestId('game-music-problem')).toBeHidden();
+    await tv.getByTestId('undo').click();
+    await expect(tv.getByTestId('confirm-dialog')).toContainText('powtórzenie tury');
+    await tv.getByTestId('confirm-yes').click();
+    await expect(tv.getByTestId('confirm-dialog')).toBeHidden();
+    await expect(tv.getByTestId('undo')).toBeDisabled();
   },
 );
 
@@ -76,25 +76,25 @@ test(
   'the music bar shows the song time, pauses with the record, and skips the song for good',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    await startGame(host);
-    const bar = host.getByRole('group', { name: 'Sterowanie piosenką' });
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
+    const bar = tv.getByRole('group', { name: 'Sterowanie piosenką' });
     await expect(bar).toContainText('Gra teraz');
-    await expect(host.getByTestId('song-status')).toHaveText(/^0:3\d$/);
-    await host.getByTestId('seek-forward').click();
-    await expect(host.getByTestId('song-status')).toHaveText(/^0:4\d$/);
+    await expect(tv.getByTestId('song-status')).toHaveText(/^0:3\d$/);
+    await tv.getByTestId('seek-forward').click();
+    await expect(tv.getByTestId('song-status')).toHaveText(/^0:4\d$/);
 
-    await host.getByTestId('pause-toggle').click();
+    await tv.getByTestId('pause-toggle').click();
     await expect(bar).toContainText('Pauza');
-    await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
-    await host.getByTestId('pause-toggle').click();
-    await expect(host.getByTestId('pause-toggle')).toHaveText('Pauza');
+    await expect(tv.getByTestId('pause-toggle')).toHaveText('Wznów');
+    await tv.getByTestId('pause-toggle').click();
+    await expect(tv.getByTestId('pause-toggle')).toHaveText('Pauza');
 
-    await expect(host.getByTestId('players-open')).toHaveCount(0);
-    await expect(host.getByTestId('disable-song')).toContainText('wyłączy ją na stałe');
-    await host.getByTestId('disable-song').click();
-    await expect(host.getByTestId('game-music-problem')).toBeHidden();
-    await expect(host.getByTestId('undo')).toBeEnabled();
+    await expect(tv.getByTestId('players-open')).toHaveCount(0);
+    await expect(tv.getByTestId('omit-song')).toContainText('na stałe');
+    await tv.getByTestId('omit-song').click();
+    await expect(tv.getByTestId('game-music-problem')).toBeHidden();
+    await expect(tv.getByTestId('undo')).toBeEnabled();
   },
 );
 
@@ -102,48 +102,48 @@ test(
   'at the reveal the status says "odsłona" and the skip button is gone',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    await startGame(host);
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
     await party.endClock();
-    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'revealed');
-    await expect(host.getByTestId('song-status')).toHaveText(/^odsłona · \d:\d\d$/);
-    await expect(host.getByTestId('disable-song')).toHaveCount(0);
+    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'revealed');
+    await expect(tv.getByTestId('song-status')).toHaveText(/^odsłona · \d:\d\d$/);
+    await expect(tv.getByTestId('omit-song')).toHaveCount(0);
   },
 );
 
 test(
-  'during the steal window the volume buttons still change the guess volume, the one that plays',
+  'during the steal window the volume buttons still change the Quiet volume, the one that plays',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     await party.setStealMs(OPEN_STEAL_MS);
-    const { host, phones } = await setUpTable(party, page);
-    await startGame(host);
-    const { active } = await activePhones(host, phones);
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { active } = await activePhones(tv, phones);
     await prepare(active, 0);
-    await lockIn(active);
-    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'stealing');
+    await giveAnswer(active);
+    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'stealing');
 
-    const value = host.getByTestId('volume-value');
+    const value = tv.getByTestId('volume-value');
     await expect(value).toHaveText('25%');
-    await host.getByTestId('volume-up').click();
+    await tv.getByTestId('volume-up').click();
     await expect(value).toHaveText('35%');
   },
 );
 
 test(
-  'the host screen has a full screen button in the top-right corner, and none where the browser has no Fullscreen API',
+  'the TV has a full screen button in the top-right corner, and none where the browser has no Fullscreen API',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    await startGame(host);
-    await expect(host.getByTestId('fullscreen-toggle')).toBeVisible();
-    const xOf = async (id: string): Promise<number> => (await host.getByTestId(id).boundingBox())?.x ?? NaN;
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
+    await expect(tv.getByTestId('fullscreen-toggle')).toBeVisible();
+    const xOf = async (id: string): Promise<number> => (await tv.getByTestId(id).boundingBox())?.x ?? NaN;
     expect(await xOf('fullscreen-toggle')).toBeGreaterThan(await xOf('rules-open'));
 
-    const blind = await party.openHost();
+    const blind = await party.openTv();
     await blind.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
     await blind.reload();
-    await expect(blind.getByTestId('host-game')).toBeVisible();
+    await expect(blind.getByTestId('tv-game')).toBeVisible();
     await expect(blind.getByTestId('fullscreen-toggle')).toHaveCount(0);
   },
 );
@@ -187,14 +187,14 @@ test(
   'at the reveal the volume buttons show and change the maximum volume',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    await startGame(host);
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
     await party.endClock();
-    await expect(host.getByTestId('host-game')).toHaveAttribute('data-step', 'revealed');
-    const value = host.getByTestId('volume-value');
+    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'revealed');
+    const value = tv.getByTestId('volume-value');
     await expect(value).toHaveText('50%');
 
-    await host.getByTestId('volume-up').click();
+    await tv.getByTestId('volume-up').click();
 
     await expect(value).toHaveText('60%');
   },

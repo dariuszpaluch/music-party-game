@@ -5,6 +5,13 @@
 - Docs live in `docs/features/<feature>.md` (index: `docs/features/README.md`). `docs/architecture.md` is the map of the code. `docs/party.md` is a how-to for the host at a party.
 - When the app differs from the intended design on purpose, write it in the `Design notes` list of the feature doc.
 
+## Words
+
+- [GLOSSARY.md](GLOSSARY.md) names the terms of the game. Use its words in code, UI text, tests and docs. Do not use its _Avoid_ words.
+- The Polish UI uses the `_PL_` word of a term.
+- Add a new term to the glossary before you use it.
+- [docs/code-names.md](docs/code-names.md) lists the old code words and the new word for each. `pnpm check` fails on an old word.
+
 ## Code style
 
 Run `pnpm check` before you commit, and fix every error your change added.
@@ -25,9 +32,9 @@ Read [docs/code-style.md](docs/code-style.md) when you plan a feature or review 
 
 Playwright tests are in `e2e/`. Each test starts its own app (`e2e/server.ts`: in-memory store, fake speaker) on port 3108. They are for the paths of the user and the behaviour of the whole system, not for a rule with many inputs.
 
-- `page` is the guest's phone. The host screen is its own 1440x810 context in every project.
+- `page` is the guest's phone. The TV is its own 1440x810 context in every project.
 - Projects (`playwright.config.ts`): `android` (Pixel 7) runs the game tests and skips `@desktop-only`. `desktop` (Desktop Chrome) skips `@phone-only`. `ios` (iPhone 15, WebKit) runs only tests tagged `@ios`. When you fix a bug that shows only in Safari or on iOS, add a test tagged `@ios`.
-- A test never waits for a game timer. The e2e server moves the game's clock instead (`party.endClock()`).
+- A test never waits for a game clock. The e2e server moves the game's clock instead (`party.endClock()`).
 
 ### Tests while you build
 

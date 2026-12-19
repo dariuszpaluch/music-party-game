@@ -20,7 +20,7 @@ const table = (order: string[], playerId: string, tieBreak: string[] | null = nu
 describe('turn list helpers', () => {
   const all = [player('a', 3), player('b', 5), player('c', 5), player('d', 1)];
 
-  it('lists the players in turn order, late players last', () => {
+  it('lists the players in turn order, players with a Turn skip last', () => {
     expect(turnOrderOf(['c', 'a', 'b'], all).map(({ id }) => id)).toEqual(['c', 'a', 'b', 'd']);
   });
 
@@ -48,12 +48,12 @@ describe('turn list helpers', () => {
 });
 
 describe('steal and goal texts', () => {
-  const { gapRange, untilWin } = DICTIONARY.pl;
+  const { positionRange, untilWin } = DICTIONARY.pl;
 
-  it('writes the years around a gap with an en dash', () => {
-    expect(gapRange({ before: 1983, after: 1992 })).toBe('1983–1992');
-    expect(gapRange({ before: 1992, after: null })).toBe('po 1992');
-    expect(gapRange({ before: null, after: 1983 })).toBe('przed 1983');
+  it('writes the years around a position with an en dash', () => {
+    expect(positionRange({ before: 1983, after: 1992 })).toBe('1983–1992');
+    expect(positionRange({ before: 1992, after: null })).toBe('po 1992');
+    expect(positionRange({ before: null, after: 1983 })).toBe('przed 1983');
   });
 
   it('says how many cards win', () => {

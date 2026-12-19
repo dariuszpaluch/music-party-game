@@ -16,7 +16,7 @@ export const skip = (state: GameState, playerId: string): GameState => {
     return refuse('paused');
   }
 
-  if (turn.playerId !== playerId || turn.step !== 'guessing') {
+  if (turn.playerId !== playerId || turn.step !== 'placing') {
     return refuse('not-your-turn');
   }
 
@@ -34,7 +34,7 @@ export const skip = (state: GameState, playerId: string): GameState => {
     table: {
       ...table,
       deck: drawn.deck,
-      discard: [...table.discard, turn.card],
+      droppedCards: [...table.droppedCards, turn.card],
       turn: newTurn(playerId, drawn.card),
     },
   };
@@ -50,7 +50,7 @@ export const trade = (state: GameState, playerId: string): GameState => {
   const me = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
 
   if (table.turn.step === 'stealing' && table.turn.playerId === playerId) {
-    return refuse('locked-in');
+    return refuse('answer-given');
   }
 
   if (me.tokens < TRADE_COST) {
@@ -71,8 +71,8 @@ export const trade = (state: GameState, playerId: string): GameState => {
       deck: drawn.deck,
       lastTrade: { id: (table.lastTrade?.id ?? 0) + 1, playerId, card: drawn.card },
       turn:
-        table.turn.playerId === playerId && table.turn.step === 'guessing'
-          ? { ...table.turn, gap: null, selected: null, ask: null }
+        table.turn.playerId === playerId && table.turn.step === 'placing'
+          ? { ...table.turn, position: null, selection: null, ask: null }
           : table.turn,
     },
   };

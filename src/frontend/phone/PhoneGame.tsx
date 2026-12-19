@@ -3,13 +3,15 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, PublicPlayer } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { gapBounds } from '../shared/timeline';
+import { positionBounds } from '../shared/timeline';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
-import { GapSlot } from '../ui/GapSlot';
+import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
-import { TimerRing } from '../ui/TimerRing';
+import { PositionButton } from '../ui/PositionButton';
+import { SayScreen, TypeScreen } from './AnswerStepScreen';
 import { AskScreen } from './AskScreen';
+import { AskStepScreen } from './AskStepScreen';
 import { clearDraft } from './draft';
 import { canTrade, gameScreen, type GameScreen, type GameView } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
@@ -19,118 +21,118 @@ import { ResultScreen } from './ResultScreen';
 import { useSpend } from './SpendActions';
 import { StealDone, OtherSteals, OwnSteal, StealPassed } from './StealInfo';
 import { StealOffer } from './StealOffer';
-import { StealPick } from './StealPick';
+import { ThiefSelection } from './ThiefSelection';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
-import { SayScreen, TypeScreen } from './TitleAnswer';
-import { TitleAsk } from './TitleAsk';
 import { WaitScreen } from './WaitScreen';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 export type PhoneGameView = GameView;
 
-const PickHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
-  <div className={styles.pickHead} data-testid="my-turn">
-    <div className={styles.pickText}>
-      <h1 className={styles.pickTitle}>{t.whereFitsSong}</h1>
-      <span className={styles.pickSub}>{t.pickGapSub}</span>
+const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
+  <div className={styles.selectionHead} data-testid="my-turn">
+    <div className={styles.selectionText}>
+      <h1 className={styles.selectionTitle}>{t.whereFitsSong}</h1>
+      <span className={styles.selectionSub}>{t.selectionSub}</span>
     </div>
-    {clock && <PickRing clock={clock} />}
+    {clock && <SelectionRing clock={clock} />}
   </div>
 );
 
-const PickRing = ({ clock }: { clock: ClockView }): ReactNode => (
-  <TimerRing
+const SelectionRing = ({ clock }: { clock: ClockView }): ReactNode => (
+  <ClockRing
     size="sm"
     leftMs={useCountdown(clock)}
     totalMs={clock.durationMs}
-    data-testid="gap-clock"
+    data-testid="selection-clock"
     data-frozen={clock.frozen}
   />
 );
 
-const GapPicker = ({
+const SelectionTimeline = ({
   t,
   me,
-  token,
+  playerKey,
   paused,
-  selectedGap,
+  selection,
   clock,
   skip,
 }: {
   t: Dictionary;
   me: PublicPlayer;
-  token: string;
+  playerKey: string;
   paused: boolean;
-  selectedGap: number | null;
+  selection: number | null;
   clock: ClockView | null;
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
   const { timeline } = me;
-  const [selected, setSelected] = useState(selectedGap);
+  const [mySelection, setMySelection] = useState(selection);
   const selecting = useRef(0);
   const [problem, setProblem] = useState<GameProblem | null>(null);
 
   useEffect(() => {
     if (!selecting.current) {
-      setSelected(selectedGap);
+      setMySelection(selection);
     }
-  }, [selectedGap]);
+  }, [selection]);
 
   const select = (next: number): void => {
-    setSelected(next);
+    setMySelection(next);
     setProblem(null);
     selecting.current += 1;
-    void postAction('/api/player/select', { gap: next }, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction('/api/player/select', { position: next }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       selecting.current -= 1;
       setProblem(refused);
     });
   };
 
   const confirm = (): void => {
-    if (selected === null) {
+    if (mySelection === null) {
       return;
     }
 
     setProblem(null);
-    void postAction('/api/player/pick', { gap: selected }, { [TOKEN_HEADER]: token }).then(setProblem);
+    void postAction('/api/player/confirm', { position: mySelection }, { [PLAYER_KEY_HEADER]: playerKey }).then(
+      setProblem,
+    );
   };
 
-  const gapButton = (index: number): ReactNode => {
-    const bounds = gapBounds(timeline, index);
-    const picked = selected === index;
+  const positionButton = (index: number): ReactNode => {
+    const bounds = positionBounds(timeline, index);
+    const isSelection = mySelection === index;
 
     return (
-      <GapSlot
+      <PositionButton
         dir="h"
-        state={picked ? 'picked' : 'idle'}
+        state={isSelection ? 'selection' : 'idle'}
         fill
-        aria-label={t.gapLabel(bounds)}
-        data-testid={`gap-${index}`}
+        aria-label={t.positionLabel(bounds)}
+        data-testid={`position-${index}`}
         disabled={paused}
         onClick={() => select(index)}
       >
-        {picked ? t.gapPicked(bounds) : t.gapHere}
-      </GapSlot>
+        {isSelection ? t.positionSelection(bounds) : t.positionHere}
+      </PositionButton>
     );
   };
 
   return (
     <>
-      <PickHead t={t} clock={clock} />
-      <div role="group" aria-label={t.pickGapGroup} className={styles.timeline} data-testid="gap-picker">
+      <SelectionHead t={t} clock={clock} />
+      <div role="group" aria-label={t.selectionGroup} className={styles.timeline} data-testid="selection-timeline">
         {timeline.map((card, i) => (
           <Fragment key={i}>
-            {gapButton(i)}
+            {positionButton(i)}
             <CardRow card={card} />
           </Fragment>
         ))}
-        {gapButton(timeline.length)}
+        {positionButton(timeline.length)}
       </div>
       <div className={styles.actions}>
         {problem && (
-          <p className={styles.problem} role="alert" data-testid="lock-in-problem">
+          <p className={styles.problem} role="alert" data-testid="confirm-selection-problem">
             {t.gameErrors[problem]}
           </p>
         )}
@@ -139,11 +141,11 @@ const GapPicker = ({
           variant="primary"
           size="xl"
           full
-          data-testid="gap-confirm"
-          disabled={paused || selected === null}
+          data-testid="confirm-selection"
+          disabled={paused || mySelection === null}
           onClick={confirm}
         >
-          {t.confirmGapShort}
+          {t.confirmSelectionShort}
         </Button>
         <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
           {t.skip}
@@ -153,26 +155,37 @@ const GapPicker = ({
   );
 };
 
-const URGENT = new Set<GameScreen>(['steal', 'spick', 'ask', 'say', 'type']);
+const URGENT = new Set<GameScreen>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 
-export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameView; token: string }): ReactNode => {
+export const PhoneGame = ({
+  t,
+  view,
+  playerKey,
+}: {
+  t: Dictionary;
+  view: PhoneGameView;
+  playerKey: string;
+}): ReactNode => {
   const { me, players, table } = view;
   const { turn } = table;
   const { steal, reveal } = turn;
   const active = players.find(({ id }) => id === turn.playerId);
   const spend = useSpend({
     t,
-    token,
+    playerKey,
     tokens: me.tokens,
     paused: table.paused,
-    turnKey: `${turn.playerId}:${turn.step}:${turn.pickedGap !== null}`,
+    turnKey: `${turn.playerId}:${turn.step}:${turn.confirmedSelection !== null}`,
     onSkipped: clearDraft,
   });
   const screen = gameScreen(view, spend.question);
   const [sheet, setSheet] = useState(false);
   const stealKey = `${table.round}-${turn.playerId}`;
-  const [stealPick, setStealPick] = useState<{ key: string; gap: number | null }>({ key: stealKey, gap: null });
-  const stealGap = stealPick.key === stealKey ? stealPick.gap : null;
+  const [thiefSelection, setThiefSelection] = useState<{ key: string; position: number | null }>({
+    key: stealKey,
+    position: null,
+  });
+  const stealPosition = thiefSelection.key === stealKey ? thiefSelection.position : null;
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (URGENT.has(screen)) {
@@ -180,9 +193,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
     }
   }, [screen]);
   const notices = [
-    table.pending.includes(me.id) && (
-      <span key="late" data-testid="late-banner">
-        {t.lateTitle}
+    table.turnSkip.includes(me.id) && (
+      <span key="turn-skip" data-testid="turn-skip-banner">
+        {t.turnSkipTitle}
       </span>
     ),
     table.tieBreak ? (
@@ -240,15 +253,23 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           />
         );
       case 'ask':
-        return <TitleAsk t={t} token={token} mode={view.answerMode} titleMs={view.titleMs} clock={turn.clock} />;
-      case 'pick':
         return (
-          <GapPicker
+          <AskStepScreen
+            t={t}
+            playerKey={playerKey}
+            mode={view.answerMode}
+            answerMs={view.answerMs}
+            clock={turn.clock}
+          />
+        );
+      case 'selection':
+        return (
+          <SelectionTimeline
             t={t}
             me={me}
-            token={token}
+            playerKey={playerKey}
             paused={table.paused}
-            selectedGap={view.selectedGap}
+            selection={view.selection}
             clock={turn.clock}
             skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
           />
@@ -256,11 +277,17 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
       case 'say':
 
       case 'type': {
-        if (turn.pickedGap === null) {
+        if (turn.confirmedSelection === null) {
           return null;
         }
 
-        const props = { t, token, gap: turn.pickedGap, turnKey: `${table.round}-${turn.playerId}`, clock: turn.clock };
+        const props = {
+          t,
+          playerKey,
+          position: turn.confirmedSelection,
+          turnKey: `${table.round}-${turn.playerId}`,
+          clock: turn.clock,
+        };
 
         return screen === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} tokens={me.tokens} />;
       }
@@ -279,30 +306,30 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           steal && (
             <StealOffer
               t={t}
-              token={token}
+              playerKey={playerKey}
               tokens={me.tokens}
               active={active}
-              lockedGap={turn.gap ?? 0}
+              confirmedSelection={turn.position ?? 0}
               steal={steal}
             />
           )
         );
       case 'passed':
         return active && <StealPassed t={t} active={active} />;
-      case 'spick':
+      case 'thiefSelection':
         return (
           active &&
           steal && (
-            <StealPick
+            <ThiefSelection
               t={t}
-              token={token}
+              playerKey={playerKey}
               active={active}
-              lockedGap={turn.gap ?? 0}
+              activeConfirmedSelection={turn.position ?? 0}
               steal={steal}
               clock={turn.clock}
               paused={table.paused}
-              gap={stealGap}
-              onGap={(gap) => setStealPick({ key: stealKey, gap })}
+              position={stealPosition}
+              onPosition={(position) => setThiefSelection({ key: stealKey, position })}
             />
           )
         );
@@ -311,7 +338,9 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           active && (
             <StealDone
               t={t}
-              pick={steal?.picks.find(({ playerId }) => playerId === me.id)?.gap ?? null}
+              confirmedSelection={
+                steal?.confirmedSelections.find(({ playerId }) => playerId === me.id)?.position ?? null
+              }
               active={active}
             />
           )
@@ -321,7 +350,7 @@ export const PhoneGame = ({ t, view, token }: { t: Dictionary; view: PhoneGameVi
           steal && <OtherSteals t={t} steal={steal} thief={players.find(({ id }) => id === steal.thief?.playerId)} />
         );
       case 'ownsteal':
-        return <OwnSteal t={t} me={me} lockedGap={turn.gap ?? 0} />;
+        return <OwnSteal t={t} me={me} confirmedSelection={turn.position ?? 0} />;
     }
   };
 

@@ -1,8 +1,8 @@
+import type { LoadedCollection } from '../collections/loadCollections';
 import { KvStore } from '../core';
-import type { LoadedEdition } from '../decks/loadEditions';
 import { applyEdits, createSongEdits } from './songEdits';
 
-const edition: LoadedEdition = {
+const collection: LoadedCollection = {
   code: 'aaae0001',
   name: 'Original',
   color: '#FFD23F',
@@ -12,16 +12,16 @@ const edition: LoadedEdition = {
   broken: false,
   skipped: 0,
   rows: [
-    { trackId: 'A', title: 'Old', artist: 'Band', year: 1990 },
-    { trackId: 'B', title: 'Other', artist: 'Group', year: 1991 },
+    { spotifyId: 'A', title: 'Old', artist: 'Band', year: 1990 },
+    { spotifyId: 'B', title: 'Other', artist: 'Group', year: 1991 },
   ],
 };
 
 describe('song edits', () => {
-  it('replaces title and artist of the edited track only', () => {
-    const [result] = applyEdits([edition], { A: { title: 'New', artist: 'The Band' } });
-    expect(result.rows).toEqual([{ trackId: 'A', title: 'New', artist: 'The Band', year: 1990 }, edition.rows[1]]);
-    expect(edition.rows[0].title).toBe('Old');
+  it('replaces title and artist of the edited song only', () => {
+    const [result] = applyEdits([collection], { A: { title: 'New', artist: 'The Band' } });
+    expect(result.rows).toEqual([{ spotifyId: 'A', title: 'New', artist: 'The Band', year: 1990 }, collection.rows[1]]);
+    expect(collection.rows[0].title).toBe('Old');
   });
 
   it('saves an edit in the kv store', async () => {

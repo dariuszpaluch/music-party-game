@@ -22,7 +22,7 @@ const viewOf = (element: Element): string => {
   return [outer, dialogName].filter(Boolean).join(' > ');
 };
 
-export const installClickLog = (screen: 'host' | 'phone'): void => {
+export const installClickLog = (screen: 'tv' | 'phone'): void => {
   document.addEventListener(
     'click',
     (event) => {

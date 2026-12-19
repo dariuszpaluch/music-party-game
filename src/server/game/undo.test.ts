@@ -1,31 +1,31 @@
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { HttpError } from '../core';
-import { restart } from './ending';
-import { disableSong, removePlayer, setPaused } from './hostActions';
+import { endGame } from './ending';
+import { omitSong, removePlayer, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
 import { claimSteal, finishSteal, startSteal, steal } from './steal';
-import { type LockInAnswer, judgeAnswer, lockIn, next, reveal, skipUnavailable, start } from './turn';
+import { type GivenAnswer, judgeAnswer, giveAnswer, next, reveal, skipUnavailable, start } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const FIRST = () => 0;
 const card = (n: number, year: number): Card => ({
-  trackId: `track-${n}`,
+  spotifyId: `song-${n}`,
   title: `Song ${n}`,
   artist: `Artist ${n}`,
   year,
 });
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010), card(7, 1985)];
 
-const playFor = (state: GameState, gap: number, typed?: LockInAnswer): GameState =>
-  reveal(lockIn(state, 'p2', gap, typed));
+const playFor = (state: GameState, position: number, typed?: GivenAnswer): GameState =>
+  reveal(giveAnswer(state, 'p2', position, typed));
 
 const playing = (): GameState => {
   const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
     if (!result.ok) {
       throw new Error(result.error);
@@ -33,7 +33,7 @@ const playing = (): GameState => {
 
     return result.state;
   }, newGame());
-  const started = start(lobby, { cards: DECK, editions: [], random: FIRST });
+  const started = start(lobby, { cards: DECK, collections: [], random: FIRST });
 
   return { ...started, players: started.players.map((player) => ({ ...player, tokens: 3 })) };
 };
@@ -59,26 +59,26 @@ const refusal = (rule: () => unknown): string => {
 };
 
 describe('undo: each move, then undo, gives the state from before', () => {
-  const wrongGap = 0;
+  const wrongPosition = 0;
 
-  it('the lock-in (with the window it opens)', () => {
+  it('the Answer (with the window it opens)', () => {
     const before = playing();
-    const after = recordUndo(before, 'lock-in', 'p2', startSteal(lockIn(before, 'p2', wrongGap), NOW));
+    const after = recordUndo(before, 'answer', 'p2', startSteal(giveAnswer(before, 'p2', wrongPosition), NOW));
 
     expect(after.table!.turn.step).toBe('stealing');
-    expect(nextUndo(after)).toEqual({ move: 'lock-in', player: 'Ola', depth: 1 });
+    expect(nextUndo(after)).toEqual({ move: 'answer', player: 'Ola', depth: 1 });
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
   it('the reveal when the window closes, with a full window back', () => {
-    const open = startSteal(lockIn(playing(), 'p2', 1), NOW);
+    const open = startSteal(giveAnswer(playing(), 'p2', 1), NOW);
     const revealed = recordUndo(open, 'reveal', 'p2', finishSteal(open, NOW + STEAL_MS));
 
     expect(revealed.table!.turn.step).toBe('revealed');
     const restored = undoLast(revealed, NOW + 50_000);
     expect(restored.table!.turn).toMatchObject({ step: 'stealing', stealEndsAt: NOW + 50_000 + STEAL_MS });
     expect(bare(restored).players).toEqual(open.players);
-    expect(restored.table!.discard).toEqual(open.table!.discard);
+    expect(restored.table!.droppedCards).toEqual(open.table!.droppedCards);
   });
 
   it('a reveal', () => {
@@ -89,9 +89,9 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
-  it('the answer verdict (the token goes away and the verdict is open again)', () => {
+  it('the Verdict (the token goes away and the Verdict is open again)', () => {
     const before = playFor(playing(), 1, { title: '', artist: '', mode: 'voice' });
-    const after = recordUndo(before, 'answer', 'p2', judgeAnswer(before, true));
+    const after = recordUndo(before, 'verdict', 'p2', judgeAnswer(before, true));
     const tokens = (state: GameState) => state.players[1].tokens;
 
     expect(after.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
@@ -118,9 +118,9 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(undoLast(loaded, NOW).table!.upcoming).toEqual(['b']);
   });
 
-  it('disable (the card and the player come back, the new card goes back to the deck)', () => {
+  it('omit-song (the card and the player come back, the new card goes back to the deck)', () => {
     const before = playing();
-    const after = recordUndo(before, 'disable', null, disableSong(before));
+    const after = recordUndo(before, 'omit-song', null, omitSong(before));
 
     expect(after.table!.turn.card).toEqual(DECK[4]);
     expect(after.players).toEqual(before.players);
@@ -135,8 +135,8 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
-  it('steal (the token comes back, the pick is gone)', () => {
-    const open = startSteal(lockIn(playing(), 'p2', wrongGap), NOW);
+  it('steal (the token comes back, the Confirmed selection is gone)', () => {
+    const open = startSteal(giveAnswer(playing(), 'p2', wrongPosition), NOW);
     const after = recordUndo(open, 'steal', 'p1', steal(claimSteal(open, 'p1', NOW + 500), 'p1', 1, NOW + 1_000));
 
     expect(after.players[0].tokens).toBe(2);
@@ -168,7 +168,7 @@ describe('undo: the stack', () => {
     const s0 = playing();
     const s1 = recordUndo(s0, 'trade', 'p1', trade(s0, 'p1'));
     const s2 = recordUndo(s1, 'skip', 'p2', skip(s1, 'p2'));
-    const s3 = recordUndo(s2, 'lock-in', 'p2', startSteal(lockIn(s2, 'p2', 0), NOW));
+    const s3 = recordUndo(s2, 'answer', 'p2', startSteal(giveAnswer(s2, 'p2', 0), NOW));
 
     const back1 = undoLast(s3, NOW);
     const back2 = undoLast(back1, NOW);
@@ -190,28 +190,28 @@ describe('undo: the stack', () => {
     expect(state.undo).toHaveLength(UNDO_LIMIT);
   });
 
-  it('is empty after Start and after "Zagraj jeszcze raz"', () => {
+  it('is empty after Start and after End game', () => {
     const s = recordUndo(playing(), 'trade', 'p1', trade(playing(), 'p1'));
     expect(s.undo).toHaveLength(1);
 
     const ended = { ...s, phase: 'ended' as const };
-    const lobby = restart(ended);
+    const lobby = endGame(ended);
     expect(lobby.undo).toEqual([]);
-    const result = joinLobby(lobby, { name: 'X', id: 'p9', token: 't9', joinedAt: AT });
+    const result = joinLobby(lobby, { name: 'X', id: 'p9', playerKey: 't9', joinedAt: AT });
 
     if (!result.ok) {
       throw new Error(result.error);
     }
 
-    expect(start(result.state, { cards: DECK, editions: [], random: FIRST }).undo).toEqual([]);
+    expect(start(result.state, { cards: DECK, collections: [], random: FIRST }).undo).toEqual([]);
   });
 
-  it('is cleared when a player is removed or joins late, so nobody comes back or vanishes', () => {
+  it('is cleared when a player is removed or joins a running game, so nobody comes back or vanishes', () => {
     const s = recordUndo(playing(), 'trade', 'p1', trade(playing(), 'p1'));
 
     expect(removePlayer(s, 'p3').undo).toEqual([]);
-    const late = joinLobby(s, { name: 'Zuza', id: 'p9', token: 't9', joinedAt: AT });
-    expect(late.ok && late.state.undo).toEqual([]);
+    const joined = joinLobby(s, { name: 'Zuza', id: 'p9', playerKey: 'k9', joinedAt: AT });
+    expect(joined.ok && joined.state.undo).toEqual([]);
   });
 
   it('never brings back a removed player (the stack is gone, so there is nothing to restore)', () => {
@@ -253,10 +253,10 @@ describe('undo: the stack', () => {
     const before = playing();
     const moved = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
     const unplayable = moved.table!.turn.card;
-    const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.trackId));
+    const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.spotifyId));
 
     expect(swapped.table!.turn.card).not.toEqual(unplayable);
-    expect(swapped.table!.discard).toContainEqual(unplayable);
+    expect(swapped.table!.droppedCards).toContainEqual(unplayable);
     const restored = undoLast(swapped, NOW);
     expect(restored.table!.deck).toEqual(before.table!.deck);
     expect(bare(restored)).toEqual(bare(before));

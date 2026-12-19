@@ -3,14 +3,14 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { STEAL_COST, type PublicPlayer, type StealWindow } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
-import { gapBounds } from '../shared/timeline';
+import { positionBounds } from '../shared/timeline';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Tokens } from '../ui/Tokens';
 import styles from './StealOffer.module.css';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 const DrainButton = ({
   t,
@@ -56,17 +56,17 @@ const DrainButton = ({
 
 export const StealOffer = ({
   t,
-  token,
+  playerKey,
   tokens,
   active,
-  lockedGap,
+  confirmedSelection,
   steal,
 }: {
   t: Dictionary;
-  token: string;
+  playerKey: string;
   tokens: number;
   active: PublicPlayer;
-  lockedGap: number;
+  confirmedSelection: number;
   steal: StealWindow;
 }): ReactNode => {
   const [sending, setSending] = useState(false);
@@ -80,7 +80,7 @@ export const StealOffer = ({
 
     inFlight.current = true;
     setSending(true);
-    void postAction(path, {}, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction(path, {}, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       setProblem(refused);
       inFlight.current = false;
       setSending(false);
@@ -101,7 +101,7 @@ export const StealOffer = ({
           gapWidth={4}
         />
         <span className={styles.places}>{t.stealPlacesOn(active.name)}</span>
-        <span className={styles.range}>{t.gapShort(gapBounds(active.timeline, lockedGap))}</span>
+        <span className={styles.range}>{t.positionShort(positionBounds(active.timeline, confirmedSelection))}</span>
         <h1 className={styles.think}>{t.stealThink}</h1>
       </div>
       <div className={styles.under}>

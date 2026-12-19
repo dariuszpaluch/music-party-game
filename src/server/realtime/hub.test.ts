@@ -43,8 +43,8 @@ describe('hub', () => {
     const first = fakeStream();
     const second = fakeStream();
 
-    hub.open(first.req, first.res, { kind: 'host' }, newGame());
-    hub.open(second.req, second.res, { kind: 'host' }, newGame());
+    hub.open(first.req, first.res, { kind: 'tv' }, newGame());
+    hub.open(second.req, second.res, { kind: 'tv' }, newGame());
 
     expect(first.sent.status).toBeUndefined();
     expect(second.sent).toMatchObject({
@@ -55,7 +55,7 @@ describe('hub', () => {
 
     first.sent.closed();
     const third = fakeStream();
-    hub.open(third.req, third.res, { kind: 'host' }, newGame());
+    hub.open(third.req, third.res, { kind: 'tv' }, newGame());
     expect(third.sent.status).toBeUndefined();
     expect(third.sent.written.length).toBeGreaterThan(0);
     third.sent.closed();

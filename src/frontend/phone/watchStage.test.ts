@@ -2,15 +2,15 @@ import type { RevealView, StealWindow, TurnView } from '../../shared/game';
 import { watchStage } from './watchStage';
 
 const ME = 'me';
-const GUESSING: TurnView = {
+const PLACING: TurnView = {
   playerId: 'kasia',
-  step: 'guessing',
-  gap: null,
-  pickedGap: null,
-  selectedGap: null,
+  step: 'placing',
+  position: null,
+  confirmedSelection: null,
+  selection: null,
   steal: null,
   clock: {
-    name: 'gapPick',
+    name: 'selection',
     remainingMs: 42_000,
     frozen: false,
     durationMs: 60_000,
@@ -22,7 +22,7 @@ const WINDOW: StealWindow = {
   remainingMs: 8_000,
   frozen: false,
   durationMs: 10_000,
-  picks: [],
+  confirmedSelections: [],
   thief: null,
   passed: [],
 };
@@ -37,24 +37,24 @@ const REVEAL: RevealView = {
 };
 
 const stealing = (steal: Partial<StealWindow>): TurnView => ({
-  ...GUESSING,
+  ...PLACING,
   step: 'stealing',
-  gap: 2,
+  position: 2,
   clock: null,
   steal: { ...WINDOW, ...steal },
 });
 
 describe('watchStage', () => {
-  it('is picking while the active player looks for a gap', () => {
-    expect(watchStage(GUESSING, ME)).toBe('picking');
+  it('is selecting while the active player looks for a position', () => {
+    expect(watchStage(PLACING, ME)).toBe('selecting');
   });
 
-  it('is typing once the active player has confirmed a gap', () => {
+  it('is typing once the active player has confirmed a position', () => {
     const typing: TurnView = {
-      ...GUESSING,
-      pickedGap: 2,
+      ...PLACING,
+      confirmedSelection: 2,
       clock: {
-        name: 'title',
+        name: 'answerStep',
         remainingMs: 14_000,
         frozen: false,
         durationMs: 20_000,
@@ -68,36 +68,36 @@ describe('watchStage', () => {
   });
 
   it('is othersteals while another player is the thief', () => {
-    expect(watchStage(stealing({ thief: { playerId: 'tomek', picking: true } }), ME)).toBe('othersteals');
+    expect(watchStage(stealing({ thief: { playerId: 'tomek', selecting: true } }), ME)).toBe('othersteals');
     expect(
       watchStage(
         stealing({
-          thief: { playerId: 'tomek', picking: false },
-          picks: [{ playerId: 'tomek', gap: 3 }],
+          thief: { playerId: 'tomek', selecting: false },
+          confirmedSelections: [{ playerId: 'tomek', position: 3 }],
         }),
         ME,
       ),
     ).toBe('othersteals');
   });
 
-  it('is isteal while I am the thief and pick a gap', () => {
-    expect(watchStage(stealing({ thief: { playerId: ME, picking: true } }), ME)).toBe('isteal');
+  it('is isteal while I am the thief and select a position', () => {
+    expect(watchStage(stealing({ thief: { playerId: ME, selecting: true } }), ME)).toBe('isteal');
   });
 
-  it('is stealdone once my pick is in, or my pick time ran out', () => {
+  it('is stealdone once my Confirmed selection is in, or my Selection time ran out', () => {
     expect(
       watchStage(
         stealing({
-          thief: { playerId: ME, picking: false },
-          picks: [{ playerId: ME, gap: 3 }],
+          thief: { playerId: ME, selecting: false },
+          confirmedSelections: [{ playerId: ME, position: 3 }],
         }),
         ME,
       ),
     ).toBe('stealdone');
-    expect(watchStage(stealing({ thief: { playerId: ME, picking: false } }), ME)).toBe('stealdone');
+    expect(watchStage(stealing({ thief: { playerId: ME, selecting: false } }), ME)).toBe('stealdone');
   });
 
   it('is reveal once the song is shown', () => {
-    expect(watchStage({ ...GUESSING, step: 'revealed', gap: 2, clock: null, reveal: REVEAL }, ME)).toBe('reveal');
+    expect(watchStage({ ...PLACING, step: 'revealed', position: 2, clock: null, reveal: REVEAL }, ME)).toBe('reveal');
   });
 });

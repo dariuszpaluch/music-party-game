@@ -2,7 +2,7 @@ import { MAX_TOKENS } from '../shared/game';
 import { spotifyFails, type Invariant } from './harness';
 
 /**
- * Every card is in exactly one place: the deck, the discard pile, a timeline, the open turn or the queue (`upcoming`).
+ * Every card is in exactly one place: the deck, the Dropped cards, a timeline, the open turn or the queue (`upcoming`).
  * A revealed turn is not a place, so a revealed card that was placed nowhere is reported as lost.
  */
 export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
@@ -10,10 +10,10 @@ export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
     return;
   }
 
-  const placed = [...table.deck, ...table.discard, ...players.flatMap(({ timeline }) => timeline)];
+  const placed = [...table.deck, ...table.droppedCards, ...players.flatMap(({ timeline }) => timeline)];
   const { card } = table.turn;
-  const open = table.turn.step === 'guessing' || table.turn.step === 'stealing';
-  const places = [...placed, ...(open ? [card] : [])].map(({ trackId }) => trackId).concat(table.upcoming);
+  const open = table.turn.step === 'placing' || table.turn.step === 'stealing';
+  const places = [...placed, ...(open ? [card] : [])].map(({ spotifyId }) => spotifyId).concat(table.upcoming);
   const seen = new Set<string>();
   const twice = places.filter((id) => {
     const again = seen.has(id);

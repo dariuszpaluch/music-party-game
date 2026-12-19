@@ -13,41 +13,41 @@ test(
   'skip asks first, costs 1 token and gives a new song while the TV still shows "?"',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page, true);
-    await startGame(host);
-    const { active, other } = await activePhones(host, phones);
+    const { tv, phones } = await setUpTable(party, page, true);
+    await startGame(tv);
+    const { active, other } = await activePhones(tv, phones);
     const before = await turnCard(page);
     await expect(other.getByTestId('skip')).toHaveCount(0);
     await expect(other.getByTestId('trade')).toHaveCount(0);
     await expect(active.getByTestId('trade')).toHaveCount(0);
 
-    await active.getByTestId('gap-0').click();
+    await active.getByTestId('position-0').click();
     await active.getByTestId('skip').click();
     await expect(active.getByTestId('ask')).toContainText('Pominąć piosenkę?');
     await expect(active.getByTestId('ask')).toContainText('-1 żeton');
     await active.getByTestId('ask-no').click();
     await expect(active.getByTestId('ask')).toBeHidden();
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'true');
+    await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'true');
     await expect(active.getByTestId('skip')).toBeEnabled();
-    await expect(host.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
+    await expect(tv.getByTestId('tv-player').getByRole('img', { name: '2 z 5 żetonów' })).toHaveCount(2);
     expect((await turnCard(page)).title).toBe(before.title);
 
     await active.getByTestId('skip').click();
     await active.getByTestId('ask-yes').click();
 
-    await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
+    await expect(tv.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     expect((await turnCard(page)).title).not.toBe(before.title);
-    await expect(host.getByTestId('mystery-card')).toBeVisible();
-    await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
-    await expect(active.getByTestId('gap-0')).toHaveAttribute('aria-pressed', 'false');
+    await expect(tv.getByTestId('mystery-card')).toBeVisible();
+    await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
+    await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'false');
     await expect(active.getByTestId('skip')).toBeEnabled();
 
     await active.getByTestId('skip').click();
     await active.getByTestId('ask-yes').click();
-    await expect(host.getByTestId('tv-player').getByRole('img', { name: '0 z 5 żetonów' })).toHaveCount(1);
+    await expect(tv.getByTestId('tv-player').getByRole('img', { name: '0 z 5 żetonów' })).toHaveCount(1);
     await expect(active.getByTestId('skip')).toBeDisabled();
-    await active.getByTestId('gap-0').click();
-    await active.getByTestId('gap-confirm').click();
+    await active.getByTestId('position-0').click();
+    await active.getByTestId('confirm-selection').click();
     await knowTitle(active);
     await expect(active.getByTestId('skip')).toHaveCount(0);
   },
@@ -57,18 +57,18 @@ test(
   'a phone trades 3 tokens for a card on another turn, and the TV shows it',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page, true);
-    await startGame(host);
-    const first = await activePhones(host, phones);
+    const { tv, phones } = await setUpTable(party, page, true);
+    await startGame(tv);
+    const first = await activePhones(tv, phones);
     const { title, artist } = await turnCard(page);
-    await first.active.getByTestId('gap-0').click();
-    await first.active.getByTestId('gap-confirm').click();
+    await first.active.getByTestId('position-0').click();
+    await first.active.getByTestId('confirm-selection').click();
     await knowTitle(first.active);
     await first.active.getByTestId('answer-title').fill(title);
     await first.active.getByTestId('answer-artist').fill(artist);
-    await first.active.getByTestId('lock-in').click();
+    await first.active.getByTestId('give-answer').click();
     await expectTokens(first.active, 3);
-    await host.getByTestId('next-turn').click();
+    await tv.getByTestId('next-turn').click();
     await expect(first.other.getByTestId('my-turn')).toBeVisible();
     const trader = first.active;
     const cards = (await myTimelineYears(trader)).length;
@@ -88,16 +88,16 @@ test(
     await expectTokens(trader, 0);
     await expect(trader.getByTestId('trade')).toHaveCount(0);
     await expect(trader.getByTestId('their-turn')).toBeVisible();
-    await expect(host.getByTestId('trade-notice')).toContainText(`${first.name} wymienia 3 żetony na kartę: `);
+    await expect(tv.getByTestId('trade-notice')).toContainText(`${first.name} wymienia 3 żetony na kartę: `);
     const years = await myTimelineYears(trader);
     expect(years).toHaveLength(cards + 1);
     expect(years).toEqual([...years].sort((a, b) => a - b));
     await expect(first.other.getByTestId('my-turn')).toBeVisible();
-    await expect(host.getByTestId('mystery-card')).toBeVisible();
+    await expect(tv.getByTestId('mystery-card')).toBeVisible();
 
-    await host.getByTestId('undo').click();
-    await host.getByTestId('confirm-yes').click();
-    await expect(host.getByTestId('trade-notice')).toBeHidden();
+    await tv.getByTestId('undo').click();
+    await tv.getByTestId('confirm-yes').click();
+    await expect(tv.getByTestId('trade-notice')).toBeHidden();
     await expectTokens(trader, 3);
   },
 );

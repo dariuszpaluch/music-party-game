@@ -1,7 +1,7 @@
 import type { Card, GameState } from '../server/game/state';
-import { hostView } from '../server/game/views';
+import { tvView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
-import { seatsInGame, type Invariant, type Sim } from './harness';
+import { joinedPlayersInGame, type Invariant, type Sim } from './harness';
 import { recordedStep } from './undoRules';
 
 type Hidden = { card: Card; cover: string | null };
@@ -23,7 +23,7 @@ const lastRead = new WeakMap<Sim, string>();
 /** The artist and the year count only when no card that a screen may show has the same one. */
 export const secretsOf = ({ card, cover }: Hidden, shown: readonly Card[]): string[] => {
   const inJson = (text: string): string => JSON.stringify(text).slice(1, -1);
-  const secrets = [inJson(card.title), card.trackId];
+  const secrets = [inJson(card.title), card.spotifyId];
 
   if (cover) {
     secrets.push(inJson(cover));
@@ -52,13 +52,13 @@ const follow = (memory: Memory, { table }: GameState): Memory => {
 
   const { card, step, cover } = table.turn;
   const { current } = memory;
-  const lost = current && current.card.trackId !== card.trackId && !memory.revealed.has(current.card.trackId);
+  const lost = current && current.card.spotifyId !== card.spotifyId && !memory.revealed.has(current.card.spotifyId);
 
   return {
     ...memory,
     current: step === 'revealed' ? null : { card, cover },
     gone: lost ? [...memory.gone, current] : memory.gone,
-    revealed: step === 'revealed' ? new Set(memory.revealed).add(card.trackId) : memory.revealed,
+    revealed: step === 'revealed' ? new Set(memory.revealed).add(card.spotifyId) : memory.revealed,
   };
 };
 
@@ -109,10 +109,10 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   const { table } = state;
   const fingerprint = JSON.stringify([
     table?.turn.step,
-    table?.turn.card.trackId,
+    table?.turn.card.spotifyId,
     table?.turn.thief,
     table?.paused,
-    hidden.map(({ card }) => card.trackId),
+    hidden.map(({ card }) => card.spotifyId),
     state.players.length,
     state.removed.length,
   ]);
@@ -122,15 +122,15 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   }
 
   lastRead.set(sim, fingerprint);
-  const views: Record<string, string> = { host: JSON.stringify(hostView(state, sim.now())) };
+  const views: Record<string, string> = { tv: JSON.stringify(tvView(state, sim.now())) };
   await Promise.all(
-    seatsInGame(sim, state).map(async ({ playerId, token }) => {
-      views[`phone ${playerId}`] = await sim.read('/player/view', token);
+    joinedPlayersInGame(sim, state).map(async ({ playerId, playerKey }) => {
+      views[`phone ${playerId}`] = await sim.read('/player/view', playerKey);
     }),
   );
   const shown = shownCards(state);
   const leaks = hidden.flatMap((song) =>
-    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.card.trackId})`),
+    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.card.spotifyId})`),
   );
 
   if (leaks.length) {

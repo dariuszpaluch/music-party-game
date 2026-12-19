@@ -2,8 +2,8 @@ import fc from 'fast-check';
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
-import { UNDO_MOVES } from '../shared/game';
-import { disabledCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
+import { MOVES } from '../shared/game';
+import { switchedOffCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { stackOf, undoCounts, type UndoMark } from './undoRules';
 
 type Refusal = keyof typeof undoCounts.refused;
@@ -80,7 +80,7 @@ const undoRestores =
       throw new Error(`the clock is ${JSON.stringify(turn.clock)}, not ${JSON.stringify(clock)} (a full time)`);
     }
 
-    const open = was.step === 'stealing' && !was.thief?.picking;
+    const open = was.step === 'stealing' && !was.thief?.selecting;
     const [ends, left] = open ? [nowMs + was.stealMs, null] : [was.stealEndsAt, was.stealRemaining];
 
     if (turn.stealEndsAt !== ends || turn.stealRemaining !== left) {
@@ -118,16 +118,16 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
   }
 
   if (stale === 'move') {
-    body.move = UNDO_MOVES[(UNDO_MOVES.indexOf(body.move) + 1) % UNDO_MOVES.length];
+    body.move = MOVES[(MOVES.indexOf(body.move) + 1) % MOVES.length];
   }
 
   const refusal = refusalOf({ hasUndo: top !== undefined, isStale: stale !== null, isPaused: !!state.table?.paused });
-  const disabledBefore = top?.move === 'disable' ? await disabledCount(sim) : null;
+  const switchedOffBefore = top?.move === 'omit-song' ? await switchedOffCount(sim) : null;
   const nowMs = sim.now();
   const res = await sim.send('/host/game/undo', body);
 
-  if (res.ok && disabledBefore !== null && (await disabledCount(sim)) !== disabledBefore - 1) {
-    throw new Error('the undo of a disable did not give the song back to the list of playable songs');
+  if (res.ok && switchedOffBefore !== null && (await switchedOffCount(sim)) !== switchedOffBefore - 1) {
+    throw new Error('the undo of an Omit song did not give the song back to the list of playable songs');
   }
 
   if (refusal) {
@@ -198,7 +198,7 @@ export const undoTheEnd: SimCommand = {
   toString: () => 'undoTheEnd',
 };
 
-/** Undoes the move when it made a step. A game that the move ended stays ended: "play again" needs ended games. */
+/** Undoes the move when it made a step. A game that the move ended stays ended: End game needs ended games. */
 export const undoAfter = (command: SimCommand): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {

@@ -17,6 +17,7 @@ RUN pnpm install --offline --frozen-lockfile
 RUN pnpm build
 
 FROM node:24.24.0-alpine3.25@sha256:315dfd2667ee8871f17e3ff68ceb3712a85c42f50356853103d1d341e7b5fb70
+# The folder default keeps the old name DECKS_DIR: a DECKS_DIR or COLLECTIONS_DIR set at run time then still wins.
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data DECKS_DIR=/decks
 RUN mkdir -p /data && chown node:node /data
 WORKDIR /app

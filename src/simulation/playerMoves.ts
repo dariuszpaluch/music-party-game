@@ -1,26 +1,26 @@
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
-import type { Seat } from '../shared/game';
-import { toGuessing, fairStep } from './endMoves';
+import type { JoinedPlayer } from '../shared/game';
+import { toPlacing, fairStep } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
 import { guestName, joinChange, mayJoin, playerCounts, removeChange } from './playerRules';
-import { claim, thiefPicks, wrongLock } from './stealMoves';
+import { claim, thiefConfirmsSelection, wrongAnswer } from './stealMoves';
 import { mayTrade, tradeChange } from './tokenMoves';
 import {
   activeId,
   answerOf,
-  gapChange,
-  gapOf,
-  mayChooseGap,
+  positionChange,
+  positionOf,
+  mayChoosePosition,
   sendAs,
   sendByHost,
-  sendGap,
+  sendPosition,
   type PlayerRoute,
 } from './turnMoves';
 
 const joining = (phone: boolean): SimCommand =>
-  move(`join(${phone ? 'phone' : 'host'})`, async (sim, state) => {
+  move(`join(${phone ? 'phone' : 'phoneless'})`, async (sim, state) => {
     const songsForNextGameRunOut = state.players.length + 2 > sim.cards.size;
 
     if (songsForNextGameRunOut) {
@@ -31,16 +31,16 @@ const joining = (phone: boolean): SimCommand =>
     const res = await (phone ? sim.send('/join', { name }) : sim.send('/host/players', { name }));
 
     if (phone && res.ok) {
-      sim.seats.push(JSON.parse(await res.clone().text()) as Seat);
+      sim.joinedPlayers.push(JSON.parse(await res.clone().text()) as JoinedPlayer);
     }
 
     return { res, expect: mayJoin(state) ? 'ok' : 'refused', changes: joinChange(phone) } satisfies Sent;
   });
 const joinMove = fc.boolean().map(joining);
 
-export const removal = (label: string, pick: (state: GameState) => string): SimCommand =>
+export const removal = (label: string, whoOf: (state: GameState) => string): SimCommand =>
   move(label, async (sim, state) => {
-    const id = pick(state);
+    const id = whoOf(state);
     const res = await sim.send(`/host/players/${id}`, {}, undefined, 'DELETE');
     const may = state.phase !== 'ended' && state.players.some((player) => player.id === id);
 
@@ -50,7 +50,7 @@ export const removal = (label: string, pick: (state: GameState) => string): SimC
 const removeMove = fc
   .record({ who: fc.constantFrom('active', 'active', 'other', 'other', 'other', 'gone'), index: fc.nat() })
   .map(({ who, index }) =>
-    removal(`remove(${who === 'other' ? `seat=${index}` : who})`, (state) => {
+    removal(`remove(${who === 'other' ? `player=${index}` : who})`, (state) => {
       if (who === 'active') {
         return activeId(state);
       }
@@ -63,20 +63,20 @@ const removeMove = fc
     }),
   );
 
-const REMOVED_ROUTES: PlayerRoute[] = ['select', 'pick', 'lock-in', 'claim', 'steal', 'skip', 'trade'];
+const REMOVED_ROUTES: PlayerRoute[] = ['select', 'confirm', 'answer', 'claim', 'steal', 'skip', 'trade'];
 
 const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
   move(`removedPhone(${route})`, async (sim, state) => {
-    const gone = sim.seats.filter(({ playerId }) => !state.players.some(({ id }) => id === playerId));
+    const gone = sim.joinedPlayers.filter(({ playerId }) => !state.players.some(({ id }) => id === playerId));
 
     if (!gone.length) {
       return null;
     }
 
-    const res = await sendAs(sim, state, gone[0].playerId, route, { gap: 0 });
+    const res = await sendAs(sim, state, gone[0].playerId, route, { position: 0 });
     const text = await res.clone().text();
 
-    if (res.ok || !text.includes('no-seat')) {
+    if (res.ok || !text.includes('no-player-key')) {
       throw new Error(`a removed phone got ${res.status} ${text}`);
     }
 
@@ -85,19 +85,19 @@ const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
 );
 
 const hostForPhoneMove = fc
-  .record({ route: fc.constantFrom<PlayerRoute>('pick', 'lock-in', 'claim', 'steal', 'trade'), index: fc.nat() })
+  .record({ route: fc.constantFrom<PlayerRoute>('confirm', 'answer', 'claim', 'steal', 'trade'), index: fc.nat() })
   .map(({ route, index }) =>
     move(`hostForPhone(${route})`, async (sim, state) => {
       const phones = state.players.filter(({ phone }) => phone);
       const active = state.players.find(({ id }) => id === activeId(state));
       const activeWithPhone = active?.phone ? active : undefined;
-      const who = route === 'pick' || route === 'lock-in' ? activeWithPhone : phones[index % (phones.length || 1)];
+      const who = route === 'confirm' || route === 'answer' ? activeWithPhone : phones[index % (phones.length || 1)];
 
       if (!who || state.phase !== 'playing' || !state.table) {
         return null;
       }
 
-      const res = await sendByHost(sim, state, who.id, route, { gap: 0 });
+      const res = await sendByHost(sim, state, who.id, route, { position: 0 });
       const text = await res.clone().text();
 
       if (res.ok || !text.includes('has-phone')) {
@@ -108,21 +108,21 @@ const hostForPhoneMove = fc
     }),
   );
 
-const removeWho = (label: string, pick: (state: GameState) => string | undefined): SimCommand =>
-  removal(label, (state) => pick(state) ?? 'nobody');
+const removeWho = (label: string, whoOf: (state: GameState) => string | undefined): SimCommand =>
+  removal(label, (state) => whoOf(state) ?? 'nobody');
 
 /**
  * Random moves seldom make a window with a thief. Removing the active player gives the thief the token back; removing
  * the thief takes their player away with the steal.
  */
-export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 'right'): SimCommand => ({
+export const windowRemoval = (who: 'active' | 'thief', selection: 'none' | 'wrong' | 'right'): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     for (const part of [
-      toGuessing,
-      wrongLock(pick === 'wrong' ? 2 : 1),
+      toPlacing,
+      wrongAnswer(selection === 'wrong' ? 2 : 1),
       claim(0, true),
-      ...(pick === 'none' ? [] : [thiefPicks(pick === 'right')]),
+      ...(selection === 'none' ? [] : [thiefConfirmsSelection(selection === 'right')]),
     ]) {
       await part.run(model, sim);
     }
@@ -131,7 +131,7 @@ export const windowRemoval = (who: 'active' | 'thief', pick: 'none' | 'wrong' | 
       who === 'active' ? activeId(state) : state.table?.turn.thief?.playerId,
     ).run(model, sim);
   },
-  toString: () => `removeInWindow(${who}${pick === 'none' ? '' : ', picked'})`,
+  toString: () => `removeInWindow(${who}${selection === 'none' ? '' : ', confirmed'})`,
 });
 
 const everybodyLeaves: SimCommand = {
@@ -158,7 +158,7 @@ const everybodyLeaves: SimCommand = {
     await fairStep('none').run(model, sim);
     const now = await sim.game();
 
-    if (now.phase === 'playing' && now.table?.turn.step === 'guessing' && now.players.length === 1) {
+    if (now.phase === 'playing' && now.table?.turn.step === 'placing' && now.players.length === 1) {
       playerCounts.everybodyThenAdd += 1;
     }
   },
@@ -167,28 +167,28 @@ const everybodyLeaves: SimCommand = {
 
 const MAX_TRADE_STEPS = 60;
 
-const rightLockIn = move('rightLockIn', async (sim, state) => {
-  const gap = gapOf(state, 'right');
+const rightAnswer = move('rightAnswer', async (sim, state) => {
+  const position = positionOf(state, 'right');
 
-  if (!mayChooseGap(state, gap)) {
+  if (!mayChoosePosition(state, position)) {
     return null;
   }
 
-  const res = await sendGap(sim, state, 'lock-in', { gap, ...answerOf(state, 'right') });
+  const res = await sendPosition(sim, state, 'answer', { position, ...answerOf(state, 'right') });
 
-  return { res, expect: 'ok', changes: gapChange('lock-in', gap) } satisfies Sent;
+  return { res, expect: 'ok', changes: positionChange('answer', position) } satisfies Sent;
 });
 
-const rightPick = move('pick(host)', async (sim, state) => {
-  const gap = gapOf(state, 'right');
+const rightConfirm = move('confirm(host)', async (sim, state) => {
+  const position = positionOf(state, 'right');
 
-  if (!mayChooseGap(state, gap) || state.table?.turn.gap !== null) {
+  if (!mayChoosePosition(state, position) || state.table?.turn.position !== null) {
     return null;
   }
 
-  const res = await sendGap(sim, state, 'pick', { gap });
+  const res = await sendPosition(sim, state, 'confirm', { position });
 
-  return { res, expect: 'ok', changes: gapChange('pick', gap) } satisfies Sent;
+  return { res, expect: 'ok', changes: positionChange('confirm', position) } satisfies Sent;
 });
 
 const hostTrade: SimCommand = {
@@ -218,9 +218,9 @@ const hostTrade: SimCommand = {
 
       const active = state.players.find(({ id }) => id === activeId(state));
 
-      if (active && !active.phone && state.table.turn.step === 'guessing' && !state.table.paused) {
-        await rightPick.run(model, sim);
-        await rightLockIn.run(model, sim);
+      if (active && !active.phone && state.table.turn.step === 'placing' && !state.table.paused) {
+        await rightConfirm.run(model, sim);
+        await rightAnswer.run(model, sim);
       } else {
         await fairStep('none', true).run(model, sim);
       }
@@ -231,7 +231,7 @@ const hostTrade: SimCommand = {
 
 const MAX_ROUND_STEPS = 60;
 
-const lateJoinRound = (phone: boolean): SimCommand => ({
+const turnSkipJoinRound = (phone: boolean): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     const first = await sim.game();
@@ -253,7 +253,7 @@ const lateJoinRound = (phone: boolean): SimCommand => ({
       await fairStep('none', true).run(model, sim);
     }
   },
-  toString: () => `lateJoinRound(${phone ? 'phone' : 'host'})`,
+  toString: () => `turnSkipJoinRound(${phone ? 'phone' : 'phoneless'})`,
 });
 
 export const playerMoves: fc.Arbitrary<SimCommand>[] = [
@@ -273,6 +273,6 @@ export const playerMoves: fc.Arbitrary<SimCommand>[] = [
       weight: 2,
     },
     { arbitrary: fc.constant(everybodyLeaves), weight: 1 },
-    { arbitrary: fc.boolean().map(lateJoinRound), weight: 1 },
+    { arbitrary: fc.boolean().map(turnSkipJoinRound), weight: 1 },
   ),
 ];

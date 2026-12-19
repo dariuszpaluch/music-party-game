@@ -1,0 +1,98 @@
+.position {
+  --selection: var(--blue);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-3);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.v {
+  flex: none;
+  flex-direction: column;
+  width: 68px;
+  height: 150px;
+  margin: 0 8px;
+}
+
+.h {
+  --selection: var(--text);
+  flex-direction: row;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.selection,
+.steal,
+.stealing {
+  font-weight: 700;
+}
+
+.selection {
+  border-color: var(--selection);
+  background: color-mix(in srgb, var(--selection) 12%, transparent);
+  color: var(--selection);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--selection) 40%, transparent);
+}
+
+.selection.fill {
+  border-style: solid;
+  background: var(--selection);
+  color: var(--bg);
+}
+
+/* The phone timeline: the cards are solid colours, so the Selection is a glowing yellow outline, not one more fill */
+.h.selection.fill {
+  border-width: 3px;
+  border-color: var(--yellow);
+  background: var(--yellow-label);
+  color: var(--yellow);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--yellow) 18%, transparent),
+    0 0 18px color-mix(in srgb, var(--yellow) 55%, transparent);
+}
+
+.steal {
+  border-color: var(--steal-outline);
+  color: var(--steal);
+}
+
+.stealing {
+  border-color: var(--steal);
+  background: var(--steal-label);
+  color: var(--steal);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--steal) 50%, transparent);
+}
+
+.stealing.fill {
+  color: var(--neon-steal);
+}
+
+.position:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.position:disabled {
+  cursor: default;
+}
+
+.tag {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}

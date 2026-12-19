@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
+import type { LoadedCollection } from '../collections/loadCollections';
 import { KvDocument, type Kv } from '../core';
-import type { LoadedEdition } from '../decks/loadEditions';
 
 const editsSchema = z.record(z.string(), z.object({ title: z.string().optional(), artist: z.string().optional() }));
 /** A field is there only when the host changed it: the rest may be Spotify data, which must not be kept. */
@@ -14,14 +14,14 @@ export const createSongEdits = ({ store }: { store: Kv }) => {
 
   return {
     get: (): Promise<SongEdits> => doc.get(),
-    set: async (trackId: string, edit: SongEdits[string]): Promise<void> => {
-      await doc.update((edits) => ({ ...edits, [trackId]: { ...edits[trackId], ...edit } }));
+    set: async (spotifyId: string, edit: SongEdits[string]): Promise<void> => {
+      await doc.update((edits) => ({ ...edits, [spotifyId]: { ...edits[spotifyId], ...edit } }));
     },
   };
 };
 
-export const applyEdits = (editions: LoadedEdition[], edits: SongEdits): LoadedEdition[] =>
-  editions.map((edition) => ({
-    ...edition,
-    rows: edition.rows.map((row) => ({ ...row, ...edits[row.trackId] })),
+export const applyEdits = (collections: LoadedCollection[], edits: SongEdits): LoadedCollection[] =>
+  collections.map((collection) => ({
+    ...collection,
+    rows: collection.rows.map((row) => ({ ...row, ...edits[row.spotifyId] })),
   }));

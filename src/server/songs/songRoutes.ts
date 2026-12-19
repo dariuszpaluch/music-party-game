@@ -1,33 +1,33 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
-import type { EditionCode } from '../../shared/decks';
+import type { CollectionCode } from '../../shared/collections';
 import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE, type SongRow, type SongsPage } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type YearEntry, type YearsMap } from '../../shared/years';
+import { printedYears, resolveYear } from '../collections/buildDeck';
+import type { LoadedCollection } from '../collections/loadCollections';
+import type { CollectionFileRow } from '../collections/parseCsv';
 import { HttpError, parseWith } from '../core';
-import { printedYears, resolveYear } from '../decks/buildDeck';
-import type { LoadedEdition } from '../decks/loadEditions';
-import type { DeckRow } from '../decks/parseCsv';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import type { Card, GameState } from '../game/state';
 import { MusicError } from '../music/musicPlayer';
 import { plain } from '../text/normalize';
 import { hasConflict, saveYear } from '../years/saveYear';
-import type { DisabledSongs } from './disabledSongs';
 import type { SongEditsStore } from './songEdits';
+import type { SwitchedOffSongs } from './switchedOffSongs';
 
 const HTTP_CONFLICT = 409;
 const HTTP_NOT_FOUND = 404;
-const trackSchema = z.object({
-  trackId: z.string().regex(/^[A-Za-z0-9]{1,40}$/),
+const spotifyIdSchema = z.object({
+  spotifyId: z.string().regex(/^[A-Za-z0-9]{1,40}$/),
 });
 const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
-  deck: z.string().max(100).default('picked'),
+  collection: z.string().max(100).default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
   page: z.coerce.number().int().min(1).default(1),
 });
-const switchSchema = z.object({ enabled: z.boolean() });
+const switchSchema = z.object({ switchedOn: z.boolean() });
 const editSchema = z.object({
   title: z.string().trim().min(1).max(MAX_SONG_TEXT),
   artist: z.string().trim().min(1).max(MAX_SONG_TEXT),
@@ -36,16 +36,16 @@ const editSchema = z.object({
 });
 
 type SongRouteOptions = {
-  catalog: () => Promise<{ editions: LoadedEdition[]; picked: EditionCode[] }>;
+  catalog: () => Promise<{ collections: LoadedCollection[]; picked: CollectionCode[] }>;
   years: () => Promise<YearsMap>;
-  disabledSongs: DisabledSongs;
+  switchedOffSongs: SwitchedOffSongs;
   game: GameDocument;
   changeGame: ChangeGame;
-  preview: (trackId: string) => Promise<void>;
+  preview: (spotifyId: string) => Promise<void>;
   stopPreview: () => Promise<void>;
   songEdits: SongEditsStore;
   saveYearEntry: (
-    trackId: string,
+    spotifyId: string,
     decide: (entry: YearEntry | undefined) => YearEntry | 'conflict' | undefined,
   ) => Promise<YearEntry | 'conflict' | undefined>;
 };
@@ -56,10 +56,13 @@ const shownCards = ({ players, table }: GameState): Card[] => [
 ];
 
 /** Undefined leaves the row out: the TV shows the list, so the song of the turn stays out until its reveal. */
-export const listedRow = (row: DeckRow, state: GameState): (DeckRow & { year: number }) | undefined => {
+export const listedRow = (
+  row: CollectionFileRow,
+  state: GameState,
+): (CollectionFileRow & { year: number }) | undefined => {
   const { phase, table } = state;
 
-  if (phase === 'playing' && table?.turn.step !== 'revealed' && table?.turn.card.trackId === row.trackId) {
+  if (phase === 'playing' && table?.turn.step !== 'revealed' && table?.turn.card.spotifyId === row.spotifyId) {
     return undefined;
   }
 
@@ -67,11 +70,11 @@ export const listedRow = (row: DeckRow, state: GameState): (DeckRow & { year: nu
     return { ...row, year: row.year };
   }
 
-  const shown = shownCards(state).find(({ trackId }) => trackId === row.trackId);
+  const shown = shownCards(state).find(({ spotifyId }) => spotifyId === row.spotifyId);
 
   return (
     shown && {
-      trackId: row.trackId,
+      spotifyId: row.spotifyId,
       title: row.title || shown.title,
       artist: row.artist || shown.artist,
       year: row.year ?? shown.year,
@@ -82,7 +85,7 @@ export const listedRow = (row: DeckRow, state: GameState): (DeckRow & { year: nu
 export const createSongRoutes = ({
   catalog,
   years,
-  disabledSongs,
+  switchedOffSongs,
   game,
   changeGame,
   preview,
@@ -99,60 +102,60 @@ export const createSongRoutes = ({
   };
 
   host.get('/songs', async (req, res) => {
-    const { q, deck, tab, page } = parseWith(querySchema, req.query);
-    const { editions, picked } = await catalog();
-    const off = new Set(await disabledSongs.list());
-    const printed = printedYears(editions);
+    const { q, collection, tab, page } = parseWith(querySchema, req.query);
+    const { collections, picked } = await catalog();
+    const off = new Set(await switchedOffSongs.list());
+    const printed = printedYears(collections);
     const yearMap = await years();
     const state = await game.get();
-    const inScope = editions.filter(({ code, available }) => {
-      if (deck === 'all') {
+    const inScope = collections.filter(({ code, available }) => {
+      if (collection === 'all') {
         return available;
       }
 
-      if (deck === 'picked') {
+      if (collection === 'picked') {
         return picked.includes(code);
       }
 
-      return code === deck;
+      return code === collection;
     });
-    const byTrack = new Map<string, SongRow>();
+    const bySpotifyId = new Map<string, SongRow>();
     inScope.forEach(({ code, rows }) =>
-      rows.forEach((deckRow) => {
-        const listed = listedRow(deckRow, state);
+      rows.forEach((fileRow) => {
+        const listed = listedRow(fileRow, state);
 
         if (!listed) {
           return;
         }
 
-        const { trackId, title, artist, year } = listed;
-        const row = byTrack.get(trackId);
+        const { spotifyId, title, artist, year } = listed;
+        const row = bySpotifyId.get(spotifyId);
 
         if (row) {
-          return void row.editions.push(code);
+          return void row.collections.push(code);
         }
 
-        const resolved = resolveYear(printed, yearMap, trackId, year);
-        const entry = yearMap[trackId];
-        byTrack.set(trackId, {
-          trackId,
+        const resolved = resolveYear(printed, yearMap, spotifyId, year);
+        const entry = yearMap[spotifyId];
+        bySpotifyId.set(spotifyId, {
+          spotifyId,
           title,
           artist,
           ...resolved,
           year: resolved.year ?? year,
-          csvYear: year,
-          mbYear: entry?.mbYear,
+          collectionYear: year,
+          originalYear: entry?.originalYear,
           reason: resolved.unsure ? entry?.reason : undefined,
           conflict: resolved.unsure && hasConflict(entry),
-          editions: [code],
-          enabled: !off.has(trackId),
+          collections: [code],
+          switchedOn: !off.has(spotifyId),
         });
       }),
     );
-    const all = [...byTrack.values()];
+    const all = [...bySpotifyId.values()];
     const words = plain(q).split(/\s+/).filter(Boolean);
     const matching = all
-      .filter(({ enabled, unsure }) => (tab === 'unsure' ? unsure : tab === 'all' || enabled === (tab === 'on')))
+      .filter(({ switchedOn, unsure }) => (tab === 'unsure' ? unsure : tab === 'all' || switchedOn === (tab === 'on')))
       .filter((row) => {
         const text = plain(`${row.title} ${row.artist} ${row.year}`);
 
@@ -165,24 +168,27 @@ export const createSongRoutes = ({
       pageSize: SONGS_PAGE_SIZE,
       total: matching.length,
       scope: all.length,
-      disabled: all.filter(({ enabled }) => !enabled).length,
+      switchedOff: all.filter(({ switchedOn }) => !switchedOn).length,
       unsure: all.filter(({ unsure }) => unsure).length,
       picked,
-      available: editions.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
+      available: collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
     };
     res.json(body);
   });
 
-  host.get('/songs/disabled-count', async (_req, res) => void res.json({ count: (await disabledSongs.list()).length }));
+  host.get(
+    '/songs/switched-off-count',
+    async (_req, res) => void res.json({ count: (await switchedOffSongs.list()).length }),
+  );
 
-  host.post('/songs/:trackId', async (req, res) => {
-    const { trackId } = parseWith(trackSchema, req.params);
-    const { enabled } = parseWith(switchSchema, req.body);
+  host.post('/songs/:spotifyId', async (req, res) => {
+    const { spotifyId } = parseWith(spotifyIdSchema, req.params);
+    const { switchedOn } = parseWith(switchSchema, req.body);
 
-    if (enabled) {
-      await disabledSongs.remove(trackId);
+    if (switchedOn) {
+      await switchedOffSongs.remove(spotifyId);
     } else {
-      await disabledSongs.add(trackId);
+      await switchedOffSongs.add(spotifyId);
 
       if (!(await game.get()).table) {
         return void res.status(204).end();
@@ -194,8 +200,8 @@ export const createSongRoutes = ({
               ...state,
               table: {
                 ...state.table,
-                deck: state.table.deck.filter((card) => card.trackId !== trackId),
-                upcoming: state.table.upcoming.filter((id) => id !== trackId),
+                deck: state.table.deck.filter((card) => card.spotifyId !== spotifyId),
+                upcoming: state.table.upcoming.filter((id) => id !== spotifyId),
               },
             }
           : state,
@@ -205,24 +211,26 @@ export const createSongRoutes = ({
     res.status(204).end();
   });
 
-  host.put('/songs/:trackId', async (req, res) => {
-    const { trackId } = parseWith(trackSchema, req.params);
+  host.put('/songs/:spotifyId', async (req, res) => {
+    const { spotifyId } = parseWith(spotifyIdSchema, req.params);
     const { title, artist, year, confirmed } = parseWith(editSchema, req.body);
-    const { editions } = await catalog();
-    const printed = printedYears(editions);
-    const csv = editions.flatMap(({ rows }) => rows).find((row) => row.trackId === trackId);
+    const { collections } = await catalog();
+    const printed = printedYears(collections);
+    const csv = collections.flatMap(({ rows }) => rows).find((row) => row.spotifyId === spotifyId);
     const listed = csv && listedRow(csv, await game.get());
-    const csvYear = csv && (csv.year ?? listed?.year);
+    const collectionYear = csv && (csv.year ?? listed?.year);
 
-    if (!csv || csvYear === undefined) {
-      throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+    if (!csv || collectionYear === undefined) {
+      throw new HttpError(HTTP_NOT_FOUND, 'song-unknown');
     }
 
     const shownText = listed ?? csv;
-    const saved = await saveYearEntry(trackId, (entry) => {
-      const shown = resolveYear(printed, { ...(entry && { [trackId]: entry }) }, trackId, csvYear).year ?? csvYear;
+    const saved = await saveYearEntry(spotifyId, (entry) => {
+      const shown =
+        resolveYear(printed, { ...(entry && { [spotifyId]: entry }) }, spotifyId, collectionYear).year ??
+        collectionYear;
 
-      return saveYear({ entry, csvYear: csv.year, shown }, { year, confirmed });
+      return saveYear({ entry, collectionYear: csv.year, shown }, { year, confirmed });
     });
 
     if (saved === 'conflict') {
@@ -232,15 +240,15 @@ export const createSongRoutes = ({
     const edit = { ...(title !== shownText.title && { title }), ...(artist !== shownText.artist && { artist }) };
 
     if (Object.keys(edit).length) {
-      await songEdits.set(trackId, edit);
+      await songEdits.set(spotifyId, edit);
     }
 
     if (!(await game.get()).table) {
       return void res.status(204).end();
     }
 
-    const retitle = <T extends { trackId: string }>(card: T): T =>
-      card.trackId === trackId ? { ...card, title, artist, year } : card;
+    const retitle = <T extends { spotifyId: string }>(card: T): T =>
+      card.spotifyId === spotifyId ? { ...card, title, artist, year } : card;
     await changeGame((state) =>
       state.table
         ? {
@@ -256,11 +264,11 @@ export const createSongRoutes = ({
     res.status(204).end();
   });
 
-  host.post('/songs/:trackId/preview', async (req, res) => {
-    const { trackId } = parseWith(trackSchema, req.params);
+  host.post('/songs/:spotifyId/preview', async (req, res) => {
+    const { spotifyId } = parseWith(spotifyIdSchema, req.params);
 
     await refuseWhileGameRuns();
-    await preview(trackId);
+    await preview(spotifyId);
     res.status(204).end();
   });
 

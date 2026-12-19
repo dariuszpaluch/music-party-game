@@ -30,7 +30,7 @@ describe('Tokens', () => {
     expect(container.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('2 z 5 żetonów');
   });
 
-  it('never says more tokens than slots', () => {
+  it('never says more tokens than the maximum', () => {
     act(() => root.render(<Tokens count={7} max={5} />));
     expect(container.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('5 z 5 żetonów');
   });

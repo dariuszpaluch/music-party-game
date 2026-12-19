@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { MIN_TARGET } from '../src/shared/game';
-import { expect, knowTitle, type Party, startGame, titleAsk, titleStep } from './support';
+import { expect, knowTitle, type Party, startGame, askStep, answerStep } from './support';
 import { joinAs } from './table';
 
 /** Fixes the deck, the turn order and the start cards. */
@@ -10,7 +10,7 @@ export const TARGET = MIN_TARGET;
 /** The browser's own retry opens the stream of a phone that lost Wi-Fi. */
 export const RECONNECT = { timeout: 15_000 };
 
-export type Card = { title: string; artist: string; year: number; trackId: string };
+export type Card = { title: string; artist: string; year: number; spotifyId: string };
 type TurnInfo = Card & { cover: string; order: string[]; timelines: Card[] };
 
 export const turnInfo = async (page: Page): Promise<TurnInfo> =>
@@ -50,7 +50,7 @@ export const expectHidden = (
   shown: readonly Card[],
   received: Record<string, string[]>,
 ): void => {
-  const secrets = [card.title, card.trackId, cover];
+  const secrets = [card.title, card.spotifyId, cover];
 
   if (!shown.some(({ artist }) => artist === card.artist)) {
     secrets.push(card.artist);
@@ -70,28 +70,35 @@ export const expectHidden = (
 };
 
 /** A card of the same year fits on either side. */
-export const gapsFor = async (phone: Page, year: number): Promise<{ right: number[]; wrong: number[] }> => {
-  await expect(phone.getByTestId('gap-picker')).toBeVisible();
+export const positionsFor = async (phone: Page, year: number): Promise<{ right: number[]; wrong: number[] }> => {
+  await expect(phone.getByTestId('selection-timeline')).toBeVisible();
   const years = (
-    await phone.locator('[data-testid="gap-picker"] [data-testid="phone-card"] > span:first-child').allTextContents()
+    await phone
+      .locator('[data-testid="selection-timeline"] [data-testid="phone-card"] > span:first-child')
+      .allTextContents()
   ).map(Number);
   const right: number[] = [];
   const wrong: number[] = [];
 
-  for (let gap = 0; gap <= years.length; gap += 1) {
-    const fits = (gap === 0 || years[gap - 1] <= year) && (gap === years.length || year <= years[gap]);
-    (fits ? right : wrong).push(gap);
+  for (let position = 0; position <= years.length; position += 1) {
+    const fits =
+      (position === 0 || years[position - 1] <= year) && (position === years.length || year <= years[position]);
+    (fits ? right : wrong).push(position);
   }
 
   return { right, wrong };
 };
 
-/** A title screen or a question that is open already (the server kept the gap, e.g. after an undo) is used as it is. */
-export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'title' | 'artist'>): Promise<void> => {
-  if (!(await titleStep(phone).isVisible())) {
-    if (!(await titleAsk(phone).isVisible())) {
-      await phone.getByTestId(`gap-${gap}`).click();
-      await phone.getByTestId('gap-confirm').click();
+/** A title screen or a question that is open already (the server kept the position, e.g. after an undo) is used as it is. */
+export const prepare = async (
+  phone: Page,
+  position: number,
+  answer?: Pick<Card, 'title' | 'artist'>,
+): Promise<void> => {
+  if (!(await answerStep(phone).isVisible())) {
+    if (!(await askStep(phone).isVisible())) {
+      await phone.getByTestId(`position-${position}`).click();
+      await phone.getByTestId('confirm-selection').click();
     }
 
     await knowTitle(phone);
@@ -105,9 +112,9 @@ export const prepare = async (phone: Page, gap: number, answer?: Pick<Card, 'tit
   await phone.getByTestId('answer-artist').fill(answer.artist);
 };
 
-export const lockIn = async (phone: Page): Promise<void> => {
-  await phone.getByTestId('lock-in').click();
-  await expect(phone.getByTestId('lock-in')).toBeHidden();
+export const giveAnswer = async (phone: Page): Promise<void> => {
+  await phone.getByTestId('give-answer').click();
+  await expect(phone.getByTestId('give-answer')).toBeHidden();
 };
 
 /** The server cuts the stream of the phone and the others, which come back by themselves. */
@@ -118,9 +125,9 @@ export const loseWifi = async (party: Party, phone: Page): Promise<void> => {
 
 export const openParty = async (party: Party, page: Page) => {
   const received: Record<string, string[]> = {};
-  const host = await party.openHost();
-  received.host = await record(host);
-  await host.reload();
+  const tv = await party.openTv();
+  received.tv = await record(tv);
+  await tv.reload();
   const phones: Record<string, Page> = { Kasia: page, Ola: await party.openPhone(), Tomek: await party.openPhone() };
 
   for (const [name, phone] of Object.entries(phones)) {
@@ -130,37 +137,37 @@ export const openParty = async (party: Party, page: Page) => {
   await phones.Ola.reload();
   await phones.Tomek.reload();
 
-  const joinUrl = (await host.getByTestId('join-url').textContent()) ?? '';
-  await expect(host.getByTestId('join-qr')).toBeVisible();
+  const joinUrl = (await tv.getByTestId('join-url').textContent()) ?? '';
+  await expect(tv.getByTestId('join-qr')).toBeVisible();
 
   for (const [name, phone] of Object.entries(phones)) {
     await phone.goto(joinUrl);
     await joinAs(phone, name);
   }
 
-  await expect(host.getByTestId('player-count')).toContainText('3 gracze');
-  await host.getByTestId('spotify-connect').click();
-  await expect(host.getByTestId('spotify-state')).toHaveText('Spotify');
-  const picked = host.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
-  await host.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
+  await expect(tv.getByTestId('player-count')).toContainText('3 gracze');
+  await tv.getByTestId('spotify-connect').click();
+  await expect(tv.getByTestId('spotify-state')).toHaveText('Spotify');
+  const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
+  await tv.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await host.getByTestId('deck-aaae0002').click();
-  await host.getByTestId('deck-aaae0004').click();
-  await expect(host.getByTestId('decks-summary')).toHaveText('3 talie · 13 piosenek');
-  await host.getByTestId('settings-open').click();
-  const saved = host.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));
-  await host.getByTestId('lobby-settings').getByTestId('target').fill(String(TARGET));
+  await tv.getByTestId('collection-aaae0002').click();
+  await tv.getByTestId('collection-aaae0004').click();
+  await expect(tv.getByTestId('collections-summary')).toHaveText('3 kolekcje · 13 piosenek');
+  await tv.getByTestId('settings-open').click();
+  const saved = tv.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));
+  await tv.getByTestId('lobby-settings').getByTestId('target').fill(String(TARGET));
   await saved;
-  await host.getByTestId('settings-close').click();
-  await expect(host.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
-  await startGame(host);
-  await expect(host.getByTestId('host-game')).toBeVisible();
+  await tv.getByTestId('settings-close').click();
+  await expect(tv.getByTestId('target-summary')).toHaveText(`Gramy do ${TARGET} kart`);
+  await startGame(tv);
+  await expect(tv.getByTestId('tv-game')).toBeVisible();
 
   const start = await turnInfo(page);
   const shown: Card[] = [...start.timelines];
 
   return {
-    host,
+    tv,
     phones,
     received,
     shown,
@@ -171,25 +178,25 @@ export const openParty = async (party: Party, page: Page) => {
     },
     waitFor: async (name: string): Promise<Page> => {
       await expect(phones[name].getByTestId('my-turn')).toBeVisible();
-      await expect(host.getByTestId('active-player')).toHaveText(name);
+      await expect(tv.getByTestId('active-player')).toHaveText(name);
 
       return phones[name];
     },
     next: async (card: Card): Promise<void> => {
       shown.push(card);
-      await host.getByTestId('next-turn').click();
-      await expect(host.getByTestId('reveal')).toBeHidden();
+      await tv.getByTestId('next-turn').click();
+      await expect(tv.getByTestId('reveal')).toBeHidden();
     },
     skipTurn: async (card: Card): Promise<void> => {
-      const name = ((await host.getByTestId('active-player').textContent()) ?? '').trim();
-      await expect(host.getByTestId('pick-countdown')).toContainText('Wybiera lukę');
+      const name = ((await tv.getByTestId('active-player').textContent()) ?? '').trim();
+      await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
       await expect(phones[name].getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
       await party.endClock();
-      await expect(host.getByTestId('reveal')).toHaveAttribute('data-outcome', 'timeout');
+      await expect(tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'timeout');
       await expect(phones[name].getByTestId('phone-result')).toContainText('Czas minął');
       shown.push(card);
-      await host.getByTestId('next-turn').click();
-      await expect(host.getByTestId('reveal')).toBeHidden();
+      await tv.getByTestId('next-turn').click();
+      await expect(tv.getByTestId('reveal')).toBeHidden();
     },
   };
 };

@@ -2,8 +2,8 @@ import type { Card, GameState } from './state';
 
 export type Log = (line: string) => void;
 
-const cardText = ({ trackId, title, artist, year, spotify }: Card): string =>
-  spotify ? `track ${trackId}` : `"${title}" - ${artist} (${year})`;
+const cardText = ({ spotifyId, title, artist, year, spotify }: Card): string =>
+  spotify ? `song ${spotifyId}` : `"${title}" - ${artist} (${year})`;
 
 export const describeChange = (prev: GameState, next: GameState): string[] => {
   const lines: string[] = [];
@@ -12,7 +12,7 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
 
   next.players
     .filter((p) => !prev.players.some(({ id }) => id === p.id))
-    .forEach((p) => lines.push(`player joined: ${p.name}${p.phone ? '' : ' (no phone)'}`));
+    .forEach((p) => lines.push(`player joined: ${p.name}${p.phone ? '' : ' (phoneless)'}`));
   prev.players
     .filter((p) => !next.players.some(({ id }) => id === p.id))
     .forEach((p) => lines.push(`player removed: ${p.name}`));
@@ -43,17 +43,19 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
     lines.push(table.paused ? 'game paused' : 'game resumed');
   }
 
-  const sameTurn = before?.playerId === turn.playerId && before.card.trackId === turn.card.trackId;
+  const sameTurn = before?.playerId === turn.playerId && before.card.spotifyId === turn.card.spotifyId;
 
   if (!before || !sameTurn) {
-    lines.push(`round ${table.round}: ${nameOf(turn.playerId)} guesses ${cardText(turn.card)}`);
+    lines.push(`round ${table.round}: ${nameOf(turn.playerId)} places ${cardText(turn.card)}`);
   } else {
-    turn.steals.slice(before.steals.length).forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at gap ${s.gap}`));
+    turn.steals
+      .slice(before.steals.length)
+      .forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at position ${s.position}`));
 
-    if (turn.step === 'guessing' && turn.gap !== null && turn.gap !== before.gap) {
-      lines.push(`${nameOf(turn.playerId)} picked gap ${turn.gap}`);
-    } else if (before.step === 'guessing' && turn.step !== 'guessing' && turn.gap !== null) {
-      lines.push(`${nameOf(turn.playerId)} locked in at gap ${turn.gap}`);
+    if (turn.step === 'placing' && turn.position !== null && turn.position !== before.position) {
+      lines.push(`${nameOf(turn.playerId)} confirmed position ${turn.position}`);
+    } else if (before.step === 'placing' && turn.step !== 'placing' && turn.position !== null) {
+      lines.push(`${nameOf(turn.playerId)} gave the answer at position ${turn.position}`);
     }
 
     if (before.step !== turn.step) {
@@ -65,7 +67,7 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
           lines.push(`reveal: ${turn.outcome}${turn.stolenBy ? `, card goes to ${nameOf(turn.stolenBy)}` : ''}`);
           break;
         default:
-          lines.push('back to guessing');
+          lines.push('back to placing');
       }
     }
   }

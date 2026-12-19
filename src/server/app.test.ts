@@ -2,7 +2,7 @@ import { request, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import { DEFAULT_SETTINGS, type HostView, type JoinLink, type PlayerView, type Seat } from '../shared/game';
+import { DEFAULT_SETTINGS, type TvView, type JoinLink, type PlayerView, type JoinedPlayer } from '../shared/game';
 import { createApp, stopApp, NAME } from './app';
 import { KvStore } from './core';
 
@@ -25,7 +25,7 @@ describe('app', () => {
       hostKey,
       version: 'test',
       pageAssets: () => PAGE_ASSETS,
-      decksDir: path.join(__dirname, 'decks/fixtures'),
+      collectionsDir: path.join(__dirname, 'collections/fixtures'),
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
@@ -68,11 +68,11 @@ describe('app', () => {
       body: JSON.stringify({ name, avatar }),
     });
 
-  const seatOf = async (name: string): Promise<Seat> => {
+  const joinedPlayerOf = async (name: string): Promise<JoinedPlayer> => {
     const res = await join(name);
     expect(res.status).toBe(200);
 
-    return (await res.json()) as Seat;
+    return (await res.json()) as JoinedPlayer;
   };
 
   const openStream = async (path: string, headers: Record<string, string> = {}): Promise<Stream> => {
@@ -117,8 +117,8 @@ describe('app', () => {
     expect(await page.text()).toContain(PAGE_ASSETS.js);
   });
 
-  describe('host screen', () => {
-    it('serves the host page at /admin to anyone, without a key', async () => {
+  describe('TV', () => {
+    it('serves the TV page at /admin to anyone, without a key', async () => {
       const page = await get('/admin');
 
       expect(page.status).toBe(200);
@@ -199,7 +199,7 @@ describe('app', () => {
       });
 
       it('answers 401 on every host route and on /admin (the page still loads) without the key', async () => {
-        for (const path of ['/api/host/session', '/api/host/events', '/api/host/join', '/api/host/decks']) {
+        for (const path of ['/api/host/session', '/api/host/events', '/api/host/join', '/api/host/collections']) {
           expect([path, (await get(path)).status]).toEqual([path, 401]);
         }
 
@@ -231,7 +231,7 @@ describe('app', () => {
         expect((await get('/api/host/session', { Cookie: 'mp_host_key=wrong' })).status).toBe(401);
       });
 
-      it('stops guessing: the tries per minute are capped', async () => {
+      it('stops a brute-force search for the key: the tries per minute are capped', async () => {
         const statuses: number[] = [];
 
         for (let i = 0; i < 12; i++) {
@@ -244,14 +244,14 @@ describe('app', () => {
   });
 
   describe('join', () => {
-    it('seats a player and gives the phone its view by token', async () => {
-      const seat = await seatOf(' Tomek ');
+    it('adds a player and gives the phone its view by Player key', async () => {
+      const joinedPlayer = await joinedPlayerOf(' Tomek ');
 
-      const res = await get('/api/player/view', { 'X-Player-Token': seat.token });
+      const res = await get('/api/player/view', { 'X-Player-Key': joinedPlayer.playerKey });
       expect(res.status).toBe(200);
       const view = (await res.json()) as PlayerView;
       expect(view.me).toEqual({
-        id: seat.playerId,
+        id: joinedPlayer.playerId,
         name: 'Tomek',
         color: '#33C0E4',
         avatar: 'avatar-1',
@@ -261,7 +261,7 @@ describe('app', () => {
         stats: { steals: 0, right: 0 },
       });
       expect(view.players).toHaveLength(1);
-      expect(JSON.stringify(view)).not.toContain(seat.token);
+      expect(JSON.stringify(view)).not.toContain(joinedPlayer.playerKey);
     });
 
     it.each([
@@ -276,16 +276,18 @@ describe('app', () => {
     });
 
     it('refuses a name that is taken, ignoring case and Polish letters', async () => {
-      await seatOf('Łukasz');
+      await joinedPlayerOf('Łukasz');
 
       const res = await join('LUKASZ');
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: 'name-taken' });
     });
 
-    it('seats a player with the picked avatar, refuses a taken or unknown one and lists the taken ones', async () => {
-      const seat = (await (await join('Tomek', 'avatar-12')).json()) as Seat;
-      const view = (await (await get('/api/player/view', { 'X-Player-Token': seat.token })).json()) as PlayerView;
+    it('adds a player with the picked avatar, refuses a taken or unknown one and lists the taken ones', async () => {
+      const joinedPlayer = (await (await join('Tomek', 'avatar-12')).json()) as JoinedPlayer;
+      const view = (await (
+        await get('/api/player/view', { 'X-Player-Key': joinedPlayer.playerKey })
+      ).json()) as PlayerView;
       expect(view.me.avatar).toBe('avatar-12');
 
       const taken = await join('Ola', 'avatar-12');
@@ -298,62 +300,91 @@ describe('app', () => {
     });
 
     it('keeps the avatar after a server restart', async () => {
-      const seat = (await (await join('Tomek', 'avatar-9')).json()) as Seat;
+      const joinedPlayer = (await (await join('Tomek', 'avatar-9')).json()) as JoinedPlayer;
       await stop();
       await start();
 
-      const view = (await (await get('/api/player/view', { 'X-Player-Token': seat.token })).json()) as PlayerView;
+      const view = (await (
+        await get('/api/player/view', { 'X-Player-Key': joinedPlayer.playerKey })
+      ).json()) as PlayerView;
       expect(view.me.avatar).toBe('avatar-9');
     });
 
-    it('answers 404 for an unknown token, so the phone shows the join form', async () => {
+    it('answers 404 for an unknown Player key, so the phone shows the join form', async () => {
       expect((await get('/api/player/view', { 'X-Player-Token': 'nope' })).status).toBe(404);
       expect((await get('/api/player/view')).status).toBe(404);
-      expect((await get('/api/player/events', { Cookie: 'mp_seat=nope' })).status).toBe(404);
+      expect((await get('/api/player/events', { Cookie: 'mp_player_key=nope' })).status).toBe(404);
       expect((await get('/api/player/events')).status).toBe(404);
+    });
+
+    it('sets the Player key cookie and clears the cookie of the old name', async () => {
+      const { playerKey } = await joinedPlayerOf('Tomek');
+
+      const res = await fetch(`${url}/api/player/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Player-Key': playerKey },
+      });
+
+      expect(res.status).toBe(204);
+      const cookies = res.headers.getSetCookie();
+      expect(cookies).toEqual([
+        expect.stringMatching(/^mp_player_key=[^;]+;.*HttpOnly.*SameSite=Strict/i),
+        expect.stringMatching(/^mp_seat=;.*Expires=Thu, 01 Jan 1970/i),
+      ]);
+    });
+
+    it('gives an old phone its Player back with the old header and cookie names', async () => {
+      const { playerId, playerKey } = await joinedPlayerOf('Tomek');
+
+      const view = (await (await get('/api/player/view', { 'X-Player-Token': playerKey })).json()) as PlayerView;
+      expect(view.me.id).toBe(playerId);
+      const phone = await openStream('/api/player/events', { Cookie: `mp_seat=${playerKey}` });
+      expect(((await phone.next()) as PlayerView).me.id).toBe(playerId);
     });
   });
 
   describe('live views and reconnect', () => {
-    it('pushes a fresh view to the host and the phones when a player joins', async () => {
-      const host = await openStream('/api/host/events');
-      expect(await host.next()).toEqual({
+    it('pushes a fresh view to the TV and the phones when a player joins', async () => {
+      const tv = await openStream('/api/host/events');
+      expect(await tv.next()).toEqual({
         phase: 'lobby',
         players: [],
         table: null,
         turnId: null,
         problem: null,
         songDurationMs: null,
-        revealedTrackId: null,
+        revealedSpotifyId: null,
         target: 10,
         settings: DEFAULT_SETTINGS,
         standings: null,
         undo: null,
       });
-      const kasia = await seatOf('Kasia');
-      expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);
+      const kasia = await joinedPlayerOf('Kasia');
+      expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);
       const phone = await openStream('/api/player/events', {
-        Cookie: `mp_seat=${kasia.token}`,
+        Cookie: `mp_player_key=${kasia.playerKey}`,
       });
       expect(((await phone.next()) as PlayerView).me.name).toBe('Kasia');
 
-      await seatOf('Ola');
+      await joinedPlayerOf('Ola');
 
-      expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia', 'Ola']);
+      expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia', 'Ola']);
       const phoneView = (await phone.next()) as PlayerView;
       expect(phoneView.me.name).toBe('Kasia');
       expect(phoneView.players.map((p) => p.name)).toEqual(['Kasia', 'Ola']);
     });
 
-    it('keeps the lobby and the seats after a server restart', async () => {
-      const seat = await seatOf('Kasia');
+    it('keeps the lobby and the players after a server restart', async () => {
+      const joinedPlayer = await joinedPlayerOf('Kasia');
       await stop();
       await start();
 
-      const view = (await (await get('/api/player/view', { 'X-Player-Token': seat.token })).json()) as PlayerView;
-      expect(view.me).toMatchObject({ id: seat.playerId, name: 'Kasia' });
-      const host = await openStream('/api/host/events');
-      expect(((await host.next()) as HostView).players.map((p) => p.name)).toEqual(['Kasia']);
+      const view = (await (
+        await get('/api/player/view', { 'X-Player-Key': joinedPlayer.playerKey })
+      ).json()) as PlayerView;
+      expect(view.me).toMatchObject({ id: joinedPlayer.playerId, name: 'Kasia' });
+      const tv = await openStream('/api/host/events');
+      expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);
     });
   });
   describe('manifest', () => {

@@ -7,10 +7,10 @@ import {
   type Page,
 } from '@playwright/test';
 
-import type { Seat } from '../src/shared/game';
+import type { JoinedPlayer } from '../src/shared/game';
 import { TENANT_COOKIE } from './constants';
 
-const HOST_VIEWPORT = { width: 1440, height: 810 };
+const TV_VIEWPORT = { width: 1440, height: 810 };
 const IGNORED_CONSOLE = [
   /status of 4\d\d/,
   /ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_INTERNET_DISCONNECTED|Connection terminated unexpectedly/,
@@ -20,17 +20,17 @@ const IGNORED_CONSOLE = [
 const WEBKIT_CANCELLED_FETCH = /\/api\/((host|player)\/[\w-]+|avatars)(\?.*)? due to access control checks\.$/;
 
 export type Party = {
-  openHost: () => Promise<Page>;
-  joinByApi: (name: string) => Promise<Seat>;
+  openTv: () => Promise<Page>;
+  joinByApi: (name: string) => Promise<JoinedPlayer>;
   openPhone: () => Promise<Page>;
   dropStreams: () => Promise<void>;
   /** 0 = none. */
   setStealMs: (ms: number) => Promise<void>;
   endStealWindow: () => Promise<void>;
-  /** Gap pick: the card drops. Title step: the gap is locked with no answer. */
+  /** Selection: the card drops. Answer step: the position is sent with no answer. */
   endClock: () => Promise<void>;
-  /** Lets the held card data requests of a link-only deck answer (`test.use({ decks: 'link-only' })`). */
-  releaseTracks: () => Promise<void>;
+  /** Lets the held card data requests of a link-only collection answer (`test.use({ collections: 'link-only' })`). */
+  releaseSongs: () => Promise<void>;
 };
 
 /** The test ends the window with `party.endStealWindow()` after its clicks, so a slow phone never races the reveal. */
@@ -58,11 +58,11 @@ const watch = (page: Page, problems: string[]): void => {
   });
 };
 
-const postJoin = async (request: APIRequestContext, name: string): Promise<Seat> => {
+const postJoin = async (request: APIRequestContext, name: string): Promise<JoinedPlayer> => {
   const res = await request.post('/api/join', { data: { name } });
   expect(res.ok(), `join ${name}`).toBe(true);
 
-  return (await res.json()) as Seat;
+  return (await res.json()) as JoinedPlayer;
 };
 
 const skipRevealShow = (): void => {
@@ -74,69 +74,69 @@ const skipRevealShow = (): void => {
 
 export const test = base.extend<{
   party: Party;
-  /** The steal window in ms. 0 = none: a lock-in reveals at once. */
+  /** The steal window in ms. 0 = none: an Answer reveals at once. */
   stealMs: number;
   /** Fixes the deck order and the turn order, for a script that needs known cards. 0 = random. */
   seed: number;
   covers: boolean;
-  /** The host screen plays the reveal show. Off by default, as on a TV with reduced motion. */
+  /** The TV plays the reveal show. Off by default, as on a TV with reduced motion. */
   motion: boolean;
-  /** The host page does not press "Dalej" of the show at once: a spec looks at the still show. */
+  /** The TV page does not press "Dalej" of the show at once: a spec looks at the still show. */
   stillShow: boolean;
-  /** `link-only`: one deck with only Spotify links. Its card data waits for `releaseTracks`. */
-  decks: 'fixtures' | 'link-only';
+  /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. */
+  collections: 'fixtures' | 'link-only';
 }>({
   stealMs: [0, { option: true }],
   seed: [0, { option: true }],
   covers: [false, { option: true }],
   motion: [false, { option: true }],
   stillShow: [false, { option: true }],
-  decks: ['fixtures', { option: true }],
-  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow, decks }, use, testInfo) => {
+  collections: ['fixtures', { option: true }],
+  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow, collections }, use, testInfo) => {
     const url = baseURL ?? '';
     const created = await page.request.post(
-      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&decks=${decks}`,
+      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&collections=${collections}`,
     );
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };
     const problems: string[] = [];
     const contexts: BrowserContext[] = [];
-    let host: BrowserContext | undefined;
+    let tv: BrowserContext | undefined;
 
     await page.context().addCookies([cookie]);
     watch(page, problems);
 
-    const hostContext = async (): Promise<BrowserContext> => {
-      if (host) {
-        return host;
+    const tvContext = async (): Promise<BrowserContext> => {
+      if (tv) {
+        return tv;
       }
 
-      host = await browser.newContext({
+      tv = await browser.newContext({
         baseURL: url,
-        viewport: HOST_VIEWPORT,
+        viewport: TV_VIEWPORT,
         locale: 'pl-PL',
         reducedMotion: motion ? 'no-preference' : 'reduce',
       });
-      await host.addCookies([cookie]);
+      await tv.addCookies([cookie]);
 
       if (!motion && !stillShow) {
-        await host.addInitScript(skipRevealShow);
+        await tv.addInitScript(skipRevealShow);
       }
 
-      contexts.push(host);
+      contexts.push(tv);
 
-      return host;
+      return tv;
     };
 
     await use({
-      openHost: async () => {
-        const hostPage = await (await hostContext()).newPage();
-        watch(hostPage, problems);
-        await hostPage.goto('/admin');
+      openTv: async () => {
+        const tvPage = await (await tvContext()).newPage();
+        watch(tvPage, problems);
+        await tvPage.goto('/admin');
 
-        return hostPage;
+        return tvPage;
       },
-      joinByApi: async (name) => postJoin((await hostContext()).request, name),
+      joinByApi: async (name) => postJoin((await tvContext()).request, name),
       openPhone: async () => {
         const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, locale } = testInfo.project.use;
         const context = await browser.newContext({
@@ -168,8 +168,8 @@ export const test = base.extend<{
       endClock: async () => {
         expect((await page.request.post('/__e2e/clock/end')).ok(), 'turn clock ended').toBe(true);
       },
-      releaseTracks: async () => {
-        expect((await page.request.post('/__e2e/tracks/release')).ok(), 'card data released').toBe(true);
+      releaseSongs: async () => {
+        expect((await page.request.post('/__e2e/songs/release')).ok(), 'card data released').toBe(true);
       },
     });
 
@@ -180,10 +180,10 @@ export const test = base.extend<{
 });
 
 /** Returns when the game screen shows, so the game and its first clock exist on the server. */
-export const startGame = async (host: Page): Promise<void> => {
-  await host.getByTestId('start-game').click();
-  await host.getByTestId('intro-skip').click();
-  await expect(host.getByTestId('host-game')).toBeVisible();
+export const startGame = async (tv: Page): Promise<void> => {
+  await tv.getByTestId('start-game').click();
+  await tv.getByTestId('intro-skip').click();
+  await expect(tv.getByTestId('tv-game')).toBeVisible();
 };
 
 export const meBar = (phone: Page): Locator => phone.getByTestId('me-bar');
@@ -219,12 +219,12 @@ export const expectWholeRing = async (avatar: Locator): Promise<void> => {
 
 export { expect };
 
-export const titleAsk = (phone: Page): Locator => phone.locator('[data-screen="ask"]');
+export const askStep = (phone: Page): Locator => phone.locator('[data-screen="ask"]');
 
-export const titleStep = (phone: Page): Locator => phone.locator('[data-screen="say"], [data-screen="type"]');
+export const answerStep = (phone: Page): Locator => phone.locator('[data-screen="say"], [data-screen="type"]');
 
 export const knowTitle = async (phone: Page): Promise<void> => {
-  await expect(titleAsk(phone)).toContainText('Znasz tytuł i wykonawcę?');
-  await titleAsk(phone).getByTestId('ask-yes').click();
-  await expect(titleStep(phone)).toBeVisible();
+  await expect(askStep(phone)).toContainText('Znasz tytuł i wykonawcę?');
+  await askStep(phone).getByTestId('ask-yes').click();
+  await expect(answerStep(phone)).toBeVisible();
 };

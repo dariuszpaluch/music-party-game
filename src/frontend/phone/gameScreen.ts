@@ -4,12 +4,12 @@ import { watchStage } from './watchStage';
 
 export type GameView = PlayerView & { table: TableView };
 
-/** `say` and `type` are the title step (the host's answer mode). `good` / `bad`: my result, `swin` / `sbad`: my steal, `reveal`: everyone else. */
+/** `say` and `type` are the Answer step (the host's answer mode). `good` / `bad`: my result, `swin` / `sbad`: my steal, `reveal`: everyone else. */
 export type GameScreen =
   | 'paused'
   | 'wait'
   | 'exch'
-  | 'pick'
+  | 'selection'
   | 'skip'
   | 'ask'
   | 'say'
@@ -18,7 +18,7 @@ export type GameScreen =
   | 'bad'
   | 'steal'
   | 'passed'
-  | 'spick'
+  | 'thiefSelection'
   | 'sdone'
   | 'osteal'
   | 'ownsteal'
@@ -50,7 +50,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
       return turn.steal?.thief ? 'osteal' : 'ownsteal';
     }
 
-    if (turn.step !== 'guessing') {
+    if (turn.step !== 'placing') {
       return turn.reveal?.outcome === 'right' ? 'good' : 'bad';
     }
 
@@ -58,11 +58,11 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
       return 'ask';
     }
 
-    if (turn.pickedGap !== null) {
+    if (turn.confirmedSelection !== null) {
       return view.answerMode === 'voice' ? 'say' : 'type';
     }
 
-    return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'pick';
+    return asking === 'skip' && me.tokens >= SKIP_COST ? 'skip' : 'selection';
   }
 
   if (asking === 'trade' && canTrade(view)) {
@@ -70,7 +70,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
   }
 
   switch (watchStage(turn, me.id)) {
-    case 'picking':
+    case 'selecting':
     case 'typing':
       return 'wait';
     case 'reveal':
@@ -80,7 +80,7 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
     case 'othersteals':
       return 'osteal';
     case 'isteal':
-      return 'spick';
+      return 'thiefSelection';
     case 'stealdone':
       return 'sdone';
   }

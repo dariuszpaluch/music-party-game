@@ -5,13 +5,13 @@ import type { Dictionary, GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import styles from './SpendActions.module.css';
 
-const TOKEN_HEADER = 'X-Player-Token';
+const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 export type SpendAction = 'skip' | 'trade';
 
 type SpendOptions = {
   t: Dictionary;
-  token: string;
+  playerKey: string;
   tokens: number;
   paused: boolean;
   /** Names the turn and its step. The open question closes when it changes (a pause keeps it). */
@@ -21,7 +21,7 @@ type SpendOptions = {
 
 export const useSpend = ({
   t,
-  token,
+  playerKey,
   tokens,
   paused,
   turnKey,
@@ -58,7 +58,7 @@ export const useSpend = ({
 
     inFlight.current = true;
     setSending(true);
-    void postAction(`/api/player/${action}`, {}, { [TOKEN_HEADER]: token }).then((refused) => {
+    void postAction(`/api/player/${action}`, {}, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
       setProblem(refused);
 
       if (!refused && action === 'skip') {

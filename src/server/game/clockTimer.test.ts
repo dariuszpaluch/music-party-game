@@ -10,12 +10,12 @@ import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { newGame, type Card } from './state';
 import { claimSteal, startSteal } from './steal';
-import { lockIn, pickGap, selectGap, start } from './turn';
+import { giveAnswer, confirmSelection, select, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const START = 5_000_000;
-const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title: `Song ${n}`, artist: 'x', year });
+const card = (n: number, year: number): Card => ({ spotifyId: `song-${n}`, title: `Song ${n}`, artist: 'x', year });
 
 describe('clock timer: the steal window', () => {
   let store: KvStore;
@@ -44,8 +44,8 @@ describe('clock timer: the steal window', () => {
       changeGame,
       player: music.player,
       speaker: async () => ({ id: 's', name: 's', restricted: false, supportsVolume: false }),
-      volume: async () => 50,
-      guessVolume: async () => 25,
+      revealVolume: async () => 50,
+      quietVolume: async () => 25,
       cover: async () => null,
     });
     const realReveal = effects.revealTurn;
@@ -83,7 +83,7 @@ describe('clock timer: the steal window', () => {
     playCalls = 0;
     refusals = 0;
     const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-      const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+      const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
       if (!result.ok) {
         throw new Error(result.error);
@@ -92,9 +92,9 @@ describe('clock timer: the steal window', () => {
       return result.state;
     }, newGame());
     await game.set(
-      start(lobby, { cards: [card(1, 1980), card(2, 1970), card(3, 1990)], editions: [], random: () => 0 }),
+      start(lobby, { cards: [card(1, 1980), card(2, 1970), card(3, 1990)], collections: [], random: () => 0 }),
     );
-    await game.update((state) => startSteal(lockIn(state, 'p2', 1), clock));
+    await game.update((state) => startSteal(giveAnswer(state, 'p2', 1), clock));
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -153,10 +153,10 @@ describe('clock timer: the steal window', () => {
     expect(await step()).toBe('revealed');
   });
 
-  it('a thief who does not pick in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
+  it('a thief who does not confirm in 10 s loses the chance; the steal clock then runs on, also after a restart', async () => {
     await game.update((state) => ({
       ...state,
-      players: [...state.players, { ...state.players[0], id: 'p3', token: 't3', name: 'Tomek', phone: false }],
+      players: [...state.players, { ...state.players[0], id: 'p3', playerKey: 't3', name: 'Tomek', phone: false }],
     }));
     await advance(4_000);
     await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
@@ -164,9 +164,9 @@ describe('clock timer: the steal window', () => {
     await restarted.sync();
 
     await advance(9_999);
-    expect((await turn()).thief).toEqual({ playerId: 'p1', picking: true });
+    expect((await turn()).thief).toEqual({ playerId: 'p1', selecting: true });
     await advance(1);
-    expect((await turn()).thief).toEqual({ playerId: 'p1', picking: false });
+    expect((await turn()).thief).toEqual({ playerId: 'p1', selecting: false });
     expect((await turn()).steals).toEqual([]);
     expect((await game.get()).undo.at(-1)?.move).toBe('steal');
     await advance(5_999);
@@ -175,7 +175,7 @@ describe('clock timer: the steal window', () => {
     expect(await step()).toBe('revealed');
   });
 
-  it('a thief who does not pick in 10 s ends the window early when nobody else can steal, with the reveal music', async () => {
+  it('a thief who does not confirm in 10 s ends the window early when nobody else can steal, with the reveal music', async () => {
     await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
     await timerOf().sync();
 
@@ -188,7 +188,7 @@ describe('clock timer: the steal window', () => {
   it('does nothing for a turn that is not in the window', async () => {
     await game.update((state) => ({
       ...state,
-      table: { ...state.table!, turn: { ...state.table!.turn, step: 'guessing' as const } },
+      table: { ...state.table!, turn: { ...state.table!.turn, step: 'placing' as const } },
     }));
     await timerOf().sync();
 
@@ -197,14 +197,14 @@ describe('clock timer: the steal window', () => {
     expect(revealCalls).toBe(0);
   });
 
-  describe('the gap pick and the title step', () => {
-    const GAP_PICK_MS = 60_000;
-    const TITLE_MS = 20_000;
+  describe('the Selection and the Answer step', () => {
+    const SELECTION_MS = 60_000;
+    const ANSWER_MS = 20_000;
     const AUTO_MS = 20_000;
     beforeEach(async () => {
       await game.update((state) => {
         const table = state.table!;
-        const turn = { ...table.turn, step: 'guessing' as const, gap: null, stealEndsAt: null, clock: null };
+        const turn = { ...table.turn, step: 'placing' as const, position: null, stealEndsAt: null, clock: null };
 
         return settleClock({ ...state, table: { ...table, turn } }, clock);
       });
@@ -213,8 +213,8 @@ describe('clock timer: the steal window', () => {
     it('drops the card when the time is up, with the reveal music and an undo step', async () => {
       await timerOf().sync();
 
-      await advance(GAP_PICK_MS - 1);
-      expect(await step()).toBe('guessing');
+      await advance(SELECTION_MS - 1);
+      expect(await step()).toBe('placing');
       await advance(1);
 
       expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
@@ -226,19 +226,19 @@ describe('clock timer: the steal window', () => {
       await game.update((state) => ({ ...state, table: { ...state.table!, deck: [card(7, 2000), card(8, 2001)] } }));
 
       await timerOf().sync();
-      await advance(GAP_PICK_MS);
+      await advance(SELECTION_MS);
       expect(await turn()).toMatchObject({ step: 'revealed', playerId: 'p2' });
 
       await advance(AUTO_MS - 1);
       expect(await turn()).toMatchObject({ step: 'revealed', playerId: 'p2' });
       await advance(1);
 
-      expect(await turn()).toMatchObject({ step: 'guessing', playerId: 'p1', clock: { name: 'gapPick' } });
+      expect(await turn()).toMatchObject({ step: 'placing', playerId: 'p1', clock: { name: 'selection' } });
       expect(playCalls).toBe(1);
       expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'next', player: null });
     });
 
-    it('keeps the time left over a pause and a restart', async () => {
+    it('keeps the time left over a pause and a server restart', async () => {
       await timerOf().sync();
       await advance(20_000);
       await game.update((state) => setPaused(state, true, clock));
@@ -247,25 +247,25 @@ describe('clock timer: the steal window', () => {
       const restarted = timerOf();
       await restarted.sync();
       await advance(600_000);
-      expect(await step()).toBe('guessing');
+      expect(await step()).toBe('placing');
 
       await game.update((state) => setPaused(state, false, clock));
       await restarted.sync();
       await advance(39_999);
-      expect(await step()).toBe('guessing');
+      expect(await step()).toBe('placing');
       await advance(1);
       expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
     });
 
-    it('takes a selected gap as confirmed when the gap pick runs out: the ask step gets its own clock, no undo step', async () => {
-      await game.update((state) => selectGap(state, 'p2', 1));
+    it('takes a Selection as the Confirmed selection when the Selection clock runs out: the ask step gets its own clock, no undo step', async () => {
+      await game.update((state) => select(state, 'p2', 1));
       const undoBefore = (await game.get()).undo.length;
       await timerOf().sync();
 
-      await advance(GAP_PICK_MS);
+      await advance(SELECTION_MS);
       expect(await turn()).toMatchObject({
-        step: 'guessing',
-        gap: 1,
+        step: 'placing',
+        position: 1,
         ask: 'open',
         clock: { name: 'ask', endsAt: clock + ASK_MS },
       });
@@ -273,24 +273,24 @@ describe('clock timer: the steal window', () => {
       expect((await game.get()).undo).toHaveLength(undoBefore);
 
       await advance(ASK_MS);
-      expect(await turn()).toMatchObject({ step: 'stealing', gap: 1, ask: 'no', answer: { verdict: 'none' } });
+      expect(await turn()).toMatchObject({ step: 'stealing', position: 1, ask: 'no', answer: { verdict: 'none' } });
       expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'ask-no', player: 'Ola' });
     });
 
-    it('locks the picked gap in with no answer when the title time is up, then the steal window runs', async () => {
-      await game.update((state) => settleClock(answerAsk(pickGap(state, 'p2', 1), 'p2', true, clock), clock));
+    it('confirms the Selection with no answer when the Answer step time is up, then the steal window runs', async () => {
+      await game.update((state) => settleClock(answerAsk(confirmSelection(state, 'p2', 1), 'p2', true, clock), clock));
       await timerOf().sync();
 
-      await advance(TITLE_MS - 1);
-      expect(await turn()).toMatchObject({ step: 'guessing', gap: 1 });
+      await advance(ANSWER_MS - 1);
+      expect(await turn()).toMatchObject({ step: 'placing', position: 1 });
       await advance(1);
 
       expect(await turn()).toMatchObject({
         step: 'stealing',
-        gap: 1,
+        position: 1,
         answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       });
-      expect((await game.get()).undo.at(-1)?.move).toBe('lock-in');
+      expect((await game.get()).undo.at(-1)?.move).toBe('answer');
       await advance(STEAL_MS);
       expect(await turn()).toMatchObject({ step: 'revealed' });
     });

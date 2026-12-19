@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import type { PlayerView, Standing, TableView } from '../../shared/game';
-import { rowsOf, type Row } from '../host/game/endScreen';
 import type { Dictionary } from '../shared/i18n';
 import { medalOf, type Medal } from '../shared/medal';
+import { rowsOf, type Row } from '../tv/game/endScreen';
 import { Avatar } from '../ui/Avatar';
 import { FloatingNotes, type NoteShape } from '../ui/FloatingNotes';
 import { Record as LedRecord } from '../ui/Record';

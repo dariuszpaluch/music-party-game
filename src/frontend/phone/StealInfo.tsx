@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { PublicPlayer, StealWindow } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { gapBounds } from '../shared/timeline';
+import { positionBounds } from '../shared/timeline';
 import { Avatar } from '../ui/Avatar';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
@@ -26,13 +26,13 @@ export const OtherSteals = ({
   steal: StealWindow;
   thief: PublicPlayer | undefined;
 }): ReactNode => {
-  const picking = steal.thief?.picking ?? false;
-  const timedOut = !picking && !steal.picks.some(({ playerId }) => playerId === steal.thief?.playerId);
+  const selecting = steal.thief?.selecting ?? false;
+  const timedOut = !selecting && !steal.confirmedSelections.some(({ playerId }) => playerId === steal.thief?.playerId);
   const title = stealTitleOf(t, thief, timedOut);
 
   return (
     <InfoScreen
-      data-testid="steal-challenger"
+      data-testid="steal-thief"
       art={
         thief && (
           <Avatar
@@ -48,7 +48,7 @@ export const OtherSteals = ({
         )
       }
       title={title}
-      sub={picking ? t.stealStill : t.stealSoon}
+      sub={selecting ? t.stealStill : t.stealSoon}
     />
   );
 };
@@ -75,15 +75,15 @@ export const StealPassed = ({ t, active }: { t: Dictionary; active: PublicPlayer
 
 export const StealDone = ({
   t,
-  pick,
+  confirmedSelection,
   active,
 }: {
   t: Dictionary;
-  /** The gap I sent, or null when the time ran out without one. */
-  pick: number | null;
+  /** The position I sent, or null when the time ran out without one. */
+  confirmedSelection: number | null;
   active: PublicPlayer;
 }): ReactNode =>
-  pick === null ? (
+  confirmedSelection === null ? (
     <InfoScreen role="status" data-testid="steal-timeout" title={t.stealTimeoutTitle} sub={t.stealTimeout} />
   ) : (
     <InfoScreen
@@ -94,19 +94,27 @@ export const StealDone = ({
         </span>
       }
       title={t.stealSaved}
-      sub={t.stealSavedLead(t.gapShort(gapBounds(active.timeline, pick)))}
+      sub={t.stealSavedLead(t.positionShort(positionBounds(active.timeline, confirmedSelection)))}
     >
       <Chip tone="steal">{t.oneTokenLost}</Chip>
     </InfoScreen>
   );
 
-export const OwnSteal = ({ t, me, lockedGap }: { t: Dictionary; me: PublicPlayer; lockedGap: number }): ReactNode => (
+export const OwnSteal = ({
+  t,
+  me,
+  confirmedSelection,
+}: {
+  t: Dictionary;
+  me: PublicPlayer;
+  confirmedSelection: number;
+}): ReactNode => (
   <InfoScreen
     data-testid="steal-others"
     art={
       <Avatar avatar={me.avatar} name={me.name} color={me.color} size={88} ring="player" ringWidth={4} gapWidth={4} />
     }
     title={t.stealOwnTitle}
-    sub={t.stealOwnLead(t.gapShort(gapBounds(me.timeline, lockedGap)))}
+    sub={t.stealOwnLead(t.positionShort(positionBounds(me.timeline, confirmedSelection)))}
   />
 );

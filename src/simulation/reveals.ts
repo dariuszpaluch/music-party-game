@@ -2,36 +2,37 @@ import type { GameState, Turn } from '../server/game/state';
 import { tokensOf } from './tokenRules';
 import { activeTimeline } from './turnMoves';
 
-export const fits = (timeline: readonly { year: number }[], gap: number, year: number): boolean =>
-  timeline.slice(0, gap).every((card) => card.year <= year) && timeline.slice(gap).every((card) => card.year >= year);
+export const fits = (timeline: readonly { year: number }[], position: number, year: number): boolean =>
+  timeline.slice(0, position).every((card) => card.year <= year) &&
+  timeline.slice(position).every((card) => card.year >= year);
 
-export const revealCounts = { active: 0, thief: 0, discard: 0, wrongThief: 0 };
+export const revealCounts = { active: 0, thief: 0, dropped: 0, wrongThief: 0 };
 
-const revealKindOf = (activeRight: boolean, thiefRight: boolean): 'active' | 'thief' | 'discard' => {
+const revealKindOf = (activeRight: boolean, thiefRight: boolean): 'active' | 'thief' | 'dropped' => {
   if (activeRight) {
     return 'active';
   }
 
-  return thiefRight ? 'thief' : 'discard';
+  return thiefRight ? 'thief' : 'dropped';
 };
 
 /**
- * The card goes to the active player when their gap is right, else to the thief when their gap is right and the thief
- * is still at the table, else to the discard pile. Never to two of them.
+ * The card goes to the active player when their position is right, else to the thief when their position is right and the thief
+ * is still at the table, else it is a Dropped card. Never to two of them.
  */
 export const revealGivesCardOnce = (before: GameState, after: GameState): void => {
   const turn = before.table?.turn;
   const next = after.table;
 
-  if (!turn || !next || turn.gap === null) {
-    throw new Error('the window had no locked gap');
+  if (!turn || !next || turn.position === null) {
+    throw new Error('the window had no answered position');
   }
 
   const timeline = activeTimeline(before);
-  const pick = turn.steals.find(({ playerId }) => before.players.some(({ id }) => id === playerId));
-  const activeRight = fits(timeline, turn.gap, turn.card.year);
-  const thiefRight = !activeRight && !!pick && fits(timeline, pick.gap, turn.card.year);
-  const thiefId = thiefRight ? pick.playerId : null;
+  const confirmed = turn.steals.find(({ playerId }) => before.players.some(({ id }) => id === playerId));
+  const activeRight = fits(timeline, turn.position, turn.card.year);
+  const thiefRight = !activeRight && !!confirmed && fits(timeline, confirmed.position, turn.card.year);
+  const thiefId = thiefRight ? confirmed.playerId : null;
   const receiver = activeRight ? turn.playerId : thiefId;
   const lengthOf = (state: GameState, id: string) => state.players.find((player) => player.id === id)?.timeline.length;
 
@@ -47,26 +48,26 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
     }
   }
 
-  const discarded = next.discard.length - (before.table?.discard.length ?? 0);
+  const dropped = next.droppedCards.length - (before.table?.droppedCards.length ?? 0);
 
-  if (discarded !== (receiver ? 0 : 1)) {
-    throw new Error(`${discarded} cards discarded, receiver is ${receiver}`);
+  if (dropped !== (receiver ? 0 : 1)) {
+    throw new Error(`${dropped} cards dropped, receiver is ${receiver}`);
   }
 
   const placed = after.players
     .find(({ id }) => id === receiver)
-    ?.timeline.some((card) => card.trackId === turn.card.trackId);
+    ?.timeline.some((card) => card.spotifyId === turn.card.spotifyId);
 
   if (receiver && !placed) {
     throw new Error(`the card is not on the timeline of ${receiver}`);
   }
 
-  if (!activeRight && pick && !thiefRight) {
+  if (!activeRight && confirmed && !thiefRight) {
     revealCounts.wrongThief += 1;
   }
 
   revealCounts[revealKindOf(activeRight, thiefRight)] += 1;
-  const stolenBy = thiefRight ? pick.playerId : null;
+  const stolenBy = thiefRight ? confirmed.playerId : null;
 
   if (next.turn.stolenBy !== stolenBy) {
     throw new Error(`stolenBy is ${next.turn.stolenBy}, not ${stolenBy}`);
@@ -78,7 +79,7 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
 };
 
 /**
- * Whether the thief of `turn` was the last one who could steal (one thief per window). A seat without a phone keeps the
+ * Whether the thief of `turn` was the last one who could steal (one thief per window). A Phoneless player keeps the
  * window open for its full time.
  */
 export const noOneLeftAfterThief = (state: GameState, turn: Turn): boolean =>

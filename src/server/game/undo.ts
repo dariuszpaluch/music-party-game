@@ -1,10 +1,10 @@
 // Idea from Needledrop (MIT): undo as a stack of state snapshots.
-import { UNDO_LIMIT, type UndoMove, type UndoView } from '../../shared/game';
+import { UNDO_LIMIT, type Move, type UndoView } from '../../shared/game';
 import { refuse } from './gameStore';
 import type { GameState, UndoEntry } from './state';
 
 /** Returns `before` itself when the move changed nothing. */
-export const recordUndo = (before: GameState, move: UndoMove, playerId: string | null, after: GameState): GameState => {
+export const recordUndo = (before: GameState, move: Move, playerId: string | null, after: GameState): GameState => {
   if (after === before) {
     return before;
   }
@@ -72,7 +72,7 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     turn: {
       ...snapshot.table.turn,
       clock: null,
-      ...(snapshot.table.turn.step === 'stealing' && !snapshot.table.turn.thief?.picking
+      ...(snapshot.table.turn.step === 'stealing' && !snapshot.table.turn.thief?.selecting
         ? { stealEndsAt: nowMs + snapshot.table.turn.stealMs, stealRemaining: null }
         : {}),
     },

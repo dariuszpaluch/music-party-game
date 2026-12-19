@@ -3,13 +3,13 @@ import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { lockIn, reveal, selectGap, start } from './turn';
+import { giveAnswer, reveal, select, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
-  trackId: `track-${n}`,
+  spotifyId: `song-${n}`,
   title: `Song ${n}`,
   artist: `Artist ${n}`,
   year,
@@ -18,7 +18,7 @@ const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5
 
 const playing = (cards: Card[] = DECK): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, token: `t${i + 1}`, joinedAt: AT });
+    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
 
     if (!result.ok) {
       throw new Error(result.error);
@@ -27,7 +27,7 @@ const playing = (cards: Card[] = DECK): GameState => {
     return result.state;
   }, newGame());
 
-  return start(lobby, { cards, editions: [], random: FIRST });
+  return start(lobby, { cards, collections: [], random: FIRST });
 };
 
 const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({
@@ -51,20 +51,20 @@ const refusal = (rule: () => unknown): string => {
 };
 
 describe('skip', () => {
-  it('costs 1 token, discards the card and gives the same player the next card', () => {
+  it('costs 1 token, drops the card and gives the same player the next card', () => {
     const before = playing();
 
     const after = skip(before, 'p2');
 
     expect(playerOf(after, 'p2').tokens).toBe(1);
     const { table } = after;
-    expect(table!.discard).toEqual([card(3, 1992)]);
+    expect(table!.droppedCards).toEqual([card(3, 1992)]);
     expect(table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(table!.turn).toMatchObject({
       playerId: 'p2',
       card: card(4, 2018),
-      step: 'guessing',
-      gap: null,
+      step: 'placing',
+      position: null,
       answer: null,
     });
     expect(table!.turnIndex).toBe(before.table!.turnIndex);
@@ -83,7 +83,7 @@ describe('skip', () => {
   });
 
   it('is refused after the reveal', () => {
-    const revealed = reveal(lockIn(playing(), 'p2', 0));
+    const revealed = reveal(giveAnswer(playing(), 'p2', 0));
 
     expect(refusal(() => skip(revealed, 'p2'))).toBe('not-your-turn');
   });
@@ -116,7 +116,7 @@ describe('trade', () => {
     expect(yearsOf(after, 'p1')).toEqual([1983, 2018]);
     expect(after.table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(after.table!.turn.card).toEqual(card(3, 1992));
-    expect(after.table!.discard).toEqual([]);
+    expect(after.table!.droppedCards).toEqual([]);
   });
 
   it('keeps the other tokens', () => {
@@ -151,17 +151,17 @@ describe('trade', () => {
     expect(twice.table!.lastTrade).toEqual({ id: 2, playerId: 'p1', card: card(5, 1990) });
   });
 
-  it('drops the gap the active player selected: the new card shifts the gaps', () => {
-    const selected = selectGap(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 1);
-    expect(trade(selected, 'p2').table!.turn).toMatchObject({ gap: null, selected: null });
+  it('drops the position the active player selection: the new card shifts the positions', () => {
+    const withSelection = select(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 1);
+    expect(trade(withSelection, 'p2').table!.turn).toMatchObject({ position: null, selection: null });
   });
 
-  it('works for the active player while they guess, and after the reveal', () => {
-    const guessing = trade(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2');
-    expect(playerOf(guessing, 'p2').timeline).toHaveLength(2);
-    expect(guessing.table!.turn.card).toEqual(card(3, 1992));
+  it('works for the active player in the placing step, and after the reveal', () => {
+    const placing = trade(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2');
+    expect(playerOf(placing, 'p2').timeline).toHaveLength(2);
+    expect(placing.table!.turn.card).toEqual(card(3, 1992));
 
-    const revealed = trade(reveal(lockIn(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 0)), 'p2');
+    const revealed = trade(reveal(giveAnswer(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 0)), 'p2');
     expect(playerOf(revealed, 'p2').tokens).toBe(0);
   });
 

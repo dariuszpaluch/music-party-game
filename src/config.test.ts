@@ -36,3 +36,17 @@ describe('config URLs', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('MUSIC_PARTY_LOGIN_URL'));
   });
 });
+
+describe('config collections folder', () => {
+  it('reads COLLECTIONS_DIR', () => {
+    expect(load({ COLLECTIONS_DIR: '/new', DECKS_DIR: '/old' }).collectionsDir).toBe('/new');
+  });
+
+  it('falls back to the old DECKS_DIR when COLLECTIONS_DIR is not set', () => {
+    expect(load({ COLLECTIONS_DIR: '', DECKS_DIR: '/old' }).collectionsDir).toBe('/old');
+  });
+
+  it('uses ./decks when neither is set', () => {
+    expect(load({ COLLECTIONS_DIR: '', DECKS_DIR: '' }).collectionsDir).toBe('./decks');
+  });
+});

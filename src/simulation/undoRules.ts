@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
-import { UNDO_LIMIT, type UndoMove } from '../shared/game';
+import { UNDO_LIMIT, type Move } from '../shared/game';
 import type { Invariant, Sim } from './harness';
 
-export type UndoMark = { before: GameState; move: UndoMove };
+export type UndoMark = { before: GameState; move: Move };
 
 const stacks = new WeakMap<Sim, UndoMark[]>();
 
@@ -21,26 +21,26 @@ export const undoCounts = {
       [
         'ask-yes',
         'ask-no',
-        'lock-in',
-        'reveal',
         'answer',
+        'reveal',
+        'verdict',
         'skip',
         'trade',
         'steal',
         'pass',
         'next',
-        'disable',
-        'repeat',
-      ] satisfies UndoMove[]
+        'omit-song',
+        'repeat-turn',
+      ] satisfies Move[]
     ).map((kind) => [kind, 0]),
-  ) as Record<UndoMove, number>,
+  ) as Record<Move, number>,
   cleared: 0,
   endedAgain: 0,
   refused: { 'nothing-to-undo': 0, 'stale-undo': 0, paused: 0 },
 };
 
 export const resetUndoCounts = (): void => {
-  for (const kind of Object.keys(undoCounts.undone) as UndoMove[]) {
+  for (const kind of Object.keys(undoCounts.undone) as Move[]) {
     undoCounts.undone[kind] = 0;
   }
 
@@ -59,12 +59,12 @@ export const recordedStep = (before: GameState, after: GameState): boolean =>
     !isDeepStrictEqual(after.undo.at(-1), before.undo.at(-1)));
 
 /** A snapshot would bring back a game that is gone. The kind is the label of a move before its first `(`. */
-export const CLEARING_MOVES: ReadonlySet<string> = new Set(['playAgain', 'startAgain', 'join', 'remove']);
+export const CLEARING_MOVES: ReadonlySet<string> = new Set(['endGame', 'startNextGame', 'join', 'remove']);
 
 const NO_STEP = new Set([
   'select',
-  'pick',
-  'toTitle',
+  'confirm',
+  'toAnswerStep',
   'outOfTurn',
   'pause',
   'pauseLater',
@@ -72,49 +72,49 @@ const NO_STEP = new Set([
   'pauseBreakLater',
   'resume',
   'timePasses',
-  'stopAutoNext',
+  'stopAutoAdvance',
 ]);
 
-const STEP_OF: Record<string, UndoMove> = {
+const STEP_OF: Record<string, Move> = {
   askYes: 'ask-yes',
   askNo: 'ask-no',
-  'lock-in': 'lock-in',
-  toWindow: 'lock-in',
-  wrongLock: 'lock-in',
+  answer: 'answer',
+  toWindow: 'answer',
+  wrongAnswer: 'answer',
   next: 'next',
   skip: 'skip',
   trade: 'trade',
-  verdict: 'answer',
-  repeatTurn: 'repeat',
-  disableSong: 'disable',
-  rightLockIn: 'lock-in',
+  verdict: 'verdict',
+  repeatTurn: 'repeat-turn',
+  omitSong: 'omit-song',
+  rightAnswer: 'answer',
   claim: 'steal',
   pass: 'pass',
-  stealPick: 'steal',
+  thiefConfirmedSelection: 'steal',
   rightSteal: 'steal',
   wrongSteal: 'steal',
   stealWindowEnds: 'reveal',
   thiefClockRunsOut: 'steal',
 };
 
-const stepOfClock = (before: GameState): UndoMove | 'none' | undefined => {
+const stepOfClock = (before: GameState): Move | 'none' | undefined => {
   const clock = before.table?.turn.clock?.name;
 
-  if (clock === 'gapPick') {
-    return before.table?.turn.selected === null ? 'reveal' : 'none';
+  if (clock === 'selection') {
+    return before.table?.turn.selection === null ? 'reveal' : 'none';
   }
 
-  const steps: Partial<Record<string, UndoMove>> = {
+  const steps: Partial<Record<string, Move>> = {
     ask: 'ask-no',
-    title: 'lock-in',
-    autoNext: 'next',
-    thiefPick: 'steal',
+    answerStep: 'answer',
+    autoAdvance: 'next',
+    thiefSelection: 'steal',
   };
 
   return clock && steps[clock];
 };
 
-const expectedStep = (kind: string, before: GameState): UndoMove | 'none' => {
+const expectedStep = (kind: string, before: GameState): Move | 'none' => {
   if (NO_STEP.has(kind)) {
     return 'none';
   }
@@ -182,7 +182,7 @@ export const undoSteps: Invariant = async (state, sim, before) => {
     }
 
     if (recorded) {
-      stack.push({ before, move: made as UndoMove });
+      stack.push({ before, move: made as Move });
     }
 
     if (stack.length > UNDO_LIMIT) {

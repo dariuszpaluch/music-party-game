@@ -1,17 +1,18 @@
 import type { RequestHandler } from 'express';
 
 import type { Log } from './game/gameLog';
+import { playerKeyOf } from './player/playerRoutes';
 
-const SECRET_KEY = /token|secret|password|^(code|key)$/i;
+const SECRET_KEY = /token|secret|password|playerKey|^(code|key)$/i;
 const redact = (key: string, value: unknown): unknown => (SECRET_KEY.test(key) ? undefined : value);
 
 const SONG_EDIT = /^host\/songs\//;
 
 export type ActionEntry = {
-  /** The player's name, `host`, or `guest` (a phone without a seat, e.g. the join). */
+  /** The player's name, `host`, or `guest` (a phone without a Player key, e.g. the join). */
   who: string;
   method: string;
-  /** The path without `/api`, e.g. `player/pick`. */
+  /** The path without `/api`, e.g. `player/confirm`. */
   action: string;
   body: unknown;
   status: number;
@@ -32,9 +33,9 @@ const errorOf = (body: unknown): string | undefined =>
     ? body.error
     : undefined;
 
-/** Logs the path only, never the query: queries carry seat tokens and the Spotify login code. */
+/** Logs the path only, never the query: queries carry the Spotify login code. */
 export const requestLog =
-  (log: Log, whoOf: (token: string | undefined) => Promise<string | undefined>): RequestHandler =>
+  (log: Log, whoOf: (playerKey: string | undefined) => Promise<string | undefined>): RequestHandler =>
   (req, res, next) => {
     const started = Date.now();
     const action = `${req.baseUrl}${req.path}`.replace(/^\/api\//, '');
@@ -58,10 +59,10 @@ export const requestLog =
         return log(`${req.method} ${req.baseUrl}${req.path} ${res.statusCode} ${ms}ms`);
       }
 
-      const token = req.get('X-Player-Token');
-      void (action.startsWith('host/') ? Promise.resolve('host') : whoOf(token))
-        .then((name) => name ?? (token ? 'unknown-seat' : 'guest'))
-        .catch(() => 'unknown-seat')
+      const playerKey = playerKeyOf(req);
+      void (action.startsWith('host/') ? Promise.resolve('host') : whoOf(playerKey))
+        .then((name) => name ?? (playerKey ? 'unknown-player' : 'guest'))
+        .catch(() => 'unknown-player')
         .then((who) =>
           log(actionLine({ who, method: req.method, action, body: req.body, status: res.statusCode, error, ms })),
         );

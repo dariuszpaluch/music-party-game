@@ -8,7 +8,7 @@ const MAX_PLAIN_GAP = 10;
 
 type Match = MbRecording & { year: number };
 
-export type Verdict = Pick<YearEntry, 'status' | 'year' | 'mbYear' | 'reason'>;
+export type Verdict = Pick<YearEntry, 'status' | 'year' | 'originalYear' | 'reason'>;
 
 const matching = (song: { title: string; artist: string }, recordings: readonly MbRecording[]): Match[] =>
   recordings
@@ -21,17 +21,17 @@ const matching = (song: { title: string; artist: string }, recordings: readonly 
     )
     .sort((a, b) => b.score - a.score);
 
-/** The reasons for `unsure` are in `UnsureReason`. An unsure verdict keeps the CSV year until the host fixes it. */
+/** The reasons for `unsure` are in `UnsureReason`. An unsure verdict keeps the collection year until the host fixes it. */
 export const assessYear = (
   song: { title: string; artist: string },
-  csvYear: number,
+  collectionYear: number,
   recordings: readonly MbRecording[],
 ): Verdict => {
-  const unsure = (reason: UnsureReason, mbYear?: number): Verdict => ({
+  const unsure = (reason: UnsureReason, originalYear?: number): Verdict => ({
     status: 'unsure',
-    year: csvYear,
+    year: collectionYear,
     reason,
-    mbYear,
+    originalYear,
   });
   const hits = matching(song, recordings);
 
@@ -40,35 +40,35 @@ export const assessYear = (
   }
 
   const years = hits.map(({ year }) => year);
-  const mbYear = Math.min(...years);
+  const originalYear = Math.min(...years);
 
-  if (mbYear > csvYear) {
-    return unsure('later-than-csv', mbYear);
+  if (originalYear > collectionYear) {
+    return unsure('later-than-collection', originalYear);
   }
 
-  const csvYearIsTheEarliestMatch = mbYear === csvYear;
+  const collectionYearIsTheEarliestMatch = originalYear === collectionYear;
 
-  if (csvYearIsTheEarliestMatch) {
-    return { status: 'ok', year: mbYear, mbYear };
+  if (collectionYearIsTheEarliestMatch) {
+    return { status: 'ok', year: originalYear, originalYear };
   }
 
-  const loneHitFarFromCsvYear = hits.length === 1 && csvYear - mbYear > MAX_PLAIN_GAP;
+  const loneHitFarFromCollectionYear = hits.length === 1 && collectionYear - originalYear > MAX_PLAIN_GAP;
 
-  if (loneHitFarFromCsvYear) {
-    return unsure('single-hit-far', mbYear);
+  if (loneHitFarFromCollectionYear) {
+    return unsure('single-hit-far', originalYear);
   }
 
-  if (Math.max(...years) - mbYear <= MAX_SPREAD) {
-    return { status: 'ok', year: mbYear, mbYear };
+  if (Math.max(...years) - originalYear <= MAX_SPREAD) {
+    return { status: 'ok', year: originalYear, originalYear };
   }
 
-  if (csvYear - mbYear > MAX_PLAIN_GAP && years.filter((year) => year === mbYear).length < 2) {
-    return unsure('candidates-disagree', mbYear);
+  if (collectionYear - originalYear > MAX_PLAIN_GAP && years.filter((year) => year === originalYear).length < 2) {
+    return unsure('candidates-disagree', originalYear);
   }
 
-  if (hits[0].year !== mbYear) {
-    return unsure('no-clear-earliest', mbYear);
+  if (hits[0].year !== originalYear) {
+    return unsure('no-clear-earliest', originalYear);
   }
 
-  return { status: 'ok', year: mbYear, mbYear };
+  return { status: 'ok', year: originalYear, originalYear };
 };

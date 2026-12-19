@@ -1,4 +1,4 @@
-/** `track-unavailable`: Spotify cannot play that track. */
+/** `song-unavailable`: Spotify cannot play that song. */
 export const MUSIC_PROBLEMS = [
   'not-connected',
   'token-invalid',
@@ -8,7 +8,7 @@ export const MUSIC_PROBLEMS = [
   'no-volume',
   'no-speaker',
   'rate-limited',
-  'track-unavailable',
+  'song-unavailable',
   'failed',
 ] as const;
 export type MusicProblem = (typeof MUSIC_PROBLEMS)[number];
@@ -24,16 +24,16 @@ export type MusicStatus = {
   /** The dev speaker without Spotify keys (`pnpm dev`). */
   fake?: boolean;
   speaker: SpeakerChoice | null;
-  /** The volume of the reveal: the most the speaker plays. */
-  volume: number;
-  /** The volume while the players guess, low so people can talk. */
-  guessVolume: number;
+  /** The most the speaker plays. */
+  revealVolume: number;
+  /** The volume before the reveal, low so people can talk. */
+  quietVolume: number;
   devices: SpeakerDevice[];
   problem: MusicProblem | null;
 };
 
-export const VOLUME_DEFAULT = 50;
-export const GUESS_VOLUME_DEFAULT = 25;
+export const REVEAL_VOLUME_DEFAULT = 50;
+export const QUIET_VOLUME_DEFAULT = 25;
 export const VOLUME_MAX = 100;
 export const SEEK_STEP_MS = 15_000;
 

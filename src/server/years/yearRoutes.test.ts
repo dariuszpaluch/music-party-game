@@ -19,7 +19,7 @@ const FILES = {
   'aaae0002.csv': `${HEAD}1,Printer,Printed,1999,spotify,${link('PRINTED')}
 2,Jim Croce,Bad Bad Leroy Brown - 2004 Remaster,2004,spotify,${link('CLEAR')}
 3,Nobody,Unknown Song,2010,spotify,${link('UNKNOWN')}
-4,Late,Late Song,1990,spotify,${link('LATE')}\n`,
+4,Newer,Newer Song,1990,spotify,${link('NEWER')}\n`,
 };
 const hit = (title: string, artist: string, year: number): MbRecording => ({ title, artist, score: 100, year });
 const ANSWERS = {
@@ -27,7 +27,7 @@ const ANSWERS = {
     hit('Bad, Bad Leroy Brown', 'Jim Croce', 1973),
     hit('Bad, Bad Leroy Brown', 'Jim Croce', 1973),
   ],
-  'Late Song|Late': [hit('Late Song', 'Late', 1995)],
+  'Newer Song|Newer': [hit('Newer Song', 'Newer', 1995)],
 };
 
 describe('year routes (fake MusicBrainz)', () => {
@@ -45,7 +45,7 @@ describe('year routes (fake MusicBrainz)', () => {
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
-      decksDir: dir,
+      collectionsDir: dir,
       musicBrainz,
     });
     server = await new Promise<Server>((resolve) => {
@@ -77,20 +77,21 @@ describe('year routes (fake MusicBrainz)', () => {
     throw new Error('check did not end');
   };
 
-  const runCheck = async (trackIds?: string[]): Promise<YearsStatus> => {
-    await call('POST', 'years/check', trackIds && { trackIds });
+  const runCheck = async (spotifyIds?: string[]): Promise<YearsStatus> => {
+    await call('POST', 'years/check', spotifyIds && { spotifyIds });
 
     return untilIdle();
   };
 
-  const songs = async (query = '?deck=all'): Promise<SongsPage> =>
+  const songs = async (query = '?collection=all'): Promise<SongsPage> =>
     (await (await call('GET', `songs${query}`)).json()) as SongsPage;
-  const row = async (trackId: string) => (await songs('?deck=all')).items.find((item) => item.trackId === trackId)!;
+  const row = async (spotifyId: string) =>
+    (await songs('?collection=all')).items.find((item) => item.spotifyId === spotifyId)!;
 
-  const fix = async (trackId: string, year: number): Promise<Response> => {
-    const { title, artist } = await row(trackId);
+  const fix = async (spotifyId: string, year: number): Promise<Response> => {
+    const { title, artist } = await row(spotifyId);
 
-    return call('PUT', `songs/${trackId}`, { title, artist, year, confirmed: true });
+    return call('PUT', `songs/${spotifyId}`, { title, artist, year, confirmed: true });
   };
 
   it('has no route that saves a year without the conflict check', async () => {
@@ -111,7 +112,7 @@ describe('year routes (fake MusicBrainz)', () => {
     rmSync(dir, { recursive: true });
   });
 
-  it('checks every track without a printed year and counts the unsure ones', async () => {
+  it('checks every song without a printed year and counts the unsure ones', async () => {
     const before = await years();
     expect(before.job).toEqual({
       running: false,
@@ -125,46 +126,46 @@ describe('year routes (fake MusicBrainz)', () => {
     const after = await runCheck();
     expect(after.job).toEqual({ ...before.job, done: 3, unsure: 2 });
     const rows = (await songs()).items;
-    expect(rows.filter(({ unsure }) => unsure).map(({ trackId }) => trackId)).toEqual(['UNKNOWN', 'LATE'].sort());
-    expect(rows.find(({ trackId }) => trackId === 'CLEAR')).toMatchObject({ year: 1973, source: 'musicbrainz' });
+    expect(rows.filter(({ unsure }) => unsure).map(({ spotifyId }) => spotifyId)).toEqual(['UNKNOWN', 'NEWER'].sort());
+    expect(rows.find(({ spotifyId }) => spotifyId === 'CLEAR')).toMatchObject({ year: 1973, source: 'musicbrainz' });
     expect(musicBrainz.asked.some((asked) => asked.startsWith('Printed|'))).toBe(false);
   });
 
-  it('leaves out a track the deck file has no title, artist or year for: the game looks it up', async () => {
+  it('leaves out a song the collection file has no title, artist or year for: the game looks it up', async () => {
     appendFileSync(path.join(dir, 'aaae0002.csv'), `5,,,,,${link('LINKONLY')}\n6,Some,Song,,,${link('NOYEAR')}\n`);
     expect((await years()).job.total).toBe(3);
     expect((await runCheck()).job.done).toBe(3);
-    expect((await call('POST', 'years/check', { trackIds: ['LINKONLY'] })).status).toBe(404);
+    expect((await call('POST', 'years/check', { spotifyIds: ['LINKONLY'] })).status).toBe(404);
   });
 
-  it('checks only the listed tracks, and again one that has a result ("Ponów")', async () => {
-    await runCheck(['LATE']);
-    expect(musicBrainz.asked).toEqual(['Late Song|Late']);
+  it('checks only the listed songs, and again one that has a result ("Ponów")', async () => {
+    await runCheck(['NEWER']);
+    expect(musicBrainz.asked).toEqual(['Newer Song|Newer']);
     expect((await years()).job).toMatchObject({ done: 1, unsure: 1 });
 
     musicBrainz.searchRecordings = async (title, artist) => {
       musicBrainz.asked.push(`${title}|${artist}`);
 
-      return [hit('Late Song', 'Late', 1990)];
+      return [hit('Newer Song', 'Newer', 1990)];
     };
 
-    const again = await runCheck(['LATE']);
-    expect(musicBrainz.asked).toEqual(['Late Song|Late', 'Late Song|Late']);
+    const again = await runCheck(['NEWER']);
+    expect(musicBrainz.asked).toEqual(['Newer Song|Newer', 'Newer Song|Newer']);
     expect(again.job).toMatchObject({ done: 1, unsure: 0 });
-    expect((await songs()).items.find(({ trackId }) => trackId === 'LATE')).toMatchObject({
+    expect((await songs()).items.find(({ spotifyId }) => spotifyId === 'NEWER')).toMatchObject({
       source: 'musicbrainz',
       unsure: false,
     });
     await runCheck();
-    expect(musicBrainz.asked.filter((asked) => asked.startsWith('Late Song'))).toHaveLength(2);
+    expect(musicBrainz.asked.filter((asked) => asked.startsWith('Newer Song'))).toHaveLength(2);
   });
 
-  it('never looks up a printed track or a hand-fixed one, even when it is listed', async () => {
+  it('never looks up a printed song or a hand-fixed one, even when it is listed', async () => {
     await fix('UNKNOWN', 2008);
     await runCheck(['PRINTED', 'UNKNOWN']);
     expect(musicBrainz.asked).toEqual([]);
-    expect(await (await call('POST', 'years/check', { trackIds: ['NOPE'] })).status).toBe(404);
-    expect((await call('POST', 'years/check', { trackIds: 'x' })).status).toBe(400);
+    expect(await (await call('POST', 'years/check', { spotifyIds: ['NOPE'] })).status).toBe(404);
+    expect((await call('POST', 'years/check', { spotifyIds: 'x' })).status).toBe(400);
   });
 
   it('shows the song in progress and the queue, and stop drops the queue but saves the song in progress', async () => {
@@ -189,14 +190,15 @@ describe('year routes (fake MusicBrainz)', () => {
 
     const running = (await years()).job;
     expect(running.current).toEqual({
-      trackId: 'CLEAR',
+      spotifyId: 'CLEAR',
       title: 'Bad Bad Leroy Brown - 2004 Remaster',
       artist: 'Jim Croce',
     });
-    expect(running.queued).toEqual(['UNKNOWN', 'LATE']);
+    expect(running.queued).toEqual(['UNKNOWN', 'NEWER']);
     expect(
-      ((await (await call('POST', 'years/check', { trackIds: ['CLEAR', 'LATE'] })).json()) as YearsStatus).job.queued,
-    ).toEqual(['UNKNOWN', 'LATE']);
+      ((await (await call('POST', 'years/check', { spotifyIds: ['CLEAR', 'NEWER'] })).json()) as YearsStatus).job
+        .queued,
+    ).toEqual(['UNKNOWN', 'NEWER']);
 
     const stopped = (await (await call('POST', 'years/stop')).json()) as YearsStatus;
     expect(stopped.job.queued).toEqual([]);
@@ -206,7 +208,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(idle.job).toMatchObject({ done: 1, running: false, stopped: false, current: null });
   });
 
-  it('does not ask again for tracks that are done or fixed, also after a restart', async () => {
+  it('does not ask again for songs that are done or fixed, also after a restart', async () => {
     await runCheck();
     await fix('UNKNOWN', 2008);
     expect(musicBrainz.asked).toHaveLength(3);
@@ -217,9 +219,9 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(again.job).toMatchObject({ done: 3, unsure: 1 });
   });
 
-  it('continues with the missing tracks after a stop and keeps what was saved', async () => {
+  it('continues with the missing songs after a stop and keeps what was saved', async () => {
     musicBrainz.searchRecordings = async (title, artist) => {
-      if (title === 'Late Song') {
+      if (title === 'Newer Song') {
         throw new Error('network down');
       }
 
@@ -231,11 +233,11 @@ describe('year routes (fake MusicBrainz)', () => {
     await stop();
     await start();
     const finished = await runCheck();
-    expect(musicBrainz.asked).toEqual(['Late Song|Late']);
+    expect(musicBrainz.asked).toEqual(['Newer Song|Newer']);
     expect(finished.job).toMatchObject({ done: 3, stopped: false });
   });
 
-  it('keeps a hand fix made while the request for that track runs', async () => {
+  it('keeps a hand fix made while the request for that song runs', async () => {
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -247,7 +249,7 @@ describe('year routes (fake MusicBrainz)', () => {
       return [hit('Bad, Bad Leroy Brown', 'Jim Croce', 1973)];
     };
 
-    await call('POST', 'years/check', { trackIds: ['CLEAR'] });
+    await call('POST', 'years/check', { spotifyIds: ['CLEAR'] });
 
     for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
       await new Promise((r) => setTimeout(r, 5));
@@ -256,13 +258,13 @@ describe('year routes (fake MusicBrainz)', () => {
     await fix('CLEAR', 1999);
     release();
     await untilIdle();
-    expect((await songs()).items.find(({ trackId }) => trackId === 'CLEAR')).toMatchObject({
+    expect((await songs()).items.find(({ spotifyId }) => spotifyId === 'CLEAR')).toMatchObject({
       year: 1999,
-      source: 'manual',
+      source: 'fixed',
     });
   });
 
-  it('an error stops the check and drops the queue, and the next check starts again from the missing tracks', async () => {
+  it('an error stops the check and drops the queue, and the next check starts again from the missing songs', async () => {
     musicBrainz.searchRecordings = async () => {
       throw new Error('network down');
     };
@@ -274,19 +276,19 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(again.job).toMatchObject({ done: 3, stopped: false, queued: [] });
   });
 
-  it('reads the CSV files once for the polls of the host screen, and again at a check', async () => {
+  it('reads the CSV files once for the polls of the TV, and again at a check', async () => {
     await years();
     appendFileSync(path.join(dir, 'aaae0002.csv'), `5,New,New Song,2001,spotify,${link('NEW')}\n`);
     expect((await years()).job.total).toBe(3);
     expect((await runCheck()).job.total).toBe(4);
   });
 
-  it('a fixed year leaves the unsure tab; a bad year or track is refused', async () => {
+  it('a fixed year leaves the unsure tab; a bad year or song is refused', async () => {
     await runCheck();
-    expect((await songs('?deck=all&tab=unsure')).total).toBe(2);
+    expect((await songs('?collection=all&tab=unsure')).total).toBe(2);
     await fix('UNKNOWN', 2008);
-    const left = await songs('?deck=all&tab=unsure');
-    expect(left.items.map(({ trackId }) => trackId)).toEqual(['LATE']);
+    const left = await songs('?collection=all&tab=unsure');
+    expect(left.items.map(({ spotifyId }) => spotifyId)).toEqual(['NEWER']);
     expect(left.unsure).toBe(1);
     expect((await years()).job.unsure).toBe(1);
     expect((await fix('UNKNOWN', 12)).status).toBe(400);
@@ -301,7 +303,7 @@ describe('year routes (fake MusicBrainz)', () => {
       return [];
     };
 
-    await call('POST', 'years/check', { trackIds: ['UNKNOWN'] });
+    await call('POST', 'years/check', { spotifyIds: ['UNKNOWN'] });
     await untilIdle();
     await call('PUT', 'songs/UNKNOWN', { title: 'Unknown Fixed', artist: 'Somebody', year: 2010 });
     await runCheck(['UNKNOWN']);
@@ -327,19 +329,19 @@ describe('year routes (fake MusicBrainz)', () => {
       await new Promise((r) => setTimeout(r, 5));
     }
 
-    expect((await years()).job.queued).toEqual(['UNKNOWN', 'LATE']);
+    expect((await years()).job.queued).toEqual(['UNKNOWN', 'NEWER']);
     await call('PUT', 'songs/UNKNOWN', { title: 'Unknown Song', artist: 'Nobody', year: 2011 });
     await call('PUT', 'songs/CLEAR', { title: 'Bad Bad Leroy Brown - 2004 Remaster', artist: 'Jim Croce', year: 2005 });
-    expect((await years()).job.queued).toEqual(['LATE']);
+    expect((await years()).job.queued).toEqual(['NEWER']);
     release();
     await untilIdle();
-    expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce', 'Late Song|Late']);
-    expect(await row('CLEAR')).toMatchObject({ year: 2005, source: 'manual' });
-    expect(await row('UNKNOWN')).toMatchObject({ year: 2011, source: 'manual' });
+    expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce', 'Newer Song|Newer']);
+    expect(await row('CLEAR')).toMatchObject({ year: 2005, source: 'fixed' });
+    expect(await row('UNKNOWN')).toMatchObject({ year: 2011, source: 'fixed' });
   });
 
-  it('a queued "Ponów" of a song whose MusicBrainz year the host picks meanwhile is dropped', async () => {
-    await runCheck(['LATE']);
+  it('a queued "Ponów" of a song whose MusicBrainz year the host chooses meanwhile is dropped', async () => {
+    await runCheck(['NEWER']);
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -353,56 +355,72 @@ describe('year routes (fake MusicBrainz)', () => {
     };
 
     musicBrainz.asked.length = 0;
-    await call('POST', 'years/check', { trackIds: ['CLEAR', 'LATE'] });
+    await call('POST', 'years/check', { spotifyIds: ['CLEAR', 'NEWER'] });
 
     for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
       await new Promise((r) => setTimeout(r, 5));
     }
 
-    expect((await years()).job.queued).toEqual(['LATE']);
-    await call('PUT', 'songs/LATE', { title: 'Late Song', artist: 'Late', year: 1995 });
+    expect((await years()).job.queued).toEqual(['NEWER']);
+    await call('PUT', 'songs/NEWER', { title: 'Newer Song', artist: 'Newer', year: 1995 });
     release();
     await untilIdle();
     expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce']);
-    expect(await row('LATE')).toMatchObject({ year: 1995, source: 'musicbrainz', unsure: false });
+    expect(await row('NEWER')).toMatchObject({ year: 1995, source: 'musicbrainz', unsure: false });
   });
 
-  describe('song editor save (PUT /songs/:trackId)', () => {
-    const save = (trackId: string, body: object) => call('PUT', `songs/${trackId}`, body);
+  describe('song editor save (PUT /songs/:spotifyId)', () => {
+    const save = (spotifyId: string, body: object) => call('PUT', `songs/${spotifyId}`, body);
 
-    it('offers the CSV year, the MusicBrainz year, the reason and the conflict to the editor', async () => {
+    it('offers the collection year, the MusicBrainz year, the reason and the conflict to the editor', async () => {
       await runCheck();
-      expect(await row('LATE')).toMatchObject({
-        csvYear: 1990,
-        mbYear: 1995,
-        reason: 'later-than-csv',
+      expect(await row('NEWER')).toMatchObject({
+        collectionYear: 1990,
+        originalYear: 1995,
+        reason: 'later-than-collection',
         conflict: true,
         unsure: true,
       });
       expect(await row('UNKNOWN')).toMatchObject({ reason: 'no-match', conflict: false, unsure: true });
     });
 
-    it('refuses a conflicting year that is neither the MusicBrainz year nor confirmed, and saves nothing', async () => {
-      await runCheck();
-      const refused = await save('LATE', { title: 'New Title', artist: 'Late', year: 1990 });
-      expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([409, 'year-conflict']);
-      expect(await row('LATE')).toMatchObject({ title: 'Late Song', year: 1990, unsure: true });
+    it('reads a year saved under the old names of the collection year, the original year and the reason', async () => {
+      await stop();
+      await store.put('years', {
+        NEWER: { csvYear: 1990, mbYear: 1995, year: 1990, status: 'unsure', reason: 'later-than-csv' },
+      });
+      await start();
+
+      expect(await row('NEWER')).toMatchObject({
+        collectionYear: 1990,
+        originalYear: 1995,
+        reason: 'later-than-collection',
+        conflict: true,
+        unsure: true,
+      });
     });
 
-    it('takes the MusicBrainz year as MusicBrainz, and a confirmed year as manual', async () => {
+    it('refuses a conflicting year that is neither the MusicBrainz year nor confirmed, and saves nothing', async () => {
       await runCheck();
-      expect((await save('LATE', { title: 'Late Song', artist: 'Late', year: 1995 })).status).toBe(204);
-      expect(await row('LATE')).toMatchObject({ year: 1995, source: 'musicbrainz', unsure: false, conflict: false });
+      const refused = await save('NEWER', { title: 'New Title', artist: 'Newer', year: 1990 });
+      expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([409, 'year-conflict']);
+      expect(await row('NEWER')).toMatchObject({ title: 'Newer Song', year: 1990, unsure: true });
+    });
+
+    it('takes the MusicBrainz year as MusicBrainz, and a confirmed year as fixed', async () => {
+      await runCheck();
+      expect((await save('NEWER', { title: 'Newer Song', artist: 'Newer', year: 1995 })).status).toBe(204);
+      expect(await row('NEWER')).toMatchObject({ year: 1995, source: 'musicbrainz', unsure: false, conflict: false });
       expect((await save('UNKNOWN', { title: 'Unknown', artist: 'Nobody', year: 2010, confirmed: true })).status).toBe(
         204,
       );
-      expect(await row('UNKNOWN')).toMatchObject({ title: 'Unknown', year: 2010, source: 'manual', unsure: false });
+      expect(await row('UNKNOWN')).toMatchObject({ title: 'Unknown', year: 2010, source: 'fixed', unsure: false });
       expect((await years()).job.unsure).toBe(0);
     });
 
     it('fixes a printed-card year, and edits the text of a song that was never checked', async () => {
       expect((await save('PRINTED', { title: 'Printed Fixed', artist: 'Printer', year: 1971 })).status).toBe(204);
-      expect(await row('PRINTED')).toMatchObject({ title: 'Printed Fixed', year: 1971, source: 'manual' });
+      expect(await row('PRINTED')).toMatchObject({ title: 'Printed Fixed', year: 1971, source: 'fixed' });
       await save('CLEAR', { title: 'Clear Edited', artist: 'Jim Croce', year: 2004 });
       expect(await row('CLEAR')).toMatchObject({ title: 'Clear Edited', year: 2004, source: 'spotify', unsure: false });
     });

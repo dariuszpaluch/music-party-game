@@ -2,11 +2,11 @@ import fc from 'fast-check';
 
 import type { GameState, Turn } from '../server/game/state';
 import { STEAL_COST } from '../shared/game';
-import { toGuessing } from './endMoves';
+import { toPlacing } from './endMoves';
 import { move, type Invariant, type Sent, type SimCommand } from './harness';
 import { fits, noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { tokensOf } from './tokenRules';
-import { activeTimeline, actorsOf, gapChange, mayChooseGap, sendAs, sendGap } from './turnMoves';
+import { activeTimeline, actorsOf, positionChange, mayChoosePosition, sendAs, sendPosition } from './turnMoves';
 
 const windowOf = (state: GameState): Turn | undefined => {
   const table = state.phase === 'playing' ? state.table : null;
@@ -14,12 +14,12 @@ const windowOf = (state: GameState): Turn | undefined => {
   return table && !table.paused && table.turn.step === 'stealing' ? table.turn : undefined;
 };
 
-const withPick = (state: GameState, playerId: string, gap: number): GameState =>
+const withThiefConfirmedSelection = (state: GameState, playerId: string, position: number): GameState =>
   state.table
-    ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, gap }] } } }
+    ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, position }] } } }
     : state;
 
-/** At most one thief per window: a pick belongs to the thief, and the thief is not the active player. */
+/** At most one thief per window: a Confirmed selection belongs to the thief, and the thief is not the active player. */
 export const oneThiefPerWindow: Invariant = ({ table }) => {
   const turn = table?.turn;
 
@@ -41,15 +41,15 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
 };
 
 /**
- * After the lock-in (a lock-in or the end of the title step) the steal window opens only in a game that has one, and
+ * After the Answer (sent, or the end of the Answer step) the steal window opens only in a game that has one, and
  * only when another player has a token to steal with. Else the card is revealed at once.
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
   const [was, turn] = [before?.phase === 'playing' ? before.table?.turn : undefined, table?.turn];
-  const locked = !!before && !!was && !!turn && was.card.trackId === turn.card.trackId && was.step === 'guessing';
-  const endsTheTurnWithoutLockIn = sim.lastMove === 'undo' || sim.lastMove === 'remove';
+  const answered = !!before && !!was && !!turn && was.card.spotifyId === turn.card.spotifyId && was.step === 'placing';
+  const endsTheTurnWithoutAnswer = sim.lastMove === 'undo' || sim.lastMove === 'remove';
 
-  if (!locked || endsTheTurnWithoutLockIn || turn.step === 'guessing') {
+  if (!answered || endsTheTurnWithoutAnswer || turn.step === 'placing') {
     return;
   }
 
@@ -57,12 +57,12 @@ export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
     return;
   }
 
-  const challenger = before.players.some(({ id, tokens }) => id !== was.playerId && tokens >= STEAL_COST);
-  const opens = sim.stealWindow && challenger;
+  const someoneCanSteal = before.players.some(({ id, tokens }) => id !== was.playerId && tokens >= STEAL_COST);
+  const opens = sim.stealWindow && someoneCanSteal;
 
   if ((turn.step === 'stealing') !== opens) {
     throw new Error(
-      `after the lock-in the turn is ${turn.step}, but with ${sim.stealWindow ? 'a' : 'no'} steal window and ${challenger ? 'a' : 'no'} challenger with a token it must ${opens ? 'open a window' : 'reveal at once'}`,
+      `after the Answer the turn is ${turn.step}, but with ${sim.stealWindow ? 'a' : 'no'} steal window and ${someoneCanSteal ? 'a' : 'no'} player who can steal it must ${opens ? 'open a window' : 'reveal at once'}`,
     );
   }
 };
@@ -72,11 +72,11 @@ const claimChange =
   (before, after) => {
     const { thief, stealEndsAt, clock } = after.table?.turn ?? {};
 
-    if (thief?.playerId !== thiefId || !thief.picking) {
+    if (thief?.playerId !== thiefId || !thief.selecting) {
       throw new Error(`the thief is ${thief?.playerId}`);
     }
 
-    if (stealEndsAt !== null || clock?.name !== 'thiefPick') {
+    if (stealEndsAt !== null || clock?.name !== 'thiefSelection') {
       throw new Error(`the window is not frozen: ${stealEndsAt}, clock ${clock?.name}`);
     }
 
@@ -89,9 +89,9 @@ const claimChange =
     }
   };
 
-/** `able`: looks for a challenger who may press, so most presses are accepted. The others are raw. */
-export const claim = (seat: number, able: boolean): SimCommand =>
-  move(`claim(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
+/** `able`: looks for a player who may press, so most presses are accepted. The others are raw. */
+export const claim = (player: number, able: boolean): SimCommand =>
+  move(`claim(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
     const open = windowOf(state);
     const mayClaim = ({ playerId }: { playerId: string }): boolean =>
       !!open &&
@@ -100,27 +100,27 @@ export const claim = (seat: number, able: boolean): SimCommand =>
       !open.passed.includes(playerId) &&
       tokensOf(state, playerId) >= STEAL_COST;
     const actors = actorsOf(sim, state);
-    const ableSeats = actors.filter(mayClaim);
+    const ableJoinedPlayers = actors.filter(mayClaim);
 
-    if (able && !ableSeats.length) {
+    if (able && !ableJoinedPlayers.length) {
       return null;
     }
 
-    const who = able ? ableSeats[seat % ableSeats.length] : actors[seat % actors.length];
+    const who = able ? ableJoinedPlayers[player % ableJoinedPlayers.length] : actors[player % actors.length];
     const res = await sendAs(sim, state, who.playerId, 'claim');
 
     return { res, expect: mayClaim(who) ? 'ok' : 'refused', changes: claimChange(who.playerId) } satisfies Sent;
   });
-const claimMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => claim(seat, able));
+const claimMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) => claim(player, able));
 
 export const passCounts = { early: 0, afterThief: 0 };
 
 /**
- * The pass that leaves nobody who can still steal (and no thief picking) reveals at once. A seat without a phone that
+ * The pass that leaves nobody who can still steal (and no thief selecting) reveals at once. A Phoneless player that
  * has a token keeps the window open.
  */
-export const pass = (seat: number, able: boolean): SimCommand =>
-  move(`pass(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
+export const pass = (player: number, able: boolean): SimCommand =>
+  move(`pass(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
     const open = windowOf(state);
     const mayPass = (playerId: string): boolean =>
       !!open &&
@@ -129,17 +129,19 @@ export const pass = (seat: number, able: boolean): SimCommand =>
       open.thief?.playerId !== playerId &&
       !open.passed.includes(playerId) &&
       tokensOf(state, playerId) >= STEAL_COST;
-    const ableSeats = sim.seats.filter(({ playerId }) => mayPass(playerId));
+    const ableJoinedPlayers = sim.joinedPlayers.filter(({ playerId }) => mayPass(playerId));
 
-    if (!sim.seats.length || (able && !ableSeats.length)) {
+    if (!sim.joinedPlayers.length || (able && !ableJoinedPlayers.length)) {
       return null;
     }
 
-    const who = (able ? ableSeats : sim.seats)[seat % (able ? ableSeats : sim.seats).length];
+    const who = (able ? ableJoinedPlayers : sim.joinedPlayers)[
+      player % (able ? ableJoinedPlayers : sim.joinedPlayers).length
+    ];
     const accepted = mayPass(who.playerId);
     const nobodyCanStealAnyMore =
       accepted &&
-      !open?.thief?.picking &&
+      !open?.thief?.selecting &&
       state.players.every(
         ({ id, phone }) =>
           id === open?.playerId ||
@@ -179,52 +181,52 @@ export const pass = (seat: number, able: boolean): SimCommand =>
       },
     } satisfies Sent;
   });
-const passMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) => pass(seat, able));
+const passMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) => pass(player, able));
 
-const stealPickMove = fc
+const thiefConfirmedSelectionMove = fc
   .record({
-    seat: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
-    gap: fc.oneof(
+    player: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
+    position: fc.oneof(
       { arbitrary: fc.constant('right' as const), weight: 1 },
       { arbitrary: fc.nat({ max: 20 }), weight: 2 },
     ),
     valid: fc.boolean(),
   })
-  .map(({ seat, gap: choice, valid }) =>
+  .map(({ player, position: choice, valid }) =>
     move(
-      `stealPick(${seat === undefined ? 'thief' : `seat=${seat}`}, gap=${choice}${valid ? ', valid' : ''})`,
+      `thiefConfirmedSelection(${player === undefined ? 'thief' : `player=${player}`}, position=${choice}${valid ? ', valid' : ''})`,
       async (sim, state) => {
         const turn = windowOf(state);
         const timeline = activeTimeline(state);
         const thiefId = state.players.find(({ id }) => id === turn?.thief?.playerId)?.id;
 
-        if (valid && !(turn?.thief?.picking && thiefId)) {
+        if (valid && !(turn?.thief?.selecting && thiefId)) {
           return null;
         }
 
         const actors = actorsOf(sim, state);
-        const who = seat === undefined ? (thiefId ?? actors[0].playerId) : actors[seat % actors.length].playerId;
+        const who = player === undefined ? (thiefId ?? actors[0].playerId) : actors[player % actors.length].playerId;
         const year = state.table?.turn.card.year ?? 0;
-        const rightGap = timeline.filter((card) => card.year <= year).length;
-        let gap = choice === 'right' ? rightGap : choice % (timeline.length + 2);
+        const rightPosition = timeline.filter((card) => card.year <= year).length;
+        let position = choice === 'right' ? rightPosition : choice % (timeline.length + 2);
 
-        if (valid && gap > timeline.length) {
-          gap = 0;
+        if (valid && position > timeline.length) {
+          position = 0;
         }
 
-        if (valid && gap === turn?.gap) {
-          gap = (gap + 1) % (timeline.length + 1);
+        if (valid && position === turn?.position) {
+          position = (position + 1) % (timeline.length + 1);
         }
 
         const may =
           !!turn &&
           turn.thief?.playerId === who &&
           state.players.some(({ id }) => id === who) &&
-          turn.thief.picking &&
-          gap <= timeline.length &&
-          gap !== turn.gap;
+          turn.thief.selecting &&
+          position <= timeline.length &&
+          position !== turn.position;
         const ends = may && noOneLeftAfterThief(state, turn);
-        const res = await sendAs(sim, state, who, 'steal', { gap });
+        const res = await sendAs(sim, state, who, 'steal', { position });
 
         return {
           res,
@@ -236,24 +238,24 @@ const stealPickMove = fc
               passCounts.afterThief += 1;
 
               if (now?.step !== 'revealed') {
-                throw new Error(`the last thief picked, but the turn is ${now?.step}`);
+                throw new Error(`the last thief confirmed, but the turn is ${now?.step}`);
               }
 
-              revealGivesCardOnce(withPick(before, who, gap), after);
+              revealGivesCardOnce(withThiefConfirmedSelection(before, who, position), after);
 
               return;
             }
 
-            if (now?.steals.length !== 1 || now.steals[0].gap !== gap || now.steals[0].playerId !== who) {
-              throw new Error(`the steals are ${JSON.stringify(now?.steals)}, not ${who} on ${gap}`);
+            if (now?.steals.length !== 1 || now.steals[0].position !== position || now.steals[0].playerId !== who) {
+              throw new Error(`the steals are ${JSON.stringify(now?.steals)}, not ${who} on ${position}`);
             }
 
-            if (now.thief?.picking !== false || now.stealEndsAt === null || now.step !== 'stealing') {
-              throw new Error('the window did not run on after the pick');
+            if (now.thief?.selecting !== false || now.stealEndsAt === null || now.step !== 'stealing') {
+              throw new Error('the window did not run on after the Confirmed selection');
             }
 
             if (tokensOf(after, who) !== tokensOf(before, who)) {
-              throw new Error('the pick changed tokens');
+              throw new Error('the Confirmed selection changed tokens');
             }
           },
         } satisfies Sent;
@@ -264,7 +266,7 @@ const stealPickMove = fc
 export const windowEnds = move('stealWindowEnds', async (sim, state) => {
   const turn = windowOf(state);
 
-  if (!turn || turn.thief?.picking || !(await sim.clockRunsOut())) {
+  if (!turn || turn.thief?.selecting || !(await sim.clockRunsOut())) {
     return null;
   }
 
@@ -272,51 +274,53 @@ export const windowEnds = move('stealWindowEnds', async (sim, state) => {
 });
 const windowEndsMove = fc.constant(windowEnds);
 
-const wrongGaps = (state: GameState): number[] => {
+const wrongPositions = (state: GameState): number[] => {
   const timeline = activeTimeline(state);
   const year = state.table?.turn.card.year ?? 0;
 
-  return Array.from({ length: timeline.length + 1 }, (_, gap) => gap).filter((gap) => !fits(timeline, gap, year));
+  return Array.from({ length: timeline.length + 1 }, (_, position) => position).filter(
+    (position) => !fits(timeline, position, year),
+  );
 };
 
-/** `min`: the wrong gaps the timeline must have (2: a thief could pick another wrong one). */
-export const wrongLock = (min: number) =>
-  move('wrongLock', async (sim, state) => {
-    const wrong = wrongGaps(state);
+/** `min`: the wrong positions the timeline must have (2: a thief could select another wrong one). */
+export const wrongAnswer = (min: number) =>
+  move('wrongAnswer', async (sim, state) => {
+    const wrong = wrongPositions(state);
 
-    if (!mayChooseGap(state, wrong[0] ?? Infinity) || wrong.length < min) {
+    if (!mayChoosePosition(state, wrong[0] ?? Infinity) || wrong.length < min) {
       return null;
     }
 
-    const res = await sendGap(sim, state, 'lock-in', { gap: wrong[0] });
+    const res = await sendPosition(sim, state, 'answer', { position: wrong[0] });
 
-    return { res, expect: 'ok', changes: gapChange('lock-in', wrong[0]) } satisfies Sent;
+    return { res, expect: 'ok', changes: positionChange('answer', wrong[0]) } satisfies Sent;
   });
 
-export const thiefPicks = (right: boolean) =>
+export const thiefConfirmsSelection = (right: boolean) =>
   move(right ? 'rightSteal' : 'wrongSteal', async (sim, state) => {
     const turn = windowOf(state);
     const thief = state.players.find(({ id }) => id === turn?.thief?.playerId);
     const timeline = activeTimeline(state);
-    const gaps = right
-      ? Array.from({ length: timeline.length + 1 }, (_, gap) => gap).filter((gap) =>
-          fits(timeline, gap, turn?.card.year ?? 0),
+    const positions = right
+      ? Array.from({ length: timeline.length + 1 }, (_, position) => position).filter((position) =>
+          fits(timeline, position, turn?.card.year ?? 0),
         )
-      : wrongGaps(state);
-    const gap = gaps.find((other) => other !== turn?.gap);
+      : wrongPositions(state);
+    const position = positions.find((other) => other !== turn?.position);
 
-    if (!turn?.thief?.picking || !thief || gap === undefined) {
+    if (!turn?.thief?.selecting || !thief || position === undefined) {
       return null;
     }
 
-    const res = await sendAs(sim, state, thief.id, 'steal', { gap });
+    const res = await sendAs(sim, state, thief.id, 'steal', { position });
 
     return {
       res,
       expect: 'ok',
       changes: (_before, after) => {
-        if (after.table?.turn.steals[0]?.gap !== gap) {
-          throw new Error(`the steal is not on the gap ${gap}`);
+        if (after.table?.turn.steals[0]?.position !== position) {
+          throw new Error(`the steal is not on the position ${position}`);
         }
       },
     } satisfies Sent;
@@ -326,7 +330,13 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
     check: () => true,
     run: async (model, sim) => {
-      for (const part of [toGuessing, wrongLock(right ? 1 : 2), claim(0, true), thiefPicks(right), windowEnds]) {
+      for (const part of [
+        toPlacing,
+        wrongAnswer(right ? 1 : 2),
+        claim(0, true),
+        thiefConfirmsSelection(right),
+        windowEnds,
+      ]) {
         await part.run(model, sim);
       }
     },
@@ -336,28 +346,28 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
 const passRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toGuessing, wrongLock(1), ...sim.seats.map(() => pass(0, true))]) {
+    for (const part of [toPlacing, wrongAnswer(1), ...sim.joinedPlayers.map(() => pass(0, true))]) {
       await part.run(model, sim);
     }
   },
   toString: () => 'passRun',
 } satisfies SimCommand);
 
-const passDuringPickRun = fc.constant({
+const passDuringThiefSelectionRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toGuessing, wrongLock(2), claim(0, true), pass(0, true), thiefPicks(false)]) {
+    for (const part of [toPlacing, wrongAnswer(2), claim(0, true), pass(0, true), thiefConfirmsSelection(false)]) {
       await part.run(model, sim);
     }
   },
-  toString: () => 'passDuringPickRun',
+  toString: () => 'passDuringThiefSelectionRun',
 } satisfies SimCommand);
 
 const thiefClockMove = fc.constant(
   move('thiefClockRunsOut', async (sim, state) => {
     const turn = windowOf(state);
 
-    if (!turn?.thief?.picking || !(await sim.clockRunsOut())) {
+    if (!turn?.thief?.selecting || !(await sim.clockRunsOut())) {
       return null;
     }
 
@@ -380,18 +390,18 @@ const thiefClockMove = fc.constant(
           return;
         }
 
-        if (now?.step !== 'stealing' || now.thief?.picking !== false || now.stealEndsAt === null) {
-          throw new Error(`the window did not run on: step ${now?.step}, picking ${now?.thief?.picking}`);
+        if (now?.step !== 'stealing' || now.thief?.selecting !== false || now.stealEndsAt === null) {
+          throw new Error(`the window did not run on: step ${now?.step}, selecting ${now?.thief?.selecting}`);
         }
 
         if (now.steals.length) {
-          throw new Error('a thief who ran out of time got a pick');
+          throw new Error('a thief who ran out of time got a Confirmed selection');
         }
 
         const thiefId = turn.thief?.playerId ?? '';
 
         if (before.players.some(({ id }) => id === thiefId) && tokensOf(after, thiefId) !== tokensOf(before, thiefId)) {
-          throw new Error('the token of the thief changed with the clock');
+          throw new Error('the tokens of the thief changed with the clock');
         }
       },
     } satisfies Sent;
@@ -402,14 +412,14 @@ export const stealMoves: fc.Arbitrary<SimCommand>[] = [
   claimMove,
   claimMove,
   passMove,
-  stealPickMove,
-  stealPickMove,
+  thiefConfirmedSelectionMove,
+  thiefConfirmedSelectionMove,
   fc.oneof(
     { arbitrary: windowEndsMove, weight: 3 },
     { arbitrary: thiefRun(false), weight: 1 },
     { arbitrary: thiefRun(true), weight: 1 },
     { arbitrary: passRun, weight: 1 },
-    { arbitrary: passDuringPickRun, weight: 1 },
+    { arbitrary: passDuringThiefSelectionRun, weight: 1 },
   ),
   thiefClockMove,
 ];

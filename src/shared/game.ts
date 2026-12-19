@@ -57,25 +57,32 @@ export const JOIN_ERRORS = [
 ] as const;
 export type JoinError = (typeof JOIN_ERRORS)[number];
 
-/** The clocks the host sets, in seconds. The title step takes `titleVoice` or `titleType` by the answer mode. */
-export const TIMERS = ['gapPick', 'titleVoice', 'titleType', 'steal', 'thiefPick', 'autoNext'] as const;
-export type Timer = (typeof TIMERS)[number];
-export const TIMER_MIN_S = 5;
-export const TIMER_MAX_S = 180;
-export const TIMER_STEP_S = 5;
-/** The max stays well under the length of any song in the decks, so the song start needs no check against the song length. */
+/** The clocks the host sets, in seconds. The Answer step takes `answerVoice` or `answerType` by the answer mode. */
+export const CLOCK_SETTINGS = [
+  'selection',
+  'answerVoice',
+  'answerType',
+  'steal',
+  'thiefSelection',
+  'autoAdvance',
+] as const;
+export type ClockSetting = (typeof CLOCK_SETTINGS)[number];
+export const CLOCK_MIN_S = 5;
+export const CLOCK_MAX_S = 180;
+export const CLOCK_STEP_S = 5;
+/** The max stays well under the length of any song in the collections, so the song start needs no check against the song length. */
 export const SONG_START_MAX_S = 90;
 export const SONG_START_STEP_S = 5;
 export const ANSWER_MODES = ['type', 'voice'] as const;
 export type AnswerMode = (typeof ANSWER_MODES)[number];
-/** `pending`: the host has not decided yet. */
+/** Verdict `pending`: the host has not decided yet. */
 export const VERDICTS = ['pending', 'given', 'none'] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
 /** Settings stay between games. A clock reads its time when it starts, so a change applies from the next clock. `songStart` is in seconds. */
-export type GameSettings = { times: Record<Timer, number>; answerMode: AnswerMode; songStart: number };
+export type GameSettings = { times: Record<ClockSetting, number>; answerMode: AnswerMode; songStart: number };
 export const DEFAULT_SETTINGS: GameSettings = {
-  times: { gapPick: 60, titleVoice: 10, titleType: 20, steal: 10, thiefPick: 10, autoNext: 20 },
+  times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
   answerMode: 'type',
   songStart: 30,
 };
@@ -85,26 +92,26 @@ export const deckIsEnough = (cards: number, players: number): boolean => cards >
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
 /** The clocks of a turn besides the steal window. At most one runs at a time. The step of the turn decides which. */
-export const CLOCKS = ['gapPick', 'ask', 'title', 'thiefPick', 'autoNext'] as const;
+export const CLOCKS = ['selection', 'ask', 'answerStep', 'thiefSelection', 'autoAdvance'] as const;
 export type ClockName = (typeof CLOCKS)[number];
 export const ASK_MS = 10_000;
 
-/** `no`: NIE or no answer in time. A seat without a phone has no ask step (null). */
+/** `no`: NIE or no answer in time. A Phoneless player has no ask step (null). */
 export const ASK_STEPS = ['open', 'yes', 'no'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
 
-/** `guessing` ends with the lock-in. `stealing` is the countdown until the reveal. */
-export const TURN_STEPS = ['guessing', 'stealing', 'revealed'] as const;
+/** `placing` ends with the Answer. `stealing` is the countdown until the reveal. */
+export const TURN_STEPS = ['placing', 'stealing', 'revealed'] as const;
 export type TurnStep = (typeof TURN_STEPS)[number];
 
-/** Every outcome but `right` discards the card. `timeout`: the gap pick ran out. `ended`: the active player left. */
+/** Every outcome but `right` drops the card. `timeout`: the Selection clock ran out. `ended`: the active player left. */
 export const OUTCOMES = ['right', 'wrong', 'timeout', 'ended'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 /** A face-up card on a timeline. The Spotify id stays on the server. */
 export type PublicCard = { title: string; artist: string; year: number };
 
-/** A player as every screen may see it: never the seat token. `timeline` is sorted by year. `phone` is false for a player the host added by hand. */
+/** A player as every screen may see it: never the Player key. `timeline` is sorted by year. `phone` is false for a Phoneless player. */
 export type PublicPlayer = {
   id: string;
   name: string;
@@ -113,23 +120,23 @@ export type PublicPlayer = {
   phone: boolean;
   tokens: number;
   timeline: PublicCard[];
-  /** `steals`: cards this player took from another's turn. `right`: own turns where the gap was right. */
+  /** `steals`: cards this player took from another's turn. `right`: own turns where the Position was right. */
   stats: { steals: number; right: number };
 };
 
 /** Equal scores share a place (1, 1, 3). */
 export type Standing = { playerId: string; place: number };
 
-export type StealPick = { playerId: string; gap: number };
+export type ConfirmedSelection = { playerId: string; position: number };
 
 /** `remainingMs` is what was left when the view was made; the screen counts down from its own clock. It stays the same while `frozen`. */
 export type StealWindow = {
   remainingMs: number;
   frozen: boolean;
   durationMs: number;
-  picks: StealPick[];
-  /** `picking`: the thief picks a gap and the window waits. */
-  thief: { playerId: string; picking: boolean } | null;
+  confirmedSelections: ConfirmedSelection[];
+  /** `selecting`: the thief selects a Position and the window waits. */
+  thief: { playerId: string; selecting: boolean } | null;
   passed: string[];
 };
 
@@ -144,23 +151,23 @@ export type RevealView = {
   cover: string | null;
   outcome: Outcome;
   answer: AnswerView | null;
-  /** First pick first. */
-  steals: StealPick[];
+  /** First claim first. */
+  steals: ConfirmedSelection[];
   stolenBy: string | null;
 };
 
 /** `tokenGranted` is false when the token was not given because the player was at the cap. `mode` `voice`: no text. */
 export type AnswerView = { title: string; artist: string; mode: AnswerMode; verdict: Verdict; tokenGranted: boolean };
 
-/** `gap` is the locked gap: an index into the active player's timeline, 0 = before the first card. */
+/** `position` is the Position of the Answer: an index into the active player's timeline, 0 = before the first card. */
 export type TurnView = {
   playerId: string;
   step: TurnStep;
-  gap: number | null;
-  /** Confirmed but not locked in yet (the title step). */
-  pickedGap: number | null;
-  /** A tapped gap that is not confirmed; the TV shows it. */
-  selectedGap: number | null;
+  position: number | null;
+  /** The Confirmed selection before the Answer (the Answer step). */
+  confirmedSelection: number | null;
+  /** A tapped Position that is not confirmed; the TV shows it. */
+  selection: number | null;
   steal: StealWindow | null;
   clock: ClockView | null;
   /** Stays `no` after NIE or a timeout until the next turn. */
@@ -171,14 +178,14 @@ export type TurnView = {
 /** `id` counts the trades, so a screen can tell a new one from one it has shown. */
 export type TradeView = { id: number; playerId: string; card: PublicCard };
 
-/** `pending`: ids of late players who join the order when the next round starts. */
+/** `turnSkip`: ids of the players with a Turn skip: they joined during the round and join the order when the next round starts. */
 export type TableView = {
   paused: boolean;
-  pending: string[];
+  turnSkip: string[];
   round: number;
   target: number;
   order: string[];
-  editions: string[];
+  collections: string[];
   turn: TurnView;
   trade: TradeView | null;
   lastRound: boolean;
@@ -186,24 +193,24 @@ export type TableView = {
   tieBreak: string[] | null;
 };
 
-export const UNDO_MOVES = [
+export const MOVES = [
   'ask-yes',
   'ask-no',
-  'lock-in',
-  'reveal',
   'answer',
+  'reveal',
+  'verdict',
   'skip',
   'trade',
   'steal',
   'pass',
   'next',
-  'disable',
-  'repeat',
+  'omit-song',
+  'repeat-turn',
 ] as const;
-export type UndoMove = (typeof UNDO_MOVES)[number];
+export type Move = (typeof MOVES)[number];
 
 export type UndoView = {
-  move: UndoMove;
+  move: Move;
   player: string | null;
   /** The host sends it back with the move, so a changed stack is refused. */
   depth: number;
@@ -212,18 +219,18 @@ export type UndoView = {
 export const UNDO_LIMIT = 20;
 
 /** `standings` is set when the phase is `ended`. */
-export type HostView = {
+export type TvView = {
   phase: Phase;
   undo: UndoView | null;
   players: PublicPlayer[];
   table: TableView | null;
-  /** A hash that names the song of the turn, so a late skip or repeat click cannot hit the next song. Null in the lobby. */
+  /** A hash that names the song of the turn, so a skip or repeat click that comes too late cannot hit the next song. Null in the lobby. */
   turnId: string | null;
   problem: MusicProblem | null;
   /** As the speaker reported it; null when unknown. */
   songDurationMs: number | null;
   /** Only after the reveal. */
-  revealedTrackId: string | null;
+  revealedSpotifyId: string | null;
   target: number;
   settings: GameSettings;
   standings: Standing[] | null;
@@ -232,13 +239,13 @@ export type HostView = {
 export type PlayerView = {
   phase: Phase;
   answerMode: AnswerMode;
-  titleMs: number;
+  answerMs: number;
   me: PublicPlayer;
   players: PublicPlayer[];
   table: TableView | null;
   standings: Standing[] | null;
   /** My own turn only. Never on the TV. */
-  selectedGap: number | null;
+  selection: number | null;
 };
 
 export type RemovedView = { removed: true };
@@ -251,23 +258,23 @@ export const GAME_ERRORS = [
   'not-playing',
   'already-started',
   'not-your-turn',
-  'bad-gap',
+  'bad-position',
   'not-revealed',
   'no-answer',
   'verdict-decided',
   'paused',
-  'not-guessing',
+  'not-placing',
   'no-player',
   'stale-turn',
   'no-tokens',
   'not-stealing',
   'own-turn',
-  'gap-taken',
+  'position-taken',
   'already-stole',
   'already-passed',
   'steal-taken',
   'not-thief',
-  'locked-in',
+  'answer-given',
   'nothing-to-undo',
   'stale-undo',
   'time-over',
@@ -276,7 +283,8 @@ export const GAME_ERRORS = [
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 
-export type Seat = { playerId: string; token: string };
+/** The join answer. The phone keeps it to get the same Player back. */
+export type JoinedPlayer = { playerId: string; playerKey: string };
 
 export type JoinLink = { url: string; qrSvg: string };
 

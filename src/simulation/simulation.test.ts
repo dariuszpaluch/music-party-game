@@ -4,7 +4,7 @@ import { rm } from 'fs/promises';
 import { allInvariants } from './allInvariants';
 import { endCounts, resetEndCounts } from './endRules';
 import { fairGameKinds, fairGamesEndInKnownTurns } from './fairGames';
-import { gameSetupArb, moveCounts, startSim, writeTestDecks } from './harness';
+import { gameSetupArb, moveCounts, startSim, writeTestCollections } from './harness';
 import { hostMoves, rareHostMoves, resetHostCounts } from './hostMoves';
 import { pausedRefusals } from './pauseProbes';
 import { pauseCounts, resumeCounts } from './pauseRules';
@@ -35,15 +35,15 @@ const replayPath = process.env.SIM_REPLAY;
 const checksCoverage = path === undefined && replayPath === undefined && runs >= DEFAULT_RUNS;
 
 const games = { played: 0, ended: 0, deckRanOut: 0 };
-const BASIC_MOVES = ['select', 'pick', 'askYes', 'askNo', 'lock-in', 'next', 'clockRunsOut'];
-const STEAL_MOVES = ['claim', 'pass', 'stealPick', 'stealWindowEnds', 'thiefClockRunsOut'];
+const BASIC_MOVES = ['select', 'confirm', 'askYes', 'askNo', 'answer', 'next', 'clockRunsOut'];
+const STEAL_MOVES = ['claim', 'pass', 'thiefConfirmedSelection', 'stealWindowEnds', 'thiefClockRunsOut'];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 const END_MOVES = ['fairStep'];
-const PLAY_AGAIN_MOVES = ['playAgain', 'startAgain'];
+const END_GAME_MOVES = ['endGame', 'startNextGame'];
 const UNDO_KINDS = ['undo'];
 const PLAYER_MOVES = ['join', 'remove'];
 const REFUSED_MOVES = ['hostForPhone', 'removedPhone'];
-const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'disableSong', 'stopAutoNext'];
+const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'omitSong', 'stopAutoAdvance'];
 
 const unseen = (counts: Record<string, number>): string[] =>
   Object.entries(counts)
@@ -77,14 +77,14 @@ const expectCoverage = (): void => {
 };
 
 describe('game simulator', () => {
-  let decksDir: string;
+  let collectionsDir: string;
   beforeAll(async () => {
-    decksDir = await writeTestDecks();
+    collectionsDir = await writeTestCollections();
   });
-  afterAll(() => rm(decksDir, { recursive: true, force: true }));
+  afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
   beforeEach(() => {
     moveCounts.clear();
-    Object.assign(revealCounts, { active: 0, thief: 0, discard: 0, wrongThief: 0 });
+    Object.assign(revealCounts, { active: 0, thief: 0, dropped: 0, wrongThief: 0 });
     capCounts.given = 0;
     passCounts.early = 0;
     passCounts.afterThief = 0;
@@ -114,7 +114,7 @@ describe('game simulator', () => {
         ),
         gameSetupArb,
         async (moves, setup) => {
-          const sim = await startSim(setup, decksDir, allInvariants);
+          const sim = await startSim(setup, collectionsDir, allInvariants);
 
           try {
             await fc.asyncModelRun(() => ({ model: {}, real: sim }), moves);
@@ -180,12 +180,12 @@ describe('game simulator', () => {
     'ends fair games in the turns the rules give, a tie-break and the cap of tokens among them',
     async () => {
       for (const games of Object.values(fairGameKinds)) {
-        await fc.assert(fairGamesEndInKnownTurns(decksDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
+        await fc.assert(fairGamesEndInKnownTurns(collectionsDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
       }
 
       expect(unseen(endCounts)).toEqual([]);
       expect(capCounts.given).toBeGreaterThan(0);
-      expect(PLAY_AGAIN_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted)).toEqual([]);
+      expect(END_GAME_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted)).toEqual([]);
       expect(undoCounts.cleared).toBeGreaterThan(0);
       expect(undoCounts.endedAgain).toBeGreaterThan(0);
     },

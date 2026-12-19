@@ -20,7 +20,7 @@ export const targetReached = (state: GameState): boolean => {
 };
 
 /** The table stays for the end screen. `shared`: players who share 1st place whatever their cards. */
-export const endGame = (state: GameState, shared: readonly string[] = []): GameState => {
+export const finishGame = (state: GameState, shared: readonly string[] = []): GameState => {
   const rest = rankPlayers(state.players.filter(({ id }) => !shared.includes(id)));
 
   return {
@@ -41,8 +41,8 @@ export const setTarget = (state: GameState, target: number): GameState => {
   return { ...state, target: Math.min(MAX_TARGET, Math.max(MIN_TARGET, target)) };
 };
 
-/** Back to the lobby with the same players, editions and target. Removed seats are forgotten; late players become normal players. */
-export const restart = (state: GameState): GameState => {
+/** Back to the lobby with the same players, collections and target. Removed players are forgotten; a Turn skip ends. */
+export const endGame = (state: GameState): GameState => {
   if (state.phase === 'lobby') {
     return refuse('not-playing');
   }

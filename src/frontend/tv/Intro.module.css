@@ -1,0 +1,863 @@
+/* 6 scenes x 5 s = a 30 s loop. Every scene and its parts are
+   delayed by (--i - --start) * 5 s: a click on a step sets --start and the loop runs on from that scene (a negative
+   delay puts the earlier scenes mid-loop). Under reduced motion nothing moves and one scene shows at a time. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px 36px;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.headTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.steps {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.dot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.dotButton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dotActive {
+  color: var(--text);
+}
+
+.bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-xs);
+  background: var(--line);
+}
+
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xs);
+  background: var(--yellow);
+  box-shadow:
+    0 0 6px var(--yellow),
+    0 0 12px color-mix(in srgb, var(--yellow) 50%, transparent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  animation: bar 30s linear infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+.dotActive .bar::after {
+  transform: none;
+}
+
+@keyframes bar {
+  0% {
+    transform: scaleX(0);
+  }
+
+  16.6% {
+    transform: scaleX(1);
+  }
+
+  16.7%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  opacity: 0;
+  animation: scene 30s linear infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes scene {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  1.5%,
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+
+  16.6% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.picture {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.sceneTitle {
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.sceneText {
+  max-width: 900px;
+  font-size: 26px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--raised);
+}
+
+.note {
+  font-size: 16px;
+  color: var(--text-3);
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}
+
+/* A lit neon tube in its own colour, like the song cards and the logo */
+.tube {
+  background: var(--c);
+  box-shadow:
+    0 0 8px var(--c),
+    0 0 20px color-mix(in srgb, var(--c) 45%, transparent);
+}
+
+.listen {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+}
+
+.eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 150px;
+}
+
+.eqBar {
+  width: 22px;
+  height: 150px;
+  border-radius: 12px;
+  transform-origin: 50% 100%;
+  animation: eq 0.9s ease-in-out infinite alternate;
+  animation-delay: calc(var(--k) * -0.17s);
+}
+
+@keyframes eq {
+  from {
+    transform: scaleY(0.25);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.mystery {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 150px;
+  height: 170px;
+  border-radius: var(--radius-lg);
+  background: var(--sunken);
+  box-shadow:
+    inset 0 0 0 3px var(--text),
+    0 0 14px color-mix(in srgb, var(--text) 35%, transparent);
+  font-family: var(--font-year);
+  font-size: 64px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.phone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 120px;
+  height: 210px;
+  border: 4px solid var(--text-2);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--text-2) 35%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--text-2) 15%, transparent);
+}
+
+.phonePosition,
+.phoneRow {
+  width: 64px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+}
+
+.phonePosition {
+  border: 2px dashed var(--steal);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--steal) 50%, transparent);
+}
+
+.phoneRow {
+  background: var(--line);
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 150px;
+  height: 170px;
+  padding: 14px 10px;
+  border-radius: var(--radius-lg);
+  color: var(--bg);
+  text-align: center;
+}
+
+/* The colour sits behind the text; the card's glow comes from `YearFill` */
+.cardFill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.cardSmall {
+  width: 110px;
+  height: 126px;
+}
+
+.cardArtist {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cardYear {
+  font-family: var(--font-year);
+  font-size: 46px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.cardSmall .cardYear {
+  font-size: 34px;
+}
+
+.timeline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-top: 40px;
+}
+
+.newPosition {
+  position: relative;
+  width: 0;
+  height: 170px;
+  flex: none;
+  animation: open-position 30s ease-out infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes open-position {
+  0%,
+  3% {
+    width: 0;
+  }
+
+  6%,
+  100% {
+    width: 150px;
+  }
+}
+
+.drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: drop 30s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes drop {
+  0%,
+  4% {
+    transform: translate(0, -230px) rotate(-10deg);
+  }
+
+  8.5%,
+  100% {
+    transform: none;
+  }
+}
+
+.check {
+  position: absolute;
+  top: -30px;
+  left: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow:
+    0 0 10px var(--teal),
+    0 0 22px color-mix(in srgb, var(--teal) 50%, transparent);
+  color: var(--bg);
+  transform: scale(0);
+  animation: check 30s infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes check {
+  0%,
+  9% {
+    transform: scale(0);
+  }
+
+  10.5% {
+    transform: scale(1.25);
+  }
+
+  11.5%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 460px;
+}
+
+.label {
+  font-size: 16px;
+  color: var(--text-3);
+}
+
+.field {
+  display: block;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
+  font-size: 28px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.fieldSmall {
+  padding: 10px 18px;
+  font-size: 22px;
+}
+
+.typed {
+  display: inline-block;
+  width: 0;
+  vertical-align: bottom;
+  white-space: nowrap;
+  overflow: hidden;
+  animation: type 30s steps(18) infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes type {
+  0%,
+  2% {
+    width: 0;
+  }
+
+  8%,
+  100% {
+    width: 11.5em;
+  }
+}
+
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  opacity: 0;
+  animation: voice 30s infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes voice {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  7%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.or {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.voicePill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--yellow-label);
+  box-shadow:
+    inset 0 0 0 2px var(--yellow),
+    0 0 14px color-mix(in srgb, var(--yellow) 40%, transparent);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--neon-yellow);
+}
+
+.mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--bg);
+  animation: mic 1.2s ease-in-out infinite;
+}
+
+@keyframes mic {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--yellow) 60%, transparent);
+  }
+
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--yellow) 0%, transparent);
+  }
+}
+
+.tokenPop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 3px var(--yellow),
+    0 0 10px var(--yellow),
+    0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
+  opacity: 0;
+  animation: token-pop 30s infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes token-pop {
+  0%,
+  9% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  10.5% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+
+  11.5%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.steal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 300px;
+  /* Room above the two players for the card that flies to the thief */
+  margin-top: 150px;
+}
+
+.person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.personName {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.cost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  color: var(--text-2);
+}
+
+.tokenOut {
+  display: block;
+  animation: token-out 30s infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes token-out {
+  0%,
+  3% {
+    opacity: 1;
+    transform: none;
+  }
+
+  6%,
+  100% {
+    opacity: 0;
+    transform: translateY(-70px) scale(0.5);
+  }
+}
+
+.fly {
+  position: absolute;
+  top: -170px;
+  left: -5px;
+  animation: fly 30s cubic-bezier(0.4, 0.1, 0.3, 1) infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes fly {
+  0%,
+  5% {
+    transform: translateX(0) rotate(-6deg);
+  }
+
+  11%,
+  100% {
+    transform: translateX(400px) rotate(4deg);
+  }
+}
+
+.trade {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 520px;
+  height: 200px;
+}
+
+.merge {
+  position: absolute;
+  animation: merge 30s ease-in infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes merge {
+  0%,
+  3% {
+    opacity: 1;
+    transform: translateX(var(--x));
+  }
+
+  7.5% {
+    opacity: 1;
+    transform: translateX(0) scale(0.8);
+  }
+
+  8.5%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.born {
+  position: absolute;
+  opacity: 0;
+  animation: born 30s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes born {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+
+  10.5% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  11.5%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.win {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+
+.goldRecord {
+  opacity: 0;
+  animation: crown 30s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@keyframes crown {
+  0%,
+  11% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+  }
+
+  12.5% {
+    opacity: 1;
+    transform: scale(1.15) rotate(6deg);
+  }
+
+  13.5%,
+  100% {
+    opacity: 1;
+    transform: rotate(-6deg);
+  }
+}
+
+.fills {
+  display: flex;
+  gap: 10px;
+}
+
+.fill {
+  width: 64px;
+  height: 84px;
+  border-radius: var(--radius-sm);
+  opacity: 0.15;
+  animation: fill 30s infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s + var(--k) * 0.28s);
+}
+
+@keyframes fill {
+  0%,
+  1.5% {
+    opacity: 0.15;
+    transform: translateY(10px);
+  }
+
+  2.5%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.count {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 3px var(--yellow),
+    0 0 10px var(--yellow),
+    0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
+}
+
+/* No motion: every animated part shows its end state, one scene at a time (the steps above switch them) */
+@media (prefers-reduced-motion: reduce) {
+  .bar::after,
+  .eqBar,
+  .mystery,
+  .newPosition,
+  .drop,
+  .check,
+  .typed,
+  .voice,
+  .mic,
+  .tokenPop,
+  .tokenOut,
+  .fly,
+  .merge,
+  .born,
+  .goldRecord,
+  .fill {
+    animation: none;
+  }
+
+  .scene {
+    display: none;
+    opacity: 1;
+    animation: none;
+  }
+
+  .shown {
+    display: flex;
+  }
+
+  .bar::after {
+    transform: scaleX(0);
+  }
+
+  .dotActive .bar::after {
+    transform: none;
+  }
+
+  .newPosition {
+    width: 150px;
+  }
+
+  .check {
+    transform: none;
+  }
+
+  .typed {
+    width: auto;
+  }
+
+  .voice,
+  .tokenPop,
+  .born,
+  .goldRecord,
+  .fill {
+    opacity: 1;
+    transform: none;
+  }
+
+  .fly {
+    transform: translateX(400px);
+  }
+
+  .merge {
+    display: none;
+  }
+}

@@ -1,0 +1,87 @@
+import type { ReactNode } from 'react';
+
+import type { PublicPlayer, TableView } from '../../../shared/game';
+import { DICTIONARY } from '../../shared/i18n';
+import { positionBounds } from '../../shared/timeline';
+import { nextPlayerOf, placesOf, turnOrderOf } from '../../shared/turnList';
+import { PlayerRow, type PlayerRowProps } from '../../ui/PlayerRow';
+import styles from './PlayerList.module.css';
+
+const t = DICTIONARY.pl;
+
+export type RowActionProps = Pick<PlayerRowProps, 'stealAction' | 'onSteal' | 'onSwap' | 'busy'>;
+
+export const PlayerList = ({
+  active,
+  players,
+  table,
+  rowActions,
+  gained,
+}: {
+  active: PublicPlayer;
+  players: PublicPlayer[];
+  table: TableView;
+  rowActions?: (player: PublicPlayer) => RowActionProps;
+  gained?: { id: string; tone: 'hit' | 'steal' };
+}): ReactNode => {
+  const { turnSkip, turn } = table;
+  const places = placesOf(players);
+  const nextId = nextPlayerOf(table, players)?.id;
+  const thief = turn.steal?.thief;
+  const passed = turn.steal?.passed ?? [];
+
+  const stealTagOf = (id: string): string | undefined => {
+    const confirmed = turn.steal?.confirmedSelections.find(({ playerId }) => playerId === id);
+
+    if (confirmed) {
+      return t.stealTag(t.positionRange(positionBounds(active.timeline, confirmed.position)));
+    }
+
+    return thief?.playerId === id && thief.selecting ? t.stealTagSelecting : undefined;
+  };
+
+  return (
+    <aside className={styles.players} aria-labelledby="players-title">
+      <div className={styles.head}>
+        <h2 id="players-title" className={styles.title}>
+          {t.playersTitle}
+        </h2>
+        <span className={styles.goal} data-testid="players-goal">
+          {t.untilWin(table.target)}
+        </span>
+      </div>
+      <ol className={styles.list}>
+        {turnOrderOf(table.order, players).map((player, i) => (
+          <li
+            key={player.id}
+            className={[
+              styles.item,
+              player.id === active.id && styles.active,
+              passed.includes(player.id) && styles.passed,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            data-testid="tv-player"
+            data-passed={passed.includes(player.id)}
+            data-player-id={player.id}
+            data-turn-skip={turnSkip.includes(player.id)}
+            data-place={places.get(player.id)}
+          >
+            <PlayerRow
+              player={player}
+              place={places.get(player.id) ?? i + 1}
+              turn={i + 1}
+              active={player.id === active.id}
+              next={player.id === nextId}
+              steal={stealTagOf(player.id)}
+              gained={player.id === gained?.id ? gained.tone : undefined}
+              turnSkip={turnSkip.includes(player.id)}
+              {...rowActions?.(player)}
+            />
+            {passed.includes(player.id) && <span className={styles.hint}>{t.stealPassed(player.name)}</span>}
+          </li>
+        ))}
+      </ol>
+    </aside>
+  );
+};

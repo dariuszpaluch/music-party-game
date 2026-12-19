@@ -2,17 +2,17 @@
 
 A party music game for the home. A laptop on the TV shows the board. Guests join from their phones by scanning a QR code. Spotify plays the songs on a speaker. Each player puts the songs on a timeline, in the order of their release years.
 
-The game state lives on the server, so a reload of any screen loses nothing. The host screen is in Polish. The phone screens are in Polish and English.
+The game state lives on the server, so a reload of any screen loses nothing. The TV is in Polish. The phone screens are in Polish and English.
 
 The idea comes from the card game Hitster. This app is not affiliated with it or with its publisher.
 
 ## How the game works
 
 - Each player starts with 1 card on a timeline and 2 tokens (never more than 5).
-- On your turn a song plays, and you do not see its title or year. You pick the gap on your timeline where its release year fits. A timer runs.
+- On your turn a song plays, and you do not see its title or year. You select the Position on your timeline where its release year fits. A clock runs.
 - Then the phone asks if you know the title and the artist. Type them for a token. A right typed answer pays at once, and the host judges any other answer.
-- Other players may steal. A steal costs 1 token. The first to press "Kradnę!" picks a gap on your timeline. If your gap was wrong and the thief's gap is right, the thief gets the card.
-- The reveal shows the year. A right gap keeps the card on your timeline. A wrong gap, with no right steal, discards it.
+- Other players may steal. A steal costs 1 token. The first to press "Kradnę!" is the thief and selects a Position on your timeline. If your Position was wrong and the thief's Position is right, the thief gets the card.
+- The reveal shows the year. A right Position keeps the card on your timeline. With a wrong Position and no right steal, the card drops.
 - Tokens also buy a skip (1) and a trade for a new card (3).
 - The first player to reach the target number of cards wins. Leaders that tie play a tie-break.
 
@@ -25,7 +25,7 @@ The app has its own rules and does not copy a rulebook. The details are in [`doc
 - Your own Spotify app. Create it at <https://developer.spotify.com/dashboard> (Web API) and put its client id and secret in `.env`.
 - The redirect URI of that app: `<login address>/api/spotify/callback`. The login address is `MUSIC_PARTY_LOGIN_URL`, or `MUSIC_PARTY_PUBLIC_URL` when that is not set. It must be `https`, or `http://127.0.0.1:<port>` (a loopback IP; `localhost` does not work). It must match exactly.
 - A new Spotify app starts in development mode. It allows only a few users that you add by hand in the dashboard. Check the current limit there.
-- Song lists (decks): CSV files with Spotify links. See [Deck files](#deck-files).
+- Song lists (Collections): CSV files with Spotify links. See [Collection files](#collection-files).
 - A Spotify speaker (for example Sonos) on the same network.
 
 ## Spotify rules and your risk
@@ -56,11 +56,11 @@ A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see
 Two addresses matter in production, and they can differ:
 
 - `MUSIC_PARTY_PUBLIC_URL` is the address the phones open. It goes into the QR code, for example `http://192.168.1.10:3007`.
-- `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login: the redirect URI is `<this address>/api/spotify/callback`. Spotify accepts an `http` redirect only on `127.0.0.1`. Without an `https` domain set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
+- `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login: the redirect URI is `<this address>/api/spotify/callback`. Spotify accepts an `http` redirect only on `127.0.0.1`. Without an `https` domain set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
 
 With a domain behind a reverse proxy, set only `MUSIC_PARTY_PUBLIC_URL` to the `https` address: the login uses it too.
 
-Open the host screen on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`. How to run an evening: [`docs/party.md`](docs/party.md).
+Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`. How to run an evening: [`docs/party.md`](docs/party.md).
 
 ## Run from source
 
@@ -73,14 +73,14 @@ pnpm start               # http://127.0.0.1:3007, data in .data/
 
 This is how you run a party without Docker. `pnpm dev` is only for development: it serves the Vite dev server (source files and a hot reload socket) to the whole network.
 
-Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. The repo has no decks of its own, so also set `DECKS_DIR=src/server/decks/fixtures` in `.env`. That folder holds made-up test decks.
+Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. The repo has no Collections of its own, so also set `COLLECTIONS_DIR=src/server/collections/fixtures` in `.env`. That folder holds made-up test Collections.
 
-Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The host screen must stay on one address, also after the login, so open it on `127.0.0.1` (`pnpm dev` redirects `localhost` there).
+Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The TV must stay on one address, also after the login, so open it on `127.0.0.1` (`pnpm dev` redirects `localhost` there).
 
 ## Security
 
 - Run the app only on your home network. Never put it on the internet.
-- The host screen (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API.
+- The TV (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API.
 - The Spotify tokens are stored as plain text in `store.sqlite` (`DATA_DIR`). Keep that folder private.
 - The server answers only to an IP address, `localhost` or the host of `MUSIC_PARTY_PUBLIC_URL` or `MUSIC_PARTY_LOGIN_URL`. With a host name behind a proxy, set one of them, or requests get a 403.
 - Please set `MUSICBRAINZ_CONTACT` (an e-mail or a project URL). MusicBrainz asks for a contact in the User-Agent. Without it the app sends the project URL.
@@ -93,27 +93,27 @@ The app reads its variables in one place, `src/config.ts`.
 
 | Variable | Meaning |
 | --- | --- |
-| `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `http://192.168.1.10:3007`. It goes into the QR code. Default: the address the host screen uses |
+| `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `http://192.168.1.10:3007`. It goes into the QR code. Default: the address the TV uses |
 | `MUSIC_PARTY_LOGIN_URL` | Optional. Address of the Spotify login, e.g. `http://127.0.0.1:3007`. It builds the redirect URI. Default: `MUSIC_PARTY_PUBLIC_URL` |
-| `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the host screen is open to the network |
+| `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the TV is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `<login address>/api/spotify/callback` there (see Run with Docker). Required in production. Empty elsewhere: a fake speaker |
-| `DECKS_DIR` | Folder with the song lists. Default `./decks`. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `DECKS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
+| `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
 | `SENTRY_DSN` | Error tracking (GlitchTip or Sentry). Empty: off |
 
-## Deck files
+## Collection files
 
-The app reads every `*.csv` file of `DECKS_DIR` as one edition. A new deck needs only new files in the folder, no code change. The repo has no decks of its own. You make them, or you convert a list you already have.
+The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new Collection needs only new files in the folder, no code change. The repo has no Collections of its own. You make them, or you convert a list you already have.
 
-- The CSV has a header row (column names ignore case). Only the `spotify` column (a track link) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
 - A row without title, artist or year gets them from Spotify when a game starts, and its year gets one MusicBrainz look-up. A row with all three makes no Spotify call for data: Spotify only plays it.
-- The edition code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved pick uses it, so do not rename a file.
-- The year of an edition counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
+- The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
+- The year of a Collection counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
 
-The `.json` file with the same name as the CSV is optional. It describes how the deck looks in the lobby:
+The `.json` file with the same name as the CSV is optional. It describes how the Collection looks in the lobby:
 
 ```json
 {
@@ -129,22 +129,22 @@ The `.json` file with the same name as the CSV is optional. It describes how the
 | `name` | Name on the tile, in the song list and on the TV | the file name without `.csv` |
 | `color` | Colour of the tile, `#RRGGBB` | grey `#B8B8C8` |
 | `icon` | An icon of the app: a name from `lucide.json` or `vinyl`, `disco-ball` | `disc`; an unknown name shows `vinyl` |
-| `order` | Place in the list, smallest first. The first edition is picked until the host chooses | after the decks with `order`, by file name |
+| `order` | Place in the list, smallest first. The first Collection is picked until the host chooses | after the Collections with `order`, by file name |
 
-A missing or broken `.json` does not hide the deck: the server logs it and uses the defaults.
+A missing or broken `.json` does not hide the Collection: the server logs it and uses the defaults.
 
 ### Where to get song lists
 
 Two public sources list songs of the card game this app is inspired by. Download them by hand and turn them into your own CSV files. The app downloads nothing.
 
-- <https://hitster.jumboplay.com/hitster-assets/gameset_database.json>: card number -> Spotify track id.
+- <https://hitster.jumboplay.com/hitster-assets/gameset_database.json>: card number -> Spotify id.
 - <https://github.com/andygruber/songseeker-hitster-playlists> (MIT): CSV files with `Card#,Artist,Title,Year`.
 
 ## Data
 
-The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the deck pick, the years from MusicBrainz, your year fixes and song edits, and the switched-off songs.
+The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, the years from MusicBrainz, your year fixes and song edits, and the switched-off songs.
 
-The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zagraj jeszcze raz" or "Zakończ grę", starts a new game, or restarts the server after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the track ids, the MusicBrainz years, your fixes and edits, and the switched-off songs. It never writes the CSV files. The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/decks-and-songs.md`](docs/features/decks-and-songs.md).
+The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zakończ grę" (End game), starts a new game, or at a server restart after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the Spotify ids, the MusicBrainz years, your fixes and edits, and the switched-off songs. It never writes the CSV files. The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/collections-and-songs.md`](docs/features/collections-and-songs.md).
 
 ## Development
 
@@ -162,8 +162,8 @@ How the code is built:
 
 | Folder | What |
 | --- | --- |
-| `src/server/` | Express: game rules (`game/`), decks, songs, years, music, realtime, host and player routes |
-| `src/frontend/host/`, `phone/` | The TV and the phone screens. `ui/` is the design system, `shared/` holds texts (`i18n.ts`) and helpers |
+| `src/server/` | Express: game rules (`game/`), Collections (`collections/`), songs, years, music, realtime, host and player routes |
+| `src/frontend/tv/`, `phone/` | The TV and the phone screens. `ui/` is the design system, `shared/` holds texts (`i18n.ts`) and helpers |
 | `src/shared/` | Types and limits that both sides read |
 | `src/simulation/` | The game simulator (random games in Jest) |
 

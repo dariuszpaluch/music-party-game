@@ -1,0 +1,47 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.lead {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 18px;
+}
+
+.position {
+  color: var(--blue);
+}
+
+.hint {
+  flex: 1 1 260px;
+  color: var(--text-3);
+  font-size: 15px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.titleField {
+  flex: 1.3 1 200px;
+}
+
+.artistField {
+  flex: 1 1 160px;
+}

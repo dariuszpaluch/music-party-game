@@ -3,22 +3,31 @@ import fc from 'fast-check';
 import type { GameState, Table } from '../server/game/state';
 import { SKIP_COST, TRADE_COST } from '../shared/game';
 import { clockCaseMove } from './clockMoves';
-import { fairStep, toGuessing, withEndMoves } from './endMoves';
+import { fairStep, toPlacing, withEndMoves } from './endMoves';
 import { latestGame, move, queueIds, type Sent, type SimCommand } from './harness';
 import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
-import { actorsOf, answerOf, gapChange, gapOf, mayChooseGap, nextChange, sendAs, sendGap } from './turnMoves';
+import {
+  actorsOf,
+  answerOf,
+  positionChange,
+  positionOf,
+  mayChoosePosition,
+  nextChange,
+  sendAs,
+  sendPosition,
+} from './turnMoves';
 
 const runningTable = (state: GameState): Table | undefined =>
   state.phase === 'playing' && state.table && !state.table.paused ? state.table : undefined;
 
-const pickSeat = <T extends { playerId: string }>(
-  seats: readonly T[],
+const chooseJoinedPlayer = <T extends { playerId: string }>(
+  joinedPlayers: readonly T[],
   index: number,
-  may: (seat: T) => boolean,
+  may: (player: T) => boolean,
   able: boolean,
 ): T | undefined => {
-  const pool = able ? seats.filter(may) : seats;
+  const pool = able ? joinedPlayers.filter(may) : joinedPlayers;
 
   return pool.length ? pool[index % pool.length] : undefined;
 };
@@ -34,15 +43,15 @@ const skipChange =
 
     tokensChangedOnly(before, after, playerId, tokensOf(before, playerId) - SKIP_COST);
 
-    if (!now.discard.some(({ trackId }) => trackId === was.turn.card.trackId)) {
-      throw new Error('the skipped song is not on the discard pile');
+    if (!now.droppedCards.some(({ spotifyId }) => spotifyId === was.turn.card.spotifyId)) {
+      throw new Error('the skipped song is not a Dropped card');
     }
 
-    if (now.discard.length !== was.discard.length + 1) {
-      throw new Error('the discard pile did not grow by one card');
+    if (now.droppedCards.length !== was.droppedCards.length + 1) {
+      throw new Error('the Dropped cards did not grow by one');
     }
 
-    if (now.turn.card.trackId !== was.deck[0]?.trackId) {
+    if (now.turn.card.spotifyId !== was.deck[0]?.spotifyId) {
       throw new Error('the new song is not the top card of the deck');
     }
 
@@ -52,19 +61,21 @@ const skipChange =
 
     const { turn } = now;
 
-    if (turn.playerId !== was.turn.playerId || turn.step !== 'guessing' || turn.gap !== null || turn.answer) {
-      throw new Error(`the new turn is ${turn.playerId} in ${turn.step}, gap ${turn.gap}, answer ${!!turn.answer}`);
+    if (turn.playerId !== was.turn.playerId || turn.step !== 'placing' || turn.position !== null || turn.answer) {
+      throw new Error(
+        `the new turn is ${turn.playerId} in ${turn.step}, position ${turn.position}, answer ${!!turn.answer}`,
+      );
     }
   };
 
-const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }): SimCommand => {
-  const once = skipOnce(seat, able);
+const skipMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }): SimCommand => {
+  const once = skipOnce(player, able);
 
   return able
     ? {
         check: () => true,
         run: async (model, sim) => {
-          for (const part of [toGuessing, once]) {
+          for (const part of [toPlacing, once]) {
             await part.run(model, sim);
           }
         },
@@ -73,16 +84,16 @@ const skipMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, 
     : once;
 });
 
-const skipOnce = (seat: number, able: boolean): SimCommand =>
-  move(`skip(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
+const skipOnce = (player: number, able: boolean): SimCommand =>
+  move(`skip(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
     const table = runningTable(state);
     const may = ({ playerId }: { playerId: string }): boolean =>
       !!table &&
       table.turn.playerId === playerId &&
-      table.turn.step === 'guessing' &&
+      table.turn.step === 'placing' &&
       tokensOf(state, playerId) >= SKIP_COST &&
       table.deck.length > 0;
-    const who = pickSeat(sim.seats, seat, may, able);
+    const who = chooseJoinedPlayer(sim.joinedPlayers, player, may, able);
 
     if (!who) {
       return null;
@@ -111,7 +122,7 @@ export const tradeChange =
 
     if (
       now.timeline.length !== was.timeline.length + 1 ||
-      !now.timeline.some(({ trackId }) => trackId === card.trackId)
+      !now.timeline.some(({ spotifyId }) => spotifyId === card.spotifyId)
     ) {
       throw new Error(`the top card of the deck is not on the timeline of ${playerId}`);
     }
@@ -126,30 +137,32 @@ export const tradeChange =
       throw new Error('the deck did not lose one card');
     }
 
-    if (after.table?.turn.card.trackId !== before.table?.turn.card.trackId) {
+    if (after.table?.turn.card.spotifyId !== before.table?.turn.card.spotifyId) {
       throw new Error('a trade changed the song');
     }
 
     const [turnWas, turn] = [before.table?.turn, after.table?.turn];
 
-    if (turnWas?.playerId === playerId && turnWas.step === 'guessing') {
-      activeTradeCounts[turnWas.gap === null ? 'guessing' : 'title'] += 1;
+    if (turnWas?.playerId === playerId && turnWas.step === 'placing') {
+      activeTradeCounts[turnWas.position === null ? 'placing' : 'answerStep'] += 1;
 
-      if (turn?.gap !== null || turn?.clock?.name !== 'gapPick') {
-        throw new Error(`the trade of the active player left the gap ${turn?.gap} and the clock ${turn?.clock?.name}`);
+      if (turn?.position !== null || turn?.clock?.name !== 'selection') {
+        throw new Error(
+          `the trade of the active player left the position ${turn?.position} and the clock ${turn?.clock?.name}`,
+        );
       }
-    } else if (turn?.gap !== turnWas?.gap || turn?.step !== turnWas?.step) {
+    } else if (turn?.position !== turnWas?.position || turn?.step !== turnWas?.step) {
       throw new Error('a trade changed the turn');
     }
   };
 
-export const activeTradeCounts = { guessing: 0, title: 0 };
+export const activeTradeCounts = { placing: 0, answerStep: 0 };
 
 export const resetActiveTradeCounts = (): void => {
-  Object.assign(activeTradeCounts, { guessing: 0, title: 0 });
+  Object.assign(activeTradeCounts, { placing: 0, answerStep: 0 });
 };
 
-/** The active player may not trade after the lock-in: the timeline must not change before the reveal. */
+/** The active player may not trade after the Answer: the timeline must not change before the reveal. */
 export const mayTrade = (state: GameState, playerId: string): boolean => {
   const table = runningTable(state);
 
@@ -161,9 +174,9 @@ export const mayTrade = (state: GameState, playerId: string): boolean => {
   );
 };
 
-const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat, able }) =>
-  move(`trade(seat=${seat}${able ? ', able' : ''})`, async (sim, state) => {
-    const who = pickSeat(actorsOf(sim, state), seat, ({ playerId }) => mayTrade(state, playerId), able);
+const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) =>
+  move(`trade(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
+    const who = chooseJoinedPlayer(actorsOf(sim, state), player, ({ playerId }) => mayTrade(state, playerId), able);
 
     if (!who) {
       return null;
@@ -181,14 +194,14 @@ const tradeMove = fc.record({ seat: fc.nat(), able: fc.boolean() }).map(({ seat,
 
 const MAX_ACTIVE_TRADE_STEPS = 40;
 
-const activeTrade = (picked: boolean): SimCommand => ({
+const activeTrade = (confirmed: boolean): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     for (let i = 0; i < MAX_ACTIVE_TRADE_STEPS; i += 1) {
       const state = await latestGame(sim);
       const id = state.table?.turn.playerId ?? '';
 
-      if (state.table?.turn.step !== 'guessing' || !mayTrade(state, id)) {
+      if (state.table?.turn.step !== 'placing' || !mayTrade(state, id)) {
         if (state.phase !== 'playing') {
           return;
         }
@@ -197,17 +210,17 @@ const activeTrade = (picked: boolean): SimCommand => ({
         continue;
       }
 
-      if (picked && state.table.turn.gap === null) {
-        const gap = gapOf(state, 'right');
+      if (confirmed && state.table.turn.position === null) {
+        const position = positionOf(state, 'right');
 
-        if (!mayChooseGap(state, gap)) {
+        if (!mayChoosePosition(state, position)) {
           return;
         }
 
-        await move('pick(active)', async (s, now) => {
-          const res = await sendGap(s, now, 'pick', { gap });
+        await move('confirm(active)', async (s, now) => {
+          const res = await sendPosition(s, now, 'confirm', { position });
 
-          return { res, expect: 'ok', changes: gapChange('pick', gap) } satisfies Sent;
+          return { res, expect: 'ok', changes: positionChange('confirm', position) } satisfies Sent;
         }).run(model, sim);
       }
 
@@ -224,7 +237,7 @@ const activeTrade = (picked: boolean): SimCommand => ({
       return;
     }
   },
-  toString: () => `activeTrade(${picked ? 'title step' : 'gap pick'})`,
+  toString: () => `activeTrade(${confirmed ? 'answer step' : 'Selection'})`,
 });
 
 const verdictMove = fc
@@ -240,7 +253,7 @@ const verdictMove = fc
         return null;
       }
 
-      const res = await sim.send('/host/game/answer', { accepted, turnId });
+      const res = await sim.send('/host/game/verdict', { accepted, turnId });
 
       return { res, expect: open && !stale ? 'ok' : 'refused', changes: verdictChange(accepted) } satisfies Sent;
     }),
@@ -248,15 +261,15 @@ const verdictMove = fc
 
 const playOnMove = fc
   .record({
-    gap: fc.oneof(
+    position: fc.oneof(
       { arbitrary: fc.constant('right' as const), weight: 1 },
       { arbitrary: fc.nat({ max: 20 }), weight: 2 },
     ),
     answer: fc.constantFrom<'right' | 'wrong' | 'empty'>('right', 'right', 'right', 'wrong', 'empty'),
     accepted: fc.boolean(),
   })
-  .map(({ gap: choice, answer, accepted }) =>
-    move(`playOn(gap=${choice}, answer=${answer}, ${accepted ? '+1' : 'no'})`, async (sim, state) => {
+  .map(({ position: choice, answer, accepted }) =>
+    move(`playOn(position=${choice}, answer=${answer}, ${accepted ? '+1' : 'no'})`, async (sim, state) => {
       const table = runningTable(state);
 
       if (!table) {
@@ -265,20 +278,20 @@ const playOnMove = fc
 
       const { turn } = table;
 
-      if (turn.step === 'guessing') {
-        const gap = gapOf(state, choice);
+      if (turn.step === 'placing') {
+        const position = positionOf(state, choice);
 
-        if (!mayChooseGap(state, gap)) {
+        if (!mayChoosePosition(state, position)) {
           return null;
         }
 
-        const res = await sendGap(sim, state, 'lock-in', { gap, ...answerOf(state, answer) });
+        const res = await sendPosition(sim, state, 'answer', { position, ...answerOf(state, answer) });
 
-        return { res, expect: 'ok', kind: 'lock-in', changes: gapChange('lock-in', gap) } satisfies Sent;
+        return { res, expect: 'ok', kind: 'answer', changes: positionChange('answer', position) } satisfies Sent;
       }
 
       if (turn.step === 'stealing') {
-        if (turn.thief?.picking || !(await sim.clockRunsOut())) {
+        if (turn.thief?.selecting || !(await sim.clockRunsOut())) {
           return null;
         }
 
@@ -286,12 +299,12 @@ const playOnMove = fc
       }
 
       if (turn.answer?.verdict === 'pending') {
-        const res = await sim.send('/host/game/answer', { accepted, turnId: turn.id });
+        const res = await sim.send('/host/game/verdict', { accepted, turnId: turn.id });
 
         return { res, expect: 'ok', kind: 'verdict', changes: verdictChange(accepted) } satisfies Sent;
       }
 
-      if (!table.order.length && !table.pending.length) {
+      if (!table.order.length && !table.turnSkip.length) {
         return null;
       }
 

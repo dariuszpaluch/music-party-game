@@ -3,75 +3,75 @@ import type { Page } from '@playwright/test';
 import { expect, knowTitle, meBar, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
 
-const forceLockIn = (phone: Page): Promise<[number, string]> =>
+const forceAnswer = (phone: Page): Promise<[number, string]> =>
   phone.evaluate(async () => {
-    const seat = JSON.parse(localStorage.getItem('music-party-seat') ?? '{}') as { token: string };
-    const res = await fetch('/api/player/lock-in', {
+    const joinedPlayer = JSON.parse(localStorage.getItem('music-party-player-key') ?? '{}') as { playerKey: string };
+    const res = await fetch('/api/player/answer', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Player-Token': seat.token,
+        'X-Player-Key': joinedPlayer.playerKey,
       },
-      body: JSON.stringify({ gap: 0 }),
+      body: JSON.stringify({ position: 0 }),
     });
     const body = (await res.json().catch(() => ({}))) as { error?: string };
 
     return [res.status, body.error ?? ''];
   });
 
-const joinLate = async (phone: Page, name: string): Promise<void> => {
+const joinRunningGame = async (phone: Page, name: string): Promise<void> => {
   await phone.getByTestId('name-input').fill(name);
   await phone.getByTestId('join-button').click();
   await expect(phone.getByTestId('phone-game')).toBeVisible();
 };
 
-const openPlayers = async (host: Page): Promise<void> => {
-  await host.getByTestId('game-settings-open').click();
-  await host.getByTestId('settings-players').click();
-  await expect(host.getByTestId('players-dialog')).toBeVisible();
+const openPlayers = async (tv: Page): Promise<void> => {
+  await tv.getByTestId('game-settings-open').click();
+  await tv.getByTestId('settings-players').click();
+  await expect(tv.getByTestId('players-dialog')).toBeVisible();
 };
 
-const removeByHost = async (host: Page, name: string): Promise<void> => {
-  await openPlayers(host);
-  await host.getByTestId('dialog-player').filter({ hasText: name }).getByTestId('remove-player').click();
-  await expect(host.getByTestId('confirm-dialog')).toContainText(`Usunąć: ${name}?`);
-  await host.getByTestId('confirm-yes').click();
-  await expect(host.getByTestId('confirm-dialog')).toBeHidden();
-  await expect(host.getByTestId('players-dialog')).toBeHidden();
-  await host.getByTestId('settings-close').click();
+const removeByHost = async (tv: Page, name: string): Promise<void> => {
+  await openPlayers(tv);
+  await tv.getByTestId('dialog-player').filter({ hasText: name }).getByTestId('remove-player').click();
+  await expect(tv.getByTestId('confirm-dialog')).toContainText(`Usunąć: ${name}?`);
+  await tv.getByTestId('confirm-yes').click();
+  await expect(tv.getByTestId('confirm-dialog')).toBeHidden();
+  await expect(tv.getByTestId('players-dialog')).toBeHidden();
+  await tv.getByTestId('settings-close').click();
 };
 
 test(
   'a paused game stops the phones and shows "Pauza" everywhere, and resumes',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page);
-    await startGame(host);
-    const { active, other } = await activePhones(host, phones);
-    await active.getByTestId('gap-0').click();
-    await active.getByTestId('gap-confirm').click();
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { active, other } = await activePhones(tv, phones);
+    await active.getByTestId('position-0').click();
+    await active.getByTestId('confirm-selection').click();
     await knowTitle(active);
 
-    await host.getByTestId('pause-toggle').click();
+    await tv.getByTestId('pause-toggle').click();
 
-    await expect(host.getByTestId('paused-banner')).toContainText('Pauza');
+    await expect(tv.getByTestId('paused-banner')).toContainText('Pauza');
     await expect(active.getByTestId('phone-paused')).toBeVisible();
     await expect(other.getByTestId('phone-paused')).toBeVisible();
     await expect(active.getByTestId('phone-paused')).toContainText('Host wstrzymał grę.');
     await expect(active.getByTestId('me-bar')).toBeVisible();
-    await expect(active.getByTestId('lock-in')).toHaveCount(0);
-    await expect(active.getByTestId('gap-1')).toHaveCount(0);
-    await expect(host.getByTestId('pause-toggle')).toHaveText('Wznów');
-    await expect(host.getByTestId('next-turn')).toBeDisabled();
-    expect(await forceLockIn(active)).toEqual([400, 'paused']);
-    await expect(host.getByTestId('title-countdown')).toBeVisible();
+    await expect(active.getByTestId('give-answer')).toHaveCount(0);
+    await expect(active.getByTestId('position-1')).toHaveCount(0);
+    await expect(tv.getByTestId('pause-toggle')).toHaveText('Wznów');
+    await expect(tv.getByTestId('next-turn')).toBeDisabled();
+    expect(await forceAnswer(active)).toEqual([400, 'paused']);
+    await expect(tv.getByTestId('answer-step-countdown')).toBeVisible();
 
-    await host.getByTestId('pause-toggle').click();
+    await tv.getByTestId('pause-toggle').click();
 
-    await expect(host.getByTestId('paused-banner')).toBeHidden();
+    await expect(tv.getByTestId('paused-banner')).toBeHidden();
     await expect(active.getByTestId('phone-paused')).toBeHidden();
-    await active.getByTestId('lock-in').click();
-    await expect(host.getByTestId('reveal')).toBeVisible();
+    await active.getByTestId('give-answer').click();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
   },
 );
 
@@ -79,15 +79,15 @@ test(
   'the host removes a player: they leave the TV and the order, and their phone says so',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host, phones } = await setUpTable(party, page, true);
-    await startGame(host);
-    const { name, active, otherName, other } = await activePhones(host, phones);
+    const { tv, phones } = await setUpTable(party, page, true);
+    await startGame(tv);
+    const { name, active, otherName, other } = await activePhones(tv, phones);
 
-    await removeByHost(host, name);
+    await removeByHost(tv, name);
 
     await expect(active.getByTestId('phone-removed')).toContainText('Zostałeś usunięty z gry');
-    await expect(host.getByTestId('tv-player')).toHaveCount(1);
-    await expect(host.getByTestId('active-player')).toHaveText(otherName);
+    await expect(tv.getByTestId('tv-player')).toHaveCount(1);
+    await expect(tv.getByTestId('active-player')).toHaveText(otherName);
     await expect(other.getByTestId('my-turn')).toBeVisible();
     await active.setViewportSize({ width: 320, height: 700 });
     expect(await active.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -95,13 +95,13 @@ test(
     await expect(active.getByTestId('phone-removed')).toBeVisible();
 
     await active.getByTestId('rejoin').click();
-    await joinLate(active, name);
+    await joinRunningGame(active, name);
 
-    await expect(active.getByTestId('late-banner')).toContainText('Gramy od następnej rundy');
+    await expect(active.getByTestId('turn-skip-banner')).toContainText('Gramy od następnej rundy');
     await expect(meBar(active)).toHaveAccessibleName(/Masz 1 kartę i 2 z 5 żetonów/);
-    await expect(active.getByTestId('lock-in')).toBeHidden();
-    await expect(host.getByTestId('tv-player')).toHaveCount(2);
-    await expect(host.getByTestId('tv-pending')).toHaveText('od następnej rundy');
+    await expect(active.getByTestId('give-answer')).toBeHidden();
+    await expect(tv.getByTestId('tv-player')).toHaveCount(2);
+    await expect(tv.getByTestId('tv-turn-skip')).toHaveText('od następnej rundy');
   },
 );
 
@@ -109,57 +109,57 @@ test(
   'the game settings and the header slider change the volume, play the song again and end the game back to the lobby',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    const { host } = await setUpTable(party, page);
-    await startGame(host);
-    await expect(host.getByTestId('host-game')).toBeVisible();
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
+    await expect(tv.getByTestId('tv-game')).toBeVisible();
 
-    const headerSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
-    await host.getByTestId('header-volume').fill('100');
-    await host.getByTestId('header-volume').dispatchEvent('pointerup');
+    const headerSaved = tv.waitForRequest((req) => req.url().endsWith('/api/host/music/reveal-volume'));
+    await tv.getByTestId('header-volume').fill('100');
+    await tv.getByTestId('header-volume').dispatchEvent('pointerup');
     expect((await headerSaved).postDataJSON()).toEqual({ percent: 100 });
-    await host.waitForResponse((res) => res.url().endsWith('/api/host/music'));
-    await expect(host.getByTestId('speaker-status')).toContainText('100%');
-    await expect(host.getByTestId('header-volume')).toHaveValue('100');
+    await tv.waitForResponse((res) => res.url().endsWith('/api/host/music'));
+    await expect(tv.getByTestId('speaker-status')).toContainText('100%');
+    await expect(tv.getByTestId('header-volume')).toHaveValue('100');
 
-    await host.getByTestId('game-settings-open').click();
-    const dialog = host.getByTestId('game-settings');
+    await tv.getByTestId('game-settings-open').click();
+    const dialog = tv.getByTestId('game-settings');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId('speaker-test')).toHaveCount(0);
     await expect(dialog.getByTestId('settings-players')).toContainText('przy stole');
     await dialog.getByTestId('settings-players').click();
-    await expect(host.getByTestId('players-dialog')).toBeVisible();
-    await host.getByTestId('players-close').click();
-    await expect(host.getByTestId('players-dialog')).toBeHidden();
-    const saved = host.waitForRequest((req) => req.url().endsWith('/api/host/music/volume'));
-    await dialog.getByTestId('volume').fill('70');
-    await dialog.getByTestId('volume').dispatchEvent('pointerup');
+    await expect(tv.getByTestId('players-dialog')).toBeVisible();
+    await tv.getByTestId('players-close').click();
+    await expect(tv.getByTestId('players-dialog')).toBeHidden();
+    const saved = tv.waitForRequest((req) => req.url().endsWith('/api/host/music/reveal-volume'));
+    await dialog.getByTestId('reveal-volume').fill('70');
+    await dialog.getByTestId('reveal-volume').dispatchEvent('pointerup');
     expect((await saved).postDataJSON()).toEqual({ percent: 70 });
-    await expect(host.getByTestId('speaker-status')).toContainText('70%');
-    await expect(host.getByTestId('header-volume')).toHaveValue('70');
-    const guess = host.waitForRequest((req) => req.url().endsWith('/api/host/music/guess-volume'));
-    await dialog.getByTestId('guess-volume').fill('30');
-    await dialog.getByTestId('guess-volume').dispatchEvent('pointerup');
-    expect((await guess).postDataJSON()).toEqual({ percent: 30 });
-    await expect(dialog.getByTestId('guess-volume-value')).toHaveText('30%');
-    await expect(host.getByTestId('header-volume')).toHaveAttribute('title', /Gdy ktoś zgaduje: 30%/);
+    await expect(tv.getByTestId('speaker-status')).toContainText('70%');
+    await expect(tv.getByTestId('header-volume')).toHaveValue('70');
+    const quiet = tv.waitForRequest((req) => req.url().endsWith('/api/host/music/quiet-volume'));
+    await dialog.getByTestId('quiet-volume').fill('30');
+    await dialog.getByTestId('quiet-volume').dispatchEvent('pointerup');
+    expect((await quiet).postDataJSON()).toEqual({ percent: 30 });
+    await expect(dialog.getByTestId('quiet-volume-value')).toHaveText('30%');
+    await expect(tv.getByTestId('header-volume')).toHaveAttribute('title', /Głośność w tle: 30%/);
 
-    const timeSaved = host.waitForRequest((req) => req.url().endsWith('/api/host/game/settings'));
+    const timeSaved = tv.waitForRequest((req) => req.url().endsWith('/api/host/game/settings'));
     await dialog.getByTestId('time-steal').fill('15');
     expect((await timeSaved).postDataJSON()).toEqual({ times: { steal: 15 } });
     await dialog.getByTestId('settings-close').click();
-    await host.getByTestId('game-settings-open').click();
+    await tv.getByTestId('game-settings-open').click();
     await expect(dialog.getByTestId('time-steal')).toHaveValue('15');
 
-    const replayed = host.waitForResponse((res) => res.url().endsWith('/api/host/game/replay'));
+    const replayed = tv.waitForResponse((res) => res.url().endsWith('/api/host/game/replay-song'));
     await dialog.getByTestId('replay-song').click();
     expect((await replayed).status()).toBe(204);
 
     await dialog.getByTestId('end-game').click();
-    await expect(host.getByTestId('confirm-dialog')).toContainText('Zakończyć grę?');
-    await host.getByTestId('confirm-yes').click();
+    await expect(tv.getByTestId('confirm-dialog')).toContainText('Zakończyć grę?');
+    await tv.getByTestId('confirm-yes').click();
 
-    await expect(host.getByTestId('settings')).toBeVisible();
-    await expect(host.getByTestId('host-game')).toBeHidden();
+    await expect(tv.getByTestId('settings')).toBeVisible();
+    await expect(tv.getByTestId('tv-game')).toBeHidden();
     await expect(page.getByTestId('phone-lobby')).toBeVisible();
   },
 );

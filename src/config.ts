@@ -3,7 +3,7 @@ import path from 'path';
 import { getPort } from './server/core';
 
 const DEFAULT_PORT = 3007;
-const DEFAULT_DECKS_DIR = './decks';
+const DEFAULT_COLLECTIONS_DIR = './decks';
 
 const urlOrIgnored = (name: string): string | undefined => {
   const value = process.env[name];
@@ -36,8 +36,8 @@ export const config = {
   /** The Spotify app. Without both, the app uses a fake speaker. */
   spotifyClientId: process.env.SPOTIFY_CLIENT_ID || undefined,
   spotifyClientSecret: process.env.SPOTIFY_CLIENT_SECRET || undefined,
-  /** Folder of the edition CSV files (`DECKS_DIR`). */
-  decksDir: process.env.DECKS_DIR || DEFAULT_DECKS_DIR,
+  /** Folder of the collection CSV files (`COLLECTIONS_DIR`, or the old name `DECKS_DIR`). */
+  collectionsDir: process.env.COLLECTIONS_DIR || process.env.DECKS_DIR || DEFAULT_COLLECTIONS_DIR,
   /** Contact in the User-Agent of MusicBrainz requests (`MUSICBRAINZ_CONTACT`). */
   musicBrainzContact: process.env.MUSICBRAINZ_CONTACT || undefined,
 } as const;

@@ -2,7 +2,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { Seat } from '../shared/game';
+import type { JoinedPlayer } from '../shared/game';
 import { actionLine } from './actionLog';
 import { createApp, stopApp } from './app';
 import { KvStore } from './core';
@@ -10,20 +10,20 @@ import { KvStore } from './core';
 describe('actionLine', () => {
   it('names who did what, with the payload and the answer', () => {
     expect(
-      actionLine({ who: 'Ola', method: 'POST', action: 'player/pick', body: { gap: 2 }, status: 204, ms: 3 }),
-    ).toBe('Ola POST player/pick {"gap":2} -> 204 3ms');
+      actionLine({ who: 'Ola', method: 'POST', action: 'player/confirm', body: { position: 2 }, status: 204, ms: 3 }),
+    ).toBe('Ola POST player/confirm {"position":2} -> 204 3ms');
     expect(
       actionLine({
         who: 'Ola',
         method: 'POST',
-        action: 'player/lock-in',
-        body: { gap: 1, title: 'Wonderwall', artist: 'Oasis', mode: 'type' },
+        action: 'player/answer',
+        body: { position: 1, title: 'Wonderwall', artist: 'Oasis', mode: 'type' },
         status: 400,
         error: 'time-over',
         ms: 2,
       }),
     ).toBe(
-      'Ola POST player/lock-in {"gap":1,"title":"Wonderwall","artist":"Oasis","mode":"type"} -> 400 time-over 2ms',
+      'Ola POST player/answer {"position":1,"title":"Wonderwall","artist":"Oasis","mode":"type"} -> 400 time-over 2ms',
     );
   });
 
@@ -49,12 +49,12 @@ describe('actionLine', () => {
     ).toBe('host PUT host/songs/L01 {"keys":["title","artist","year"]} -> 204 1ms');
   });
 
-  it('never writes a seat token, a host key, a secret or a login code, also deep in the body', () => {
+  it('never writes a Player key, a host key, a secret or a login code, also deep in the body', () => {
     const line = actionLine({
       who: 'guest',
       method: 'POST',
       action: 'join',
-      body: { name: 'Ola', token: 'seat-1', nested: { clientSecret: 's', code: 'c', key: 'k', playerToken: 't' } },
+      body: { name: 'Ola', playerKey: 'key-1', nested: { clientSecret: 's', code: 'c', key: 'k', accessToken: 't' } },
       status: 200,
       ms: 1,
     });
@@ -77,7 +77,7 @@ describe('request log of the app', () => {
       rootDir: path.join(__dirname, '..'),
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
-      decksDir: path.join(__dirname, 'decks/fixtures'),
+      collectionsDir: path.join(__dirname, 'collections/fixtures'),
       log: (line) => lines.push(line),
     });
     server = await new Promise<Server>((resolve) => {
@@ -113,14 +113,16 @@ describe('request log of the app', () => {
     throw new Error(`no line for ${action}: ${lines.join('\n')}`);
   };
 
-  it('logs the player, the host and a refusal, and never the seat token', async () => {
-    const seat = (await (await post('/api/join', { name: 'Ola' })).json()) as Seat;
-    await post('/api/player/select', { gap: 0 }, { 'X-Player-Token': seat.token });
+  it('logs the player, the host and a refusal, and never the Player key', async () => {
+    const joinedPlayer = (await (await post('/api/join', { name: 'Ola' })).json()) as JoinedPlayer;
+    await post('/api/player/select', { position: 0 }, { 'X-Player-Key': joinedPlayer.playerKey });
     await post('/api/host/game/next', {});
 
     expect(await lineOf('join')).toMatch(/^guest POST join \{"name":"Ola"\} -> 200 \d+ms$/);
-    expect(await lineOf('player/select')).toMatch(/^Ola POST player\/select \{"gap":0\} -> 400 not-playing \d+ms$/);
+    expect(await lineOf('player/select')).toMatch(
+      /^Ola POST player\/select \{"position":0\} -> 400 not-playing \d+ms$/,
+    );
     expect(await lineOf('host/game/next')).toMatch(/^host POST host\/game\/next -> 400 not-playing \d+ms$/);
-    expect(lines.join('\n')).not.toContain(seat.token);
+    expect(lines.join('\n')).not.toContain(joinedPlayer.playerKey);
   });
 });

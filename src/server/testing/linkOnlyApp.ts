@@ -12,7 +12,7 @@ import type { MusicBackend } from '../music/musicPlayer';
 
 export const LINK_ONLY_IDS = ['L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08'];
 
-/** The only deck file holds Spotify links. */
+/** The only collection file holds Spotify links. */
 export const startLinkOnlyApp = async ({
   music = createFakeMusic(),
   ids = LINK_ONLY_IDS,
@@ -37,7 +37,7 @@ export const startLinkOnlyApp = async ({
     version: 'test',
     pageAssets: () => ({ js: '/x.js', css: [] }),
     music,
-    decksDir: dir,
+    collectionsDir: dir,
     random: () => 0,
     stealMs: 0,
     log,

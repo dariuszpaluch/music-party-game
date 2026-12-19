@@ -2,7 +2,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { HostView, PlayerView, Seat } from '../../shared/game';
+import type { TvView, PlayerView, JoinedPlayer } from '../../shared/game';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
@@ -28,7 +28,7 @@ describe('undo routes (a real window of 400 ms)', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
-      decksDir: path.join(__dirname, '../decks/fixtures'),
+      collectionsDir: path.join(__dirname, '../collections/fixtures'),
       random: () => 0,
       stealMs: WINDOW_MS,
     });
@@ -51,17 +51,18 @@ describe('undo routes (a real window of 400 ms)', () => {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-  const as = (seat: Seat) => ({ 'X-Player-Token': seat.token });
-  const join = async (name: string): Promise<Seat> => (await (await send('/api/join', { name }, {})).json()) as Seat;
-  const phoneView = async (seat: Seat): Promise<PlayerView> =>
-    (await (await fetch(`${url}/api/player/view`, { headers: as(seat) })).json()) as PlayerView;
+  const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
+  const join = async (name: string): Promise<JoinedPlayer> =>
+    (await (await send('/api/join', { name }, {})).json()) as JoinedPlayer;
+  const phoneView = async (joinedPlayer: JoinedPlayer): Promise<PlayerView> =>
+    (await (await fetch(`${url}/api/player/view`, { headers: as(joinedPlayer) })).json()) as PlayerView;
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  const started = async (noPhone: string[] = []) => {
-    const seats = [await join('Kasia'), await join('Ola'), await join('Tomek')];
+  const started = async (phoneless: string[] = []) => {
+    const joinedPlayers = [await join('Kasia'), await join('Ola'), await join('Tomek')];
 
-    for (const name of noPhone) {
+    for (const name of phoneless) {
       await send('/api/host/players', { name });
     }
 
@@ -69,14 +70,14 @@ describe('undo routes (a real window of 400 ms)', () => {
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
     await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
-    await send('/api/host/decks', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    await send('/api/host/collections', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
     await send('/api/host/game/start');
     const state = await createGameDocument(store).get();
-    const active = seats.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
+    const active = joinedPlayers.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
     const timeline = state.players.find(({ id }) => id === active.playerId)!.timeline;
-    const wrong = [0, 1].find((gap) => !placementIsRight(timeline, gap, state.table!.turn.card.year))!;
+    const wrong = [0, 1].find((position) => !placementIsRight(timeline, position, state.table!.turn.card.year))!;
 
-    return { seats, active, others: seats.filter((seat) => seat !== active), wrong };
+    return { joinedPlayers, active, others: joinedPlayers.filter((joinedPlayer) => joinedPlayer !== active), wrong };
   };
 
   const snapshotOf = async () => {
@@ -88,10 +89,10 @@ describe('undo routes (a real window of 400 ms)', () => {
 
   const host = async (path: string) =>
     path === 'undo'
-      ? send('/api/host/game/undo', (await hostSteps()).undo ?? { move: 'next', depth: 1 })
+      ? send('/api/host/game/undo', (await tvView()).undo ?? { move: 'next', depth: 1 })
       : send(`/api/host/game/${path}`);
 
-  const hostSteps = async (): Promise<HostView> => {
+  const tvView = async (): Promise<TvView> => {
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
@@ -103,7 +104,7 @@ describe('undo routes (a real window of 400 ms)', () => {
 
     abort.abort();
 
-    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as HostView;
+    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as TvView;
   };
 
   it('refuses with nothing-to-undo', async () => {
@@ -112,14 +113,14 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
   });
 
-  it('lock-in, steal and the reveal by the timer: four undos go back to the start', async () => {
+  it('Answer, steal and the reveal by the clock: four undos go back to the start', async () => {
     const { active, others, wrong } = await started(['Babcia']);
     const start = await snapshotOf();
 
-    await send('/api/player/lock-in', { gap: wrong }, as(active));
-    const locked = await snapshotOf();
+    await send('/api/player/answer', { position: wrong }, as(active));
+    const answered = await snapshotOf();
     await send('/api/player/steal/claim', {}, as(others[0]));
-    await send('/api/player/steal', { gap: wrong === 0 ? 1 : 0 }, as(others[0]));
+    await send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, as(others[0]));
     await wait(WINDOW_MS + 300);
     expect((await phoneView(active)).table!.turn.step).toBe('revealed');
 
@@ -139,24 +140,24 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect((await snapshotOf()).table.turn).toMatchObject({ step: 'stealing', thief: null });
     await host('undo');
     expect(await snapshotOf()).toEqual(start);
-    expect(locked.undo).toBe(1);
+    expect(answered.undo).toBe(1);
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
   });
 
-  it('"Next" then undo: the host view names the move, the old song plays again at the reveal volume', async () => {
+  it('"Next" then undo: the TV view names the move, the old song plays again at the reveal volume', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS + 300);
     const revealed = await snapshotOf();
     await host('next');
-    expect((await hostSteps()).undo).toEqual({ move: 'next', player: null, depth: 3 });
-    const song = (await createGameDocument(store).get()).table!.turn.card.trackId;
+    expect((await tvView()).undo).toEqual({ move: 'next', player: null, depth: 3 });
+    const song = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
     music.calls.length = 0;
 
     expect((await host('undo')).status).toBe(204);
 
     expect(await snapshotOf()).toEqual(revealed);
-    const old = (await createGameDocument(store).get()).table!.turn.card.trackId;
+    const old = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
     expect(old).not.toBe(song);
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
@@ -165,14 +166,14 @@ describe('undo routes (a real window of 400 ms)', () => {
     ]);
   });
 
-  it('undo of a lock-in or a skip plays the song again from the start at half the volume', async () => {
+  it('undo of an Answer or a skip plays the song again from the start at half the volume', async () => {
     const { active } = await started();
     await send('/api/player/skip', {}, as(active));
     music.calls.length = 0;
 
     await host('undo');
 
-    const song = (await createGameDocument(store).get()).table!.turn.card.trackId;
+    const song = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
       { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${song}`, positionMs: 30_000 },
@@ -181,49 +182,49 @@ describe('undo routes (a real window of 400 ms)', () => {
 
   it('removing a player clears the steps and the player stays removed', async () => {
     const { active, others, wrong } = await started();
-    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS + 300);
 
     const gone = await fetch(`${url}/api/host/players/${others[1].playerId}`, { method: 'DELETE', headers: HOST });
     expect(gone.status).toBe(204);
 
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
-    expect((await hostSteps()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
+    expect((await tvView()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
   });
 
-  it('refuses a step the host did not confirm: the timer revealed meanwhile, and a double tap (stale-undo)', async () => {
+  it('refuses a step the host did not confirm: the clock revealed meanwhile, and a double tap (stale-undo)', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { gap: wrong }, as(active));
-    const asked = (await hostSteps()).undo;
-    expect(asked).toMatchObject({ move: 'lock-in', depth: 1 });
+    await send('/api/player/answer', { position: wrong }, as(active));
+    const asked = (await tvView()).undo;
+    expect(asked).toMatchObject({ move: 'answer', depth: 1 });
     await wait(WINDOW_MS + 300);
 
     expect(await errorOf(await send('/api/host/game/undo', asked))).toEqual([400, 'stale-undo']);
     expect((await phoneView(active)).table!.turn.step).toBe('revealed');
 
-    const second = (await hostSteps()).undo;
+    const second = (await tvView()).undo;
     expect((await send('/api/host/game/undo', second)).status).toBe(204);
     expect(await errorOf(await send('/api/host/game/undo', second))).toEqual([400, 'stale-undo']);
-    expect((await hostSteps()).undo).toMatchObject({ move: 'lock-in', depth: 1 });
+    expect((await tvView()).undo).toMatchObject({ move: 'answer', depth: 1 });
   });
 
-  it('undo of the lock-in stops the steal timer: no reveal and no new step after the old deadline', async () => {
+  it('undo of the Answer stops the steal clock: no reveal and no new step after the old deadline', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS - 150);
 
     expect((await host('undo')).status).toBe(204);
     await wait(300);
 
-    expect((await phoneView(active)).table!.turn.step).toBe('guessing');
-    expect((await hostSteps()).undo).toBeNull();
+    expect((await phoneView(active)).table!.turn.step).toBe('placing');
+    expect((await tvView()).undo).toBeNull();
   });
 
   it('undo of a steal keeps the same song playing: no new play call, no volume change', async () => {
     const { active, others, wrong } = await started(['Babcia']);
-    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await send('/api/player/steal/claim', {}, as(others[0]));
-    await send('/api/player/steal', { gap: wrong === 0 ? 1 : 0 }, as(others[0]));
+    await send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, as(others[0]));
     music.calls.length = 0;
 
     expect((await host('undo')).status).toBe(204);
@@ -233,7 +234,7 @@ describe('undo routes (a real window of 400 ms)', () => {
 
   it('undo of the reveal in the stealing step keeps the song and only lowers the volume to half', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/lock-in', { gap: wrong }, as(active));
+    await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS + 300);
     music.calls.length = 0;
 

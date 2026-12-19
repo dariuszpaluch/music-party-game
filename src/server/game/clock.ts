@@ -1,29 +1,29 @@
-import type { ClockName, ClockView, UndoMove } from '../../shared/game';
+import type { ClockName, ClockView, Move } from '../../shared/game';
 import { giveUp } from './ask';
 import { refuse } from './gameStore';
 import { clockMs } from './settings';
 import type { Clock, GameState, Turn } from './state';
 import { finishSteal, startSteal, thiefTimeout } from './steal';
-import { confirmGap, lockIn, next, tableOf, withTurn } from './turn';
+import { toConfirmedSelection, giveAnswer, next, tableOf, withTurn } from './turn';
 
 const clockFor = (turn: Turn): ClockName | null => {
   if (turn.step === 'revealed') {
-    return turn.answer?.verdict === 'pending' || turn.autoNextStopped ? null : 'autoNext';
+    return turn.answer?.verdict === 'pending' || turn.autoAdvanceStopped ? null : 'autoAdvance';
   }
 
   if (turn.step === 'stealing') {
-    return turn.thief?.picking ? 'thiefPick' : null;
+    return turn.thief?.selecting ? 'thiefSelection' : null;
   }
 
-  if (turn.step !== 'guessing') {
+  if (turn.step !== 'placing') {
     return null;
   }
 
-  if (turn.gap === null) {
-    return 'gapPick';
+  if (turn.position === null) {
+    return 'selection';
   }
 
-  return turn.ask === 'open' ? 'ask' : 'title';
+  return turn.ask === 'open' ? 'ask' : 'answerStep';
 };
 
 const dropCard = (state: GameState): GameState => {
@@ -34,27 +34,35 @@ const dropCard = (state: GameState): GameState => {
     ...state,
     table: {
       ...table,
-      discard: [...table.discard, turn.card],
-      turn: { ...turn, step: 'revealed', gap: null, selected: null, answer: null, outcome: 'timeout', clock: null },
+      droppedCards: [...table.droppedCards, turn.card],
+      turn: {
+        ...turn,
+        step: 'revealed',
+        position: null,
+        selection: null,
+        answer: null,
+        outcome: 'timeout',
+        clock: null,
+      },
     },
   };
 };
 
-const lockInWithoutAnswer = (state: GameState, nowMs: number, stealMs?: number): GameState => {
+const giveEmptyAnswer = (state: GameState, nowMs: number, stealMs?: number): GameState => {
   const { turn } = tableOf(state);
 
-  return startSteal(lockIn(state, turn.playerId, turn.selected ?? turn.gap ?? 0), nowMs, stealMs);
+  return startSteal(giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0), nowMs, stealMs);
 };
 
 const CLOCK_ENDS: Record<
   ClockName,
-  { move: UndoMove; end: (state: GameState, nowMs: number, stealMs?: number) => GameState }
+  { move: Move; end: (state: GameState, nowMs: number, stealMs?: number) => GameState }
 > = {
-  gapPick: { move: 'reveal', end: dropCard },
+  selection: { move: 'reveal', end: dropCard },
   ask: { move: 'ask-no', end: giveUp },
-  title: { move: 'lock-in', end: lockInWithoutAnswer },
-  thiefPick: { move: 'steal', end: thiefTimeout },
-  autoNext: { move: 'next', end: (state) => next(state) },
+  answerStep: { move: 'answer', end: giveEmptyAnswer },
+  thiefSelection: { move: 'steal', end: thiefTimeout },
+  autoAdvance: { move: 'next', end: (state) => next(state) },
 };
 
 /** Starts the clock of the current step, or clears an old one. A running clock keeps its time. */
@@ -84,12 +92,12 @@ export const settleClock = (state: GameState, nowMs: number, fixedMs?: number): 
   return withTurn(state, { clock });
 };
 
-export const stopAutoNext = (state: GameState): GameState => {
+export const stopAutoAdvance = (state: GameState): GameState => {
   if (tableOf(state).turn.step !== 'revealed') {
     return refuse('not-revealed');
   }
 
-  return withTurn(state, { autoNextStopped: true, clock: null });
+  return withTurn(state, { autoAdvanceStopped: true, clock: null });
 };
 
 export const pauseClock = (clock: Clock, paused: boolean, nowMs: number): Clock =>
@@ -117,7 +125,7 @@ export const finishClocks = (
   state: GameState,
   nowMs: number,
   stealMs?: number,
-): { state: GameState; move: UndoMove | null } | null => {
+): { state: GameState; move: Move | null } | null => {
   const revealed = finishSteal(state, nowMs);
 
   if (revealed !== state) {
@@ -131,10 +139,10 @@ export const finishClocks = (
     return null;
   }
 
-  const { selected } = table.turn;
+  const { selection } = table.turn;
 
-  if (clock.name === 'gapPick' && selected !== null) {
-    return { state: confirmGap(state, selected), move: null };
+  if (clock.name === 'selection' && selection !== null) {
+    return { state: toConfirmedSelection(state, selection), move: null };
   }
 
   const { move, end } = CLOCK_ENDS[clock.name];

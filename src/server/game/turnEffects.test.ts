@@ -8,12 +8,12 @@ import { joinLobby } from './lobby';
 import { setSettings } from './settings';
 import { skip } from './spend';
 import { newGame, type Card, type GameState } from './state';
-import { lockIn, next, reveal, start } from './turn';
+import { giveAnswer, next, reveal, start } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
-const card = (trackId: string, year: number): Card => ({ trackId, title: trackId, artist: 'x', year });
+const card = (spotifyId: string, year: number): Card => ({ spotifyId, title: spotifyId, artist: 'x', year });
 const UNAVAILABLE_ID = FAKE_UNAVAILABLE_TRACK.split(':')[2];
 
 describe('turn effects (fake speaker)', () => {
@@ -24,25 +24,25 @@ describe('turn effects (fake speaker)', () => {
   let covers: string[];
 
   const setUp = async (cards: Card[]) => {
-    const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', token: 't1', joinedAt: AT });
+    const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', playerKey: 't1', joinedAt: AT });
 
     if (!joined.ok) {
       throw new Error(joined.error);
     }
 
-    await game.set(start(joined.state, { cards, editions: [], random: () => 0 }));
+    await game.set(start(joined.state, { cards, collections: [], random: () => 0 }));
 
     return createTurnEffects({
       game,
       changeGame: createChangeGame(game, createHub()),
       player: music.player,
       speaker: () => speaker(),
-      volume: async () => 70,
-      guessVolume: async () => 35,
-      cover: async (trackId) => {
-        covers.push(trackId);
+      revealVolume: async () => 70,
+      quietVolume: async () => 35,
+      cover: async (spotifyId) => {
+        covers.push(spotifyId);
 
-        return `https://i.scdn.co/image/${trackId}`;
+        return `https://i.scdn.co/image/${spotifyId}`;
       },
     });
   };
@@ -79,7 +79,7 @@ describe('turn effects (fake speaker)', () => {
     ]);
   });
 
-  it('keeps the song length the speaker reports, for the host view', async () => {
+  it('keeps the song length the speaker reports, for the TV view', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     const play = music.player.play;
 
@@ -96,7 +96,7 @@ describe('turn effects (fake speaker)', () => {
 
   it('turns the volume up at the reveal without a new play call, and adds the cover', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
-    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+    await game.update((state: GameState) => reveal(giveAnswer(state, 'p1', 1)));
 
     await effects.revealTurn();
 
@@ -106,7 +106,7 @@ describe('turn effects (fake speaker)', () => {
 
   it('does not turn the volume up for a song that "Next" already replaced (slow speaker)', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)]);
-    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+    await game.update((state: GameState) => reveal(giveAnswer(state, 'p1', 1)));
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
 
@@ -130,7 +130,7 @@ describe('turn effects (fake speaker)', () => {
 
   it('runs the music effects one after another: the old full volume comes before the new half volume', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)]);
-    await game.update((state: GameState) => reveal(lockIn(state, 'p1', 1)));
+    await game.update((state: GameState) => reveal(giveAnswer(state, 'p1', 1)));
     const setVolume = music.player.setVolume;
 
     music.player.setVolume = async (percent, deviceId) => {
@@ -153,13 +153,13 @@ describe('turn effects (fake speaker)', () => {
     ]);
   });
 
-  it('skips a track Spotify cannot play and plays the next card for the same player', async () => {
+  it('skips a song Spotify cannot play and plays the next card for the same player', async () => {
     const effects = await setUp([card('start', 1980), card(UNAVAILABLE_ID, 1976), card('next', 1999)]);
 
     await effects.playTurn();
 
     expect(await turn()).toMatchObject({ playerId: 'p1', card: card('next', 1999), problem: null });
-    expect((await game.get()).table!.discard).toEqual([card(UNAVAILABLE_ID, 1976)]);
+    expect((await game.get()).table!.droppedCards).toEqual([card(UNAVAILABLE_ID, 1976)]);
     expect(music.calls.filter(({ action }) => action === 'play')).toEqual([
       { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:next', positionMs: 30_000 },
     ]);
@@ -167,15 +167,15 @@ describe('turn effects (fake speaker)', () => {
 
   it('stops after a few unplayable cards in a row and shows the problem', async () => {
     music.player.play = async () => {
-      throw new MusicError('track-unavailable');
+      throw new MusicError('song-unavailable');
     };
 
     const effects = await setUp([card('start', 1980), ...Array.from({ length: 10 }, (_, i) => card(`bad-${i}`, 1990))]);
 
     await effects.playTurn();
 
-    expect((await turn()).problem).toBe('track-unavailable');
-    expect((await game.get()).table!.discard.length).toBeLessThan(10);
+    expect((await turn()).problem).toBe('song-unavailable');
+    expect((await game.get()).table!.droppedCards.length).toBeLessThan(10);
   });
 
   it('keeps the card when the speaker is the problem, shows it, and clears it after a working retry', async () => {
@@ -219,7 +219,7 @@ describe('turn effects (fake speaker)', () => {
     await game.update((state: GameState) => setPaused(state, true));
 
     await effects.playTurn();
-    await game.update((state: GameState) => setPaused(reveal(lockIn(setPaused(state, false), 'p1', 1)), true));
+    await game.update((state: GameState) => setPaused(reveal(giveAnswer(setPaused(state, false), 'p1', 1)), true));
     await effects.revealTurn();
 
     expect(music.calls).toEqual([]);

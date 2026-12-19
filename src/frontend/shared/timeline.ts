@@ -15,10 +15,10 @@ const YEAR_COLORS = [
 
 export const yearColor = (year: number): string => YEAR_COLORS[year % YEAR_COLORS.length];
 
-/** The years of the cards on both sides of a gap; null at the ends of the timeline. */
-export type GapBounds = { before: number | null; after: number | null };
+/** The years of the cards on both sides of a Position; null at the ends of the timeline. */
+export type PositionBounds = { before: number | null; after: number | null };
 
-export const gapBounds = (timeline: readonly PublicCard[], gap: number): GapBounds => ({
-  before: timeline[gap - 1]?.year ?? null,
-  after: timeline[gap]?.year ?? null,
+export const positionBounds = (timeline: readonly PublicCard[], position: number): PositionBounds => ({
+  before: timeline[position - 1]?.year ?? null,
+  after: timeline[position]?.year ?? null,
 });

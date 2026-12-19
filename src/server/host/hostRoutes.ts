@@ -16,7 +16,7 @@ export const joinUrlOf = (req: Request, publicUrl: string | undefined): string =
 export const createHostRoutes = ({ game, hub, publicUrl }: HostRouteOptions) => {
   const router = express.Router();
   router.get('/events', async (req, res) => {
-    hub.open(req, res, { kind: 'host' }, await game.get());
+    hub.open(req, res, { kind: 'tv' }, await game.get());
   });
   router.get('/join', async (req, res) => {
     const url = joinUrlOf(req, publicUrl);

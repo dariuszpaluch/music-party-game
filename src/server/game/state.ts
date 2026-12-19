@@ -16,20 +16,20 @@ import {
   START_TOKENS,
   STEAL_MS,
   SONG_START_MAX_S,
-  TIMER_MAX_S,
-  TIMER_MIN_S,
+  CLOCK_MAX_S,
+  CLOCK_MIN_S,
   TURN_STEPS,
-  UNDO_MOVES,
+  MOVES,
   type GameSettings,
 } from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
 
 export const cardSchema = z.object({
-  trackId: z.string(),
+  spotifyId: z.string(),
   title: z.string(),
   artist: z.string(),
   year: z.number().int(),
-  /** Some of the text or the year came from Spotify: the log shows the track id only. */
+  /** Some of the text or the year came from Spotify: the log shows the Spotify id only. */
   spotify: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
@@ -39,8 +39,8 @@ export const playerSchema = z.object({
   name: z.string(),
   color: z.string(),
   avatar: z.enum(AVATARS),
-  /** Secret of the seat: the phone sends it to get the same player back. */
-  token: z.string(),
+  /** The phone sends it to get the same player back. */
+  playerKey: z.string(),
   joinedAt: z.string(),
   phone: z.boolean().default(true),
   tokens: z.number().int().default(START_TOKENS),
@@ -62,7 +62,7 @@ function withVerdict(raw: unknown): unknown {
   return { ...rest, verdict: correct ? 'given' : 'none' };
 }
 
-/** Never in a view before the reveal. `verdict` is the token decision: `pending` until the host picks `given` or `none`. `tokenGranted` is false at the cap. */
+/** Never in a view before the reveal. `verdict` is the token decision: verdict `pending` until the host sets `given` or `none`. `tokenGranted` is false at the cap. */
 export const answerSchema = z.preprocess(
   withVerdict,
   z.object({
@@ -85,30 +85,30 @@ export const clockSchema = z.object({
 export type Clock = z.infer<typeof clockSchema>;
 
 export const turnSchema = z.object({
-  /** Random, never a hash of the track: the host screen gets it before the reveal. */
+  /** Random, never a hash of the Spotify id: the TV gets it before the reveal. */
   id: z.string().default(() => randomUUID()),
   playerId: z.string(),
   card: cardSchema,
   step: z.enum(TURN_STEPS),
-  gap: z.number().int().nullable(),
-  selected: z.number().int().nullable().default(null),
+  position: z.number().int().nullable(),
+  selection: z.number().int().nullable().default(null),
   outcome: z.enum(OUTCOMES).nullable(),
   cover: z.string().nullable(),
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
   /** In ms; null when the speaker did not report it. */
   durationMs: z.number().nullable().default(null),
-  /** Null before the lock-in and when there was none. */
+  /** Null before the Answer and when there was none. */
   answer: answerSchema.nullable().default(null),
-  steals: z.array(z.object({ playerId: z.string(), gap: z.number().int() })).default([]),
+  steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })).default([]),
   /** In ms since 1970; null while paused. */
   stealEndsAt: z.number().nullable().default(null),
   stealMs: z.number().default(STEAL_MS),
   stealRemaining: z.number().nullable().default(null),
-  /** The one thief of the window. `picking`: the thief-pick clock runs and the steal window is frozen. */
-  thief: z.object({ playerId: z.string(), picking: z.boolean() }).nullable().default(null),
+  /** The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. */
+  thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable().default(null),
   passed: z.array(z.string()).default([]),
   stolenBy: z.string().nullable().default(null),
-  autoNextStopped: z.boolean().default(false),
+  autoAdvanceStopped: z.boolean().default(false),
   ask: z.enum(ASK_STEPS).nullable().default(null),
   clock: clockSchema.nullable().default(null),
 });
@@ -116,11 +116,11 @@ export type Turn = z.infer<typeof turnSchema>;
 
 export const tableSchema = z.object({
   paused: z.boolean().default(false),
-  pending: z.array(z.string()).default([]),
-  editions: z.array(z.string()),
+  turnSkip: z.array(z.string()).default([]),
+  collections: z.array(z.string()),
   deck: z.array(cardSchema),
   upcoming: z.array(z.string()).default([]),
-  discard: z.array(cardSchema),
+  droppedCards: z.array(cardSchema),
   order: z.array(z.string()),
   turnIndex: z.number().int(),
   round: z.number().int(),
@@ -135,7 +135,7 @@ export const standingSchema = z.object({ playerId: z.string(), place: z.number()
 
 /** The game just before a move. The deck is not copied: `drawn` holds the cards the move took from its top. */
 export const undoEntrySchema = z.object({
-  move: z.enum(UNDO_MOVES),
+  move: z.enum(MOVES),
   /** Null for the host's moves. */
   player: z.string().nullable(),
   snapshot: z.object({
@@ -149,7 +149,7 @@ export const undoEntrySchema = z.object({
 export type UndoEntry = z.infer<typeof undoEntrySchema>;
 
 /** In seconds. */
-export const timerSchema = z.number().int().min(TIMER_MIN_S).max(TIMER_MAX_S);
+export const clockSettingSchema = z.number().int().min(CLOCK_MIN_S).max(CLOCK_MAX_S);
 const { times, answerMode, songStart } = DEFAULT_SETTINGS;
 /** In seconds. */
 export const songStartSchema = z.number().int().min(0).max(SONG_START_MAX_S);
@@ -157,12 +157,12 @@ export const songStartSchema = z.number().int().min(0).max(SONG_START_MAX_S);
 export const settingsSchema = z.object({
   times: z
     .object({
-      gapPick: timerSchema.default(times.gapPick),
-      titleVoice: timerSchema.default(times.titleVoice),
-      titleType: timerSchema.default(times.titleType),
-      steal: timerSchema.default(times.steal),
-      thiefPick: timerSchema.default(times.thiefPick),
-      autoNext: timerSchema.default(times.autoNext),
+      selection: clockSettingSchema.default(times.selection),
+      answerVoice: clockSettingSchema.default(times.answerVoice),
+      answerType: clockSettingSchema.default(times.answerType),
+      steal: clockSettingSchema.default(times.steal),
+      thiefSelection: clockSettingSchema.default(times.thiefSelection),
+      autoAdvance: clockSettingSchema.default(times.autoAdvance),
     })
     .default(times),
   answerMode: z.enum(ANSWER_MODES).default(answerMode),
@@ -226,7 +226,7 @@ export const gameSchema = z.preprocess(
   z.object({
     phase: z.enum(PHASES),
     players: z.array(playerSchema),
-    removed: z.array(z.object({ id: z.string(), token: z.string() })).default([]),
+    removed: z.array(z.object({ id: z.string(), playerKey: z.string() })).default([]),
     table: tableSchema.nullable().default(null),
     target: z.number().int().default(DEFAULT_TARGET),
     settings: settingsSchema.default(DEFAULT_SETTINGS),

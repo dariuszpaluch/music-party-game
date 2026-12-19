@@ -247,7 +247,7 @@ describe('Spotify music adapter', () => {
 
     it('says the track is unavailable when the play fails and Spotify cannot play that track', async () => {
       answers = [{ status: 404 }, { status: 404 }];
-      await expect(music.player.play('spotify:track:gone', 'd1')).rejects.toEqual(new MusicError('track-unavailable'));
+      await expect(music.player.play('spotify:track:gone', 'd1')).rejects.toEqual(new MusicError('song-unavailable'));
       expect(calls[1].url).toBe('https://api.spotify.com/v1/tracks/gone?market=from_token');
 
       answers = [
@@ -255,7 +255,7 @@ describe('Spotify music adapter', () => {
         { status: 200, json: { is_playable: false } },
       ];
       await expect(music.player.play('spotify:track:blocked', 'd1')).rejects.toEqual(
-        new MusicError('track-unavailable'),
+        new MusicError('song-unavailable'),
       );
     });
 

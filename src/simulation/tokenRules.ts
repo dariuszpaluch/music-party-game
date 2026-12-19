@@ -11,7 +11,7 @@ export const capCounts = { given: 0 };
 export const verdictRespectsCap: Invariant = (state, sim, before) => {
   const [was, now] = [before?.table?.turn, state.table?.turn];
 
-  if (sim.lastMove === 'undo' || !before || !was || !now?.answer || was.card.trackId !== now.card.trackId) {
+  if (sim.lastMove === 'undo' || !before || !was || !now?.answer || was.card.spotifyId !== now.card.spotifyId) {
     return;
   }
 

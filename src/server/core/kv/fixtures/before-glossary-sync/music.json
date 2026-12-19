@@ -1,0 +1,8 @@
+{
+  "speaker": {
+    "id": "sonos-salon",
+    "name": "Sonos Salon"
+  },
+  "volume": 70,
+  "guessVolume": 25
+}

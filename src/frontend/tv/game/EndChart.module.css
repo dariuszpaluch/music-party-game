@@ -1,0 +1,228 @@
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 20px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+/* Same columns in the head and in every row; the name keeps more room than the timeline on a narrow screen */
+.grid,
+.row {
+  --name: 1.3fr;
+  --stat: 80px;
+
+  display: grid;
+  grid-template-columns: 52px minmax(130px, var(--name)) minmax(60px, 1fr) 48px repeat(3, var(--stat));
+  align-items: center;
+  gap: 12px;
+}
+
+.head {
+  align-items: end;
+  padding: 0 10px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* The sign has its own line: next to the heads it runs into "Oś czasu" on some screens */
+.title {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+}
+
+.head > span:first-of-type {
+  grid-column: 3;
+}
+
+.right {
+  text-align: right;
+}
+
+/* At 1280 px: narrower stat columns and a smaller head, and the name takes the room before the timeline does */
+@media (max-width: 1400px) {
+  .grid,
+  .row {
+    --name: 3fr;
+    --stat: 60px;
+
+    gap: 10px;
+  }
+
+  .head {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.row {
+  --tint: var(--text-2);
+  --chip: var(--raised);
+  --chip-text: var(--text-2);
+
+  flex: none;
+  min-height: 50px;
+  padding: 3px 10px;
+  border-radius: var(--radius-md);
+}
+
+.gold {
+  --tint: var(--yellow);
+  --chip: var(--yellow);
+  --chip-text: var(--bg);
+
+  background: var(--yellow-label);
+}
+
+.silver {
+  --tint: var(--text-2);
+  --chip: var(--text-2);
+  --chip-text: var(--bg);
+
+  background: var(--raised);
+}
+
+.bronze {
+  --tint: var(--orange);
+  --chip: var(--orange);
+  --chip-text: var(--bg);
+
+  background: var(--orange-label);
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--chip);
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 4px color-mix(in srgb, var(--chip) 40%, transparent);
+  color: var(--chip-text);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.row:not(.gold, .silver, .bronze) .place {
+  box-shadow: none;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turnSkip {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+/* One bar per card, as tall as its year is new, in the colour of its year */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 34px;
+}
+
+.bar {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  max-width: 16px;
+  min-width: 2px;
+  transform-origin: 50% 100%;
+}
+
+.cards {
+  text-align: right;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+}
+
+.stat {
+  text-align: right;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.tokens {
+  color: var(--yellow);
+}
+
+/* With reduced motion nothing below applies: every row and bar stands in place */
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    animation: slide-in 0.45s var(--d) ease-out both;
+  }
+
+  .bar {
+    animation: equalize 1.1s var(--e) ease-in-out infinite alternate;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes equalize {
+  from {
+    transform: scaleY(0.55);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}

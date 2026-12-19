@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 
 import type { GameState } from '../server/game/state';
-import { toGuessing } from './endMoves';
+import { toPlacing } from './endMoves';
 import { latestGame, move, type Sent, type SimCommand } from './harness';
 import {
   activeTimeline,
@@ -9,50 +9,50 @@ import {
   canSendAs,
   activeId,
   clockRuns,
-  gapChange,
-  mayChooseGap,
-  sendGap,
+  positionChange,
+  mayChoosePosition,
+  sendPosition,
 } from './turnMoves';
 
-type Case = 'empty' | 'selected' | 'ask' | 'titleSame' | 'titleOther';
+type Case = 'empty' | 'selection' | 'ask' | 'answerStepSame' | 'answerStepOther';
 
-const gapStep = (action: 'select' | 'pick', gapOf: (state: GameState, count: number) => number) =>
+const positionStep = (action: 'select' | 'confirm', positionOf: (state: GameState, count: number) => number) =>
   move(
     action,
     async (sim, state) => {
-      const gap = gapOf(state, activeTimeline(state).length + 1);
+      const position = positionOf(state, activeTimeline(state).length + 1);
 
-      if (!canSendAs(sim, activeId(state), action) || !mayChooseGap(state, gap)) {
+      if (!canSendAs(sim, activeId(state), action) || !mayChoosePosition(state, position)) {
         return null;
       }
 
-      const res = await sendGap(sim, state, action, { gap });
+      const res = await sendPosition(sim, state, action, { position });
 
-      return { res, expect: 'ok', changes: gapChange(action, gap) } satisfies Sent;
+      return { res, expect: 'ok', changes: positionChange(action, position) } satisfies Sent;
     },
     true,
   );
 
-const picked = (state: GameState): number => state.table?.turn.gap ?? 0;
+const confirmed = (state: GameState): number => state.table?.turn.position ?? 0;
 
 const clockCase = (kind: Case): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     const parts = {
       empty: [],
-      selected: [gapStep('select', (_state, count) => count - 1)],
-      ask: [gapStep('pick', (_state, count) => count - 1)],
-      titleSame: [gapStep('pick', (_state, count) => count - 1), answerAsk(true, false, true)],
-      titleOther: [
-        gapStep('pick', (_state, count) => count - 1),
+      selection: [positionStep('select', (_state, count) => count - 1)],
+      ask: [positionStep('confirm', (_state, count) => count - 1)],
+      answerStepSame: [positionStep('confirm', (_state, count) => count - 1), answerAsk(true, false, true)],
+      answerStepOther: [
+        positionStep('confirm', (_state, count) => count - 1),
         answerAsk(true, false, true),
-        gapStep('select', (state) => (picked(state) + 1) % 2),
+        positionStep('select', (state) => (confirmed(state) + 1) % 2),
       ],
     }[kind];
-    await toGuessing.run(model, sim);
+    await toPlacing.run(model, sim);
     const { phase, table } = await latestGame(sim);
 
-    if (phase !== 'playing' || table?.paused || table?.turn.step !== 'guessing') {
+    if (phase !== 'playing' || table?.paused || table?.turn.step !== 'placing') {
       return;
     }
 
@@ -65,5 +65,5 @@ const clockCase = (kind: Case): SimCommand => ({
 
 /** A rare move (`tokenMoves.ts`): each case plays turns first. */
 export const clockCaseMove: fc.Arbitrary<SimCommand> = fc
-  .constantFrom<Case>('empty', 'selected', 'ask', 'titleSame', 'titleOther', 'titleOther')
+  .constantFrom<Case>('empty', 'selection', 'ask', 'answerStepSame', 'answerStepOther', 'answerStepOther')
   .map(clockCase);

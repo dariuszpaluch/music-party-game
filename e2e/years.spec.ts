@@ -6,50 +6,50 @@ test(
   'the host checks the original years in the settings, and finds the unsure ones on the song list',
   { tag: '@desktop-only' },
   async ({ party }) => {
-    const host = await party.openHost();
-    await host.getByTestId('settings-open').click();
-    await expect(host.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 1 piosenki');
-    await expect(host.getByTestId('years-percent')).toHaveText('0%');
-    await expect(host.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
+    const tv = await party.openTv();
+    await tv.getByTestId('settings-open').click();
+    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 1 piosenki');
+    await expect(tv.getByTestId('years-percent')).toHaveText('0%');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
 
-    await host.getByTestId('years-check').click();
-    await expect(host.getByTestId('years-check')).toBeDisabled();
-    await expect(host.getByTestId('years-progress')).toHaveText('Sprawdzono 1 z 1 piosenki');
-    await expect(host.getByTestId('years-percent')).toHaveText('100%');
-    await expect(host.getByTestId('years-check')).toBeEnabled();
-    await expect(host.getByTestId('years-unsure')).toHaveText('Niepewne · 1 z 1');
-    await expect(host.getByTestId('unsure-list')).toHaveCount(0);
+    await tv.getByTestId('year-check').click();
+    await expect(tv.getByTestId('year-check')).toBeDisabled();
+    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 1 z 1 piosenki');
+    await expect(tv.getByTestId('years-percent')).toHaveText('100%');
+    await expect(tv.getByTestId('year-check')).toBeEnabled();
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 1 z 1');
+    await expect(tv.getByTestId('unsure-list')).toHaveCount(0);
 
-    await host.getByTestId('years-show-unsure').click();
-    const songs = host.getByTestId('songs');
+    await tv.getByTestId('years-show-unsure').click();
+    const songs = tv.getByTestId('songs');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toBeChecked();
     const rows = songs.getByTestId('song-row');
-    await songs.getByTestId('songs-deck').selectOption('all');
+    await songs.getByTestId('songs-collection').selectOption('all');
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('Słodkiego miłego życia');
     await expect(rows.first().getByTestId('song-source')).toHaveText('niepewny');
     await expect(songs.getByTestId('years-progress')).toHaveText(
-      '1 z 1 sprawdzonych · 1 niepewny · karty z nadrukiem nie są sprawdzane',
+      '1 z 1 sprawdzonych · 1 niepewny · rok z karty nie jest sprawdzany',
     );
     await expect(songs.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
 
     await songs.getByTestId('songs-close').click();
-    await expect(host.getByTestId('lobby-settings')).toBeVisible();
+    await expect(tv.getByTestId('lobby-settings')).toBeVisible();
     const fixed = { title: 'Słodkiego miłego życia', artist: 'Kombi', year: 1983, confirmed: true };
-    expect((await host.request.put(`/api/host/songs/${KOMBI}`, { data: fixed })).status()).toBe(204);
-    await host.reload();
-    await host.getByTestId('settings-open').click();
-    await expect(host.getByTestId('years-progress')).toHaveText('Sprawdzono 1 z 1 piosenki');
-    await expect(host.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 1');
+    expect((await tv.request.put(`/api/host/songs/${KOMBI}`, { data: fixed })).status()).toBe(204);
+    await tv.reload();
+    await tv.getByTestId('settings-open').click();
+    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 1 z 1 piosenki');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 1');
   },
 );
 
 test('the host checks one song from its row, and checks it again', { tag: '@desktop-only' }, async ({ party }) => {
-  const host = await party.openHost();
-  await host.getByTestId('settings-open').click();
-  await host.getByTestId('songs-open').click();
-  const songs = host.getByTestId('songs');
-  await songs.getByTestId('songs-deck').selectOption('all');
+  const tv = await party.openTv();
+  await tv.getByTestId('settings-open').click();
+  await tv.getByTestId('songs-open').click();
+  const songs = tv.getByTestId('songs');
+  await songs.getByTestId('songs-collection').selectOption('all');
   await songs.getByTestId('songs-search').fill('kombi słodkiego');
   const row = songs.getByTestId('song-row');
   await expect(row).toHaveCount(1);
@@ -63,7 +63,7 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
-  await expect(songs.getByTestId('years-check-all')).toBeVisible();
+  await expect(songs.getByTestId('year-check-all')).toBeVisible();
   await expect(songs.getByTestId('years-progress')).toContainText('1 z 1 sprawdzonych · 1 niepewny');
   await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('1');
   await expect(row.getByTestId('song-check')).toHaveText('Ponów');

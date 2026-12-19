@@ -2,16 +2,16 @@ import express, { type Express } from 'express';
 import path from 'path';
 
 import { requestLog } from './actionLog';
+import { createCollections } from './collections/collectionRoutes';
+import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
 import { buildVersion, createAppServer, jsonErrorHandler, pwaManifest, type Kv } from './core';
-import { createDeckLoader, LOOK_AHEAD } from './decks/deckLoader';
-import { createDecks } from './decks/deckRoutes';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
-import { restart } from './game/ending';
+import { endGame } from './game/ending';
 import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
 import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
-import { findPlayerByToken } from './game/lobby';
+import { findPlayerByKey } from './game/lobby';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -22,9 +22,9 @@ import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
 import { createHostKeyRoutes, hostKeyHeld, requireHostKey } from './security/hostKey';
 import { requestGuards } from './security/requestGuards';
-import { createDisabledSongs } from './songs/disabledSongs';
 import { createSongEdits } from './songs/songEdits';
 import { createSongRoutes } from './songs/songRoutes';
+import { createSwitchedOffSongs } from './songs/switchedOffSongs';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import type { MusicBrainzClient } from './years/musicBrainz';
@@ -50,35 +50,35 @@ const manifest = {
 export type AppOptions = {
   store: Kv;
   rootDir: string;
-  /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the host screen's request. */
+  /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the TV's request. */
   publicUrl?: string;
   /** Origin Spotify sends the host back to after the login (`MUSIC_PARTY_LOGIN_URL`). Default: `publicUrl`. */
   loginOrigin?: string;
-  /** The key `/admin` and `/api/host/*` need (`HOST_KEY`). Default: none, the host screen is open. */
+  /** The key `/admin` and `/api/host/*` need (`HOST_KEY`). Default: none, the TV is open. */
   hostKey?: string;
   log?: Log;
   version?: string;
   pageAssets?: () => PageAssets;
   music?: MusicBackend;
-  decksDir: string;
+  collectionsDir: string;
   musicBrainz?: MusicBrainzClient;
-  /** Fixed length of the steal window in ms; 0 = no window. A function is read at each lock-in. Default: the "steal window" setting. */
+  /** Fixed length of the steal window in ms; 0 = no window. A function is read at each Answer. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
-  /** Fixed length of every turn clock (the gap pick, the title step) in ms. Default: the settings. */
+  /** Fixed length of every turn clock (the Selection, the Answer step) in ms. Default: the settings. */
   clockMs?: number;
   now?: () => Date;
   /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */
-  onClockTimer?: (timer: ClockTimer) => void;
+  onClockTimer?: (clockTimer: ClockTimer) => void;
   random?: () => number;
   /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
-  covers?: ((trackId: string) => Promise<string | null>) & { clear?: () => void };
+  covers?: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
 };
 
-/** Resolves when the look-ahead of a deck with only Spotify links has nothing left to load. */
+/** Resolves when the look-ahead of a Collection with only Spotify links has nothing left to load. */
 export const whenDeckIdle = (app: Express): Promise<void> =>
   (app.locals.deckIdle as (() => Promise<void>) | undefined)?.() ?? Promise.resolve();
 
-/** Stops the game clock, so no timer fires on a closed store (shutdown, end of a test). */
+/** Stops the game clock, so no `ClockTimer` fires on a closed store (shutdown, end of a test). */
 export const stopApp = (app: Express): void => (app.locals.stopClock as ClockTimer['stop'] | undefined)?.();
 
 export const createApp = ({
@@ -91,7 +91,7 @@ export const createApp = ({
   version = buildVersion(path.join(rootDir, 'public')),
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
   music = createFakeMusic(),
-  decksDir,
+  collectionsDir,
   musicBrainz = createFakeMusicBrainz(),
   stealMs,
   clockMs,
@@ -133,22 +133,22 @@ export const createApp = ({
   const endGameChange = changeWith(false);
 
   const api = express.Router();
-  api.use(requestLog(log, async (token) => (token ? findPlayerByToken(await game.get(), token)?.name : undefined)));
+  api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
-  const years = createYears({ store, dir: decksDir, client: musicBrainz, edits: songEdits.get });
-  const disabledSongs = createDisabledSongs({ store });
-  const decks = createDecks({
+  const years = createYears({ store, dir: collectionsDir, client: musicBrainz, edits: songEdits.get });
+  const switchedOffSongs = createSwitchedOffSongs({ store });
+  const collections = createCollections({
     store,
-    dir: decksDir,
+    dir: collectionsDir,
     years: years.map,
-    disabled: disabledSongs.list,
+    switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
   });
   const deckLoader = createDeckLoader({
     game,
     saveChange,
-    cards: async () => (await decks.buildGameDeck()).cards,
-    track: music.track,
+    cards: async () => (await collections.buildGameDeck()).cards,
+    songData: music.track,
     musicBrainz,
     years,
   });
@@ -163,7 +163,7 @@ export const createApp = ({
     store,
     publicUrl,
     loginOrigin,
-    guessing: async () => {
+    quietVolumePlays: async () => {
       const { phase, table } = await game.get();
 
       return phase === 'playing' && table?.turn.step !== 'revealed';
@@ -175,8 +175,8 @@ export const createApp = ({
     changeGame,
     player: music.player,
     speaker: musicRoutes.speaker,
-    volume: musicRoutes.volume,
-    guessVolume: musicRoutes.guessVolume,
+    revealVolume: musicRoutes.revealVolume,
+    quietVolume: musicRoutes.quietVolume,
     cover: covers,
   });
   const clockTimer = createClockTimer({
@@ -192,7 +192,7 @@ export const createApp = ({
   endGameChange((state) => state)
     .then(async (state) => {
       if (state.phase === 'ended') {
-        await endGameChange(restart);
+        await endGameChange(endGame);
       }
 
       if (state.phase !== 'playing') {
@@ -206,28 +206,28 @@ export const createApp = ({
     endGameChange,
     music,
     speakerPicked: musicRoutes.speakerPicked,
-    buildGameDeck: decks.buildGameDeck,
+    buildGameDeck: collections.buildGameDeck,
     deckLoader: { ...deckLoader, forget: forgetSpotifyData },
-    disabledSongs,
+    switchedOffSongs,
     effects,
     now: () => now().getTime(),
     stealMs,
     random,
   });
   const songRoutes = createSongRoutes({
-    catalog: decks.catalog,
+    catalog: collections.catalog,
     years: years.map,
-    disabledSongs,
+    switchedOffSongs,
     game,
     changeGame,
-    preview: async (trackId) => {
+    preview: async (spotifyId) => {
       const device = await musicRoutes.speaker();
 
       if (device.supportsVolume) {
-        await music.player.setVolume(await musicRoutes.volume(), device.id);
+        await music.player.setVolume(await musicRoutes.revealVolume(), device.id);
       }
 
-      await music.player.play(`spotify:track:${trackId}`, device.id);
+      await music.player.play(`spotify:track:${spotifyId}`, device.id);
     },
     stopPreview: async () => music.player.pause((await musicRoutes.speaker()).id),
     songEdits,
@@ -242,7 +242,7 @@ export const createApp = ({
     createHostRoutes({ game, hub, publicUrl }),
     playerRoutes.host,
     musicRoutes.host,
-    decks.host,
+    collections.host,
     songRoutes.host,
     years.host,
     gameRoutes.host,

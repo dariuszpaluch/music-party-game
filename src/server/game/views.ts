@@ -1,5 +1,5 @@
 import type {
-  HostView,
+  TvView,
   PlayerView,
   PublicCard,
   PublicPlayer,
@@ -32,29 +32,29 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
         remainingMs: turn.stealEndsAt === null ? (turn.stealRemaining ?? 0) : Math.max(0, turn.stealEndsAt - nowMs),
         frozen: paused || turn.stealEndsAt === null,
         durationMs: turn.stealMs,
-        picks: turn.steals,
+        confirmedSelections: turn.steals,
         thief: turn.thief,
         passed: turn.passed,
       }
     : null;
 
 const tableView = (
-  { paused, pending, round, target, order, editions, turn, lastTrade, tieBreak }: Table,
+  { paused, turnSkip, round, target, order, collections, turn, lastTrade, tieBreak }: Table,
   nowMs: number,
   lastRound: boolean,
 ): TableView => ({
   paused,
-  pending,
+  turnSkip,
   round,
   target,
   order,
-  editions,
+  collections,
   turn: {
     playerId: turn.playerId,
     step: turn.step,
-    gap: turn.step === 'guessing' ? null : turn.gap,
-    pickedGap: turn.step === 'guessing' ? turn.gap : null,
-    selectedGap: turn.step === 'guessing' && turn.selected !== turn.gap ? turn.selected : null,
+    position: turn.step === 'placing' ? null : turn.position,
+    confirmedSelection: turn.step === 'placing' ? turn.position : null,
+    selection: turn.step === 'placing' && turn.selection !== turn.position ? turn.selection : null,
     steal: stealWindow(turn, paused, nowMs),
     clock: clockView(turn, nowMs),
     ask: turn.ask,
@@ -79,7 +79,7 @@ const tableView = (
 const tableOfView = (state: GameState, nowMs: number): TableView | null =>
   state.table && tableView(state.table, nowMs, state.phase === 'playing' && targetReached(state));
 
-export const hostView = (state: GameState, nowMs: number = Date.now()): HostView => ({
+export const tvView = (state: GameState, nowMs: number = Date.now()): TvView => ({
   phase: state.phase,
   undo: nextUndo(state),
   players: state.players.map(publicPlayer),
@@ -87,7 +87,7 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   turnId: state.table ? state.table.turn.id : null,
   problem: state.table?.turn.problem ?? null,
   songDurationMs: state.table?.turn.durationMs ?? null,
-  revealedTrackId: state.table?.turn.step === 'revealed' ? state.table.turn.card.trackId : null,
+  revealedSpotifyId: state.table?.turn.step === 'revealed' ? state.table.turn.card.spotifyId : null,
   target: state.target,
   settings: state.settings,
   standings: state.result,
@@ -108,14 +108,14 @@ export const playerView = (
   return {
     phase: state.phase,
     answerMode: state.settings.answerMode,
-    titleMs: clockMs(state, 'title'),
+    answerMs: clockMs(state, 'answerStep'),
     me: publicPlayer(me),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),
     standings: state.result,
-    selectedGap:
-      state.phase === 'playing' && state.table?.turn.playerId === playerId && state.table.turn.step === 'guessing'
-        ? state.table.turn.selected
+    selection:
+      state.phase === 'playing' && state.table?.turn.playerId === playerId && state.table.turn.step === 'placing'
+        ? state.table.turn.selection
         : null,
   };
 };

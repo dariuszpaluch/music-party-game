@@ -2,7 +2,7 @@ import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { HostView, Seat } from '../../shared/game';
+import type { TvView, JoinedPlayer } from '../../shared/game';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createFakeMusic } from '../music/fakeMusic';
@@ -12,7 +12,7 @@ import { placementIsRight } from './turn';
 const HOST: Record<string, string> = {};
 const WINDOW_MS = 600_000;
 
-describe('host-play routes (a turn of a player without a phone)', () => {
+describe('host-play routes (a turn of a Phoneless player)', () => {
   let store: KvStore;
   let app: ReturnType<typeof createApp>;
   let server: Server;
@@ -26,7 +26,7 @@ describe('host-play routes (a turn of a player without a phone)', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music: createFakeMusic(),
-      decksDir: path.join(__dirname, '../decks/fixtures'),
+      collectionsDir: path.join(__dirname, '../collections/fixtures'),
       random: () => 0,
       stealMs: WINDOW_MS,
     });
@@ -52,7 +52,7 @@ describe('host-play routes (a turn of a player without a phone)', () => {
   const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   const state = () => createGameDocument(store).get();
 
-  const hostView = async (): Promise<HostView> => {
+  const tvView = async (): Promise<TvView> => {
     const abort = new AbortController();
     const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
     const reader = res.body!.getReader();
@@ -64,19 +64,19 @@ describe('host-play routes (a turn of a player without a phone)', () => {
 
     abort.abort();
 
-    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as HostView;
+    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as TvView;
   };
 
-  const turnId = async (): Promise<string> => (await hostView()).turnId ?? 'none';
+  const turnId = async (): Promise<string> => (await tvView()).turnId ?? 'none';
 
-  const started = async (noPhone: string[], phone: string[] = []) => {
-    const seats: Seat[] = [];
+  const started = async (phoneless: string[], phone: string[] = []) => {
+    const joinedPlayers: JoinedPlayer[] = [];
 
     for (const name of phone) {
-      seats.push((await (await send('/api/join', { name }, {})).json()) as Seat);
+      joinedPlayers.push((await (await send('/api/join', { name }, {})).json()) as JoinedPlayer);
     }
 
-    for (const name of noPhone) {
+    for (const name of phoneless) {
       await send('/api/host/players', { name });
     }
 
@@ -84,30 +84,30 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
     await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
-    await send('/api/host/decks', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    await send('/api/host/collections', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
     expect((await send('/api/host/game/start')).status).toBe(204);
     const game = await state();
     const { turn } = game.table!;
     const timeline = game.players.find(({ id }) => id === turn.playerId)!.timeline;
-    const right = [0, 1].find((gap) => placementIsRight(timeline, gap, turn.card.year))!;
+    const right = [0, 1].find((position) => placementIsRight(timeline, position, turn.card.year))!;
     const other = game.players.find(({ id }) => id !== turn.playerId)!;
 
-    return { seats, activeId: turn.playerId, card: turn.card, right, otherId: other.id };
+    return { joinedPlayers, activeId: turn.playerId, card: turn.card, right, otherId: other.id };
   };
 
-  it('plays the four steps: gap, answer, steal for a player and the reveal, with an undo for each', async () => {
+  it('plays the four steps: position, answer, steal for a player and the reveal, with an undo for each', async () => {
     const { activeId, card, right, otherId } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
 
-    expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: 'old', gap: right }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/confirm', { turnId: 'old', position: right }))).toEqual([
       400,
       'stale-turn',
     ]);
-    expect((await send('/api/host/game/host-play/pick', { turnId: id, gap: right })).status).toBe(204);
-    expect((await state()).table!.turn).toMatchObject({ step: 'guessing', gap: right });
+    expect((await send('/api/host/game/host-play/confirm', { turnId: id, position: right })).status).toBe(204);
+    expect((await state()).table!.turn).toMatchObject({ step: 'placing', position: right });
 
-    const lock = { turnId: id, gap: right, title: card.title, artist: card.artist };
-    expect((await send('/api/host/game/host-play/lock-in', lock)).status).toBe(204);
+    const body = { turnId: id, position: right, title: card.title, artist: card.artist };
+    expect((await send('/api/host/game/host-play/answer', body)).status).toBe(204);
     expect((await state()).table!.turn.step).toBe('stealing');
 
     expect(
@@ -120,9 +120,9 @@ describe('host-play routes (a turn of a player without a phone)', () => {
       'not-stealing',
     ]);
     expect(
-      (await send('/api/host/game/host-play/steal', { turnId: id, playerId: otherId, gap: 1 - right })).status,
+      (await send('/api/host/game/host-play/steal', { turnId: id, playerId: otherId, position: 1 - right })).status,
     ).toBe(204);
-    expect((await state()).table!.turn.steals).toEqual([{ playerId: otherId, gap: 1 - right }]);
+    expect((await state()).table!.turn.steals).toEqual([{ playerId: otherId, position: 1 - right }]);
 
     expect((await send('/api/host/game/host-play/end-steal', { turnId: id })).status).toBe(204);
     const revealed = await state();
@@ -133,26 +133,26 @@ describe('host-play routes (a turn of a player without a phone)', () => {
       ['reveal', 'stealing'],
       ['steal', 'stealing'],
       ['steal', 'stealing'],
-      ['lock-in', 'guessing'],
+      ['answer', 'placing'],
     ] as const) {
-      const { undo } = await hostView();
+      const { undo } = await tvView();
       expect(undo?.move).toBe(move);
       expect((await send('/api/host/game/undo', { move, depth: undo?.depth })).status).toBe(204);
       expect((await state()).table!.turn.step).toBe(step);
     }
 
-    expect((await state()).table!.turn.gap).toBe(right);
+    expect((await state()).table!.turn.position).toBe(right);
   });
 
-  it('trades 3 tokens for a card for a player without a phone, and undoes it', async () => {
+  it('trades 3 tokens for a card for a Phoneless player, and undoes it', async () => {
     const { activeId, card, right } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
     expect(await errorOf(await send('/api/host/game/host-play/trade', { playerId: activeId }))).toEqual([
       400,
       'no-tokens',
     ]);
-    const lock = { turnId: id, gap: right, title: card.title, artist: card.artist };
-    await send('/api/host/game/host-play/lock-in', lock);
+    const body = { turnId: id, position: right, title: card.title, artist: card.artist };
+    await send('/api/host/game/host-play/answer', body);
     await send('/api/host/game/host-play/end-steal', { turnId: id });
     expect((await state()).players.find((p) => p.id === activeId)).toMatchObject({ tokens: 3 });
 
@@ -165,34 +165,38 @@ describe('host-play routes (a turn of a player without a phone)', () => {
     expect((await state()).players.find((p) => p.id === activeId)).toMatchObject({ tokens: 3 });
   });
 
-  it('lets a phone steal on the turn of a player without a phone', async () => {
-    const { seats, activeId, card, right } = await started(['Babcia'], ['Kasia']);
-    const kasia = { 'X-Player-Token': seats[0].token };
+  it('lets a phone steal on the turn of a Phoneless player', async () => {
+    const { joinedPlayers, activeId, card, right } = await started(['Babcia'], ['Kasia']);
+    const kasia = { 'X-Player-Key': joinedPlayers[0].playerKey };
     const id = await turnId();
     expect((await state()).players.find((p) => p.id === activeId)!.phone).toBe(false);
 
-    await send('/api/host/game/host-play/lock-in', { turnId: id, gap: right, title: card.title, artist: card.artist });
+    await send('/api/host/game/host-play/answer', {
+      turnId: id,
+      position: right,
+      title: card.title,
+      artist: card.artist,
+    });
     expect((await send('/api/player/steal/claim', {}, kasia)).status).toBe(204);
-    expect((await send('/api/player/steal', { gap: 1 - right }, kasia)).status).toBe(204);
-    expect((await state()).table!.turn.steals).toEqual([{ playerId: seats[0].playerId, gap: 1 - right }]);
+    expect((await send('/api/player/steal', { position: 1 - right }, kasia)).status).toBe(204);
+    expect((await state()).table!.turn.steals).toEqual([{ playerId: joinedPlayers[0].playerId, position: 1 - right }]);
   });
 
   it('refuses a player with a phone', async () => {
-    const { seats, activeId } = await started([], ['Kasia', 'Ola']);
+    const { joinedPlayers, activeId } = await started([], ['Kasia', 'Ola']);
     const id = await turnId();
 
-    expect(await errorOf(await send('/api/host/game/host-play/pick', { turnId: id, gap: 0 }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/confirm', { turnId: id, position: 0 }))).toEqual([
       400,
       'has-phone',
     ]);
-    expect(await errorOf(await send('/api/host/game/host-play/lock-in', { turnId: id, gap: 0 }))).toEqual([
+    expect(await errorOf(await send('/api/host/game/host-play/answer', { turnId: id, position: 0 }))).toEqual([
       400,
       'has-phone',
     ]);
-    expect(await errorOf(await send('/api/host/game/host-play/trade', { playerId: seats[0].playerId }))).toEqual([
-      400,
-      'has-phone',
-    ]);
+    expect(
+      await errorOf(await send('/api/host/game/host-play/trade', { playerId: joinedPlayers[0].playerId })),
+    ).toEqual([400, 'has-phone']);
     expect(
       await errorOf(await send('/api/host/game/host-play/steal/claim', { turnId: id, playerId: activeId })),
     ).toEqual([400, 'has-phone']);

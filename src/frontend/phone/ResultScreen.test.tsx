@@ -83,9 +83,9 @@ describe('ResultScreen', () => {
   });
 
   it.each([
-    ['pending, typed', { ...ANSWER, verdict: 'pending', tokenGranted: false }, t.answerJudging],
+    ['verdict pending, typed', { ...ANSWER, verdict: 'pending', tokenGranted: false }, t.answerJudging],
     [
-      'pending, said out loud',
+      'verdict pending, said out loud',
       { ...ANSWER, title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
       t.answerJudging,
     ],
@@ -93,7 +93,7 @@ describe('ResultScreen', () => {
     ['given with the token', ANSWER, undefined],
     ['none (after a Nie)', { ...ANSWER, verdict: 'none', tokenGranted: false }, undefined],
     [
-      'pending, empty typed answer',
+      'verdict pending, empty typed answer',
       { ...ANSWER, title: '', artist: '', verdict: 'pending', tokenGranted: false },
       undefined,
     ],
@@ -120,7 +120,7 @@ describe('ResultScreen', () => {
   });
 
   it('bad after a steal of my card: names the thief', () => {
-    const host = render('bad', { stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', gap: 3 }] });
+    const host = render('bad', { stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', position: 3 }] });
 
     expect(byId(host, 'result-lead')?.textContent).toBe(t.resultBadStolenLead('1992 - 2001', 'Tomek'));
   });
@@ -136,7 +136,7 @@ describe('ResultScreen', () => {
   });
 
   it('swin: UKRADZIONE!, the lead and "+1 karta"', () => {
-    const host = render('swin', { stolenBy: 'Ola', steals: [{ playerId: 'Ola', gap: 3 }] });
+    const host = render('swin', { stolenBy: 'Ola', steals: [{ playerId: 'Ola', position: 3 }] });
 
     expect(sign(host, t.neonSigns.stolenCard)).not.toBeNull();
     expect(byId(host, 'phone-steal-result')?.getAttribute('data-won')).toBe('true');
@@ -145,7 +145,7 @@ describe('ResultScreen', () => {
   });
 
   it('sbad: PUDŁO, the lead and "-1 żeton"', () => {
-    const host = render('sbad', { steals: [{ playerId: 'Ola', gap: 3 }] });
+    const host = render('sbad', { steals: [{ playerId: 'Ola', position: 3 }] });
 
     expect(sign(host, 'PUDŁO')).not.toBeNull();
     expect(byId(host, 'phone-steal-result')?.getAttribute('data-won')).toBe('false');
@@ -158,7 +158,7 @@ describe('ResultScreen', () => {
     ['wrong', {}, t.resultDropped('Kasia')],
     ['timeout', {}, t.resultDropped('Kasia')],
     ['ended', {}, t.resultDropped('Kasia')],
-    ['wrong', { stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', gap: 3 }] }, t.resultTaken('Tomek')],
+    ['wrong', { stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', position: 3 }] }, t.resultTaken('Tomek')],
   ] as [Outcome, Partial<RevealView>, string][])(
     'reveal for the others, %s %j: the card and one line',
     (outcome, extra, line) => {

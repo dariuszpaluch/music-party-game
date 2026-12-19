@@ -67,7 +67,7 @@ describe('Segmented', () => {
     expect(radios()[2].textContent).toBe('DE2');
   });
 
-  it('a click picks the option', () => {
+  it('a click chooses the option', () => {
     act(() => radios()[1].click());
     expect(onChange).toHaveBeenLastCalledWith('en');
     expect(radios()[1].getAttribute('aria-checked')).toBe('true');
@@ -112,7 +112,7 @@ describe('Segmented', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('skips a disabled option with the keys and does not pick it by click', () => {
+  it('skips a disabled option with the keys and does not choose it by click', () => {
     act(() =>
       root.render(
         <Segmented
