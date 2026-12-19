@@ -330,7 +330,13 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
     check: () => true,
     run: async (model, sim) => {
-      for (const part of [toPlacing, wrongAnswer(right ? 1 : 2), claim(0, true), thiefConfirmsSelection(right), windowEnds]) {
+      for (const part of [
+        toPlacing,
+        wrongAnswer(right ? 1 : 2),
+        claim(0, true),
+        thiefConfirmsSelection(right),
+        windowEnds,
+      ]) {
         await part.run(model, sim);
       }
     },
