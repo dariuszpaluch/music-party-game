@@ -23,10 +23,10 @@ const FAKE_YEAR_FROM = 1960;
 const FAKE_YEARS = 60;
 
 /** The same id gives the same data. */
-export const fakeTrack = (trackId: string): SpotifyTrack => ({
-  title: `Piosenka ${trackId.slice(-4)}`,
+export const fakeTrack = (spotifyId: string): SpotifyTrack => ({
+  title: `Piosenka ${spotifyId.slice(-4)}`,
   artist: 'Zespół Testowy',
-  year: FAKE_YEAR_FROM + ([...trackId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % FAKE_YEARS),
+  year: FAKE_YEAR_FROM + ([...spotifyId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % FAKE_YEARS),
 });
 
 /** `trackGate`: every card data request waits for it. The login address leads straight to the callback. */
@@ -59,10 +59,10 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
     completeLogin: async () => {
       connected = true;
     },
-    track: async (trackId) => {
+    track: async (spotifyId) => {
       await trackGate?.();
 
-      return `spotify:track:${trackId}` === FAKE_UNAVAILABLE_TRACK ? null : fakeTrack(trackId);
+      return `spotify:track:${spotifyId}` === FAKE_UNAVAILABLE_TRACK ? null : fakeTrack(spotifyId);
     },
     player: {
       devices: async () => {
@@ -74,7 +74,7 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
       },
       play: async (trackUri, deviceId, positionMs = 0) => {
         if (trackUri === FAKE_UNAVAILABLE_TRACK) {
-          throw new MusicError('track-unavailable');
+          throw new MusicError('song-unavailable');
         }
 
         await command({ action: 'play', deviceId, trackUri, positionMs });

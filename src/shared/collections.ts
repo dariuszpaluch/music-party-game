@@ -5,11 +5,11 @@ export type CollectionCode = string;
 export type CollectionInfo = { code: CollectionCode; name: string; color: string; icon: string; printed: boolean };
 
 /**
- * `year` is the printed year, the hand-fixed year, the MusicBrainz original year or the CSV year, in that order.
+ * `year` is the Fixed year, the Printed year, the `ok` Original year or the collection year, in that order.
  * An empty title or artist, or no year: the collection file does not have it, Spotify gives it in a game.
  */
-export type DeckCard = {
-  trackId: string;
+export type Song = {
+  spotifyId: string;
   title: string;
   artist: string;
   year: number | undefined;

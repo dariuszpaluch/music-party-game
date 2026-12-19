@@ -1,7 +1,7 @@
 import express from 'express';
 import { z } from 'zod';
 
-import type { DeckCard, CollectionPickStatus, CollectionCode } from '../../shared/collections';
+import type { Song, CollectionPickStatus, CollectionCode } from '../../shared/collections';
 import type { YearsMap } from '../../shared/years';
 import { HttpError, KvDocument, parseWith, type Kv } from '../core';
 import type { SongEdits } from '../songs/songEdits';
@@ -12,7 +12,7 @@ import { loadCollections, savedCodes, type LoadedCollection } from './loadCollec
 const HTTP_BAD_REQUEST = 400;
 
 const playableCount = (rows: LoadedCollection['rows'], switchedOff: readonly string[]): number =>
-  rows.filter(({ trackId }) => !switchedOff.includes(trackId)).length;
+  rows.filter(({ spotifyId }) => !switchedOff.includes(spotifyId)).length;
 
 const pickSchema = z.object({ picked: z.array(z.string()) });
 const settingsSchema = z.object({ picked: z.array(z.string()).nullable() });
@@ -22,13 +22,13 @@ export const createCollections = ({
   store,
   dir,
   years,
-  disabled,
+  switchedOff,
   edits,
 }: {
   store: Kv;
   dir: string;
   years: () => Promise<YearsMap>;
-  disabled: () => Promise<string[]>;
+  switchedOff: () => Promise<string[]>;
   edits: () => Promise<SongEdits>;
 }) => {
   const settings = new KvDocument<CollectionPickSettings>(store, 'collections', settingsSchema, () => ({
@@ -50,7 +50,7 @@ export const createCollections = ({
 
   const status = async (): Promise<CollectionPickStatus> => {
     const { folderFound, collections, picked } = await current();
-    const off = await disabled();
+    const off = await switchedOff();
     const { cards, skipped } = buildDeck(collections, picked, Math.random, await years(), off);
 
     return {
@@ -68,11 +68,11 @@ export const createCollections = ({
 
   const buildGameDeck = async (
     random: () => number = Math.random,
-  ): Promise<{ cards: DeckCard[]; skipped: number; picked: CollectionCode[]; names: string[] }> => {
+  ): Promise<{ cards: Song[]; skipped: number; picked: CollectionCode[]; names: string[] }> => {
     const { collections, picked } = await current();
     const names = collections.filter(({ code }) => picked.includes(code)).map(({ name }) => name);
 
-    return { ...buildDeck(collections, picked, random, await years(), await disabled()), picked, names };
+    return { ...buildDeck(collections, picked, random, await years(), await switchedOff()), picked, names };
   };
 
   const host = express.Router();

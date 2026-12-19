@@ -1,14 +1,14 @@
 import express from 'express';
 import { z } from 'zod';
 
-import type { DeckCard } from '../../shared/collections';
+import type { Song } from '../../shared/collections';
 import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, MOVES } from '../../shared/game';
 import { SEEK_STEP_MS } from '../../shared/music';
 import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
-import type { DisabledSongs } from '../songs/disabledSongs';
+import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import { answerAsk } from './ask';
 import { stopAutoAdvance } from './clock';
 import { endGame, setTarget } from './ending';
@@ -63,9 +63,9 @@ type GameRouteOptions = {
   endGameChange: ChangeGame;
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
-  buildGameDeck: (random: () => number) => Promise<{ cards: DeckCard[]; names: string[] }>;
+  buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;
   deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress' | 'forget'>;
-  disabledSongs: DisabledSongs;
+  switchedOffSongs: SwitchedOffSongs;
   effects: ReturnType<typeof createTurnEffects>;
   now: () => number;
   stealMs?: number | (() => number);
@@ -81,7 +81,7 @@ export const createGameRoutes = ({
   speakerPicked,
   buildGameDeck,
   deckLoader,
-  disabledSongs,
+  switchedOffSongs,
   effects,
   now,
   stealMs,
@@ -132,7 +132,7 @@ export const createGameRoutes = ({
 
       while ((await startCardsMissing()) > 0 && upcoming.length) {
         const more = await deckLoader.prepare(
-          cards.filter(({ trackId }) => upcoming.includes(trackId)),
+          cards.filter(({ spotifyId }) => upcoming.includes(spotifyId)),
           await startCardsMissing(),
         );
         dealt.push(...more.dealt);
@@ -218,10 +218,10 @@ export const createGameRoutes = ({
   });
   host.post('/game/omit-song', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    let trackId = '';
+    let spotifyId = '';
     await changeGame((state) => {
       const { turn } = tableOf(state);
-      trackId = turn.card.trackId;
+      spotifyId = turn.card.spotifyId;
 
       if (turn.id !== turnId) {
         refuse('stale-turn');
@@ -229,7 +229,7 @@ export const createGameRoutes = ({
 
       return recordUndo(state, 'omit-song', null, omitSong(state));
     });
-    await disabledSongs.add(trackId);
+    await switchedOffSongs.add(spotifyId);
     await effects.playTurn();
     res.status(204).end();
   });
@@ -334,13 +334,13 @@ export const createGameRoutes = ({
   });
   host.post('/game/undo', async (req, res) => {
     const expected = parseWith(undoSchema, req.body);
-    let before: { trackId?: string; step?: string; ended: boolean } = { ended: false };
-    let enable: string | undefined;
+    let before: { spotifyId?: string; step?: string; ended: boolean } = { ended: false };
+    let switchOn: string | undefined;
     const after = await changeGame((state) => {
       const last = state.undo.at(-1);
-      enable = last?.move === 'omit-song' ? last.snapshot.table?.turn.card.trackId : undefined;
+      switchOn = last?.move === 'omit-song' ? last.snapshot.table?.turn.card.spotifyId : undefined;
       before = {
-        trackId: state.table?.turn.card.trackId,
+        spotifyId: state.table?.turn.card.spotifyId,
         step: state.table?.turn.step,
         ended: state.phase === 'ended',
       };
@@ -348,12 +348,12 @@ export const createGameRoutes = ({
       return undoLast(state, now(), expected);
     });
 
-    if (enable) {
-      await disabledSongs.remove(enable);
+    if (switchOn) {
+      await switchedOffSongs.remove(switchOn);
     }
 
     const turn = after.table?.turn;
-    const sameSong = !!turn && turn.card.trackId === before.trackId && !before.ended;
+    const sameSong = !!turn && turn.card.spotifyId === before.spotifyId && !before.ended;
 
     if (!sameSong) {
       await effects.replaySong();

@@ -143,14 +143,14 @@ export const createPlayerRoutes = ({ game, hub, changeGame, effects, now }: Play
     let before: string | undefined;
     let hadOrder = false;
     const after = await changeGame((state) => {
-      before = state.table?.turn.card.trackId;
+      before = state.table?.turn.card.spotifyId;
       hadOrder = Boolean(state.table?.order.length);
 
       return removePlayer(state, req.params.id);
     });
 
     const activePlayerWentSoNextTurnHasNewSong =
-      after.table?.turn.step === 'placing' && after.table.turn.card.trackId !== before;
+      after.table?.turn.step === 'placing' && after.table.turn.card.spotifyId !== before;
     const nobodyLeftToPlay = after.phase === 'ended' || (hadOrder && after.table && !after.table.order.length);
 
     if (activePlayerWentSoNextTurnHasNewSong) {

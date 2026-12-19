@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'util';
 import type { GameState, Player, Table } from '../server/game/state';
 import { START_TOKENS } from '../shared/game';
 import { goOn } from './endRules';
-import { cardsOf, disabledCount, latestGame, move, type Sent, type Sim, type SimCommand } from './harness';
+import { cardsOf, switchedOffCount, latestGame, move, type Sent, type Sim, type SimCommand } from './harness';
 import { guestName, joinChange } from './playerRules';
 import { noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
 import { verdictChange } from './tokenRules';
@@ -165,7 +165,7 @@ const hasSongsForAnotherGame = async (sim: Sim, players: number): Promise<boolea
   const pool = endGamePools.get(sim) ?? sim.cards.size;
   endGamePools.set(sim, pool);
 
-  return pool - (await disabledCount(sim)) > players;
+  return pool - (await switchedOffCount(sim)) > players;
 };
 
 const endGameMove = move('endGame', async (sim, state) => {

@@ -8,7 +8,7 @@ import { KvStore } from '../core';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
 import { MusicError } from './musicPlayer';
 
-const TEST_TRACK = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
+const TEST_TRACK_URI = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
 
 describe('music routes (host settings, fake speaker)', () => {
   let store: KvStore;
@@ -224,7 +224,7 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(music.calls).toEqual([]);
   });
 
-  it('plays the test track from the start on the picked speaker, at the saved volume', async () => {
+  it('plays the test song from the start on the picked speaker, at the saved volume', async () => {
     await login();
     await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
     await host('/api/host/music/reveal-volume', 'POST', { percent: 40 });
@@ -234,7 +234,7 @@ describe('music routes (host settings, fake speaker)', () => {
 
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 40 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: TEST_TRACK, positionMs: 0 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: TEST_TRACK_URI, positionMs: 0 },
     ]);
   });
 
@@ -268,7 +268,7 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(await res.json()).toEqual({ error: 'no-volume' });
     expect((await status()).revealVolume).toBe(30);
     expect((await host('/api/host/music/test', 'POST')).status).toBe(204);
-    expect(music.calls).toEqual([{ action: 'play', deviceId: 'echo-taras', trackUri: TEST_TRACK, positionMs: 0 }]);
+    expect(music.calls).toEqual([{ action: 'play', deviceId: 'echo-taras', trackUri: TEST_TRACK_URI, positionMs: 0 }]);
   });
 
   it('sends nothing about Spotify to a phone', async () => {

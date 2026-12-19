@@ -42,7 +42,7 @@ describe('maintenance', () => {
     }
 
     writeFileSync(join(directory, 'unrelated.sqlite'), 'keep');
-    writeFileSync(join(directory, 'store-manual.sqlite'), 'keep');
+    writeFileSync(join(directory, 'store-copy.sqlite'), 'keep');
     mkdirSync(join(directory, 'store-directory.sqlite'));
     const result = await runMaintenance(store, { backupDir: directory, now: new Date('2026-10-16T10:00Z') });
     expect(BACKUP_KEEP).toBe(14);
@@ -52,7 +52,7 @@ describe('maintenance', () => {
     ]);
     expect(readdirSync(directory).filter((file) => file.startsWith('store-2026'))).toHaveLength(14);
     expect(existsSync(join(directory, 'unrelated.sqlite'))).toBe(true);
-    expect(existsSync(join(directory, 'store-manual.sqlite'))).toBe(true);
+    expect(existsSync(join(directory, 'store-copy.sqlite'))).toBe(true);
     expect(existsSync(join(directory, 'store-directory.sqlite'))).toBe(true);
   });
 

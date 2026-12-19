@@ -16,7 +16,12 @@ const player = (id: string, avatar?: string) => ({
 
 const startedGame = () =>
   start(gameSchema.parse({ ...newGame(), players: [{ ...player('p1', 'avatar-1'), phone: true, tokens: 2 }] }), {
-    cards: Array.from({ length: 30 }, (_, n) => ({ trackId: `t${n}`, title: `Song ${n}`, artist: 'Band', year: 1990 })),
+    cards: Array.from({ length: 30 }, (_, n) => ({
+      spotifyId: `t${n}`,
+      title: `Song ${n}`,
+      artist: 'Band',
+      year: 1990,
+    })),
     collections: ['Original'],
     random: () => 0.5,
   });
@@ -64,7 +69,7 @@ describe('gameSchema', () => {
   });
 
   it('reads a game saved before the verdicts: a mid-reveal turn and an undo step with the old `correct` answer', () => {
-    const card = { trackId: 'x', title: 'Song', artist: 'Band', year: 1990 };
+    const card = { spotifyId: 'x', title: 'Song', artist: 'Band', year: 1990 };
     const oldTurn = {
       playerId: 'p1',
       card,
@@ -126,7 +131,7 @@ describe('gameSchema', () => {
 
   it('gives the turn of a game saved before the turn ids a random id, and keeps an id that is there', () => {
     const card = (n: number) => ({
-      trackId: `t${n}`,
+      spotifyId: `t${n}`,
       title: `Song ${n}`,
       artist: 'Band',
       year: 1990 + n,
@@ -160,7 +165,7 @@ describe('the saved game document', () => {
     });
     const started = start(lobby, {
       cards: Array.from({ length: 30 }, (_, n) => ({
-        trackId: `t${n}`,
+        spotifyId: `t${n}`,
         title: `Song ${n}`,
         artist: 'Band',
         year: 1990,
@@ -191,7 +196,7 @@ describe('the saved game document', () => {
     });
     const started = start(lobby, {
       cards: Array.from({ length: 30 }, (_, n) => ({
-        trackId: `t${n}`,
+        spotifyId: `t${n}`,
         title: `Song ${n}`,
         artist: 'Band',
         year: 1990,
@@ -270,7 +275,7 @@ describe('the saved game document', () => {
 
   it('reads the Dropped cards of a game saved under the old key `table.discard`, also in the undo steps', async () => {
     const started = startedGame();
-    const dropped = [{ trackId: 'gone', title: 'Gone', artist: 'Band', year: 1980 }];
+    const dropped = [{ spotifyId: 'gone', title: 'Gone', artist: 'Band', year: 1980 }];
     const { droppedCards: _droppedCards, ...table } = started.table!;
     const oldTable = { ...table, discard: dropped };
     const store = new KvStore(':memory:');
@@ -338,7 +343,7 @@ describe('the saved game document', () => {
     const { position: _position, steals: _steals, ...turn } = started.table!.turn;
     const oldTurn = { ...turn, step: 'stealing', gap: 1, steals: [{ playerId: 'p2', gap: 0 }] };
     const oldTable = { ...started.table!, turn: oldTurn };
-    const drawn = [{ trackId: 'top', title: 'Top', artist: 'Band', year: 1985 }];
+    const drawn = [{ spotifyId: 'top', title: 'Top', artist: 'Band', year: 1985 }];
     const store = new KvStore(':memory:');
     await store.put('game', {
       dataVersion: 6,
@@ -357,6 +362,32 @@ describe('the saved game document', () => {
     }
 
     expect(game.undo[0].drawn).toEqual(drawn);
+    store.close();
+  });
+
+  it('reads the cards of a game saved under the old key `trackId` in every place, also in the undo steps', async () => {
+    const started = startedGame();
+    const table = started.table!;
+    const [dropped, traded, drawn] = table.deck;
+    const turn = { ...table.turn, problem: 'song-unavailable' };
+    const current = {
+      ...started,
+      table: { ...table, turn, droppedCards: [dropped], lastTrade: { id: 1, playerId: 'p1', card: traded } },
+    };
+    const game = { ...current, undo: [{ move: 'skip', player: null, snapshot: current, drawn: [drawn] }] };
+    const saved = JSON.stringify(game)
+      .replaceAll('"spotifyId":', '"trackId":')
+      .replaceAll('"song-unavailable"', '"track-unavailable"');
+    const store = new KvStore(':memory:');
+    await store.put('game', { dataVersion: 7, data: JSON.parse(saved) });
+
+    const read = await createGameDocument(store).get();
+
+    expect(saved).toContain('"trackId":');
+    expect(read).toEqual(gameSchema.parse(game));
+    expect(read.players[0].timeline[0]).toHaveProperty('spotifyId');
+    expect(read.undo[0].snapshot.table?.lastTrade?.card).toHaveProperty('spotifyId');
+    expect(read.undo[0].snapshot.table?.turn.problem).toBe('song-unavailable');
     store.close();
   });
 });

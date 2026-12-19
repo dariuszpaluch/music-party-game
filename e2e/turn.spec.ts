@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, expectWholeRing, knowTitle, meBar, startGame, test, askStep, answerStep } from './support';
-import { activePhones, collectAnswers, FIXTURE_TRACK_IDS, receivedBy, setUpTable } from './table';
+import { activePhones, collectAnswers, FIXTURE_SPOTIFY_IDS, receivedBy, setUpTable } from './table';
 
 const lockInOnSafari = async (phone: Page): Promise<void> => {
   const button = phone.getByTestId('lock-in');
@@ -94,7 +94,7 @@ test(
 
     for (const received of Object.values(beforeReveal)) {
       expect(received).toContain('"phase":"playing"');
-      [title, artist, `"year":${year}`, ...FIXTURE_TRACK_IDS].forEach((secret) =>
+      [title, artist, `"year":${year}`, ...FIXTURE_SPOTIFY_IDS].forEach((secret) =>
         expect(received).not.toContain(secret),
       );
     }

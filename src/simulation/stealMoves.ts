@@ -46,7 +46,7 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
   const [was, turn] = [before?.phase === 'playing' ? before.table?.turn : undefined, table?.turn];
-  const locked = !!before && !!was && !!turn && was.card.trackId === turn.card.trackId && was.step === 'placing';
+  const locked = !!before && !!was && !!turn && was.card.spotifyId === turn.card.spotifyId && was.step === 'placing';
   const endsTheTurnWithoutLockIn = sim.lastMove === 'undo' || sim.lastMove === 'remove';
 
   if (!locked || endsTheTurnWithoutLockIn || turn.step === 'placing') {

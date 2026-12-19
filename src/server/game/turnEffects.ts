@@ -15,7 +15,7 @@ type TurnEffectsOptions = {
   speaker: () => Promise<SpeakerDevice>;
   revealVolume: () => Promise<number>;
   quietVolume: () => Promise<number>;
-  cover: (trackId: string) => Promise<string | null>;
+  cover: (spotifyId: string) => Promise<string | null>;
 };
 
 const problemOf = (error: unknown): MusicProblem => {
@@ -57,7 +57,7 @@ export const createTurnEffects = ({
         return;
       }
 
-      const { trackId } = turn.card;
+      const { spotifyId } = turn.card;
 
       try {
         const device = await speaker();
@@ -70,25 +70,25 @@ export const createTurnEffects = ({
           await player.setVolume(await (turn.step === 'revealed' ? revealVolume() : quietVolume()), device.id);
         }
 
-        const durationMs = await player.play(`spotify:track:${trackId}`, device.id, settings.songStart * MS_PER_S);
+        const durationMs = await player.play(`spotify:track:${spotifyId}`, device.id, settings.songStart * MS_PER_S);
 
         if (turn.problem || turn.durationMs !== durationMs) {
-          await changeGame((state) => setDuration(setProblem(state, trackId, null), trackId, durationMs));
+          await changeGame((state) => setDuration(setProblem(state, spotifyId, null), spotifyId, durationMs));
         }
 
         return;
       } catch (error) {
         const problem = problemOf(error);
 
-        if (problem !== 'track-unavailable' || attempt === MAX_SKIPS) {
-          await changeGame((state) => setProblem(state, trackId, problem));
+        if (problem !== 'song-unavailable' || attempt === MAX_SKIPS) {
+          await changeGame((state) => setProblem(state, spotifyId, problem));
 
           return;
         }
 
-        const after = await changeGame((state) => keepDrawn(state, skipUnavailable(state, trackId)));
+        const after = await changeGame((state) => keepDrawn(state, skipUnavailable(state, spotifyId)));
 
-        if (after.table?.turn.card.trackId === trackId) {
+        if (after.table?.turn.card.spotifyId === spotifyId) {
           return;
         }
       }
@@ -102,13 +102,13 @@ export const createTurnEffects = ({
       return;
     }
 
-    const { trackId } = turn.card;
+    const { spotifyId } = turn.card;
 
     try {
       const device = await speaker();
       const now = playable((await game.get()).table);
 
-      if (now?.step !== 'revealed' || now.card.trackId !== trackId) {
+      if (now?.step !== 'revealed' || now.card.spotifyId !== spotifyId) {
         return;
       }
 
@@ -117,13 +117,13 @@ export const createTurnEffects = ({
       }
     } catch (error) {
       const problem = problemOf(error);
-      await changeGame((state) => setProblem(state, trackId, problem));
+      await changeGame((state) => setProblem(state, spotifyId, problem));
     }
 
-    const url = await cover(trackId);
+    const url = await cover(spotifyId);
 
     if (url) {
-      await changeGame((state) => setCover(state, trackId, url));
+      await changeGame((state) => setCover(state, spotifyId, url));
     }
   };
 
@@ -134,7 +134,7 @@ export const createTurnEffects = ({
       return;
     }
 
-    const { trackId } = turn.card;
+    const { spotifyId } = turn.card;
 
     try {
       const device = await speaker();
@@ -144,7 +144,7 @@ export const createTurnEffects = ({
       }
     } catch (error) {
       const problem = problemOf(error);
-      await changeGame((state) => setProblem(state, trackId, problem));
+      await changeGame((state) => setProblem(state, spotifyId, problem));
     }
   };
 
@@ -155,18 +155,18 @@ export const createTurnEffects = ({
       return;
     }
 
-    const { trackId } = turn.card;
+    const { spotifyId } = turn.card;
 
     try {
       const device = await speaker();
       await (paused ? player.pause(device.id) : player.resume(device.id));
 
       if (turn.problem) {
-        await changeGame((state) => setProblem(state, trackId, null));
+        await changeGame((state) => setProblem(state, spotifyId, null));
       }
     } catch (error) {
       const problem = problemOf(error);
-      await changeGame((state) => setProblem(state, trackId, problem));
+      await changeGame((state) => setProblem(state, spotifyId, problem));
     }
   };
 
@@ -177,13 +177,13 @@ export const createTurnEffects = ({
       return;
     }
 
-    const { trackId } = turn.card;
+    const { spotifyId } = turn.card;
 
     try {
       await player.seekBy(deltaMs, (await speaker()).id);
     } catch (error) {
       const problem = problemOf(error);
-      await changeGame((state) => setProblem(state, trackId, problem));
+      await changeGame((state) => setProblem(state, spotifyId, problem));
     }
   };
 

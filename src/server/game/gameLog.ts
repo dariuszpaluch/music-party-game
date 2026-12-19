@@ -2,8 +2,8 @@ import type { Card, GameState } from './state';
 
 export type Log = (line: string) => void;
 
-const cardText = ({ trackId, title, artist, year, spotify }: Card): string =>
-  spotify ? `track ${trackId}` : `"${title}" - ${artist} (${year})`;
+const cardText = ({ spotifyId, title, artist, year, spotify }: Card): string =>
+  spotify ? `song ${spotifyId}` : `"${title}" - ${artist} (${year})`;
 
 export const describeChange = (prev: GameState, next: GameState): string[] => {
   const lines: string[] = [];
@@ -43,7 +43,7 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
     lines.push(table.paused ? 'game paused' : 'game resumed');
   }
 
-  const sameTurn = before?.playerId === turn.playerId && before.card.trackId === turn.card.trackId;
+  const sameTurn = before?.playerId === turn.playerId && before.card.spotifyId === turn.card.spotifyId;
 
   if (!before || !sameTurn) {
     lines.push(`round ${table.round}: ${nameOf(turn.playerId)} places ${cardText(turn.card)}`);

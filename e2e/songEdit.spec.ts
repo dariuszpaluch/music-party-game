@@ -25,7 +25,7 @@ test(
     const { songs, row, dialog } = await openEditor(host);
     await expect(dialog.getByRole('heading', { name: 'Edytuj piosenkę' })).toBeVisible();
     await expect(dialog.getByTestId('song-edit-status')).toHaveText('konflikt');
-    await expect(dialog.getByTestId('song-edit-reason')).toContainText('CSV 1984, MusicBrainz 1990');
+    await expect(dialog.getByTestId('song-edit-reason')).toContainText('Kolekcja 1984, MusicBrainz 1990');
     await expect(dialog.getByLabel('Tytuł')).toHaveValue('Słodkiego miłego życia');
 
     await dialog.getByLabel('Tytuł').fill('Słodkiego miłego życia (wersja)');
@@ -60,11 +60,11 @@ test(
     await expect(dialog.getByTestId('song-edit-blocked')).toBeVisible();
     await dialog.getByLabel('Potwierdź dane').check();
     await expect(dialog.getByTestId('song-edit-blocked')).toHaveCount(0);
-    await expect(dialog.getByTestId('song-edit-status')).toHaveText('potwierdzone');
+    await expect(dialog.getByTestId('song-edit-status')).toHaveText('ustawiony ręcznie');
     await dialog.getByTestId('song-edit-save').click();
     await expect(dialog).toHaveCount(0);
     await expect(row.getByTestId('song-year')).toHaveText('1984');
-    await expect(row.getByTestId('song-source')).toHaveText('ręcznie');
+    await expect(row.getByTestId('song-source')).toHaveText('ustawiony ręcznie');
   },
 );
 

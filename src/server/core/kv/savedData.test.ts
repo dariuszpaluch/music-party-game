@@ -90,11 +90,11 @@ describe('renames of each kv document', () => {
   test('the table holds every kv document of the app', () => {
     expect(Object.keys(SAVED_RENAMES).sort()).toEqual([
       'collections',
-      'disabledSongs',
       'game',
       'music',
       'songEdits',
       'spotify-auth',
+      'switchedOffSongs',
       'years',
     ]);
   });
@@ -136,17 +136,19 @@ describe('renames of each kv document', () => {
       steps: [
         [
           { key: '*.mbYear', to: 'originalYear' },
-          { value: '*.status', from: 'manual', to: 'fixed' },
+          { value: '*.reason', from: 'later-than-csv', to: 'later-than-collection' },
         ],
       ],
     };
 
-    expect(readSavedData({ AAAAAAAAAAAAAAAAAAAAA1: { mbYear: 1973, year: 1973, status: 'manual' } }, years)).toEqual({
-      AAAAAAAAAAAAAAAAAAAAA1: { originalYear: 1973, year: 1973, status: 'fixed' },
+    expect(
+      readSavedData({ A1: { mbYear: 1973, year: 1980, status: 'unsure', reason: 'later-than-csv' } }, years),
+    ).toEqual({
+      A1: { originalYear: 1973, year: 1980, status: 'unsure', reason: 'later-than-collection' },
     });
   });
 
-  test('disabledSongs: a value of the list renames', () => {
+  test('switchedOffSongs: a value of the list renames', () => {
     const list: DocumentRenames = { steps: [[{ value: '*', from: 'old-id', to: 'new-id' }]] };
 
     expect(readSavedData(['old-id', 'kept'], list)).toEqual(['new-id', 'kept']);

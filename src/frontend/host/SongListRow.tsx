@@ -77,7 +77,7 @@ const checkLabel = (check: CheckState, checked: boolean): string => {
 };
 
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
-  if (song.source === 'card' || song.source === 'manual') {
+  if (song.source === 'printed' || song.source === 'fixed') {
     return null;
   }
 
@@ -108,9 +108,9 @@ export const SongListRow = ({
   onCheck,
   onEdit,
 }: SongListRowProps): ReactNode => (
-  <div className={`${styles.row} ${styles.cols}`} data-off={!song.enabled} data-check={check} data-testid="song-row">
+  <div className={`${styles.row} ${styles.cols}`} data-off={!song.switchedOn} data-check={check} data-testid="song-row">
     <Switch
-      checked={song.enabled}
+      checked={song.switchedOn}
       onChange={() => onToggle(song)}
       onLabel={t.songsYes}
       offLabel={t.songsNo}

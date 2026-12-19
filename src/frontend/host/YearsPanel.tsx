@@ -24,11 +24,11 @@ export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): Reac
         variant="gold"
         icon="refresh-cw"
         loading={job.running}
-        data-testid="years-check"
+        data-testid="year-check"
         disabled={job.running}
         onClick={() => void start()}
       >
-        {job.running ? t.yearsChecking : t.yearsCheck}
+        {job.running ? t.yearCheckRunning : t.yearCheck}
       </Button>
       <div className={styles.progress}>
         <div className={styles.progressText}>

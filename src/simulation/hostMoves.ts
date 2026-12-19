@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'util';
 import { nextDeadline } from '../server/game/clock';
 import type { GameState } from '../server/game/state';
 import { toPlacing } from './endMoves';
-import { checkInvariants, disabledCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
+import { checkInvariants, switchedOffCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { probePaused, resetRefusalCounts } from './pauseProbes';
 import { pauseChange, playingTable, resetPauseCounts, resumeChange, stepOf, unchanged } from './pauseRules';
 import { claim } from './stealMoves';
@@ -168,9 +168,9 @@ const newSongChange =
     }
 
     const [top] = was.deck;
-    const ids = (cards: readonly { trackId: string }[]) => cards.map(({ trackId }) => trackId);
+    const ids = (cards: readonly { spotifyId: string }[]) => cards.map(({ spotifyId }) => spotifyId);
 
-    if (now.turn.card.trackId !== top?.trackId) {
+    if (now.turn.card.spotifyId !== top?.spotifyId) {
       throw new Error('the new song is not the top card of the deck');
     }
 
@@ -178,7 +178,7 @@ const newSongChange =
       throw new Error('the deck lost more than its top card');
     }
 
-    if (!isDeepStrictEqual(ids(now.droppedCards), [...ids(was.droppedCards), was.turn.card.trackId])) {
+    if (!isDeepStrictEqual(ids(now.droppedCards), [...ids(was.droppedCards), was.turn.card.spotifyId])) {
       throw new Error('the old song is not the last Dropped card');
     }
 
@@ -203,13 +203,13 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
     .map(({ stale, ready }): SimCommand => {
       const command = move(`${label}${stale ? '(stale)' : ''}`, async (sim, state) => {
         const table = playingTable(state);
-        const [nowMs, before] = [sim.now(), await disabledCount(sim)];
+        const [nowMs, before] = [sim.now(), await switchedOffCount(sim)];
         const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
         const may = !!table && !table.paused && table.turn.step === 'placing' && table.deck.length > 0 && !stale;
         const want = before + (may && disables ? 1 : 0);
 
-        if ((await disabledCount(sim)) !== want) {
-          throw new Error(`${label}: the disabled songs are not ${want}`);
+        if ((await switchedOffCount(sim)) !== want) {
+          throw new Error(`${label}: the switched-off songs are not ${want}`);
         }
 
         return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;

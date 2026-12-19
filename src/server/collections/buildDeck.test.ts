@@ -14,7 +14,7 @@ const noShuffle = () => 0.999999;
 describe('parseCollectionCsv', () => {
   it('reads quoted commas and doubled quotes, strips the query of a link, counts bad rows', () => {
     const { rows, skipped } = parseCollectionCsv(readFileSync(path.join(FIXTURES, 'aaae0001.csv'), 'utf8'));
-    expect(rows.map((row) => [row.trackId, row.title, row.year])).toEqual([
+    expect(rows.map((row) => [row.spotifyId, row.title, row.year])).toEqual([
       ['AAAAAAAAAAAAAAAAAAAAA1', 'Bad, Bad Leroy Brown', 1973],
       ['AAAAAAAAAAAAAAAAAAAAA2', 'The Whole of the Moon - 2004 Remaster', 1985],
       ['AAAAAAAAAAAAAAAAAAAAA3', 'Say "Yes" Tonight', 1980],
@@ -24,10 +24,10 @@ describe('parseCollectionCsv', () => {
 
   it('reads the column names in any case', () => {
     const csv = 'Artist,TITLE,Year,Spotify\nBand,Song,1999,https://open.spotify.com/track/T1\n';
-    expect(parseCollectionCsv(csv).rows).toEqual([{ trackId: 'T1', title: 'Song', artist: 'Band', year: 1999 }]);
+    expect(parseCollectionCsv(csv).rows).toEqual([{ spotifyId: 'T1', title: 'Song', artist: 'Band', year: 1999 }]);
   });
 
-  it('skips a link that is not a Spotify track and a year that is not a number', () => {
+  it('skips a link that is not a Spotify song link and a year that is not a number', () => {
     const csv =
       'card,artist,title,year,year_source,spotify\n1,A,B,abc,x,https://open.spotify.com/track/T1\n2,A,B,2000,x,https://example.com/x\n';
     expect(parseCollectionCsv(csv)).toEqual({ rows: [], skipped: 2, printed: false });
@@ -48,7 +48,7 @@ describe('parseCollectionCsv edge cases', () => {
   it('keeps a row with only the Spotify link: title, artist and year are optional', () => {
     const csv = `spotify\n${link('T1')}\n`;
     expect(parseCollectionCsv(csv)).toEqual({
-      rows: [{ trackId: 'T1', title: '', artist: '', year: undefined }],
+      rows: [{ spotifyId: 'T1', title: '', artist: '', year: undefined }],
       skipped: 0,
       printed: false,
     });
@@ -57,20 +57,20 @@ describe('parseCollectionCsv edge cases', () => {
   it('keeps a row with an empty title, artist or year and ignores other columns', () => {
     const csv = `${HEAD.trim()},notes\n1,,Title,2000,x,${link('T1')},a\n2,Artist,,,x,${link('T2')},b\n`;
     expect(parseCollectionCsv(csv).rows).toEqual([
-      { trackId: 'T1', title: 'Title', artist: '', year: 2000 },
-      { trackId: 'T2', title: '', artist: 'Artist', year: undefined },
+      { spotifyId: 'T1', title: 'Title', artist: '', year: 2000 },
+      { spotifyId: 'T2', title: '', artist: 'Artist', year: undefined },
     ]);
   });
 
   it('skips and counts a row without a Spotify link', () => {
     const csv = `${HEAD}1,A,B,2000,x,\n2,A,B,2000,x,${link('T2')}\n`;
-    expect(parseCollectionCsv(csv)).toMatchObject({ rows: [{ trackId: 'T2' }], skipped: 1 });
+    expect(parseCollectionCsv(csv)).toMatchObject({ rows: [{ spotifyId: 'T2' }], skipped: 1 });
   });
 
-  it('counts a track repeated in one file once', () => {
+  it('counts a song repeated in one file once', () => {
     const csv = `${HEAD}1,A,B,2000,x,${link('T1')}\n2,A,B,2000,x,${link('T1')}\n`;
     expect(parseCollectionCsv(csv)).toMatchObject({
-      rows: [{ trackId: 'T1', title: 'B', artist: 'A', year: 2000 }],
+      rows: [{ spotifyId: 'T1', title: 'B', artist: 'A', year: 2000 }],
       skipped: 0,
     });
   });
@@ -160,13 +160,13 @@ describe('loadCollections', () => {
 });
 
 describe('buildDeck', () => {
-  it('merges the picked collections, keeps each track once and lets the first collection win', async () => {
+  it('merges the picked collections, keeps each song once and lets the first collection win', async () => {
     const { collections } = await loadCollections(FIXTURES);
     const { cards, skipped } = buildDeck(collections, ['aaae0001', 'aaae0002', 'aaae0004'], noShuffle);
-    const ids = cards.map((card) => card.trackId).sort();
+    const ids = cards.map((card) => card.spotifyId).sort();
     expect(ids).toEqual([...new Set(ids)]);
     expect(ids).toHaveLength(13);
-    const moon = cards.find((card) => card.trackId === 'AAAAAAAAAAAAAAAAAAAAA2');
+    const moon = cards.find((card) => card.spotifyId === 'AAAAAAAAAAAAAAAAAAAAA2');
     expect(moon).toMatchObject({
       title: 'The Whole of the Moon - 2004 Remaster',
       year: 1985,
@@ -185,28 +185,28 @@ describe('buildDeck', () => {
   it('shuffles with the given random function (Fisher-Yates) and a new order for each call', async () => {
     const { collections } = await loadCollections(FIXTURES);
     const picked = ['aaae0001', 'aaae0002', 'aaae0004'] as const;
-    const kept = buildDeck(collections, [...picked], noShuffle).cards.map((c) => c.trackId);
-    const first = buildDeck(collections, [...picked], () => 0).cards.map((c) => c.trackId);
+    const kept = buildDeck(collections, [...picked], noShuffle).cards.map((c) => c.spotifyId);
+    const first = buildDeck(collections, [...picked], () => 0).cards.map((c) => c.spotifyId);
     expect(first).not.toEqual(kept);
     expect([...first].sort()).toEqual([...kept].sort());
     const seen = new Set(
       Array.from({ length: 30 }, () =>
         buildDeck(collections, [...picked], Math.random)
-          .cards.map((c) => c.trackId)
+          .cards.map((c) => c.spotifyId)
           .join(),
       ),
     );
     expect(seen.size).toBeGreaterThan(1);
   });
 
-  it('leaves out the disabled songs', async () => {
+  it('leaves out the switched-off songs', async () => {
     const { collections } = await loadCollections(FIXTURES);
     const gone = 'AAAAAAAAAAAAAAAAAAAAA2';
     const all = buildDeck(collections, ['aaae0001', 'aaae0002'], noShuffle).cards;
     const { cards } = buildDeck(collections, ['aaae0001', 'aaae0002'], noShuffle, {}, [gone]);
 
-    expect(all.some((card) => card.trackId === gone)).toBe(true);
-    expect(cards.some((card) => card.trackId === gone)).toBe(false);
+    expect(all.some((card) => card.spotifyId === gone)).toBe(true);
+    expect(cards.some((card) => card.spotifyId === gone)).toBe(false);
     expect(cards).toHaveLength(all.length - 1);
   });
 
@@ -216,29 +216,39 @@ describe('buildDeck', () => {
     const yearOf = async (years: YearsMap, picked: CollectionCode[] = ['aaae0002']): Promise<number | undefined> => {
       const { collections } = await loadCollections(FIXTURES);
 
-      return buildDeck(collections, picked, noShuffle, years).cards.find((c) => c.trackId === KOMBI)?.year;
+      return buildDeck(collections, picked, noShuffle, years).cards.find((c) => c.spotifyId === KOMBI)?.year;
     };
 
-    it('uses the CSV year of a track that has no entry or an unsure one', async () => {
+    it('uses the collection year of a song that has no entry or an unsure one', async () => {
       expect(await yearOf({})).toBe(1984);
       expect(
         await yearOf({
-          [KOMBI]: { csvYear: 1984, mbYear: 1990, year: 1984, status: 'unsure', reason: 'later-than-csv' },
+          [KOMBI]: {
+            collectionYear: 1984,
+            originalYear: 1990,
+            year: 1984,
+            status: 'unsure',
+            reason: 'later-than-collection',
+          },
         }),
       ).toBe(1984);
     });
 
     it('uses the MusicBrainz year when it is ok and the hand fix over everything', async () => {
-      expect(await yearOf({ [KOMBI]: { csvYear: 1984, mbYear: 1979, year: 1979, status: 'ok' } })).toBe(1979);
-      expect(await yearOf({ [KOMBI]: { csvYear: 1984, mbYear: 1979, year: 1981, status: 'fixed' } })).toBe(1981);
+      expect(await yearOf({ [KOMBI]: { collectionYear: 1984, originalYear: 1979, year: 1979, status: 'ok' } })).toBe(
+        1979,
+      );
+      expect(await yearOf({ [KOMBI]: { collectionYear: 1984, originalYear: 1979, year: 1981, status: 'fixed' } })).toBe(
+        1981,
+      );
     });
 
-    it('keeps the printed year of a track that a Spotify collection lists first', async () => {
+    it('keeps the printed year of a song that a Spotify collection lists first', async () => {
       const { collections } = await loadCollections(FIXTURES);
       const moon = 'AAAAAAAAAAAAAAAAAAAAA2';
-      const years: YearsMap = { [moon]: { csvYear: 1984, mbYear: 1970, year: 1970, status: 'ok' } };
+      const years: YearsMap = { [moon]: { collectionYear: 1984, originalYear: 1970, year: 1970, status: 'ok' } };
       const { cards } = buildDeck(collections, ['aaae0002'], noShuffle, years);
-      expect(cards.find((c) => c.trackId === moon)?.year).toBe(1985);
+      expect(cards.find((c) => c.spotifyId === moon)?.year).toBe(1985);
     });
   });
 

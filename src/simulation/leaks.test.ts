@@ -5,13 +5,13 @@ import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
 
 const song = {
-  card: { trackId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 },
+  card: { spotifyId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 },
   cover: 'https://img/5.jpg',
 };
-const other = { trackId: 'T002', title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
+const other = { spotifyId: 'T002', title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
 
 describe('secretsOf', () => {
-  it('holds the title, the track id and the cover; the artist and the year too when no shown card shares them', () => {
+  it('holds the title, the Spotify id and the cover; the artist and the year too when no shown card shares them', () => {
     expect(secretsOf(song, [])).toEqual(['Song-0005', 'T001', 'https://img/5.jpg', 'Artist-0005', '"year":1990']);
   });
 

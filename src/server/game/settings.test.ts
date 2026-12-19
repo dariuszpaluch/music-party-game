@@ -9,7 +9,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const FIRST = () => 0;
 
-const card = (n: number, year: number): Card => ({ trackId: `t-${n}`, title: `S${n}`, artist: `A${n}`, year });
+const card = (n: number, year: number): Card => ({ spotifyId: `t-${n}`, title: `S${n}`, artist: `A${n}`, year });
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
 
 const playing = (lobby: GameState = newGame()): GameState => {

@@ -13,7 +13,7 @@
 - A skip clears the picked gap and the typed answer. A trade during the gap pick clears the gap, because the timeline changed.
 - A trade by the active player after the lock-in is refused (`locked-in`): it would shift the locked gap. Other players may trade in the steal window.
 - A trade that reaches the target counts at the end of the round (see `game-end.md`).
-- The player's own skip does not touch the list of disabled songs. The host's "Wyłącz piosenkę" (Omit song) does (see `host-controls.md`).
+- The player's own skip does not touch the Switched-off songs. The host's "Wyłącz piosenkę" (Omit song) does (see `host-controls.md`).
 
 ## Design
 

@@ -34,16 +34,16 @@ type Tenant = {
   window: { ms: number };
   clock: { offset: number };
   clockTimer: ClockTimer;
-  releaseTracks: () => void;
+  releaseSongs: () => void;
 };
 
-const coverUrl = (trackId: string): string => `/__e2e/cover/${trackId}.jpg`;
+const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
 
 const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): Tenant => {
   const store = new KvStore(':memory:');
-  let releaseTracks = (): void => undefined;
-  const tracksReleased = new Promise<void>((resolve) => {
-    releaseTracks = resolve;
+  let releaseSongs = (): void => undefined;
+  const songsReleased = new Promise<void>((resolve) => {
+    releaseSongs = resolve;
   });
   const window = { ms: stealMs };
   const clock = { offset: 0 };
@@ -52,7 +52,7 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
     store,
     rootDir: ROOT_DIR,
     collectionsDir: linkOnly ? LINK_ONLY_COLLECTIONS_DIR : COLLECTIONS_DIR,
-    music: createFakeMusic({ trackGate: linkOnly ? () => tracksReleased : undefined }),
+    music: createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined }),
     stealMs: () => window.ms,
     clockMs: OPEN_CLOCK_MS,
     now: () => new Date(Date.now() + clock.offset),
@@ -60,7 +60,7 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
       got.clockTimer = timer;
     },
     random: seed ? seededRandom(seed) : undefined,
-    covers: covers ? async (trackId) => coverUrl(trackId) : undefined,
+    covers: covers ? async (spotifyId) => coverUrl(spotifyId) : undefined,
     musicBrainz: createFakeMusicBrainz(
       {
         'Słodkiego miłego życia|Kombi': [
@@ -75,7 +75,7 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
     throw new Error('createApp did not give the clock timer');
   }
 
-  return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer, releaseTracks };
+  return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer, releaseSongs };
 };
 
 const tenantOf = (cookie: string | undefined): string | undefined =>
@@ -122,14 +122,14 @@ const main = (): void => {
     tenant.streams.clear();
     res.sendStatus(204);
   });
-  server.post('/__e2e/tracks/release', (req, res) => {
+  server.post('/__e2e/songs/release', (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
     if (!tenant) {
       return void res.sendStatus(HTTP_NOT_FOUND);
     }
 
-    tenant.releaseTracks();
+    tenant.releaseSongs();
     res.sendStatus(204);
   });
   server.post('/__e2e/steal-ms', (req, res) => {
@@ -184,14 +184,14 @@ const main = (): void => {
     }
 
     const state = await createGameDocument(tenant.store).get();
-    const { title, artist, year, trackId } = state.table?.turn.card ?? {};
+    const { title, artist, year, spotifyId } = state.table?.turn.card ?? {};
     const byId = new Map(state.players.map((player) => [player.id, player.name]));
     res.json({
       title,
       artist,
       year,
-      trackId,
-      cover: trackId && coverUrl(trackId),
+      spotifyId,
+      cover: spotifyId && coverUrl(spotifyId),
       order: state.table?.order.map((id) => byId.get(id)),
       timelines: state.players.flatMap((player) => player.timeline),
     });

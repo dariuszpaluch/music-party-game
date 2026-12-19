@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, startGame, type Party } from './support';
 
 /** The fixture collections aaae0001 + aaae0002. No view may ever hold one. */
-export const FIXTURE_TRACK_IDS = [
+export const FIXTURE_SPOTIFY_IDS = [
   'AAAAAAAAAAAAAAAAAAAAA1',
   'AAAAAAAAAAAAAAAAAAAAA2',
   'AAAAAAAAAAAAAAAAAAAAA3',

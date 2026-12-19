@@ -348,12 +348,12 @@ export const next = (state: GameState): GameState => {
   return { ...state, table: { ...moved, deck: drawn.deck, turn: newTurn(playerId, drawn.card) } };
 };
 
-const isCurrent = (state: GameState, trackId: string, step: Turn['step']): boolean =>
-  state.table?.turn.card.trackId === trackId && state.table.turn.step === step;
+const isCurrent = (state: GameState, spotifyId: string, step: Turn['step']): boolean =>
+  state.table?.turn.card.spotifyId === spotifyId && state.table.turn.step === step;
 
 /** With no card left the card stays and the host sees the problem. Returns the same object when the turn moved on. */
-export const skipUnavailable = (state: GameState, trackId: string): GameState => {
-  if (!isCurrent(state, trackId, 'placing')) {
+export const skipUnavailable = (state: GameState, spotifyId: string): GameState => {
+  if (!isCurrent(state, spotifyId, 'placing')) {
     return state;
   }
 
@@ -361,7 +361,7 @@ export const skipUnavailable = (state: GameState, trackId: string): GameState =>
   const drawn = drawCard(table.deck);
 
   if (!drawn) {
-    return withTurn(state, { problem: 'track-unavailable' });
+    return withTurn(state, { problem: 'song-unavailable' });
   }
 
   return {
@@ -375,12 +375,12 @@ export const skipUnavailable = (state: GameState, trackId: string): GameState =>
   };
 };
 
-export const setProblem = (state: GameState, trackId: string, problem: MusicProblem | null): GameState =>
-  state.table?.turn.card.trackId === trackId ? withTurn(state, { problem }) : state;
+export const setProblem = (state: GameState, spotifyId: string, problem: MusicProblem | null): GameState =>
+  state.table?.turn.card.spotifyId === spotifyId ? withTurn(state, { problem }) : state;
 
-export const setDuration = (state: GameState, trackId: string, durationMs: number | null): GameState =>
-  state.table?.turn.card.trackId === trackId ? withTurn(state, { durationMs }) : state;
+export const setDuration = (state: GameState, spotifyId: string, durationMs: number | null): GameState =>
+  state.table?.turn.card.spotifyId === spotifyId ? withTurn(state, { durationMs }) : state;
 
 /** Ignored before the reveal or when the turn moved on. */
-export const setCover = (state: GameState, trackId: string, cover: string): GameState =>
-  isCurrent(state, trackId, 'revealed') ? withTurn(state, { cover }) : state;
+export const setCover = (state: GameState, spotifyId: string, cover: string): GameState =>
+  isCurrent(state, spotifyId, 'revealed') ? withTurn(state, { cover }) : state;

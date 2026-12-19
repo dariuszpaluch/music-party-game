@@ -30,7 +30,7 @@ export type Party = {
   /** Gap pick: the card drops. Answer step: the gap is locked with no answer. */
   endClock: () => Promise<void>;
   /** Lets the held card data requests of a link-only collection answer (`test.use({ collections: 'link-only' })`). */
-  releaseTracks: () => Promise<void>;
+  releaseSongs: () => Promise<void>;
 };
 
 /** The test ends the window with `party.endStealWindow()` after its clicks, so a slow phone never races the reveal. */
@@ -83,7 +83,7 @@ export const test = base.extend<{
   motion: boolean;
   /** The host page does not press "Dalej" of the show at once: a spec looks at the still show. */
   stillShow: boolean;
-  /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseTracks`. */
+  /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. */
   collections: 'fixtures' | 'link-only';
 }>({
   stealMs: [0, { option: true }],
@@ -168,8 +168,8 @@ export const test = base.extend<{
       endClock: async () => {
         expect((await page.request.post('/__e2e/clock/end')).ok(), 'turn clock ended').toBe(true);
       },
-      releaseTracks: async () => {
-        expect((await page.request.post('/__e2e/tracks/release')).ok(), 'card data released').toBe(true);
+      releaseSongs: async () => {
+        expect((await page.request.post('/__e2e/songs/release')).ok(), 'card data released').toBe(true);
       },
     });
 

@@ -44,7 +44,7 @@ export const useYears = () => {
     return () => clearInterval(timer);
   }, [running, run]);
 
-  const start = useCallback((trackIds?: string[]) => run(request('/check', true, { trackIds })), [run]);
+  const start = useCallback((spotifyIds?: string[]) => run(request('/check', true, { spotifyIds })), [run]);
   const stop = useCallback(() => run(request('/stop', true)), [run]);
 
   return { status, failed, start, stop };

@@ -78,32 +78,33 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
 
 const yearOf = (n: number): number => 1950 + ((n * 37) % 70);
 const linkOf = (n: number): string => `https://open.spotify.com/track/T${String(n).padStart(21, '0')}`;
-const numberOf = (trackId: string): number => Number(trackId.slice(1));
+const numberOf = (spotifyId: string): number => Number(spotifyId.slice(1));
 
-export const spotifyFails = (trackId: string): boolean => numberOf(trackId) >= 2000 && numberOf(trackId) % 11 === 5;
+export const spotifyFails = (spotifyId: string): boolean =>
+  numberOf(spotifyId) >= 2000 && numberOf(spotifyId) % 11 === 5;
 
-/** The cards still to come, in order. A queued track the fake Spotify cannot play is left out. */
+/** The cards still to come, in order. A queued song the fake Spotify cannot play is left out. */
 export const queueIds = ({ deck, upcoming }: Table): string[] => [
-  ...deck.map(({ trackId }) => trackId),
-  ...upcoming.filter((trackId) => !spotifyFails(trackId)),
+  ...deck.map(({ spotifyId }) => spotifyId),
+  ...upcoming.filter((spotifyId) => !spotifyFails(spotifyId)),
 ];
 
-const spotifyFlaky = (trackId: string): boolean => numberOf(trackId) >= 2000 && numberOf(trackId) % 11 === 7;
+const spotifyFlaky = (spotifyId: string): boolean => numberOf(spotifyId) >= 2000 && numberOf(spotifyId) % 11 === 7;
 
-const createSpotifyTrack = (): MusicBackend['track'] => {
+const createFakeSongData = (): MusicBackend['track'] => {
   const failedOnce = new Set<string>();
 
-  return async (trackId) => {
-    if (spotifyFlaky(trackId) && !failedOnce.has(trackId)) {
-      failedOnce.add(trackId);
+  return async (spotifyId) => {
+    if (spotifyFlaky(spotifyId) && !failedOnce.has(spotifyId)) {
+      failedOnce.add(spotifyId);
 
       throw new MusicError('failed');
     }
 
-    const n = numberOf(trackId);
+    const n = numberOf(spotifyId);
     const id = String(n).padStart(4, '0');
 
-    return spotifyFails(trackId) ? null : { title: `Song-${id}`, artist: `Artist-${id}`, year: yearOf(n) };
+    return spotifyFails(spotifyId) ? null : { title: `Song-${id}`, artist: `Artist-${id}`, year: yearOf(n) };
   };
 };
 
@@ -185,7 +186,7 @@ export const cardsOf = ({ table, players }: GameState): Set<string> =>
       ...(table?.deck ?? []),
       ...players.flatMap(({ timeline }) => timeline),
       ...(table ? [table.turn.card] : []),
-    ].map(({ trackId }) => trackId),
+    ].map(({ spotifyId }) => spotifyId),
     ...(table?.upcoming ?? []),
   ]);
 
@@ -202,7 +203,7 @@ export const startSim = async (
     rootDir: path.join(__dirname, '../..'),
     version: 'test',
     pageAssets: () => ({ js: '/x.js', css: [] }),
-    music: { ...createFakeMusic(), track: createSpotifyTrack() },
+    music: { ...createFakeMusic(), track: createFakeSongData() },
     collectionsDir,
     random: seededRandom(setup.appSeed),
     stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,
@@ -366,8 +367,8 @@ export type Sent = {
   kind?: string;
 };
 
-export const disabledCount = async (sim: Sim): Promise<number> =>
-  (JSON.parse(await sim.read('/host/songs/disabled-count')) as { count: number }).count;
+export const switchedOffCount = async (sim: Sim): Promise<number> =>
+  (JSON.parse(await sim.read('/host/songs/switched-off-count')) as { count: number }).count;
 
 const lastSeen = new WeakMap<Sim, GameState>();
 

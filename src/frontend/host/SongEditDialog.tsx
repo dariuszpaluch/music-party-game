@@ -17,17 +17,17 @@ import type { SaveProblem, SongEdit } from './useSongs';
 const t = DICTIONARY.pl;
 const e = t.songEdit;
 
-export type YearStatus = 'musicbrainz' | 'manual' | 'conflict';
+export type YearStatus = 'musicbrainz' | 'fixed' | 'conflict';
 
-const STATUS_TONE: { [S in YearStatus]: ChipTone } = { musicbrainz: 'teal', manual: 'blue', conflict: 'orange' };
+const STATUS_TONE: { [S in YearStatus]: ChipTone } = { musicbrainz: 'teal', fixed: 'blue', conflict: 'orange' };
 
 export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean): YearStatus | null => {
-  if (song.mbYear !== undefined && yearText === String(song.mbYear)) {
+  if (song.originalYear !== undefined && yearText === String(song.originalYear)) {
     return 'musicbrainz';
   }
 
   if (confirmed) {
-    return 'manual';
+    return 'fixed';
   }
 
   if (song.conflict) {
@@ -35,14 +35,14 @@ export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean
   }
 
   if (yearText !== String(song.year)) {
-    return 'manual';
+    return 'fixed';
   }
 
   if (song.source === 'musicbrainz') {
     return 'musicbrainz';
   }
 
-  return song.source === 'manual' ? 'manual' : null;
+  return song.source === 'fixed' ? 'fixed' : null;
 };
 
 export const reasonLineOf = (song: SongRow): string => {
@@ -50,7 +50,10 @@ export const reasonLineOf = (song: SongRow): string => {
     return '';
   }
 
-  const years = song.mbYear === undefined ? '' : `${t.yearsCsv} ${song.csvYear}, ${t.yearsMb} ${song.mbYear}`;
+  const years =
+    song.originalYear === undefined
+      ? ''
+      : `${t.yearsCollection} ${song.collectionYear}, ${t.yearsMb} ${song.originalYear}`;
   const why = song.reason ? t.yearsReasons[song.reason] : '';
 
   return [years, why && why.charAt(0).toUpperCase() + why.slice(1)].filter(Boolean).join(' · ');
@@ -85,10 +88,10 @@ export const SongEditDialog = ({
   const [saving, setSaving] = useState(false);
 
   const conflict = song.conflict || refused;
-  const mbYear = song.mbYear;
+  const originalYear = song.originalYear;
   const year = Number(yearText);
-  const picksMb = mbYear !== undefined && yearText === String(mbYear);
-  const unresolved = conflict && !confirmed && !picksMb;
+  const usesOriginalYear = originalYear !== undefined && yearText === String(originalYear);
+  const unresolved = conflict && !confirmed && !usesOriginalYear;
   const blocked = tried && unresolved;
   const status = yearStatusOf({ ...song, conflict }, yearText, confirmed);
   const reason = reasonLineOf(song);
@@ -202,18 +205,18 @@ export const SongEditDialog = ({
                 data-testid="song-edit-year"
                 onChange={(event) => setYearText(event.target.value)}
               />
-              {conflict && !confirmed && mbYear !== undefined && (
+              {conflict && !confirmed && originalYear !== undefined && (
                 <Button
-                  variant={picksMb ? 'gold' : 'tonal'}
-                  pressed={picksMb}
+                  variant={usesOriginalYear ? 'gold' : 'tonal'}
+                  pressed={usesOriginalYear}
                   badge={t.yearsMb}
                   badgeTone="teal"
-                  aria-label={e.useMb(mbYear)}
+                  aria-label={e.useMb(originalYear)}
                   className={blocked ? styles.ring : undefined}
                   data-testid="song-edit-use-mb"
-                  onClick={() => setYearText(String(mbYear))}
+                  onClick={() => setYearText(String(originalYear))}
                 >
-                  {mbYear}
+                  {originalYear}
                 </Button>
               )}
             </div>
@@ -252,7 +255,7 @@ export const SongEditDialog = ({
         >
           {listening ? e.stopListen : e.listen}
         </Button>
-        {song.source !== 'manual' && (
+        {song.source !== 'fixed' && (
           <label className={`${styles.confirm} ${blocked ? styles.ring : ''}`}>
             <Checkbox
               checked={confirmed}

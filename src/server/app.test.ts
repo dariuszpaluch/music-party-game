@@ -353,7 +353,7 @@ describe('app', () => {
         turnId: null,
         problem: null,
         songDurationMs: null,
-        revealedTrackId: null,
+        revealedSpotifyId: null,
         target: 10,
         settings: DEFAULT_SETTINGS,
         standings: null,

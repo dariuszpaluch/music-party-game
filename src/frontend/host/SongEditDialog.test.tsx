@@ -8,18 +8,18 @@ import type { SongRow } from '../../shared/songs';
 import { reasonLineOf, SongEditDialog, yearStatusOf } from './SongEditDialog';
 
 const SONG: SongRow = {
-  trackId: 'T1',
+  spotifyId: 'T1',
   title: 'Newer Song',
   artist: 'Newer',
   year: 1997,
-  csvYear: 1997,
-  mbYear: 1995,
-  reason: 'later-than-csv',
+  collectionYear: 1997,
+  originalYear: 1995,
+  reason: 'later-than-collection',
   conflict: true,
   source: 'spotify',
   unsure: true,
   collections: ['aaae0002'],
-  enabled: true,
+  switchedOn: true,
 };
 
 let container: HTMLDivElement;
@@ -55,12 +55,12 @@ describe('year status and reason line', () => {
   it('says conflict until the MusicBrainz year or the box settles it', () => {
     expect(yearStatusOf(SONG, '1997', false)).toBe('conflict');
     expect(yearStatusOf(SONG, '1995', false)).toBe('musicbrainz');
-    expect(yearStatusOf(SONG, '1997', true)).toBe('manual');
+    expect(yearStatusOf(SONG, '1997', true)).toBe('fixed');
   });
 
   it('says MusicBrainz for the MusicBrainz year even with the box ticked, like the server', () => {
     expect(yearStatusOf(SONG, '1995', true)).toBe('musicbrainz');
-    expect(yearStatusOf({ ...SONG, conflict: false, unsure: false, source: 'manual' }, '1995', true)).toBe(
+    expect(yearStatusOf({ ...SONG, conflict: false, unsure: false, source: 'fixed' }, '1995', true)).toBe(
       'musicbrainz',
     );
   });
@@ -68,14 +68,18 @@ describe('year status and reason line', () => {
   it('says what is known of a year that is not in conflict', () => {
     const base = { ...SONG, conflict: false, unsure: false };
     expect(yearStatusOf({ ...base, source: 'musicbrainz' }, '1997', false)).toBe('musicbrainz');
-    expect(yearStatusOf({ ...base, source: 'manual' }, '1997', false)).toBe('manual');
+    expect(yearStatusOf({ ...base, source: 'fixed' }, '1997', false)).toBe('fixed');
     expect(yearStatusOf({ ...base, source: 'spotify' }, '1997', false)).toBeNull();
-    expect(yearStatusOf({ ...base, source: 'spotify' }, '1980', false)).toBe('manual');
+    expect(yearStatusOf({ ...base, source: 'spotify' }, '1980', false)).toBe('fixed');
   });
 
   it('gives both years and the reason for an unsure year only', () => {
-    expect(reasonLineOf(SONG)).toBe('CSV 1997, MusicBrainz 1995 · MusicBrainz podaje późniejszy rok niż CSV');
-    expect(reasonLineOf({ ...SONG, mbYear: undefined, reason: 'no-match' })).toBe('Brak dopasowania w MusicBrainz');
+    expect(reasonLineOf(SONG)).toBe(
+      'Kolekcja 1997, MusicBrainz 1995 · Rok z MusicBrainz jest późniejszy niż rok z kolekcji',
+    );
+    expect(reasonLineOf({ ...SONG, originalYear: undefined, reason: 'no-match' })).toBe(
+      'Brak dopasowania w MusicBrainz',
+    );
     expect(reasonLineOf({ ...SONG, unsure: false })).toBe('');
   });
 });
@@ -112,7 +116,7 @@ describe('SongEditDialog', () => {
     click('song-edit-use-mb');
     expect(el('song-edit-blocked')).toBeNull();
     await act(async () => click('song-edit-save'));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ trackId: 'T1' }), {
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }), {
       title: 'Newer Song',
       artist: 'Newer',
       year: 1995,
@@ -122,7 +126,7 @@ describe('SongEditDialog', () => {
   });
 
   it('shows the block when the server refuses a year the dialog did not know to be in conflict', async () => {
-    const stale = { conflict: false, mbYear: undefined, unsure: false };
+    const stale = { conflict: false, originalYear: undefined, unsure: false };
     render(stale);
     onSave.mockResolvedValueOnce('conflict');
     await act(async () => click('song-edit-save'));
@@ -157,7 +161,7 @@ describe('SongEditDialog', () => {
     expect(el('song-edit-blocked')).not.toBeNull();
     click('song-edit-confirm');
     expect(el('song-edit-blocked')).toBeNull();
-    expect(el('song-edit-status')!.dataset.status).toBe('manual');
+    expect(el('song-edit-status')!.dataset.status).toBe('fixed');
     await act(async () => click('song-edit-save'));
     expect(onSave).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ year: 1997, confirmed: true }));
   });

@@ -17,7 +17,7 @@ describe('KvDocument', () => {
 
   beforeEach(() => {
     store = new KvStore(':memory:');
-    document = new KvDocument(store, 'years', schema, () => 0);
+    document = new KvDocument(store, 'years', schema, () => 0, { steps: [] });
   });
   afterEach(() => {
     jest.restoreAllMocks();

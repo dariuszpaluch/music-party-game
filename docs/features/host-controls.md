@@ -18,7 +18,7 @@ The host screen (`/admin`, on the TV). How to run a party: [`../party.md`](../pa
 
 **Players window** ("Gracze"): remove a player (with a confirmation) or add a Phoneless player. It opens from the settings window, also in the lobby.
 
-**Song start.** A turn song starts at 30 s by default ("Piosenka gra od", 0-90 s), not 0 s: many songs have a slow intro, and a fixed value is fairer than a random one (a random place can hit a fade-out). The test track and the song list preview start at 0 s. There is no check against the song length (90 s is far under any song in the Collections).
+**Song start.** A turn song starts at 30 s by default ("Piosenka gra od", 0-90 s), not 0 s: many songs have a slow intro, and a fixed value is fairer than a random one (a random place can hit a fade-out). The test song and the Song list preview start at 0 s. There is no check against the song length (90 s is far under any song in the Collections).
 
 ## Design
 

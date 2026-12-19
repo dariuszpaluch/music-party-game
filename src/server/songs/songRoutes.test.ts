@@ -4,6 +4,7 @@ import path from 'path';
 
 import type { CollectionPickStatus } from '../../shared/collections';
 import type { SongsPage } from '../../shared/songs';
+import type { YearsMap } from '../../shared/years';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { checkAnswer } from '../game/answer';
@@ -18,8 +19,13 @@ const HOST: Record<string, string> = {};
 const FIXTURES = path.join(__dirname, '../collections/fixtures');
 
 describe('listedRow', () => {
-  const card = (trackId: string, title = `Song ${trackId}`): Card => ({ trackId, title, artist: 'Band', year: 1980 });
-  const linkOnly = (trackId: string) => ({ trackId, title: '', artist: '', year: undefined });
+  const card = (spotifyId: string, title = `Song ${spotifyId}`): Card => ({
+    spotifyId,
+    title,
+    artist: 'Band',
+    year: 1980,
+  });
+  const linkOnly = (spotifyId: string) => ({ spotifyId, title: '', artist: '', year: undefined });
   const game = (step: 'placing' | 'revealed'): GameState => ({
     ...newGame(),
     phase: 'playing',
@@ -54,9 +60,9 @@ describe('listedRow', () => {
     },
   });
 
-  it('lists a track with only a link once a screen has shown it, with the text and year of the game', () => {
+  it('lists a song with only a link once a screen has shown it, with the text and year of the game', () => {
     expect(listedRow(linkOnly('START'), game('placing'))).toEqual({
-      trackId: 'START',
+      spotifyId: 'START',
       title: 'Song START',
       artist: 'Band',
       year: 1980,
@@ -64,7 +70,7 @@ describe('listedRow', () => {
     expect(listedRow(linkOnly('TURN'), game('revealed'))?.title).toBe('Song TURN');
   });
 
-  it('does not list a track with only a link before it was played, nor in the lobby', () => {
+  it('does not list a song with only a link before it was played, nor in the lobby', () => {
     expect(listedRow(linkOnly('NEXT'), game('placing'))).toBeUndefined();
     expect(listedRow(linkOnly('LATER'), game('placing'))).toBeUndefined();
     expect(listedRow(linkOnly('GONE'), game('placing'))).toBeUndefined();
@@ -146,20 +152,20 @@ describe('song list routes (host)', () => {
       page: 1,
       total: 3,
       scope: 3,
-      disabled: 0,
+      switchedOff: 0,
       picked: ['aaae0001'],
     });
-    expect(page.items.map(({ title, year, source, enabled }) => [title, year, source, enabled])).toEqual([
-      ['Bad, Bad Leroy Brown', 1973, 'card', true],
-      ['Say "Yes" Tonight', 1980, 'card', true],
-      ['The Whole of the Moon - 2004 Remaster', 1985, 'card', true],
+    expect(page.items.map(({ title, year, source, switchedOn }) => [title, year, source, switchedOn])).toEqual([
+      ['Bad, Bad Leroy Brown', 1973, 'printed', true],
+      ['Say "Yes" Tonight', 1980, 'printed', true],
+      ['The Whole of the Moon - 2004 Remaster', 1985, 'printed', true],
     ]);
     const both = await list('?collection=aaae0002');
-    expect(both.items.find(({ trackId }) => trackId === 'AAAAAAAAAAAAAAAAAAAAA2')).toMatchObject({
+    expect(both.items.find(({ spotifyId }) => spotifyId === 'AAAAAAAAAAAAAAAAAAAAA2')).toMatchObject({
       year: 1985,
-      source: 'card',
+      source: 'printed',
     });
-    expect(both.items.find(({ trackId }) => trackId === 'BBBBBBBBBBBBBBBBBBBBB1')).toMatchObject({
+    expect(both.items.find(({ spotifyId }) => spotifyId === 'BBBBBBBBBBBBBBBBBBBBB1')).toMatchObject({
       year: 1984,
       source: 'spotify',
     });
@@ -182,13 +188,13 @@ describe('song list routes (host)', () => {
   });
 
   it('switches a song off and on, and the tabs follow', async () => {
-    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { enabled: false })).status).toBe(204);
-    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { enabled: false })).status).toBe(204);
+    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { switchedOn: false })).status).toBe(204);
+    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { switchedOn: false })).status).toBe(204);
     const off = await list('?tab=off');
-    expect(off.items.map(({ trackId }) => trackId)).toEqual(['AAAAAAAAAAAAAAAAAAAAA1']);
-    expect(off).toMatchObject({ total: 1, scope: 3, disabled: 1 });
+    expect(off.items.map(({ spotifyId }) => spotifyId)).toEqual(['AAAAAAAAAAAAAAAAAAAAA1']);
+    expect(off).toMatchObject({ total: 1, scope: 3, switchedOff: 1 });
     expect((await list('?tab=on')).total).toBe(2);
-    expect(await (await fetch(`${url}/api/host/songs/disabled-count`)).json()).toEqual({ count: 1 });
+    expect(await (await fetch(`${url}/api/host/songs/switched-off-count`)).json()).toEqual({ count: 1 });
     expect(
       (await (await fetch(`${url}/api/host/collections`)).json()) as {
         deckSize: number;
@@ -196,9 +202,9 @@ describe('song list routes (host)', () => {
     ).toMatchObject({ deckSize: 2 });
     const status = (await (await fetch(`${url}/api/host/collections`)).json()) as CollectionPickStatus;
     expect(status.collections.find(({ code }) => code === 'aaae0001')?.cards).toBe(2);
-    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { enabled: true })).status).toBe(204);
+    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { switchedOn: true })).status).toBe(204);
     expect((await list('?tab=off')).total).toBe(0);
-    expect((await post('/songs/not%20an%20id', { enabled: true })).status).toBe(400);
+    expect((await post('/songs/not%20an%20id', { switchedOn: true })).status).toBe(400);
     expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', {})).status).toBe(400);
   });
 
@@ -209,17 +215,17 @@ describe('song list routes (host)', () => {
     await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
     expect((await post('/game/start')).status).toBe(204);
     const { table } = await createGameDocument(store).get();
-    const playing = table!.turn.card.trackId;
-    const [next] = table!.deck.map(({ trackId }) => trackId);
+    const playing = table!.turn.card.spotifyId;
+    const [next] = table!.deck.map(({ spotifyId }) => spotifyId);
     expect(table!.deck).toHaveLength(1);
 
-    await post(`/songs/${next}`, { enabled: false });
-    await post(`/songs/${playing}`, { enabled: false });
+    await post(`/songs/${next}`, { switchedOn: false });
+    await post(`/songs/${playing}`, { switchedOn: false });
     const after = (await createGameDocument(store).get()).table!;
-    expect(after.deck.map(({ trackId }) => trackId)).not.toContain(next);
-    expect(after.turn.card.trackId).toBe(playing);
-    await post(`/songs/${next}`, { enabled: true });
-    expect((await createGameDocument(store).get()).table!.deck.map(({ trackId }) => trackId)).not.toContain(next);
+    expect(after.deck.map(({ spotifyId }) => spotifyId)).not.toContain(next);
+    expect(after.turn.card.spotifyId).toBe(playing);
+    await post(`/songs/${next}`, { switchedOn: true });
+    expect((await createGameDocument(store).get()).table!.deck.map(({ spotifyId }) => spotifyId)).not.toContain(next);
   });
 
   it('plays a preview on the speaker in the lobby, and refuses it during a game', async () => {
@@ -263,7 +269,7 @@ describe('song list routes (host)', () => {
     await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
     await post('/game/start');
     const { card } = (await createGameDocument(store).get()).table!.turn;
-    const edit = await fetch(`${url}/api/host/songs/${card.trackId}`, {
+    const edit = await fetch(`${url}/api/host/songs/${card.spotifyId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: 'Zupełnie Nowy Tytuł', artist: 'Nowy Zespół', year: card.year }),
@@ -275,8 +281,8 @@ describe('song list routes (host)', () => {
     expect(checkAnswer({ title: card.title, artist: card.artist }, after).correct).toBe(false);
   });
   describe('a saved year during a game', () => {
-    const put = (trackId: string, body: object) =>
-      fetch(`${url}/api/host/songs/${trackId}`, {
+    const put = (spotifyId: string, body: object) =>
+      fetch(`${url}/api/host/songs/${spotifyId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -294,8 +300,8 @@ describe('song list routes (host)', () => {
       await startGame();
       const { turn, deck } = (await createGameDocument(store).get()).table!;
       const [coming] = deck;
-      expect((await put(turn.card.trackId, { ...turn.card, year: turn.card.year + 1 })).status).toBe(204);
-      expect((await put(coming!.trackId, { ...coming!, year: coming!.year + 2 })).status).toBe(204);
+      expect((await put(turn.card.spotifyId, { ...turn.card, year: turn.card.year + 1 })).status).toBe(204);
+      expect((await put(coming!.spotifyId, { ...coming!, year: coming!.year + 2 })).status).toBe(204);
       const after = (await createGameDocument(store).get()).table!;
       expect(after.turn.card.year).toBe(turn.card.year + 1);
       expect(after.deck[0]!.year).toBe(coming!.year + 2);
@@ -314,10 +320,10 @@ describe('song list routes (host)', () => {
       expect((await put('AAAAAAAAAAAAAAAAAAAAA1', body)).status).toBe(500);
       failing.mockRestore();
       expect((await put('AAAAAAAAAAAAAAAAAAAAA1', body)).status).toBe(204);
-      expect((await list()).items.find(({ trackId }) => trackId === 'AAAAAAAAAAAAAAAAAAAAA1')).toMatchObject({
+      expect((await list()).items.find(({ spotifyId }) => spotifyId === 'AAAAAAAAAAAAAAAAAAAAA1')).toMatchObject({
         title: 'Nowy',
         year: 1980,
-        source: 'manual',
+        source: 'fixed',
       });
     });
   });
@@ -334,28 +340,34 @@ describe('the song editor with a deck of Spotify links only', () => {
   afterEach(() => app.stop());
 
   const kept = async (key: string) => (await app.store.get<Record<string, unknown>>(key))?.value ?? {};
+  /** `years` is saved with the number of its renames (`savedData.ts`). */
+  const keptYears = async () =>
+    (await app.store.get<{ dataVersion: number; data: YearsMap }>('years'))?.value ?? { dataVersion: 1, data: {} };
   const shownCard = async (): Promise<Card> => (await app.stored()).players[0]!.timeline[0]!;
   const put = (card: Card, body: Partial<Card> & { confirmed?: boolean }) =>
-    app.send('PUT', `/host/songs/${card.trackId}`, { ...card, ...body });
+    app.send('PUT', `/host/songs/${card.spotifyId}`, { ...card, ...body });
 
   it('does not keep the Spotify title and artist when the host fixes only the year', async () => {
     const card = await shownCard();
     expect((await put(card, { year: card.year + 1 })).status).toBe(204);
     expect(await kept('songEdits')).toEqual({});
-    expect((await kept('years'))[card.trackId]).toMatchObject({ status: 'fixed', year: card.year + 1 });
+    expect(await keptYears()).toMatchObject({
+      dataVersion: 1,
+      data: { [card.spotifyId]: { status: 'fixed', year: card.year + 1 } },
+    });
   });
 
   it('keeps only the text the host changed', async () => {
     const card = await shownCard();
     await put(card, { title: 'Moja nazwa' });
-    expect(await kept('songEdits')).toEqual({ [card.trackId]: { title: 'Moja nazwa' } });
+    expect(await kept('songEdits')).toEqual({ [card.spotifyId]: { title: 'Moja nazwa' } });
     await put(card, { title: 'Moja nazwa', artist: 'Mój zespół' });
-    expect(await kept('songEdits')).toEqual({ [card.trackId]: { title: 'Moja nazwa', artist: 'Mój zespół' } });
+    expect(await kept('songEdits')).toEqual({ [card.spotifyId]: { title: 'Moja nazwa', artist: 'Mój zespół' } });
   });
 
   it('does not keep the Spotify year when the host only confirms it', async () => {
     const card = await shownCard();
     expect((await put(card, { confirmed: true })).status).toBe(204);
-    expect((await kept('years'))[card.trackId]).not.toMatchObject({ status: 'fixed' });
+    expect((await keptYears()).data[card.spotifyId]).not.toMatchObject({ status: 'fixed' });
   });
 });

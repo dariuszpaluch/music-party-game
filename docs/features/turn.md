@@ -52,7 +52,7 @@ Design notes:
 - The picked gap and the typed answer survive a reload: they are kept in `sessionStorage` (one slot, keyed by round and active player) and cleared at the lock-in.
 - The player's skip works in the gap pick on the phone. The server also allows it in the Answer step.
 - "Powtórz turę" and "Wyłącz piosenkę" work in the placing step (also in the Answer step), not after the lock-in.
-- A song that Spotify cannot play (`track-unavailable`) is a Dropped card and the same player gets the next card, up to 5 in a row. Speaker and login problems keep the card and the host sees "Spróbuj ponownie".
+- A song that Spotify cannot play (`song-unavailable`) is a Dropped card and the same player gets the next card, up to 5 in a row. Speaker and login problems keep the card and the host sees "Spróbuj ponownie".
 - In the Answer step the view shows the confirmed gap as `pickedGap` and a newer tap as `selectedGap` (`views.ts`). The Answer step timeout locks the selected gap, as the gap pick does: after "Wróć" the phone may point at another gap than the confirmed one.
 - `checkAnswer` also tries the title with the bracket text kept, because the cleaning cuts a bracket part and some titles have it in the name ("(I Can't Get No) Satisfaction").
 - `createClockTimer` arms one timer for the next deadline and arms again after every fire, because a timer can fire a millisecond early. When a clock change is refused (Spotify is down), the deadline stays in the past, so the timer tries again after `RETRY_MS`. The timer is `unref`ed: a clock that still runs must not keep a test or a shutting-down server alive.

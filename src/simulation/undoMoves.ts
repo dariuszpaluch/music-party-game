@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
 import { MOVES } from '../shared/game';
-import { disabledCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
+import { switchedOffCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { stackOf, undoCounts, type UndoMark } from './undoRules';
 
 type Refusal = keyof typeof undoCounts.refused;
@@ -122,11 +122,11 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
   }
 
   const refusal = refusalOf({ hasUndo: top !== undefined, isStale: stale !== null, isPaused: !!state.table?.paused });
-  const disabledBefore = top?.move === 'omit-song' ? await disabledCount(sim) : null;
+  const switchedOffBefore = top?.move === 'omit-song' ? await switchedOffCount(sim) : null;
   const nowMs = sim.now();
   const res = await sim.send('/host/game/undo', body);
 
-  if (res.ok && disabledBefore !== null && (await disabledCount(sim)) !== disabledBefore - 1) {
+  if (res.ok && switchedOffBefore !== null && (await switchedOffCount(sim)) !== switchedOffBefore - 1) {
     throw new Error('the undo of a disable did not give the song back to the list of playable songs');
   }
 

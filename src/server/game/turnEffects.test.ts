@@ -13,7 +13,7 @@ import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
-const card = (trackId: string, year: number): Card => ({ trackId, title: trackId, artist: 'x', year });
+const card = (spotifyId: string, year: number): Card => ({ spotifyId, title: spotifyId, artist: 'x', year });
 const UNAVAILABLE_ID = FAKE_UNAVAILABLE_TRACK.split(':')[2];
 
 describe('turn effects (fake speaker)', () => {
@@ -39,10 +39,10 @@ describe('turn effects (fake speaker)', () => {
       speaker: () => speaker(),
       revealVolume: async () => 70,
       quietVolume: async () => 35,
-      cover: async (trackId) => {
-        covers.push(trackId);
+      cover: async (spotifyId) => {
+        covers.push(spotifyId);
 
-        return `https://i.scdn.co/image/${trackId}`;
+        return `https://i.scdn.co/image/${spotifyId}`;
       },
     });
   };
@@ -153,7 +153,7 @@ describe('turn effects (fake speaker)', () => {
     ]);
   });
 
-  it('skips a track Spotify cannot play and plays the next card for the same player', async () => {
+  it('skips a song Spotify cannot play and plays the next card for the same player', async () => {
     const effects = await setUp([card('start', 1980), card(UNAVAILABLE_ID, 1976), card('next', 1999)]);
 
     await effects.playTurn();
@@ -167,14 +167,14 @@ describe('turn effects (fake speaker)', () => {
 
   it('stops after a few unplayable cards in a row and shows the problem', async () => {
     music.player.play = async () => {
-      throw new MusicError('track-unavailable');
+      throw new MusicError('song-unavailable');
     };
 
     const effects = await setUp([card('start', 1980), ...Array.from({ length: 10 }, (_, i) => card(`bad-${i}`, 1990))]);
 
     await effects.playTurn();
 
-    expect((await turn()).problem).toBe('track-unavailable');
+    expect((await turn()).problem).toBe('song-unavailable');
     expect((await game.get()).table!.droppedCards.length).toBeLessThan(10);
   });
 

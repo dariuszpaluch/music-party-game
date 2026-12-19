@@ -108,7 +108,7 @@ The app reads its variables in one place, `src/config.ts`.
 
 The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new Collection needs only new files in the folder, no code change. The repo has no Collections of its own. You make them, or you convert a list you already have.
 
-- The CSV has a header row (column names ignore case). Only the `spotify` column (a track link) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
 - A row without title, artist or year gets them from Spotify when a game starts, and its year gets one MusicBrainz look-up. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved pick uses it, so do not rename a file.
 - The year of a Collection counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
@@ -137,14 +137,14 @@ A missing or broken `.json` does not hide the Collection: the server logs it and
 
 Two public sources list songs of the card game this app is inspired by. Download them by hand and turn them into your own CSV files. The app downloads nothing.
 
-- <https://hitster.jumboplay.com/hitster-assets/gameset_database.json>: card number -> Spotify track id.
+- <https://hitster.jumboplay.com/hitster-assets/gameset_database.json>: card number -> Spotify id.
 - <https://github.com/andygruber/songseeker-hitster-playlists> (MIT): CSV files with `Card#,Artist,Title,Year`.
 
 ## Data
 
 The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the Collection pick, the years from MusicBrainz, your year fixes and song edits, and the switched-off songs.
 
-The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zakończ grę" (End game), starts a new game, or at a server restart after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the track ids, the MusicBrainz years, your fixes and edits, and the switched-off songs. It never writes the CSV files. The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/collections-and-songs.md`](docs/features/collections-and-songs.md).
+The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zakończ grę" (End game), starts a new game, or at a server restart after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the Spotify ids, the MusicBrainz years, your fixes and edits, and the switched-off songs. It never writes the CSV files. The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/collections-and-songs.md`](docs/features/collections-and-songs.md).
 
 ## Development
 

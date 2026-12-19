@@ -14,7 +14,7 @@ test(
     await expect(rows).toHaveCount(3);
     await expect(rows.first()).toContainText('Bad, Bad Leroy Brown');
     await expect(rows.first().getByTestId('song-year')).toHaveText('1973');
-    await expect(rows.first().getByTestId('song-source')).toHaveText('karta');
+    await expect(rows.first().getByTestId('song-source')).toHaveText('z karty');
     await expect(songs.getByTestId('songs-count')).toHaveText('3 piosenki · 0 wyłączonych');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
 

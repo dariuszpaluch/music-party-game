@@ -1,4 +1,4 @@
-import type { DeckCard, CollectionCode } from '../../shared/collections';
+import type { Song, CollectionCode } from '../../shared/collections';
 import type { SongSource } from '../../shared/songs';
 import type { YearsMap } from '../../shared/years';
 import type { LoadedCollection } from './loadCollections';
@@ -19,7 +19,9 @@ export const printedYears = (collections: readonly LoadedCollection[]): Map<stri
   collections
     .filter(({ printed }) => printed)
     .forEach(({ rows }) =>
-      rows.forEach(({ trackId, year }) => year === undefined || printed.has(trackId) || printed.set(trackId, year)),
+      rows.forEach(
+        ({ spotifyId, year }) => year === undefined || printed.has(spotifyId) || printed.set(spotifyId, year),
+      ),
     );
 
   return printed;
@@ -28,28 +30,28 @@ export const printedYears = (collections: readonly LoadedCollection[]): Map<stri
 export const resolveYear = (
   printed: ReadonlyMap<string, number>,
   years: YearsMap,
-  trackId: string,
-  csvYear: number | undefined,
+  spotifyId: string,
+  collectionYear: number | undefined,
 ): { year: number | undefined; source: SongSource; unsure: boolean } => {
-  const entry = years[trackId];
-  const printedYear = printed.get(trackId);
+  const entry = years[spotifyId];
+  const printedYear = printed.get(spotifyId);
 
   if (entry?.status === 'fixed') {
-    return { year: entry.year, source: 'manual', unsure: false };
+    return { year: entry.year, source: 'fixed', unsure: false };
   }
 
   if (printedYear !== undefined) {
-    return { year: printedYear, source: 'card', unsure: false };
+    return { year: printedYear, source: 'printed', unsure: false };
   }
 
   if (entry?.status === 'ok') {
     return { year: entry.year, source: 'musicbrainz', unsure: false };
   }
 
-  return { year: csvYear, source: 'spotify', unsure: entry?.status === 'unsure' };
+  return { year: collectionYear, source: 'spotify', unsure: entry?.status === 'unsure' };
 };
 
-export const isComplete = (card: DeckCard): card is DeckCard & { year: number } =>
+export const isComplete = (card: Song): card is Song & { year: number } =>
   card.title !== '' && card.artist !== '' && card.year !== undefined;
 
 /** The first collection in the list wins for title and artist. For the year, see `resolveYear`. */
@@ -58,30 +60,31 @@ export const buildDeck = (
   picked: readonly CollectionCode[],
   random: () => number = Math.random,
   years: YearsMap = {},
-  disabled: readonly string[] = [],
-): { cards: DeckCard[]; skipped: number } => {
+  switchedOff: readonly string[] = [],
+): { cards: Song[]; skipped: number } => {
   const printed = printedYears(collections);
-  const yearOf = (trackId: string, csvYear: number | undefined) => resolveYear(printed, years, trackId, csvYear).year;
-  const byTrack = new Map<string, DeckCard>();
+  const yearOf = (spotifyId: string, collectionYear: number | undefined) =>
+    resolveYear(printed, years, spotifyId, collectionYear).year;
+  const bySpotifyId = new Map<string, Song>();
   let skipped = 0;
   collections
     .filter(({ code }) => picked.includes(code))
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
-      rows.forEach(({ trackId, year, ...song }) => {
-        if (disabled.includes(trackId)) {
+      rows.forEach(({ spotifyId, year, ...song }) => {
+        if (switchedOff.includes(spotifyId)) {
           return;
         }
 
-        const card = byTrack.get(trackId);
+        const card = bySpotifyId.get(spotifyId);
 
         if (card) {
           card.collections.push(code);
         } else {
-          byTrack.set(trackId, { trackId, ...song, year: yearOf(trackId, year), collections: [code] });
+          bySpotifyId.set(spotifyId, { spotifyId, ...song, year: yearOf(spotifyId, year), collections: [code] });
         }
       });
     });
 
-  return { cards: shuffle([...byTrack.values()], random), skipped };
+  return { cards: shuffle([...bySpotifyId.values()], random), skipped };
 };

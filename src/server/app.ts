@@ -22,9 +22,9 @@ import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
 import { createHostKeyRoutes, hostKeyHeld, requireHostKey } from './security/hostKey';
 import { requestGuards } from './security/requestGuards';
-import { createDisabledSongs } from './songs/disabledSongs';
 import { createSongEdits } from './songs/songEdits';
 import { createSongRoutes } from './songs/songRoutes';
+import { createSwitchedOffSongs } from './songs/switchedOffSongs';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import type { MusicBrainzClient } from './years/musicBrainz';
@@ -71,7 +71,7 @@ export type AppOptions = {
   onClockTimer?: (timer: ClockTimer) => void;
   random?: () => number;
   /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
-  covers?: ((trackId: string) => Promise<string | null>) & { clear?: () => void };
+  covers?: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
 };
 
 /** Resolves when the look-ahead of a deck with only Spotify links has nothing left to load. */
@@ -136,19 +136,19 @@ export const createApp = ({
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
   const years = createYears({ store, dir: collectionsDir, client: musicBrainz, edits: songEdits.get });
-  const disabledSongs = createDisabledSongs({ store });
+  const switchedOffSongs = createSwitchedOffSongs({ store });
   const collections = createCollections({
     store,
     dir: collectionsDir,
     years: years.map,
-    disabled: disabledSongs.list,
+    switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
   });
   const deckLoader = createDeckLoader({
     game,
     saveChange,
     cards: async () => (await collections.buildGameDeck()).cards,
-    track: music.track,
+    songData: music.track,
     musicBrainz,
     years,
   });
@@ -208,7 +208,7 @@ export const createApp = ({
     speakerPicked: musicRoutes.speakerPicked,
     buildGameDeck: collections.buildGameDeck,
     deckLoader: { ...deckLoader, forget: forgetSpotifyData },
-    disabledSongs,
+    switchedOffSongs,
     effects,
     now: () => now().getTime(),
     stealMs,
@@ -217,17 +217,17 @@ export const createApp = ({
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
     years: years.map,
-    disabledSongs,
+    switchedOffSongs,
     game,
     changeGame,
-    preview: async (trackId) => {
+    preview: async (spotifyId) => {
       const device = await musicRoutes.speaker();
 
       if (device.supportsVolume) {
         await music.player.setVolume(await musicRoutes.revealVolume(), device.id);
       }
 
-      await music.player.play(`spotify:track:${trackId}`, device.id);
+      await music.player.play(`spotify:track:${spotifyId}`, device.id);
     },
     stopPreview: async () => music.player.pause((await musicRoutes.speaker()).id),
     songEdits,

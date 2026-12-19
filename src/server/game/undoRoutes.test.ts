@@ -151,13 +151,13 @@ describe('undo routes (a real window of 400 ms)', () => {
     const revealed = await snapshotOf();
     await host('next');
     expect((await hostSteps()).undo).toEqual({ move: 'next', player: null, depth: 3 });
-    const song = (await createGameDocument(store).get()).table!.turn.card.trackId;
+    const song = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
     music.calls.length = 0;
 
     expect((await host('undo')).status).toBe(204);
 
     expect(await snapshotOf()).toEqual(revealed);
-    const old = (await createGameDocument(store).get()).table!.turn.card.trackId;
+    const old = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
     expect(old).not.toBe(song);
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
@@ -173,7 +173,7 @@ describe('undo routes (a real window of 400 ms)', () => {
 
     await host('undo');
 
-    const song = (await createGameDocument(store).get()).table!.turn.card.trackId;
+    const song = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
       { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${song}`, positionMs: 30_000 },

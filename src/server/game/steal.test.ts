@@ -24,7 +24,7 @@ const FIRST = () => 0;
 const NOW = 1_000_000;
 
 const card = (n: number, year: number): Card => ({
-  trackId: `track-${n}`,
+  spotifyId: `song-${n}`,
   title: `Song ${n}`,
   artist: `Artist ${n}`,
   year,
@@ -243,7 +243,7 @@ describe('the window and other changes', () => {
     });
 
     for (const shown of [hostView(open), view]) {
-      expect(JSON.stringify(shown)).not.toContain('track-4');
+      expect(JSON.stringify(shown)).not.toContain('song-4');
       expect(JSON.stringify(shown)).not.toContain('Song 4');
     }
 

@@ -39,7 +39,7 @@ const signsOf = (kind: RevealKind): string[] => {
       <RevealAnimation
         kind={kind}
         reveal={reveal}
-        trackId={null}
+        spotifyId={null}
         active={player}
         thief={kind === 'stolen' ? thief : undefined}
         gapText=""
@@ -79,7 +79,7 @@ describe('RevealAnimation', () => {
           <RevealAnimation
             kind="hit"
             reveal={{ ...reveal, cover }}
-            trackId="TRACK"
+            spotifyId="S1"
             active={player}
             thief={undefined}
             gapText=""
@@ -101,7 +101,7 @@ describe('RevealAnimation', () => {
 
     expect(render('https://i.scdn.co/image/x')).toEqual({
       text: 'Okładka: Spotify',
-      href: 'https://open.spotify.com/track/TRACK',
+      href: 'https://open.spotify.com/track/S1',
       target: '_blank',
       rel: 'noopener noreferrer',
     });
@@ -116,7 +116,7 @@ describe('RevealAnimation', () => {
       <RevealAnimation
         kind="hit"
         reveal={reveal}
-        trackId={null}
+        spotifyId={null}
         active={player}
         thief={undefined}
         gapText=""
@@ -153,7 +153,7 @@ describe('RevealAnimation', () => {
           <RevealAnimation
             kind={kind}
             reveal={reveal}
-            trackId={null}
+            spotifyId={null}
             active={player}
             thief={kind === 'stolen' ? thief : undefined}
             gapText=""

@@ -19,17 +19,17 @@ test(
     await host.getByTestId('start-game').click();
     await host.getByTestId('intro-skip').click();
     await expect(host.getByTestId('deck-loading-count')).toHaveText('0 z 5');
-    await party.releaseTracks();
+    await party.releaseSongs();
     await expect(host.getByTestId('host-game')).toBeVisible();
     await expect(host.getByTestId('deck-loading')).toHaveCount(0);
 
-    const turn = (await (await host.request.get('/__e2e/turn-card')).json()) as { trackId: string; order: string[] };
+    const turn = (await (await host.request.get('/__e2e/turn-card')).json()) as { spotifyId: string; order: string[] };
     const active = joinedPlayers[turn.order[0] as keyof typeof joinedPlayers];
     const lockIn = await host.request.post('/api/player/lock-in', {
       headers: { 'X-Player-Key': active.playerKey },
       data: { gap: 0, title: '', artist: '' },
     });
     expect(lockIn.ok()).toBe(true);
-    await expect(host.getByTestId('reveal-title')).toHaveText(fakeTrack(turn.trackId).title);
+    await expect(host.getByTestId('reveal-title')).toHaveText(fakeTrack(turn.spotifyId).title);
   },
 );

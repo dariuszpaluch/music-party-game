@@ -20,7 +20,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
-  trackId: `track-${n}`,
+  spotifyId: `song-${n}`,
   title: `Song ${n}`,
   artist: `Artist ${n}`,
   year,
@@ -268,8 +268,8 @@ describe('the deadline of the gap pick', () => {
 describe('song problems and the cover', () => {
   const started = start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST });
 
-  it('skips a track Spotify cannot play: the card is dropped and the same player gets the next one, free', () => {
-    const skipped = skipUnavailable(setProblem(started, 'track-3', 'speaker-offline'), 'track-3');
+  it('skips a song Spotify cannot play: the card is dropped and the same player gets the next one, free', () => {
+    const skipped = skipUnavailable(setProblem(started, 'song-3', 'speaker-offline'), 'song-3');
 
     expect(skipped.table!.turn).toMatchObject({ playerId: 'p2', card: card(4, 2018), step: 'placing', problem: null });
     expect(skipped.table!.droppedCards).toEqual([card(3, 1992)]);
@@ -278,29 +278,29 @@ describe('song problems and the cover', () => {
   });
 
   it('ignores a skip or a problem for a card that is not the current one any more', () => {
-    expect(skipUnavailable(started, 'track-1')).toBe(started);
-    expect(setProblem(started, 'track-1', 'failed')).toBe(started);
-    expect(setCover(started, 'track-1', 'https://i.scdn.co/x')).toBe(started);
+    expect(skipUnavailable(started, 'song-1')).toBe(started);
+    expect(setProblem(started, 'song-1', 'failed')).toBe(started);
+    expect(setCover(started, 'song-1', 'https://i.scdn.co/x')).toBe(started);
   });
 
   it('keeps the card and shows the problem when the deck has no card left to swap in', () => {
     const lastCard = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), collections: [], random: FIRST });
 
-    const stuck = skipUnavailable(lastCard, 'track-3');
+    const stuck = skipUnavailable(lastCard, 'song-3');
 
-    expect(stuck.table!.turn).toMatchObject({ card: card(3, 1992), problem: 'track-unavailable' });
+    expect(stuck.table!.turn).toMatchObject({ card: card(3, 1992), problem: 'song-unavailable' });
   });
 
   it('records why the song does not play and clears it', () => {
-    const failing = setProblem(started, 'track-3', 'speaker-offline');
+    const failing = setProblem(started, 'song-3', 'speaker-offline');
     expect(failing.table!.turn.problem).toBe('speaker-offline');
-    expect(setProblem(failing, 'track-3', null).table!.turn.problem).toBeNull();
+    expect(setProblem(failing, 'song-3', null).table!.turn.problem).toBeNull();
   });
 
   it('adds the cover only after the reveal', () => {
-    expect(setCover(started, 'track-3', 'https://i.scdn.co/x')).toBe(started);
+    expect(setCover(started, 'song-3', 'https://i.scdn.co/x')).toBe(started);
     const revealed = reveal(lockIn(started, 'p2', 0));
-    expect(setCover(revealed, 'track-3', 'https://i.scdn.co/x').table!.turn.cover).toBe('https://i.scdn.co/x');
+    expect(setCover(revealed, 'song-3', 'https://i.scdn.co/x').table!.turn.cover).toBe('https://i.scdn.co/x');
   });
 });
 

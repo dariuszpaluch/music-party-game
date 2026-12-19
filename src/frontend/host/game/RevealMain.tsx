@@ -265,7 +265,7 @@ export const RevealMain = ({
   table,
   gap,
   reveal,
-  trackId,
+  spotifyId,
   onJudge,
   judging,
   rowActions,
@@ -275,7 +275,7 @@ export const RevealMain = ({
   table: TableView;
   gap: number;
   reveal: RevealView;
-  trackId: string | null;
+  spotifyId: string | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
   rowActions?: (player: PublicPlayer) => RowActionProps;
@@ -296,7 +296,7 @@ export const RevealMain = ({
               {cover ? (
                 <>
                   <img src={cover} alt={t.coverAlt(card.title)} data-testid="reveal-cover" />
-                  <CoverCredit trackId={trackId} />
+                  <CoverCredit spotifyId={spotifyId} />
                 </>
               ) : (
                 <>

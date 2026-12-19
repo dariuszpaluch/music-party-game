@@ -13,7 +13,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const FIRST = () => 0;
 const card = (n: number, year: number): Card => ({
-  trackId: `track-${n}`,
+  spotifyId: `song-${n}`,
   title: `Song ${n}`,
   artist: `Artist ${n}`,
   year,
@@ -253,7 +253,7 @@ describe('undo: the stack', () => {
     const before = playing();
     const moved = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
     const unplayable = moved.table!.turn.card;
-    const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.trackId));
+    const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.spotifyId));
 
     expect(swapped.table!.turn.card).not.toEqual(unplayable);
     expect(swapped.table!.droppedCards).toContainEqual(unplayable);

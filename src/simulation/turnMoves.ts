@@ -285,8 +285,8 @@ export const nextChange = (before: GameState, after: GameState): void => {
 
   const { turn } = after.table ?? {};
 
-  if (turn?.card.trackId === before.table?.turn.card.trackId || turn?.step !== 'placing') {
-    throw new Error(`the turn is still ${turn?.card.trackId} in step ${turn?.step}, not a new card to place`);
+  if (turn?.card.spotifyId === before.table?.turn.card.spotifyId || turn?.step !== 'placing') {
+    throw new Error(`the turn is still ${turn?.card.spotifyId} in step ${turn?.step}, not a new card to place`);
   }
 };
 
@@ -311,7 +311,7 @@ const nextMove = fc.constant(
 );
 
 const stepOf = ({ phase, table }: GameState): string =>
-  `${phase}/${table?.turn.card.trackId}/${table?.turn.step}/${table?.turn.clock?.name}`;
+  `${phase}/${table?.turn.card.spotifyId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
 export const clockCounts = { gapPickSelected: 0, gapPickEmpty: 0, askTimeout: 0, titleOtherPosition: 0 };
 

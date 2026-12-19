@@ -136,12 +136,18 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['enabled'], text: /\bfullscreenEnabled\b/g },
   {
     words: ['track'],
-    text: /https:\/\/open\.spotify\.com\/(intl-[a-z]+\/)?track\/\S*|open\\\.spotify\\\.com\S*|\bspotify:track:\w*|\b\w*(trackUri|TRACK_URI)\b|\bTRACK_LINK\b/g,
+    text: /https:\/\/open\.spotify\.com\/(intl-[a-z]+\/)?track\/\S*|open\\\.spotify\\\.com\S*|\bspotify:track:\w*|\b\w*(trackUri|TRACK_URI)\b|\bTRACK_LINK\b|\bGET (\/v1)?\/tracks\/\{id\}/g,
   },
   { words: ['track'], files: /^src\/server\/music\/spotifyMusic(\.test)?\.ts$/ },
   {
     words: ['track'],
     text: /\bMusicBackend(\.track|\['track'\])|\bmusic\.track\b|\b(SpotifyTrack|fakeTrack|trackGate|FAKE_UNAVAILABLE_TRACK)\b/g,
+  },
+  // The `track` method of the music interface, in the interface and in the fake backends.
+  {
+    words: ['track'],
+    files: /^src\/(server\/music\/(fakeMusic|musicPlayer)|simulation\/harness)\.ts$/,
+    text: /(?<![\w.-])track: /g,
   },
   { words: ['track'], files: /\.css$/ },
   { words: ['track'], files: /(Switch|Segmented|TimerRing)\.tsx$/, text: /\btrack\b/g },
@@ -153,8 +159,8 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['decks'], files: /^\.dockerignore$/, text: /^decks$/g },
   // The old kv keys that the old-data reader still reads.
   {
-    words: ['decks', 'edition', 'pending', 'discard'],
-    text: /\bold (kv )?key `(decks|table\.editions|table\.pending|table\.discard)`/g,
+    words: ['decks', 'edition', 'pending', 'discard', 'disabled'],
+    text: /\bold (kv )?key `(decks|table\.editions|table\.pending|table\.discard|disabledSongs)`/g,
   },
   {
     words: ['decks', 'edition'],
@@ -204,6 +210,20 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
     text: /'disable'|'repeat'|\bautoNext(Stopped)?\b/g,
   },
+  // The old saved names of the Song id, the music problem, the Switched-off songs and the years that the old-data
+  // reader still reads.
+  {
+    words: ['track id', 'track', 'disabled', 'csv year', 'mb year', 'later than csv'],
+    files:
+      /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test|years\/yearRoutes\.test|songs\/switchedOffSongs\.test)\.ts$/,
+    text: /\btrackId\b|'track-unavailable'|"track-unavailable"|'disabledSongs'|`disabledSongs`|\b(csvYear|mbYear)\b|'later-than-csv'/g,
+  },
+  // "disabled" of a button or a tile in the docs. Not a Switched-off song.
+  {
+    words: ['disabled'],
+    files: /^docs\/features\/(collections-and-songs|lobby-and-join|turn|undo|years)\.md$/,
+    text: /"Start gry" is disabled\b|\bA tile is disabled\b|`MeBar` is disabled\b|^- Disabled while the game is paused\b|\bit turns disabled\b/g,
+  },
   { words: ['guess', 'guessed'], text: /\bguess a key\b|\bnot guessed from it\b/g },
   { words: ['timer'], files: /clockTimer(\.test)?\.ts$/ },
   {
@@ -238,20 +258,6 @@ const VIEW_PATHS = /^(?!src\/(server|simulation)\/)|^src\/server\/game\/(views|\
  * check then fails where a word is still used.
  */
 export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
-  'deck card': 'anywhere',
-  'track id': 'anywhere',
-  track: 'anywhere',
-  disabled: 'anywhere',
-  enabled: 'anywhere',
-  "source 'card'": 'anywhere',
-  manual: 'anywhere',
-  'mb year': 'anywhere',
-  'picks mb': 'anywhere',
-  'csv year': 'anywhere',
-  'later than csv': 'anywhere',
-  'years job status': 'anywhere',
-  'years check': 'anywhere',
-
   // The views, the routes and the screens: GS 09.
   gap: VIEW_PATHS,
   slot: VIEW_PATHS,

@@ -8,16 +8,16 @@ import type { SongRow } from '../../shared/songs';
 import { SongListRow, type CheckState } from './SongListRow';
 
 const SONG: SongRow = {
-  trackId: 'T1',
+  spotifyId: 'T1',
   title: 'Baśka',
   artist: 'Wilki',
   year: 2006,
   source: 'spotify',
   unsure: false,
-  csvYear: 2006,
+  collectionYear: 2006,
   conflict: false,
   collections: ['aaae0002'],
-  enabled: true,
+  switchedOn: true,
 };
 
 let container: HTMLDivElement;
@@ -65,7 +65,7 @@ describe('SongListRow', () => {
     expect(source()).toBe('Spotify · nie sprawdzono');
     expect(button('song-check').textContent).toBe('Sprawdź');
     act(() => button('song-check').click());
-    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ trackId: 'T1' }));
+    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
   });
 
   it('offers "Ponów" for a checked song and for an unsure one', () => {
@@ -87,10 +87,10 @@ describe('SongListRow', () => {
     expect(button('song-check').disabled).toBe(true);
   });
 
-  it('names the year source once, in "Rok z", and has no check button for a printed or hand-fixed year', () => {
+  it('names the year source once, in "Skąd rok", and has no check button for a printed or hand-fixed year', () => {
     for (const [source, name] of [
-      ['card', 'karta'],
-      ['manual', 'ręcznie'],
+      ['printed', 'z karty'],
+      ['fixed', 'ustawiony ręcznie'],
     ] as const) {
       render({ source });
       expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
@@ -111,6 +111,6 @@ describe('SongListRow', () => {
     act(() => button('song-source').click());
     act(() => button('song-edit').click());
     expect(onEdit).toHaveBeenCalledTimes(2);
-    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ trackId: 'T1' }));
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
   });
 });

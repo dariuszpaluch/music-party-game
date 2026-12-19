@@ -54,11 +54,11 @@ export const useSongs = ({ q, collection, tab, page, refreshKey }: SongsQuery) =
     return () => abort.abort();
   }, [q, collection, tab, page, version, refreshKey]);
 
-  const toggle = useCallback(async ({ trackId, enabled }: SongRow): Promise<void> => {
-    const res = await fetch(`/api/host/songs/${trackId}`, {
+  const toggle = useCallback(async ({ spotifyId, switchedOn }: SongRow): Promise<void> => {
+    const res = await fetch(`/api/host/songs/${spotifyId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled: !enabled }),
+      body: JSON.stringify({ switchedOn: !switchedOn }),
     }).catch(() => undefined);
     setProblem(res?.ok ? null : t.songsSwitchFailed);
     setVersion((current) => current + 1);
@@ -74,11 +74,11 @@ export const useSongs = ({ q, collection, tab, page, refreshKey }: SongsQuery) =
 
     return text;
   }, []);
-  const preview = useCallback(({ trackId }: SongRow) => speaker(`${trackId}/preview`), [speaker]);
+  const preview = useCallback(({ spotifyId }: SongRow) => speaker(`${spotifyId}/preview`), [speaker]);
   const stopPreview = useCallback(() => speaker('preview/stop'), [speaker]);
 
-  const save = useCallback(async ({ trackId }: SongRow, edit: SongEdit): Promise<SaveProblem> => {
-    const res = await fetch(`/api/host/songs/${trackId}`, {
+  const save = useCallback(async ({ spotifyId }: SongRow, edit: SongEdit): Promise<SaveProblem> => {
+    const res = await fetch(`/api/host/songs/${spotifyId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(edit),

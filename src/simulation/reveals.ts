@@ -56,7 +56,7 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
 
   const placed = after.players
     .find(({ id }) => id === receiver)
-    ?.timeline.some((card) => card.trackId === turn.card.trackId);
+    ?.timeline.some((card) => card.spotifyId === turn.card.spotifyId);
 
   if (receiver && !placed) {
     throw new Error(`the card is not on the timeline of ${receiver}`);

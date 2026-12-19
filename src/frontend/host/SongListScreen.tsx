@@ -33,7 +33,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
   const [editing, setEditing] = useState<SongRow | null>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
-  const refreshKey = job ? `${job.running}|${job.current?.trackId}|${job.done}|${job.unsure}` : undefined;
+  const refreshKey = job ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}` : undefined;
   const { data, loadFailed, problem, toggle, preview, stopPreview, save } = useSongs({
     q,
     collection,
@@ -55,12 +55,12 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
   const last = data ? first + data.items.length - 1 : 0;
   const lastPage = data ? Math.max(1, Math.ceil(data.total / SONGS_PAGE_SIZE)) : 1;
 
-  const checkOf = (trackId: string): CheckState => {
-    if (job?.current?.trackId === trackId) {
+  const checkOf = (spotifyId: string): CheckState => {
+    if (job?.current?.spotifyId === spotifyId) {
       return 'checking';
     }
 
-    return job?.queued.includes(trackId) ? 'queued' : 'idle';
+    return job?.queued.includes(spotifyId) ? 'queued' : 'idle';
   };
 
   return (
@@ -114,7 +114,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
         />
         {data && (
           <span className={styles.count} data-testid="songs-count">
-            {t.songsCount(data.scope, data.disabled)}
+            {t.songsCount(data.scope, data.switchedOff)}
           </span>
         )}
       </div>
@@ -138,16 +138,16 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
         </div>
         {data?.items.map((song) => (
           <SongListRow
-            key={song.trackId}
+            key={song.spotifyId}
             song={song}
             collectionName={
               data.available.find(({ code }) => code === song.collections[0])?.name ?? song.collections[0]
             }
-            check={checkOf(song.trackId)}
+            check={checkOf(song.spotifyId)}
             canPreview={canPreview}
             onToggle={(row) => void toggle(row)}
             onPreview={(row) => void preview(row)}
-            onCheck={(row) => void start([row.trackId])}
+            onCheck={(row) => void start([row.spotifyId])}
             onEdit={setEditing}
           />
         ))}
@@ -182,7 +182,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
       </footer>
       {editing && (
         <SongEditDialog
-          song={data?.items.find((row) => row.trackId === editing.trackId) ?? editing}
+          song={data?.items.find((row) => row.spotifyId === editing.spotifyId) ?? editing}
           canPreview={canPreview}
           onSave={save}
           onPreview={preview}

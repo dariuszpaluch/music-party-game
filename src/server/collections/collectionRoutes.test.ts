@@ -65,7 +65,7 @@ describe('collection routes (host settings, fixture collections)', () => {
     expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);
   });
 
-  it('saves the pick, counts each track once and saves an empty pick', async () => {
+  it('saves the pick, counts each song once and saves an empty pick', async () => {
     await start(FIXTURES);
     const saved = await host('POST', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
     expect(await saved.json()).toMatchObject({
@@ -116,7 +116,7 @@ describe('createCollections with a pick saved under an old code', () => {
         store,
         dir,
         years: async () => ({}),
-        disabled: async () => [],
+        switchedOff: async () => [],
         edits: async () => ({}),
       });
       expect((await collections.catalog()).picked).toEqual(['my-rock']);
@@ -132,7 +132,7 @@ describe('createCollections with a pick saved under the old kv key', () => {
       store,
       dir: FIXTURES,
       years: async () => ({}),
-      disabled: async () => [],
+      switchedOff: async () => [],
       edits: async () => ({}),
     });
 
@@ -148,20 +148,20 @@ describe('createCollections with the host edits', () => {
   const edited = createCollections({
     store: new KvStore(':memory:'),
     dir: FIXTURES,
-    years: async () => ({ AAAAAAAAAAAAAAAAAAAAA1: { csvYear: 1973, year: 1975, status: 'fixed' } }),
-    disabled: async () => [],
+    years: async () => ({ AAAAAAAAAAAAAAAAAAAAA1: { collectionYear: 1973, year: 1975, status: 'fixed' } }),
+    switchedOff: async () => [],
     edits: async () => ({ AAAAAAAAAAAAAAAAAAAAA1: { title: 'Edited Title', artist: 'Edited Artist' } }),
   });
-  const EDITED = { trackId: 'AAAAAAAAAAAAAAAAAAAAA1', title: 'Edited Title', artist: 'Edited Artist', year: 1975 };
+  const EDITED = { spotifyId: 'AAAAAAAAAAAAAAAAAAAAA1', title: 'Edited Title', artist: 'Edited Artist', year: 1975 };
 
   it('current() returns the edited title and artist', async () => {
     const { collections } = await edited.catalog();
-    const row = collections.flatMap(({ rows }) => rows).find(({ trackId }) => trackId === EDITED.trackId);
+    const row = collections.flatMap(({ rows }) => rows).find(({ spotifyId }) => spotifyId === EDITED.spotifyId);
     expect(row).toMatchObject({ title: EDITED.title, artist: EDITED.artist });
   });
 
   it('the game deck has the edited text and the saved year', async () => {
     const { cards } = await edited.buildGameDeck(() => 0);
-    expect(cards.find(({ trackId }) => trackId === EDITED.trackId)).toMatchObject(EDITED);
+    expect(cards.find(({ spotifyId }) => spotifyId === EDITED.spotifyId)).toMatchObject(EDITED);
   });
 });

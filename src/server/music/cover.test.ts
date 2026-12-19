@@ -30,7 +30,7 @@ describe('cover lookup (Spotify oEmbed)', () => {
     );
   });
 
-  it('asks oEmbed for the track page and caches the cover', async () => {
+  it('asks oEmbed for the song page and caches the cover', async () => {
     const cover = createCoverLookup(fakeFetch);
 
     expect(await cover('Track1')).toBe('https://i.scdn.co/image/abc');

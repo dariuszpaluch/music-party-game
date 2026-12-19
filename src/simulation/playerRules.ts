@@ -162,7 +162,7 @@ export const removeChange =
       return;
     }
 
-    const ids = (cards: readonly { trackId: string }[]) => cards.map(({ trackId }) => trackId);
+    const ids = (cards: readonly { spotifyId: string }[]) => cards.map(({ spotifyId }) => spotifyId);
     const dropped = ids([...gone.timeline, ...(open ? [turn.card] : [])]).sort();
 
     if (!isDeepStrictEqual(ids(now.droppedCards.slice(0, table.droppedCards.length)), ids(table.droppedCards))) {
@@ -208,8 +208,8 @@ export const removeChange =
 
     const first = nextAfterOutsideTieBreak(table.order, table.turnSkip, id);
 
-    if (now.turn.step !== 'placing' || now.paused || now.turn.card.trackId !== table.deck[0]?.trackId) {
-      throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.trackId}, not a new card to place`);
+    if (now.turn.step !== 'placing' || now.paused || now.turn.card.spotifyId !== table.deck[0]?.spotifyId) {
+      throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.spotifyId}, not a new card to place`);
     }
 
     if (!table.tieBreak && !now.tieBreak && now.turn.playerId !== first) {

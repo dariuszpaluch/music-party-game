@@ -133,7 +133,7 @@ const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void
       return;
     }
 
-    fetch('/api/host/songs/disabled-count')
+    fetch('/api/host/songs/switched-off-count')
       .then((res) =>
         res.ok ? (res.json() as Promise<{ count: number }>) : Promise.reject(new Error(String(res.status))),
       )

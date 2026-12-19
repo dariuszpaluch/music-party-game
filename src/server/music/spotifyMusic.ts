@@ -192,9 +192,9 @@ export const createSpotifyMusic = ({
     return res.status === 404 || (await trackOf(res))?.is_playable === false;
   };
 
-  const trackAnswer = async (trackId: string): Promise<Response> => {
+  const trackAnswer = async (spotifyId: string): Promise<Response> => {
     for (let attempt = 0; ; attempt += 1) {
-      const res = await requestTrack(trackId).catch(() => null);
+      const res = await requestTrack(spotifyId).catch(() => null);
 
       if (res && res.status !== 429 && res.status < 500) {
         return res;
@@ -229,8 +229,8 @@ export const createSpotifyMusic = ({
     completeLogin: async (code, redirectUri) => {
       await saveToken(await requestToken({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }));
     },
-    track: async (trackId) => {
-      const res = await trackAnswer(trackId);
+    track: async (spotifyId) => {
+      const res = await trackAnswer(spotifyId);
 
       if (res.status === 404) {
         return null;
@@ -274,7 +274,7 @@ export const createSpotifyMusic = ({
           const maybeTrack = error instanceof MusicError && MAYBE_TRACK_PROBLEMS.includes(error.code);
 
           if (maybeTrack && (await trackUnavailable(trackUri))) {
-            throw new MusicError('track-unavailable');
+            throw new MusicError('song-unavailable');
           }
 
           throw error;

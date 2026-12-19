@@ -1,4 +1,4 @@
-import type { DeckCard } from '../../shared/collections';
+import type { Song } from '../../shared/collections';
 import type { YearEntry, YearsMap } from '../../shared/years';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import type { Card, GameState } from '../game/state';
@@ -13,7 +13,7 @@ const MUSICBRAINZ_WAIT_MS = 4_000;
 
 type Years = {
   map: () => Promise<YearsMap>;
-  save: (trackId: string, decide: (entry: YearEntry | undefined) => YearEntry | undefined) => Promise<unknown>;
+  save: (spotifyId: string, decide: (entry: YearEntry | undefined) => YearEntry | undefined) => Promise<unknown>;
   forget: () => Promise<void>;
 };
 
@@ -26,31 +26,31 @@ const within = <T>(promise: Promise<T>, ms: number): Promise<T> => {
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 };
 
-const toCard = ({ trackId, title, artist, year }: DeckCard & { year: number }): Card => ({
-  trackId,
+const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Card => ({
+  spotifyId,
   title,
   artist,
   year,
 });
 
-const inGame = (state: GameState, trackId: string): boolean =>
+const inGame = (state: GameState, spotifyId: string): boolean =>
   !!state.table &&
   [
     state.table.deck,
     state.table.droppedCards,
     [state.table.turn.card],
     ...state.players.map(({ timeline }) => timeline),
-  ].some((cards) => cards.some((card) => card.trackId === trackId));
+  ].some((cards) => cards.some((card) => card.spotifyId === spotifyId));
 
-/** `card` null drops the track. Changes nothing when the queue moved on meanwhile (a restart, a new game). */
-export const takeLoaded = (state: GameState, trackId: string, card: Card | null): GameState => {
+/** `card` null drops the song. Changes nothing when the queue moved on meanwhile (a restart, a new game). */
+export const takeLoaded = (state: GameState, spotifyId: string, card: Card | null): GameState => {
   const table = state.table;
 
-  if (state.phase !== 'playing' || table?.upcoming[0] !== trackId) {
+  if (state.phase !== 'playing' || table?.upcoming[0] !== spotifyId) {
     return state;
   }
 
-  const add = card && !inGame(state, trackId) ? [card] : [];
+  const add = card && !inGame(state, spotifyId) ? [card] : [];
 
   return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
 };
@@ -60,15 +60,15 @@ export const createDeckLoader = ({
   game,
   saveChange,
   cards,
-  track,
+  songData,
   musicBrainz,
   years,
   lookupWaitMs = MUSICBRAINZ_WAIT_MS,
 }: {
   game: GameDocument;
   saveChange: ChangeGame;
-  cards: () => Promise<DeckCard[]>;
-  track: MusicBackend['track'];
+  cards: () => Promise<Song[]>;
+  songData: MusicBackend['track'];
   musicBrainz: MusicBrainzClient;
   years: Years;
   lookupWaitMs?: number;
@@ -76,8 +76,8 @@ export const createDeckLoader = ({
   let progress: { done: number; total: number } | null = null;
   let filling: Promise<'done' | 'stopped'> | undefined;
 
-  const lookUpYear = async (trackId: string, title: string, artist: string, spotifyYear: number): Promise<number> => {
-    const alreadyAssessed = Boolean((await years.map())[trackId]);
+  const lookUpYear = async (spotifyId: string, title: string, artist: string, spotifyYear: number): Promise<number> => {
+    const alreadyAssessed = Boolean((await years.map())[spotifyId]);
 
     if (alreadyAssessed) {
       return spotifyYear;
@@ -90,17 +90,17 @@ export const createDeckLoader = ({
       (hits) => assessYear({ title, artist }, spotifyYear, hits),
       () => ({ status: 'unsure', year: spotifyYear, reason: 'lookup-failed' }),
     );
-    await years.save(trackId, (entry) => (entry ? undefined : verdict));
+    await years.save(spotifyId, (entry) => (entry ? undefined : verdict));
 
     return verdict.status === 'ok' ? verdict.year : spotifyYear;
   };
 
-  const loadCard = async (card: DeckCard): Promise<Card | null> => {
+  const loadCard = async (card: Song): Promise<Card | null> => {
     if (isComplete(card)) {
       return toCard(card);
     }
 
-    const data = await track(card.trackId);
+    const data = await songData(card.spotifyId);
 
     if (!data) {
       return null;
@@ -108,9 +108,9 @@ export const createDeckLoader = ({
 
     const title = card.title || data.title;
     const artist = card.artist || data.artist;
-    const year = card.year ?? (await lookUpYear(card.trackId, title, artist, data.year));
+    const year = card.year ?? (await lookUpYear(card.spotifyId, title, artist, data.year));
 
-    return { trackId: card.trackId, title, artist, year, spotify: true };
+    return { spotifyId: card.spotifyId, title, artist, year, spotify: true };
   };
 
   const fillTo = async (min: number): Promise<'done' | 'stopped'> => {
@@ -124,8 +124,8 @@ export const createDeckLoader = ({
         return 'done';
       }
 
-      const trackId = table.upcoming[0];
-      const stillInDeck = deck.find((deckCard) => deckCard.trackId === trackId);
+      const spotifyId = table.upcoming[0];
+      const stillInDeck = deck.find((song) => song.spotifyId === spotifyId);
       let loaded: Card | null = null;
 
       try {
@@ -145,7 +145,7 @@ export const createDeckLoader = ({
       }
 
       failures = 0;
-      await saveChange((state) => takeLoaded(state, trackId, loaded));
+      await saveChange((state) => takeLoaded(state, spotifyId, loaded));
     }
   };
 
@@ -159,7 +159,7 @@ export const createDeckLoader = ({
 
   return {
     /** Refuses with `spotify-failed` when Spotify keeps failing. The cards after the loaded ones stay queued in `upcoming`. */
-    prepare: async (deck: DeckCard[], players: number): Promise<{ dealt: Card[]; upcoming: string[] }> => {
+    prepare: async (deck: Song[], players: number): Promise<{ dealt: Card[]; upcoming: string[] }> => {
       if (deck.every(isComplete)) {
         return { dealt: deck.map(toCard), upcoming: [] };
       }
@@ -201,7 +201,7 @@ export const createDeckLoader = ({
         progress = null;
       }
 
-      return { dealt, upcoming: deck.slice(next).map(({ trackId }) => trackId) };
+      return { dealt, upcoming: deck.slice(next).map(({ spotifyId }) => spotifyId) };
     },
     /** Null when no start is loading. */
     progress: () => progress,

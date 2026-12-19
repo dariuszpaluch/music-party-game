@@ -9,24 +9,24 @@ import { assessYear } from './assess';
 import type { MusicBrainzClient } from './musicBrainz';
 
 const HTTP_NOT_FOUND = 404;
-const TRACKS_TTL_MS = 60_000;
+const SONGS_TTL_MS = 60_000;
 
 const entrySchema = z.object({
-  csvYear: z.number().int().optional(),
-  mbYear: z.number().int().optional(),
+  collectionYear: z.number().int().optional(),
+  originalYear: z.number().int().optional(),
   year: z.number().int(),
   status: z.enum(['ok', 'unsure', 'fixed']),
   reason: z.enum(UNSURE_REASONS).optional(),
 });
 const yearsSchema: z.ZodType<YearsMap> = z.record(z.string(), entrySchema);
-const checkSchema = z.object({ trackIds: z.array(z.string().max(40)).max(5_000).optional() });
+const checkSchema = z.object({ spotifyIds: z.array(z.string().max(40)).max(5_000).optional() });
 
-type Track = { trackId: string; title: string; artist: string; csvYear: number; printed: boolean };
+type SongToCheck = { spotifyId: string; title: string; artist: string; collectionYear: number; printed: boolean };
 
-/** Drops the unsure years of tracks the collection file has no year for: their `year` is Spotify's, which must not stay after the game. */
+/** Drops the unsure years of songs the collection file has no year for: their `year` is Spotify's, which must not stay after the game. */
 export const forgetSpotifyYears = (map: YearsMap): YearsMap =>
   Object.fromEntries(
-    Object.entries(map).filter(([, entry]) => entry.csvYear !== undefined || entry.status !== 'unsure'),
+    Object.entries(map).filter(([, entry]) => entry.collectionYear !== undefined || entry.status !== 'unsure'),
   );
 
 export const createYears = ({
@@ -43,43 +43,43 @@ export const createYears = ({
   const years = new KvDocument<YearsMap>(store, 'years', yearsSchema, () => ({}));
   let running: Promise<void> | undefined;
   let stopped = false;
-  const queue: Track[] = [];
+  const queue: SongToCheck[] = [];
   const redoIds = new Set<string>();
-  let current: Track | undefined;
+  let current: SongToCheck | undefined;
 
-  let cached: { at: number; tracks: Track[] } | undefined;
+  let cached: { at: number; songs: SongToCheck[] } | undefined;
 
-  const tracks = async (fresh = false): Promise<Track[]> => {
-    if (!fresh && cached && Date.now() - cached.at < TRACKS_TTL_MS) {
-      return cached.tracks;
+  const songs = async (fresh = false): Promise<SongToCheck[]> => {
+    if (!fresh && cached && Date.now() - cached.at < SONGS_TTL_MS) {
+      return cached.songs;
     }
 
-    const list = await readTracks();
-    cached = { at: Date.now(), tracks: list };
+    const list = await readSongs();
+    cached = { at: Date.now(), songs: list };
 
     return list;
   };
 
-  const readTracks = async (): Promise<Track[]> => {
+  const readSongs = async (): Promise<SongToCheck[]> => {
     const loaded = await loadCollections(dir);
     const collections = applyEdits(loaded.collections, await edits());
-    const byId = new Map<string, Track>();
+    const byId = new Map<string, SongToCheck>();
     collections
       .filter((collection) => collection.available)
       .forEach(({ rows, printed }) =>
-        rows.forEach(({ trackId, title, artist, year }) => {
+        rows.forEach(({ spotifyId, title, artist, year }) => {
           const gameLooksItUp = !title || !artist || year === undefined;
 
           if (gameLooksItUp) {
             return;
           }
 
-          const known = byId.get(trackId);
+          const known = byId.get(spotifyId);
 
           if (known) {
             known.printed ||= printed;
           } else {
-            byId.set(trackId, { trackId, title, artist, csvYear: year, printed });
+            byId.set(spotifyId, { spotifyId, title, artist, collectionYear: year, printed });
           }
         }),
       );
@@ -88,29 +88,29 @@ export const createYears = ({
   };
 
   const status = async (): Promise<YearsStatus> => {
-    const [all, map] = await Promise.all([tracks(), years.get()]);
+    const [all, map] = await Promise.all([songs(), years.get()]);
     const lookups = all.filter(({ printed }) => !printed);
 
     return {
       job: {
         running: running !== undefined,
-        done: lookups.filter(({ trackId }) => map[trackId]).length,
+        done: lookups.filter(({ spotifyId }) => map[spotifyId]).length,
         total: lookups.length,
-        unsure: lookups.filter(({ trackId }) => map[trackId]?.status === 'unsure').length,
+        unsure: lookups.filter(({ spotifyId }) => map[spotifyId]?.status === 'unsure').length,
         stopped,
-        current: current ? { trackId: current.trackId, title: current.title, artist: current.artist } : null,
-        queued: queue.map(({ trackId }) => trackId),
+        current: current ? { spotifyId: current.spotifyId, title: current.title, artist: current.artist } : null,
+        queued: queue.map(({ spotifyId }) => spotifyId),
       },
     };
   };
 
   const drain = async (): Promise<void> => {
     try {
-      for (let track = queue.shift(); track; track = queue.shift()) {
-        current = track;
-        const { trackId, title, artist, csvYear } = track;
-        const redo = redoIds.delete(trackId);
-        const entry = (await years.get())[trackId];
+      for (let song = queue.shift(); song; song = queue.shift()) {
+        current = song;
+        const { spotifyId, title, artist, collectionYear } = song;
+        const redo = redoIds.delete(spotifyId);
+        const entry = (await years.get())[spotifyId];
 
         const fixedOrLookedUpWhileItWaited = entry?.status === 'fixed' || (entry && !redo);
 
@@ -118,9 +118,11 @@ export const createYears = ({
           continue;
         }
 
-        const verdict = assessYear({ title, artist }, csvYear, await client.searchRecordings(title, artist));
+        const verdict = assessYear({ title, artist }, collectionYear, await client.searchRecordings(title, artist));
         await years.update((map) =>
-          JSON.stringify(map[trackId]) === JSON.stringify(entry) ? { ...map, [trackId]: { csvYear, ...verdict } } : map,
+          JSON.stringify(map[spotifyId]) === JSON.stringify(entry)
+            ? { ...map, [spotifyId]: { collectionYear, ...verdict } }
+            : map,
         );
       }
     } catch (error) {
@@ -149,17 +151,17 @@ export const createYears = ({
   };
 
   const enqueue = async (ids: string[] | undefined): Promise<void> => {
-    const [all, map] = await Promise.all([tracks(true), years.get()]);
-    const known = new Map(all.map((track) => [track.trackId, track]));
+    const [all, map] = await Promise.all([songs(true), years.get()]);
+    const known = new Map(all.map((song) => [song.spotifyId, song]));
 
     if (ids?.some((id) => !known.has(id))) {
-      throw new HttpError(HTTP_NOT_FOUND, 'track-unknown');
+      throw new HttpError(HTTP_NOT_FOUND, 'song-unknown');
     }
 
-    const wanted = ids ?? all.filter(({ trackId }) => !map[trackId]).map(({ trackId }) => trackId);
+    const wanted = ids ?? all.filter(({ spotifyId }) => !map[spotifyId]).map(({ spotifyId }) => spotifyId);
     wanted
       .filter((id) => !known.get(id)?.printed && map[id]?.status !== 'fixed')
-      .filter((id) => id !== current?.trackId && !queue.some(({ trackId }) => trackId === id))
+      .filter((id) => id !== current?.spotifyId && !queue.some(({ spotifyId }) => spotifyId === id))
       .forEach((id) => {
         queue.push(known.get(id)!);
 
@@ -176,8 +178,8 @@ export const createYears = ({
   const host = express.Router();
   host.get('/years', async (_req, res) => void res.json(await status()));
   host.post('/years/check', async (req, res) => {
-    const { trackIds } = parseWith(checkSchema, req.body ?? {});
-    await enqueue(trackIds);
+    const { spotifyIds } = parseWith(checkSchema, req.body ?? {});
+    await enqueue(spotifyIds);
     res.json(await status());
   });
   host.post('/years/stop', async (_req, res) => {
@@ -187,27 +189,27 @@ export const createYears = ({
   });
 
   const decideAndSave = async (
-    trackId: string,
+    spotifyId: string,
     decide: (entry: YearEntry | undefined) => YearEntry | 'conflict' | undefined,
   ): Promise<YearEntry | 'conflict' | undefined> => {
     let result: YearEntry | 'conflict' | undefined;
     await years.update((map) => {
-      result = decide(map[trackId]);
+      result = decide(map[spotifyId]);
 
-      return result && result !== 'conflict' ? { ...map, [trackId]: result } : map;
+      return result && result !== 'conflict' ? { ...map, [spotifyId]: result } : map;
     });
 
     if (result === 'conflict') {
       return result;
     }
 
-    const waiting = queue.findIndex((track) => track.trackId === trackId);
+    const waiting = queue.findIndex((song) => song.spotifyId === spotifyId);
 
     if (waiting >= 0) {
       queue.splice(waiting, 1);
     }
 
-    redoIds.delete(trackId);
+    redoIds.delete(spotifyId);
     cached = undefined;
 
     return result;

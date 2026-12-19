@@ -1,7 +1,7 @@
 import type { CollectionCode } from './collections';
 import type { UnsureReason } from './years';
 
-export const SONG_SOURCES = ['card', 'spotify', 'musicbrainz', 'manual'] as const;
+export const SONG_SOURCES = ['printed', 'spotify', 'musicbrainz', 'fixed'] as const;
 export type SongSource = (typeof SONG_SOURCES)[number];
 
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
@@ -19,24 +19,24 @@ export type SongCollectionFilter = string;
  * doubted by MusicBrainz (`unsure` true). A `musicbrainz` year is checked and clear.
  */
 export type SongRow = {
-  trackId: string;
+  spotifyId: string;
   title: string;
   artist: string;
   year: number;
   source: SongSource;
   unsure: boolean;
   /** From the first collection that holds the song. */
-  csvYear: number;
-  mbYear?: number;
+  collectionYear: number;
+  originalYear?: number;
   reason?: UnsureReason;
   /** The year is unsure and MusicBrainz has another year: a save needs that year or the "Potwierdź dane" box. */
   conflict: boolean;
   collections: CollectionCode[];
-  enabled: boolean;
+  switchedOn: boolean;
 };
 
 /**
- * `total`: rows that match the search and the tab. `scope`: songs of the collection filter. `disabled` and `unsure` count the
+ * `total`: rows that match the search and the tab. `scope`: songs of the collection filter. `switchedOff` and `unsure` count the
  * songs of `scope`.
  */
 export type SongsPage = {
@@ -45,7 +45,7 @@ export type SongsPage = {
   pageSize: number;
   total: number;
   scope: number;
-  disabled: number;
+  switchedOff: number;
   unsure: number;
   picked: CollectionCode[];
   available: { code: CollectionCode; name: string }[];

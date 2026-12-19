@@ -223,7 +223,7 @@ export type HostView = {
   /** As the speaker reported it; null when unknown. */
   songDurationMs: number | null;
   /** Only after the reveal. */
-  revealedTrackId: string | null;
+  revealedSpotifyId: string | null;
   target: number;
   settings: GameSettings;
   standings: Standing[] | null;

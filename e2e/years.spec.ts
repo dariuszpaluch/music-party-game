@@ -12,11 +12,11 @@ test(
     await expect(host.getByTestId('years-percent')).toHaveText('0%');
     await expect(host.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
 
-    await host.getByTestId('years-check').click();
-    await expect(host.getByTestId('years-check')).toBeDisabled();
+    await host.getByTestId('year-check').click();
+    await expect(host.getByTestId('year-check')).toBeDisabled();
     await expect(host.getByTestId('years-progress')).toHaveText('Sprawdzono 1 z 1 piosenki');
     await expect(host.getByTestId('years-percent')).toHaveText('100%');
-    await expect(host.getByTestId('years-check')).toBeEnabled();
+    await expect(host.getByTestId('year-check')).toBeEnabled();
     await expect(host.getByTestId('years-unsure')).toHaveText('Niepewne · 1 z 1');
     await expect(host.getByTestId('unsure-list')).toHaveCount(0);
 
@@ -29,7 +29,7 @@ test(
     await expect(rows.first()).toContainText('Słodkiego miłego życia');
     await expect(rows.first().getByTestId('song-source')).toHaveText('niepewny');
     await expect(songs.getByTestId('years-progress')).toHaveText(
-      '1 z 1 sprawdzonych · 1 niepewny · karty z nadrukiem nie są sprawdzane',
+      '1 z 1 sprawdzonych · 1 niepewny · rok z karty nie jest sprawdzany',
     );
     await expect(songs.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
 
@@ -63,7 +63,7 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
-  await expect(songs.getByTestId('years-check-all')).toBeVisible();
+  await expect(songs.getByTestId('year-check-all')).toBeVisible();
   await expect(songs.getByTestId('years-progress')).toContainText('1 z 1 sprawdzonych · 1 niepewny');
   await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('1');
   await expect(row.getByTestId('song-check')).toHaveText('Ponów');

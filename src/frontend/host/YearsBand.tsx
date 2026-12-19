@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { YearsJobStatus } from '../../shared/years';
+import type { YearCheckStatus } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -15,7 +15,7 @@ export const YearsBand = ({
   onCheckAll,
   onStop,
 }: {
-  job: YearsJobStatus;
+  job: YearCheckStatus;
   onCheckAll: () => void;
   onStop: () => void;
 }): ReactNode => (
@@ -43,8 +43,8 @@ export const YearsBand = ({
         </Button>
       </div>
     ) : (
-      <Button variant="primary" data-testid="years-check-all" onClick={onCheckAll}>
-        {t.yearsCheckAll}
+      <Button variant="primary" data-testid="year-check-all" onClick={onCheckAll}>
+        {t.yearCheckAll}
       </Button>
     )}
     {job.stopped && !job.running && (

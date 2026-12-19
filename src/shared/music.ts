@@ -1,4 +1,4 @@
-/** `track-unavailable`: Spotify cannot play that track. */
+/** `song-unavailable`: Spotify cannot play that song. */
 export const MUSIC_PROBLEMS = [
   'not-connected',
   'token-invalid',
@@ -8,7 +8,7 @@ export const MUSIC_PROBLEMS = [
   'no-volume',
   'no-speaker',
   'rate-limited',
-  'track-unavailable',
+  'song-unavailable',
   'failed',
 ] as const;
 export type MusicProblem = (typeof MUSIC_PROBLEMS)[number];

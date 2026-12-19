@@ -9,11 +9,11 @@ export class MusicError extends Error {
 /** Every method may throw `MusicError`. */
 export type MusicPlayer = {
   devices: () => Promise<SpeakerDevice[]>;
-  /** Starts the track at `positionMs` (default 0). Resolves to the track length in ms, or null when the speaker does not say. */
+  /** Starts the song at `positionMs` (default 0). Resolves to the song length in ms, or null when the speaker does not say. */
   play: (trackUri: string, deviceId: string, positionMs?: number) => Promise<number | null>;
   setVolume: (percent: number, deviceId: string) => Promise<void>;
   pause: (deviceId: string) => Promise<void>;
-  /** Jumps forward, never past the end of the track. */
+  /** Jumps forward, never past the end of the song. */
   seekBy: (deltaMs: number, deviceId: string) => Promise<void>;
   resume: (deviceId: string) => Promise<void>;
 };
@@ -29,8 +29,8 @@ export type MusicBackend = {
   loginUrl: (state: string, redirectUri: string) => string;
   completeLogin: (code: string, redirectUri: string) => Promise<void>;
   /**
-   * Null when Spotify cannot play the track: drop the card. Throws `MusicError('failed')` when the request failed (a
-   * rate limit, an outage): that says nothing about the track.
+   * Null when Spotify cannot play the song: drop the card. Throws `MusicError('failed')` when the request failed (a
+   * rate limit, an outage): that says nothing about the song.
    */
-  track: (trackId: string) => Promise<SpotifyTrack | null>;
+  track: (spotifyId: string) => Promise<SpotifyTrack | null>;
 };

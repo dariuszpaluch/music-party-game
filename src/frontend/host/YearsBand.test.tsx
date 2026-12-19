@@ -4,11 +4,11 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { YearsJobStatus } from '../../shared/years';
+import type { YearCheckStatus } from '../../shared/years';
 import { DICTIONARY } from '../shared/i18n';
 import { YearsBand } from './YearsBand';
 
-const idle: YearsJobStatus = {
+const idle: YearCheckStatus = {
   running: false,
   done: 4,
   total: 9,
@@ -18,7 +18,7 @@ const idle: YearsJobStatus = {
   queued: [],
 };
 
-const render = (job: YearsJobStatus) => {
+const render = (job: YearCheckStatus) => {
   const host = document.createElement('div');
   const root = createRoot(host);
   act(() => root.render(<YearsBand job={job} onCheckAll={() => undefined} onStop={() => undefined} />));

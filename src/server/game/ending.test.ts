@@ -11,7 +11,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
-  trackId: `track-${n}`,
+  spotifyId: `song-${n}`,
   title: `Song ${n}`,
   artist: `Artist ${n}`,
   year,

@@ -12,7 +12,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const ASK_MS = 10_000;
 const STEAL_MS = 15_000;
-const card = (n: number, year: number): Card => ({ trackId: `track-${n}`, title: `Song ${n}`, artist: 'x', year });
+const card = (n: number, year: number): Card => ({ spotifyId: `song-${n}`, title: `Song ${n}`, artist: 'x', year });
 
 const placing = (): GameState => {
   const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {

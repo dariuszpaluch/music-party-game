@@ -62,7 +62,7 @@ test(
     await expectTokens(p1, 3);
     expect(await myTimelineYears(p1)).toHaveLength(2);
     await next(card);
-    expect(() => expectHidden(card, `/__e2e/cover/${card.trackId}.jpg`, [], received)).toThrow();
+    expect(() => expectHidden(card, `/__e2e/cover/${card.spotifyId}.jpg`, [], received)).toThrow();
 
     await party.setStealMs(OPEN_STEAL_MS);
     const p2 = await waitFor(second);
@@ -70,7 +70,7 @@ test(
     await p2.getByTestId('skip').click();
     await p2.getByTestId('ask-yes').click();
     await expect(host.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
-    await expect.poll(async () => (await turnInfo(page)).trackId).not.toBe(skipped.trackId);
+    await expect.poll(async () => (await turnInfo(page)).spotifyId).not.toBe(skipped.spotifyId);
     card = await turnInfo(page);
     const gaps2 = await gapsFor(p2, card.year);
     expect(gaps2.right).toHaveLength(1);
@@ -103,7 +103,7 @@ test(
     await expectTokens(p2, 2);
     await next(card);
     const everything = Object.values(received).flat().join('\n');
-    expect(everything).not.toContain(skipped.trackId);
+    expect(everything).not.toContain(skipped.spotifyId);
     expect(everything).not.toContain(JSON.stringify(skipped.title).slice(1, -1));
     await waitFor(third);
   },

@@ -86,7 +86,7 @@ describe('createMusicBrainz', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('finds nothing, without retries, when MusicBrainz refuses the query of one track (4xx)', async () => {
+  it('finds nothing, without retries, when MusicBrainz refuses the query of one song (4xx)', async () => {
     const { client, fetchMock } = setup([answer(400)]);
     await expect(client.searchRecordings('a', 'b')).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(1);

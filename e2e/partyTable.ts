@@ -10,7 +10,7 @@ export const TARGET = MIN_TARGET;
 /** The browser's own retry opens the stream of a phone that lost Wi-Fi. */
 export const RECONNECT = { timeout: 15_000 };
 
-export type Card = { title: string; artist: string; year: number; trackId: string };
+export type Card = { title: string; artist: string; year: number; spotifyId: string };
 type TurnInfo = Card & { cover: string; order: string[]; timelines: Card[] };
 
 export const turnInfo = async (page: Page): Promise<TurnInfo> =>
@@ -50,7 +50,7 @@ export const expectHidden = (
   shown: readonly Card[],
   received: Record<string, string[]>,
 ): void => {
-  const secrets = [card.title, card.trackId, cover];
+  const secrets = [card.title, card.spotifyId, cover];
 
   if (!shown.some(({ artist }) => artist === card.artist)) {
     secrets.push(card.artist);

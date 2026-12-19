@@ -25,15 +25,15 @@ const answerSchema = z.object({ thumbnail_url: z.string() });
 export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
   const cache = new Map<string, string>();
 
-  const lookup = async (trackId: string): Promise<string | null> => {
-    const cached = cache.get(trackId);
+  const lookup = async (spotifyId: string): Promise<string | null> => {
+    const cached = cache.get(spotifyId);
 
     if (cached) {
       return cached;
     }
 
     try {
-      const page = `https://open.spotify.com/track/${trackId}`;
+      const page = `https://open.spotify.com/track/${spotifyId}`;
       const res = await fetchFn(`${OEMBED_URL}?${new URLSearchParams({ url: page })}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -49,7 +49,7 @@ export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
       }
 
       const cover = largeCover(parsed.data.thumbnail_url);
-      cache.set(trackId, cover);
+      cache.set(spotifyId, cover);
 
       return cover;
     } catch {

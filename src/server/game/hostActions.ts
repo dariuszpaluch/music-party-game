@@ -32,7 +32,7 @@ const stealTiming = (turn: Turn, paused: boolean, nowMs: number) => {
   return { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
 };
 
-/** "Powtórz turę": the next card, free. The old song stays enabled. Refused unless the turn is in the placing step and the game runs. */
+/** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game runs. */
 export const repeatTurn = (state: GameState): GameState => {
   const table = tableOf(state);
 
@@ -48,10 +48,10 @@ export const repeatTurn = (state: GameState): GameState => {
     return refuse('deck-empty');
   }
 
-  return skipUnavailable(state, table.turn.card.trackId);
+  return skipUnavailable(state, table.turn.card.spotifyId);
 };
 
-/** The same swap as `repeatTurn`. The caller must also add the song to the disabled list (`songs/`). */
+/** The same swap as `repeatTurn`. The caller must also add the song to the switched-off songs (`songs/`). */
 export const omitSong = repeatTurn;
 
 export const requirePhoneless = (state: GameState, playerId: string): void => {

@@ -92,7 +92,7 @@ export const hostView = (state: GameState, nowMs: number = Date.now()): HostView
   turnId: state.table ? state.table.turn.id : null,
   problem: state.table?.turn.problem ?? null,
   songDurationMs: state.table?.turn.durationMs ?? null,
-  revealedTrackId: state.table?.turn.step === 'revealed' ? state.table.turn.card.trackId : null,
+  revealedSpotifyId: state.table?.turn.step === 'revealed' ? state.table.turn.card.spotifyId : null,
   target: state.target,
   settings: state.settings,
   standings: state.result,

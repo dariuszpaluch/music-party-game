@@ -25,11 +25,11 @@ import {
 import { MUSIC_PROBLEMS } from '../../shared/music';
 
 export const cardSchema = z.object({
-  trackId: z.string(),
+  spotifyId: z.string(),
   title: z.string(),
   artist: z.string(),
   year: z.number().int(),
-  /** Some of the text or the year came from Spotify: the log shows the track id only. */
+  /** Some of the text or the year came from Spotify: the log shows the Spotify id only. */
   spotify: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
@@ -85,7 +85,7 @@ export const clockSchema = z.object({
 export type Clock = z.infer<typeof clockSchema>;
 
 export const turnSchema = z.object({
-  /** Random, never a hash of the track: the host screen gets it before the reveal. */
+  /** Random, never a hash of the Spotify id: the host screen gets it before the reveal. */
   id: z.string().default(() => randomUUID()),
   playerId: z.string(),
   card: cardSchema,

@@ -7,7 +7,7 @@ const AT = '2026-12-07T18:00:00.000Z';
 const FIRST = () => 0;
 
 const card = (n: number, year: number): Card => ({
-  trackId: `track-${n}`,
+  spotifyId: `song-${n}`,
   title: `Song ${n}`,
   artist: `Artist ${n}`,
   year,
@@ -36,14 +36,14 @@ describe('describeChange', () => {
     expect(describeChange(lobby, { ...lobby, players: lobby.players.slice(1) })).toEqual(['player removed: Kasia']);
   });
 
-  it('logs only the track id of a card with data from Spotify, so the log keeps no Spotify data', () => {
+  it('logs only the Spotify id of a card with data from Spotify, so the log keeps no Spotify data', () => {
     const fromSpotify = start(lobby, {
       cards: DECK.map((c) => ({ ...c, spotify: true })),
       collections: ['x'],
       random: FIRST,
     });
     const [, round] = describeChange(lobby, fromSpotify);
-    expect(round).toBe(`round 1: ${active} places track ${fromSpotify.table!.turn.card.trackId}`);
+    expect(round).toBe(`round 1: ${active} places song ${fromSpotify.table!.turn.card.spotifyId}`);
     expect(round).not.toContain('Song');
   });
 
@@ -66,9 +66,9 @@ describe('describeChange', () => {
   });
 
   it('logs a music problem and its end', () => {
-    const failing = setProblem(started, turn.card.trackId, 'speaker-offline');
+    const failing = setProblem(started, turn.card.spotifyId, 'speaker-offline');
     expect(describeChange(started, failing)).toEqual(['music problem: speaker-offline']);
-    expect(describeChange(failing, setProblem(failing, turn.card.trackId, null))).toEqual(['music problem cleared']);
+    expect(describeChange(failing, setProblem(failing, turn.card.spotifyId, null))).toEqual(['music problem cleared']);
   });
 
   it('logs nothing for a change nobody needs to see', () => {

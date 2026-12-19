@@ -54,12 +54,24 @@ export const SAVED_RENAMES = {
         { key: 'table.turn.gap', to: 'position' },
         { key: 'table.turn.steals.*.gap', to: 'position' },
       ],
+      [
+        { key: '**.trackId', to: 'spotifyId' },
+        { value: 'table.turn.problem', from: 'track-unavailable', to: 'song-unavailable' },
+      ],
     ],
   },
   collections: { formerKey: 'decks', steps: [] },
   songEdits: { steps: [] },
-  disabledSongs: { steps: [] },
-  years: { steps: [] },
+  switchedOffSongs: { formerKey: 'disabledSongs', steps: [] },
+  years: {
+    steps: [
+      [
+        { key: '*.csvYear', to: 'collectionYear' },
+        { key: '*.mbYear', to: 'originalYear' },
+        { value: '*.reason', from: 'later-than-csv', to: 'later-than-collection' },
+      ],
+    ],
+  },
   music: {
     steps: [
       [
