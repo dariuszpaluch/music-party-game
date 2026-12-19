@@ -118,10 +118,13 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: GLOSSARY_WORDS, files: /^(pnpm-lock\.yaml|vendor\/|docs\/code-names\.md|scripts\/name-check\/)/ },
   { words: GLOSSARY_WORDS, files: /^GLOSSARY\.md$/, text: /^_Avoid_:.*$/g },
   { words: ['game name'], files: /^README\.md$/ },
-  // Saved data of the code before the glossary sync, and the test that reads it.
+  // Saved data of the code before the glossary sync.
+  { words: GLOSSARY_WORDS, files: /^src\/server\/core\/kv\/fixtures\/before-glossary-sync\// },
+  // The test that reads it: the old keys in its types of the old data, and the old kv keys and undo move.
   {
-    words: GLOSSARY_WORDS,
-    files: /^src\/server\/core\/kv\/(fixtures\/before-glossary-sync\/|beforeGlossarySync\.test\.ts$)/,
+    words: ['edition', 'decks', 'track id', 'disabled', 'pending', 'discard', 'gap', 'lock in'],
+    files: /^src\/server\/core\/kv\/beforeGlossarySync\.test\.ts$/,
+    text: /\b(pending|editions|discard|gap|trackId): |\boldGame\.[\w.]+|\(\{ (trackId|gap) \}\)|: trackId\b|=> gap\b|'(decks|disabledSongs)'|\(Verdict\) and lock-in\b/g,
   },
 
   { words: ['gap'], files: /\.css$/, text: /(?<![\w-])(row-|column-)?gap\s*:/g },
