@@ -24,7 +24,7 @@ Design notes:
 
 ## Decisions and limits
 
-- Host play uses the normal clocks. The Position and title routes pass no time, so a click is never refused as `time-over` before the `ClockTimer` fires. The thief pick keeps its deadline.
+- Host play uses the normal clocks. The Position and title routes pass no time, so a click is never refused as `time-over` before the `ClockTimer` fires. The Thief's Selection keeps its deadline.
 - The Confirmed selection is not an undo step (as on a phone). "Zatwierdź miejsce" is the Confirmed selection itself: before it the Selection is only local on the TV.
 - The old "Zagraj za gracza" (the host plays a whole turn in one dialog) was removed. It revealed at once and skipped the steal window.
 - A Phoneless player has no ask step and cannot skip. It can trade through the host.

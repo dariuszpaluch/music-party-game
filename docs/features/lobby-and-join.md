@@ -3,10 +3,10 @@
 ## What it does
 
 - The host opens `/admin` on the TV: the **Join link** (a QR code and the address), the players, the Collection tiles, the speaker and "Start gry".
-- A guest scans the code, types a name, picks one of 12 avatars ("Wylosuj" picks a free one) and joins. The phone then waits in the lobby. Limit: a game has 10 players at most, so 12 avatars are enough.
-- Players pick PL / EN on the join and lobby screens (kept in localStorage). The TV is always Polish.
+- A guest scans the code, types a name, chooses one of 12 avatars ("Wylosuj" chooses a free one) and joins. The phone then waits in the lobby. Limit: a game has 10 players at most, so 12 avatars are enough.
+- Players choose PL / EN on the join and lobby screens (kept in localStorage). The TV is always Polish.
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
-- An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start pick that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a Phoneless player, an old client) the server gives the first free one.
+- An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start avatar that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a Phoneless player, an old client) the server gives the first free one.
 - The host can add a **Phoneless player** ("Dodaj gracza bez telefonu") and remove any player (with a confirmation).
 - A phone keeps its **Player key** (with the player id) in localStorage (`music-party-player-key`). A reload or a lost Wi-Fi gives the same player: the phone asks the server to set the stream cookie again from the stored key, then opens the stream. Too many joins in a minute are refused with a readable message (`too-many-joins`). A phone that lost its Player key cannot take the old name: the host removes the old player first.
 - A guest who joins during a running game gets a **Turn skip**: one starting card, 2 tokens, and a place at the end of the order from the next round. With no card left in the deck the join is refused (`no-cards`).
@@ -34,11 +34,11 @@ Design notes:
 - In dev, `localhost` redirects to `127.0.0.1`: the Spotify return address must be a loopback IP.
 - The QR code is dark (`#0E0F1A`) on the light card of the design (`#F4F1EA`): phones read dark-on-light codes best.
 - The join body caps a name at 200 characters. The rules give the readable `name-too-long` error for a long name.
-- `GET /api/avatars` greys out the taken avatars in the join form. The list may be a little old, so the server checks the pick again at the join.
+- `GET /api/avatars` greys out the taken avatars in the join form. The list may be a little old, so the server checks the avatar again at the join.
 - `POST /api/player/session` sets the Player key cookie (`mp_player_key`) again: a reloaded phone has its key in `localStorage` and may have lost the cookie. The cookie path is `/api/player`, so it never goes to the host routes.
 - `POST /api/host/players` adds a Phoneless player, with the same name rules and the same Turn skip rule as a phone join.
 - `playerIdIncludingRemoved` also finds a removed player: that phone then gets the "removed" view.
 - The Player key had other names before: the local storage `music-party-seat` (with `token` for the key), the cookie `mp_seat` and the header `X-Player-Token`. The phone and the server still read them, so a phone that joined before the update gets its player back. They write only the new names.
 - `LobbyPanel` reads the one-shot `?spotify=<reason>` of the login callback and removes it from the address, so a reload does not show it again. The problem "not connected" is only the red alert above, not a second message. `startMissing` asks for the speaker only after Spotify is connected, because the speaker list needs Spotify.
 - `useMusic` reads the speaker list again on window focus: the host may have switched the speaker on in another app.
-- `PhoneScreen` shows the join form again when the server refuses the stream of a Player key it does not know. The stream cookie is set from the key in `localStorage`: after a reload, and again when the stream was refused (`POST /api/player/session`). The join answer sets it too. `JoinForm` keeps `isAvatarChosen`: it is false while the pick is only the form's own random start, and such a pick may change at the join without asking. The join reads the taken list again first, because another phone may have taken the pick since the list was read.
+- `PhoneScreen` shows the join form again when the server refuses the stream of a Player key it does not know. The stream cookie is set from the key in `localStorage`: after a reload, and again when the stream was refused (`POST /api/player/session`). The join answer sets it too. `JoinForm` keeps `isAvatarChosen`: it is false while the avatar is only the form's own random start, and such an avatar may change at the join without asking. The join reads the taken list again first, because another phone may have taken the avatar since the list was read.

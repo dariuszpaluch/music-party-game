@@ -12,7 +12,7 @@ One player at a time is active. The phone of the active player gives the Positio
 
 Reveal rules:
 - A card with the same year fits just before or just after a card of that year. A right Position puts the card exactly in the Position of the Answer.
-- A wrong Position gives the card to the first thief whose pick is right, or it is a Dropped card. The phone then hints: "Ta piosenka jest z 1988 - miejsce było między 1983 a 1992."
+- A wrong Position gives the card to the first thief whose Confirmed selection is right, or it is a Dropped card. The phone then hints: "Ta piosenka jest z 1988 - miejsce było między 1983 a 1992."
 
 Answer rules:
 - A typed answer is checked by the app (`checkAnswer`): title and artist must both match, small typos pass (none below 4 characters, so very short texts must match exactly). The cleaning is in `text/normalize.ts`.
@@ -35,7 +35,7 @@ Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 ## Design
 
 Design notes:
-- The TV reveal uses the layout of the turn: song panel and result on top, timeline full width, player list on the right. A stolen card shows the stealer's timeline.
+- The TV reveal uses the layout of the turn: song panel and result on top, timeline full width, player list on the right. A Stolen card shows the thief's timeline.
 - No progress pills on the TV turn clock. The Answer step clock is blue (not yellow).
 - Texts avoid gendered verbs and genitive names ("tura: Kasia"). Do not decline a player name in code.
 - After the reveal show, a card that landed on my timeline is marked there and not shown as a separate row on my phone. Other phones see the song as a row.
@@ -60,7 +60,7 @@ Design notes:
 - A turn that starts in a paused game waits with its full time until "Wznów".
 - Text matching (`text/normalize.ts`): "ł" has no accent form, so it is mapped by hand. The cleaning cuts brackets, " - 2004 Remaster" and "feat. ...", but keeps the original text when nothing else is left. A leading "The" is dropped from an artist. `primaryArtistWords` is for a search query ("Jay-Z & Alicia Keys" gives "jay z"). A typed answer and a card use the same artist list, so one artist in common is enough.
 - On the phone a tap on a Position is only a Selection: the server keeps it for a reload and for the timeout, and the TV shows it as a dashed preview. "Zatwierdź" makes it the Confirmed selection and starts the ask step. When the Selection clock runs out with a Selection, the server confirms it. The phone shows the tap at once; the Selection of the server wins once no tap waits for its answer (a reload, an undo, a skip).
-- The open timeline sheet would cover what a player must do in time, so `MeBar` is disabled on the screens in `URGENT` ("Kradnę!", the steal pick, the Ask step and the Answer step). `say` and `type` exist only while a Position is confirmed.
+- The open timeline sheet would cover what a player must do in time, so `MeBar` is disabled on the screens in `URGENT` ("Kradnę!", the Thief's Selection, the Ask step and the Answer step). `say` and `type` exist only while a Position is confirmed.
 - The skip question ("Tak / Nie", `useSpend`) lives on the Selection screen only, and only while the player can pay for it. It closes when the turn or its step changes (`turnKey`), when the Position is confirmed, or when the action stops being possible (a pause keeps it, tokens spent elsewhere close it).
 - `TypeScreen` keeps the typed answer for a reload (`draft.ts`: one draft, `sessionStorage`) and does not send it when the time runs out. A refused Answer leaves the turn open, so the draft is saved again. "Not your turn" on a phone means the live view is a moment behind: it shows no error and moves on by itself. The draft is cleared when the game is not `playing`, because it is keyed by round and player and would show an old answer in the next game (after End game). The bonus line under the title field is hidden at the token cap, because a good answer wins no token there.
 - The result screen shows the token for a title only once it is granted, not while the host's verdict is open. `answerNote` shows a note when the host has not decided yet or the token cap stopped the token, and nothing for no answer, a "Nie" or a granted token.

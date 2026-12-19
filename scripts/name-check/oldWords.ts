@@ -174,6 +174,14 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pick'], text: /\bPick</g },
   { words: ['pick'], text: /\bpick(s|ed)? (a|the|one) (speaker|avatar|free one)\b/gi },
   { words: ['pick'], files: /^GLOSSARY\.md$/, text: /\bpicks the \*\*Collections\*\*|\bcan pick for a game\b/g },
+  // `pick` of a speaker and of the picked Collections. Not a Position.
+  { words: ['pick'], text: /\b(pickSpeaker|speakerPick|lobbyPickTitle|CollectionPick(Status|Settings))\b/g },
+  { words: ['pick'], files: /^src\/server\/collections\/collectionRoutes\.ts$/, text: /\bpickSchema\b/g },
+  {
+    words: ['pick'],
+    files: /^src\/frontend\/host\/(useCollections\.ts|CollectionPicker\.tsx)$/,
+    text: /\bconst pick = useCallback\b|\bsaving, pick\b|\bvoid pick\(/g,
+  },
   { words: ['pending'], text: /'pending'|\bverdict\W+pending\b|\bpending verdict\b/gi },
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
   {
@@ -250,6 +258,12 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
     text: /\bgapPick\b|'lock-in'|\bpickedGap: null\b/g,
   },
+  // The old saved names of the thief's Selection and its clock that the old-data reader still reads.
+  {
+    words: ['pick', 'picking'],
+    files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
+    text: /\bthiefPick\b|'table\.turn\.thief\.picking'|\bpicking: true\b/g,
+  },
   // The old saved key `gap` of a Position that the old-data reader still reads.
   {
     words: ['gap'],
@@ -275,14 +289,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
  * check then fails where a word is still used.
  */
 export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
-  pick: 'anywhere',
-  picking: 'anywhere',
-
-  challenger: 'anywhere',
-  stealer: 'anywhere',
-  coin: 'anywhere',
-  exchange: 'anywhere',
-
   'host screen': 'anywhere',
   'host game': 'anywhere',
   'host end': 'anywhere',

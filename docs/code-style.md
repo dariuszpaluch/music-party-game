@@ -17,7 +17,7 @@ These rules apply to all code in this repo. The formatter and the linter check t
 - A word has one meaning. TypeScript: `isCorrect`, not `isRight` (right is also a side).
 - A local name looks different from the fields around it. TypeScript: `guest` next to `session.user` when they are two different users.
 - A yes/no value starts with `is`, `has`, `can`, `should`, `was`, `did` or `will` (`are`, `have`, `were` for groups). A name with one of these prefixes holds a yes/no value. Write it positive. TypeScript: `isVisible`, not `isNotHidden`.
-- One word for one idea: pick `load` or `fetch`, and use only that one. Use the words of the domain the same way in code, docs and the UI.
+- One word for one idea: choose `load` or `fetch`, and use only that one. Use the words of the domain the same way in code, docs and the UI.
 - Write names in full, so a text search finds every use. TypeScript: a typed map `{ click: onClick }`, not ``this[`on${type}`]``.
 - When a name is hard to find, change the design. A function named `validateAndSaveAndNotify` does three things.
 
@@ -106,7 +106,7 @@ Docs (`docs/`) hold the knowledge of a whole feature or of many files. Write dow
 ## When you plan
 
 1. Find the existing module of the topic before you add a new one.
-2. Write the interface and its doc comment first. For an important module, sketch two very different designs and pick the one with the simplest interface.
+2. Write the interface and its doc comment first. For an important module, sketch two very different designs and choose the one with the simplest interface.
 3. Write the states as a tagged union, and the invariants as names or types.
 4. List the tests from the requirements.
 5. Check that the plan adds only the options, layers and general code that a use needs today.

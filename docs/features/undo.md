@@ -3,7 +3,7 @@
 ## What it does
 
 - The host takes back the last move. It asks first and names the move ("Cofnąć: ...?"). It can be pressed again for earlier moves. At most 20 steps (`UNDO_LIMIT`).
-- Moves that can be undone: TAK or NIE to the ask step, the Answer (with the window or reveal it opens), reveal (a clock that closed a window), host verdict, skip, trade, steal (the press, the pick, the timeout), pass ("Nie kradnę"), "Następny" (Next, also the Auto-advance), "Wyłącz piosenkę" (Omit song), "Powtórz turę" (Repeat turn). The `Move` names are in `MOVES` (`src/shared/game.ts`).
+- Moves that can be undone: TAK or NIE to the ask step, the Answer (with the window or reveal it opens), reveal (a clock that closed a window), host verdict, skip, trade, steal (the press, the Confirmed selection, the timeout), pass ("Nie kradnę"), "Następny" (Next, also the Auto-advance), "Wyłącz piosenkę" (Omit song), "Powtórz turę" (Repeat turn). The `Move` names are in `MOVES` (`src/shared/game.ts`).
 - Not undoable: pause and resume, add or remove a player, a join in a running game, settings, a Selection and a Confirmed selection, the host's stop of the Auto-advance, Replay song.
 - Disabled while the game is paused (`paused`): "Wznów" would resume the old song.
 
@@ -30,4 +30,4 @@ Board: `UI-SongControls`.
 - A song that Spotify could not play and the game swapped after the move is not put back in the deck by an undo.
 - After an undo of an Answer, every screen already knows the song. The turn opens again with the same song.
 - A restored turn leaves `upcoming` as it is now: the deck loader moved those ids on since the snapshot, and the old list would load them twice.
-- A thief who is still picking keeps the steal window frozen after an undo: the steal clock runs on after the pick.
+- A thief who is still selecting keeps the steal window frozen after an undo: the steal clock runs on after the Confirmed selection.

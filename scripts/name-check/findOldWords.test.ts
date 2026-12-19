@@ -38,16 +38,17 @@ describe('the rules of docs/code-names.md', () => {
     findOldWords([{ path, text }], rules).map(({ word, line }) => `${line} ${word}`);
 
   test('the check passes on old words that are not renamed yet', () => {
-    expect(usesIn('src/a.ts', 'const pick = coin;', allWords(NOT_RENAMED_YET))).toEqual([]);
+    expect(usesIn('src/a.ts', 'const hostGame = isHost;', allWords(NOT_RENAMED_YET))).toEqual([]);
   });
 
   test('a word removed from the temporary list fails where it is still used, with the line', () => {
-    const withoutPick = Object.fromEntries(Object.entries(NOT_RENAMED_YET).filter(([word]) => word !== 'pick'));
+    const withoutHostGame = Object.fromEntries(
+      Object.entries(NOT_RENAMED_YET).filter(([word]) => word !== 'host game'),
+    );
 
-    expect(usesIn('src/phone/pick.ts', 'const turn = 1;\nconst pickMark = turn;', allWords(withoutPick))).toEqual([
-      '0 pick',
-      '2 pick',
-    ]);
+    expect(
+      usesIn('src/tv/hostGame.ts', 'const turn = 1;\nconst hostGameMark = turn;', allWords(withoutHostGame)),
+    ).toEqual(['0 host game', '2 host game']);
   });
 
   test('a word allowed only in some folders fails in the others', () => {
