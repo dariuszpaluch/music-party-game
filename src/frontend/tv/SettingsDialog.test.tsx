@@ -6,15 +6,24 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { DEFAULT_SETTINGS } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { sendHostAction } from './hostActions';
 import { SettingsDialog } from './SettingsDialog';
 import type { useMusic } from './useMusic';
 
-jest.mock('./hostActions', () => ({ sendHostAction: jest.fn() }));
-jest.mock('./YearsPanel', () => ({ YearsPanel: () => null }));
-
+const SETTINGS_ROUTE = '/api/host/game/settings';
 const t = DICTIONARY.pl;
-const music = { status: null, problem: null } as unknown as ReturnType<typeof useMusic>;
+const music: ReturnType<typeof useMusic> = {
+  status: undefined,
+  problem: null,
+  pickSpeaker: async () => undefined,
+  setRevealVolume: async () => undefined,
+  setQuietVolume: async () => undefined,
+  test: async () => undefined,
+};
+const fetchMock = jest.fn<Promise<unknown>, [url: string, init?: RequestInit]>((url) =>
+  url === SETTINGS_ROUTE
+    ? Promise.resolve({ ok: false, json: async () => ({ error: 'already-started' }) })
+    : new Promise(() => undefined),
+);
 let host: HTMLDivElement;
 let root: Root;
 
@@ -26,7 +35,8 @@ beforeAll(() => {
   };
 });
 beforeEach(() => {
-  Object.assign(globalThis, { fetch: jest.fn(() => new Promise(() => undefined)) });
+  fetchMock.mockClear();
+  Object.assign(globalThis, { fetch: fetchMock });
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -38,7 +48,6 @@ afterEach(() => {
 
 describe('SettingsDialog', () => {
   it('shows the refusal of a settings change', async () => {
-    jest.mocked(sendHostAction).mockResolvedValue('already-started');
     act(() =>
       root.render(
         <SettingsDialog
@@ -58,7 +67,8 @@ describe('SettingsDialog', () => {
     );
     await act(async () => voice?.click());
 
-    expect(jest.mocked(sendHostAction).mock.calls).toEqual([[{ name: 'settings', answerMode: 'voice' }]]);
+    const settingsCalls = fetchMock.mock.calls.filter(([url]) => url === SETTINGS_ROUTE);
+    expect(settingsCalls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ answerMode: 'voice' }]);
     expect(host.querySelector('[data-testid="game-settings-problem"]')?.textContent).toBe(
       t.gameErrors['already-started'],
     );
