@@ -1,20 +1,105 @@
 import type { Move } from '../../shared/game';
 import { answerAsk } from './ask';
-import { finishClocks } from './clock';
+import { finishClocks, stopAutoAdvance } from './clock';
+import { omitSong, repeatTurn, requirePhoneless } from './hostActions';
+import { refuse } from './refusal';
+import { skip, trade } from './spend';
 import type { GameState } from './state';
-import { startSteal } from './steal';
-import { giveAnswer, type GivenAnswer, tableOf } from './turn';
+import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
+import { confirmSelection, giveAnswer, type GivenAnswer, judgeAnswer, next, select, tableOf } from './turn';
 import { recordUndo } from './undo';
 
-/** `by: 'host'` is the host playing for a Phoneless player: their Answer is not refused after the clock. */
+/** The host plays for a Phoneless player. `turnId` names the Turn the host saw. */
+type ByHost = { by: 'host'; turnId: string };
+
+/**
+ * A Move of a phone, of the host or of a clock. A host `confirm` or `answer` plays for the active player, who must be a
+ * Phoneless player; a host `claim-steal`, `steal` or `trade` plays for `playerId`, who must be a Phoneless player.
+ * `by: 'host'` skips the clock check of a Position choice. `next` with no `turnId` acts on the current Turn.
+ */
 export type MoveInput =
-  | { kind: 'answer'; playerId: string; position: number; answer: GivenAnswer; by: 'player' | 'host' }
+  | { kind: 'select'; playerId: string; position: number }
+  | ({ kind: 'confirm'; position: number } & ({ by: 'player'; playerId: string } | ByHost))
+  | ({ kind: 'answer'; position: number; answer: GivenAnswer } & ({ by: 'player'; playerId: string } | ByHost))
   | { kind: 'ask'; playerId: string; knows: boolean }
+  | ({ kind: 'claim-steal'; playerId: string } & ({ by: 'player' } | ByHost))
+  | ({ kind: 'steal'; playerId: string; position: number } & ({ by: 'player' } | ByHost))
+  | { kind: 'pass'; playerId: string }
+  | { kind: 'skip'; playerId: string }
+  | { kind: 'trade'; playerId: string; by: 'player' | 'host' }
+  | { kind: 'reveal'; turnId: string }
+  | { kind: 'verdict'; turnId: string; accepted: boolean }
+  | { kind: 'next'; turnId?: string }
+  | { kind: 'stop-auto-advance'; turnId: string }
+  | { kind: 'omit-song'; turnId: string }
+  | { kind: 'repeat-turn'; turnId: string }
   | { kind: 'clock-end' };
+
+/**
+ * What a host click with the `turnId` of another Turn does. `refuse`: `stale-turn`. `ignore`: nothing changes and the
+ * click is a success, also when no game runs. `refuse-when-revealed`: `stale-turn` only on a revealed Turn; before the
+ * reveal the rule refuses with its own code.
+ */
+export type StaleTurn = 'refuse' | 'ignore' | 'refuse-when-revealed';
+
+type KindNamingTurn<M> = M extends { kind: infer K } ? ('turnId' extends keyof M ? K : never) : never;
+
+export const STALE_TURN: Readonly<Record<KindNamingTurn<MoveInput>, StaleTurn>> = {
+  confirm: 'refuse',
+  answer: 'refuse',
+  'claim-steal': 'refuse',
+  steal: 'refuse',
+  reveal: 'refuse',
+  'omit-song': 'refuse',
+  'repeat-turn': 'refuse',
+  verdict: 'refuse-when-revealed',
+  next: 'ignore',
+  'stop-auto-advance': 'ignore',
+};
+
+/** The follow-on rule of an undo step: it runs after the rule, in the same undo step. */
+const FOLLOW_ON: Partial<Record<Move, (state: GameState, nowMs: number) => GameState>> = {
+  answer: startSteal,
+  'ask-no': startSteal,
+  pass: endIfAllPassed,
+};
 
 type Played = { state: GameState; undo: Move | null; playerId: string | null };
 
-const MOVES_THAT_OPEN_STEAL_WINDOW: readonly Move[] = ['answer', 'ask-no'];
+const isOnTurn = (state: GameState, move: MoveInput): boolean => {
+  if (!('turnId' in move) || move.turnId === undefined) {
+    return true;
+  }
+
+  const stale = STALE_TURN[move.kind];
+
+  if (stale === 'ignore') {
+    return state.phase === 'playing' && state.table?.turn.id === move.turnId;
+  }
+
+  const { turn } = tableOf(state);
+
+  if (turn.id !== move.turnId && (stale === 'refuse' || turn.step === 'revealed')) {
+    refuse('stale-turn');
+  }
+
+  return true;
+};
+
+const phonelessActive = (state: GameState): string => {
+  const { playerId } = tableOf(state).turn;
+  requirePhoneless(state, playerId);
+
+  return playerId;
+};
+
+const forPhoneless = (state: GameState, move: { by: 'player' | 'host'; playerId: string }): string => {
+  if (move.by === 'host') {
+    requirePhoneless(state, move.playerId);
+  }
+
+  return move.playerId;
+};
 
 const playClockEnd = (state: GameState, nowMs: number): Played => {
   const due = finishClocks(state, nowMs);
@@ -28,13 +113,24 @@ const playClockEnd = (state: GameState, nowMs: number): Played => {
   return { state: due.state, undo: due.move, playerId };
 };
 
+/** Each case names the undo step of its Move (`undo: null`: the host cannot Undo it) and the player it names. */
 const playRule = (state: GameState, move: MoveInput, nowMs: number): Played => {
   switch (move.kind) {
-    case 'answer': {
-      const { playerId, position, answer, by } = move;
-      const answered = giveAnswer(state, playerId, position, answer, by === 'player' ? nowMs : undefined);
+    case 'select':
+      return { state: select(state, move.playerId, move.position, nowMs), undo: null, playerId: move.playerId };
 
-      return { state: answered, undo: 'answer', playerId };
+    case 'confirm': {
+      const playerId = move.by === 'host' ? phonelessActive(state) : move.playerId;
+      const at = move.by === 'host' ? undefined : nowMs;
+
+      return { state: confirmSelection(state, playerId, move.position, at), undo: null, playerId };
+    }
+
+    case 'answer': {
+      const playerId = move.by === 'host' ? phonelessActive(state) : move.playerId;
+      const at = move.by === 'host' ? undefined : nowMs;
+
+      return { state: giveAnswer(state, playerId, move.position, move.answer, at), undo: 'answer', playerId };
     }
 
     case 'ask': {
@@ -43,19 +139,69 @@ const playRule = (state: GameState, move: MoveInput, nowMs: number): Played => {
       return { state: answerAsk(state, playerId, knows, nowMs), undo: knows ? 'ask-yes' : 'ask-no', playerId };
     }
 
+    case 'claim-steal': {
+      const playerId = forPhoneless(state, move);
+
+      return { state: claimSteal(state, playerId, nowMs), undo: 'steal', playerId };
+    }
+
+    case 'steal': {
+      const playerId = forPhoneless(state, move);
+
+      return { state: steal(state, playerId, move.position, nowMs), undo: 'steal', playerId };
+    }
+
+    case 'pass':
+      return { state: passSteal(state, move.playerId, nowMs), undo: 'pass', playerId: move.playerId };
+
+    case 'skip':
+      return { state: skip(state, move.playerId), undo: 'skip', playerId: move.playerId };
+
+    case 'trade': {
+      const playerId = forPhoneless(state, move);
+
+      return { state: trade(state, playerId), undo: 'trade', playerId };
+    }
+
+    case 'reveal':
+      return { state: endSteal(state), undo: 'reveal', playerId: null };
+
+    case 'verdict': {
+      const { playerId } = tableOf(state).turn;
+
+      return { state: judgeAnswer(state, move.accepted), undo: 'verdict', playerId };
+    }
+
+    case 'next':
+      return { state: next(state), undo: 'next', playerId: null };
+
+    case 'stop-auto-advance':
+      return { state: stopAutoAdvance(state), undo: null, playerId: null };
+
+    case 'omit-song':
+      return { state: omitSong(state), undo: 'omit-song', playerId: null };
+
+    case 'repeat-turn':
+      return { state: repeatTurn(state), undo: 'repeat-turn', playerId: null };
+
     case 'clock-end':
       return playClockEnd(state, nowMs);
   }
 };
 
 /**
- * Plays one Move: the rule, then its follow-on rule (an Answer opens the Steal window), then its undo step.
- * Throws a `Refusal` when a rule says no. Call it inside `changeGame`, which applies the test clock lengths.
+ * Plays one Move: the stale-turn check of a host click, the rule, its follow-on rule (`FOLLOW_ON`), then its undo
+ * step. A stale click that `STALE_TURN` ignores returns `state` itself. Throws a `Refusal` when a rule says no. Call it
+ * inside `changeGame`, which applies the test clock lengths.
  */
 export const playMove = (state: GameState, move: MoveInput, nowMs: number): GameState => {
+  if (!isOnTurn(state, move)) {
+    return state;
+  }
+
   const played = playRule(state, move, nowMs);
-  const followed =
-    played.undo && MOVES_THAT_OPEN_STEAL_WINDOW.includes(played.undo) ? startSteal(played.state, nowMs) : played.state;
+  const followOn = played.undo && FOLLOW_ON[played.undo];
+  const followed = followOn ? followOn(played.state, nowMs) : played.state;
 
   return played.undo ? recordUndo(state, played.undo, played.playerId, followed) : followed;
 };

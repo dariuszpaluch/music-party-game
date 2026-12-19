@@ -1,7 +1,7 @@
 import { STEAL_MS } from '../../shared/game';
 import { settleClock } from './clock';
 import { joinLobby } from './lobby';
-import { playMove } from './move';
+import { playMove, STALE_TURN, type MoveInput } from './move';
 import { setSettings } from './settings';
 import { newGame, type Card, type GameState } from './state';
 import { confirmSelection, select, start } from './turn';
@@ -34,14 +34,40 @@ const turnOf = (state: GameState) => state.table!.turn;
 const asking = (): GameState => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
 const typing = (): GameState => settleClock(playMove(asking(), { kind: 'ask', playerId: 'p2', knows: true }, NOW), NOW);
 
-const phoneless = (): GameState => {
-  const state = placing();
-  const offline = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
-
-  return settleClock(confirmSelection(offline, 'p2', 1, NOW), NOW);
-};
+const changePlayer = (state: GameState, id: string, change: Partial<GameState['players'][number]>): GameState => ({
+  ...state,
+  players: state.players.map((p) => (p.id === id ? { ...p, ...change } : p)),
+});
+const placingPhoneless = (): GameState => changePlayer(placing(), 'p2', { phone: false });
+const phoneless = (): GameState => settleClock(confirmSelection(placingPhoneless(), 'p2', 1, NOW), NOW);
 
 const answer = { title: 'Song 3', artist: 'x' };
+
+const wrong = { title: 'nope', artist: 'nope' };
+const windowOpen = (): GameState =>
+  settleClock(
+    playMove(typing(), { kind: 'answer', playerId: 'p2', position: 1, answer: wrong, by: 'player' }, NOW),
+    NOW,
+  );
+
+const phonelessWindow = (): GameState => {
+  const state = phoneless();
+  const opened = playMove(
+    state,
+    { kind: 'answer', position: 1, answer: wrong, by: 'host', turnId: turnOf(state).id },
+    NOW,
+  );
+
+  return changePlayer(settleClock(opened, NOW), 'p1', { phone: false });
+};
+
+const phonelessThief = (): GameState => {
+  const state = phonelessWindow();
+
+  return playMove(state, { kind: 'claim-steal', playerId: 'p1', by: 'host', turnId: turnOf(state).id }, NOW);
+};
+
+const revealed = (): GameState => settleClock(playMove(windowOpen(), { kind: 'pass', playerId: 'p1' }, NOW), NOW);
 
 describe('playMove: the Answer', () => {
   it('gives the Answer, opens the Steal window and adds one undo step for the player', () => {
@@ -71,7 +97,12 @@ describe('playMove: the Answer', () => {
     const fromPhone = { kind: 'answer', playerId: 'p2', position: 1, answer, by: 'player' } as const;
 
     expect(() => playMove(typing(), fromPhone, afterClock)).toThrow('time-over');
-    const byHost = playMove(phoneless(), { ...fromPhone, by: 'host' }, afterClock);
+    const host = phoneless();
+    const byHost = playMove(
+      host,
+      { kind: 'answer', position: 1, answer, by: 'host', turnId: turnOf(host).id },
+      afterClock,
+    );
     expect(turnOf(byHost)).toMatchObject({ step: 'stealing', answer: { title: 'Song 3' } });
     expect(byHost.undo.at(-1)).toMatchObject({ move: 'answer', player: 'Ola' });
   });
@@ -142,5 +173,196 @@ describe('playMove: the end of a clock', () => {
 
     expect(turnOf(done)).toMatchObject({ playerId: 'p1', step: 'placing' });
     expect(done.undo.at(-1)).toMatchObject({ move: 'next', player: null });
+  });
+});
+
+type TurnRow = { state: () => GameState; move: (turnId: string) => MoveInput };
+
+const NAMING_TURN: Record<keyof typeof STALE_TURN, TurnRow> = {
+  confirm: { state: placingPhoneless, move: (turnId) => ({ kind: 'confirm', position: 1, by: 'host', turnId }) },
+  answer: { state: phoneless, move: (turnId) => ({ kind: 'answer', position: 1, answer, by: 'host', turnId }) },
+  'claim-steal': {
+    state: phonelessWindow,
+    move: (turnId) => ({ kind: 'claim-steal', playerId: 'p1', by: 'host', turnId }),
+  },
+  steal: {
+    state: phonelessThief,
+    move: (turnId) => ({ kind: 'steal', playerId: 'p1', position: 0, by: 'host', turnId }),
+  },
+  reveal: { state: phonelessWindow, move: (turnId) => ({ kind: 'reveal', turnId }) },
+  'omit-song': { state: placing, move: (turnId) => ({ kind: 'omit-song', turnId }) },
+  'repeat-turn': { state: placing, move: (turnId) => ({ kind: 'repeat-turn', turnId }) },
+  verdict: { state: revealed, move: (turnId) => ({ kind: 'verdict', accepted: true, turnId }) },
+  next: { state: revealed, move: (turnId) => ({ kind: 'next', turnId }) },
+  'stop-auto-advance': { state: revealed, move: (turnId) => ({ kind: 'stop-auto-advance', turnId }) },
+};
+
+describe('playMove: a host click that names a Turn', () => {
+  const rows = Object.entries(NAMING_TURN).map(([kind, row]) => ({
+    kind,
+    ...row,
+    stale: STALE_TURN[kind as keyof typeof STALE_TURN],
+  }));
+
+  it.each(rows)('$kind plays on the Turn it names', ({ state, move }) => {
+    const before = state();
+
+    expect(playMove(before, move(turnOf(before).id), NOW)).not.toBe(before);
+  });
+
+  it.each(rows)('$kind with the id of another Turn: $stale', ({ state, move, stale }) => {
+    const before = state();
+    const play = () => playMove(before, move('old-turn'), NOW);
+
+    if (stale === 'ignore') {
+      expect(play()).toBe(before);
+    } else {
+      expect(play).toThrow('stale-turn');
+    }
+  });
+
+  it('ignores a stale "Następny" or "Zatrzymaj" when no game runs, and refuses the others as not-playing', () => {
+    const lobby = newGame();
+
+    rows.forEach(({ move, stale }) => {
+      const play = () => playMove(lobby, move('old-turn'), NOW);
+
+      if (stale === 'ignore') {
+        expect(play()).toBe(lobby);
+      } else {
+        expect(play).toThrow('not-playing');
+      }
+    });
+  });
+
+  it('refuses a stale Verdict before the reveal with the rule code, not stale-turn', () => {
+    expect(() => playMove(placing(), { kind: 'verdict', accepted: true, turnId: 'old-turn' }, NOW)).toThrow(
+      'not-revealed',
+    );
+  });
+
+  it('"Następny" with no turnId acts on the current Turn', () => {
+    expect(turnOf(playMove(revealed(), { kind: 'next' }, NOW)).playerId).toBe('p1');
+  });
+
+  it('refuses a host Move for a player with a phone', () => {
+    const state = windowOpen();
+    const turnId = turnOf(state).id;
+
+    expect(() => playMove(state, { kind: 'claim-steal', playerId: 'p1', by: 'host', turnId }, NOW)).toThrow(
+      'has-phone',
+    );
+    const answering = typing();
+    const onTurn = turnOf(answering).id;
+    expect(() => playMove(answering, { kind: 'answer', position: 1, answer, by: 'host', turnId: onTurn }, NOW)).toThrow(
+      'has-phone',
+    );
+    expect(() => playMove(placing(), { kind: 'trade', playerId: 'p1', by: 'host' }, NOW)).toThrow('has-phone');
+    const selecting = placing();
+    const selectingTurn = turnOf(selecting).id;
+    expect(() => playMove(selecting, { kind: 'confirm', position: 0, by: 'host', turnId: selectingTurn }, NOW)).toThrow(
+      'has-phone',
+    );
+  });
+});
+
+describe('playMove: the undo step of each Move', () => {
+  const turnIdOf = (state: GameState) => turnOf(state).id;
+  const rich = (): GameState => changePlayer(placing(), 'p1', { tokens: 3 });
+  const rows: {
+    name: string;
+    state: () => GameState;
+    move: (state: GameState) => MoveInput;
+    undo: string | null;
+    player?: string | null;
+  }[] = [
+    { name: 'select', state: placing, move: () => ({ kind: 'select', playerId: 'p2', position: 0 }), undo: null },
+    {
+      name: 'confirm',
+      state: placing,
+      move: () => ({ kind: 'confirm', playerId: 'p2', position: 0, by: 'player' }),
+      undo: null,
+    },
+    {
+      name: 'claim-steal',
+      state: windowOpen,
+      move: () => ({ kind: 'claim-steal', playerId: 'p1', by: 'player' }),
+      undo: 'steal',
+      player: 'Kasia',
+    },
+    {
+      name: 'steal',
+      state: phonelessThief,
+      move: (s) => ({ kind: 'steal', playerId: 'p1', position: 0, by: 'host', turnId: turnIdOf(s) }),
+      undo: 'steal',
+      player: 'Kasia',
+    },
+    { name: 'pass', state: windowOpen, move: () => ({ kind: 'pass', playerId: 'p1' }), undo: 'pass', player: 'Kasia' },
+    { name: 'skip', state: placing, move: () => ({ kind: 'skip', playerId: 'p2' }), undo: 'skip', player: 'Ola' },
+    {
+      name: 'trade',
+      state: rich,
+      move: () => ({ kind: 'trade', playerId: 'p1', by: 'player' }),
+      undo: 'trade',
+      player: 'Kasia',
+    },
+    {
+      name: 'reveal',
+      state: phonelessWindow,
+      move: (s) => ({ kind: 'reveal', turnId: turnIdOf(s) }),
+      undo: 'reveal',
+      player: null,
+    },
+    {
+      name: 'verdict',
+      state: revealed,
+      move: (s) => ({ kind: 'verdict', accepted: false, turnId: turnIdOf(s) }),
+      undo: 'verdict',
+      player: 'Ola',
+    },
+    { name: 'next', state: revealed, move: (s) => ({ kind: 'next', turnId: turnIdOf(s) }), undo: 'next', player: null },
+    {
+      name: 'stop-auto-advance',
+      state: revealed,
+      move: (s) => ({ kind: 'stop-auto-advance', turnId: turnIdOf(s) }),
+      undo: null,
+    },
+    {
+      name: 'omit-song',
+      state: placing,
+      move: (s) => ({ kind: 'omit-song', turnId: turnIdOf(s) }),
+      undo: 'omit-song',
+      player: null,
+    },
+    {
+      name: 'repeat-turn',
+      state: placing,
+      move: (s) => ({ kind: 'repeat-turn', turnId: turnIdOf(s) }),
+      undo: 'repeat-turn',
+      player: null,
+    },
+  ];
+
+  it.each(rows)('$name adds the undo step $undo', ({ state, move, undo, player }) => {
+    const before = state();
+    const after = playMove(before, move(before), NOW);
+
+    if (undo === null) {
+      expect(after.undo).toEqual(before.undo);
+
+      return;
+    }
+
+    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.at(-1)).toMatchObject({ move: undo, player });
+    expect(undoLast(after, NOW).table?.turn.id).toBe(before.table?.turn.id);
+  });
+
+  it('a pass of the last player who can steal reveals in the same undo step', () => {
+    const before = windowOpen();
+    const after = playMove(before, { kind: 'pass', playerId: 'p1' }, NOW);
+
+    expect(turnOf(after).step).toBe('revealed');
+    expect(after.undo.length).toBe(before.undo.length + 1);
   });
 });
