@@ -18,11 +18,14 @@ The speaker picker and the test icon are on the TV, and the picker stays in the 
 ## Code
 
 - `src/server/music/musicPlayer.ts` - `MusicBackend`. The real adapter (Authorization Code flow, `fetch`, no SDK) and the fake are in the same folder.
-- `src/server/game/turnEffects.ts` - the music around a turn.
+- `src/server/game/musicEffect.ts` - chooses the music of each change from the state before and after it (`musicEffectsOf`).
+- `src/server/game/turnEffects.ts` - the speaker calls of each music effect.
 
 ## Decisions and limits
 
 - Login: `state` is single use and lasts 10 min. The redirect address must match the one in the Spotify app. In dev it is always `http://127.0.0.1:<port>/api/spotify/callback` (Spotify accepts `http` only for a loopback IP). In production the address is `MUSIC_PARTY_LOGIN_URL`, or `MUSIC_PARTY_PUBLIC_URL` when it is not set (the QR code always uses the public URL). Behind a proxy `req.protocol` is `http`, so the address is not guessed from it.
+- Only the game state chooses the music: a new song (another Turn or Card) plays, a Turn that becomes revealed gets the Reveal volume, a Turn that is no longer revealed (an Undo) gets the Quiet volume, a game that stops (the end, End game, nobody left in the order) pauses, and a Pause or resume of the game pauses or resumes the speaker. A song that comes back revealed (an Undo of "Następny") plays at the Reveal volume. The host's music commands (Replay song, "Spróbuj ponownie", "+15 s", the volumes) change no game state, so their routes call the speaker directly.
+- A change that leaves the music state as it was sends nothing to the speaker: a second Pause, or an Undo inside a revealed Turn (a Verdict, a Trade).
 - Music effects run one after another. A fast "Następny" must not play the new song before the old reveal has set its volume. Every music result names its song, so a result that arrives after the turn moved on is dropped.
 - The pause is silent: no effect calls `play` or `setVolume` while the game is paused. The retry route refuses `paused`.
 - The size swap of covers is not a documented Spotify API. If it stops working, drop it and keep 300 px.

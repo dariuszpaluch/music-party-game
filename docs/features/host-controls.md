@@ -35,13 +35,13 @@ Design notes:
 
 ## Decisions and limits
 
-- `POST /api/host/game/end-game` (End game) works on the end screen and in a running game (it pauses the speaker first). In the lobby it is refused (`not-playing`).
+- `POST /api/host/game/end-game` (End game) works on the end screen and in a running game (it pauses the speaker). In the lobby it is refused (`not-playing`).
 - `POST /api/host/game/replay-song` plays the song from the Song start at the volume of its step. It is refused while paused.
 - `POST /api/host/game/stop-auto-advance` ("Zatrzymaj") stops the Auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the TV may show an old turn. A turn that is not revealed is refused.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
 - A Verdict (`POST /api/host/game/verdict`), Omit song (`omit-song`) and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`). `STALE_TURN` in `move.ts` says per Move kind if a stale click is refused (`stale-turn`) or ignored. Only "Następny" and "Zatrzymaj" are ignored. A stale Verdict is refused only on a revealed turn; before the reveal it gets `not-revealed`.
 - `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards. The route sets its `starting` flag before its first `await`, so two fast clicks cannot both pass.
-- End game uses `endGameChange`, which does not wait for the deck loader, so it works while Spotify is down. It pauses the speaker before the change, because the pause needs a turn and the lobby has none.
+- End game uses `endGameChange`, which does not wait for the deck loader, so it works while Spotify is down. The speaker pauses after the change, as for every game that stops (`musicEffect.ts`). With no Turn left, a failed pause is not shown.
 - Removing the active player (`removePlayer`) drops the card, starts the next player's turn at once with a new card and ends a pause. When nobody is left, the turn stays revealed with outcome `ended`, with no clock, until the host adds a player. An empty deck or a new round with someone at the target ends the game: the removal uses the same `startNextTurn` as "Następny". The removal itself changes only the Turn order and gives back the Tokens of a Steal that will not be played.
 - `Modal` opens the dialog only when it is not open yet: Strict Mode runs the effect twice, and `showModal` on an open dialog throws.
 - `TimeField` (settings dialog) saves a valid time 400 ms after the last key, and at once when the field or the dialog closes, so closing right after typing loses nothing. An invalid value goes back to the saved one on blur. `useSlider` sends a volume 300 ms after the last move and at once on release, so a reload right after the move loses nothing.
