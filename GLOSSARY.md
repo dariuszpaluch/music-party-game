@@ -252,12 +252,21 @@ The **Host** takes back the last **Move**. The host can do it again for earlier 
 _Avoid_: revert
 _PL_: cofnij ruch
 
+**Refusal**:
+The game's answer that a **Move** is not allowed now, with the reason (for example no **Token**, or not your **Turn**). A refused move changes nothing.
+
+**Follow-on rule**:
+A rule that runs right after a **Move**, in the same **Undo** step: an **Answer** or a "no" in the **Ask step** opens the **Steal window**, and the last **Pass** can end it.
+
 ### Tokens
 
 **Token**:
 The currency of the game. A player earns it with a right **Answer** and spends it on a **Skip**, a **Trade** or a **Steal**.
 _Avoid_: żeton (in English text), coin, seat token
 _PL_: żeton
+
+**Spend**:
+A **Skip**, a **Trade** or a **Steal**: an action that a player pays for with **Tokens**. One rule says when a player may spend.
 
 **Token cap**:
 The most **Tokens** that one player can hold. A right **Answer** at the cap gives no **Token**.
