@@ -1,0 +1,4426 @@
+{
+  "phase": "playing",
+  "players": [
+    {
+      "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+      "name": "Kasia",
+      "color": "#33C0E4",
+      "avatar": "avatar-1",
+      "phone": true,
+      "token": "fake-player-key-5",
+      "joinedAt": "2026-12-07T19:00:00.000Z",
+      "tokens": 0,
+      "timeline": [
+        {
+          "trackId": "PRINT00000000000000006",
+          "title": "Piosenka 6",
+          "artist": "Zespol Gamma",
+          "year": 1966
+        },
+        {
+          "trackId": "PRINT00000000000000009",
+          "title": "Piosenka 9",
+          "artist": "Zespol Beta",
+          "year": 1969
+        }
+      ],
+      "stats": {
+        "steals": 1,
+        "right": 0
+      }
+    },
+    {
+      "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+      "name": "Ola",
+      "color": "#72F175",
+      "avatar": "avatar-2",
+      "phone": true,
+      "token": "fake-player-key-6",
+      "joinedAt": "2026-12-07T19:00:00.000Z",
+      "tokens": 0,
+      "timeline": [
+        {
+          "trackId": "PRINT00000000000000002",
+          "title": "Piosenka 2",
+          "artist": "Zespol Gamma",
+          "year": 1962
+        },
+        {
+          "trackId": "PRINT00000000000000007",
+          "title": "Piosenka 7",
+          "artist": "Zespol Delta",
+          "year": 1967
+        },
+        {
+          "trackId": "PRINT00000000000000015",
+          "title": "Piosenka 15",
+          "artist": "Zespol Delta",
+          "year": 1975
+        }
+      ],
+      "stats": {
+        "steals": 0,
+        "right": 1
+      }
+    },
+    {
+      "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+      "name": "Tomek",
+      "color": "#FFA43A",
+      "avatar": "avatar-3",
+      "phone": true,
+      "token": "fake-player-key-3",
+      "joinedAt": "2026-12-07T19:00:00.000Z",
+      "tokens": 1,
+      "timeline": [
+        {
+          "trackId": "PRINT00000000000000003",
+          "title": "Piosenka 3",
+          "artist": "Zespol Delta",
+          "year": 1963
+        }
+      ],
+      "stats": {
+        "steals": 0,
+        "right": 0
+      }
+    },
+    {
+      "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+      "name": "Babcia",
+      "color": "#DBC8A6",
+      "avatar": "avatar-5",
+      "phone": false,
+      "token": "fake-player-key-1",
+      "joinedAt": "2026-12-07T19:00:00.000Z",
+      "tokens": 2,
+      "timeline": [
+        {
+          "trackId": "PRINT00000000000000005",
+          "title": "Piosenka 5",
+          "artist": "Zespol Beta",
+          "year": 1965
+        }
+      ],
+      "stats": {
+        "steals": 0,
+        "right": 0
+      }
+    },
+    {
+      "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+      "name": "Jan",
+      "color": "#31E1C7",
+      "avatar": "avatar-4",
+      "phone": true,
+      "token": "fake-player-key-2",
+      "joinedAt": "2026-12-07T19:00:00.000Z",
+      "tokens": 2,
+      "timeline": [
+        {
+          "trackId": "PRINT00000000000000008",
+          "title": "Piosenka 8",
+          "artist": "Zespol Alfa",
+          "year": 1968
+        }
+      ],
+      "stats": {
+        "steals": 0,
+        "right": 0
+      }
+    }
+  ],
+  "removed": [
+    {
+      "id": "0ad5e4aa-1cbe-4dcb-86f3-f648fa04a804",
+      "token": "fake-player-key-4"
+    }
+  ],
+  "table": {
+    "paused": false,
+    "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+    "editions": ["Printed", "Online"],
+    "deck": [
+      {
+        "trackId": "PRINT00000000000000016",
+        "title": "Piosenka 16",
+        "artist": "Zespol Alfa",
+        "year": 1976
+      },
+      {
+        "trackId": "PRINT00000000000000017",
+        "title": "Piosenka 17",
+        "artist": "Zespol Beta",
+        "year": 1977
+      },
+      {
+        "trackId": "PRINT00000000000000018",
+        "title": "Piosenka 18",
+        "artist": "Zespol Gamma",
+        "year": 1978
+      },
+      {
+        "trackId": "PRINT00000000000000019",
+        "title": "Piosenka 19",
+        "artist": "Zespol Delta",
+        "year": 1979
+      },
+      {
+        "trackId": "PRINT00000000000000020",
+        "title": "Piosenka 20",
+        "artist": "Zespol Alfa",
+        "year": 1980
+      },
+      {
+        "trackId": "PRINT00000000000000021",
+        "title": "Piosenka 21",
+        "artist": "Zespol Beta",
+        "year": 1981
+      },
+      {
+        "trackId": "PRINT00000000000000022",
+        "title": "Piosenka 22",
+        "artist": "Zespol Gamma",
+        "year": 1982
+      },
+      {
+        "trackId": "PRINT00000000000000023",
+        "title": "Piosenka 23",
+        "artist": "Zespol Delta",
+        "year": 1983
+      },
+      {
+        "trackId": "PRINT00000000000000024",
+        "title": "Piosenka 24",
+        "artist": "Zespol Alfa",
+        "year": 1984
+      },
+      {
+        "trackId": "PRINT00000000000000025",
+        "title": "Piosenka 25",
+        "artist": "Zespol Beta",
+        "year": 1985
+      },
+      {
+        "trackId": "PRINT00000000000000026",
+        "title": "Piosenka 26",
+        "artist": "Zespol Gamma",
+        "year": 1986
+      },
+      {
+        "trackId": "PRINT00000000000000027",
+        "title": "Piosenka 27",
+        "artist": "Zespol Delta",
+        "year": 1987
+      },
+      {
+        "trackId": "PRINT00000000000000028",
+        "title": "Piosenka 28",
+        "artist": "Zespol Alfa",
+        "year": 1988
+      },
+      {
+        "trackId": "PRINT00000000000000029",
+        "title": "Piosenka 29",
+        "artist": "Zespol Beta",
+        "year": 1989
+      },
+      {
+        "trackId": "PRINT00000000000000030",
+        "title": "Piosenka 30",
+        "artist": "Zespol Gamma",
+        "year": 1990
+      },
+      {
+        "trackId": "PRINT00000000000000031",
+        "title": "Piosenka 31",
+        "artist": "Zespol Delta",
+        "year": 1991
+      },
+      {
+        "trackId": "PRINT00000000000000032",
+        "title": "Piosenka 32",
+        "artist": "Zespol Alfa",
+        "year": 1992
+      },
+      {
+        "trackId": "PRINT00000000000000033",
+        "title": "Piosenka 33",
+        "artist": "Zespol Beta",
+        "year": 1993
+      },
+      {
+        "trackId": "PRINT00000000000000034",
+        "title": "Piosenka 34",
+        "artist": "Zespol Gamma",
+        "year": 1994
+      },
+      {
+        "trackId": "PRINT00000000000000035",
+        "title": "Piosenka 35",
+        "artist": "Zespol Delta",
+        "year": 1995
+      },
+      {
+        "trackId": "PRINT00000000000000036",
+        "title": "Piosenka 36",
+        "artist": "Zespol Alfa",
+        "year": 1996
+      },
+      {
+        "trackId": "PRINT00000000000000037",
+        "title": "Piosenka 37",
+        "artist": "Zespol Beta",
+        "year": 1997
+      },
+      {
+        "trackId": "PRINT00000000000000038",
+        "title": "Piosenka 38",
+        "artist": "Zespol Gamma",
+        "year": 1998
+      },
+      {
+        "trackId": "PRINT00000000000000040",
+        "title": "Piosenka 40 (poprawiona)",
+        "artist": "Zespol Alfa",
+        "year": 2000
+      },
+      {
+        "trackId": "ONLINE0000000000000001",
+        "title": "Utwor 1",
+        "artist": "Zespol Online",
+        "year": 1981
+      },
+      {
+        "trackId": "ONLINE0000000000000002",
+        "title": "Utwor 2",
+        "artist": "Zespol Online",
+        "year": 1982
+      },
+      {
+        "trackId": "ONLINE0000000000000003",
+        "title": "Utwor 3",
+        "artist": "Zespol Online",
+        "year": 1983
+      },
+      {
+        "trackId": "ONLINE0000000000000004",
+        "title": "Utwor 4 (poprawiony)",
+        "artist": "Zespol Online",
+        "year": 1984
+      },
+      {
+        "trackId": "ONLINE0000000000000006",
+        "title": "Utwor 6",
+        "artist": "Zespol Online",
+        "year": 1986
+      },
+      {
+        "trackId": "PRINT00000000000000001",
+        "title": "Piosenka 1",
+        "artist": "Zespol Beta",
+        "year": 1961
+      }
+    ],
+    "upcoming": [],
+    "discard": [
+      {
+        "trackId": "PRINT00000000000000004",
+        "title": "Piosenka 4",
+        "artist": "Zespol Alfa",
+        "year": 1964
+      },
+      {
+        "trackId": "PRINT00000000000000010",
+        "title": "Piosenka 10",
+        "artist": "Zespol Gamma",
+        "year": 1970
+      },
+      {
+        "trackId": "PRINT00000000000000011",
+        "title": "Piosenka 11",
+        "artist": "Zespol Delta",
+        "year": 1971
+      },
+      {
+        "trackId": "PRINT00000000000000012",
+        "title": "Piosenka 12",
+        "artist": "Zespol Alfa",
+        "year": 1972
+      },
+      {
+        "trackId": "PRINT00000000000000013",
+        "title": "Piosenka 13",
+        "artist": "Zespol Beta",
+        "year": 1973
+      }
+    ],
+    "order": [
+      "b203ae0e-44da-4213-8c94-72c7b0f914db",
+      "e132142a-8001-4a7a-8ec0-c321fa74970a",
+      "fb90b082-4aca-4c94-9467-87293c14821a",
+      "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+    ],
+    "turnIndex": 3,
+    "round": 1,
+    "target": 10,
+    "turn": {
+      "id": "5f28198b-8b80-4061-9ac4-c0e9acfc6a22",
+      "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+      "card": {
+        "trackId": "PRINT00000000000000014",
+        "title": "Piosenka 14",
+        "artist": "Zespol Gamma",
+        "year": 1974
+      },
+      "step": "stealing",
+      "gap": 0,
+      "selected": null,
+      "outcome": null,
+      "cover": null,
+      "problem": null,
+      "durationMs": null,
+      "answer": {
+        "title": "",
+        "artist": "",
+        "mode": "type",
+        "verdict": "pending",
+        "tokenGranted": false
+      },
+      "steals": [],
+      "stealEndsAt": null,
+      "stealRemaining": 600000,
+      "stealMs": 600000,
+      "thief": {
+        "playerId": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+        "picking": true
+      },
+      "passed": [],
+      "stolenBy": null,
+      "autoNextStopped": false,
+      "ask": null,
+      "clock": {
+        "name": "thiefPick",
+        "endsAt": 1796670600000,
+        "leftMs": null,
+        "ms": 600000
+      }
+    },
+    "tieBreak": null,
+    "lastTrade": {
+      "id": 1,
+      "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+      "card": {
+        "trackId": "PRINT00000000000000015",
+        "title": "Piosenka 15",
+        "artist": "Zespol Delta",
+        "year": 1975
+      }
+    }
+  },
+  "target": 10,
+  "settings": {
+    "times": {
+      "gapPick": 45,
+      "titleVoice": 12,
+      "titleType": 25,
+      "steal": 15,
+      "thiefPick": 11,
+      "autoNext": 30
+    },
+    "answerMode": "type",
+    "songStart": 30
+  },
+  "result": null,
+  "undo": [
+    {
+      "move": "ask-yes",
+      "player": "Ola",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 0,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "0fdcc26f-52e4-4d60-b6a3-706dc8fcf4a6",
+            "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "card": {
+              "trackId": "PRINT00000000000000007",
+              "title": "Piosenka 7",
+              "artist": "Zespol Delta",
+              "year": 1967
+            },
+            "step": "guessing",
+            "gap": 1,
+            "selected": 1,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "open",
+            "clock": {
+              "name": "ask",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "lock-in",
+      "player": "Ola",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 0,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "0fdcc26f-52e4-4d60-b6a3-706dc8fcf4a6",
+            "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "card": {
+              "trackId": "PRINT00000000000000007",
+              "title": "Piosenka 7",
+              "artist": "Zespol Delta",
+              "year": 1967
+            },
+            "step": "guessing",
+            "gap": 1,
+            "selected": 1,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "yes",
+            "clock": {
+              "name": "title",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "pass",
+      "player": "Kasia",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 0,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "0fdcc26f-52e4-4d60-b6a3-706dc8fcf4a6",
+            "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "card": {
+              "trackId": "PRINT00000000000000007",
+              "title": "Piosenka 7",
+              "artist": "Zespol Delta",
+              "year": 1967
+            },
+            "step": "stealing",
+            "gap": 1,
+            "selected": 1,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "Nie ta",
+              "artist": "Ktos",
+              "mode": "type",
+              "verdict": "pending",
+              "tokenGranted": false
+            },
+            "steals": [],
+            "stealEndsAt": 1796670600000,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "yes",
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "reveal",
+      "player": null,
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 0,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "0fdcc26f-52e4-4d60-b6a3-706dc8fcf4a6",
+            "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "card": {
+              "trackId": "PRINT00000000000000007",
+              "title": "Piosenka 7",
+              "artist": "Zespol Delta",
+              "year": 1967
+            },
+            "step": "stealing",
+            "gap": 1,
+            "selected": 1,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "Nie ta",
+              "artist": "Ktos",
+              "mode": "type",
+              "verdict": "pending",
+              "tokenGranted": false
+            },
+            "steals": [],
+            "stealEndsAt": 1796670600000,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": null,
+            "passed": ["a1fad947-6836-4a59-a9dd-8f80f37ef56e"],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "yes",
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "answer",
+      "player": "Ola",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 0,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "0fdcc26f-52e4-4d60-b6a3-706dc8fcf4a6",
+            "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "card": {
+              "trackId": "PRINT00000000000000007",
+              "title": "Piosenka 7",
+              "artist": "Zespol Delta",
+              "year": 1967
+            },
+            "step": "revealed",
+            "gap": 1,
+            "selected": 1,
+            "outcome": "right",
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "Nie ta",
+              "artist": "Ktos",
+              "mode": "type",
+              "verdict": "pending",
+              "tokenGranted": false
+            },
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": null,
+            "passed": ["a1fad947-6836-4a59-a9dd-8f80f37ef56e"],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "yes",
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "next",
+      "player": null,
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 0,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "0fdcc26f-52e4-4d60-b6a3-706dc8fcf4a6",
+            "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "card": {
+              "trackId": "PRINT00000000000000007",
+              "title": "Piosenka 7",
+              "artist": "Zespol Delta",
+              "year": 1967
+            },
+            "step": "revealed",
+            "gap": 1,
+            "selected": 1,
+            "outcome": "right",
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "Nie ta",
+              "artist": "Ktos",
+              "mode": "type",
+              "verdict": "given",
+              "tokenGranted": true
+            },
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": null,
+            "passed": ["a1fad947-6836-4a59-a9dd-8f80f37ef56e"],
+            "stolenBy": null,
+            "autoNextStopped": true,
+            "ask": "yes",
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": [
+        {
+          "trackId": "PRINT00000000000000009",
+          "title": "Piosenka 9",
+          "artist": "Zespol Beta",
+          "year": 1969
+        }
+      ]
+    },
+    {
+      "move": "ask-no",
+      "player": "Tomek",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 1,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "c7ff9869-090e-431d-b154-87458534988c",
+            "playerId": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "card": {
+              "trackId": "PRINT00000000000000009",
+              "title": "Piosenka 9",
+              "artist": "Zespol Beta",
+              "year": 1969
+            },
+            "step": "guessing",
+            "gap": 0,
+            "selected": 0,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "open",
+            "clock": {
+              "name": "ask",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "steal",
+      "player": "Kasia",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 1,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "c7ff9869-090e-431d-b154-87458534988c",
+            "playerId": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "card": {
+              "trackId": "PRINT00000000000000009",
+              "title": "Piosenka 9",
+              "artist": "Zespol Beta",
+              "year": 1969
+            },
+            "step": "stealing",
+            "gap": 0,
+            "selected": 0,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "",
+              "artist": "",
+              "mode": "type",
+              "verdict": "none",
+              "tokenGranted": false
+            },
+            "steals": [],
+            "stealEndsAt": 1796670600000,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "no",
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "steal",
+      "player": "Kasia",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 1,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "c7ff9869-090e-431d-b154-87458534988c",
+            "playerId": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "card": {
+              "trackId": "PRINT00000000000000009",
+              "title": "Piosenka 9",
+              "artist": "Zespol Beta",
+              "year": 1969
+            },
+            "step": "stealing",
+            "gap": 0,
+            "selected": 0,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "",
+              "artist": "",
+              "mode": "type",
+              "verdict": "none",
+              "tokenGranted": false
+            },
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": 600000,
+            "stealMs": 600000,
+            "thief": {
+              "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+              "picking": true
+            },
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "no",
+            "clock": {
+              "name": "thiefPick",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "reveal",
+      "player": null,
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 1,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "c7ff9869-090e-431d-b154-87458534988c",
+            "playerId": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "card": {
+              "trackId": "PRINT00000000000000009",
+              "title": "Piosenka 9",
+              "artist": "Zespol Beta",
+              "year": 1969
+            },
+            "step": "stealing",
+            "gap": 0,
+            "selected": 0,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "",
+              "artist": "",
+              "mode": "type",
+              "verdict": "none",
+              "tokenGranted": false
+            },
+            "steals": [
+              {
+                "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+                "gap": 1
+              }
+            ],
+            "stealEndsAt": 1796670600000,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": {
+              "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+              "picking": false
+            },
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": "no",
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "next",
+      "player": null,
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 1,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "c7ff9869-090e-431d-b154-87458534988c",
+            "playerId": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "card": {
+              "trackId": "PRINT00000000000000009",
+              "title": "Piosenka 9",
+              "artist": "Zespol Beta",
+              "year": 1969
+            },
+            "step": "revealed",
+            "gap": 0,
+            "selected": 0,
+            "outcome": "wrong",
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "",
+              "artist": "",
+              "mode": "type",
+              "verdict": "none",
+              "tokenGranted": false
+            },
+            "steals": [
+              {
+                "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+                "gap": 1
+              }
+            ],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": {
+              "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+              "picking": false
+            },
+            "passed": [],
+            "stolenBy": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "autoNextStopped": false,
+            "ask": "no",
+            "clock": {
+              "name": "autoNext",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": [
+        {
+          "trackId": "PRINT00000000000000010",
+          "title": "Piosenka 10",
+          "artist": "Zespol Gamma",
+          "year": 1970
+        }
+      ]
+    },
+    {
+      "move": "lock-in",
+      "player": "Babcia",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 2,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "deb147d0-2a2f-40ee-9e72-e5624aec8c23",
+            "playerId": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "card": {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            },
+            "step": "guessing",
+            "gap": null,
+            "selected": null,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": {
+              "name": "gapPick",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "reveal",
+      "player": null,
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 2,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "deb147d0-2a2f-40ee-9e72-e5624aec8c23",
+            "playerId": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "card": {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            },
+            "step": "stealing",
+            "gap": 0,
+            "selected": null,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "",
+              "artist": "",
+              "mode": "type",
+              "verdict": "pending",
+              "tokenGranted": false
+            },
+            "steals": [],
+            "stealEndsAt": 1796670600000,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "next",
+      "player": null,
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            },
+            {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 2,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "deb147d0-2a2f-40ee-9e72-e5624aec8c23",
+            "playerId": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "card": {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            },
+            "step": "revealed",
+            "gap": 0,
+            "selected": null,
+            "outcome": "wrong",
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "",
+              "artist": "",
+              "mode": "type",
+              "verdict": "pending",
+              "tokenGranted": false
+            },
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": [
+        {
+          "trackId": "PRINT00000000000000011",
+          "title": "Piosenka 11",
+          "artist": "Zespol Delta",
+          "year": 1971
+        }
+      ]
+    },
+    {
+      "move": "disable",
+      "player": null,
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            },
+            {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 3,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "9a98dd3b-a0fb-4118-97ef-d7c98a36f71e",
+            "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "card": {
+              "trackId": "PRINT00000000000000011",
+              "title": "Piosenka 11",
+              "artist": "Zespol Delta",
+              "year": 1971
+            },
+            "step": "guessing",
+            "gap": null,
+            "selected": null,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": {
+              "name": "gapPick",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": [
+        {
+          "trackId": "PRINT00000000000000012",
+          "title": "Piosenka 12",
+          "artist": "Zespol Alfa",
+          "year": 1972
+        }
+      ]
+    },
+    {
+      "move": "repeat",
+      "player": null,
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            },
+            {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            },
+            {
+              "trackId": "PRINT00000000000000011",
+              "title": "Piosenka 11",
+              "artist": "Zespol Delta",
+              "year": 1971
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 3,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "61da5b22-967f-4f02-873c-cbeae68ca6b5",
+            "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "card": {
+              "trackId": "PRINT00000000000000012",
+              "title": "Piosenka 12",
+              "artist": "Zespol Alfa",
+              "year": 1972
+            },
+            "step": "guessing",
+            "gap": null,
+            "selected": null,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": {
+              "name": "gapPick",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": [
+        {
+          "trackId": "PRINT00000000000000013",
+          "title": "Piosenka 13",
+          "artist": "Zespol Beta",
+          "year": 1973
+        }
+      ]
+    },
+    {
+      "move": "skip",
+      "player": "Kasia",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 1,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            },
+            {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            },
+            {
+              "trackId": "PRINT00000000000000011",
+              "title": "Piosenka 11",
+              "artist": "Zespol Delta",
+              "year": 1971
+            },
+            {
+              "trackId": "PRINT00000000000000012",
+              "title": "Piosenka 12",
+              "artist": "Zespol Alfa",
+              "year": 1972
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 3,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "c735a2ca-6970-4d64-bdb4-f8443c269a66",
+            "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "card": {
+              "trackId": "PRINT00000000000000013",
+              "title": "Piosenka 13",
+              "artist": "Zespol Beta",
+              "year": 1973
+            },
+            "step": "guessing",
+            "gap": null,
+            "selected": null,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": {
+              "name": "gapPick",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": [
+        {
+          "trackId": "PRINT00000000000000014",
+          "title": "Piosenka 14",
+          "artist": "Zespol Gamma",
+          "year": 1974
+        }
+      ]
+    },
+    {
+      "move": "trade",
+      "player": "Ola",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 0,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 3,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            },
+            {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            },
+            {
+              "trackId": "PRINT00000000000000011",
+              "title": "Piosenka 11",
+              "artist": "Zespol Delta",
+              "year": 1971
+            },
+            {
+              "trackId": "PRINT00000000000000012",
+              "title": "Piosenka 12",
+              "artist": "Zespol Alfa",
+              "year": 1972
+            },
+            {
+              "trackId": "PRINT00000000000000013",
+              "title": "Piosenka 13",
+              "artist": "Zespol Beta",
+              "year": 1973
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 3,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "5f28198b-8b80-4061-9ac4-c0e9acfc6a22",
+            "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "card": {
+              "trackId": "PRINT00000000000000014",
+              "title": "Piosenka 14",
+              "artist": "Zespol Gamma",
+              "year": 1974
+            },
+            "step": "guessing",
+            "gap": null,
+            "selected": null,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": {
+              "name": "gapPick",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": null
+        },
+        "result": null
+      },
+      "drawn": [
+        {
+          "trackId": "PRINT00000000000000015",
+          "title": "Piosenka 15",
+          "artist": "Zespol Delta",
+          "year": 1975
+        }
+      ]
+    },
+    {
+      "move": "lock-in",
+      "player": "Kasia",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 0,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 0,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              },
+              {
+                "trackId": "PRINT00000000000000015",
+                "title": "Piosenka 15",
+                "artist": "Zespol Delta",
+                "year": 1975
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            },
+            {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            },
+            {
+              "trackId": "PRINT00000000000000011",
+              "title": "Piosenka 11",
+              "artist": "Zespol Delta",
+              "year": 1971
+            },
+            {
+              "trackId": "PRINT00000000000000012",
+              "title": "Piosenka 12",
+              "artist": "Zespol Alfa",
+              "year": 1972
+            },
+            {
+              "trackId": "PRINT00000000000000013",
+              "title": "Piosenka 13",
+              "artist": "Zespol Beta",
+              "year": 1973
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 3,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "5f28198b-8b80-4061-9ac4-c0e9acfc6a22",
+            "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "card": {
+              "trackId": "PRINT00000000000000014",
+              "title": "Piosenka 14",
+              "artist": "Zespol Gamma",
+              "year": 1974
+            },
+            "step": "guessing",
+            "gap": null,
+            "selected": null,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": null,
+            "steals": [],
+            "stealEndsAt": null,
+            "stealRemaining": null,
+            "stealMs": 10000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": {
+              "name": "gapPick",
+              "endsAt": 1796670600000,
+              "leftMs": null,
+              "ms": 600000
+            }
+          },
+          "tieBreak": null,
+          "lastTrade": {
+            "id": 1,
+            "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "card": {
+              "trackId": "PRINT00000000000000015",
+              "title": "Piosenka 15",
+              "artist": "Zespol Delta",
+              "year": 1975
+            }
+          }
+        },
+        "result": null
+      },
+      "drawn": []
+    },
+    {
+      "move": "steal",
+      "player": "Tomek",
+      "snapshot": {
+        "phase": "playing",
+        "players": [
+          {
+            "id": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "name": "Kasia",
+            "color": "#33C0E4",
+            "avatar": "avatar-1",
+            "phone": true,
+            "token": "fake-player-key-5",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 0,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000006",
+                "title": "Piosenka 6",
+                "artist": "Zespol Gamma",
+                "year": 1966
+              },
+              {
+                "trackId": "PRINT00000000000000009",
+                "title": "Piosenka 9",
+                "artist": "Zespol Beta",
+                "year": 1969
+              }
+            ],
+            "stats": {
+              "steals": 1,
+              "right": 0
+            }
+          },
+          {
+            "id": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "name": "Ola",
+            "color": "#72F175",
+            "avatar": "avatar-2",
+            "phone": true,
+            "token": "fake-player-key-6",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 0,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000002",
+                "title": "Piosenka 2",
+                "artist": "Zespol Gamma",
+                "year": 1962
+              },
+              {
+                "trackId": "PRINT00000000000000007",
+                "title": "Piosenka 7",
+                "artist": "Zespol Delta",
+                "year": 1967
+              },
+              {
+                "trackId": "PRINT00000000000000015",
+                "title": "Piosenka 15",
+                "artist": "Zespol Delta",
+                "year": 1975
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 1
+            }
+          },
+          {
+            "id": "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "name": "Tomek",
+            "color": "#FFA43A",
+            "avatar": "avatar-3",
+            "phone": true,
+            "token": "fake-player-key-3",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000003",
+                "title": "Piosenka 3",
+                "artist": "Zespol Delta",
+                "year": 1963
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "fb90b082-4aca-4c94-9467-87293c14821a",
+            "name": "Babcia",
+            "color": "#DBC8A6",
+            "avatar": "avatar-5",
+            "phone": false,
+            "token": "fake-player-key-1",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000005",
+                "title": "Piosenka 5",
+                "artist": "Zespol Beta",
+                "year": 1965
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          },
+          {
+            "id": "2fcd7aac-76be-40fd-8f37-b603f3b3e0dd",
+            "name": "Jan",
+            "color": "#31E1C7",
+            "avatar": "avatar-4",
+            "phone": true,
+            "token": "fake-player-key-2",
+            "joinedAt": "2026-12-07T19:00:00.000Z",
+            "tokens": 2,
+            "timeline": [
+              {
+                "trackId": "PRINT00000000000000008",
+                "title": "Piosenka 8",
+                "artist": "Zespol Alfa",
+                "year": 1968
+              }
+            ],
+            "stats": {
+              "steals": 0,
+              "right": 0
+            }
+          }
+        ],
+        "table": {
+          "paused": false,
+          "pending": ["2fcd7aac-76be-40fd-8f37-b603f3b3e0dd"],
+          "editions": ["Printed", "Online"],
+          "deck": [],
+          "upcoming": [],
+          "discard": [
+            {
+              "trackId": "PRINT00000000000000004",
+              "title": "Piosenka 4",
+              "artist": "Zespol Alfa",
+              "year": 1964
+            },
+            {
+              "trackId": "PRINT00000000000000010",
+              "title": "Piosenka 10",
+              "artist": "Zespol Gamma",
+              "year": 1970
+            },
+            {
+              "trackId": "PRINT00000000000000011",
+              "title": "Piosenka 11",
+              "artist": "Zespol Delta",
+              "year": 1971
+            },
+            {
+              "trackId": "PRINT00000000000000012",
+              "title": "Piosenka 12",
+              "artist": "Zespol Alfa",
+              "year": 1972
+            },
+            {
+              "trackId": "PRINT00000000000000013",
+              "title": "Piosenka 13",
+              "artist": "Zespol Beta",
+              "year": 1973
+            }
+          ],
+          "order": [
+            "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "e132142a-8001-4a7a-8ec0-c321fa74970a",
+            "fb90b082-4aca-4c94-9467-87293c14821a",
+            "a1fad947-6836-4a59-a9dd-8f80f37ef56e"
+          ],
+          "turnIndex": 3,
+          "round": 1,
+          "target": 10,
+          "turn": {
+            "id": "5f28198b-8b80-4061-9ac4-c0e9acfc6a22",
+            "playerId": "a1fad947-6836-4a59-a9dd-8f80f37ef56e",
+            "card": {
+              "trackId": "PRINT00000000000000014",
+              "title": "Piosenka 14",
+              "artist": "Zespol Gamma",
+              "year": 1974
+            },
+            "step": "stealing",
+            "gap": 0,
+            "selected": null,
+            "outcome": null,
+            "cover": null,
+            "problem": null,
+            "durationMs": null,
+            "answer": {
+              "title": "",
+              "artist": "",
+              "mode": "type",
+              "verdict": "pending",
+              "tokenGranted": false
+            },
+            "steals": [],
+            "stealEndsAt": 1796670600000,
+            "stealRemaining": null,
+            "stealMs": 600000,
+            "thief": null,
+            "passed": [],
+            "stolenBy": null,
+            "autoNextStopped": false,
+            "ask": null,
+            "clock": null
+          },
+          "tieBreak": null,
+          "lastTrade": {
+            "id": 1,
+            "playerId": "b203ae0e-44da-4213-8c94-72c7b0f914db",
+            "card": {
+              "trackId": "PRINT00000000000000015",
+              "title": "Piosenka 15",
+              "artist": "Zespol Delta",
+              "year": 1975
+            }
+          }
+        },
+        "result": null
+      },
+      "drawn": []
+    }
+  ]
+}

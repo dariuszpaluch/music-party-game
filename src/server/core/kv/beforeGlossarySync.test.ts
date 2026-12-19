@@ -1,0 +1,162 @@
+import { readFileSync } from 'fs';
+import path from 'path';
+
+import { createCollections } from '../../collections/collectionRoutes';
+import { createGameDocument } from '../../game/gameStore';
+import { createFakeMusic } from '../../music/fakeMusic';
+import { createMusicRoutes } from '../../music/musicRoutes';
+import { createSpotifyMusic } from '../../music/spotifyMusic';
+import { createSongEdits } from '../../songs/songEdits';
+import { createSwitchedOffSongs } from '../../songs/switchedOffSongs';
+import { createFakeMusicBrainz } from '../../years/fakeMusicBrainz';
+import { createYears } from '../../years/yearRoutes';
+import { KvStore } from './KvStore';
+
+// Saved by the code before the glossary sync: a game in a steal window and every other kv document.
+const FIXTURES = path.join(__dirname, 'fixtures/before-glossary-sync');
+const COLLECTIONS = path.join(FIXTURES, 'collections');
+const OLD_KEYS = ['game', 'decks', 'songEdits', 'disabledSongs', 'years', 'music', 'spotify-auth'] as const;
+
+type OldCard = { trackId: string };
+type OldTurn = { gap: number; thief: { playerId: string }; steals: { gap: number }[] };
+type OldGame = {
+  players: { id: string; token: string }[];
+  removed: { id: string; token: string }[];
+  table: { pending: string[]; editions: string[]; discard: OldCard[]; lastTrade: { card: OldCard }; turn: OldTurn };
+  undo: { snapshot: { table: { turn: OldTurn } } }[];
+};
+
+const fixture = <T = unknown>(key: (typeof OLD_KEYS)[number]): T =>
+  JSON.parse(readFileSync(path.join(FIXTURES, `${key}.json`), 'utf8')) as T;
+const oldGame = fixture<OldGame>('game');
+
+const storeWithFixtures = async (): Promise<KvStore> => {
+  const store = new KvStore(':memory:');
+  await Promise.all(OLD_KEYS.map((key) => store.put(key, fixture(key))));
+
+  return store;
+};
+
+describe('kv data saved before the glossary sync', () => {
+  let store: KvStore;
+
+  beforeEach(async () => {
+    store = await storeWithFixtures();
+  });
+  afterEach(() => store.close());
+
+  it('reads the game with the Player keys, the Turn skip, the Dropped cards and the last trade', async () => {
+    const game = await createGameDocument(store).get();
+
+    expect(game.players.map(({ id, playerKey }) => [id, playerKey])).toEqual(
+      oldGame.players.map(({ id, token }) => [id, token]),
+    );
+    expect(game.removed).toEqual(oldGame.removed.map(({ id, token }) => ({ id, playerKey: token })));
+    expect(game.settings.times).toEqual({
+      selection: 45,
+      answerVoice: 12,
+      answerType: 25,
+      steal: 15,
+      thiefSelection: 11,
+      autoAdvance: 30,
+    });
+    expect(game.table).toMatchObject({
+      turnSkip: oldGame.table.pending,
+      collections: oldGame.table.editions,
+      droppedCards: oldGame.table.discard.map(({ trackId }) => expect.objectContaining({ spotifyId: trackId })),
+      lastTrade: { card: { spotifyId: oldGame.table.lastTrade.card.trackId } },
+    });
+  });
+
+  it('reads the turn in the middle of a steal window, with the Thief still selecting', async () => {
+    const { turn } = (await createGameDocument(store).get()).table!;
+
+    expect(turn).toMatchObject({
+      step: 'stealing',
+      position: oldGame.table.turn.gap,
+      thief: { playerId: oldGame.table.turn.thief.playerId, selecting: true },
+      clock: { name: 'thiefSelection' },
+    });
+  });
+
+  it('reads the old undo moves answer (Verdict) and lock-in as verdict and answer', async () => {
+    const { undo } = await createGameDocument(store).get();
+
+    expect(undo.map(({ move }) => move)).toEqual([
+      'ask-yes',
+      'answer',
+      'pass',
+      'reveal',
+      'verdict',
+      'next',
+      'ask-no',
+      'steal',
+      'steal',
+      'reveal',
+      'next',
+      'answer',
+      'reveal',
+      'next',
+      'omit-song',
+      'repeat-turn',
+      'skip',
+      'trade',
+      'answer',
+      'steal',
+    ]);
+  });
+
+  it('reads the turns saved in the undo snapshots', async () => {
+    const turns = (await createGameDocument(store).get()).undo.map(({ snapshot }) => snapshot.table!.turn);
+    const oldTurns = oldGame.undo.map(({ snapshot }) => snapshot.table.turn);
+
+    expect(new Set(turns.map(({ clock }) => clock?.name))).toEqual(
+      new Set([undefined, 'selection', 'ask', 'answerStep', 'thiefSelection', 'autoAdvance']),
+    );
+    expect(new Set(turns.map(({ step }) => step))).toEqual(new Set(['placing', 'stealing', 'revealed']));
+    expect(turns.some(({ autoAdvanceStopped }) => autoAdvanceStopped)).toBe(true);
+    expect(turns.map(({ position }) => position)).toEqual(oldTurns.map(({ gap }) => gap));
+    expect(turns.flatMap(({ steals }) => steals.map(({ position }) => position))).toEqual(
+      oldTurns.flatMap(({ steals }) => steals.map(({ gap }) => gap)),
+    );
+  });
+
+  it('reads the picked Collections, the song edits and the Switched-off songs', async () => {
+    const collections = createCollections({
+      store,
+      dir: COLLECTIONS,
+      years: async () => ({}),
+      switchedOff: async () => [],
+      edits: async () => ({}),
+    });
+
+    expect((await collections.catalog()).picked).toEqual(fixture<{ picked: string[] }>('decks').picked);
+    expect(await createSongEdits({ store }).get()).toEqual(fixture('songEdits'));
+    expect(await createSwitchedOffSongs({ store }).list()).toEqual(fixture('disabledSongs'));
+  });
+
+  it('reads the years with the Collection year, the Original year and the unsure reason', async () => {
+    const years = createYears({ store, dir: COLLECTIONS, client: createFakeMusicBrainz(), edits: async () => ({}) });
+
+    expect(await years.map()).toMatchObject({
+      PRINT00000000000000040: { collectionYear: 2000, year: 2000, status: 'fixed' },
+      ONLINE0000000000000001: { collectionYear: 1981, originalYear: 1981, year: 1981, status: 'ok' },
+      ONLINE0000000000000002: {
+        collectionYear: 1982,
+        originalYear: 1990,
+        year: 1982,
+        status: 'unsure',
+        reason: 'later-than-collection',
+      },
+      ONLINE0000000000000003: { collectionYear: 1983, year: 1983, status: 'unsure', reason: 'no-match' },
+    });
+  });
+
+  it('reads the music settings with the Reveal volume and the Quiet volume, and the Spotify login', async () => {
+    const music = createMusicRoutes({ music: createFakeMusic(), store });
+    const spotify = createSpotifyMusic({ store, clientId: 'client', clientSecret: 'secret', fetchFn: jest.fn() });
+
+    expect([await music.revealVolume(), await music.quietVolume()]).toEqual([70, 25]);
+    expect(await spotify.connected()).toBe(true);
+  });
+});

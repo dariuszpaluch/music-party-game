@@ -118,6 +118,10 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: GLOSSARY_WORDS, files: /^(pnpm-lock\.yaml|vendor\/|docs\/code-names\.md|scripts\/name-check\/)/ },
   { words: GLOSSARY_WORDS, files: /^GLOSSARY\.md$/, text: /^_Avoid_:.*$/g },
   { words: ['game name'], files: /^README\.md$/ },
+  // Saved data of the code before the glossary sync, and the test that reads it.
+  {
+    words: GLOSSARY_WORDS,
+    files: /^src\/server\/core\/kv\/(fixtures\/before-glossary-sync\/|beforeGlossarySync\.test\.ts$)/,
 
   { words: ['gap'], files: /\.css$/, text: /(?<![\w-])(row-|column-)?gap\s*:/g },
   { words: ['gap'], files: /\.tsx$/, text: /\b(rowGap|columnGap)\b/g },

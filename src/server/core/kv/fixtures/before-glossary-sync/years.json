@@ -1,0 +1,43 @@
+{
+  "PRINT00000000000000040": {
+    "csvYear": 2000,
+    "year": 2000,
+    "status": "fixed"
+  },
+  "ONLINE0000000000000004": {
+    "csvYear": 1984,
+    "year": 1984,
+    "status": "fixed"
+  },
+  "ONLINE0000000000000001": {
+    "csvYear": 1981,
+    "status": "ok",
+    "year": 1981,
+    "mbYear": 1981
+  },
+  "ONLINE0000000000000002": {
+    "csvYear": 1982,
+    "status": "unsure",
+    "year": 1982,
+    "reason": "later-than-csv",
+    "mbYear": 1990
+  },
+  "ONLINE0000000000000003": {
+    "csvYear": 1983,
+    "status": "unsure",
+    "year": 1983,
+    "reason": "no-match"
+  },
+  "ONLINE0000000000000005": {
+    "csvYear": 1985,
+    "status": "unsure",
+    "year": 1985,
+    "reason": "no-match"
+  },
+  "ONLINE0000000000000006": {
+    "csvYear": 1986,
+    "status": "unsure",
+    "year": 1986,
+    "reason": "no-match"
+  }
+}
