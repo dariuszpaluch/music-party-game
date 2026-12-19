@@ -38,7 +38,6 @@ const matcherOf = ({ word, match }: OldWord, oldWords: readonly OldWord[]): ((li
   }
 
   const pattern = partsPattern(word);
-  // The text of a longer old word that holds this one is that word only: `trackId` is "track id", not also "track".
   const longer = oldWords
     .filter((other) => !other.match && other.word !== word && pattern.test(lineOf(other.word).parts))
     .map((other) => partsPattern(other.word, 'g'));

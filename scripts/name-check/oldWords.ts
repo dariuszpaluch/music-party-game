@@ -78,7 +78,6 @@ export const OLD_WORDS = [
   { word: 'UndoMove', ticket: 'GS 07', match: /\b(UndoMove|UNDO_MOVES)\b/ },
   { word: 'canSkip', ticket: 'GS 07', match: /\bcanSkip\b/ },
   { word: 'onSkip', ticket: 'GS 07', match: /\bonSkip\b/ },
-  // The route of the Verdict. Not the module `src/server/game/answer.ts`.
   { word: '/game/answer', ticket: 'GS 07', match: /(?<![\w.])\/game\/answer\b(?!\.)/ },
 
   { word: 'gap', ticket: 'GS 08, GS 09' },
@@ -86,7 +85,6 @@ export const OLD_WORDS = [
   { word: 'bad gap', ticket: 'GS 09' },
   { word: 'gap taken', ticket: 'GS 09' },
 
-  // Names that GS 10 renames as a whole: GS 08 keeps their `gap`, so each saved key is renamed once.
   { word: 'select gap', ticket: 'GS 10' },
   { word: 'selected gap', ticket: 'GS 10' },
   { word: 'pick gap', ticket: 'GS 10' },
@@ -134,7 +132,6 @@ export const OLD_WORDS = [
 
 type Word = (typeof OLD_WORDS)[number]['word'];
 
-/** The game name is banned everywhere but `README.md`, also where the glossary words are skipped. */
 const GLOSSARY_WORDS = OLD_WORDS.map(({ word }) => word).filter((word) => word !== 'game name');
 
 /** The "Exceptions" of `docs/code-names.md`: an old word in another sense. */
@@ -142,9 +139,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: GLOSSARY_WORDS, files: /^(pnpm-lock\.yaml|vendor\/|docs\/code-names\.md|scripts\/name-check\/)/ },
   { words: GLOSSARY_WORDS, files: /^GLOSSARY\.md$/, text: /^_Avoid_:.*$/g },
   { words: ['game name'], files: /^README\.md$/ },
-  // Saved data of the code before the glossary sync.
   { words: GLOSSARY_WORDS, files: /^src\/server\/core\/kv\/fixtures\/before-glossary-sync\// },
-  // The test that reads it: the old keys in its types of the old data, and the old kv keys and undo move.
   {
     words: ['edition', 'decks', 'track id', 'disabled', 'pending', 'discard', 'gap', 'lock in'],
     files: /^src\/server\/core\/kv\/beforeGlossarySync\.test\.ts$/,
@@ -157,7 +152,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     words: ['disabled', 'enabled'],
     text: /\[disabled\]|:(disabled|enabled)\b|\baria-disabled\b|\b(toBeDisabled|toBeEnabled)\b|\bhasAttribute\('disabled'\)/g,
   },
-  // The prop of a button and the DOM property in tests. Not a property of song data, such as `data.disabled`.
   {
     words: ['disabled'],
     files: /\.tsx$/,
@@ -178,7 +172,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     words: ['track'],
     text: /\bMusicBackend(\.track|\['track'\])|\bmusic\.track\b|\b(SpotifyTrack|fakeTrack|trackGate|FAKE_UNAVAILABLE_TRACK)\b/g,
   },
-  // The `track` method of the music interface, in the interface and in the fake backends.
   {
     words: ['track'],
     files: /^src\/(server\/music\/(fakeMusic|musicPlayer)|simulation\/harness)\.ts$/,
@@ -192,7 +185,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['decks'], text: /(?<![\w/.-])decks\/|(?<![\w.-])\.?\/decks\b/g },
   { words: ['decks'], text: /\bDECKS_DIR\b/g },
   { words: ['decks'], files: /^\.dockerignore$/, text: /^decks$/g },
-  // The old kv keys that the old-data reader still reads.
   {
     words: ['decks', 'edition', 'pending', 'discard', 'disabled'],
     text: /\bold (kv )?key `(decks|table\.editions|table\.pending|table\.discard|disabledSongs)`/g,
@@ -206,7 +198,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pick'], text: /\bPick</g },
   { words: ['pick'], text: /\bpick(s|ed)? (a|the|one) (speaker|avatar|free one)\b/gi },
   { words: ['pick'], files: /^GLOSSARY\.md$/, text: /\bpicks the \*\*Collections\*\*|\bcan pick for a game\b/g },
-  // `pick` of a speaker and of the picked Collections. Not a Position.
   { words: ['pick'], text: /\b(pickSpeaker|speakerPick|lobbyPickTitle|CollectionPick(Status|Settings))\b/g },
   { words: ['pick'], files: /^src\/server\/collections\/collectionRoutes\.ts$/, text: /\bpickSchema\b/g },
   {
@@ -227,16 +218,12 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\bconst late = new Promise\b|\bError\('late'\)|\bpromise, late\b/g,
   },
   { words: ['late'], text: /\btoo late\b|\ba late click\b/gi },
-  // The old names of the Player key: a phone that joined before the rename still has them, so the server and the phone read them.
   { words: ['seat', 'player token'], text: /\bmp_seat\b|\bmusic-party-seat\b|\bX-Player-Token\b/g },
-  // The old kv key `table.pending` (the Turn skip) that the old-data reader still reads.
   {
     words: ['pending'],
     files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
     text: /'table\.pending'|\bpending: \[|\brename pending to\b/g,
   },
-  // The old saved names of the Answer step, the turn step, the Dropped cards and the Quiet volume that the old-data reader
-  // still reads.
   {
     words: ['guess', 'guessing', 'title voice', 'title type', 'discard'],
     files: /^src\/server\/(core\/kv\/savedData|game\/state\.test|music\/musicRoutes\.test)\.ts$/,
@@ -247,21 +234,17 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\bserver restart(s|ed)?\b|\b(across|after) a restart\b|\ba restart leaves\b|\brestarts the (app|shown time)\b|\bby every restart\b|\(a restart, a new game\)/gi,
   },
   { words: ['restart'], files: /^docker-compose\.yml$/, text: /^\s*restart: unless-stopped$/g },
-  // The old saved names of the moves and of the Auto-advance that the old-data reader still reads.
   {
     words: ["move 'disable'", "move 'repeat'", 'auto next'],
     files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
     text: /'disable'|'repeat'|\bautoNext(Stopped)?\b/g,
   },
-  // The old saved names of the Song id, the music problem, the Switched-off songs and the years that the old-data
-  // reader still reads.
   {
     words: ['track id', 'track', 'disabled', 'csv year', 'mb year', 'later than csv'],
     files:
       /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test|years\/yearRoutes\.test|songs\/switchedOffSongs\.test)\.ts$/,
     text: /\btrackId\b|'track-unavailable'|"track-unavailable"|'disabledSongs'|`disabledSongs`|\b(csvYear|mbYear)\b|'later-than-csv'/g,
   },
-  // "disabled" of a button or a tile in the docs. Not a Switched-off song.
   {
     words: ['disabled'],
     files: /^docs\/features\/(collections-and-songs|lobby-and-join|turn|undo|years)\.md$/,
@@ -273,9 +256,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     words: ['timer'],
     text: /\b(set|clear)(Timeout|Interval)\b|\b\w*FakeTimers\b|\b\w*Timers\w*\b|\bconst timer = set\w+|\(timer\)|\b\w*(clockTimer|ClockTimer)\w*\b|\bclock timer\b/g,
   },
-  // The ARIA role of a countdown.
   { words: ['timer'], text: /\brole="timer"|\bgetByRole\('timer'\)/g },
-  // A JavaScript timer that waits before it sends or gives up.
   { words: ['timer'], files: /SettingsPanel\.tsx$/, text: /\btimer(\.current\b| = useRef\b)/g },
   {
     words: ['timer'],
@@ -284,19 +265,16 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   },
   { words: ['timer'], files: /^e2e\/speaker\.spec\.ts$/, text: /\bthe pause timer\b/g },
   { words: ['host end'], text: /\bhost-end-steal\b/g },
-  // The old saved names of the Selection clock, its time and the Answer move that the old-data reader still reads.
   {
     words: ['gap pick', 'lock in', 'picked gap'],
     files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
     text: /\bgapPick\b|'lock-in'|\bpickedGap: null\b/g,
   },
-  // The old saved names of the thief's Selection and its clock that the old-data reader still reads.
   {
     words: ['pick', 'picking'],
     files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
     text: /\bthiefPick\b|'table\.turn\.thief\.picking'|\bpicking: true\b/g,
   },
-  // The old saved key `gap` of a Position that the old-data reader still reads.
   {
     words: ['gap'],
     files: /^src\/server\/(core\/kv\/savedData|game\/state\.test)\.ts$/,
@@ -308,7 +286,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\bMAX_PLAIN_GAP\b|\ba big gap\b|\bthe gap is over\b/g,
   },
   { words: ['gap'], files: /^src\/server\/years\/musicBrainz\.ts$/, text: /\bMIN_GAP_MS\b/g },
-  // The space between an avatar and its ring.
   { words: ['gap'], files: /\.(tsx|css)$/, text: /\b(ringGap|gapWidth)\b|--(ring-gap|gap-w)\b/g },
   { words: ['slot'], files: /^src\/server\/game\/turn\.ts$/, text: /`slotFits`/g },
   { words: ['slot'], files: /^src\/simulation\/(undoMoves|endMoves)\.ts$/, text: /\bslot\b/g },

@@ -129,8 +129,7 @@ describe('the old names of docs/code-names.md', () => {
   const namesIn = (text: string): string[] =>
     [...text.matchAll(/`([^`]+)`|"([^"]+)"/g)].map(([, code, prose]) => code ?? prose);
 
-  // The Renames table also names the places of a rename. They keep their name.
-  const PLACES = [
+  const PLACES_OF_A_RENAME = [
     'game',
     'POST /years/check',
     'POST /songs/:spotifyId',
@@ -177,12 +176,10 @@ describe('the old names of docs/code-names.md', () => {
       .split('\n')
       .filter((line) => line.startsWith('| ') && !/^\| (Old word|---) /.test(line))
       .flatMap((line) => namesIn(line.split(' | ')[0]));
-    const unseen = new Set([...namesIn(section('### Names the check cannot see')), ...PLACES]);
-    // Without the Exceptions: the question is whether a rule bans the name, not whether a file may keep it.
+    const unseen = new Set([...namesIn(section('### Names the check cannot see')), ...PLACES_OF_A_RENAME]);
+    const rulesWithoutExceptions: NameRules = { oldWords: OLD_WORDS, exceptions: [] };
     const foundLines = new Set(
-      findOldWords([{ path: 'src/a.ts', text: oldNames.join('\n') }], { oldWords: OLD_WORDS, exceptions: [] }).map(
-        ({ line }) => line,
-      ),
+      findOldWords([{ path: 'src/a.ts', text: oldNames.join('\n') }], rulesWithoutExceptions).map(({ line }) => line),
     );
 
     expect(oldNames).toContain('wrongLock');

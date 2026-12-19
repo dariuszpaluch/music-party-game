@@ -1,10 +1,10 @@
-/**
- * A dot path into a document. `*` is every item of an array or every value of an object. `**` is the container there
- * and every container under it, so `**.trackId` is the key at every depth.
- */
 type Path = string;
 
-/** `key`: the path of an old key, renamed to `to`. `value`: the path of a string; the value `from` becomes `to`. */
+/**
+ * `key`: the path of an old key, renamed to `to`. `value`: the path of a string; the value `from` becomes `to`. A path
+ * is a dot path into the document. `*` is every item of an array or every value of an object. `**` is the container
+ * there and every container under it, so `**.trackId` is the key at every depth.
+ */
 export type Rename = { key: Path; to: string } | { value: Path; from: string; to: string };
 
 export type DocumentRenames = {
@@ -119,7 +119,6 @@ const renameKey = (node: Container, from: string, to: string): Container => {
   return Object.fromEntries(Object.entries(node).map(([key, item]) => [key === from ? to : key, item]));
 };
 
-/** `change` gets each container that holds the last segment of `path`. */
 const changeAt = (node: unknown, path: Path, change: (parent: Container, last: string) => Container): unknown => {
   const [segment = '', ...rest] = path.split('.');
 
@@ -154,11 +153,9 @@ const applyWithCopies =
       applyRename(document, rename),
     );
 
-/** A value saved before the documents had versions is not an envelope: it is version 0. */
 const isEnvelope = (raw: unknown): raw is { dataVersion: unknown; data: unknown } =>
   isContainer(raw) && !Array.isArray(raw) && Object.keys(raw).length === 2 && 'dataVersion' in raw && 'data' in raw;
 
-/** A version this build does not know (a newer build saved it) must not be read: a write would lower it. */
 const versionOf = (dataVersion: unknown, renames: DocumentRenames): number => {
   const last = renames.steps.length;
 

@@ -12,7 +12,6 @@ import { createFakeMusicBrainz } from '../../years/fakeMusicBrainz';
 import { createYears } from '../../years/yearRoutes';
 import { KvStore } from './KvStore';
 
-// Saved by the code before the glossary sync: a game in a steal window and every other kv document.
 const FIXTURES = path.join(__dirname, 'fixtures/before-glossary-sync');
 const COLLECTIONS = path.join(FIXTURES, 'collections');
 const OLD_KEYS = ['game', 'decks', 'songEdits', 'disabledSongs', 'years', 'music', 'spotify-auth'] as const;

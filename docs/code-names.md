@@ -116,6 +116,7 @@ The kv `game` document saves each Card with its `trackId` key, so the rename nee
 `pnpm check:names` fails on an old word of this list in a file name or a line, and gives the file and the line. The rules are in `scripts/name-check/oldWords.ts`:
 
 - `OLD_WORDS`: the old words. A word matches a part of a name (camelCase, kebab-case, snake_case) or a word of prose, also in the plural: `seatToken`, `SEAT_KEY` and "seats" hold `seat`, `pauseAt` does not.
+  A longer old word wins: `trackId` is the old word `track id`, not also `track`. The rule for `/game/answer` bans the route of the Verdict only, not the module `src/server/game/answer.ts` of the Answer.
 - `EXCEPTIONS`: the Exceptions above, as narrow rules (a file, a text pattern, or both).
 
 Every old word of the list fails outside the Exceptions. When the check finds an old word in another sense, add a narrow rule to `EXCEPTIONS` and a line to the Exceptions above.

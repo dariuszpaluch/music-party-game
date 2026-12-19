@@ -1,7 +1,6 @@
 import type { JoinedPlayer } from '../../shared/game';
 
 const PLAYER_KEY_STORAGE = 'music-party-player-key';
-/** The name and shape before the rename. A phone that joined before the update still reads it. */
 const FORMER_PLAYER_KEY_STORAGE = 'music-party-seat';
 
 const parse = (name: string): unknown => JSON.parse(localStorage.getItem(name) ?? 'null');
