@@ -23,6 +23,7 @@ Board: `UI-SongControls`.
 ## Code
 
 - `src/server/game/undo.ts` - `recordUndo`, `undoLast`.
+- `src/server/game/move.ts` - `playRule` names the undo step of each Move kind (`undo: null`: not undoable). The table test in `move.test.ts` checks it.
 
 ## Decisions and limits
 
