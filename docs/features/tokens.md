@@ -5,13 +5,13 @@
 - Each player starts with 2 tokens and never holds more than 5 (`START_TOKENS`, `MAX_TOKENS`). A token is never given above the cap.
 - Ways to get a token: a right typed answer, or a host verdict "+1 żeton" (see `turn.md`).
 - Ways to spend tokens (costs: `SKIP_COST`, `TRADE_COST`, `STEAL_COST`):
-  - Skip ("Pomiń", 1): only the active player, in the gap pick. The song is a Dropped card, the same player gets the next card, no Position, no answer. The new song plays from the start position at the Quiet volume.
+  - Skip ("Pomiń", 1): only the active player, in the Selection. The song is a Dropped card, the same player gets the next card, no Position, no answer. The new song plays from the start position at the Quiet volume.
   - Trade ("Wymień", 3): any player, any time of a running game (not paused). The top card of the deck goes into the right place of the timeline. No Position to choose and no answer.
   - Steal (1): other players, in the steal window (`steal.md`).
 - A refused action costs nothing.
 - A trade shows a notice on the TV for 7 s.
-- A skip clears the picked Position and the typed answer. A trade during the gap pick clears the Position, because the timeline changed.
-- A trade by the active player after the lock-in is refused (`locked-in`): it would shift the locked Position. Other players may trade in the steal window.
+- A skip clears the Selection and the typed answer. A trade during the Selection clears the Position, because the timeline changed.
+- A trade by the active player after the Answer is refused (`answer-given`): it would shift the Position of the Answer. Other players may trade in the steal window.
 - A trade that reaches the target counts at the end of the round (see `game-end.md`).
 - The player's own skip does not touch the Switched-off songs. The host's "Wyłącz piosenkę" (Omit song) does (see `host-controls.md`).
 

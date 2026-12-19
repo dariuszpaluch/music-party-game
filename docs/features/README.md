@@ -5,7 +5,7 @@ One file per feature, with the sections What it does, Design, Code (1-3 entry po
 - [lobby-and-join.md](lobby-and-join.md) - host lobby, joining from a phone, avatars, names, the Turn skip of a join in a running game.
 - [collections-and-songs.md](collections-and-songs.md) - Collections, the Song list, switching songs off, song edits.
 - [years.md](years.md) - original years from MusicBrainz and the "unsure" rule.
-- [turn.md](turn.md) - gap pick, Ask step, Answer step, answer check, clocks, reveal.
+- [turn.md](turn.md) - Selection, Ask step, Answer step, answer check, clocks, reveal.
 - [tokens.md](tokens.md) - earning tokens, skip and trade.
 - [steal.md](steal.md) - the steal window, the thief, passing.
 - [game-end.md](game-end.md) - target, last round, tie-break, ranking, end screens.

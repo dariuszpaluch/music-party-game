@@ -3,15 +3,15 @@
 ## What it does
 
 - The host takes back the last move. It asks first and names the move ("Cofnąć: ...?"). It can be pressed again for earlier moves. At most 20 steps (`UNDO_LIMIT`).
-- Moves that can be undone: TAK or NIE to the ask step, lock-in (with the window or reveal it opens), reveal (a clock that closed a window), host verdict, skip, trade, steal (the press, the pick, the timeout), pass ("Nie kradnę"), "Następny" (Next, also the Auto-advance), "Wyłącz piosenkę" (Omit song), "Powtórz turę" (Repeat turn). The `Move` names are in `MOVES` (`src/shared/game.ts`).
-- Not undoable: pause and resume, add or remove a player, a join in a running game, settings, a tap on a Position (select) and a confirmed Position, the host's stop of the Auto-advance, Replay song.
+- Moves that can be undone: TAK or NIE to the ask step, the Answer (with the window or reveal it opens), reveal (a clock that closed a window), host verdict, skip, trade, steal (the press, the pick, the timeout), pass ("Nie kradnę"), "Następny" (Next, also the Auto-advance), "Wyłącz piosenkę" (Omit song), "Powtórz turę" (Repeat turn). The `Move` names are in `MOVES` (`src/shared/game.ts`).
+- Not undoable: pause and resume, add or remove a player, a join in a running game, settings, a Selection and a Confirmed selection, the host's stop of the Auto-advance, Replay song.
 - Disabled while the game is paused (`paused`): "Wznów" would resume the old song.
 
 ## Restore rules
 
 - The players, `removed`, the lobby target and `table.paused` keep what is now. Removing a player and every join clear the stack, so a removed player never comes back and a new player never vanishes. Start and End game clear it too.
 - A restored steal window, thief clock or turn clock gets its full length again, not the time left at the snapshot.
-- A restored turn after a lock-in goes back to the Answer step with the full time. An undone "Następny" brings the reveal back with a full Auto-advance countdown.
+- A restored turn after an Answer goes back to the Answer step with the full time. An undone "Następny" brings the reveal back with a full Auto-advance countdown.
 - Undoing Omit song switches the song on again.
 - Music after an undo: the restored song plays from the start (the Quiet volume in the placing or the stealing step, the Reveal volume when revealed). A revealed turn of the song that already plays only runs the reveal effect.
 - The host sends `depth` with the move (guard: `../architecture.md`, Invariants).
@@ -28,6 +28,6 @@ Board: `UI-SongControls`.
 
 - The stack is in the kv document `game`, so a server restart keeps it. A snapshot leaves out the deck. A game saved with the old move names (`answer` for a Verdict, `disable`, `repeat`) loads with the new ones (`verdict`, `omit-song`, `repeat-turn`): step 6 of the old-data reader. It holds only the cards the move drew, so the document stays small.
 - A song that Spotify could not play and the game swapped after the move is not put back in the deck by an undo.
-- After an undo of a lock-in, every screen already knows the song. The turn opens again with the same song.
+- After an undo of an Answer, every screen already knows the song. The turn opens again with the same song.
 - A restored turn leaves `upcoming` as it is now: the deck loader moved those ids on since the snapshot, and the old list would load them twice.
 - A thief who is still picking keeps the steal window frozen after an undo: the steal clock runs on after the pick.

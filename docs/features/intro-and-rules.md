@@ -11,7 +11,7 @@
 Design notes:
 - The rules and the intro do not pause the game. Use "Pauza" first to explain.
 - The phone rules screen has no step bars or loop.
-- The intro is client state, not a game phase: the server starts the first song and the gap clock at once at the start request, so the intro must come before the request. A reload or a server restart in a game never shows it. The cost: a refusal of the server (no players, no speaker) shows after the intro.
+- The intro is client state, not a game phase: the server starts the first song and the Selection clock at once at the start request, so the intro must come before the request. A reload or a server restart in a game never shows it. The cost: a refusal of the server (no players, no speaker) shows after the intro.
 
 ## Code
 

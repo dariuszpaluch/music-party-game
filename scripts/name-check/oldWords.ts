@@ -86,8 +86,8 @@ export const OLD_WORDS = [
   { word: 'gap clock', ticket: 'GS 10' },
   { word: 'gap locked', ticket: 'GS 10' },
 
-  { word: 'pick', ticket: 'GS 10, GS 11' },
-  { word: 'picking', ticket: 'GS 10, GS 11' },
+  { word: 'pick', ticket: 'GS 11' },
+  { word: 'picking', ticket: 'GS 11' },
   { word: 'lock in', ticket: 'GS 10' },
   { word: 'locked in', ticket: 'GS 10' },
   { word: 'timer', ticket: 'GS 10' },
@@ -275,22 +275,8 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
  * check then fails where a word is still used.
  */
 export const NOT_RENAMED_YET: Partial<Record<Word, 'anywhere' | RegExp>> = {
-  'select gap': 'anywhere',
-  'selected gap': 'anywhere',
-  'pick gap': 'anywhere',
-  'picked gap': 'anywhere',
-  'confirm gap': 'anywhere',
-  'locked gap': 'anywhere',
-  'gap pick': 'anywhere',
-  'gap confirm': 'anywhere',
-  'gap clock': 'anywhere',
-  'gap locked': 'anywhere',
-
   pick: 'anywhere',
   picking: 'anywhere',
-  'lock in': 'anywhere',
-  'locked in': 'anywhere',
-  timer: 'anywhere',
 
   challenger: 'anywhere',
   stealer: 'anywhere',

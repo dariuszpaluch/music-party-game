@@ -23,9 +23,9 @@ A map of the code, the rules it must keep and the parts every feature shares. It
 - No view holds the current song before the reveal: not the title, artist, year, cover or Spotify id, and not the answer text. The Deck (`deck`, `upcoming`), the Dropped cards and the Player keys are in no view. The host's song list leaves the song of the turn out until the reveal (`listedRow`).
 - The rules get only complete cards (title, artist, year). Cards a collection file gives only as a Spotify link are loaded outside the rules (`deckLoader.ts`); a failed one leaves the deck. The loader writes the game with `saveChange`, without `changeGame`: it touches no clock and no view.
 - Spotify data does not outlive the game: it lives only in the game's cards, and the unsure years with a Spotify year are deleted when the host leaves the game or starts a new one (`forgetSpotifyYears`). The action log writes a card with Spotify data as its Spotify id only (`describeChange`). Code: `views.ts`. Test: `simulation/leaks.ts` (`noSongBeforeReveal`) and the party specs.
-- A phone view never holds `problem` (the music error): the host fixes it. The Position the active player selects is public on purpose: the table of every view shows it.
+- A phone view never holds `problem` (the music error): the host fixes it. The Confirmed selection of the active player is public on purpose: the table of every view shows it.
 - A host click that names a turn (`turnId`, the random `turn.id`) acts only on that turn. After the turn moved on, the click changes nothing (refused as `stale-turn`, or ignored). The undo has the same guard (`stale-undo`, by `depth`).
-- Rules are pure: state in, state out. Time and random are injected (`now`, `random`), so tests and the simulator control them. Music and timers are effects around the rules.
+- Rules are pure: state in, state out. Time and random are injected (`now`, `random`), so tests and the simulator control them. Music and the `ClockTimer` are effects around the rules.
 - The game clock never moves by itself in a test. A test or the simulator ends a clock on purpose (`party.endClock()`, `clockMoves.ts`).
 - The host API has no login unless `HOST_KEY` is set: the game runs only at home. A phone acts only with its Player key.
 - Every request passes `requestGuards` (`createAppServer` runs them first, files and `/healthz` too):
@@ -42,9 +42,9 @@ A map of the code, the rules it must keep and the parts every feature shares. It
 
 - **Game state and kv.** One kv document `game` (`createGameDocument`, `gameSchema`). `changeGame` also waits for a loading card when the deck is empty (`deckLoader.ready`) and starts the background refill after a draw. Old saved games read with defaults, so a schema change must stay readable. Other documents: `collections` (it reads the old key `decks` when it has no value), `music`, `spotify-auth`, `years`, `songEdits`, `switchedOffSongs`. All live in `DATA_DIR/store.sqlite`. Keep the file name. A renamed key needs `formerKey` in `SAVED_RENAMES`, or the saved data is lost.
 - **Views per role.** `hostView` for the TV, `playerView` for a phone, `{ removed: true }` for a removed player. After each change `hub.publish` sends each stream its own view (event `view`). The browser side is `useViewStream`.
-- **Clocks.** `settleClock` runs after every change and gives the step its clock (`gapPick`, `ask`, `answerStep`, `thiefPick`, `autoAdvance`; the steal window has its own fields). `createClockTimer` arms one timer for the next deadline (`nextDeadline`) and applies `finishClocks` when it fires. Views carry `remainingMs`; a screen counts down on its own clock.
+- **Clocks.** `settleClock` runs after every change and gives the step its clock (`selection`, `ask`, `answerStep`, `thiefPick`, `autoAdvance`; the steal window has its own fields). `createClockTimer` arms one `setTimeout` for the next deadline (`nextDeadline`) and applies `finishClocks` when it fires. Views carry `remainingMs`; a screen counts down on its own clock.
 - **Undo.** `recordUndo` wraps a move and saves a snapshot of the game before it, with the cards the move drew. `undoLast` restores it. A move that changes nothing adds no step.
-- **Settings.** `GameSettings` (times, answer mode, song start) live in the game document. `clockMs` and `timerMs` read them. The environment is read only in `config.ts`.
+- **Settings.** `GameSettings` (times, answer mode, song start) live in the game document. `clockMs` and `clockSettingMs` read them. The environment is read only in `config.ts`.
 ## Decisions and limits
 
 Server wiring (`app.ts`, `actionLog.ts`):
