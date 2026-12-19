@@ -14,7 +14,6 @@ import {
   PHASES,
   PLAYER_COLORS,
   START_TOKENS,
-  STEAL_MS,
   SONG_START_MAX_S,
   CLOCK_MAX_S,
   CLOCK_MIN_S,
@@ -97,15 +96,7 @@ export const turnSchema = z.object({
   answer: answerSchema.nullable().default(null),
   steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })).default([]),
   /** Null outside the stealing step. Frozen while paused and while the thief selects. */
-  stealWindow: deadlineSchema
-    // A game saved before step 11 can lack some of the old fields: they get the defaults the old fields had.
-    .extend({
-      endsAt: deadlineSchema.shape.endsAt.default(null),
-      leftMs: deadlineSchema.shape.leftMs.default(null),
-      ms: deadlineSchema.shape.ms.default(STEAL_MS),
-    })
-    .nullable()
-    .default(null),
+  stealWindow: deadlineSchema.nullable().default(null),
   /** The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. */
   thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable().default(null),
   passed: z.array(z.string()).default([]),

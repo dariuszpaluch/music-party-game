@@ -70,6 +70,34 @@ describe('readSavedData', () => {
     );
   });
 
+  test('a missing key gets its value in each object of the path, also in the copies; null and a missing object stay', () => {
+    const filled: DocumentRenames = {
+      copies: ['undo.*.snapshot'],
+      steps: [[{ missing: 'turn.window.ms', value: 15 }]],
+    };
+
+    expect(
+      readSavedData(
+        {
+          turn: { window: { at: 5 } },
+          undo: [
+            { snapshot: { turn: { window: { ms: 9 } } } },
+            { snapshot: { turn: { window: null } } },
+            { snapshot: { turn: {} } },
+          ],
+        },
+        filled,
+      ),
+    ).toEqual({
+      turn: { window: { at: 5, ms: 15 } },
+      undo: [
+        { snapshot: { turn: { window: { ms: 9 } } } },
+        { snapshot: { turn: { window: null } } },
+        { snapshot: { turn: {} } },
+      ],
+    });
+  });
+
   test('a `to` with more than one dot is refused', () => {
     const deep: DocumentRenames = { steps: [[{ key: 'turn.endsAt', to: 'window.deadline.at' }]] };
 

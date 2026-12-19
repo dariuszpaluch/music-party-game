@@ -105,7 +105,6 @@ describe('kv data saved before the glossary sync', () => {
   it('reads a Steal window saved with only some of the old fields, with the old defaults', async () => {
     const without = (turn: OldTurn, ...keys: (keyof OldTurn)[]): Partial<OldTurn> =>
       Object.fromEntries(Object.entries(turn).filter(([key]) => !keys.includes(key as keyof OldTurn)));
-    // Undo steps 0 (placing), 2 (stealing) and 4 (revealed).
     const droppedInUndo: Record<number, (keyof OldTurn)[]> = {
       0: ['stealRemaining', 'stealMs'],
       2: ['stealMs'],

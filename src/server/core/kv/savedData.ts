@@ -1,12 +1,18 @@
+import { STEAL_MS } from '../../../shared/game';
+
 type Path = string;
 
 /**
  * `key`: the path of an old key, renamed to `to`. A `to` with one dot (`a.b`) moves the value to key `b` of the object
  * `a` next to it; `a` is made when it is missing. `value`: the path of a string; the value `from` becomes `to`. A path
  * is a dot path into the document. `*` is every item of an array or every value of an object. `**` is the container
- * there and every container under it, so `**.trackId` is the key at every depth.
+ * there and every container under it, so `**.trackId` is the key at every depth. `missing`: the path of a key that an
+ * old save can lack; an object there without the key gets `value`.
  */
-export type Rename = { key: Path; to: string } | { value: Path; from: string; to: string };
+export type Rename =
+  | { key: Path; to: string }
+  | { value: Path; from: string; to: string }
+  | { missing: Path; value: string | number | null };
 
 export type DocumentRenames = {
   /** The kv key the document had before. It is read when the document has no value under its own key. */
@@ -74,6 +80,9 @@ export const SAVED_RENAMES = {
         { key: 'table.turn.stealEndsAt', to: 'stealWindow.endsAt' },
         { key: 'table.turn.stealRemaining', to: 'stealWindow.leftMs' },
         { key: 'table.turn.stealMs', to: 'stealWindow.ms' },
+        { missing: 'table.turn.stealWindow.endsAt', value: null },
+        { missing: 'table.turn.stealWindow.leftMs', value: null },
+        { missing: 'table.turn.stealWindow.ms', value: STEAL_MS },
       ],
     ],
   },
@@ -168,12 +177,22 @@ const changeAt = (node: unknown, path: Path, change: (parent: Container, last: s
     : mapEntries(node, segment, (child) => changeAt(child, rest.join('.'), change));
 };
 
-const applyRename = (document: unknown, rename: Rename): unknown =>
-  'key' in rename
-    ? changeAt(document, rename.key, (parent, last) => renameKey(parent, last, rename.to))
-    : changeAt(document, rename.value, (parent, last) =>
-        mapEntries(parent, last, (item) => (item === rename.from ? rename.to : item)),
-      );
+const fillKey = (node: Container, key: string, value: unknown): Container =>
+  Array.isArray(node) || key in node ? node : { ...node, [key]: value };
+
+const applyRename = (document: unknown, rename: Rename): unknown => {
+  if ('missing' in rename) {
+    return changeAt(document, rename.missing, (parent, last) => fillKey(parent, last, rename.value));
+  }
+
+  if ('key' in rename) {
+    return changeAt(document, rename.key, (parent, last) => renameKey(parent, last, rename.to));
+  }
+
+  return changeAt(document, rename.value, (parent, last) =>
+    mapEntries(parent, last, (item) => (item === rename.from ? rename.to : item)),
+  );
+};
 
 const applyWithCopies =
   (copies: Path[]) =>
