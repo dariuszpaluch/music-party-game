@@ -119,7 +119,17 @@ The kv `game` document saves each Card with its `trackId` key, so the rename nee
 
 Every old word of the list fails outside the Exceptions. When the check finds an old word in another sense, add a narrow rule to `EXCEPTIONS` and a line to the Exceptions above.
 
-The check cannot see these old words, because the new code uses the same word: `endGame` of `ending.ts`, `answer` for the Verdict, the saved field `token` of a Player key, `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`, a `picked` Position, the simulator's `locked`. The tickets renamed them by hand. The check also allows a bare `disabled` name in a `.tsx` file, because it reads it as the prop of a button: GS 04 checked these names by hand.
+The check also allows a bare `disabled` name in a `.tsx` file, because it reads it as the prop of a button: GS 04 checked these names by hand.
+
+A test (`findOldWords.test.ts`) reads the old names of the Renames table. Each one must fail the check, or be in the list below. When you add a row, add a rule to `OLD_WORDS` or a line below.
+
+### Names the check cannot see
+
+The tickets renamed these old names by hand:
+
+- The new code uses the same word in its new sense: `endGame` of `ending.ts`, `answer` and `answerSchema` for the Verdict, the saved field `token` of a Player key (`players[].token`, `removed[].token`), `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`, a `picked` Position, the simulator's `locked`.
+- The word stays in another sense: `deck`, the start reason `'deck'` and the test id `deck-<code>` (the Deck of a game), `years` (the years of a song), the song source `card` (a Card), `volume`, `setVolume` and the test id `volume-value` (the speaker and the song controls), `replay` (in `replay-song`) and the bare `host` (the person).
+- The moves `disable` and `repeat`: the check finds them only in quotes (`'disable'`, `'repeat'`).
 
 ## Old saved data
 

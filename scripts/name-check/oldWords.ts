@@ -11,6 +11,9 @@ export const OLD_WORDS = [
   { word: 'song deck filter', ticket: 'GS 03' },
   { word: 'songs deck', ticket: 'GS 03' },
   { word: 'songs screen', ticket: 'GS 03' },
+  { word: 'deck missing', ticket: 'GS 03' },
+  { word: 'deck info', ticket: 'GS 03' },
+  { word: '?deck=', ticket: 'GS 03', match: /\?deck=/ },
 
   { word: 'deck card', ticket: 'GS 04' },
   { word: 'track id', ticket: 'GS 04' },
@@ -25,6 +28,7 @@ export const OLD_WORDS = [
   { word: 'later than csv', ticket: 'GS 04' },
   { word: 'years job status', ticket: 'GS 04' },
   { word: 'years check', ticket: 'GS 04' },
+  { word: 'years checking', ticket: 'GS 04' },
 
   { word: 'seat', ticket: 'GS 05' },
   { word: 'seating', ticket: 'GS 05' },
@@ -55,6 +59,8 @@ export const OLD_WORDS = [
   { word: 'title countdown', ticket: 'GS 06' },
   { word: 'VOLUME_DEFAULT', ticket: 'GS 06', match: /\bVOLUME_DEFAULT\b/ },
   { word: '/music/volume', ticket: 'GS 06', match: /\/music\/volume\b/ },
+  { word: 'title-seconds', ticket: 'GS 06', match: /\btitle-seconds\b/ },
+  { word: 'volumeLabel', ticket: 'GS 06', match: /\bvolumeLabel\b/ },
   { word: 'discard', ticket: 'GS 06' },
   { word: 'discarded', ticket: 'GS 06' },
 
@@ -68,6 +74,10 @@ export const OLD_WORDS = [
   { word: "move 'repeat'", ticket: 'GS 07', match: /'repeat'/ },
   { word: 'auto next', ticket: 'GS 07' },
   { word: 'UndoMove', ticket: 'GS 07', match: /\b(UndoMove|UNDO_MOVES)\b/ },
+  { word: 'canSkip', ticket: 'GS 07', match: /\bcanSkip\b/ },
+  { word: 'onSkip', ticket: 'GS 07', match: /\bonSkip\b/ },
+  // The route of the Verdict. Not the module `src/server/game/answer.ts`.
+  { word: '/game/answer', ticket: 'GS 07', match: /(?<![\w.])\/game\/answer\b(?!\.)/ },
 
   { word: 'gap', ticket: 'GS 08, GS 09' },
   { word: 'slot', ticket: 'GS 08, GS 09' },
@@ -91,11 +101,18 @@ export const OLD_WORDS = [
   { word: 'lock in', ticket: 'GS 10' },
   { word: 'locked in', ticket: 'GS 10' },
   { word: 'timer', ticket: 'GS 10' },
+  { word: 'wrong lock', ticket: 'GS 10' },
+  { word: 'zablokowanie', ticket: 'GS 10' },
 
   { word: 'challenger', ticket: 'GS 11' },
   { word: 'stealer', ticket: 'GS 11' },
   { word: 'coin', ticket: 'GS 11' },
   { word: 'exchange', ticket: 'GS 11' },
+  { word: 'spick', ticket: 'GS 11' },
+  { word: 'steal confirmed selection', ticket: 'GS 11' },
+  { word: 'isPicked', ticket: 'GS 11', match: /\bisPicked\b/ },
+  { word: 'position picked', ticket: 'GS 11' },
+  { word: 'position picker', ticket: 'GS 11' },
 
   { word: 'host screen', ticket: 'GS 12' },
   { word: 'host game', ticket: 'GS 12' },
@@ -106,6 +123,11 @@ export const OLD_WORDS = [
   { word: 'is host', ticket: 'GS 12' },
   { word: 'frontend/host', ticket: 'GS 12', match: /\bfrontend\/host\b/ },
   { word: 'LIMITS.host', ticket: 'GS 12', match: /\bLIMITS\.host\b/ },
+  { word: 'host join', ticket: 'GS 12' },
+  { word: 'open host', ticket: 'GS 12' },
+  { word: 'host viewport', ticket: 'GS 12' },
+  { word: 'hostEnded', ticket: 'GS 12', match: /\bhostEnded\b/ },
+  { word: 'host page', ticket: 'GS 12' },
 ] as const satisfies readonly OldWord[];
 
 type Word = (typeof OLD_WORDS)[number]['word'];

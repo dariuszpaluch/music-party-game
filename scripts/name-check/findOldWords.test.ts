@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { findOldWords, type NameRules } from './findOldWords';
 import { EXCEPTIONS, OLD_WORDS } from './oldWords';
 
@@ -117,5 +120,72 @@ describe('the rules of docs/code-names.md', () => {
     expect(usesIn('src/frontend/phone/PhoneGame.tsx', 'skip.enabled\nsong.enabled')).toEqual(['2 enabled']);
     expect(usesIn('src/frontend/tv/SettingsPanel.tsx', 'pending.current\ntable.pending')).toEqual(['2 pending']);
     expect(usesIn('GLOSSARY.md', 'the **Host** picks the **Collections**')).toEqual([]);
+  });
+});
+
+describe('the old names of docs/code-names.md', () => {
+  const doc = readFileSync(join(__dirname, '../../docs/code-names.md'), 'utf8');
+  const section = (heading: string): string => doc.split(`\n${heading}\n`)[1].split(/\n#/)[0];
+  const namesIn = (text: string): string[] =>
+    [...text.matchAll(/`([^`]+)`|"([^"]+)"/g)].map(([, code, prose]) => code ?? prose);
+
+  // The Renames table also names the places of a rename. They keep their name.
+  const PLACES = [
+    'game',
+    'POST /years/check',
+    'POST /songs/:spotifyId',
+    'SONG_SOURCES',
+    'YearStatus',
+    'SongEditDialog.tsx',
+    'actionLog.ts',
+    'PlayerRow',
+    'EndChart',
+    'gameLog.ts',
+    'ClockKind',
+    'HostStep',
+    'createMusicRoutes',
+    'useMusic',
+    'SongControls',
+    'GoOn',
+    'gameRoutes.ts',
+    'PhoneGame.tsx',
+    'StealOffer.tsx',
+    'StealInfo.tsx',
+    'TimeField',
+    'turn.ts',
+    'TurnMain.tsx',
+    'RevealMain.tsx',
+    'steal.test.ts',
+    'stealRoutes.test.ts',
+    'e2e/table.ts',
+    'HostPlayPanel.tsx',
+    'stealMoves.ts',
+    'endMoves.ts',
+    'pauseProbes.ts',
+    'StealDone',
+    'PositionButton',
+    'stealWindowOpens',
+    'hub.ts',
+    'app.ts',
+    'clickLog.ts',
+    'turnLayout.ts',
+    'simulation/leaks.ts',
+  ];
+
+  test('every old name of the Renames table fails the check, or the docs say the check cannot see it', () => {
+    const oldNames = section('## Renames')
+      .split('\n')
+      .filter((line) => line.startsWith('| ') && !/^\| (Old word|---) /.test(line))
+      .flatMap((line) => namesIn(line.split(' | ')[0]));
+    const unseen = new Set([...namesIn(section('### Names the check cannot see')), ...PLACES]);
+    // Without the Exceptions: the question is whether a rule bans the name, not whether a file may keep it.
+    const foundLines = new Set(
+      findOldWords([{ path: 'src/a.ts', text: oldNames.join('\n') }], { oldWords: OLD_WORDS, exceptions: [] }).map(
+        ({ line }) => line,
+      ),
+    );
+
+    expect(oldNames).toContain('wrongLock');
+    expect(oldNames.filter((name, index) => !unseen.has(name) && !foundLines.has(index + 1))).toEqual([]);
   });
 });
