@@ -1,7 +1,7 @@
 import { parse } from 'csv-parse/sync';
 
 /** An empty `title` or `artist`, or no `year`: the file does not have it. */
-export type DeckRow = { spotifyId: string; title: string; artist: string; year: number | undefined };
+export type CollectionFileRow = { spotifyId: string; title: string; artist: string; year: number | undefined };
 
 const TRACK_LINK = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]+)(?:[?#].*)?$/;
 const YEAR = /^\d{4}$/;
@@ -10,7 +10,7 @@ const YEAR = /^\d{4}$/;
  * Only the Spotify song link is required. A row without it, or with a year that is not four digits, is left out and
  * counted in `skipped`. The first row of a repeated song wins. Throws when the CSV is malformed.
  */
-export const parseCollectionCsv = (text: string): { rows: DeckRow[]; skipped: number; printed: boolean } => {
+export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; skipped: number; printed: boolean } => {
   const records = parse(text, {
     columns: (names: string[]) => names.map((name) => name.trim().toLowerCase()),
     skip_empty_lines: true,
@@ -18,7 +18,7 @@ export const parseCollectionCsv = (text: string): { rows: DeckRow[]; skipped: nu
     bom: true,
     relax_column_count: true,
   }) as Record<string, string | undefined>[];
-  const rows: DeckRow[] = [];
+  const rows: CollectionFileRow[] = [];
   const seen = new Set<string>();
   let repeated = 0;
   records.forEach(({ artist = '', title = '', year = '', spotify = '' }) => {

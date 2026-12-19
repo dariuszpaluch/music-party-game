@@ -3,7 +3,7 @@ import path from 'path';
 import { z } from 'zod';
 
 import type { CollectionCode, CollectionInfo } from '../../shared/collections';
-import { parseCollectionCsv, type DeckRow } from './parseCsv';
+import { parseCollectionCsv, type CollectionFileRow } from './parseCsv';
 
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';
@@ -23,7 +23,7 @@ const infoSchema = z.object({
 export type LoadedCollection = CollectionInfo & {
   available: boolean;
   broken: boolean;
-  rows: DeckRow[];
+  rows: CollectionFileRow[];
   skipped: number;
 };
 

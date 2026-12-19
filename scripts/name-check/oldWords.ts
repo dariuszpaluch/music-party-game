@@ -16,6 +16,7 @@ export const OLD_WORDS = [
   { word: '?deck=', ticket: 'GS 03', match: /\?deck=/ },
 
   { word: 'deck card', ticket: 'GS 04' },
+  { word: 'deck row', ticket: 'GS 04' },
   { word: 'track id', ticket: 'GS 04' },
   { word: 'track', ticket: 'GS 04' },
   { word: 'disabled', ticket: 'GS 04' },

@@ -6,7 +6,7 @@ import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE, type SongRow, type SongsPage
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, type YearEntry, type YearsMap } from '../../shared/years';
 import { printedYears, resolveYear } from '../collections/buildDeck';
 import type { LoadedCollection } from '../collections/loadCollections';
-import type { DeckRow } from '../collections/parseCsv';
+import type { CollectionFileRow } from '../collections/parseCsv';
 import { HttpError, parseWith } from '../core';
 import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
 import type { Card, GameState } from '../game/state';
@@ -56,7 +56,10 @@ const shownCards = ({ players, table }: GameState): Card[] => [
 ];
 
 /** Undefined leaves the row out: the TV shows the list, so the song of the turn stays out until its reveal. */
-export const listedRow = (row: DeckRow, state: GameState): (DeckRow & { year: number }) | undefined => {
+export const listedRow = (
+  row: CollectionFileRow,
+  state: GameState,
+): (CollectionFileRow & { year: number }) | undefined => {
   const { phase, table } = state;
 
   if (phase === 'playing' && table?.turn.step !== 'revealed' && table?.turn.card.spotifyId === row.spotifyId) {
@@ -118,8 +121,8 @@ export const createSongRoutes = ({
     });
     const bySpotifyId = new Map<string, SongRow>();
     inScope.forEach(({ code, rows }) =>
-      rows.forEach((deckRow) => {
-        const listed = listedRow(deckRow, state);
+      rows.forEach((fileRow) => {
+        const listed = listedRow(fileRow, state);
 
         if (!listed) {
           return;
