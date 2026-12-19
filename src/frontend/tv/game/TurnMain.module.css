@@ -139,11 +139,6 @@
   align-items: stretch;
 }
 
-.position {
-  flex: none;
-  width: 28px;
-}
-
 /* The turn timeline: the space between two cards is 16 px; with smaller cards 8 px */
 .spacer {
   flex: none;

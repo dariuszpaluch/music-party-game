@@ -120,7 +120,7 @@ const ThiefSelectionHolder = ({ paused = false }: { paused?: boolean }) => {
       t={t}
       playerKey="x"
       active={ACTIVE}
-      confirmedSelection={2}
+      activeConfirmedSelection={2}
       steal={WINDOW}
       clock={null}
       paused={paused}

@@ -121,13 +121,13 @@ export const TurnMain = ({
     screenTierOf({ tall, low }),
     positionClickable,
   );
-  const selectionAt = (index: number) => confirmedSelections.find((confirmed) => confirmed.position === index);
+  const confirmedSelectionAt = (index: number) => confirmedSelections.find((confirmed) => confirmed.position === index);
   const playerOf = (id: string) => players.find((player) => player.id === id);
   const left = useRef<HTMLElement>(null);
   useFlip(left);
 
   const positionAt = (index: number): ReactNode => {
-    const thiefHere = ((confirmed) => confirmed && playerOf(confirmed.playerId))(selectionAt(index));
+    const thiefHere = ((confirmed) => confirmed && playerOf(confirmed.playerId))(confirmedSelectionAt(index));
 
     if (thiefHere) {
       return <StealCard thief={thiefHere} size={size} className={styles.inPosition} />;

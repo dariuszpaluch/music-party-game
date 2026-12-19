@@ -5,7 +5,7 @@ import type { JoinedPlayer } from '../shared/game';
 import { toPlacing, fairStep } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
 import { guestName, joinChange, mayJoin, playerCounts, removeChange } from './playerRules';
-import { claim, thiefSelects, wrongAnswer } from './stealMoves';
+import { claim, thiefConfirmsSelection, wrongAnswer } from './stealMoves';
 import { mayTrade, tradeChange } from './tokenMoves';
 import {
   activeId,
@@ -122,7 +122,7 @@ export const windowRemoval = (who: 'active' | 'thief', selection: 'none' | 'wron
       toPlacing,
       wrongAnswer(selection === 'wrong' ? 2 : 1),
       claim(0, true),
-      ...(selection === 'none' ? [] : [thiefSelects(selection === 'right')]),
+      ...(selection === 'none' ? [] : [thiefConfirmsSelection(selection === 'right')]),
     ]) {
       await part.run(model, sim);
     }

@@ -22,7 +22,7 @@ export const ThiefSelection = ({
   t,
   playerKey,
   active,
-  confirmedSelection,
+  activeConfirmedSelection,
   steal,
   clock,
   paused,
@@ -32,7 +32,7 @@ export const ThiefSelection = ({
   t: Dictionary;
   playerKey: string;
   active: PublicPlayer;
-  confirmedSelection: number;
+  activeConfirmedSelection: number;
   steal: StealWindow;
   clock: ClockView | null;
   paused: boolean;
@@ -70,7 +70,7 @@ export const ThiefSelection = ({
   const positionRow = (index: number): ReactNode => {
     const bounds = positionBounds(timeline, index);
 
-    if (index === confirmedSelection) {
+    if (index === activeConfirmedSelection) {
       return (
         <div className={styles.confirmed} data-testid="steal-position-confirmed">
           <Icon name="lock" size={18} strokeWidth={2.2} />

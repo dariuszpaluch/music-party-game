@@ -14,7 +14,7 @@ const windowOf = (state: GameState): Turn | undefined => {
   return table && !table.paused && table.turn.step === 'stealing' ? table.turn : undefined;
 };
 
-const withThiefSelection = (state: GameState, playerId: string, position: number): GameState =>
+const withThiefConfirmedSelection = (state: GameState, playerId: string, position: number): GameState =>
   state.table
     ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, position }] } } }
     : state;
@@ -183,7 +183,7 @@ export const pass = (player: number, able: boolean): SimCommand =>
   });
 const passMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) => pass(player, able));
 
-const thiefSelectionMove = fc
+const thiefConfirmedSelectionMove = fc
   .record({
     player: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
     position: fc.oneof(
@@ -194,7 +194,7 @@ const thiefSelectionMove = fc
   })
   .map(({ player, position: choice, valid }) =>
     move(
-      `thiefSelection(${player === undefined ? 'thief' : `player=${player}`}, position=${choice}${valid ? ', valid' : ''})`,
+      `thiefConfirmedSelection(${player === undefined ? 'thief' : `player=${player}`}, position=${choice}${valid ? ', valid' : ''})`,
       async (sim, state) => {
         const turn = windowOf(state);
         const timeline = activeTimeline(state);
@@ -241,7 +241,7 @@ const thiefSelectionMove = fc
                 throw new Error(`the last thief confirmed, but the turn is ${now?.step}`);
               }
 
-              revealGivesCardOnce(withThiefSelection(before, who, position), after);
+              revealGivesCardOnce(withThiefConfirmedSelection(before, who, position), after);
 
               return;
             }
@@ -297,7 +297,7 @@ export const wrongAnswer = (min: number) =>
     return { res, expect: 'ok', changes: positionChange('answer', wrong[0]) } satisfies Sent;
   });
 
-export const thiefSelects = (right: boolean) =>
+export const thiefConfirmsSelection = (right: boolean) =>
   move(right ? 'rightSteal' : 'wrongSteal', async (sim, state) => {
     const turn = windowOf(state);
     const thief = state.players.find(({ id }) => id === turn?.thief?.playerId);
@@ -330,7 +330,7 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
     check: () => true,
     run: async (model, sim) => {
-      for (const part of [toPlacing, wrongAnswer(right ? 1 : 2), claim(0, true), thiefSelects(right), windowEnds]) {
+      for (const part of [toPlacing, wrongAnswer(right ? 1 : 2), claim(0, true), thiefConfirmsSelection(right), windowEnds]) {
         await part.run(model, sim);
       }
     },
@@ -350,7 +350,7 @@ const passRun = fc.constant({
 const passDuringThiefSelectionRun = fc.constant({
   check: () => true,
   run: async (model, sim) => {
-    for (const part of [toPlacing, wrongAnswer(2), claim(0, true), pass(0, true), thiefSelects(false)]) {
+    for (const part of [toPlacing, wrongAnswer(2), claim(0, true), pass(0, true), thiefConfirmsSelection(false)]) {
       await part.run(model, sim);
     }
   },
@@ -406,8 +406,8 @@ export const stealMoves: fc.Arbitrary<SimCommand>[] = [
   claimMove,
   claimMove,
   passMove,
-  thiefSelectionMove,
-  thiefSelectionMove,
+  thiefConfirmedSelectionMove,
+  thiefConfirmedSelectionMove,
   fc.oneof(
     { arbitrary: windowEndsMove, weight: 3 },
     { arbitrary: thiefRun(false), weight: 1 },

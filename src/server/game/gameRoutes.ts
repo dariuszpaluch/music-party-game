@@ -23,7 +23,7 @@ import type { createTurnEffects } from './turnEffects';
 import { recordUndo, undoLast } from './undo';
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
-const answerSchema = z.object({
+const givenAnswerSchema = z.object({
   position: z.number().int().min(0),
   title: typed,
   artist: typed,
@@ -51,7 +51,7 @@ const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1
 const turnSchema = z.object({ turnId: z.string() });
 const optionalTurnSchema = turnSchema.partial();
 const hostPositionSchema = turnSchema.extend({ position: z.number().int().min(0) });
-const hostAnswerSchema = turnSchema.extend(answerSchema.shape);
+const hostGivenAnswerSchema = turnSchema.extend(givenAnswerSchema.shape);
 const hostThiefSchema = turnSchema.extend({ playerId: z.string() });
 const hostStealSchema = hostThiefSchema.extend({ position: z.number().int().min(0) });
 const tradeSchema = z.object({ playerId: z.string() });
@@ -280,7 +280,7 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   host.post('/game/host-play/answer', async (req, res) => {
-    const { turnId, position, title, artist, mode } = parseWith(hostAnswerSchema, req.body);
+    const { turnId, position, title, artist, mode } = parseWith(hostGivenAnswerSchema, req.body);
     const after = await changeGame((state) => {
       hostTurn(state, turnId);
 
@@ -419,7 +419,7 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
   player.post('/player/answer', async (req, res) => {
-    const { position, title, artist, mode } = parseWith(answerSchema, req.body);
+    const { position, title, artist, mode } = parseWith(givenAnswerSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
     const after = await changeGame((state) =>
       giveAnswerAndOpenWindow(state, id, position, { title, artist, mode }, now()),
