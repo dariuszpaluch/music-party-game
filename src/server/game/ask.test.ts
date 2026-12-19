@@ -90,7 +90,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     expect(turnOf(settleClock(answerAsk(voice, 'p2', true, NOW), NOW)).clock?.ms).toBe(10_000);
   });
 
-  it('NIE locks the position in with no answer and no token, and opens the steal window at once', () => {
+  it('NIE gives an empty Answer with no token, and opens the steal window at once', () => {
     const no = answerAsk(asking(), 'p2', false, NOW + 2_000, STEAL_MS);
 
     expect(turnOf(no)).toMatchObject({

@@ -127,7 +127,7 @@ const sendUndo = async (sim: Sim, state: GameState, stale: 'depth' | 'move' | nu
   const res = await sim.send('/host/game/undo', body);
 
   if (res.ok && switchedOffBefore !== null && (await switchedOffCount(sim)) !== switchedOffBefore - 1) {
-    throw new Error('the undo of a disable did not give the song back to the list of playable songs');
+    throw new Error('the undo of an Omit song did not give the song back to the list of playable songs');
   }
 
   if (refusal) {

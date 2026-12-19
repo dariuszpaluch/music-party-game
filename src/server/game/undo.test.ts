@@ -118,7 +118,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(undoLast(loaded, NOW).table!.upcoming).toEqual(['b']);
   });
 
-  it('disable (the card and the player come back, the new card goes back to the deck)', () => {
+  it('omit-song (the card and the player come back, the new card goes back to the deck)', () => {
     const before = playing();
     const after = recordUndo(before, 'omit-song', null, omitSong(before));
 

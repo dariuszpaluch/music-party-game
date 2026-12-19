@@ -74,7 +74,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The status line is only for a turn without a phone; the progress pills say the rest */
+/* The status line is only for a Phoneless player's turn; the progress pills say the rest */
 .state {
   display: flex;
   align-items: center;
@@ -156,7 +156,7 @@
 }
 
 /* Smaller cards sit as single items that wrap one by one with 8 px between them, so two rows
-   hold 16 places; a Position button of a turn without a phone is narrow, and the name stays on the chip above it */
+   hold 16 places; a Position button of a Phoneless player's turn is narrow, and the name stays on the chip above it */
 .timeline[data-size='sm'],
 .timeline[data-size='xs'],
 .timeline[data-size='xxs'] {

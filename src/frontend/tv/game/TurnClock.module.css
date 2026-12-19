@@ -60,7 +60,7 @@
   }
 }
 
-/* The tile of a turn without a phone: the "?" and the step the host is on, instead of the ring */
+/* The tile of a Phoneless player's turn: the "?" and the step the host is on, instead of the ring */
 .tile {
   display: flex;
   align-items: center;
