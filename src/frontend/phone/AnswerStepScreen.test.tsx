@@ -15,7 +15,7 @@ const show = (tokens: number): HTMLElement => {
   document.body.append(host);
   act(() =>
     createRoot(host).render(
-      <TypeScreen t={t} playerKey="key-1" position={1} turnKey="1-p1" clock={null} tokens={tokens} />,
+      <TypeScreen t={t} playerKey="key-1" position={1} cardKey="card-1" clock={null} tokens={tokens} />,
     ),
   );
 

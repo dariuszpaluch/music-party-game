@@ -112,7 +112,7 @@ describe('StealPassed', () => {
   });
 });
 
-const ThiefSelectionHolder = ({ paused = false }: { paused?: boolean }) => {
+const ThiefSelectionHolder = () => {
   const [position, setPosition] = useState<number | null>(null);
 
   return (
@@ -123,7 +123,6 @@ const ThiefSelectionHolder = ({ paused = false }: { paused?: boolean }) => {
       activeConfirmedSelection={2}
       steal={WINDOW}
       clock={null}
-      paused={paused}
       position={position}
       onPosition={setPosition}
     />
@@ -147,12 +146,6 @@ describe('ThiefSelection', () => {
     act(() => (byId(host, 'steal-position-3') as HTMLButtonElement).click());
     expect(byId(host, 'steal-position-3')?.getAttribute('aria-pressed')).toBe('true');
     expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it('keeps every control off while the game is paused', () => {
-    const host = show(<ThiefSelectionHolder paused />);
-    expect((byId(host, 'steal-position-3') as HTMLButtonElement).disabled).toBe(true);
-    expect((byId(host, 'steal-confirm') as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

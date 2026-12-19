@@ -15,6 +15,7 @@ const player = (id: string): PublicPlayer => ({
 });
 const SELECTING: TurnView = {
   playerId: 'Kasia',
+  cardKey: 'card-1',
   step: 'placing',
   position: null,
   confirmedSelection: null,
@@ -109,7 +110,7 @@ describe('gameScreen', () => {
 
   it('drops the trade question when the view does not allow the trade any more', () => {
     expect(gameScreen(view(SELECTING), 'trade')).toBe('wait');
-    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }), 'trade')).toBe('ownsteal');
+    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }), 'trade')).toBe('ownSteal');
     expect(gameScreen(view(MY_TURN), 'trade')).toBe('selection');
   });
 
@@ -200,8 +201,8 @@ describe('gameScreen in the steal window', () => {
     expect(gameScreen(view(thief('Tomek', false)))).toBe('otherThief');
   });
 
-  it('is ownsteal on the active phone while nobody steals, and otherThief once someone does', () => {
-    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }))).toBe('ownsteal');
+  it('is ownSteal on the active phone while nobody steals, and otherThief once someone does', () => {
+    expect(gameScreen(view({ ...STEALING, playerId: 'Ola' }))).toBe('ownSteal');
     expect(gameScreen(view({ ...thief('Tomek', true), playerId: 'Ola' }))).toBe('otherThief');
   });
 
@@ -215,8 +216,21 @@ describe('gameScreen in the steal window', () => {
 describe('gameScreen data', () => {
   const kasia = player('Kasia');
 
-  it('gives the Confirmed selection to the Answer step, so the screen needs no check of the view', () => {
-    expect(screenOf(view({ ...MY_TURN, confirmedSelection: 2, ask: 'yes' }))).toEqual({ kind: 'say', position: 2 });
+  it('gives the Confirmed selection, the key of the Card and the clock to the Answer step, so the screen needs no check of the view', () => {
+    expect(screenOf(view({ ...MY_TURN, confirmedSelection: 2, ask: 'yes', clock: ANSWER_STEP.clock }))).toEqual({
+      kind: 'say',
+      position: 2,
+      cardKey: 'card-1',
+      clock: ANSWER_STEP.clock,
+    });
+  });
+
+  it('gives the clock to my Selection and to the Ask step', () => {
+    expect(screenOf(view(MY_TURN))).toEqual({ kind: 'selection', clock: SELECTING.clock });
+    expect(screenOf(view({ ...MY_TURN, confirmedSelection: 1, ask: 'open', clock: null }))).toEqual({
+      kind: 'ask',
+      clock: null,
+    });
   });
 
   it('gives the active player to the wait screen, and nothing when the view has no such player', () => {
@@ -231,14 +245,16 @@ describe('gameScreen data', () => {
       steal: WINDOW,
       activeConfirmedSelection: 1,
     });
-    expect(screenOf(view({ ...STEALING, playerId: 'Ola' }))).toEqual({ kind: 'ownsteal', confirmedSelection: 1 });
+    expect(screenOf(view({ ...STEALING, playerId: 'Ola' }))).toEqual({ kind: 'ownSteal', confirmedSelection: 1 });
 
     const thief = { ...WINDOW, thief: { playerId: 'Ola', selecting: true } };
-    expect(screenOf(view({ ...STEALING, steal: thief }))).toEqual({
+    const thiefClock = { name: 'thiefSelection' as const, remainingMs: 9_000, frozen: false, durationMs: 10_000 };
+    expect(screenOf(view({ ...STEALING, steal: thief, clock: thiefClock }))).toEqual({
       kind: 'thiefSelection',
       active: kasia,
       steal: thief,
       activeConfirmedSelection: 1,
+      clock: thiefClock,
     });
   });
 

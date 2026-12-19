@@ -18,7 +18,7 @@ type AnswerProps = {
   t: Dictionary;
   playerKey: string;
   position: number;
-  turnKey: string;
+  cardKey: string;
   clock: ClockView | null;
 };
 type TypeProps = AnswerProps & {
@@ -29,7 +29,7 @@ const useGiveAnswer = (
   playerKey: string,
   position: number,
   mode: AnswerMode,
-  turnKey: string,
+  cardKey: string,
 ): { sending: boolean; problem: GameProblem | null; send: (answer: Draft) => void } => {
   const giving = useAction();
 
@@ -43,7 +43,7 @@ const useGiveAnswer = (
     clearDraft();
     void sent.then((refused) => {
       if (refused) {
-        saveDraft(turnKey, answer);
+        saveDraft(cardKey, answer);
       }
     });
   };
@@ -72,8 +72,8 @@ const AnswerStepRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-export const SayScreen = ({ t, playerKey, position, turnKey, clock }: AnswerProps): ReactNode => {
-  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'voice', turnKey);
+export const SayScreen = ({ t, playerKey, position, cardKey, clock }: AnswerProps): ReactNode => {
+  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'voice', cardKey);
 
   return (
     <>
@@ -107,16 +107,16 @@ export const SayScreen = ({ t, playerKey, position, turnKey, clock }: AnswerProp
   );
 };
 
-export const TypeScreen = ({ t, playerKey, position, turnKey, clock, tokens }: TypeProps): ReactNode => {
-  const [draft] = useState(() => loadDraft(turnKey));
+export const TypeScreen = ({ t, playerKey, position, cardKey, clock, tokens }: TypeProps): ReactNode => {
+  const [draft] = useState(() => loadDraft(cardKey));
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
-  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'type', turnKey);
+  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'type', cardKey);
   const titleField = useRef<HTMLInputElement>(null);
 
   useEffect(() => titleField.current?.focus({ preventScroll: true }), []);
 
-  useEffect(() => saveDraft(turnKey, { title, artist }), [turnKey, title, artist]);
+  useEffect(() => saveDraft(cardKey, { title, artist }), [cardKey, title, artist]);
 
   return (
     <>

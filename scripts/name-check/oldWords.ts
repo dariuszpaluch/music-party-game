@@ -120,6 +120,7 @@ export const OLD_WORDS = [
   { word: 'swin', ticket: 'AC 08' },
   { word: 'sbad', ticket: 'AC 08' },
   { word: 'watchStage', ticket: 'AC 08', match: /\bwatchStage\b/ },
+  { word: 'ownsteal', ticket: 'AC 08' },
 
   { word: 'host screen', ticket: 'GS 12' },
   { word: 'host game', ticket: 'GS 12' },

@@ -59,6 +59,7 @@ const view = ({
     collections: [],
     turn: {
       playerId: 'kasia',
+      cardKey: 'card-1',
       step: steal ? 'stealing' : 'placing',
       position: steal ? 2 : null,
       confirmedSelection,

@@ -25,6 +25,7 @@ const player = (id: string): PublicPlayer => ({
 });
 const SELECTING: TurnView = {
   playerId: 'Kasia',
+  cardKey: 'card-1',
   step: 'placing',
   position: null,
   confirmedSelection: null,
@@ -394,17 +395,30 @@ describe('PhoneGame frame', () => {
       expect((byId('answer-title') as HTMLInputElement).value).toBe('Baśka');
     });
 
-    it('drops what I typed when Repeat turn or Omit song brings a new card in the same Round', () => {
-      show(typing(gameView(answering)));
+    const typeTitle = (title: string): void => {
       const field = byId('answer-title') as HTMLInputElement;
       act(() => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'Baśka');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, title);
         field.dispatchEvent(new Event('input', { bubbles: true }));
       });
+    };
+
+    it('drops what I typed when Repeat turn, Omit song or a Skip brings a new Card in the same Round', () => {
+      show(typing(gameView(answering)));
+      typeTitle('Baśka');
+      show(typing(gameView({ ...SELECTING, playerId: 'Ola', cardKey: 'card-2' })));
+      show(typing(gameView({ ...answering, cardKey: 'card-2' })));
+
+      expect((byId('answer-title') as HTMLInputElement).value).toBe('');
+    });
+
+    it('keeps what I typed when a Trade or an Undo brings back the Selection of the same Card', () => {
+      show(typing(gameView(answering)));
+      typeTitle('Baśka');
       show(typing(gameView({ ...SELECTING, playerId: 'Ola' })));
       show(typing(gameView(answering)));
 
-      expect((byId('answer-title') as HTMLInputElement).value).toBe('');
+      expect((byId('answer-title') as HTMLInputElement).value).toBe('Baśka');
     });
   });
 });

@@ -1,3 +1,5 @@
+import { createHash } from 'crypto';
+
 import type {
   NextView,
   TvView,
@@ -17,6 +19,8 @@ import { spendsOf } from './spendRules';
 import type { Card, GameState, Player, Table, Turn } from './state';
 import { whoComesNext } from './turn';
 import { nextUndo } from './undo';
+
+const CARD_KEY_LENGTH = 16;
 
 const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, artist, year });
 
@@ -48,6 +52,9 @@ const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | 
       }
     : null;
 
+const cardKeyOf = (turn: Turn): string =>
+  createHash('sha256').update(turn.id).digest('base64url').slice(0, CARD_KEY_LENGTH);
+
 const tableView = (
   { paused, turnSkip, round, target, order, collections, turn, lastTrade, tieBreak }: Table,
   nowMs: number,
@@ -61,6 +68,7 @@ const tableView = (
   collections,
   turn: {
     playerId: turn.playerId,
+    cardKey: cardKeyOf(turn),
     step: turn.step,
     position: turn.step === 'placing' ? null : turn.position,
     confirmedSelection: turn.step === 'placing' ? turn.position : null,

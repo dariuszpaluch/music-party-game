@@ -24,7 +24,6 @@ export const ThiefSelection = ({
   activeConfirmedSelection,
   steal,
   clock,
-  paused,
   position,
   onPosition,
 }: {
@@ -34,7 +33,6 @@ export const ThiefSelection = ({
   activeConfirmedSelection: number;
   steal: StealWindow;
   clock: ClockView | null;
-  paused: boolean;
   /** My Selection, kept by the parent so a pause (which unmounts this screen) does not lose it. */
   position: number | null;
   onPosition: (position: number | null) => void;
@@ -78,7 +76,7 @@ export const ThiefSelection = ({
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`steal-position-${index}`}
-        disabled={sending || paused}
+        disabled={sending}
         onClick={() => onPosition(index)}
       >
         {isSelection ? t.positionSelection(bounds) : t.positionHere}
@@ -116,7 +114,7 @@ export const ThiefSelection = ({
           icon="check"
           full
           data-testid="steal-confirm"
-          disabled={position === null || sending || paused}
+          disabled={position === null || sending}
           onClick={confirm}
         >
           {t.confirmSelectionShort}

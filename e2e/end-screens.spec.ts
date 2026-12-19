@@ -35,6 +35,7 @@ const table: TableView = {
   collections: [],
   turn: {
     playerId: 'p0',
+    cardKey: 'card-1',
     step: 'revealed',
     position: 1,
     confirmedSelection: null,

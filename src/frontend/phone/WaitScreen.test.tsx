@@ -21,6 +21,7 @@ const KASIA: PublicPlayer = {
 };
 const SELECTING: TurnView = {
   playerId: 'Kasia',
+  cardKey: 'card-1',
   step: 'placing',
   position: null,
   confirmedSelection: null,

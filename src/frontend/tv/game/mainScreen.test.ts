@@ -23,6 +23,7 @@ const player = (id: string, years: number[] = [1990]): PlayerWithSpends => ({
 });
 const PLACING: TurnView = {
   playerId: 'Kasia',
+  cardKey: 'card-1',
   step: 'placing',
   position: null,
   confirmedSelection: null,

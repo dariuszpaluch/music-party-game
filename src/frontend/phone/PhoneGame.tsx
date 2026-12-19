@@ -53,7 +53,6 @@ const SelectionTimeline = ({
   t,
   me,
   playerKey,
-  paused,
   selection,
   clock,
   skip,
@@ -61,7 +60,6 @@ const SelectionTimeline = ({
   t: Dictionary;
   me: PublicPlayer;
   playerKey: string;
-  paused: boolean;
   selection: number | null;
   clock: ClockView | null;
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
@@ -72,9 +70,6 @@ const SelectionTimeline = ({
   const [selectProblem, setSelectProblem] = useState<GameProblem | null>(null);
   const confirming = useAction();
   const problem = confirming.problem ?? selectProblem;
-
-  // The draft is keyed by Round and player only: a Selection again (Repeat turn, Omit song) means a new card.
-  useEffect(clearDraft, []);
 
   useEffect(() => {
     if (!selecting.current) {
@@ -113,7 +108,6 @@ const SelectionTimeline = ({
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`position-${index}`}
-        disabled={paused}
         onClick={() => select(index)}
       >
         {isSelection ? t.positionSelection(bounds) : t.positionHere}
@@ -145,7 +139,7 @@ const SelectionTimeline = ({
           size="xl"
           full
           data-testid="confirm-selection"
-          disabled={paused || mySelection === null || confirming.sending}
+          disabled={mySelection === null || confirming.sending}
           onClick={confirm}
         >
           {t.confirmSelectionShort}
@@ -264,7 +258,7 @@ export const PhoneGame = ({
             playerKey={playerKey}
             mode={view.answerMode}
             answerMs={view.answerMs}
-            clock={turn.clock}
+            clock={screen.clock}
           />
         );
       case 'selection':
@@ -273,22 +267,15 @@ export const PhoneGame = ({
             t={t}
             me={me}
             playerKey={playerKey}
-            paused={table.paused}
             selection={view.selection}
-            clock={turn.clock}
+            clock={screen.clock}
             skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
           />
         );
       case 'say':
 
       case 'type': {
-        const props = {
-          t,
-          playerKey,
-          position: screen.position,
-          turnKey: `${table.round}-${turn.playerId}`,
-          clock: turn.clock,
-        };
+        const props = { t, playerKey, position: screen.position, cardKey: screen.cardKey, clock: screen.clock };
 
         return screen.kind === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} tokens={me.tokens} />;
       }
@@ -322,8 +309,7 @@ export const PhoneGame = ({
             active={screen.active}
             activeConfirmedSelection={screen.activeConfirmedSelection}
             steal={screen.steal}
-            clock={turn.clock}
-            paused={table.paused}
+            clock={screen.clock}
             position={stealPosition}
             onPosition={(position) => setThiefSelection({ key: stealKey, position })}
           />
@@ -332,12 +318,12 @@ export const PhoneGame = ({
         return <StealDone t={t} confirmedSelection={screen.confirmedSelection} active={screen.active} />;
       case 'otherThief':
         return <OtherSteals t={t} steal={screen.steal} thief={screen.thief} />;
-      case 'ownsteal':
+      case 'ownSteal':
         return <OwnSteal t={t} me={me} confirmedSelection={screen.confirmedSelection} />;
     }
   };
 
-  const trade = me.canTrade && kind !== 'trade';
+  const showsTrade = me.canTrade && kind !== 'trade';
 
   return (
     <section className={styles.game} data-testid="phone-game" data-screen={kind} data-led>
@@ -352,7 +338,7 @@ export const PhoneGame = ({
       />
       {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
       {task()}
-      {trade && (
+      {showsTrade && (
         <div className={styles.actions}>
           {spend.problem}
           <Button

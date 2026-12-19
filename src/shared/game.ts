@@ -168,6 +168,11 @@ export type AnswerView = { title: string; artist: string; mode: AnswerMode; verd
 /** `position` is the Position of the Answer: an index into the active player's timeline, 0 = before the first card. */
 export type TurnView = {
   playerId: string;
+  /**
+   * Names the Card of the Turn, with no song data and not the turn id. A new Card (Skip, Repeat turn, Omit song, the
+   * next Turn) gets a new key; a Trade and an Undo keep it. The phone keeps the typed Answer per key.
+   */
+  cardKey: string;
   step: TurnStep;
   position: number | null;
   /** The Confirmed selection before the Answer (the Answer step). */

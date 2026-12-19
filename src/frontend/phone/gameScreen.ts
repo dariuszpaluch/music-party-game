@@ -1,4 +1,4 @@
-import type { PlayerView, PublicPlayer, RevealView, StealWindow, TableView } from '../../shared/game';
+import type { ClockView, PlayerView, PublicPlayer, RevealView, StealWindow, TableView } from '../../shared/game';
 import type { SpendAction } from './SpendActions';
 
 export type GameView = PlayerView & { table: TableView };
@@ -9,17 +9,20 @@ type InSteal = { active: PublicPlayer; steal: StealWindow; activeConfirmedSelect
 /**
  * The phone screen and the data it shows. `say` and `type` are the Answer step (the host's answer mode). `good` /
  * `bad`: my result, `stealWon` / `stealLost`: my Steal, `reveal`: everyone else. `stealDone`: my Steal is over, also
- * when my Selection time ran out (`confirmedSelection` null). `ownsteal`: the Steal window of my Turn, with no Thief.
+ * when my Selection time ran out (`confirmedSelection` null). `ownSteal`: the Steal window of my Turn, with no Thief.
+ * `cardKey`: the key of the typed Answer (`TurnView.cardKey`).
  */
 export type GameScreen =
-  | { kind: 'paused' | 'trade' | 'selection' | 'skip' | 'ask' }
+  | { kind: 'paused' | 'trade' | 'skip' }
+  | { kind: 'selection' | 'ask'; clock: ClockView | null }
   | { kind: 'wait' | 'passed'; active: PublicPlayer }
-  | { kind: 'say' | 'type'; position: number }
+  | { kind: 'say' | 'type'; position: number; cardKey: string; clock: ClockView | null }
   | ({ kind: 'good' | 'bad' | 'stealWon' | 'stealLost' | 'reveal' } & Result)
-  | ({ kind: 'steal' | 'thiefSelection' } & InSteal)
+  | ({ kind: 'steal' } & InSteal)
+  | ({ kind: 'thiefSelection'; clock: ClockView | null } & InSteal)
   | { kind: 'stealDone'; active: PublicPlayer; confirmedSelection: number | null }
   | { kind: 'otherThief'; steal: StealWindow; thief: PublicPlayer | undefined }
-  | { kind: 'ownsteal'; confirmedSelection: number };
+  | { kind: 'ownSteal'; confirmedSelection: number };
 
 export type GameScreenKind = GameScreen['kind'];
 
@@ -44,28 +47,31 @@ const myTurn = (view: GameView, asking: SpendAction | null): GameScreen | null =
   if (turn.step === 'stealing') {
     return turn.steal?.thief
       ? otherThief(view, turn.steal)
-      : { kind: 'ownsteal', confirmedSelection: turn.position ?? 0 };
+      : { kind: 'ownSteal', confirmedSelection: turn.position ?? 0 };
   }
 
   if (turn.step !== 'placing') {
     return turn.reveal && { kind: turn.reveal.outcome === 'right' ? 'good' : 'bad', reveal: turn.reveal, active: me };
   }
 
+  const { clock } = turn;
+
   if (turn.ask === 'open') {
-    return { kind: 'ask' };
+    return { kind: 'ask', clock };
   }
 
   if (turn.confirmedSelection !== null) {
-    return { kind: view.answerMode === 'voice' ? 'say' : 'type', position: turn.confirmedSelection };
+    const kind = view.answerMode === 'voice' ? 'say' : 'type';
+
+    return { kind, position: turn.confirmedSelection, cardKey: turn.cardKey, clock };
   }
 
-  return { kind: asking === 'skip' && me.canSkipSong ? 'skip' : 'selection' };
+  return asking === 'skip' && me.canSkipSong ? { kind: 'skip' } : { kind: 'selection', clock };
 };
 
 const othersTurn = (view: GameView, active: PublicPlayer): GameScreen | null => {
   const { me, table } = view;
-  const { steal, reveal } = table.turn;
-  // The active player's Answer Position: always set while the Steal window is open.
+  const { steal, reveal, clock } = table.turn;
   const activeConfirmedSelection = table.turn.position ?? 0;
 
   if (reveal) {
@@ -87,7 +93,7 @@ const othersTurn = (view: GameView, active: PublicPlayer): GameScreen | null => 
   }
 
   if (steal.thief.selecting) {
-    return { kind: 'thiefSelection', active, steal, activeConfirmedSelection };
+    return { kind: 'thiefSelection', active, steal, activeConfirmedSelection, clock };
   }
 
   const mine = steal.confirmedSelections.find(({ playerId }) => playerId === me.id);

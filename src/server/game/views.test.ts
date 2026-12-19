@@ -150,6 +150,7 @@ describe('views', () => {
       collections: ['aaae0001'],
       turn: {
         playerId: 'p2',
+        cardKey: expect.any(String),
         step: 'placing',
         position: null,
         confirmedSelection: null,
@@ -241,6 +242,36 @@ describe('views', () => {
     expect(turnId).toBe(playing.table?.turn.id);
     expect(turnId).not.toContain(SECRET.spotifyId);
     expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
+  });
+
+  it('names the Card of the Turn with a key that is not the turn id: a new Card gets a new key, a Trade and an Undo keep it', () => {
+    const NOW_MS = 1_000;
+    const cards = [
+      ...STARTERS,
+      SECRET,
+      ...['d1', 'd2', 'd3', 'd4'].map((id, i) => ({ ...SECRET, spotifyId: id, year: 1950 + i })),
+    ];
+    const rich = {
+      ...start(STATE, { cards, collections: ['aaae0001'], random: () => 0 }),
+      players: STATE.players.map((player) => ({ ...player, tokens: 5 })),
+    };
+    const active = rich.table!.turn.playerId;
+    const cardKey = (state: GameState): string => tvView(state, NOW_MS).table!.turn.cardKey;
+    const play = (state: GameState, move: Parameters<typeof playMove>[1]): GameState => playMove(state, move, NOW_MS);
+    const turnId = rich.table!.turn.id;
+
+    const traded = play(rich, { kind: 'trade', playerId: active, by: 'player' });
+    const skipped = play(rich, { kind: 'skip', playerId: active });
+    const repeated = play(rich, { kind: 'repeat-turn', turnId });
+    const omitted = play(rich, { kind: 'omit-song', turnId });
+
+    expect(cardKey(rich)).not.toContain(turnId);
+    expect(turnId).not.toContain(cardKey(rich));
+    expect((playerView(rich, active, NOW_MS) as PlayerView).table!.turn.cardKey).toBe(cardKey(rich));
+    expectNoSecret(tvView(rich, NOW_MS).table!.turn);
+    expect(cardKey(traded)).toBe(cardKey(rich));
+    expect(cardKey(undoLast(skipped, NOW_MS))).toBe(cardKey(rich));
+    expect([skipped, repeated, omitted].map(cardKey).filter((key) => key === cardKey(rich))).toEqual([]);
   });
 
   it('gives every turn its own random id, also a repeat of the same player', () => {
