@@ -4,7 +4,7 @@
 
 - The host takes back the last move. It asks first and names the move ("Cofnąć: ...?"). It can be pressed again for earlier moves. At most 20 steps (`UNDO_LIMIT`).
 - Moves that can be undone: TAK or NIE to the ask step, lock-in (with the window or reveal it opens), reveal (a clock that closed a window), host verdict, skip, trade, steal (the press, the pick, the timeout), pass ("Nie kradnę"), "Następny" (Next, also the Auto-advance), "Wyłącz piosenkę" (Omit song), "Powtórz turę" (Repeat turn). The `Move` names are in `MOVES` (`src/shared/game.ts`).
-- Not undoable: pause and resume, add or remove a player, a join in a running game, settings, a tap on a gap (select) and a confirmed gap, the host's stop of the Auto-advance, Replay song.
+- Not undoable: pause and resume, add or remove a player, a join in a running game, settings, a tap on a Position (select) and a confirmed Position, the host's stop of the Auto-advance, Replay song.
 - Disabled while the game is paused (`paused`): "Wznów" would resume the old song.
 
 ## Restore rules

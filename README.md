@@ -9,10 +9,10 @@ The idea comes from the card game Hitster. This app is not affiliated with it or
 ## How the game works
 
 - Each player starts with 1 card on a timeline and 2 tokens (never more than 5).
-- On your turn a song plays, and you do not see its title or year. You pick the gap on your timeline where its release year fits. A timer runs.
+- On your turn a song plays, and you do not see its title or year. You pick the Position on your timeline where its release year fits. A timer runs.
 - Then the phone asks if you know the title and the artist. Type them for a token. A right typed answer pays at once, and the host judges any other answer.
-- Other players may steal. A steal costs 1 token. The first to press "Kradnę!" picks a gap on your timeline. If your gap was wrong and the thief's gap is right, the thief gets the card.
-- The reveal shows the year. A right gap keeps the card on your timeline. With a wrong gap and no right steal, the card drops.
+- Other players may steal. A steal costs 1 token. The first to press "Kradnę!" picks a Position on your timeline. If your Position was wrong and the thief's Position is right, the thief gets the card.
+- The reveal shows the year. A right Position keeps the card on your timeline. With a wrong Position and no right steal, the card drops.
 - Tokens also buy a skip (1) and a trade for a new card (3).
 - The first player to reach the target number of cards wins. Leaders that tie play a tie-break.
 

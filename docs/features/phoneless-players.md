@@ -4,9 +4,9 @@
 
 - The host adds a player by typing a name ("Dodaj gracza bez telefonu"). This is a **Phoneless player** (`phone: false`): nobody holds its Player key.
 - When that player is active, the TV shows a host panel in 4 steps ("Krok N z 4") and a chip "host gra za <name>". The host acts for the player:
-  1. **Miejsce.** Click a gap on the TV, then "Zatwierdź miejsce". The gap-pick clock runs as for everyone. The host may click another gap later.
+  1. **Miejsce.** Click a Position on the TV, then "Zatwierdź miejsce". The gap-pick clock runs as for everyone. The host may click another Position later.
   2. **Czas na odpowiedź.** Type the title and artist the player said and press "Dalej", or press "Na głos" (the host judges after the reveal). The Answer step clock runs as for everyone.
-  3. **Kradzież.** The steal window opens. "Kradnij za <name>" (or "Kradnij" on the player's row) for a Phoneless player, then click the gap that player chose. Phone players press "Kradnę!" on their phones. "Nikt nie kradnie" or "Odsłoń kartę" ends the window now.
+  3. **Kradzież.** The steal window opens. "Kradnij za <name>" (or "Kradnij" on the player's row) for a Phoneless player, then click the Position that player chose. Phone players press "Kradnę!" on their phones. "Nikt nie kradnie" or "Odsłoń kartę" ends the window now.
   4. **Sprawdzenie.** The card is revealed. When the app did not accept the answer, the host presses "Dobrze · +1 żeton" or "Źle". "Następny" goes on.
 - On the row of a Phoneless player, "3 → karta" trades 3 tokens at any time.
 - A Phoneless player, with or without tokens, keeps the steal window full-length (the host steals for it or waits; `steal.md`). The host has no pass button.
@@ -24,8 +24,8 @@ Design notes:
 
 ## Decisions and limits
 
-- Host play uses the normal clocks. The gap and title routes pass no time, so a click is never refused as `time-over` before the timer fires. The thief pick keeps its deadline.
-- The pick of a gap is not an undo step (as on a phone). "Zatwierdź miejsce" is the pick itself: before it the gap is only local on the TV.
+- Host play uses the normal clocks. The Position and title routes pass no time, so a click is never refused as `time-over` before the timer fires. The thief pick keeps its deadline.
+- The pick of a Position is not an undo step (as on a phone). "Zatwierdź miejsce" is the pick itself: before it the Position is only local on the TV.
 - The old "Zagraj za gracza" (the host plays a whole turn in one dialog) was removed. It revealed at once and skipped the steal window.
 - A Phoneless player has no ask step and cannot skip. It can trade through the host.
-- On the host panel the picked gap shows as a slot with the player's name, not as the "?" card. Once the steal is confirmed the thief has paid the token and the card goes into that gap. The active player has locked in, so nobody can trade away from their timeline before the reveal (`canTrade`).
+- On the host panel the picked Position shows as a Position button with the player's name, not as the "?" card. Once the steal is confirmed the thief has paid the token and the card goes into that Position. The active player has locked in, so nobody can trade away from their timeline before the reveal (`canTrade`).
