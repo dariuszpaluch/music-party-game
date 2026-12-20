@@ -1,11 +1,11 @@
 /* Cards of the turn timeline that are not a song yet: the neon "?" and the steal card.
-   They share the sizes of SongCard: md 132x150, sm 92x118, xs 80x96. */
+   They share the sizes of SongCard: md 132x150, sm 98x124, xs 86x102, xxs 60x64. */
 .mark {
   --w: 132px;
   --h: 150px;
   --bars: 34px;
   --bar-w: 6px;
-  --q: 48px;
+  --q: 52px;
   position: relative;
   display: flex;
   flex: none;
@@ -22,21 +22,21 @@
 }
 
 .sm {
-  --w: 92px;
-  --h: 118px;
+  --w: 98px;
+  --h: 124px;
   --bars: 24px;
   --bar-w: 5px;
-  --q: 34px;
+  --q: 40px;
   gap: 6px;
   padding: 10px 6px;
 }
 
 .xs {
-  --w: 80px;
-  --h: 96px;
+  --w: 86px;
+  --h: 102px;
   --bars: 18px;
   --bar-w: 5px;
-  --q: 28px;
+  --q: 32px;
   gap: 4px;
   padding: 8px 4px;
 }

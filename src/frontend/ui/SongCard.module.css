@@ -2,9 +2,9 @@
   --year: var(--line);
   --card-w: 132px;
   --card-h: 150px;
-  --big: 40px;
-  --small: 12px;
-  --pad: 12px;
+  --big: 46px;
+  --small: 14px;
+  --pad: 10px;
   display: flex;
   flex: none;
   flex-direction: column;
@@ -14,7 +14,7 @@
   box-sizing: border-box;
   width: var(--card-w);
   height: var(--card-h);
-  padding: var(--pad) calc(var(--pad) * 0.8);
+  padding: var(--pad) calc(var(--pad) * 0.6);
   border-radius: var(--radius-md);
   background: var(--year);
   color: var(--bg);
@@ -37,19 +37,23 @@
 }
 
 .xs {
-  --card-w: 80px;
-  --card-h: 96px;
-  --big: 26px;
-  --small: 10px;
-  --pad: 8px;
+  --card-w: 86px;
+  --card-h: 102px;
+  --big: 30px;
+  --small: 12px;
+  --pad: 6px;
+}
+
+.xs .artist {
+  -webkit-line-clamp: 1;
 }
 
 .sm {
-  --card-w: 92px;
-  --card-h: 118px;
-  --big: 28px;
-  --small: 11px;
-  --pad: 10px;
+  --card-w: 98px;
+  --card-h: 124px;
+  --big: 35px;
+  --small: 13px;
+  --pad: 8px;
 }
 
 .lg {
@@ -58,6 +62,16 @@
   --big: 56px;
   --small: 15px;
   --pad: 16px;
+}
+
+/* A long artist or title is cut after two lines, so it never runs out of the card; the italic title keeps room for its slant */
+.artist,
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .artist {
@@ -76,6 +90,7 @@
 }
 
 .title {
+  padding-inline: 0.15em;
   font-size: var(--small);
   font-style: italic;
   line-height: 1.25;

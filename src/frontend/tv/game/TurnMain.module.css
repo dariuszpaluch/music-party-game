@@ -208,11 +208,11 @@
 
 /* A Position is as tall as its card; PositionButton's own 150 px would make every row that tall */
 .timeline[data-size='sm'] .positionButton {
-  height: 118px;
+  height: 124px;
 }
 
 .timeline[data-size='xs'] .positionButton {
-  height: 96px;
+  height: 102px;
 }
 
 .timeline[data-size='xxs'] .positionButton {
