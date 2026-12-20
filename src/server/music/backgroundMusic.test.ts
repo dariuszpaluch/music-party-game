@@ -1,0 +1,134 @@
+import { createBackgroundMusic, SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
+
+const SONG_MS = 200_000;
+
+describe('Background music', () => {
+  let played: string[];
+  let lengthMs: number | null;
+  let songs: string[];
+
+  const backgroundMusic = () =>
+    createBackgroundMusic({
+      songs: async () => songs,
+      play: async (spotifyId) => {
+        played.push(spotifyId);
+
+        return lengthMs;
+      },
+      random: () => 0.5,
+    });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    played = [];
+    lengthMs = SONG_MS;
+    songs = ['a', 'b', 'c'];
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('plays the song that the random value picks, and the next one when it ends', async () => {
+    const music = backgroundMusic();
+
+    await music.start();
+    expect(played).toEqual(['b']);
+
+    songs = ['d', 'e'];
+    await jest.advanceTimersByTimeAsync(SONG_MS - 1);
+    expect(played).toEqual(['b']);
+
+    await jest.advanceTimersByTimeAsync(1);
+    expect(played).toEqual(['b', 'e']);
+  });
+
+  it('counts a song of unknown length as the fallback length', async () => {
+    lengthMs = null;
+    const music = backgroundMusic();
+
+    await music.start();
+    await jest.advanceTimersByTimeAsync(SONG_LENGTH_FALLBACK_MS);
+
+    expect(played).toEqual(['b', 'b']);
+  });
+
+  it('stays silent with no song to play', async () => {
+    songs = [];
+
+    await backgroundMusic().start();
+
+    expect(played).toEqual([]);
+  });
+
+  it('plays no next song when the speaker played nothing', async () => {
+    const music = createBackgroundMusic({
+      songs: async () => songs,
+      play: async (spotifyId) => {
+        played.push(spotifyId);
+
+        return 'silent';
+      },
+      random: () => 0,
+    });
+
+    await music.start();
+    await jest.advanceTimersByTimeAsync(SONG_LENGTH_FALLBACK_MS * 10);
+
+    expect(played).toEqual(['a']);
+  });
+
+  it('a new start replaces the wait for the next song', async () => {
+    const music = backgroundMusic();
+    await music.start();
+    await jest.advanceTimersByTimeAsync(SONG_MS / 2);
+
+    await music.start();
+    await jest.advanceTimersByTimeAsync(SONG_MS / 2);
+    expect(played).toEqual(['b', 'b']);
+
+    await jest.advanceTimersByTimeAsync(SONG_MS / 2);
+    expect(played).toEqual(['b', 'b', 'b']);
+  });
+
+  it('starts no song while another song holds the speaker, and comes back when that song ends', async () => {
+    const music = backgroundMusic();
+    await music.start();
+
+    await music.hold(async () => SONG_MS / 4);
+    await music.start();
+    await jest.advanceTimersByTimeAsync(SONG_MS / 4 - 1);
+    expect(played).toEqual(['b']);
+
+    await jest.advanceTimersByTimeAsync(1);
+    expect(played).toEqual(['b', 'b']);
+  });
+
+  it('comes back at once when the hold is released', async () => {
+    const music = backgroundMusic();
+    await music.hold(async () => null);
+    expect(music.isHeld()).toBe(true);
+
+    await music.release();
+
+    expect(played).toEqual(['b']);
+    expect(music.isHeld()).toBe(false);
+  });
+
+  it('keeps no hold when the song that holds the speaker fails', async () => {
+    const music = backgroundMusic();
+
+    await expect(music.hold(async () => Promise.reject(new Error('speaker-offline')))).rejects.toThrow(
+      'speaker-offline',
+    );
+
+    expect(music.isHeld()).toBe(false);
+  });
+
+  it('plays nothing after a stop', async () => {
+    const music = backgroundMusic();
+    await music.start();
+
+    music.stop();
+    await jest.advanceTimersByTimeAsync(SONG_MS * 2);
+
+    expect(played).toEqual(['b']);
+  });
+});

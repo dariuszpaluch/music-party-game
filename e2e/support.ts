@@ -7,6 +7,7 @@ import {
   type Page,
 } from '@playwright/test';
 
+import type { FakeCall } from '../src/server/music/fakeMusic';
 import type { JoinedPlayer } from '../src/shared/game';
 import { TENANT_COOKIE } from './constants';
 
@@ -31,6 +32,8 @@ export type Party = {
   endClock: () => Promise<void>;
   /** Lets the held card data requests of a link-only collection answer (`test.use({ collections: 'link-only' })`). */
   releaseSongs: () => Promise<void>;
+  /** The calls the fake speaker got, oldest first. */
+  speakerCalls: () => Promise<FakeCall[]>;
 };
 
 /** The test ends the window with `party.endStealWindow()` after its clicks, so a slow phone never races the reveal. */
@@ -171,6 +174,7 @@ export const test = base.extend<{
       releaseSongs: async () => {
         expect((await page.request.post('/__e2e/songs/release')).ok(), 'card data released').toBe(true);
       },
+      speakerCalls: async () => (await page.request.get('/__e2e/speaker-calls')).json() as Promise<FakeCall[]>,
     });
 
     await Promise.all(contexts.map((context) => context.close()));

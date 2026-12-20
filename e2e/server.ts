@@ -7,7 +7,7 @@ import { createApp } from '../src/server/app';
 import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
-import { createFakeMusic } from '../src/server/music/fakeMusic';
+import { createFakeMusic, type FakeMusic } from '../src/server/music/fakeMusic';
 import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
 import { TENANT_COOKIE } from './constants';
 import { seededRandom } from './seed';
@@ -35,6 +35,7 @@ type Tenant = {
   clock: { offset: number };
   clockTimer: ClockTimer;
   releaseSongs: () => void;
+  music: FakeMusic;
 };
 
 const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
@@ -48,11 +49,12 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
   const window = { ms: stealMs };
   const clock = { offset: 0 };
   const got: { clockTimer?: ClockTimer } = {};
+  const music = createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined });
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
     collectionsDir: linkOnly ? LINK_ONLY_COLLECTIONS_DIR : COLLECTIONS_DIR,
-    music: createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined }),
+    music,
     stealMs: () => window.ms,
     clockMs: OPEN_CLOCK_MS,
     now: () => new Date(Date.now() + clock.offset),
@@ -75,7 +77,7 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
     throw new Error('createApp did not give the clock timer');
   }
 
-  return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer, releaseSongs };
+  return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer, releaseSongs, music };
 };
 
 const tenantOf = (cookie: string | undefined): string | undefined =>
@@ -197,6 +199,15 @@ const main = (): void => {
       order: state.table?.order.map((id) => byId.get(id)),
       timelines: state.players.flatMap((player) => player.timeline),
     });
+  });
+  server.get('/__e2e/speaker-calls', (req, res) => {
+    const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
+
+    if (!tenant) {
+      return void res.sendStatus(HTTP_NOT_FOUND);
+    }
+
+    res.json(tenant.music.calls);
   });
   server.get('/__e2e/cover/:file', (_req, res) => void res.type('png').send(PIXEL));
   server.use((req, res, next) => {

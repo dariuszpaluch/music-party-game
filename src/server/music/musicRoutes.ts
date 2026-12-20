@@ -36,8 +36,12 @@ type MusicRouteOptions = {
   publicUrl?: string;
   /** Default: `publicUrl`. */
   loginOrigin?: string;
-  /** True before the reveal: the speaker then plays the Quiet volume. Default: never. */
+  /** True when the speaker plays at the Quiet volume: the change of the Quiet volume is sent to it. Default: never. */
   quietVolumePlays?: () => Promise<boolean>;
+  /** Runs after the host picked a speaker. Must not throw. */
+  afterSpeakerChoice?: () => Promise<void>;
+  /** Plays the speaker test with `play`, which resolves to the song length in ms or null. */
+  holdSpeaker?: (play: () => Promise<number | null>) => Promise<void>;
   now?: () => number;
 };
 
@@ -47,6 +51,8 @@ export const createMusicRoutes = ({
   publicUrl,
   loginOrigin = publicUrl,
   quietVolumePlays = async () => false,
+  afterSpeakerChoice = async () => undefined,
+  holdSpeaker = async (play) => void (await play()),
   now = Date.now,
 }: MusicRouteOptions) => {
   const settings = new KvDocument<MusicSettings>(store, 'music', settingsSchema, () => ({
@@ -118,6 +124,7 @@ export const createMusicRoutes = ({
 
     const speaker: SpeakerChoice = { id: device.id, name: device.name };
     await settings.update((current) => ({ ...current, speaker }));
+    await afterSpeakerChoice();
     res.json(await status());
   });
 
@@ -141,11 +148,13 @@ export const createMusicRoutes = ({
   host.post('/music/test', async (_req, res) => {
     const device = await usableSpeaker(false);
 
-    if (device.supportsVolume) {
-      await music.player.setVolume((await settings.get()).revealVolume, device.id);
-    }
+    await holdSpeaker(async () => {
+      if (device.supportsVolume) {
+        await music.player.setVolume((await settings.get()).revealVolume, device.id);
+      }
 
-    await music.player.play(TEST_TRACK_URI, device.id);
+      return music.player.play(TEST_TRACK_URI, device.id);
+    });
     res.status(204).end();
   });
 

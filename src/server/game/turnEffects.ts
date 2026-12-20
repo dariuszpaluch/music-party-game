@@ -1,4 +1,5 @@
 import type { MusicProblem, SpeakerDevice } from '../../shared/music';
+import { createBackgroundMusic, type BackgroundPlay } from '../music/backgroundMusic';
 import { MusicError, type MusicPlayer } from '../music/musicPlayer';
 import type { ChangeGame, GameDocument } from './gameStore';
 import type { GameState } from './state';
@@ -16,6 +17,9 @@ type TurnEffectsOptions = {
   revealVolume: () => Promise<number>;
   quietVolume: () => Promise<number>;
   cover: (spotifyId: string) => Promise<string | null>;
+  /** The Spotify ids of the Background music. */
+  backgroundSongs: () => Promise<readonly string[]>;
+  random: () => number;
 };
 
 const problemOf = (error: unknown): MusicProblem => {
@@ -37,10 +41,12 @@ export const createTurnEffects = ({
   revealVolume,
   quietVolume,
   cover,
+  backgroundSongs,
+  random,
 }: TurnEffectsOptions) => {
   let tail: Promise<unknown> = Promise.resolve();
 
-  const serial = (effect: () => Promise<void>): Promise<void> => {
+  const serial = <T>(effect: () => Promise<T>): Promise<T> => {
     const result = tail.then(effect);
     tail = result.catch(() => undefined);
 
@@ -185,7 +191,40 @@ export const createTurnEffects = ({
     }
   };
 
+  const isGameRunning = async (): Promise<boolean> => (await game.get()).phase === 'playing';
+
+  const playBackgroundNow = async (spotifyId: string): Promise<BackgroundPlay> => {
+    if (await isGameRunning()) {
+      return 'silent';
+    }
+
+    try {
+      const device = await speaker();
+
+      if (await isGameRunning()) {
+        return 'silent';
+      }
+
+      if (device.supportsVolume) {
+        await player.setVolume(await quietVolume(), device.id);
+      }
+
+      return await player.play(`spotify:track:${spotifyId}`, device.id);
+    } catch (error) {
+      if (error instanceof MusicError) {
+        return 'silent';
+      }
+
+      throw error;
+    }
+  };
+
   return {
+    backgroundMusic: createBackgroundMusic({
+      songs: backgroundSongs,
+      play: (spotifyId) => serial(() => playBackgroundNow(spotifyId)),
+      random,
+    }),
     seekTurn: (deltaMs: number) => serial(() => seekNow(deltaMs)),
     playTurn: () => serial(() => playNow()),
     replaySong: () => serial(() => playNow(true)),

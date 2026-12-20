@@ -3,7 +3,7 @@ import type { GameState } from './state';
 import type { TurnEffects } from './turnEffects';
 
 /** `replay-song`: play the song at any step, e.g. after an Undo back to a revealed Turn. */
-export type MusicEffect = 'play-turn' | 'replay-song' | 'reveal' | 'level' | 'pause' | 'resume';
+export type MusicEffect = 'play-turn' | 'replay-song' | 'reveal' | 'level' | 'pause' | 'resume' | 'background-music';
 
 const playingTable = (state: GameState) => (state.phase === 'playing' ? state.table : null);
 
@@ -26,7 +26,7 @@ export const musicEffectsOf = ({ before, after }: GameChange, request?: MusicReq
   const tableAfter = playingTable(after);
 
   if (tableBefore && !tableAfter) {
-    return ['pause'];
+    return ['pause', 'background-music'];
   }
 
   if (!tableAfter) {
@@ -67,6 +67,7 @@ const RUN: Readonly<Record<MusicEffect, (effects: TurnEffects) => Promise<void>>
   level: (effects) => effects.levelTurn(),
   pause: (effects) => effects.pauseTurn(),
   resume: (effects) => effects.resumeTurn(),
+  'background-music': (effects) => effects.backgroundMusic.start(),
 };
 
 /** A `ChangeGame` that plays the music of the change. */

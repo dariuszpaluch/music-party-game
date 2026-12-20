@@ -248,11 +248,16 @@ describe('song list routes (host)', () => {
     expect(music.calls).toHaveLength(before);
   });
 
-  it('stops the preview on the speaker in the lobby, and refuses it during a game', async () => {
+  it('stops the preview on the speaker in the lobby, the Background music comes back, and refuses it during a game', async () => {
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
+    const atStop = music.calls.length;
     expect((await post('/songs/preview/stop')).status).toBe(204);
-    expect(music.calls.at(-1)).toEqual({ action: 'pause', deviceId: 'sonos-salon' });
+    expect(music.calls.slice(atStop)).toEqual([
+      { action: 'pause', deviceId: 'sonos-salon' },
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: expect.stringMatching(/^spotify:track:/), positionMs: 0 },
+    ]);
     await join(['Kasia', 'Ola']);
     await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
     await post('/game/start');

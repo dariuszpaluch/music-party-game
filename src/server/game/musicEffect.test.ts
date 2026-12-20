@@ -111,6 +111,12 @@ const revealPlay = (after: GameState): FakeCall[] => [
 const reveal: FakeCall[] = [{ action: 'setVolume', deviceId: SALON.id, percent: REVEAL }];
 const level: FakeCall[] = [{ action: 'setVolume', deviceId: SALON.id, percent: QUIET }];
 const pause: FakeCall[] = [{ action: 'pause', deviceId: SALON.id }];
+const BACKGROUND_SONG = 'song-9';
+const background: FakeCall[] = [
+  ...pause,
+  { action: 'setVolume', deviceId: SALON.id, percent: QUIET },
+  { action: 'play', deviceId: SALON.id, trackUri: `spotify:track:${BACKGROUND_SONG}`, positionMs: 0 },
+];
 const resume: FakeCall[] = [{ action: 'resume', deviceId: SALON.id }];
 const none: FakeCall[] = [];
 
@@ -144,7 +150,7 @@ const ROWS: Row[] = [
   ['the host closes the Steal window', windowOpen, onTurn((turnId) => ({ kind: 'reveal', turnId })), reveal],
   ['verdict', revealed, onTurn((turnId) => ({ kind: 'verdict', accepted: true, turnId })), none],
   ['Next', judged, move({ kind: 'next' }), quietPlay],
-  ['Next, the last card ends the game', () => noDeck(judged()), move({ kind: 'next' }), pause],
+  ['Next, the last card ends the game', () => noDeck(judged()), move({ kind: 'next' }), background],
   ['Next of a Turn that is over', placing, move({ kind: 'next', turnId: 'old' }), none],
   ['stop the Auto-advance', judged, onTurn((turnId) => ({ kind: 'stop-auto-advance', turnId })), none],
   ['Skip', placing, move({ kind: 'skip', playerId: 'p2' }), quietPlay],
@@ -167,7 +173,7 @@ const ROWS: Row[] = [
     'resume',
   ],
   ['Pause of a game that is paused: no second pause', paused, (state) => setPaused(state, true, NOW), none],
-  ['End game', placing, endGame, pause],
+  ['End game', placing, endGame, background],
   ['End game after the end', ended, endGame, none],
   ['Undo of Next', () => move({ kind: 'next' })(judged()), undo, revealPlay],
   ['Undo of a Skip', () => move({ kind: 'skip', playerId: 'p2' })(placing()), undo, quietPlay],
@@ -183,7 +189,7 @@ const ROWS: Row[] = [
     'removal of the active player with no card left',
     () => noDeck(placing()),
     (state) => removePlayer(state, 'p2'),
-    pause,
+    background,
   ],
 ];
 
@@ -210,6 +216,8 @@ describe('music effect of a change (fake speaker)', () => {
       revealVolume: async () => REVEAL,
       quietVolume: async () => QUIET,
       cover: async () => null,
+      backgroundSongs: async () => [BACKGROUND_SONG],
+      random: () => 0,
     });
     await game.set(before());
 

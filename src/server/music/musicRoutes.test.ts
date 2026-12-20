@@ -203,13 +203,34 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(await res.json()).toEqual({ error: 'speaker-offline' });
   });
 
-  it('sets the speaker volume, and only values 0-100', async () => {
+  it('plays the Background music at the Quiet volume when the host picks a speaker in the Lobby', async () => {
     await login();
+
     await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
 
-    await host('/api/host/music/reveal-volume', 'POST', { percent: 70 });
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: expect.stringMatching(/^spotify:track:/), positionMs: 0 },
+    ]);
+  });
 
-    expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 70 }]);
+  it('sets the speaker volume of the music that plays, and only values 0-100', async () => {
+    await login();
+    await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+    music.calls.length = 0;
+
+    await host('/api/host/music/reveal-volume', 'POST', { percent: 70 });
+    await host('/api/host/music/quiet-volume', 'POST', { percent: 20 });
+    await host('/api/host/music/test', 'POST');
+    await host('/api/host/music/quiet-volume', 'POST', { percent: 15 });
+    await host('/api/host/music/reveal-volume', 'POST', { percent: 60 });
+
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 20 },
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 70 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: TEST_TRACK_URI, positionMs: 0 },
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 60 },
+    ]);
 
     for (const percent of [-1, 101, 5.5, 'x']) {
       expect((await host('/api/host/music/reveal-volume', 'POST', { percent })).status).toBe(400);
@@ -261,12 +282,13 @@ describe('music routes (host settings, fake speaker)', () => {
   it('says a speaker without volume support cannot change the volume, but keeps the value and still plays', async () => {
     await login();
     await host('/api/host/music/speaker', 'POST', { deviceId: 'echo-taras' });
+    music.calls.length = 0;
 
-    const res = await host('/api/host/music/reveal-volume', 'POST', { percent: 30 });
+    const res = await host('/api/host/music/quiet-volume', 'POST', { percent: 30 });
 
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'no-volume' });
-    expect((await status()).revealVolume).toBe(30);
+    expect((await status()).quietVolume).toBe(30);
     expect((await host('/api/host/music/test', 'POST')).status).toBe(204);
     expect(music.calls).toEqual([{ action: 'play', deviceId: 'echo-taras', trackUri: TEST_TRACK_URI, positionMs: 0 }]);
   });
