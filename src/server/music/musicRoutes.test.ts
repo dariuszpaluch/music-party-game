@@ -214,6 +214,51 @@ describe('music routes (host settings, fake speaker)', () => {
     ]);
   });
 
+  describe('Background music without a host action', () => {
+    const backgroundSong = [
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: expect.stringMatching(/^spotify:track:/), positionMs: 0 },
+    ];
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const speakerCallsWhenCount = async (count: number) => {
+      for (let tries = 0; music.calls.length < count && tries < 100; tries++) {
+        await wait(10);
+      }
+
+      return music.calls;
+    };
+
+    it('starts when the TV opens in the Lobby after a server start, not at the server start itself', async () => {
+      await login();
+      await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+      stopApp(app);
+      await stop();
+      music.calls.length = 0;
+      await start();
+      await wait(50);
+      expect(music.calls).toEqual([]);
+
+      const tv = new AbortController();
+      expect((await fetch(`${url}/api/host/events`, { signal: tv.signal })).status).toBe(200);
+
+      expect(await speakerCallsWhenCount(backgroundSong.length)).toEqual(backgroundSong);
+      tv.abort();
+    });
+
+    it('starts when the host chooses Collections after the speaker, and only once', async () => {
+      await login();
+      await host('/api/host/collections', 'POST', { picked: [] });
+      await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+      expect(music.calls).toEqual([]);
+
+      await host('/api/host/collections', 'POST', { picked: ['aaae0001'] });
+      await host('/api/host/collections', 'POST', { picked: ['aaae0001', 'aaae0002'] });
+
+      expect(music.calls).toEqual(backgroundSong);
+    });
+  });
+
   it('sets the speaker volume of the music that plays, and only values 0-100', async () => {
     await login();
     await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });

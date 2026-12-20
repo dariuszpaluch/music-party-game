@@ -1,4 +1,4 @@
-import { createBackgroundMusic, SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
+import { createBackgroundMusic, SONG_LENGTH_FALLBACK_MS, type BackgroundPlay } from './backgroundMusic';
 
 const SONG_MS = 200_000;
 
@@ -120,6 +120,88 @@ describe('Background music', () => {
     );
 
     expect(music.isHeld()).toBe(false);
+  });
+
+  describe('a start when idle', () => {
+    it('plays a song when nothing plays', async () => {
+      await backgroundMusic().startIfIdle();
+
+      expect(played).toEqual(['b']);
+    });
+
+    it('keeps the song that plays and its wait for the next song', async () => {
+      const music = backgroundMusic();
+      await music.start();
+      await jest.advanceTimersByTimeAsync(SONG_MS / 2);
+
+      await music.startIfIdle();
+      expect(played).toEqual(['b']);
+
+      await jest.advanceTimersByTimeAsync(SONG_MS / 2);
+      expect(played).toEqual(['b', 'b']);
+    });
+
+    it('plays nothing while another song holds the speaker', async () => {
+      const music = backgroundMusic();
+      await music.hold(async () => SONG_MS);
+
+      await music.startIfIdle();
+
+      expect(played).toEqual([]);
+    });
+
+    it('plays nothing while another start still asks for the speaker', async () => {
+      let release = (): void => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const music = createBackgroundMusic({
+        songs: async () => songs,
+        play: async (spotifyId) => {
+          await gate;
+          played.push(spotifyId);
+
+          return SONG_MS;
+        },
+        random: () => 0.5,
+      });
+
+      const first = music.start();
+      const second = music.startIfIdle();
+      release();
+      await Promise.all([first, second]);
+
+      expect(played).toEqual(['b']);
+    });
+
+    it('plays again after a song that played nothing', async () => {
+      let lengthOfNext: BackgroundPlay = 'silent';
+      const music = createBackgroundMusic({
+        songs: async () => songs,
+        play: async (spotifyId) => {
+          played.push(spotifyId);
+
+          return lengthOfNext;
+        },
+        random: () => 0.5,
+      });
+      await music.start();
+
+      lengthOfNext = SONG_MS;
+      await music.startIfIdle();
+
+      expect(played).toEqual(['b', 'b']);
+    });
+
+    it('plays again after the wait for the next song ended in silence', async () => {
+      const music = backgroundMusic();
+      await music.start();
+      songs = [];
+      await jest.advanceTimersByTimeAsync(SONG_MS);
+
+      songs = ['d', 'e'];
+      await music.startIfIdle();
+
+      expect(played).toEqual(['b', 'e']);
+    });
   });
 
   it('plays nothing after a stop', async () => {

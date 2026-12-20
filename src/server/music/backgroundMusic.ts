@@ -18,10 +18,19 @@ type BackgroundMusicOptions = {
 export const createBackgroundMusic = ({ songs, play, random }: BackgroundMusicOptions) => {
   let nextSong: ReturnType<typeof setTimeout> | undefined;
   let isHeld = false;
+  let runningStarts = 0;
+
+  const cancelNextSong = (): void => {
+    clearTimeout(nextSong);
+    nextSong = undefined;
+  };
 
   const after = (lengthMs: number | null, then: () => Promise<void>): void => {
-    clearTimeout(nextSong);
-    nextSong = setTimeout(() => void then(), lengthMs ?? SONG_LENGTH_FALLBACK_MS);
+    cancelNextSong();
+    nextSong = setTimeout(() => {
+      nextSong = undefined;
+      void then();
+    }, lengthMs ?? SONG_LENGTH_FALLBACK_MS);
     nextSong.unref();
   };
 
@@ -30,19 +39,24 @@ export const createBackgroundMusic = ({ songs, play, random }: BackgroundMusicOp
       return;
     }
 
-    clearTimeout(nextSong);
+    cancelNextSong();
+    runningStarts++;
 
-    const spotifyIds = await songs();
-    const spotifyId = spotifyIds[Math.floor(random() * spotifyIds.length)];
+    try {
+      const spotifyIds = await songs();
+      const spotifyId = spotifyIds[Math.floor(random() * spotifyIds.length)];
 
-    if (spotifyId === undefined) {
-      return;
-    }
+      if (spotifyId === undefined) {
+        return;
+      }
 
-    const lengthMs = await play(spotifyId);
+      const lengthMs = await play(spotifyId);
 
-    if (lengthMs !== 'silent') {
-      after(lengthMs, start);
+      if (lengthMs !== 'silent') {
+        after(lengthMs, start);
+      }
+    } finally {
+      runningStarts--;
     }
   };
 
@@ -57,12 +71,16 @@ export const createBackgroundMusic = ({ songs, play, random }: BackgroundMusicOp
     return start();
   };
 
+  const isIdle = (): boolean => !isHeld && nextSong === undefined && runningStarts === 0;
+
   return {
     start,
+    /** Starts only when no song of its own or of a hold plays or waits, and no other start still runs. */
+    startIfIdle: (): Promise<void> => (isIdle() ? start() : Promise.resolve()),
     release,
     /** Throws what `playOther` throws, and then holds nothing. */
     hold: async (playOther: () => Promise<number | null>): Promise<void> => {
-      clearTimeout(nextSong);
+      cancelNextSong();
       isHeld = true;
 
       try {
@@ -74,7 +92,7 @@ export const createBackgroundMusic = ({ songs, play, random }: BackgroundMusicOp
       }
     },
     isHeld: () => isHeld,
-    stop: () => clearTimeout(nextSong),
+    stop: cancelNextSong,
   };
 };
 

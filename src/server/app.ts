@@ -152,6 +152,7 @@ export const createApp = ({
     years: years.map,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
+    afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
   });
   const deckLoader = createDeckLoader({
     game,
@@ -261,7 +262,7 @@ export const createApp = ({
     '/host',
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(204).end()),
-    createHostRoutes({ game, hub, publicUrl }),
+    createHostRoutes({ game, hub, publicUrl, afterTvOpen: () => effects.backgroundMusic.startIfIdle() }),
     playerRoutes.host,
     musicRoutes.host,
     collections.host,
