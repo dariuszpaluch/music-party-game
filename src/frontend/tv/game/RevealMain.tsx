@@ -24,28 +24,35 @@ import { CoverCredit } from './CoverCredit';
 import { StepTag } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
-import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout';
+import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN, type TimelineLayout } from './turnLayout';
 import turnStyles from './TurnMain.module.css';
 
 const STEAL_SIGN_DELAY_S = 0.4;
 
 type CardRole = 'landed' | 'falling' | 'flying';
 
+type RevealLayout = Extract<TimelineLayout, 'reveal' | 'tightReveal'>;
+
+const timelineLayoutOf = ({ steals, answer }: RevealView): RevealLayout =>
+  steals.length > 0 || answer?.verdict === 'pending' ? 'tightReveal' : 'reveal';
+
 const RevealTimeline = ({
   owner,
   cards,
   stolen,
+  layout,
   children,
 }: {
   owner: PublicPlayer;
   cards: { card: PublicCard; role?: CardRole }[];
   stolen: boolean;
+  layout: RevealLayout;
   children: ReactNode;
 }): ReactNode => {
   const t = useTvText();
   const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
-  const size = cardSizeOf(cards.length, screenTierOf({ tall, low }));
+  const size = cardSizeOf(cards.length, screenTierOf({ tall, low }), layout);
 
   return (
     <div
@@ -56,7 +63,7 @@ const RevealTimeline = ({
         <h2 className={turnStyles.timelineTitle}>{t.timelineTitle(owner.name, owner.timeline.length)}</h2>
         <span className={turnStyles.olderNewer}>{t.olderNewer}</span>
       </div>
-      <div className={turnStyles.timeline} data-size={size}>
+      <div className={turnStyles.timeline} data-testid="reveal-timeline" data-size={size}>
         {cards.map(({ card, role }, i) => (
           <div key={i} className={turnStyles.pair}>
             <span className={turnStyles.spacer} />
@@ -353,7 +360,7 @@ export const RevealMain = ({
           </div>
         </div>
 
-        <RevealTimeline owner={owner} cards={cards} stolen={thief !== undefined}>
+        <RevealTimeline owner={owner} cards={cards} stolen={thief !== undefined} layout={timelineLayoutOf(reveal)}>
           <StealResult reveal={reveal} players={players} />
         </RevealTimeline>
       </section>

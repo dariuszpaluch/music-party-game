@@ -124,9 +124,11 @@
 
 .resultName {
   min-width: 0;
+  overflow: hidden;
   font-size: 22px;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .outcome {
@@ -159,14 +161,22 @@
 }
 
 .answerLabel {
+  overflow: hidden;
   font-size: 13px;
   color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* A typed answer is cut after two lines, so a long one never takes the room of the timeline */
 .answerTyped {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: 16px;
   font-weight: 600;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .answerNone {
@@ -254,6 +264,13 @@
     width: 0;
     padding-inline: 0;
     margin-inline-end: -28px;
+  }
+}
+
+/* On a laptop a long artist takes one line, so the song tile stays as tall as the cover */
+@media (max-height: 900px) {
+  .artist {
+    -webkit-line-clamp: 1;
   }
 }
 
