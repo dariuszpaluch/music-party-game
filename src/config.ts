@@ -36,8 +36,12 @@ export const config = {
   /** The Spotify app. Without both, the app uses a fake speaker. */
   spotifyClientId: process.env.SPOTIFY_CLIENT_ID || undefined,
   spotifyClientSecret: process.env.SPOTIFY_CLIENT_SECRET || undefined,
-  /** Folder of the collection CSV files (`COLLECTIONS_DIR`, or the old name `DECKS_DIR`). */
-  collectionsDir: process.env.COLLECTIONS_DIR || process.env.DECKS_DIR || DEFAULT_COLLECTIONS_DIR,
+  /**
+   * Folder of the collection CSV files (`COLLECTIONS_DIR`, or the old name `DECKS_DIR`). Without both, `pnpm dev` uses
+   * `DEV_COLLECTIONS_DIR` from `nodemon.json`: the sample Collection.
+   */
+  collectionsDir:
+    process.env.COLLECTIONS_DIR || process.env.DECKS_DIR || process.env.DEV_COLLECTIONS_DIR || DEFAULT_COLLECTIONS_DIR,
   /** Contact in the User-Agent of MusicBrainz requests (`MUSICBRAINZ_CONTACT`). */
   musicBrainzContact: process.env.MUSICBRAINZ_CONTACT || undefined,
 } as const;

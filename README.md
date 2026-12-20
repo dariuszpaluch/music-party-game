@@ -73,7 +73,7 @@ pnpm start               # http://127.0.0.1:3007, data in .data/
 
 This is how you run a party without Docker. `pnpm dev` is only for development: it serves the Vite dev server (source files and a hot reload socket) to the whole network.
 
-Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. The repo has no Collections of its own, so also set `COLLECTIONS_DIR=src/server/collections/fixtures` in `.env`. That folder holds made-up test Collections.
+Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. `pnpm dev` without `COLLECTIONS_DIR` uses the sample Collection in `decks/sample/`: 40 songs with made-up Spotify ids. Spotify cannot play them. `pnpm start` and Docker do not see this folder.
 
 Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The TV must stay on one address, also after the login, so open it on `127.0.0.1` (`pnpm dev` redirects `localhost` there).
 
@@ -97,7 +97,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `MUSIC_PARTY_LOGIN_URL` | Optional. Address of the Spotify login, e.g. `http://127.0.0.1:3007`. It builds the redirect URI. Default: `MUSIC_PARTY_PUBLIC_URL` |
 | `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the TV is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `<login address>/api/spotify/callback` there (see Run with Docker). Required in production. Empty elsewhere: a fake speaker |
-| `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
+| `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
@@ -106,7 +106,7 @@ The app reads its variables in one place, `src/config.ts`.
 
 ## Collection files
 
-The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new Collection needs only new files in the folder, no code change. The repo has no Collections of its own. You make them, or you convert a list you already have.
+The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new Collection needs only new files in the folder, no code change. The repo has only a sample Collection for `pnpm dev` (`decks/sample/`). You make your own, or you convert a list you already have.
 
 - The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
 - A row without title, artist or year gets them from Spotify when a game starts, and its year gets one MusicBrainz look-up. A row with all three makes no Spotify call for data: Spotify only plays it.

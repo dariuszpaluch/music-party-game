@@ -46,7 +46,14 @@ describe('config collections folder', () => {
     expect(load({ COLLECTIONS_DIR: '', DECKS_DIR: '/old' }).collectionsDir).toBe('/old');
   });
 
-  it('uses ./decks when neither is set', () => {
-    expect(load({ COLLECTIONS_DIR: '', DECKS_DIR: '' }).collectionsDir).toBe('./decks');
+  it('uses the folder of pnpm dev after both, so a COLLECTIONS_DIR in .env still wins', () => {
+    expect(load({ COLLECTIONS_DIR: '', DECKS_DIR: '', DEV_COLLECTIONS_DIR: 'decks/sample' }).collectionsDir).toBe(
+      'decks/sample',
+    );
+    expect(load({ COLLECTIONS_DIR: '/nas', DEV_COLLECTIONS_DIR: 'decks/sample' }).collectionsDir).toBe('/nas');
+  });
+
+  it('uses ./decks when none is set', () => {
+    expect(load({ COLLECTIONS_DIR: '', DECKS_DIR: '', DEV_COLLECTIONS_DIR: '' }).collectionsDir).toBe('./decks');
   });
 });
