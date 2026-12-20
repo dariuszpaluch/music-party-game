@@ -24,17 +24,12 @@ import { CoverCredit } from './CoverCredit';
 import { StepTag } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
-import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN, type TimelineLayout } from './turnLayout';
+import { cardSizeOf, LOW_SCREEN, revealLayoutOf, screenTierOf, TALL_SCREEN, type RevealLayout } from './turnLayout';
 import turnStyles from './TurnMain.module.css';
 
 const STEAL_SIGN_DELAY_S = 0.4;
 
 type CardRole = 'landed' | 'falling' | 'flying';
-
-type RevealLayout = Extract<TimelineLayout, 'reveal' | 'tightReveal'>;
-
-const timelineLayoutOf = ({ steals, answer }: RevealView): RevealLayout =>
-  steals.length > 0 || answer?.verdict === 'pending' ? 'tightReveal' : 'reveal';
 
 const RevealTimeline = ({
   owner,
@@ -360,7 +355,7 @@ export const RevealMain = ({
           </div>
         </div>
 
-        <RevealTimeline owner={owner} cards={cards} stolen={thief !== undefined} layout={timelineLayoutOf(reveal)}>
+        <RevealTimeline owner={owner} cards={cards} stolen={thief !== undefined} layout={revealLayoutOf(reveal)}>
           <StealResult reveal={reveal} players={players} />
         </RevealTimeline>
       </section>

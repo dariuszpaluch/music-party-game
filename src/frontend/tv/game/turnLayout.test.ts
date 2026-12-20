@@ -1,4 +1,5 @@
-import { cardSizeOf } from './turnLayout';
+import type { AnswerView, RevealView } from '../../../shared/game';
+import { cardSizeOf, revealLayoutOf } from './turnLayout';
 
 describe('cardSizeOf on the turn', () => {
   it('keeps the big cards on a tall screen up to two full rows', () => {
@@ -74,7 +75,7 @@ describe('cardSizeOf on the reveal', () => {
     expect(cardSizeOf(9, 'low', 'reveal')).toBe('xxs');
   });
 
-  it('with the steal result or the verdict buttons fits one row of cards on a laptop, then the smallest', () => {
+  it('with the steal result or a long answer fits one row of cards on a laptop, then the smallest', () => {
     expect(cardSizeOf(16, 'tall', 'tightReveal')).toBe('md');
     expect(cardSizeOf(5, 'mid', 'tightReveal')).toBe('md');
     expect(cardSizeOf(8, 'mid', 'tightReveal')).toBe('sm');
@@ -82,7 +83,42 @@ describe('cardSizeOf on the reveal', () => {
     expect(cardSizeOf(10, 'mid', 'tightReveal')).toBe('xxs');
   });
 
-  it('with the steal result or the verdict buttons uses only the smallest cards on a low screen', () => {
-    expect(cardSizeOf(2, 'low', 'tightReveal')).toBe('xxs');
+  it('with the steal result or a long answer fits one row of small cards on a low screen, then the smallest', () => {
+    expect(cardSizeOf(2, 'low', 'tightReveal')).toBe('xs');
+    expect(cardSizeOf(8, 'low', 'tightReveal')).toBe('xs');
+    expect(cardSizeOf(9, 'low', 'tightReveal')).toBe('xxs');
+  });
+});
+
+describe('revealLayoutOf', () => {
+  const answerOf = (title: string, artist: string, verdict: AnswerView['verdict'] = 'pending'): AnswerView => ({
+    title,
+    artist,
+    mode: 'type',
+    verdict,
+    tokenGranted: false,
+  });
+  const revealOf = (answer: AnswerView | null, steals: RevealView['steals'] = []): RevealView => ({
+    turnId: 'x',
+    card: { title: 'Song', artist: 'Artist', year: 1990 },
+    cover: null,
+    outcome: 'wrong',
+    answer,
+    steals,
+    stolenBy: null,
+  });
+  const thirtyCharacters = 'Bohemian Rhapsody Remastered X';
+
+  it('keeps the room of the cards for an open verdict with an answer of up to 60 characters', () => {
+    expect(revealLayoutOf(revealOf(answerOf(thirtyCharacters, thirtyCharacters)))).toBe('reveal');
+    expect(revealLayoutOf(revealOf(null))).toBe('reveal');
+  });
+
+  it('gives the room of the cards to a longer answer', () => {
+    expect(revealLayoutOf(revealOf(answerOf(`${thirtyCharacters}!`, thirtyCharacters, 'given')))).toBe('tightReveal');
+  });
+
+  it('gives the room of the cards to the steal result', () => {
+    expect(revealLayoutOf(revealOf(null, [{ playerId: 'tomek', position: 1 }]))).toBe('tightReveal');
   });
 });
