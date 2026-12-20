@@ -26,7 +26,7 @@ describe('Background music', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('plays the song that the random value picks, and the next one when it ends', async () => {
+  it('plays the song that the random value chooses, and the next one when it ends', async () => {
     const music = backgroundMusic();
 
     await music.start();
