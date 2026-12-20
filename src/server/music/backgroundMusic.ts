@@ -13,7 +13,7 @@ type BackgroundMusicOptions = {
 
 /**
  * The Background music: a random song, and the next one when it ends. `hold` lets another song (a preview, the speaker
- * test) play until it ends or until `release`. A failure of the songs or of the speaker is logged, never thrown.
+ * test) play until it ends or until `release`. A failure of its own random song is logged, never thrown.
  */
 export const createBackgroundMusic = ({ songs, play, random }: BackgroundMusicOptions) => {
   let nextSong: ReturnType<typeof setTimeout> | undefined;
