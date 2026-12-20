@@ -49,6 +49,14 @@
   min-width: 0;
 }
 
+/* The "?" card of the tile keeps its size on every screen, so the tile keeps its height */
+.right .heroMystery {
+  --w: 132px;
+  --h: 150px;
+  --bars: 34px;
+  --q: 52px;
+}
+
 .kicker {
   color: var(--text-3);
   font-size: 15px;

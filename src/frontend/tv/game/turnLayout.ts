@@ -21,7 +21,7 @@ export type TimelineLayout = 'turn' | 'positions' | 'hostPanel' | 'reveal' | 'ti
 
 const LIMITS = {
   turn: { tall: [16, 22, Infinity], mid: [5, 16, Infinity], low: [5, 7, Infinity] },
-  positions: { tall: [12, 22, Infinity], mid: [3, 6, 6], low: [3, 5, 5] },
+  positions: { tall: [11, 18, Infinity], mid: [3, 6, 6], low: [3, 5, 5] },
   hostPanel: { tall: [16, 22, Infinity], mid: [5, 8, 9], low: [4, 7, 8] },
   reveal: { tall: [16, 22, Infinity], mid: [5, 8, 18], low: [4, 7, 8] },
   tightReveal: { tall: [16, 22, Infinity], mid: [5, 8, 9], low: [0, 0, 0] },

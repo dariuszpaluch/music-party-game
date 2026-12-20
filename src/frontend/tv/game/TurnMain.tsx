@@ -172,7 +172,7 @@ export const TurnMain = ({
       player={inPosition ? active : undefined}
       size={inPosition ? size : 'md'}
       pointed={pointed && inPosition}
-      className={inPosition ? styles.inPosition : undefined}
+      className={inPosition ? styles.inPosition : styles.heroMystery}
     />
   );
   const clockSize = low ? 'md' : 'lg';

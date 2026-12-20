@@ -20,9 +20,11 @@ describe('cardSizeOf on the turn', () => {
 });
 
 describe('cardSizeOf with the Positions the host clicks', () => {
-  it('keeps two rows of big cards on a tall screen', () => {
-    expect(cardSizeOf(12, 'tall', 'positions')).toBe('md');
-    expect(cardSizeOf(13, 'tall', 'positions')).toBe('sm');
+  it('keeps two rows of big cards on a tall screen, then two rows of middle cards', () => {
+    expect(cardSizeOf(11, 'tall', 'positions')).toBe('md');
+    expect(cardSizeOf(12, 'tall', 'positions')).toBe('sm');
+    expect(cardSizeOf(18, 'tall', 'positions')).toBe('sm');
+    expect(cardSizeOf(19, 'tall', 'positions')).toBe('xs');
   });
 
   it('fits one row of middle cards next to the host panel, then two rows of the smallest', () => {

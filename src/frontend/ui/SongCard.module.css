@@ -56,6 +56,32 @@
   --pad: 8px;
 }
 
+/* The big card of the TV timeline is as big as the screen height allows (the heights of `turnLayout.ts`) */
+@media (min-height: 901px) {
+  .md {
+    --card-h: 176px;
+    --small: 15px;
+    --pad: 12px;
+  }
+}
+
+@media (max-height: 900px) {
+  .md {
+    --card-w: 140px;
+    --card-h: 162px;
+    --big: 48px;
+    --small: 15px;
+  }
+}
+
+@media (max-height: 780px) {
+  .md {
+    --card-w: 132px;
+    --card-h: 160px;
+    --big: 46px;
+  }
+}
+
 .lg {
   --card-w: 180px;
   --card-h: 210px;
