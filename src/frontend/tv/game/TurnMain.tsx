@@ -54,16 +54,16 @@ const positionStateOf = (isSelection: boolean, hostSelects: boolean): 'selection
 
 const timelineLayoutOf = ({
   positionClickable,
-  isHostPanelOpen,
+  hasHostPanel,
 }: {
   positionClickable: boolean;
-  isHostPanelOpen: boolean;
+  hasHostPanel: boolean;
 }): TimelineLayout => {
   if (positionClickable) {
     return 'positions';
   }
 
-  return isHostPanelOpen ? 'hostPanel' : 'turn';
+  return hasHostPanel ? 'hostPanel' : 'turn';
 };
 
 export const TurnMain = ({
@@ -124,12 +124,12 @@ export const TurnMain = ({
   };
 
   const positionClickable = hostSelects || !!hostSelectsForThief;
-  const isHostPanelOpen = !!(hostPlay && turnStep);
+  const hasHostPanel = !!(hostPlay && turnStep);
   const confirmedSelections = steal?.confirmedSelections ?? [];
   const size = cardSizeOf(
     timeline.length + (hostSelects ? 0 : 1) + confirmedSelections.length,
     screenTierOf({ tall, low }),
-    timelineLayoutOf({ positionClickable, isHostPanelOpen }),
+    timelineLayoutOf({ positionClickable, hasHostPanel }),
   );
   const confirmedSelectionAt = (index: number) => confirmedSelections.find((confirmed) => confirmed.position === index);
   const playerOf = (id: string) => players.find((player) => player.id === id);
@@ -202,7 +202,7 @@ export const TurnMain = ({
 
   return (
     <main className={styles.main}>
-      <section className={styles.left} ref={left} data-host-panel={isHostPanelOpen}>
+      <section className={styles.left} ref={left} data-host-panel={hasHostPanel}>
         <div className={styles.nowPlaying}>
           <div className={styles.who}>
             <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
@@ -238,7 +238,7 @@ export const TurnMain = ({
             {mysteryPosition === timeline.length ? mystery(true) : positionAt(timeline.length)}
           </div>
         </div>
-        {isHostPanelOpen && (
+        {hasHostPanel && (
           <HostPlayPanel
             active={active}
             players={players}
