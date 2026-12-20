@@ -32,6 +32,13 @@
   color: var(--text-3);
 }
 
+/* Room for the longest time, "10:00 / 10:00", so the buttons do not move while it counts */
+.time {
+  display: inline-block;
+  min-width: 10ch;
+  font-variant-numeric: tabular-nums;
+}
+
 .value {
   min-width: 44px;
   text-align: center;
@@ -52,6 +59,11 @@
 @media (width <= 1360px) {
   .group {
     padding-left: 10px;
+  }
+
+  /* Two classes: the narrower text buttons win over the size of the shared button */
+  .group > button {
+    --btn-px: 12px;
   }
 
   .now {
