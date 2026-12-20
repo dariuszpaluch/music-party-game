@@ -248,11 +248,16 @@ describe('song list routes (host)', () => {
     expect(music.calls).toHaveLength(before);
   });
 
-  it('stops the preview on the speaker in the lobby, and refuses it during a game', async () => {
+  it('stops the preview on the speaker in the lobby, the Background music comes back, and refuses it during a game', async () => {
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
+    const atStop = music.calls.length;
     expect((await post('/songs/preview/stop')).status).toBe(204);
-    expect(music.calls.at(-1)).toEqual({ action: 'pause', deviceId: 'sonos-salon' });
+    expect(music.calls.slice(atStop)).toEqual([
+      { action: 'pause', deviceId: 'sonos-salon' },
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: expect.stringMatching(/^spotify:track:/), positionMs: 0 },
+    ]);
     await join(['Kasia', 'Ola']);
     await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
     await post('/game/start');
@@ -260,6 +265,24 @@ describe('song list routes (host)', () => {
     const refused = await post('/songs/preview/stop');
     expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([400, 'already-started']);
     expect(music.calls).toHaveLength(before);
+  });
+
+  it('ends the preview at the game start, so the end of a short game plays the Background music', async () => {
+    await login();
+    await post('/music/speaker', { deviceId: 'sonos-salon' });
+    await join(['Kasia', 'Ola']);
+    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
+    await post('/game/start');
+
+    const atEnd = music.calls.length;
+    await post('/game/end-game');
+
+    expect(music.calls.slice(atEnd)).toEqual([
+      { action: 'pause', deviceId: 'sonos-salon' },
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: expect.stringMatching(/^spotify:track:/), positionMs: 0 },
+    ]);
   });
 
   it('gives an edited title to the song in play, so the answer check uses it', async () => {

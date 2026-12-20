@@ -111,6 +111,35 @@ test(
   },
 );
 
+const SEEKS_PAST_TEN_MINUTES = 38;
+
+test(
+  'the song time has a fixed room: the music bar buttons do not move while the time counts past 10:00',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
+    await party.endClock();
+    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'revealed');
+    await tv.getByTestId('auto-advance-stop').click();
+    const bar = tv.getByRole('group', { name: 'Sterowanie piosenką' });
+    const buttonsX = (): Promise<string> =>
+      bar.evaluate((group) => [...group.querySelectorAll('button')].map((b) => b.getBoundingClientRect().x).join(','));
+    const seek = tv.getByTestId('seek-forward');
+    const first = await buttonsX();
+    const seen = new Set([first]);
+
+    for (let seeks = 0; seeks < SEEKS_PAST_TEN_MINUTES; seeks++) {
+      await seek.click();
+      await expect(seek).toBeEnabled();
+      seen.add(await buttonsX());
+    }
+
+    await expect(tv.getByTestId('song-status')).toHaveText(/^odsłona · 1\d:\d\d$/);
+    expect([...seen]).toEqual([first]);
+  },
+);
+
 test(
   'during the steal window the volume buttons still change the Quiet volume, the one that plays',
   { tag: '@desktop-only' },

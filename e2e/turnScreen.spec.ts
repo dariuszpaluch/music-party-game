@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
 import type { ClockView, TvView, PublicCard, PlayerWithSpends, StealWindow, TableView } from '../src/shared/game';
-import { DEFAULT_SETTINGS, PLAYER_COLORS } from '../src/shared/game';
+import { ANSWER_MAX_LENGTH, DEFAULT_SETTINGS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
 const PLAYER_ROWS = [
@@ -246,12 +246,12 @@ test(
   },
 );
 
-const timelineLayoutOf = (tv: Page) =>
-  tv.evaluate(() => {
-    const box = document.querySelector('[data-testid="tv-timeline"]');
+const timelineLayoutOf = (tv: Page, testId = 'tv-timeline') =>
+  tv.evaluate((id) => {
+    const box = document.querySelector(`[data-testid="${id}"]`);
     const items = [
       ...(box?.querySelectorAll(
-        '[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-position"]',
+        '[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-position"], [data-testid^="reveal-card"]',
       ) ?? []),
     ];
     const root = document.documentElement;
@@ -272,7 +272,7 @@ const timelineLayoutOf = (tv: Page) =>
         return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
       }),
     };
-  });
+  }, testId);
 
 const SIZES = [
   { width: 1920, height: 1080 },
@@ -323,6 +323,125 @@ for (const size of SIZES) {
       const panel = await tv.getByTestId('host-play').boundingBox();
       expect(panel && panel.y + panel.height <= size.height, 'the panel is on screen').toBe(true);
       expect(await tv.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+    },
+  );
+}
+
+const FITS = { timelineScrolls: false, pageScrolls: false, inside: true, onScreen: true };
+
+for (const size of SIZES) {
+  for (const activeCards of [6, 13]) {
+    test(
+      `a turn of a Phoneless player with ${activeCards} cards fits next to the host panel at ${size.width}x${size.height}`,
+      { tag: '@desktop-only' },
+      async ({ party }) => {
+        const tv = await party.openTv();
+        await showTurn(tv, view({ activeCards, activePhone: false, confirmedSelection: 1 }), size);
+        await expect(tv.getByTestId('host-play')).toHaveAttribute('data-step', 'answerStep');
+        await expect(tv.getByTestId('tv-timeline').getByTestId('tv-card')).toHaveCount(activeCards);
+        expect(await timelineLayoutOf(tv)).toMatchObject(FITS);
+      },
+    );
+  }
+}
+
+const REVEAL_POSITION = 3;
+
+const wordsOf = (length: number): string => 'Bohemian Rhapsody Live At Wembley Stadium '.repeat(3).slice(0, length);
+
+const ANSWER_OF_60_CHARACTERS = { title: wordsOf(30), artist: wordsOf(30) };
+
+const LONGEST_ANSWER = { title: wordsOf(ANSWER_MAX_LENGTH), artist: wordsOf(ANSWER_MAX_LENGTH) };
+
+type RevealLayout = 'reveal' | 'tightReveal';
+
+const revealView = ({
+  activeCards,
+  layout,
+  answer,
+}: {
+  activeCards: number;
+  layout: RevealLayout;
+  answer: { title: string; artist: string };
+}): TvView => {
+  const tvView = view({ activeCards, activePhone: false, confirmedSelection: REVEAL_POSITION });
+
+  return {
+    ...tvView,
+    table: tvView.table && {
+      ...tvView.table,
+      turn: {
+        ...tvView.table.turn,
+        step: 'revealed',
+        position: REVEAL_POSITION,
+        reveal: {
+          turnId: 'x',
+          card: {
+            title: "(I Can't Get No) Satisfaction - Mono Version",
+            artist: 'Earth, Wind & Fire feat. The Emotions',
+            year: 1960,
+          },
+          cover: null,
+          outcome: 'wrong',
+          answer: { ...answer, mode: 'type', verdict: 'pending', tokenGranted: false },
+          steals: layout === 'tightReveal' ? [{ playerId: 'tomek', position: 5 }] : [],
+          stolenBy: null,
+        },
+      },
+    },
+  };
+};
+
+const LAPTOP_HEIGHT = 810;
+
+const ONE_ROW_OF_SMALL_CARDS_AT_720 = 7;
+
+type RevealCase = { label: string; activeCards: number; layout: RevealLayout; answer: typeof LONGEST_ANSWER };
+
+for (const size of SIZES) {
+  const cases: RevealCase[] = [
+    { label: 'an open verdict', activeCards: 14, layout: 'reveal', answer: ANSWER_OF_60_CHARACTERS },
+    size.height < LAPTOP_HEIGHT
+      ? {
+          label: 'a steal result and an open verdict',
+          activeCards: ONE_ROW_OF_SMALL_CARDS_AT_720,
+          layout: 'tightReveal',
+          answer: ANSWER_OF_60_CHARACTERS,
+        }
+      : {
+          label: 'a steal result and the longest answer',
+          activeCards: 14,
+          layout: 'tightReveal',
+          answer: LONGEST_ANSWER,
+        },
+  ];
+
+  for (const { label, activeCards, layout, answer } of cases) {
+    test(
+      `a reveal of ${activeCards} cards with the falling card, ${label} fits at ${size.width}x${size.height}`,
+      { tag: '@desktop-only' },
+      async ({ party }) => {
+        const tv = await party.openTv();
+        await showTurn(tv, revealView({ activeCards, layout, answer }), size);
+        const timeline = tv.getByTestId('reveal-timeline');
+        await expect(timeline.getByTestId('reveal-card-falling')).toBeVisible();
+        await expect(timeline.getByTestId('tv-card')).toHaveCount(activeCards);
+        await expect(tv.getByTestId('reveal-steal')).toHaveCount(layout === 'tightReveal' ? 1 : 0);
+        expect(await timelineLayoutOf(tv, 'reveal-timeline')).toMatchObject(FITS);
+      },
+    );
+  }
+
+  test(
+    `a reveal shows the whole longest answer at ${size.width}x${size.height}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await showTurn(tv, revealView({ activeCards: 3, layout: 'tightReveal', answer: LONGEST_ANSWER }), size);
+      const answer = tv.getByTestId('reveal-answer-text');
+      await expect(answer).toHaveText(`„${LONGEST_ANSWER.title}” · „${LONGEST_ANSWER.artist}”`);
+      await expect(answer).toBeInViewport({ ratio: 1 });
+      expect(await answer.evaluate((text) => text.scrollHeight <= text.clientHeight)).toBe(true);
     },
   );
 }

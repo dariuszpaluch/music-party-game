@@ -2,6 +2,7 @@ import { KvStore } from '../core';
 import { FAKE_UNAVAILABLE_TRACK, createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { MusicError } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
+import { endGame } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
@@ -44,6 +45,8 @@ describe('turn effects (fake speaker)', () => {
 
         return `https://i.scdn.co/image/${spotifyId}`;
       },
+      backgroundSongs: async () => ['background'],
+      random: () => 0,
     });
   };
 
@@ -261,6 +264,49 @@ describe('turn effects (fake speaker)', () => {
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
       { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:new', positionMs: 30_000 },
+    ]);
+  });
+
+  it('plays no Background music while a game runs', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+
+    await effects.backgroundMusic.start();
+
+    expect(music.calls).toEqual([]);
+  });
+
+  it('keeps a speaker problem of the Background music silent', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    const lobby = await game.update(endGame);
+    speaker = async () => Promise.reject(new MusicError('speaker-offline'));
+
+    await effects.backgroundMusic.start();
+
+    expect({ calls: music.calls, state: await game.get() }).toEqual({ calls: [], state: lobby });
+  });
+
+  it('a Start while the speaker is asked for the Background music plays only the song of the turn', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    const started = await game.get();
+    await game.update(endGame);
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+
+    speaker = async () => {
+      await gate;
+
+      return SALON;
+    };
+
+    const background = effects.backgroundMusic.start();
+    await game.set(started);
+    const playing = effects.playTurn();
+    release();
+    await Promise.all([background, playing]);
+
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 },
     ]);
   });
 });

@@ -24,12 +24,15 @@ export const createCollections = ({
   years,
   switchedOff,
   edits,
+  afterCollectionChoice = async () => undefined,
 }: {
   store: Kv;
   dir: string;
   years: () => Promise<YearsMap>;
   switchedOff: () => Promise<string[]>;
   edits: () => Promise<SongEdits>;
+  /** Runs after the host saved the chosen Collections, before the answer. */
+  afterCollectionChoice?: () => Promise<void>;
 }) => {
   const settings = new KvDocument<CollectionPickSettings>(store, 'collections', settingsSchema, () => ({
     picked: null,
@@ -90,6 +93,7 @@ export const createCollections = ({
     }
 
     await settings.set({ picked: [...new Set(picked)] });
+    await afterCollectionChoice();
     res.json(await status());
   });
 

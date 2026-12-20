@@ -124,9 +124,11 @@
 
 .resultName {
   min-width: 0;
+  overflow: hidden;
   font-size: 22px;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .outcome {
@@ -143,6 +145,7 @@
 
 .answer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
@@ -152,15 +155,18 @@
 
 .answerText {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
 .answerLabel {
+  overflow: hidden;
   font-size: 13px;
   color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .answerTyped {
@@ -257,21 +263,50 @@
   }
 }
 
-/* What the steals did, at the bottom of the timeline box (as the steal list in the turn) */
+/* On a laptop a long artist takes one line, so the song tile stays as tall as the cover; the result tile is flatter
+   and the label of the answer starts its first line, so a long answer leaves room for the cards */
+@media (max-height: 900px) {
+  .artist {
+    -webkit-line-clamp: 1;
+  }
+
+  .result {
+    gap: 8px;
+    padding: 14px 20px;
+  }
+
+  .answer {
+    row-gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .answerText {
+    display: block;
+  }
+
+  .answerLabel {
+    margin-right: 8px;
+  }
+}
+
+/* What the steals did, at the bottom of the timeline box; the title is on the row of the first player, so the cards
+   keep their room */
 .stealPanel {
   display: flex;
   flex: none;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
 }
 
 .lost {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;

@@ -25,13 +25,19 @@
   background: var(--surface);
 }
 
+/* The avatar spans the kicker and the name, so it is big enough to read across a room and the tile keeps its height */
 .who {
-  display: flex;
+  display: grid;
   flex: 0 1 auto;
-  flex-direction: column;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   max-width: 60%;
-  gap: 8px;
+  gap: 8px 20px;
   min-width: 0;
+}
+
+.who > :not(.bigAvatar) {
+  grid-column: 2;
 }
 
 .right {
@@ -43,6 +49,14 @@
   min-width: 0;
 }
 
+/* The "?" card of the tile keeps its size on every screen, so the tile keeps its height */
+.right .heroMystery {
+  --w: 132px;
+  --h: 150px;
+  --bars: 34px;
+  --q: 52px;
+}
+
 .kicker {
   color: var(--text-3);
   font-size: 15px;
@@ -51,27 +65,23 @@
   text-transform: uppercase;
 }
 
-.nameRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
 .bigAvatar {
-  flex: none;
-  width: 44px;
-  height: 44px;
+  grid-row: span 2;
+  width: 88px;
+  height: 88px;
   border-radius: 30%;
 }
 
+/* One line, so a wide name never takes the room of the timeline */
 .name {
+  overflow: hidden;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: clamp(48px, 4.45vw, 64px);
   line-height: 1;
   letter-spacing: -1.5px;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The status line is only for a Phoneless player's turn; the progress pills say the rest */
@@ -209,11 +219,11 @@
 
 /* A Position is as tall as its card; PositionButton's own 150 px would make every row that tall */
 .timeline[data-size='sm'] .positionButton {
-  height: 118px;
+  height: 124px;
 }
 
 .timeline[data-size='xs'] .positionButton {
-  height: 96px;
+  height: 102px;
 }
 
 .timeline[data-size='xxs'] .positionButton {
@@ -234,13 +244,18 @@
     padding: 14px 28px;
   }
 
+  .bigAvatar {
+    width: 80px;
+    height: 80px;
+  }
+
   .timeline {
     row-gap: 36px;
   }
 }
 
-/* With the host panel under the timeline a small laptop has no room left: the tile drops its small title and the
-   panel its padding, so 15 places still fit two rows */
+/* With the host panel under the timeline a small laptop has no room left: the tile drops its small title, and the
+   tile and the timeline box get less padding, so 15 places still fit two rows */
 @media (max-height: 780px) {
   .left[data-host-panel='true'] {
     gap: 14px;
@@ -250,11 +265,24 @@
     padding: 8px 24px;
   }
 
+  .left[data-host-panel='true'] .timelineBox {
+    padding-block: 14px;
+  }
+
   .left[data-host-panel='true'] .kicker {
     display: none;
   }
 
   .left[data-host-panel='true'] .name {
     font-size: 40px;
+  }
+
+  .left[data-host-panel='true'] .who {
+    column-gap: 14px;
+  }
+
+  .left[data-host-panel='true'] .bigAvatar {
+    width: 64px;
+    height: 64px;
   }
 }

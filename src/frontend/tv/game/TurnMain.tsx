@@ -13,7 +13,7 @@ import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import { MysteryCard, StealCard } from './TimelineMarks';
 import { HostStepTile, TurnClock, type ClockKind } from './TurnClock';
-import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout';
+import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN, type TimelineLayout } from './turnLayout';
 import styles from './TurnMain.module.css';
 import { useFlip } from './useFlip';
 
@@ -50,6 +50,20 @@ const positionStateOf = (isSelection: boolean, hostSelects: boolean): 'selection
   }
 
   return hostSelects ? 'idle' : 'steal';
+};
+
+const timelineLayoutOf = ({
+  positionClickable,
+  hasHostPanel,
+}: {
+  positionClickable: boolean;
+  hasHostPanel: boolean;
+}): TimelineLayout => {
+  if (positionClickable) {
+    return 'positions';
+  }
+
+  return hasHostPanel ? 'hostPanel' : 'turn';
 };
 
 export const TurnMain = ({
@@ -110,11 +124,12 @@ export const TurnMain = ({
   };
 
   const positionClickable = hostSelects || !!hostSelectsForThief;
+  const hasHostPanel = !!(hostPlay && turnStep);
   const confirmedSelections = steal?.confirmedSelections ?? [];
   const size = cardSizeOf(
     timeline.length + (hostSelects ? 0 : 1) + confirmedSelections.length,
     screenTierOf({ tall, low }),
-    positionClickable,
+    timelineLayoutOf({ positionClickable, hasHostPanel }),
   );
   const confirmedSelectionAt = (index: number) => confirmedSelections.find((confirmed) => confirmed.position === index);
   const playerOf = (id: string) => players.find((player) => player.id === id);
@@ -157,7 +172,7 @@ export const TurnMain = ({
       player={inPosition ? active : undefined}
       size={inPosition ? size : 'md'}
       pointed={pointed && inPosition}
-      className={inPosition ? styles.inPosition : undefined}
+      className={inPosition ? styles.inPosition : styles.heroMystery}
     />
   );
   const clockSize = low ? 'md' : 'lg';
@@ -187,16 +202,14 @@ export const TurnMain = ({
 
   return (
     <main className={styles.main}>
-      <section className={styles.left} ref={left} data-host-panel={!!(hostPlay && turnStep)}>
+      <section className={styles.left} ref={left} data-host-panel={hasHostPanel}>
         <div className={styles.nowPlaying}>
           <div className={styles.who}>
+            <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
             <span className={styles.kicker}>{t.nowPlaying}</span>
-            <div className={styles.nameRow}>
-              <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
-              <h1 className={styles.name} data-testid="active-player">
-                {active.name}
-              </h1>
-            </div>
+            <h1 className={styles.name} data-testid="active-player">
+              {active.name}
+            </h1>
             {(turnStep || askState) && (
               <div className={styles.state}>
                 <Icon name="audio-lines" size={22} />
@@ -225,7 +238,7 @@ export const TurnMain = ({
             {mysteryPosition === timeline.length ? mystery(true) : positionAt(timeline.length)}
           </div>
         </div>
-        {hostPlay && turnStep && (
+        {hasHostPanel && (
           <HostPlayPanel
             active={active}
             players={players}

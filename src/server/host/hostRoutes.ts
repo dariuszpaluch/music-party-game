@@ -7,16 +7,23 @@ import type { Hub } from '../realtime/hub';
 
 const QR_COLORS = { dark: '#0E0F1A', light: '#F4F1EA' };
 
-type HostRouteOptions = { game: GameDocument; hub: Hub; publicUrl?: string };
+type HostRouteOptions = {
+  game: GameDocument;
+  hub: Hub;
+  publicUrl?: string;
+  /** Runs after the TV stream sent its first view. */
+  afterTvOpen?: () => Promise<void>;
+};
 
 /** Always ends with a slash. */
 export const joinUrlOf = (req: Request, publicUrl: string | undefined): string =>
   new URL('/', publicUrl ?? `${req.protocol}://${req.get('host')}`).href;
 
-export const createHostRoutes = ({ game, hub, publicUrl }: HostRouteOptions) => {
+export const createHostRoutes = ({ game, hub, publicUrl, afterTvOpen = async () => undefined }: HostRouteOptions) => {
   const router = express.Router();
   router.get('/events', async (req, res) => {
     hub.open(req, res, { kind: 'tv' }, await game.get());
+    await afterTvOpen();
   });
   router.get('/join', async (req, res) => {
     const url = joinUrlOf(req, publicUrl);

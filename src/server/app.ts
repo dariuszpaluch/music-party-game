@@ -86,8 +86,8 @@ const refusalAnswer: ErrorRequestHandler = (error, _req, _res, next) =>
 export const whenDeckIdle = (app: Express): Promise<void> =>
   (app.locals.deckIdle as (() => Promise<void>) | undefined)?.() ?? Promise.resolve();
 
-/** Stops the game clock, so no `ClockTimer` fires on a closed store (shutdown, end of a test). */
-export const stopApp = (app: Express): void => (app.locals.stopClock as ClockTimer['stop'] | undefined)?.();
+/** Stops the game clock and the Background music, so nothing runs on a closed store (shutdown, end of a test). */
+export const stopApp = (app: Express): void => (app.locals.stopTimers as (() => void) | undefined)?.();
 
 export const createApp = ({
   store,
@@ -152,6 +152,7 @@ export const createApp = ({
     years: years.map,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
+    afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
   });
   const deckLoader = createDeckLoader({
     game,
@@ -175,8 +176,10 @@ export const createApp = ({
     quietVolumePlays: async () => {
       const { phase, table } = await game.get();
 
-      return phase === 'playing' && table?.turn.step !== 'revealed';
+      return phase === 'playing' ? table?.turn.step !== 'revealed' : !effects.backgroundMusic.isHeld();
     },
+    afterSpeakerChoice: () => effects.backgroundMusic.start(),
+    holdSpeaker: (play) => effects.backgroundMusic.hold(play),
     now: () => now().getTime(),
   });
   const effects = createTurnEffects({
@@ -187,6 +190,8 @@ export const createApp = ({
     revealVolume: musicRoutes.revealVolume,
     quietVolume: musicRoutes.quietVolume,
     cover: covers,
+    backgroundSongs: async () => (await collections.buildGameDeck()).cards.map(({ spotifyId }) => spotifyId),
+    random: Math.random,
   });
   const changeGame = withMusic(changeWith(true), effects);
   const endGameChange = withMusic(changeWith(false), effects);
@@ -196,7 +201,12 @@ export const createApp = ({
     now: () => now().getTime(),
   });
   onClockTimer?.(clockTimer);
-  app.locals.stopClock = clockTimer.stop;
+
+  app.locals.stopTimers = (): void => {
+    clockTimer.stop();
+    effects.backgroundMusic.stop();
+  };
+
   app.locals.deckIdle = deckLoader.idle;
   endGameChange((state) => state)
     .then(async ({ after: state }) => {
@@ -231,13 +241,18 @@ export const createApp = ({
     preview: async (spotifyId) => {
       const device = await musicRoutes.speaker();
 
-      if (device.supportsVolume) {
-        await music.player.setVolume(await musicRoutes.revealVolume(), device.id);
-      }
+      await effects.backgroundMusic.hold(async () => {
+        if (device.supportsVolume) {
+          await music.player.setVolume(await musicRoutes.revealVolume(), device.id);
+        }
 
-      await music.player.play(`spotify:track:${spotifyId}`, device.id);
+        return music.player.play(`spotify:track:${spotifyId}`, device.id);
+      });
     },
-    stopPreview: async () => music.player.pause((await musicRoutes.speaker()).id),
+    stopPreview: async () => {
+      await music.player.pause((await musicRoutes.speaker()).id);
+      await effects.backgroundMusic.release();
+    },
     songEdits,
     saveYearEntry: years.save,
   });
@@ -247,7 +262,7 @@ export const createApp = ({
     '/host',
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(204).end()),
-    createHostRoutes({ game, hub, publicUrl }),
+    createHostRoutes({ game, hub, publicUrl, afterTvOpen: () => effects.backgroundMusic.startIfIdle() }),
     playerRoutes.host,
     musicRoutes.host,
     collections.host,

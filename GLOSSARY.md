@@ -144,6 +144,9 @@ _PL_: głośność w tle
 The volume of the **Speaker** at the **Reveal**. It is the highest volume of the game.
 _PL_: głośność maksymalna
 
+**Background music**:
+Random **Songs** of the picked **Collections** that the **Speaker** plays at the **Quiet volume** when no game runs: in the **Lobby** and on the end screen. A preview of the **Song list** and the speaker test play over it.
+
 **Music problem**:
 The reason why a **Song** does not play. Only the **Host** sees it and fixes it.
 _PL_: problem z muzyką

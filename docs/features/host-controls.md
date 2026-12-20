@@ -51,6 +51,7 @@ Design notes:
 - "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it. Every step before the reveal plays the Quiet volume, as the speaker does (`turnEffects`); `SongControls` follows the same rule.
 - `TvGate` shows `TvScreen` when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.
 - `SongControls` ticks the song time inside itself, not in the game screen: a render every second would redraw the whole TV.
+- The song time keeps a fixed room for "10:00 / 10:00" with digits of one width, so the buttons of the music bar do not move while it counts or when the song length comes. On a laptop the text buttons of the bar are narrower, to give this room back.
 - `TradeNotice` does not announce a trade that was there when the screen opened. A trade that is undone takes its id back (or clears it): the notice hides, and the next trade is new again. The effect depends on the id only, because every view brings a new `trade` object for the same trade.
 - The show of a reveal plays once per turn (`shownTurnId`). A screen that opens on a reveal that is already there (a reload) skips it.
 - `RevealAnimation` keeps `onDone` in a ref (`latestOnDone`): the TV renders every 100 ms with a new callback, and its `setTimeout` must not be armed anew (a Jest test covers it). Its verdict sign sits outside the shaking wrapper, so it stays lit when the card drops and turns grey.

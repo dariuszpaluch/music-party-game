@@ -53,7 +53,6 @@ export const SongControls = ({
   const t = useTvText();
   const song = useSongTime(songId, paused, startMs);
   const time = formatSongProgress(song.elapsedMs, durationMs);
-  const statusText = revealed ? `${t.songReveal} · ${time}` : time;
   const volume = (quietVolumePlays ? status?.quietVolume : status?.revealVolume) ?? 0;
   const setPlaying = quietVolumePlays ? setQuietVolume : setRevealVolume;
   const noVolume = !status?.speaker || status.devices.some((d) => d.id === status.speaker?.id && !d.supportsVolume);
@@ -65,7 +64,10 @@ export const SongControls = ({
         <Record size={30} spin={!paused} />
         <span className={styles.nowText}>
           <b>{paused ? t.pause : t.songNow}</b>
-          <span data-testid="song-status">{statusText}</span>
+          <span data-testid="song-status">
+            {revealed && `${t.songReveal} · `}
+            <span className={styles.time}>{time}</span>
+          </span>
         </span>
       </div>
       <Button

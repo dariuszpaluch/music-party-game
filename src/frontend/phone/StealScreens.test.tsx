@@ -69,20 +69,47 @@ describe('StealOffer', () => {
     expect(byId(offer(true), 'steal-button')?.getAttribute('aria-label')).toBe(t.stealButtonLabel(5));
   });
 
+  const drainOf = (host: HTMLElement) => {
+    const button = byId(host, 'steal-button') as HTMLElement;
+
+    return {
+      window: button.style.getPropertyValue('--window'),
+      spent: button.style.getPropertyValue('--spent'),
+      play: button.style.getPropertyValue('--play'),
+    };
+  };
+
   it('drains by the time left in the window, not by a fixed loop', () => {
-    const half = byId(offer(true), 'steal-button') as HTMLElement;
-    expect(half.style.getPropertyValue('--share')).toBe('0.5');
-    const full = byId(offer(true, { remainingMs: 10_000 }), 'steal-button') as HTMLElement;
-    expect(full.style.getPropertyValue('--share')).toBe('1');
+    expect(drainOf(offer(true))).toEqual({ window: '10000ms', spent: '5000ms', play: 'running' });
+    expect(drainOf(offer(true, { remainingMs: 10_000 }))).toEqual({ window: '10000ms', spent: '0ms', play: 'running' });
   });
 
   it('stands still while the window is frozen', () => {
+    expect(drainOf(offer(true, { frozen: true }))).toEqual({ window: '10000ms', spent: '5000ms', play: 'paused' });
+  });
+
+  it('starts the drain again from the time left of a new view, and not on a tick of the seconds', () => {
     jest.useFakeTimers();
 
     try {
-      const host = offer(true, { frozen: true });
-      act(() => jest.advanceTimersByTime(3_000));
-      expect((byId(host, 'steal-button') as HTMLElement).style.getPropertyValue('--share')).toBe('0.5');
+      const host = document.createElement('div');
+      document.body.append(host);
+      const root = createRoot(host);
+      const render = (steal: StealWindow) =>
+        act(() =>
+          root.render(<StealOffer t={t} playerKey="x" canSteal active={ACTIVE} confirmedSelection={2} steal={steal} />),
+        );
+      const drainLayer = () => host.querySelector('.drain');
+
+      render(WINDOW);
+      const first = drainLayer();
+      act(() => jest.advanceTimersByTime(1_000));
+      expect(byId(host, 'steal-seconds')?.textContent).toContain('4');
+      expect(drainLayer()).toBe(first);
+
+      render({ ...WINDOW, remainingMs: 3_000 });
+      expect(drainLayer()).not.toBe(first);
+      expect(drainOf(host)).toEqual({ window: '10000ms', spent: '7000ms', play: 'running' });
     } finally {
       jest.useRealTimers();
     }
