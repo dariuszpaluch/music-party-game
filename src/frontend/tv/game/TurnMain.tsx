@@ -190,13 +190,11 @@ export const TurnMain = ({
       <section className={styles.left} ref={left} data-host-panel={!!(hostPlay && turnStep)}>
         <div className={styles.nowPlaying}>
           <div className={styles.who}>
+            <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
             <span className={styles.kicker}>{t.nowPlaying}</span>
-            <div className={styles.nameRow}>
-              <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
-              <h1 className={styles.name} data-testid="active-player">
-                {active.name}
-              </h1>
-            </div>
+            <h1 className={styles.name} data-testid="active-player">
+              {active.name}
+            </h1>
             {(turnStep || askState) && (
               <div className={styles.state}>
                 <Icon name="audio-lines" size={22} />
