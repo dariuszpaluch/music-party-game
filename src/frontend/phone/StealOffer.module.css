@@ -46,7 +46,7 @@
   gap: 12px;
 }
 
-/* The lime layer shrinks from the right and the lit frame fades as the time runs out; --share is the time left, 1 to 0 */
+/* The lime layer shrinks from the right and the lit frame fades as the time runs out. The browser runs both animations: --window is the length of the window, --spent the time gone when the view came */
 .button {
   position: relative;
   display: flex;
@@ -77,12 +77,27 @@
   inset: 0;
   border-radius: 20px;
   pointer-events: none;
+  animation-duration: var(--window);
+  animation-delay: calc(var(--spent) * -1);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-play-state: var(--play);
 }
 
 .drain {
   background: color-mix(in srgb, var(--steal) 26%, transparent);
-  transform: scaleX(var(--share));
   transform-origin: 0 50%;
+  animation-name: drain;
+}
+
+@keyframes drain {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
 }
 
 .glow {
@@ -90,7 +105,17 @@
     inset 0 0 0 3px var(--steal),
     0 0 14px var(--steal),
     0 0 34px color-mix(in srgb, var(--steal) 50%, transparent);
-  opacity: var(--share);
+  animation-name: fade;
+}
+
+@keyframes fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 .label {
@@ -151,11 +176,8 @@
 
 /* No animation: the layer and the frame stay full, the seconds still change */
 @media (prefers-reduced-motion: reduce) {
-  .drain {
-    transform: none;
-  }
-
+  .drain,
   .glow {
-    opacity: 1;
+    animation: none;
   }
 }
