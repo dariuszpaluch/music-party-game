@@ -1,17 +1,18 @@
+import { STEAL_MS } from '../../shared/game';
 import { answerAsk } from './ask';
 import { finishClocks, nextDeadline, settleClock } from './clock';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { playMove } from './move';
 import { setSettings } from './settings';
 import { newGame, type Card, type GameState } from './state';
 import { giveAnswer, confirmSelection, start } from './turn';
-import { recordUndo, undoLast } from './undo';
+import { undoLast } from './undo';
 import { tvView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const ASK_MS = 10_000;
-const STEAL_MS = 15_000;
 const card = (n: number, year: number): Card => ({ spotifyId: `song-${n}`, title: `Song ${n}`, artist: 'x', year });
 
 const placing = (): GameState => {
@@ -31,6 +32,8 @@ const placing = (): GameState => {
 
 const turnOf = (state: GameState) => state.table!.turn;
 const asking = (): GameState => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
+const sayNo = (state: GameState, at: number): GameState =>
+  playMove(state, { kind: 'ask', playerId: 'p2', knows: false }, at);
 
 describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   it('starts when a phone confirms its position, with a fixed 10 s clock that no setting changes', () => {
@@ -91,14 +94,14 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   });
 
   it('NIE gives an empty Answer with no token, and opens the steal window at once', () => {
-    const no = answerAsk(asking(), 'p2', false, NOW + 2_000, STEAL_MS);
+    const no = sayNo(asking(), NOW + 2_000);
 
     expect(turnOf(no)).toMatchObject({
       step: 'stealing',
       position: 1,
       ask: 'no',
       answer: { title: '', artist: '', verdict: 'none', tokenGranted: false },
-      stealEndsAt: NOW + 2_000 + STEAL_MS,
+      stealWindow: { endsAt: NOW + 2_000 + STEAL_MS },
     });
     expect(turnOf(settleClock(no, NOW + 2_000)).clock).toBeNull();
     expect(tvView(no, NOW + 2_000).table!.turn).toMatchObject({
@@ -111,7 +114,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   it('NIE reveals at once when nobody can steal, and the host has no verdict to give', () => {
     const state = asking();
     const broke = { ...state, players: state.players.map((p) => (p.id === 'p1' ? { ...p, tokens: 0 } : p)) };
-    const no = answerAsk(broke, 'p2', false, NOW, STEAL_MS);
+    const no = sayNo(broke, NOW);
 
     expect(turnOf(no)).toMatchObject({ step: 'revealed', outcome: 'right', answer: { verdict: 'none' } });
     expect(no.players.find(({ id }) => id === 'p2')?.tokens).toBe(2);
@@ -122,14 +125,14 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     const state = asking();
     expect(finishClocks(state, NOW + ASK_MS - 1)).toBeNull();
 
-    const done = finishClocks(state, NOW + ASK_MS, STEAL_MS)!;
-    expect(done.move).toBe('ask-no');
-    expect(turnOf(done.state)).toMatchObject({
+    const done = playMove(state, { kind: 'clock-end' }, NOW + ASK_MS);
+    expect(done.undo.at(-1)?.move).toBe('ask-no');
+    expect(turnOf(done)).toMatchObject({
       step: 'stealing',
       position: 1,
       ask: 'no',
       answer: { title: '', artist: '', verdict: 'none' },
-      stealEndsAt: NOW + ASK_MS + STEAL_MS,
+      stealWindow: { endsAt: NOW + ASK_MS + STEAL_MS },
     });
   });
 
@@ -159,8 +162,8 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
 
   it('"Cofnij ruch" takes TAK and NIE back to the question with its full time', () => {
     const state = asking();
-    const yes = recordUndo(state, 'ask-yes', 'p2', answerAsk(state, 'p2', true, NOW + 5_000));
-    const no = recordUndo(state, 'ask-no', 'p2', answerAsk(state, 'p2', false, NOW + 5_000, STEAL_MS));
+    const yes = playMove(state, { kind: 'ask', playerId: 'p2', knows: true }, NOW + 5_000);
+    const no = sayNo(state, NOW + 5_000);
 
     for (const done of [yes, no]) {
       expect(done.undo.at(-1)).toMatchObject({ player: 'Ola' });

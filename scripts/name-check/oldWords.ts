@@ -114,6 +114,14 @@ export const OLD_WORDS = [
   { word: 'position picked', ticket: 'GS 11' },
   { word: 'position picker', ticket: 'GS 11' },
 
+  { word: 'exch', ticket: 'AC 08' },
+  { word: 'osteal', ticket: 'AC 08' },
+  { word: 'sdone', ticket: 'AC 08' },
+  { word: 'swin', ticket: 'AC 08' },
+  { word: 'sbad', ticket: 'AC 08' },
+  { word: 'watchStage', ticket: 'AC 08', match: /\bwatchStage\b/ },
+  { word: 'ownsteal', ticket: 'AC 08' },
+
   { word: 'host screen', ticket: 'GS 12' },
   { word: 'host game', ticket: 'GS 12' },
   { word: 'host end', ticket: 'GS 12' },

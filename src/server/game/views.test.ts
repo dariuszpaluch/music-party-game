@@ -1,5 +1,7 @@
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
+import { startDeadline } from './deadline';
 import { finishGame } from './ending';
+import { playMove } from './move';
 import { skip } from './spend';
 import type { GameState } from './state';
 import {
@@ -14,7 +16,7 @@ import {
   start,
   withTurn,
 } from './turn';
-import { recordUndo } from './undo';
+import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -75,6 +77,7 @@ const PUBLIC_PLAYERS = [
     stats: { steals: 0, right: 0 },
   },
 ];
+const NO_SPENDS = { canSkipSong: false, canTrade: false, canSteal: false };
 
 const SECRET = { spotifyId: 'SecretSpotifyId123', title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 };
 const COVER = 'https://i.scdn.co/image/hidden-cover';
@@ -97,7 +100,7 @@ describe('views', () => {
 
     expect(view).toEqual({
       phase: 'lobby',
-      players: PUBLIC_PLAYERS,
+      players: PUBLIC_PLAYERS.map((player) => ({ ...player, ...NO_SPENDS })),
       table: null,
       turnId: null,
       problem: null,
@@ -107,6 +110,7 @@ describe('views', () => {
       settings: DEFAULT_SETTINGS,
       standings: null,
       undo: null,
+      next: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
@@ -118,7 +122,7 @@ describe('views', () => {
       phase: 'lobby',
       answerMode: 'type',
       answerMs: 20_000,
-      me: PUBLIC_PLAYERS[1],
+      me: { ...PUBLIC_PLAYERS[1], ...NO_SPENDS },
       players: PUBLIC_PLAYERS,
       table: null,
       standings: null,
@@ -146,6 +150,7 @@ describe('views', () => {
       collections: ['aaae0001'],
       turn: {
         playerId: 'p2',
+        cardKey: expect.any(String),
         step: 'placing',
         position: null,
         confirmedSelection: null,
@@ -166,6 +171,26 @@ describe('views', () => {
     expectNoSecret(tvView(setCover(playing, SECRET.spotifyId, COVER)));
   });
 
+  it('tells the TV who plays after Next, but nothing of the card of that Turn', () => {
+    const NOW = { spotifyId: 'now-1', title: 'Now', artist: 'Now Artist', year: 2001 };
+    const twoTurns = start(STATE, { cards: [...STARTERS, NOW, SECRET], collections: ['aaae0001'], random: () => 0 });
+    const revealed = reveal(giveAnswer(twoTurns, twoTurns.table!.turn.playerId, 0));
+    const other = revealed.table!.order.find((id) => id !== revealed.table!.turn.playerId);
+
+    expect(revealed.table!.deck).toEqual([SECRET]);
+    expect(tvView(revealed).next).toEqual({ kind: 'turn', playerId: other });
+    expectNoSecret(tvView(revealed));
+  });
+
+  it('tells the TV that Next starts a Turn while the Deck has cards only in the upcoming ones', () => {
+    const oneTurn = start(STATE, { cards: [...STARTERS, SECRET], collections: ['aaae0001'], random: () => 0 });
+    const revealed = reveal(giveAnswer(oneTurn, oneTurn.table!.turn.playerId, 0));
+    const other = revealed.table!.order.find((id) => id !== revealed.table!.turn.playerId);
+    const loading = { ...revealed, table: { ...revealed.table!, deck: [], upcoming: ['upcoming-1'] } };
+
+    expect(tvView(loading).next).toEqual({ kind: 'turn', playerId: other });
+  });
+
   it('shows a Confirmed selection as the pointed one, the position of the Answer after the Answer, and no song data', () => {
     const confirmed = confirmSelection(playing, 'p2', 0);
     expect(tvView(confirmed).table?.turn).toMatchObject({ step: 'placing', position: null, confirmedSelection: 0 });
@@ -175,6 +200,22 @@ describe('views', () => {
     expect(tvView(answered).table?.turn).toMatchObject({ step: 'stealing', position: 0, confirmedSelection: null });
     expectNoSecret(tvView(answered));
     expectNoSecret(playerView(answered, 'p1'));
+  });
+
+  it('tells the phone and each TV row what the player may spend tokens on now', () => {
+    const nowMs = Date.parse(AT);
+    const open = withTurn(giveAnswer(playing, 'p2', 0), {
+      step: 'stealing',
+      stealWindow: startDeadline(10_000, nowMs),
+    });
+    const p1 = { canSkipSong: false, canTrade: false, canSteal: true };
+    const p2 = { canSkipSong: false, canTrade: false, canSteal: false };
+
+    expect(playerView(open, 'p1', nowMs)).toMatchObject({ me: p1 });
+    expect(playerView(open, 'p2', nowMs)).toMatchObject({ me: p2 });
+    expect(tvView(open, nowMs).players).toMatchObject([p1, p2]);
+    expect((playerView(open, 'p1', nowMs) as PlayerView).players[1]).not.toHaveProperty('canSteal');
+    expect(playerView(open, 'p1', nowMs + 10_000)).toMatchObject({ me: { canSteal: false } });
   });
 
   it('shows a Selection that is not confirmed yet, and drops it after the confirm and in other steps', () => {
@@ -201,6 +242,36 @@ describe('views', () => {
     expect(turnId).toBe(playing.table?.turn.id);
     expect(turnId).not.toContain(SECRET.spotifyId);
     expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
+  });
+
+  it('names the Card of the Turn with a key that is not the turn id: a new Card gets a new key, a Trade and an Undo keep it', () => {
+    const NOW_MS = 1_000;
+    const cards = [
+      ...STARTERS,
+      SECRET,
+      ...['d1', 'd2', 'd3', 'd4'].map((id, i) => ({ ...SECRET, spotifyId: id, year: 1950 + i })),
+    ];
+    const rich = {
+      ...start(STATE, { cards, collections: ['aaae0001'], random: () => 0 }),
+      players: STATE.players.map((player) => ({ ...player, tokens: 5 })),
+    };
+    const active = rich.table!.turn.playerId;
+    const cardKey = (state: GameState): string => tvView(state, NOW_MS).table!.turn.cardKey;
+    const play = (state: GameState, move: Parameters<typeof playMove>[1]): GameState => playMove(state, move, NOW_MS);
+    const turnId = rich.table!.turn.id;
+
+    const traded = play(rich, { kind: 'trade', playerId: active, by: 'player' });
+    const skipped = play(rich, { kind: 'skip', playerId: active });
+    const repeated = play(rich, { kind: 'repeat-turn', turnId });
+    const omitted = play(rich, { kind: 'omit-song', turnId });
+
+    expect(cardKey(rich)).not.toContain(turnId);
+    expect(turnId).not.toContain(cardKey(rich));
+    expect((playerView(rich, active, NOW_MS) as PlayerView).table!.turn.cardKey).toBe(cardKey(rich));
+    expectNoSecret(tvView(rich, NOW_MS).table!.turn);
+    expect(cardKey(traded)).toBe(cardKey(rich));
+    expect(cardKey(undoLast(skipped, NOW_MS))).toBe(cardKey(rich));
+    expect([skipped, repeated, omitted].map(cardKey).filter((key) => key === cardKey(rich))).toEqual([]);
   });
 
   it('gives every turn its own random id, also a repeat of the same player', () => {

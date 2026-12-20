@@ -1,16 +1,15 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import type { GameSettings } from '../../shared/game';
-import { DICTIONARY, type GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { DeckLoading } from './DeckLoading';
+import { sendHostAction } from './hostActions';
 import { Intro } from './Intro';
 import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';
-
-const t = DICTIONARY.pl;
+import { useTvText } from './tvLang';
 
 /** Plays the intro on the TV first and sends the start when it ends. */
 export const StartButton = ({
@@ -24,26 +23,13 @@ export const StartButton = ({
   settings: GameSettings;
   onSettings: () => void;
 }): ReactNode => {
-  const [starting, setStarting] = useState(false);
+  const t = useTvText();
   const [intro, setIntro] = useState(false);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
-  const inFlight = useRef(false);
+  const { sending: starting, problem, run } = useAction();
 
   const startGame = (): void => {
     setIntro(false);
-
-    if (inFlight.current) {
-      return;
-    }
-
-    inFlight.current = true;
-    setStarting(true);
-    postAction('/api/host/game/start')
-      .then(setProblem)
-      .finally(() => {
-        inFlight.current = false;
-        setStarting(false);
-      });
+    void run(() => sendHostAction({ name: 'start' }));
   };
 
   return (

@@ -2,8 +2,8 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { ClockView, PublicPlayer } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
 import { positionBounds } from '../shared/timeline';
+import { useAction } from '../shared/useAction';
 import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
@@ -13,10 +13,11 @@ import { SayScreen, TypeScreen } from './AnswerStepScreen';
 import { AskScreen } from './AskScreen';
 import { AskStepScreen } from './AskStepScreen';
 import { clearDraft } from './draft';
-import { canTrade, gameScreen, type GameScreen, type GameView } from './gameScreen';
+import { gameScreen, type GameScreenKind, type GameView } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
+import { sendPlayerAction } from './playerActions';
 import { ResultScreen } from './ResultScreen';
 import { useSpend } from './SpendActions';
 import { StealDone, OtherSteals, OwnSteal, StealPassed } from './StealInfo';
@@ -25,8 +26,6 @@ import { ThiefSelection } from './ThiefSelection';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
 import { WaitScreen } from './WaitScreen';
-
-const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 export type PhoneGameView = GameView;
 
@@ -54,7 +53,6 @@ const SelectionTimeline = ({
   t,
   me,
   playerKey,
-  paused,
   selection,
   clock,
   skip,
@@ -62,7 +60,6 @@ const SelectionTimeline = ({
   t: Dictionary;
   me: PublicPlayer;
   playerKey: string;
-  paused: boolean;
   selection: number | null;
   clock: ClockView | null;
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
@@ -70,7 +67,9 @@ const SelectionTimeline = ({
   const { timeline } = me;
   const [mySelection, setMySelection] = useState(selection);
   const selecting = useRef(0);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
+  const [selectProblem, setSelectProblem] = useState<GameProblem | null>(null);
+  const confirming = useAction();
+  const problem = confirming.problem ?? selectProblem;
 
   useEffect(() => {
     if (!selecting.current) {
@@ -80,11 +79,12 @@ const SelectionTimeline = ({
 
   const select = (next: number): void => {
     setMySelection(next);
-    setProblem(null);
+    setSelectProblem(null);
+    confirming.clear();
     selecting.current += 1;
-    void postAction('/api/player/select', { position: next }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
+    void sendPlayerAction(playerKey, { name: 'select', position: next }).then((refused) => {
       selecting.current -= 1;
-      setProblem(refused);
+      setSelectProblem(refused);
     });
   };
 
@@ -93,10 +93,8 @@ const SelectionTimeline = ({
       return;
     }
 
-    setProblem(null);
-    void postAction('/api/player/confirm', { position: mySelection }, { [PLAYER_KEY_HEADER]: playerKey }).then(
-      setProblem,
-    );
+    setSelectProblem(null);
+    void confirming.run(() => sendPlayerAction(playerKey, { name: 'confirm', position: mySelection }));
   };
 
   const positionButton = (index: number): ReactNode => {
@@ -110,7 +108,6 @@ const SelectionTimeline = ({
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`position-${index}`}
-        disabled={paused}
         onClick={() => select(index)}
       >
         {isSelection ? t.positionSelection(bounds) : t.positionHere}
@@ -142,7 +139,7 @@ const SelectionTimeline = ({
           size="xl"
           full
           data-testid="confirm-selection"
-          disabled={paused || mySelection === null}
+          disabled={mySelection === null || confirming.sending}
           onClick={confirm}
         >
           {t.confirmSelectionShort}
@@ -155,7 +152,7 @@ const SelectionTimeline = ({
   );
 };
 
-const URGENT = new Set<GameScreen>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
+const URGENT = new Set<GameScreenKind | undefined>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 
 export const PhoneGame = ({
   t,
@@ -168,17 +165,15 @@ export const PhoneGame = ({
 }): ReactNode => {
   const { me, players, table } = view;
   const { turn } = table;
-  const { steal, reveal } = turn;
-  const active = players.find(({ id }) => id === turn.playerId);
   const spend = useSpend({
     t,
     playerKey,
-    tokens: me.tokens,
-    paused: table.paused,
+    allowed: { skip: me.canSkipSong, trade: me.canTrade },
     turnKey: `${turn.playerId}:${turn.step}:${turn.confirmedSelection !== null}`,
     onSkipped: clearDraft,
   });
   const screen = gameScreen(view, spend.question);
+  const kind = screen?.kind;
   const [sheet, setSheet] = useState(false);
   const stealKey = `${table.round}-${turn.playerId}`;
   const [thiefSelection, setThiefSelection] = useState<{ key: string; position: number | null }>({
@@ -188,10 +183,10 @@ export const PhoneGame = ({
   const stealPosition = thiefSelection.key === stealKey ? thiefSelection.position : null;
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    if (URGENT.has(screen)) {
+    if (URGENT.has(kind)) {
       setSheet(false);
     }
-  }, [screen]);
+  }, [kind]);
   const notices = [
     table.turnSkip.includes(me.id) && (
       <span key="turn-skip" data-testid="turn-skip-banner">
@@ -212,7 +207,11 @@ export const PhoneGame = ({
   ].filter(Boolean);
 
   const task = (): ReactNode => {
-    switch (screen) {
+    if (!screen) {
+      return null;
+    }
+
+    switch (screen.kind) {
       case 'paused':
         return (
           <InfoScreen
@@ -227,7 +226,7 @@ export const PhoneGame = ({
             sub={t.pausedLead}
           />
         );
-      case 'exch':
+      case 'trade':
         return (
           <AskScreen
             t={t}
@@ -240,7 +239,7 @@ export const PhoneGame = ({
           />
         );
       case 'wait':
-        return active && <WaitScreen t={t} turn={turn} active={active} mode={view.answerMode} />;
+        return <WaitScreen t={t} turn={turn} active={screen.active} mode={view.answerMode} />;
       case 'skip':
         return (
           <AskScreen
@@ -259,7 +258,7 @@ export const PhoneGame = ({
             playerKey={playerKey}
             mode={view.answerMode}
             answerMs={view.answerMs}
-            clock={turn.clock}
+            clock={screen.clock}
           />
         );
       case 'selection':
@@ -268,100 +267,70 @@ export const PhoneGame = ({
             t={t}
             me={me}
             playerKey={playerKey}
-            paused={table.paused}
             selection={view.selection}
-            clock={turn.clock}
+            clock={screen.clock}
             skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
           />
         );
       case 'say':
 
       case 'type': {
-        if (turn.confirmedSelection === null) {
-          return null;
-        }
+        const props = { t, playerKey, position: screen.position, cardKey: screen.cardKey, clock: screen.clock };
 
-        const props = {
-          t,
-          playerKey,
-          position: turn.confirmedSelection,
-          turnKey: `${table.round}-${turn.playerId}`,
-          clock: turn.clock,
-        };
-
-        return screen === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} tokens={me.tokens} />;
+        return screen.kind === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} tokens={me.tokens} />;
       }
 
       case 'good':
       case 'bad':
-      case 'swin':
-      case 'sbad':
+      case 'stealWon':
+      case 'stealLost':
       case 'reveal':
         return (
-          reveal && active && <ResultScreen t={t} screen={screen} reveal={reveal} active={active} players={players} />
+          <ResultScreen t={t} screen={screen.kind} reveal={screen.reveal} active={screen.active} players={players} />
         );
       case 'steal':
         return (
-          active &&
-          steal && (
-            <StealOffer
-              t={t}
-              playerKey={playerKey}
-              tokens={me.tokens}
-              active={active}
-              confirmedSelection={turn.position ?? 0}
-              steal={steal}
-            />
-          )
+          <StealOffer
+            t={t}
+            playerKey={playerKey}
+            canSteal={me.canSteal}
+            active={screen.active}
+            confirmedSelection={screen.activeConfirmedSelection}
+            steal={screen.steal}
+          />
         );
       case 'passed':
-        return active && <StealPassed t={t} active={active} />;
+        return <StealPassed t={t} active={screen.active} />;
       case 'thiefSelection':
         return (
-          active &&
-          steal && (
-            <ThiefSelection
-              t={t}
-              playerKey={playerKey}
-              active={active}
-              activeConfirmedSelection={turn.position ?? 0}
-              steal={steal}
-              clock={turn.clock}
-              paused={table.paused}
-              position={stealPosition}
-              onPosition={(position) => setThiefSelection({ key: stealKey, position })}
-            />
-          )
+          <ThiefSelection
+            t={t}
+            playerKey={playerKey}
+            active={screen.active}
+            activeConfirmedSelection={screen.activeConfirmedSelection}
+            steal={screen.steal}
+            clock={screen.clock}
+            position={stealPosition}
+            onPosition={(position) => setThiefSelection({ key: stealKey, position })}
+          />
         );
-      case 'sdone':
-        return (
-          active && (
-            <StealDone
-              t={t}
-              confirmedSelection={
-                steal?.confirmedSelections.find(({ playerId }) => playerId === me.id)?.position ?? null
-              }
-              active={active}
-            />
-          )
-        );
-      case 'osteal':
-        return (
-          steal && <OtherSteals t={t} steal={steal} thief={players.find(({ id }) => id === steal.thief?.playerId)} />
-        );
-      case 'ownsteal':
-        return <OwnSteal t={t} me={me} confirmedSelection={turn.position ?? 0} />;
+      case 'stealDone':
+        return <StealDone t={t} confirmedSelection={screen.confirmedSelection} active={screen.active} />;
+      case 'otherThief':
+        return <OtherSteals t={t} steal={screen.steal} thief={screen.thief} />;
+      case 'ownSteal':
+        return <OwnSteal t={t} me={me} confirmedSelection={screen.confirmedSelection} />;
     }
   };
 
-  const trade = canTrade(view) && screen !== 'exch';
+  const showsTrade = me.canTrade && kind !== 'trade';
 
   return (
-    <section className={styles.game} data-testid="phone-game" data-screen={screen} data-led>
+    <section className={styles.game} data-testid="phone-game" data-screen={kind} data-led>
       <MeBar
         t={t}
         me={me}
-        disabled={URGENT.has(screen)}
+        disabled={URGENT.has(kind)}
         onOpen={(button) => {
           opener.current = button;
           setSheet(true);
@@ -369,7 +338,7 @@ export const PhoneGame = ({
       />
       {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
       {task()}
-      {trade && (
+      {showsTrade && (
         <div className={styles.actions}>
           {spend.problem}
           <Button
@@ -385,7 +354,7 @@ export const PhoneGame = ({
           </Button>
         </div>
       )}
-      {sheet && !URGENT.has(screen) && (
+      {sheet && !URGENT.has(kind) && (
         <TimelineSheet
           t={t}
           me={me}

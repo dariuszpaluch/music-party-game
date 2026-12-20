@@ -19,8 +19,8 @@ Design notes:
 
 ## Code
 
-- `src/server/game/gameRoutes.ts` - the `host-play/*` routes. Each calls the rule a phone calls, for the player, with the same undo steps. A stale `turnId` is `stale-turn` (`../architecture.md`).
-- `src/server/game/hostActions.ts` - `requirePhoneless` refuses a player with a phone (`has-phone`).
+- `src/server/game/gameRoutes.ts` - the `host-play/*` routes. Each plays the Move a phone plays with `by: 'host'` (`move.ts`), with the same undo steps. A stale `turnId` is `stale-turn` (`../architecture.md`).
+- `src/server/game/hostActions.ts` - `requirePhoneless` refuses a player with a phone (`has-phone`). `playMove` calls it for every Move `by: 'host'`.
 
 ## Decisions and limits
 
@@ -28,4 +28,4 @@ Design notes:
 - The Confirmed selection is not an undo step (as on a phone). "Zatwierdź miejsce" is the Confirmed selection itself: before it the Selection is only local on the TV.
 - The old "Zagraj za gracza" (the host plays a whole turn in one dialog) was removed. It revealed at once and skipped the steal window.
 - A Phoneless player has no ask step and cannot skip. It can trade through the host.
-- On the host panel the Thief's Confirmed selection shows as a Position button with the player's name, not as the "?" card. Once the steal is confirmed the thief has paid the token and the card goes into that Position. The active player has given the Answer, so nobody can trade away from their timeline before the reveal (`canTrade`).
+- On the host panel the Thief's Confirmed selection shows as a Position button with the player's name, not as the "?" card. Once the steal is confirmed the thief has paid the token and the card goes into that Position. The active player has given the Answer, so they cannot trade before the reveal: the row's `canTrade` is false.

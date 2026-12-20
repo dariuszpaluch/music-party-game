@@ -135,8 +135,8 @@ describe('ResultScreen', () => {
     expect(byId(host, 'result-lead')?.textContent).toBe(lead);
   });
 
-  it('swin: UKRADZIONE!, the lead and "+1 karta"', () => {
-    const host = render('swin', { stolenBy: 'Ola', steals: [{ playerId: 'Ola', position: 3 }] });
+  it('stealWon: UKRADZIONE!, the lead and "+1 karta"', () => {
+    const host = render('stealWon', { stolenBy: 'Ola', steals: [{ playerId: 'Ola', position: 3 }] });
 
     expect(sign(host, t.neonSigns.stolenCard)).not.toBeNull();
     expect(byId(host, 'phone-steal-result')?.getAttribute('data-won')).toBe('true');
@@ -144,8 +144,8 @@ describe('ResultScreen', () => {
     expect(host.textContent).toContain(t.revealPlusCard);
   });
 
-  it('sbad: PUDŁO, the lead and "-1 żeton"', () => {
-    const host = render('sbad', { steals: [{ playerId: 'Ola', position: 3 }] });
+  it('stealLost: PUDŁO, the lead and "-1 żeton"', () => {
+    const host = render('stealLost', { steals: [{ playerId: 'Ola', position: 3 }] });
 
     expect(sign(host, 'PUDŁO')).not.toBeNull();
     expect(byId(host, 'phone-steal-result')?.getAttribute('data-won')).toBe('false');

@@ -14,6 +14,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 **Settings window** ("Ustawienia", lobby and game)
 - The same window in both. The target, the two volume sliders and the year check ("Lata ze Spotify") are lobby only, because the Collections and the target make the Deck.
 - Game only: the speaker picker and volumes (no "Test", it would stop the song), "Zagraj od nowa" (Replay song: plays the song again from the Song start, also on a new speaker) and "Zakończ grę" (End game: asks first, pauses the speaker, back to the lobby; the score is lost).
+- Language: a PL / EN switch in the window header, the same as on the phone. The choice is kept in this browser (localStorage `music-party-tv-lang`, Polish by default) and changes every TV screen at once. The phones keep their own language.
 - A typed time is saved 400 ms after the last key or on blur. An invalid value goes back to the saved one. A time change applies from the next clock (`turn.md`).
 
 **Players window** ("Gracze"): remove a player (with a confirmation) or add a Phoneless player. It opens from the settings window, also in the lobby.
@@ -30,23 +31,25 @@ Design notes:
 
 ## Code
 
-- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
+- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen and the "Następny" label), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
 
 ## Decisions and limits
 
-- `POST /api/host/game/end-game` (End game) works on the end screen and in a running game (it pauses the speaker first). In the lobby it is refused (`not-playing`).
+- `POST /api/host/game/end-game` (End game) works on the end screen and in a running game (it pauses the speaker). In the lobby it is refused (`not-playing`).
 - `POST /api/host/game/replay-song` plays the song from the Song start at the volume of its step. It is refused while paused.
 - `POST /api/host/game/stop-auto-advance` ("Zatrzymaj") stops the Auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the TV may show an old turn. A turn that is not revealed is refused.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
-- A Verdict (`POST /api/host/game/verdict`), Omit song (`omit-song`) and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`).
+- A Verdict (`POST /api/host/game/verdict`), Omit song (`omit-song`) and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`). `STALE_TURN` in `move.ts` says per Move kind if a stale click is refused (`stale-turn`) or ignored. Only "Następny" and "Zatrzymaj" are ignored. A stale Verdict is refused only on a revealed turn; before the reveal it gets `not-revealed`.
 - `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards. The route sets its `starting` flag before its first `await`, so two fast clicks cannot both pass.
-- End game uses `endGameChange`, which does not wait for the deck loader, so it works while Spotify is down. It pauses the speaker before the change, because the pause needs a turn and the lobby has none.
-- Removing the active player (`removePlayer`) drops the card, starts the next player's turn at once with a new card and ends a pause. When nobody is left, the turn stays revealed with outcome `ended`, with no clock, until the host adds a player. An empty deck or a new round with someone at the target ends the game, as "Następny" does.
+- End game uses `endGameChange`, which does not wait for the deck loader, so it works while Spotify is down. The speaker pauses after the change, as for every game that stops (`musicEffect.ts`). With no Turn left, a failed pause is not shown.
+- Removing the active player (`removePlayer`) drops the card, starts the next player's turn at once with a new card and ends a pause. When nobody is left, the turn stays revealed with outcome `ended`, with no clock, until the host adds a player. An empty deck or a new round with someone at the target ends the game: the removal uses the same `startNextTurn` as "Następny". The removal itself changes only the Turn order and gives back the Tokens of a Steal that will not be played.
 - `Modal` opens the dialog only when it is not open yet: Strict Mode runs the effect twice, and `showModal` on an open dialog throws.
 - `TimeField` (settings dialog) saves a valid time 400 ms after the last key, and at once when the field or the dialog closes, so closing right after typing loses nothing. An invalid value goes back to the saved one on blur. `useSlider` sends a volume 300 ms after the last move and at once on release, so a reload right after the move loses nothing.
 - The lobby settings window has only the volumes: the speaker picker is in the lobby side panel, next to Spotify. The game window has the picker too. A picked speaker that Spotify no longer lists stays in the picker, so the host sees what is wrong. In the lobby panel the first option names the list, so the label is for screen readers only. "Zakończ grę" in the settings closes the dialog with the screen (End game replaces it with the lobby); a refusal shows in the settings.
+- The TV texts come from `useTvText` (`tv/tvLang.ts`): `TvGate` provides the language to every TV screen through a React context, so no screen passes it down. The TV keeps its language under its own storage key, so a phone and the TV in one browser do not change each other.
+- "Pauza" freezes the Clock and the Steal window through `deadline.ts` (`setPaused`). While the Thief selects, the Steal window is already frozen, and the resume keeps it frozen.
 - "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it. Every step before the reveal plays the Quiet volume, as the speaker does (`turnEffects`); `SongControls` follows the same rule.
-- `TvGate` shows `TvScreen` when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. The TV is in Polish, because everyone at the table reads it. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.
+- `TvGate` shows `TvScreen` when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.
 - `SongControls` ticks the song time inside itself, not in the game screen: a render every second would redraw the whole TV.
 - `TradeNotice` does not announce a trade that was there when the screen opened. A trade that is undone takes its id back (or clears it): the notice hides, and the next trade is new again. The effect depends on the id only, because every view brings a new `trade` object for the same trade.
 - The show of a reveal plays once per turn (`shownTurnId`). A screen that opens on a reveal that is already there (a reload) skips it.

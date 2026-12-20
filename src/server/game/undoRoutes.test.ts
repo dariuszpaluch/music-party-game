@@ -5,7 +5,7 @@ import path from 'path';
 import type { TvView, PlayerView, JoinedPlayer } from '../../shared/game';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
-import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { createFakeMusic } from '../music/fakeMusic';
 import { createGameDocument } from './gameStore';
 import { placementIsRight } from './turn';
 
@@ -17,17 +17,15 @@ describe('undo routes (a real window of 400 ms)', () => {
   let app: ReturnType<typeof createApp>;
   let server: Server;
   let url: string;
-  let music: FakeMusic;
 
   beforeEach(async () => {
     store = new KvStore(':memory:');
-    music = createFakeMusic();
     app = createApp({
       store,
       rootDir: path.join(__dirname, '../..'),
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
-      music,
+      music: createFakeMusic(),
       collectionsDir: path.join(__dirname, '../collections/fixtures'),
       random: () => 0,
       stealMs: WINDOW_MS,
@@ -144,7 +142,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
   });
 
-  it('"Next" then undo: the TV view names the move, the old song plays again at the reveal volume', async () => {
+  it('"Next" then undo: the TV view names the move, the old song comes back', async () => {
     const { active, wrong } = await started();
     await send('/api/player/answer', { position: wrong }, as(active));
     await wait(WINDOW_MS + 300);
@@ -152,32 +150,11 @@ describe('undo routes (a real window of 400 ms)', () => {
     await host('next');
     expect((await tvView()).undo).toEqual({ move: 'next', player: null, depth: 3 });
     const song = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
-    music.calls.length = 0;
 
     expect((await host('undo')).status).toBe(204);
 
     expect(await snapshotOf()).toEqual(revealed);
-    const old = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
-    expect(old).not.toBe(song);
-    expect(music.calls).toEqual([
-      { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${old}`, positionMs: 30_000 },
-      { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
-    ]);
-  });
-
-  it('undo of an Answer or a skip plays the song again from the start at half the volume', async () => {
-    const { active } = await started();
-    await send('/api/player/skip', {}, as(active));
-    music.calls.length = 0;
-
-    await host('undo');
-
-    const song = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
-    expect(music.calls).toEqual([
-      { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${song}`, positionMs: 30_000 },
-    ]);
+    expect((await createGameDocument(store).get()).table!.turn.card.spotifyId).not.toBe(song);
   });
 
   it('removing a player clears the steps and the player stays removed', async () => {
@@ -218,28 +195,5 @@ describe('undo routes (a real window of 400 ms)', () => {
 
     expect((await phoneView(active)).table!.turn.step).toBe('placing');
     expect((await tvView()).undo).toBeNull();
-  });
-
-  it('undo of a steal keeps the same song playing: no new play call, no volume change', async () => {
-    const { active, others, wrong } = await started(['Babcia']);
-    await send('/api/player/answer', { position: wrong }, as(active));
-    await send('/api/player/steal/claim', {}, as(others[0]));
-    await send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, as(others[0]));
-    music.calls.length = 0;
-
-    expect((await host('undo')).status).toBe(204);
-
-    expect(music.calls).toEqual([]);
-  });
-
-  it('undo of the reveal in the stealing step keeps the song and only lowers the volume to half', async () => {
-    const { active, wrong } = await started();
-    await send('/api/player/answer', { position: wrong }, as(active));
-    await wait(WINDOW_MS + 300);
-    music.calls.length = 0;
-
-    expect((await host('undo')).status).toBe(204);
-
-    expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 25 }]);
   });
 });

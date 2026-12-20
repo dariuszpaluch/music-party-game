@@ -110,7 +110,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'skip-forward',
           color: 'var(--purple)',
           title: 'Skip the song · 1 token',
-          text: 'Do not know the song? Pay a token and get another one. The song stays in the game. The host can skip a song for good.',
+          text: 'Do not know the song? Pay a token and get another one. The song stays in the game. The host can omit a song for good.',
         },
       ];
 
@@ -159,7 +159,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'listen',
           step: 'Listen',
           title: 'Listen to the song',
-          text: `A song plays. You have ${times.selection} s to select, on your phone, the place on the timeline where its year fits.`,
+          text: `A song plays. You have ${times.selection} s to select, on your phone, the position on the timeline where its year fits.`,
         },
         {
           id: 'timeline',

@@ -1,6 +1,10 @@
+import { createHash } from 'crypto';
+
 import type {
+  NextView,
   TvView,
   PlayerView,
+  PlayerWithSpends,
   PublicCard,
   PublicPlayer,
   RemovedView,
@@ -8,10 +12,15 @@ import type {
   TableView,
 } from '../../shared/game';
 import { clockView } from './clock';
+import { isFrozen, timeLeft } from './deadline';
 import { targetReached } from './ending';
 import { clockMs } from './settings';
+import { spendsOf } from './spendRules';
 import type { Card, GameState, Player, Table, Turn } from './state';
+import { whoComesNext } from './turn';
 import { nextUndo } from './undo';
+
+const CARD_KEY_LENGTH = 16;
 
 const publicCard = ({ title, artist, year }: Card): PublicCard => ({ title, artist, year });
 
@@ -26,17 +35,25 @@ const publicPlayer = ({ id, name, color, avatar, phone, tokens, timeline, stats 
   stats,
 });
 
+const playerWithSpends = (state: GameState, player: Player, nowMs: number): PlayerWithSpends => ({
+  ...publicPlayer(player),
+  ...spendsOf(state, player.id, nowMs),
+});
+
 const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | null =>
-  turn.step === 'stealing'
+  turn.step === 'stealing' && turn.stealWindow
     ? {
-        remainingMs: turn.stealEndsAt === null ? (turn.stealRemaining ?? 0) : Math.max(0, turn.stealEndsAt - nowMs),
-        frozen: paused || turn.stealEndsAt === null,
-        durationMs: turn.stealMs,
+        remainingMs: timeLeft(turn.stealWindow, nowMs),
+        frozen: paused || isFrozen(turn.stealWindow),
+        durationMs: turn.stealWindow.ms,
         confirmedSelections: turn.steals,
         thief: turn.thief,
         passed: turn.passed,
       }
     : null;
+
+const cardKeyOf = (turn: Turn): string =>
+  createHash('sha256').update(turn.id).digest('base64url').slice(0, CARD_KEY_LENGTH);
 
 const tableView = (
   { paused, turnSkip, round, target, order, collections, turn, lastTrade, tieBreak }: Table,
@@ -51,6 +68,7 @@ const tableView = (
   collections,
   turn: {
     playerId: turn.playerId,
+    cardKey: cardKeyOf(turn),
     step: turn.step,
     position: turn.step === 'placing' ? null : turn.position,
     confirmedSelection: turn.step === 'placing' ? turn.position : null,
@@ -79,10 +97,20 @@ const tableView = (
 const tableOfView = (state: GameState, nowMs: number): TableView | null =>
   state.table && tableView(state.table, nowMs, state.phase === 'playing' && targetReached(state));
 
+const nextView = (state: GameState): NextView | null => {
+  if (state.phase !== 'playing' || !state.table) {
+    return null;
+  }
+
+  const coming = whoComesNext(state, state.table, state.table.turnIndex + 1);
+
+  return coming.kind === 'turn' ? { kind: 'turn', playerId: coming.playerId } : { kind: coming.kind };
+};
+
 export const tvView = (state: GameState, nowMs: number = Date.now()): TvView => ({
   phase: state.phase,
   undo: nextUndo(state),
-  players: state.players.map(publicPlayer),
+  players: state.players.map((player) => playerWithSpends(state, player, nowMs)),
   table: tableOfView(state, nowMs),
   turnId: state.table ? state.table.turn.id : null,
   problem: state.table?.turn.problem ?? null,
@@ -91,6 +119,7 @@ export const tvView = (state: GameState, nowMs: number = Date.now()): TvView => 
   target: state.target,
   settings: state.settings,
   standings: state.result,
+  next: nextView(state),
 });
 
 /** `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host fixes it. */
@@ -109,7 +138,7 @@ export const playerView = (
     phase: state.phase,
     answerMode: state.settings.answerMode,
     answerMs: clockMs(state, 'answerStep'),
-    me: publicPlayer(me),
+    me: playerWithSpends(state, me, nowMs),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),
     standings: state.result,

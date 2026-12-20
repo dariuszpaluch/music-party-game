@@ -6,11 +6,11 @@ import { rightPositionBounds } from '../shared/reveal';
 import { Chip } from '../ui/Chip';
 import { NeonSign } from '../ui/NeonSign';
 import { YearFill } from '../ui/SongCard';
-import type { GameScreen } from './gameScreen';
+import type { GameScreenKind } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
 import styles from './ResultScreen.module.css';
 
-export type ResultKind = Extract<GameScreen, 'good' | 'bad' | 'swin' | 'sbad' | 'reveal'>;
+export type ResultKind = Extract<GameScreenKind, 'good' | 'bad' | 'stealWon' | 'stealLost' | 'reveal'>;
 
 const ResultCard = ({ card, fx }: { card: PublicCard; fx?: 'teal' | 'lime' | 'grey' }): ReactNode => (
   <div className={[styles.card, fx && styles[fx]].filter(Boolean).join(' ')} data-testid="phone-card">
@@ -26,8 +26,8 @@ const ResultCard = ({ card, fx }: { card: PublicCard; fx?: 'teal' | 'lime' | 'gr
 const SIGNS = {
   good: { tone: 'hit', word: 'hit', mode: 'normal', size: 36 },
   bad: { tone: 'miss', word: 'miss', mode: 'faulty', size: 40 },
-  swin: { tone: 'steal', word: 'stolenCard', mode: 'normal', size: 28 },
-  sbad: { tone: 'miss', word: 'miss', mode: 'faulty', size: 40 },
+  stealWon: { tone: 'steal', word: 'stolenCard', mode: 'normal', size: 28 },
+  stealLost: { tone: 'miss', word: 'miss', mode: 'faulty', size: 40 },
 } as const;
 
 const badLead = (t: Dictionary, reveal: RevealView, active: PublicPlayer, thief: PublicPlayer | undefined): string => {
@@ -61,8 +61,8 @@ const answerNote = (t: Dictionary, answer: AnswerView | null): string | null => 
 const FX_BY_SCREEN: { [S in Exclude<ResultKind, 'reveal'>]: 'teal' | 'lime' | 'grey' } = {
   good: 'teal',
   bad: 'grey',
-  swin: 'lime',
-  sbad: 'grey',
+  stealWon: 'lime',
+  stealLost: 'grey',
 };
 
 const revealLineOf = (
@@ -106,12 +106,12 @@ export const ResultScreen = ({
   }
 
   const { size, ...sign } = SIGNS[screen];
-  const steal = screen === 'swin' || screen === 'sbad';
+  const steal = screen === 'stealWon' || screen === 'stealLost';
   const lead = {
     good: t.resultGoodLead,
     bad: badLead(t, reveal, active, thief),
-    swin: t.resultStealWonLead,
-    sbad: t.resultStealLostLead,
+    stealWon: t.resultStealWonLead,
+    stealLost: t.resultStealLostLead,
   }[screen];
   const tokenWon = !steal && reveal.answer?.tokenGranted;
   const note = steal ? null : answerNote(t, reveal.answer);
@@ -120,15 +120,15 @@ export const ResultScreen = ({
     <InfoScreen
       data-testid={steal ? 'phone-steal-result' : 'phone-result'}
       data-outcome={outcome}
-      data-won={steal ? String(screen === 'swin') : undefined}
+      data-won={steal ? String(screen === 'stealWon') : undefined}
       title={<NeonSign {...sign} lang={t.lang} size={size} />}
       sub={<span data-testid="result-lead">{lead}</span>}
     >
       <ResultCard card={card} fx={FX_BY_SCREEN[screen]} />
       <div className={styles.chips}>
         {screen === 'good' && <Chip tone="teal">{t.revealPlusCard}</Chip>}
-        {screen === 'swin' && <Chip tone="steal">{t.revealPlusCard}</Chip>}
-        {screen === 'sbad' && <Chip tone="red">{t.oneTokenLost}</Chip>}
+        {screen === 'stealWon' && <Chip tone="steal">{t.revealPlusCard}</Chip>}
+        {screen === 'stealLost' && <Chip tone="red">{t.oneTokenLost}</Chip>}
         {tokenWon && (
           <Chip tone="yellow" data-testid="phone-token-won">
             {t.answerTokenWon}

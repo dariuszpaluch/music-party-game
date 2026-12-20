@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { DEFAULT_SETTINGS, type GameSettings } from '../../shared/game';
-import { DICTIONARY } from '../shared/i18n';
+import type { Dictionary } from '../shared/i18n';
 import { buildIntroScenes, type SceneId } from '../shared/rules';
 import { yearColor } from '../shared/timeline';
 import { Avatar } from '../ui/Avatar';
@@ -13,8 +13,7 @@ import { Record as LedRecord } from '../ui/Record';
 import { YearFill } from '../ui/SongCard';
 import { useReducedMotion } from '../ui/useReducedMotion';
 import styles from './Intro.module.css';
-
-const t = DICTIONARY.pl;
+import { useTvText } from './tvLang';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -51,7 +50,7 @@ const EQ_COLORS = [
 ];
 const WIN_COLORS = [...Array(10).keys()].map((year) => yearColor(year));
 
-const PICTURES: Record<SceneId, () => ReactNode> = {
+const PICTURES: Record<SceneId, (t: Dictionary) => ReactNode> = {
   listen: () => (
     <div className={styles.listen}>
       <div className={styles.eq} aria-hidden="true">
@@ -81,23 +80,23 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
       <Card artist="Myslovitz" year={2003} />
     </div>
   ),
-  title: () => (
+  title: (t) => (
     <div className={styles.title}>
       <Card artist="Obywatel G.C." year={1988} />
       <div className={styles.form}>
-        <span className={styles.label}>Tytuł</span>
+        <span className={styles.label}>{t.titleLabel}</span>
         <span className={styles.field}>
           <span className={styles.typed}>Nie pytaj o Polskę</span>
         </span>
-        <span className={styles.label}>Wykonawca</span>
+        <span className={styles.label}>{t.artistLabel}</span>
         <span className={`${styles.field} ${styles.fieldSmall}`}>Obywatel G.C.</span>
         <div className={styles.voice}>
-          <span className={styles.or}>albo</span>
+          <span className={styles.or}>{t.introOr}</span>
           <span className={styles.voicePill}>
             <span className={styles.mic}>
               <Icon name="mic" size={22} />
             </span>
-            powiedz na głos
+            {t.introSayIt}
           </span>
         </div>
       </div>
@@ -107,13 +106,13 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
       </div>
     </div>
   ),
-  steal: () => (
+  steal: (t) => (
     <div className={styles.steal}>
       <div className={styles.person}>
         <Avatar avatar="avatar-1" name="Kasia" color="var(--blue)" size={72} ring="player" />
         <span className={styles.personName}>Kasia</span>
         <Chip tone="red" size="sm">
-          złe miejsce
+          {t.outcome.wrong}
         </Chip>
       </div>
       <div className={styles.person}>
@@ -123,7 +122,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
           <span className={styles.tokenOut}>
             <Token size={26} />
           </span>
-          −1 żeton
+          {t.introTokenLost}
         </span>
       </div>
       <div className={styles.fly}>
@@ -167,7 +166,8 @@ export const Intro = ({
   target: number;
   onClose: () => void;
 }): ReactNode => {
-  const scenes = buildIntroScenes('pl', settings.times, target);
+  const t = useTvText();
+  const scenes = buildIntroScenes(t.lang, settings.times, target);
   const reduced = useReducedMotion();
   const [current, setCurrent] = useState(0);
   const [loopStart, setLoopStart] = useState(0);
@@ -218,7 +218,7 @@ export const Intro = ({
             aria-label={t.introStep(i + 1, scene.title)}
             data-testid={`intro-scene-${scene.id}`}
           >
-            <div className={styles.picture}>{PICTURES[scene.id]()}</div>
+            <div className={styles.picture}>{PICTURES[scene.id](t)}</div>
             <div className={styles.caption}>
               <h2 className={styles.sceneTitle}>{scene.title}</h2>
               <p className={styles.sceneText}>{scene.text}</p>

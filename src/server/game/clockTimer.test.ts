@@ -1,6 +1,5 @@
 import { ASK_MS, STEAL_MS } from '../../shared/game';
 import { KvStore } from '../core';
-import { createFakeMusic } from '../music/fakeMusic';
 import { createHub } from '../realtime/hub';
 import { answerAsk } from './ask';
 import { settleClock } from './clock';
@@ -11,7 +10,6 @@ import { joinLobby } from './lobby';
 import { newGame, type Card } from './state';
 import { claimSteal, startSteal } from './steal';
 import { giveAnswer, confirmSelection, select, start } from './turn';
-import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const START = 5_000_000;
@@ -21,8 +19,6 @@ describe('clock timer: the steal window', () => {
   let store: KvStore;
   let game: GameDocument;
   let clock: number;
-  let revealCalls: number;
-  let playCalls: number;
   let refusals: number;
 
   const timerOf = () => {
@@ -38,32 +34,7 @@ describe('clock timer: the steal window', () => {
       return saved((state) => settleClock(change(state), clock));
     };
 
-    const music = createFakeMusic();
-    const effects = createTurnEffects({
-      game,
-      changeGame,
-      player: music.player,
-      speaker: async () => ({ id: 's', name: 's', restricted: false, supportsVolume: false }),
-      revealVolume: async () => 50,
-      quietVolume: async () => 25,
-      cover: async () => null,
-    });
-    const realReveal = effects.revealTurn;
-    const realPlay = effects.playTurn;
-
-    effects.playTurn = async () => {
-      playCalls += 1;
-
-      return realPlay();
-    };
-
-    effects.revealTurn = async () => {
-      revealCalls += 1;
-
-      return realReveal();
-    };
-
-    return createClockTimer({ game, changeGame, effects, now: () => clock });
+    return createClockTimer({ game, changeGame, now: () => clock });
   };
 
   const turn = async () => (await game.get()).table!.turn;
@@ -79,8 +50,6 @@ describe('clock timer: the steal window', () => {
     store = new KvStore(':memory:');
     game = createGameDocument(store);
     clock = START;
-    revealCalls = 0;
-    playCalls = 0;
     refusals = 0;
     const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
       const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
@@ -101,7 +70,7 @@ describe('clock timer: the steal window', () => {
     store.close();
   });
 
-  it('reveals when the 10 s are over, not before, and runs the reveal music', async () => {
+  it('reveals when the 10 s are over, not before', async () => {
     const timer = timerOf();
     await timer.sync();
 
@@ -110,7 +79,6 @@ describe('clock timer: the steal window', () => {
     await advance(1);
 
     expect(await step()).toBe('revealed');
-    expect(revealCalls).toBe(1);
   });
 
   it('tries again after a refused change, so the clock does not stay stopped', async () => {
@@ -175,14 +143,13 @@ describe('clock timer: the steal window', () => {
     expect(await step()).toBe('revealed');
   });
 
-  it('a thief who does not confirm in 10 s ends the window early when nobody else can steal, with the reveal music', async () => {
+  it('a thief who does not confirm in 10 s ends the window early when nobody else can steal', async () => {
     await game.update((state) => settleClock(claimSteal(state, 'p1', clock), clock));
     await timerOf().sync();
 
     await advance(10_000);
 
     expect(await step()).toBe('revealed');
-    expect(revealCalls).toBe(1);
   });
 
   it('does nothing for a turn that is not in the window', async () => {
@@ -194,7 +161,7 @@ describe('clock timer: the steal window', () => {
 
     await advance(STEAL_MS * 2);
 
-    expect(revealCalls).toBe(0);
+    expect(await step()).toBe('placing');
   });
 
   describe('the Selection and the Answer step', () => {
@@ -204,13 +171,13 @@ describe('clock timer: the steal window', () => {
     beforeEach(async () => {
       await game.update((state) => {
         const table = state.table!;
-        const turn = { ...table.turn, step: 'placing' as const, position: null, stealEndsAt: null, clock: null };
+        const turn = { ...table.turn, step: 'placing' as const, position: null, stealWindow: null, clock: null };
 
         return settleClock({ ...state, table: { ...table, turn } }, clock);
       });
     });
 
-    it('drops the card when the time is up, with the reveal music and an undo step', async () => {
+    it('drops the card when the time is up, with an undo step', async () => {
       await timerOf().sync();
 
       await advance(SELECTION_MS - 1);
@@ -218,11 +185,10 @@ describe('clock timer: the steal window', () => {
       await advance(1);
 
       expect(await turn()).toMatchObject({ step: 'revealed', outcome: 'timeout' });
-      expect(revealCalls).toBe(1);
       expect((await game.get()).undo.at(-1)?.move).toBe('reveal');
     });
 
-    it('starts the next turn when the auto-advance runs out, with the music and an undo step of the host', async () => {
+    it('starts the next turn when the auto-advance runs out, with an undo step of the host', async () => {
       await game.update((state) => ({ ...state, table: { ...state.table!, deck: [card(7, 2000), card(8, 2001)] } }));
 
       await timerOf().sync();
@@ -234,7 +200,6 @@ describe('clock timer: the steal window', () => {
       await advance(1);
 
       expect(await turn()).toMatchObject({ step: 'placing', playerId: 'p1', clock: { name: 'selection' } });
-      expect(playCalls).toBe(1);
       expect((await game.get()).undo.at(-1)).toMatchObject({ move: 'next', player: null });
     });
 
@@ -269,7 +234,6 @@ describe('clock timer: the steal window', () => {
         ask: 'open',
         clock: { name: 'ask', endsAt: clock + ASK_MS },
       });
-      expect(revealCalls).toBe(0);
       expect((await game.get()).undo).toHaveLength(undoBefore);
 
       await advance(ASK_MS);

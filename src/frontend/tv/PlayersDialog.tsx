@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { GAME_ERRORS, NAME_MAX_LENGTH, type PublicPlayer, type TableView } from '../../shared/game';
-import { DICTIONARY, type GameProblem, type JoinProblem } from '../shared/i18n';
+import type { GameProblem, JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
@@ -11,8 +11,7 @@ import { addPlayer } from './addPlayer';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
 import styles from './PlayersDialog.module.css';
-
-const t = DICTIONARY.pl;
+import { useTvText } from './tvLang';
 
 export const PlayersDialog = ({
   players,
@@ -23,6 +22,7 @@ export const PlayersDialog = ({
   table: TableView | null;
   onClose: () => void;
 }): ReactNode => {
+  const t = useTvText();
   const [removing, setRemoving] = useState<PublicPlayer | null>(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');

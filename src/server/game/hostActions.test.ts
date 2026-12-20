@@ -1,7 +1,7 @@
-import { HttpError } from '../core';
 import { nextDeadline, settleClock } from './clock';
 import { omitSong, removePlayer, requirePhoneless, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { Refusal } from './refusal';
 import { newGame, type Card, type GameState } from './state';
 import { judgeAnswer, giveAnswer, next, reveal, start, withTurn } from './turn';
 
@@ -56,7 +56,7 @@ const refusal = (rule: () => unknown): string => {
   try {
     rule();
   } catch (error) {
-    if (error instanceof HttpError) {
+    if (error instanceof Refusal) {
       return error.message;
     }
 
@@ -244,20 +244,12 @@ describe('removePlayer', () => {
     expect(after.table?.droppedCards).toHaveLength(1);
   });
 
-  it('ends the game when the next turn has no card to draw', () => {
+  it('goes on as "Next" does, and leaves the Turn ended when the game ends (the rules of the end: ending.test.ts)', () => {
     const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), collections: [], random: FIRST });
     const after = removePlayer(state, 'p2');
 
     expect(after.phase).toBe('ended');
-    expect(after.result).toEqual([{ playerId: 'p1', place: 1 }]);
-  });
-
-  it('ends the game when the active player leaves at the end of a round and someone is at the target', () => {
-    const state = start({ ...lobby('Kasia', 'Ola'), target: 2 }, { cards: DECK, collections: [], random: FIRST });
-    const second = next(reveal(giveAnswer(state, 'p2', 1)));
-    const lastTurn = giveAnswer(second, 'p1', 1);
-
-    expect(removePlayer(lastTurn, 'p1').phase).toBe('ended');
+    expect(after.table?.turn).toMatchObject({ step: 'revealed', outcome: 'ended', clock: null });
   });
 
   it('refuses to remove a player after the game has ended', () => {

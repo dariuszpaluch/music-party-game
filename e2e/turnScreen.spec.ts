@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
-import type { ClockView, TvView, PublicCard, PublicPlayer, StealWindow, TableView } from '../src/shared/game';
+import type { ClockView, TvView, PublicCard, PlayerWithSpends, StealWindow, TableView } from '../src/shared/game';
 import { DEFAULT_SETTINGS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
@@ -20,7 +20,7 @@ const PLAYER_ROWS = [
 const cards = (count: number): PublicCard[] =>
   Array.from({ length: count }, (_, i) => ({ title: `Piosenka ${i}`, artist: 'Wykonawca', year: 1970 + i * 3 }));
 
-const players = (activeCards: number, activePhone = true): PublicPlayer[] =>
+const players = (activeCards: number, activePhone = true): PlayerWithSpends[] =>
   PLAYER_ROWS.map(([name, count, tokens], i) => ({
     id: name.toLowerCase(),
     name,
@@ -30,6 +30,9 @@ const players = (activeCards: number, activePhone = true): PublicPlayer[] =>
     tokens,
     timeline: cards(name === 'Kasia' ? activeCards : count),
     stats: { steals: 0, right: 0 },
+    canSkipSong: false,
+    canTrade: false,
+    canSteal: false,
   }));
 
 const view = ({
@@ -46,6 +49,7 @@ const view = ({
   activePhone?: boolean;
 }): TvView => {
   const list = players(activeCards, activePhone);
+  const playerAfterKasia = list[list.findIndex(({ id }) => id === 'kasia') + 1].id;
   const table: TableView = {
     paused: false,
     turnSkip: [],
@@ -55,6 +59,7 @@ const view = ({
     collections: [],
     turn: {
       playerId: 'kasia',
+      cardKey: 'card-1',
       step: steal ? 'stealing' : 'placing',
       position: steal ? 2 : null,
       confirmedSelection,
@@ -81,6 +86,7 @@ const view = ({
     target: 10,
     settings: DEFAULT_SETTINGS,
     standings: null,
+    next: { kind: 'turn', playerId: playerAfterKasia },
   };
 };
 

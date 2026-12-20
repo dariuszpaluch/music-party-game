@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import { ASK_MS, type ClockName, type GameSettings, type ClockSetting } from '../../shared/game';
 import type { GameState } from './state';
 
@@ -5,10 +7,24 @@ const MS_PER_S = 1_000;
 
 export type SettingsChange = { times?: Partial<GameSettings['times']> } & Partial<Omit<GameSettings, 'times'>>;
 
+/** Test-only clock lengths in ms. `stealMs` 0 means no Steal window. `clockMs` is the length of every Turn clock. */
+export type ClockOverride = { stealMs?: number; clockMs?: number };
+
+const override = new AsyncLocalStorage<ClockOverride>();
+
+/** Runs `change` with these lengths in place of the settings. Tests and the simulator use it to shorten the clocks. */
+export const withClockOverride = <T>(lengths: ClockOverride, change: () => T): T => override.run(lengths, change);
+
 export const clockSettingMs = (state: GameState, setting: ClockSetting): number =>
-  state.settings.times[setting] * MS_PER_S;
+  (setting === 'steal' ? override.getStore()?.stealMs : undefined) ?? state.settings.times[setting] * MS_PER_S;
 
 export const clockMs = (state: GameState, clock: ClockName): number => {
+  const fixedMs = override.getStore()?.clockMs;
+
+  if (fixedMs !== undefined) {
+    return fixedMs;
+  }
+
   if (clock === 'ask') {
     return ASK_MS;
   }

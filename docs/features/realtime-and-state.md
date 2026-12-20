@@ -8,6 +8,7 @@ How the game is saved, how views reach the screens and the invariants: [../archi
 - A phone that lost Wi-Fi keeps its player, cards and tokens and catches up when the network is back.
 - Every byte a browser gets about the game goes through `views.ts`. What a view may hold: Invariants in [../architecture.md](../architecture.md). The typed answer is in no view before the reveal, the steal window and the TV view included.
 - Old saved games read with defaults: missing settings, clocks, avatars (a free one is given and the undo steps are cleared), new player colours, old avatar names (mapped by `OLD_AVATAR_IDS` to `avatar-1` ... `avatar-12`), old answer `correct` flag (`true` = verdict `given`, `false` = `none`).
+- Old field names and shapes go through the old-data reader (`SAVED_RENAMES` in `savedData.ts`): one step per change, also in the undo steps. A `to` with a dot moves a field into an object next to it: step 11 of `game` moves the Steal window fields of a Turn into `stealWindow`. A game saved with only some of these fields reads the missing ones with their old defaults (`endsAt` and `leftMs` null, `ms` the default Steal time). A `to` with more than one dot is refused.
 - A server restart arms the clock timer again from the saved deadline. A game saved before clocks gets its clock at the first change.
 
 ## Code

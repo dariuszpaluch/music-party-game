@@ -1,7 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 import type { PublicPlayer, RevealView } from '../../../shared/game';
-import { DICTIONARY } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import type { RevealKind } from '../../shared/reveal';
 import { positionBounds, yearColor } from '../../shared/timeline';
@@ -11,11 +10,10 @@ import { Icon } from '../../ui/Icon';
 import { NeonSign } from '../../ui/NeonSign';
 import { SongCard } from '../../ui/SongCard';
 import { useReducedMotion } from '../../ui/useReducedMotion';
+import { useTvText } from '../tvLang';
 import { CoverCredit } from './CoverCredit';
 import styles from './RevealAnimation.module.css';
 import { REVEAL_AT_S, REVEAL_CSS_VARS, REVEAL_SHOW_MS, REVEAL_STILL_MS } from './revealTiming';
-
-const t = DICTIONARY.pl;
 
 const RAY_COLORS = ['var(--teal)', 'var(--yellow)', 'var(--pink)', 'var(--blue)', 'var(--green)', 'var(--purple)'];
 const RAYS = Array.from({ length: 12 }, (_, i) => ({
@@ -40,6 +38,7 @@ export const RevealAnimation = ({
   positionText: string;
   onDone: () => void;
 }): ReactNode => {
+  const t = useTvText();
   const { card, cover } = reveal;
   const hit = kind === 'hit';
   const stolen = kind === 'stolen' && thief !== undefined;
@@ -92,14 +91,14 @@ export const RevealAnimation = ({
           </div>
           <span className={hit ? styles.hitSign : styles.missSign}>
             {hit ? (
-              <NeonSign tone="hit" word="hit" size={58} delay={REVEAL_AT_S.verdictSign} />
+              <NeonSign lang={t.lang} tone="hit" word="hit" size={58} delay={REVEAL_AT_S.verdictSign} />
             ) : (
-              <NeonSign tone="miss" word="miss" mode="broken" size={76} delay={REVEAL_AT_S.verdictSign} />
+              <NeonSign lang={t.lang} tone="miss" word="miss" mode="broken" size={76} delay={REVEAL_AT_S.verdictSign} />
             )}
           </span>
           {stolen && (
             <span className={styles.stolenSign}>
-              <NeonSign tone="steal" word="stolen" size={50} delay={REVEAL_AT_S.stealSign} />
+              <NeonSign lang={t.lang} tone="steal" word="stolen" size={50} delay={REVEAL_AT_S.stealSign} />
             </span>
           )}
         </div>
@@ -152,7 +151,7 @@ export const RevealAnimation = ({
           />
           <h1 className={styles.thiefLine}>
             <span className={styles.thiefName}>{thief.name}</span>
-            <NeonSign tone="steal" word="steals" mode="tube" size={40} delay={REVEAL_AT_S.thief} />
+            <NeonSign lang={t.lang} tone="steal" word="steals" mode="tube" size={40} delay={REVEAL_AT_S.thief} />
           </h1>
           <SongCard card={card} size="lg" glow className={styles.flyingCard} />
           <span className={styles.plusCard}>

@@ -1,9 +1,8 @@
 import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
-import { pauseClock } from './clock';
-import { finishGame } from './ending';
-import { refuse } from './gameStore';
-import type { GameState, Turn } from './state';
-import { drawCard, moveTo, newTurn, nextTable, tieShare, skipUnavailable, tableOf } from './turn';
+import { freezeDeadline, resumeDeadline } from './deadline';
+import { refuse } from './refusal';
+import type { GameState, Table } from './state';
+import { endedTurn, skipUnavailable, startNextTurn, tableOf } from './turn';
 
 /** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {
@@ -14,22 +13,13 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   }
 
   const { turn } = table;
-  const clock = turn.clock && pauseClock(turn.clock, paused, nowMs);
-  const timing = stealTiming(turn, paused, nowMs);
+  const pause = paused ? freezeDeadline : resumeDeadline;
+  const clock = turn.clock && pause(turn.clock, nowMs);
+  const thiefSelects = turn.thief?.selecting === true;
+  const stealWindow =
+    turn.step === 'stealing' && turn.stealWindow && !thiefSelects ? pause(turn.stealWindow, nowMs) : turn.stealWindow;
 
-  return { ...state, table: { ...table, paused, turn: { ...turn, ...timing, clock } } };
-};
-
-const stealTiming = (turn: Turn, paused: boolean, nowMs: number) => {
-  if (turn.step !== 'stealing' || turn.thief?.selecting) {
-    return {};
-  }
-
-  if (paused) {
-    return { stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs), stealEndsAt: null };
-  }
-
-  return { stealRemaining: null, stealEndsAt: nowMs + (turn.stealRemaining ?? 0) };
+  return { ...state, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } };
 };
 
 /** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game runs. */
@@ -118,44 +108,18 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
   }
 
   const cardInPlay = turn.step === 'placing' || turn.step === 'stealing';
-  const withDropped = cardInPlay ? { ...base, droppedCards: [...base.droppedCards, turn.card] } : base;
-  const moved = moveTo({ ...withDropped, paused: false }, index);
-  const playerAfter = moved.order[moved.turnIndex];
+  const ended: Table = {
+    ...base,
+    paused: false,
+    droppedCards: cardInPlay ? [...base.droppedCards, turn.card] : base.droppedCards,
+    turn: endedTurn(turn, 'ended'),
+  };
 
-  if (!playerAfter) {
-    const ended: Turn = {
-      ...turn,
-      step: 'revealed',
-      position: null,
-      answer: null,
-      outcome: 'ended',
-      ask: null,
-      autoAdvanceStopped: true,
-      clock: null,
-    };
+  const isNobodyLeft = !ended.order.length && !ended.turnSkip.length;
 
-    return { ...left, table: { ...withDropped, paused: false, turn: ended } };
+  if (isNobodyLeft) {
+    return { ...left, table: ended };
   }
 
-  const drawn = drawCard(moved.deck);
-  const after = drawn && nextTable(left, { ...withDropped, paused: false }, index);
-
-  if (!drawn || !after) {
-    const over: Turn = {
-      ...turn,
-      step: 'revealed',
-      position: null,
-      answer: null,
-      outcome: 'ended',
-      ask: null,
-      clock: null,
-    };
-
-    return finishGame(
-      { ...left, table: { ...withDropped, paused: false, turn: over } },
-      drawn ? undefined : tieShare(withDropped, index),
-    );
-  }
-
-  return { ...left, table: { ...after, deck: drawn.deck, turn: newTurn(after.order[after.turnIndex], drawn.card) } };
+  return startNextTurn(left, ended, index);
 };

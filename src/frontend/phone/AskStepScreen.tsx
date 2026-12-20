@@ -1,14 +1,14 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import type { AnswerMode, ClockView } from '../../shared/game';
-import type { Dictionary, GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import type { Dictionary } from '../shared/i18n';
+import { useAction } from '../shared/useAction';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { ClockRing } from '../ui/ClockRing';
 import { AskScreen } from './AskScreen';
 import styles from './AskStepScreen.module.css';
+import { sendPlayerAction } from './playerActions';
 
-const PLAYER_KEY_HEADER = 'X-Player-Key';
 const MS_PER_S = 1_000;
 
 const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
@@ -39,27 +39,17 @@ export const AskStepScreen = ({
   answerMs: number;
   clock: ClockView | null;
 }): ReactNode => {
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
-  const inFlight = useRef(false);
+  const asking = useAction();
+  const [answered, setAnswered] = useState(false);
 
   const answer = (knows: boolean): void => {
-    if (inFlight.current) {
+    if (answered) {
       return;
     }
 
-    inFlight.current = true;
-    setSending(true);
-    setProblem(null);
-    void postAction('/api/player/ask', { knows }, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
-      if (!refused) {
-        return;
-      }
-
-      inFlight.current = false;
-      setSending(false);
-      setProblem(refused);
-    });
+    void asking
+      .run(() => sendPlayerAction(playerKey, { name: 'ask', knows }))
+      ?.then((refused) => setAnswered(!refused));
   };
 
   return (
@@ -71,14 +61,14 @@ export const AskStepScreen = ({
       lead={
         <>
           {t.askStepLead(mode, Math.round(answerMs / MS_PER_S))}
-          {problem && (
+          {asking.problem && (
             <span className={styles.problem} role="alert" data-testid="ask-problem">
-              {t.gameErrors[problem]}
+              {t.gameErrors[asking.problem]}
             </span>
           )}
         </>
       }
-      busy={sending}
+      busy={asking.sending || answered}
       onNo={() => answer(false)}
       onYes={() => answer(true)}
     />

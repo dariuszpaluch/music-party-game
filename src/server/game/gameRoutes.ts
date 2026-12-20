@@ -9,18 +9,17 @@ import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
-import { answerAsk } from './ask';
-import { stopAutoAdvance } from './clock';
 import { endGame, setTarget } from './ending';
-import { refuse, type ChangeGame, type GameDocument } from './gameStore';
-import { omitSong, repeatTurn, requirePhoneless, setPaused } from './hostActions';
+import type { ChangeGame, GameDocument } from './gameStore';
+import { setPaused } from './hostActions';
+import { playMove } from './move';
+import type { MusicChangeGame } from './musicEffect';
+import { refuse } from './refusal';
 import { setSettings } from './settings';
-import { skip, trade } from './spend';
-import { songStartSchema, clockSettingSchema, type GameState } from './state';
-import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
-import { judgeAnswer, giveAnswer, type GivenAnswer, next, confirmSelection, select, start, tableOf } from './turn';
-import type { createTurnEffects } from './turnEffects';
-import { recordUndo, undoLast } from './undo';
+import { songStartSchema, clockSettingSchema } from './state';
+import { start, tableOf } from './turn';
+import type { TurnEffects } from './turnEffects';
+import { undoLast } from './undo';
 
 const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
 const givenAnswerSchema = z.object({
@@ -59,20 +58,23 @@ const verdictSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
 type GameRouteOptions = {
   game: GameDocument;
-  changeGame: ChangeGame;
+  changeGame: MusicChangeGame;
   endGameChange: ChangeGame;
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;
   deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress' | 'forget'>;
   switchedOffSongs: SwitchedOffSongs;
-  effects: ReturnType<typeof createTurnEffects>;
+  /** Only for the host's music commands: Replay song, retry and seek. */
+  effects: TurnEffects;
   now: () => number;
-  stealMs?: number | (() => number);
   random: () => number;
 };
 
-/** Each move answers 204 after the state is saved and the music is done. A music failure shows in the TV view, never as an error answer. */
+/**
+ * Each move answers 204 after the state is saved and the music is done: `changeGame` plays the music of the change. A
+ * music failure shows in the TV view, never as an error answer.
+ */
 export const createGameRoutes = ({
   game,
   changeGame,
@@ -84,24 +86,8 @@ export const createGameRoutes = ({
   switchedOffSongs,
   effects,
   now,
-  stealMs,
   random,
 }: GameRouteOptions) => {
-  const windowMs = (): number | undefined => (typeof stealMs === 'function' ? stealMs() : stealMs);
-  const giveAnswerAndOpenWindow = (
-    state: GameState,
-    playerId: string,
-    position: number,
-    answer: GivenAnswer,
-    nowMs?: number,
-  ): GameState =>
-    recordUndo(
-      state,
-      'answer',
-      playerId,
-      startSteal(giveAnswer(state, playerId, position, answer, nowMs), now(), windowMs()),
-    );
-
   const host = express.Router();
   let starting = false;
   host.post('/game/start', async (_req, res) => {
@@ -149,7 +135,6 @@ export const createGameRoutes = ({
 
         return started.table ? { ...started, table: { ...started.table, upcoming } } : started;
       });
-      await effects.playTurn();
       res.status(204).end();
     } finally {
       starting = false;
@@ -168,86 +153,41 @@ export const createGameRoutes = ({
   });
   host.post('/game/next', async (req, res) => {
     const { turnId } = parseWith(optionalTurnSchema, req.body ?? {});
-    let moved = true;
-    const after = await changeGame((state) => {
-      const stale = turnId !== undefined && (state.phase !== 'playing' || tableOf(state).turn.id !== turnId);
-      moved = !stale;
-
-      return stale ? state : recordUndo(state, 'next', null, next(state));
-    });
-
-    if (moved) {
-      await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
-    }
-
+    await changeGame((state) => playMove(state, { kind: 'next', turnId }, now()));
     res.status(204).end();
   });
   host.post('/game/stop-auto-advance', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    await changeGame((state) =>
-      state.phase !== 'playing' || tableOf(state).turn.id !== turnId ? state : stopAutoAdvance(state),
-    );
+    await changeGame((state) => playMove(state, { kind: 'stop-auto-advance', turnId }, now()));
     res.status(204).end();
   });
   host.post('/game/end-game', async (_req, res) => {
-    if ((await game.get()).phase === 'playing') {
-      await effects.pauseTurn();
-    }
-
     await endGameChange(endGame);
     await deckLoader.forget();
     res.status(204).end();
   });
   host.post('/game/verdict', async (req, res) => {
     const { accepted, turnId } = parseWith(verdictSchema, req.body);
-    await changeGame((state) => {
-      const { turn } = tableOf(state);
-
-      if (turn.step === 'revealed' && turn.id !== turnId) {
-        refuse('stale-turn');
-      }
-
-      return recordUndo(state, 'verdict', turn.playerId, judgeAnswer(state, accepted));
-    });
+    await changeGame((state) => playMove(state, { kind: 'verdict', accepted, turnId }, now()));
     res.status(204).end();
   });
   host.post('/game/pause', async (_req, res) => {
     await changeGame((state) => setPaused(state, true, now()));
-    await effects.pauseTurn();
     res.status(204).end();
   });
   host.post('/game/resume', async (_req, res) => {
-    await changeGame((state) => setPaused(state, false, now()));
-    await effects.resumeTurn();
+    await changeGame((state) => setPaused(state, false, now()), 'resume');
     res.status(204).end();
   });
   host.post('/game/omit-song', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    let spotifyId = '';
-    await changeGame((state) => {
-      const { turn } = tableOf(state);
-      spotifyId = turn.card.spotifyId;
-
-      if (turn.id !== turnId) {
-        refuse('stale-turn');
-      }
-
-      return recordUndo(state, 'omit-song', null, omitSong(state));
-    });
-    await switchedOffSongs.add(spotifyId);
-    await effects.playTurn();
+    const { before } = await changeGame((state) => playMove(state, { kind: 'omit-song', turnId }, now()));
+    await switchedOffSongs.add(tableOf(before).turn.card.spotifyId);
     res.status(204).end();
   });
   host.post('/game/repeat-turn', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    await changeGame((state) => {
-      if (tableOf(state).turn.id !== turnId) {
-        refuse('stale-turn');
-      }
-
-      return recordUndo(state, 'repeat-turn', null, repeatTurn(state));
-    });
-    await effects.playTurn();
+    await changeGame((state) => playMove(state, { kind: 'repeat-turn', turnId }, now()));
     res.status(204).end();
   });
   host.post('/game/seek', async (_req, res) => {
@@ -259,117 +199,46 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
 
-  const checkTurnId = (state: GameState, turnId: string): void => {
-    if (tableOf(state).turn.id !== turnId) {
-      refuse('stale-turn');
-    }
-  };
-
-  const hostTurn = (state: GameState, turnId: string): void => {
-    checkTurnId(state, turnId);
-    requirePhoneless(state, tableOf(state).turn.playerId);
-  };
-
   host.post('/game/host-play/confirm', async (req, res) => {
     const { turnId, position } = parseWith(hostPositionSchema, req.body);
-    await changeGame((state) => {
-      hostTurn(state, turnId);
-
-      return confirmSelection(state, tableOf(state).turn.playerId, position);
-    });
+    await changeGame((state) => playMove(state, { kind: 'confirm', position, by: 'host', turnId }, now()));
     res.status(204).end();
   });
   host.post('/game/host-play/answer', async (req, res) => {
     const { turnId, position, title, artist, mode } = parseWith(hostGivenAnswerSchema, req.body);
-    const after = await changeGame((state) => {
-      hostTurn(state, turnId);
-
-      return giveAnswerAndOpenWindow(state, tableOf(state).turn.playerId, position, { title, artist, mode });
-    });
-
-    if (after.table?.turn.step === 'revealed') {
-      await effects.revealTurn();
-    }
-
+    await changeGame((state) =>
+      playMove(state, { kind: 'answer', position, answer: { title, artist, mode }, by: 'host', turnId }, now()),
+    );
     res.status(204).end();
   });
   host.post('/game/host-play/steal/claim', async (req, res) => {
     const { turnId, playerId } = parseWith(hostThiefSchema, req.body);
-    await changeGame((state) => {
-      checkTurnId(state, turnId);
-      requirePhoneless(state, playerId);
-
-      return recordUndo(state, 'steal', playerId, claimSteal(state, playerId, now()));
-    });
+    await changeGame((state) => playMove(state, { kind: 'claim-steal', playerId, by: 'host', turnId }, now()));
     res.status(204).end();
   });
   host.post('/game/host-play/steal', async (req, res) => {
     const { turnId, playerId, position } = parseWith(hostStealSchema, req.body);
-    const after = await changeGame((state) => {
-      checkTurnId(state, turnId);
-      requirePhoneless(state, playerId);
-
-      return recordUndo(state, 'steal', playerId, steal(state, playerId, position, now()));
-    });
-
-    if (after.table?.turn.step === 'revealed') {
-      await effects.revealTurn();
-    }
-
+    await changeGame((state) => playMove(state, { kind: 'steal', playerId, position, by: 'host', turnId }, now()));
     res.status(204).end();
   });
   host.post('/game/host-play/end-steal', async (req, res) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    await changeGame((state) => {
-      checkTurnId(state, turnId);
-
-      return recordUndo(state, 'reveal', null, endSteal(state));
-    });
-    await effects.revealTurn();
+    await changeGame((state) => playMove(state, { kind: 'reveal', turnId }, now()));
     res.status(204).end();
   });
   host.post('/game/host-play/trade', async (req, res) => {
     const { playerId } = parseWith(tradeSchema, req.body);
-    await changeGame((state) => {
-      requirePhoneless(state, playerId);
-
-      return recordUndo(state, 'trade', playerId, trade(state, playerId));
-    });
+    await changeGame((state) => playMove(state, { kind: 'trade', playerId, by: 'host' }, now()));
     res.status(204).end();
   });
   host.post('/game/undo', async (req, res) => {
     const expected = parseWith(undoSchema, req.body);
-    let before: { spotifyId?: string; step?: string; ended: boolean } = { ended: false };
-    let switchOn: string | undefined;
-    const after = await changeGame((state) => {
-      const last = state.undo.at(-1);
-      switchOn = last?.move === 'omit-song' ? last.snapshot.table?.turn.card.spotifyId : undefined;
-      before = {
-        spotifyId: state.table?.turn.card.spotifyId,
-        step: state.table?.turn.step,
-        ended: state.phase === 'ended',
-      };
-
-      return undoLast(state, now(), expected);
-    });
+    const { before } = await changeGame((state) => undoLast(state, now(), expected));
+    const undone = before.undo.at(-1);
+    const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table?.turn.card.spotifyId : undefined;
 
     if (switchOn) {
       await switchedOffSongs.remove(switchOn);
-    }
-
-    const turn = after.table?.turn;
-    const sameSong = !!turn && turn.card.spotifyId === before.spotifyId && !before.ended;
-
-    if (!sameSong) {
-      await effects.replaySong();
-    } else if (turn.step === 'revealed') {
-      await effects.revealTurn();
-    } else if (before.step === 'revealed') {
-      await effects.levelTurn();
-    }
-
-    if (!sameSong && turn?.step === 'revealed') {
-      await effects.revealTurn();
     }
 
     res.status(204).end();
@@ -387,8 +256,7 @@ export const createGameRoutes = ({
       refuse('paused');
     }
 
-    const step = (await game.get()).table?.turn.step;
-    await (step === 'revealed' ? effects.revealTurn() : effects.playTurn());
+    await effects.retryTurn();
     res.status(204).end();
   });
 
@@ -396,80 +264,53 @@ export const createGameRoutes = ({
   player.post('/player/select', async (req, res) => {
     const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => select(state, id, position, now()));
+    await changeGame((state) => playMove(state, { kind: 'select', playerId: id, position }, now()));
     res.status(204).end();
   });
   player.post('/player/confirm', async (req, res) => {
     const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => confirmSelection(state, id, position, now()));
+    await changeGame((state) => playMove(state, { kind: 'confirm', playerId: id, position, by: 'player' }, now()));
     res.status(204).end();
   });
   player.post('/player/ask', async (req, res) => {
     const { knows } = parseWith(askSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    const after = await changeGame((state) =>
-      recordUndo(state, knows ? 'ask-yes' : 'ask-no', id, answerAsk(state, id, knows, now(), windowMs())),
-    );
-
-    if (after.table?.turn.step === 'revealed') {
-      await effects.revealTurn();
-    }
-
+    await changeGame((state) => playMove(state, { kind: 'ask', playerId: id, knows }, now()));
     res.status(204).end();
   });
   player.post('/player/answer', async (req, res) => {
     const { position, title, artist, mode } = parseWith(givenAnswerSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    const after = await changeGame((state) =>
-      giveAnswerAndOpenWindow(state, id, position, { title, artist, mode }, now()),
+    await changeGame((state) =>
+      playMove(state, { kind: 'answer', playerId: id, position, answer: { title, artist, mode }, by: 'player' }, now()),
     );
-
-    if (after.table?.turn.step === 'revealed') {
-      await effects.revealTurn();
-    }
-
     res.status(204).end();
   });
   player.post('/player/steal/claim', async (req, res) => {
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => recordUndo(state, 'steal', id, claimSteal(state, id, now())));
+    await changeGame((state) => playMove(state, { kind: 'claim-steal', playerId: id, by: 'player' }, now()));
     res.status(204).end();
   });
   player.post('/player/steal/pass', async (req, res) => {
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    const after = await changeGame((state) => {
-      const passed = passSteal(state, id, now());
-
-      return recordUndo(state, 'pass', id, endIfAllPassed(passed));
-    });
-
-    if (after.table?.turn.step === 'revealed') {
-      await effects.revealTurn();
-    }
-
+    await changeGame((state) => playMove(state, { kind: 'pass', playerId: id }, now()));
     res.status(204).end();
   });
   player.post('/player/steal', async (req, res) => {
     const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    const after = await changeGame((state) => recordUndo(state, 'steal', id, steal(state, id, position, now())));
-
-    if (after.table?.turn.step === 'revealed') {
-      await effects.revealTurn();
-    }
-
+    await changeGame((state) => playMove(state, { kind: 'steal', playerId: id, position, by: 'player' }, now()));
     res.status(204).end();
   });
   player.post('/player/skip', async (req, res) => {
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => recordUndo(state, 'skip', id, skip(state, id)));
-    await effects.playTurn();
+    await changeGame((state) => playMove(state, { kind: 'skip', playerId: id }, now()));
     res.status(204).end();
   });
   player.post('/player/trade', async (req, res) => {
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => recordUndo(state, 'trade', id, trade(state, id)));
+    await changeGame((state) => playMove(state, { kind: 'trade', playerId: id, by: 'player' }, now()));
     res.status(204).end();
   });
 

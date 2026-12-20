@@ -1,14 +1,17 @@
 import { STEAL_COST } from '../../shared/game';
-import { refuse } from './gameStore';
+import { freezeDeadline, isOver, resumeDeadline, startDeadline } from './deadline';
+import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
+import { checkSpend } from './spendRules';
 import type { GameState, Player } from './state';
 import { reveal, tableOf, withTurn } from './turn';
 
 const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
 
-/** Reveals at once when nobody can steal. A `durationMs` of 0 or less means no window. */
-export const startSteal = (state: GameState, nowMs: number, durationMs = clockSettingMs(state, 'steal')): GameState => {
+/** Reveals at once when nobody can steal. A Steal window length of 0 or less means no window. */
+export const startSteal = (state: GameState, nowMs: number): GameState => {
   const { turn } = tableOf(state);
+  const durationMs = clockSettingMs(state, 'steal');
 
   if (durationMs <= 0 || !state.players.some((player) => canSteal(player, turn.playerId))) {
     return reveal(state);
@@ -16,9 +19,7 @@ export const startSteal = (state: GameState, nowMs: number, durationMs = clockSe
 
   return withTurn(state, {
     step: 'stealing',
-    stealEndsAt: nowMs + durationMs,
-    stealRemaining: null,
-    stealMs: durationMs,
+    stealWindow: startDeadline(durationMs, nowMs),
     thief: null,
   });
 };
@@ -35,7 +36,7 @@ const checkWindow = (state: GameState, playerId: string, nowMs: number): Player 
     return refuse('not-stealing');
   }
 
-  if (turn.stealEndsAt !== null && nowMs >= turn.stealEndsAt) {
+  if (turn.stealWindow && isOver(turn.stealWindow, nowMs)) {
     return refuse('not-stealing');
   }
 
@@ -48,20 +49,8 @@ const checkWindow = (state: GameState, playerId: string, nowMs: number): Player 
 
 /** The token is paid here. Works for any player id, so the host can steal for a Phoneless player. */
 export const claimSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
-  const me = checkWindow(state, playerId, nowMs);
+  checkSpend(state, { spend: 'steal', playerId, nowMs });
   const { turn } = tableOf(state);
-
-  if (turn.passed.includes(playerId)) {
-    return refuse('already-passed');
-  }
-
-  if (turn.thief) {
-    return refuse('steal-taken');
-  }
-
-  if (me.tokens < STEAL_COST) {
-    return refuse('no-tokens');
-  }
 
   const paid: GameState = {
     ...state,
@@ -72,8 +61,7 @@ export const claimSteal = (state: GameState, playerId: string, nowMs: number): G
 
   return withTurn(paid, {
     thief: { playerId, selecting: true },
-    stealRemaining: Math.max(0, (turn.stealEndsAt ?? nowMs) - nowMs),
-    stealEndsAt: null,
+    stealWindow: turn.stealWindow && freezeDeadline(turn.stealWindow, nowMs),
   });
 };
 
@@ -116,12 +104,14 @@ export const allPassed = (state: GameState): boolean => {
 /** Call it after a move that can leave the last player unable to act: a pass, the end of a Thief's Selection. */
 export const endIfAllPassed = (state: GameState): GameState => (allPassed(state) ? endSteal(state) : state);
 
-const resumeWindow = (state: GameState, nowMs: number): GameState =>
-  withTurn(state, {
-    thief: { ...(tableOf(state).turn.thief ?? { playerId: '' }), selecting: false },
-    stealEndsAt: nowMs + (tableOf(state).turn.stealRemaining ?? 0),
-    stealRemaining: null,
+const resumeWindow = (state: GameState, nowMs: number): GameState => {
+  const { thief, stealWindow } = tableOf(state).turn;
+
+  return withTurn(state, {
+    thief: { ...(thief ?? { playerId: '' }), selecting: false },
+    stealWindow: stealWindow && resumeDeadline(stealWindow, nowMs),
   });
+};
 
 export const steal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
   const table = tableOf(state);
@@ -143,7 +133,7 @@ export const steal = (state: GameState, playerId: string, position: number, nowM
     return refuse(turn.steals.some((confirmed) => confirmed.playerId === playerId) ? 'already-stole' : 'time-over');
   }
 
-  if (turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {
+  if (turn.clock && isOver(turn.clock, nowMs)) {
     return refuse('time-over');
   }
 
@@ -169,7 +159,9 @@ export const finishSteal = (state: GameState, nowMs: number): GameState => {
     return state;
   }
 
-  return (table.turn.stealEndsAt ?? Infinity) <= nowMs ? reveal(state) : state;
+  const { stealWindow } = table.turn;
+
+  return stealWindow && isOver(stealWindow, nowMs) ? reveal(state) : state;
 };
 
 /** Refused while a thief selects: the thief has paid and the thiefSelection clock decides. */

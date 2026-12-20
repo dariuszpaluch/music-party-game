@@ -259,6 +259,9 @@ describe('app', () => {
         tokens: 2,
         timeline: [],
         stats: { steals: 0, right: 0 },
+        canSkipSong: false,
+        canTrade: false,
+        canSteal: false,
       });
       expect(view.players).toHaveLength(1);
       expect(JSON.stringify(view)).not.toContain(joinedPlayer.playerKey);
@@ -358,6 +361,7 @@ describe('app', () => {
         settings: DEFAULT_SETTINGS,
         standings: null,
         undo: null,
+        next: null,
       });
       const kasia = await joinedPlayerOf('Kasia');
       expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);

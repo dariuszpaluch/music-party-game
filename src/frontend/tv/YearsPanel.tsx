@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
 
-import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import styles from './SettingsPanel.module.css';
+import { useTvText } from './tvLang';
 import { useYears } from './useYears';
 import { YearsBar } from './YearsBar';
 
-const t = DICTIONARY.pl;
-
 export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): ReactNode => {
+  const t = useTvText();
   const { status, failed, start } = useYears();
 
   if (!status) {

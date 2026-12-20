@@ -1,20 +1,18 @@
-import { finishClocks, nextDeadline } from './clock';
+import { nextDeadline } from './clock';
 import type { ChangeGame, GameDocument } from './gameStore';
-import type { createTurnEffects } from './turnEffects';
-import { recordUndo } from './undo';
+import { playMove } from './move';
 
 type ClockTimerOptions = {
   game: GameDocument;
+  /** Plays the music of the change too. */
   changeGame: ChangeGame;
-  effects: ReturnType<typeof createTurnEffects>;
   now: () => number;
-  stealMs?: () => number | undefined;
 };
 
 export const RETRY_MS = 5_000;
 
 /** `sync` arms one timer for the next saved deadline. Call it after every change and at startup. */
-export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: ClockTimerOptions) => {
+export const createClockTimer = ({ game, changeGame, now }: ClockTimerOptions) => {
   let timer: NodeJS.Timeout | undefined;
   let stopped = false;
 
@@ -24,27 +22,7 @@ export const createClockTimer = ({ game, changeGame, effects, now, stealMs }: Cl
     }
 
     try {
-      const before = (await game.get()).table?.turn.step;
-      let advanced = false;
-      const after = await changeGame((state) => {
-        const due = finishClocks(state, now(), stealMs?.());
-        advanced = due?.move === 'next';
-
-        if (!due?.move) {
-          return due?.state ?? state;
-        }
-
-        const actorId = advanced ? null : (state.table?.turn.playerId ?? null);
-
-        return recordUndo(state, due.move, actorId, due.state);
-      });
-
-      if (advanced) {
-        await (after.phase === 'ended' ? effects.pauseTurn() : effects.playTurn());
-      } else if (before !== 'revealed' && after.table?.turn.step === 'revealed') {
-        await effects.revealTurn();
-      }
-
+      await changeGame((state) => playMove(state, { kind: 'clock-end' }, now()));
       await sync();
     } catch (error) {
       console.error('[music-party] game clock failed:', error instanceof Error ? error.message : error);

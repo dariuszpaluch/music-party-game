@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
-import { DICTIONARY, LANGS, type Lang } from '../shared/i18n';
+import { DICTIONARY, type Lang } from '../shared/i18n';
 import { useFullscreen } from '../shared/useFullscreen';
 import { Button } from './Button';
+import { LangSwitch } from './LangSwitch';
 import { Logo } from './Logo';
 import styles from './PhoneHeader.module.css';
-import { Segmented } from './Segmented';
 
 export type PhoneHeaderProps = {
   lang: Lang;
@@ -15,8 +15,6 @@ export type PhoneHeaderProps = {
   onInfo?: () => void;
   compact?: boolean;
 };
-
-const OPTIONS = LANGS.map((lang) => ({ value: lang, label: lang.toUpperCase() }));
 
 export const PhoneHeader = ({
   lang,
@@ -33,14 +31,7 @@ export const PhoneHeader = ({
       <Logo size="sm" />
       <div className={styles.end}>
         {langSwitch && (
-          <Segmented
-            options={OPTIONS}
-            value={lang}
-            onChange={onLangChange}
-            aria-label={t.langGroup}
-            size="lg"
-            className={compact ? styles.compactSwitch : undefined}
-          />
+          <LangSwitch lang={lang} onChange={onLangChange} className={compact ? styles.compactSwitch : undefined} />
         )}
         {onInfo && (
           <Button

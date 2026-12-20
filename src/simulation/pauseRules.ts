@@ -81,10 +81,10 @@ export const pauseChange =
     }
 
     if (was.step === 'stealing' && !was.thief?.selecting) {
-      const left = Math.max(0, (was.stealEndsAt ?? NaN) - nowMs);
+      const left = Math.max(0, (was.stealWindow?.endsAt ?? NaN) - nowMs);
 
-      if (turn.stealEndsAt !== null || turn.stealRemaining !== left) {
-        throw new Error(`the window is ${turn.stealEndsAt}/${turn.stealRemaining}, not frozen with ${left} ms left`);
+      if (turn.stealWindow?.endsAt !== null || turn.stealWindow.leftMs !== left) {
+        throw new Error(`the window is ${JSON.stringify(turn.stealWindow)}, not frozen with ${left} ms left`);
       }
     }
 
@@ -120,10 +120,10 @@ export const resumeChange =
     }
 
     if (was.step === 'stealing' && !was.thief?.selecting) {
-      const ends = nowMs + (was.stealRemaining ?? NaN);
+      const ends = nowMs + (was.stealWindow?.leftMs ?? NaN);
 
-      if (turn.stealEndsAt !== ends || turn.stealRemaining !== null) {
-        throw new Error(`the window is ${turn.stealEndsAt}/${turn.stealRemaining}, not running to ${ends}`);
+      if (turn.stealWindow?.endsAt !== ends || turn.stealWindow.leftMs !== null) {
+        throw new Error(`the window is ${JSON.stringify(turn.stealWindow)}, not running to ${ends}`);
       }
     }
 
@@ -146,8 +146,8 @@ export const clocksFollowPause: Invariant = ({ phase, table }) => {
     throw new Error(`paused is ${paused}, but the clock ${turn.clock.name} has endsAt ${turn.clock.endsAt}`);
   }
 
-  if (turn.step === 'stealing' && !turn.thief?.selecting && (turn.stealEndsAt === null) !== paused) {
-    throw new Error(`paused is ${paused}, but the steal window has stealEndsAt ${turn.stealEndsAt}`);
+  if (turn.step === 'stealing' && !turn.thief?.selecting && (turn.stealWindow?.endsAt === null) !== paused) {
+    throw new Error(`paused is ${paused}, but the steal window has endsAt ${turn.stealWindow?.endsAt}`);
   }
 };
 

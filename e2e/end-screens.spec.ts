@@ -1,14 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
-import type { TvView, PlayerView, PublicPlayer, TableView } from '../src/shared/game';
+import type { TvView, PlayerView, PlayerWithSpends, TableView } from '../src/shared/game';
 import { DEFAULT_SETTINGS, MAX_TOKENS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
 const NAMES = ['Ola', 'Tomek', 'Marta', 'Kasia', 'Darek', 'Małgorzata', 'Bartek', 'Zosia', 'Piotr', 'Ewa'];
 const CARDS = [10, 10, 8, 7, 6, 5, 4, 3, 2, 2];
 
-const player = (index: number, id = `p${index}`): PublicPlayer => ({
+const player = (index: number, id = `p${index}`): PlayerWithSpends => ({
   id,
   name: NAMES[index] ?? `Gracz${index}`,
   color: PLAYER_COLORS[index % PLAYER_COLORS.length],
@@ -21,6 +21,9 @@ const player = (index: number, id = `p${index}`): PublicPlayer => ({
     year: 1970 + i * 3,
   })),
   stats: { steals: index % 3, right: (CARDS[index] ?? 3) - 1 },
+  canSkipSong: false,
+  canTrade: false,
+  canSteal: false,
 });
 
 const table: TableView = {
@@ -32,6 +35,7 @@ const table: TableView = {
   collections: [],
   turn: {
     playerId: 'p0',
+    cardKey: 'card-1',
     step: 'revealed',
     position: 1,
     confirmedSelection: null,
@@ -85,6 +89,7 @@ const tvEnded = (count: number, places: number[] = PLACES, name?: string): TvVie
     playerId: `p${i}`,
     place: places[i] ?? i + 1,
   })),
+  next: null,
 });
 
 const TV_SIZES = [

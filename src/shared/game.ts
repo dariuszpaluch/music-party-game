@@ -124,6 +124,12 @@ export type PublicPlayer = {
   stats: { steals: number; right: number };
 };
 
+/** What a player may spend tokens on now. The server works it out with the same rule that refuses the Move. */
+export type Spends = { canSkipSong: boolean; canTrade: boolean; canSteal: boolean };
+
+/** A player row of the TV view: the host's panel acts for a Phoneless player with these flags. */
+export type PlayerWithSpends = PublicPlayer & Spends;
+
 /** Equal scores share a place (1, 1, 3). */
 export type Standing = { playerId: string; place: number };
 
@@ -162,6 +168,11 @@ export type AnswerView = { title: string; artist: string; mode: AnswerMode; verd
 /** `position` is the Position of the Answer: an index into the active player's timeline, 0 = before the first card. */
 export type TurnView = {
   playerId: string;
+  /**
+   * Names the Card of the Turn, with no song data and not the turn id. A new Card (Skip, Repeat turn, Omit song, the
+   * next Turn) gets a new key; a Trade and an Undo keep it. The phone keeps the typed Answer per key.
+   */
+  cardKey: string;
   step: TurnStep;
   position: number | null;
   /** The Confirmed selection before the Answer (the Answer step). */
@@ -218,11 +229,14 @@ export type UndoView = {
 
 export const UNDO_LIMIT = 20;
 
+/** What the host's Next does: start the Turn of `playerId`, end the game, or nothing, as nobody can play. */
+export type NextView = { kind: 'turn'; playerId: string } | { kind: 'end' } | { kind: 'nobody' };
+
 /** `standings` is set when the phase is `ended`. */
 export type TvView = {
   phase: Phase;
   undo: UndoView | null;
-  players: PublicPlayer[];
+  players: PlayerWithSpends[];
   table: TableView | null;
   /** A hash that names the song of the turn, so a skip or repeat click that comes too late cannot hit the next song. Null in the lobby. */
   turnId: string | null;
@@ -234,13 +248,15 @@ export type TvView = {
   target: number;
   settings: GameSettings;
   standings: Standing[] | null;
+  /** Null when no game is playing. */
+  next: NextView | null;
 };
 
 export type PlayerView = {
   phase: Phase;
   answerMode: AnswerMode;
   answerMs: number;
-  me: PublicPlayer;
+  me: PlayerWithSpends;
   players: PublicPlayer[];
   table: TableView | null;
   standings: Standing[] | null;

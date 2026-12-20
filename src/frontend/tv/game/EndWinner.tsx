@@ -1,16 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { DICTIONARY } from '../../shared/i18n';
 import { medalOf, type Medal } from '../../shared/medal';
 import { Chip } from '../../ui/Chip';
 import { FloatingNotes } from '../../ui/FloatingNotes';
 import { NeonSign } from '../../ui/NeonSign';
 import { Record as LedRecord } from '../../ui/Record';
 import { useMediaQuery } from '../../ui/useMediaQuery';
+import { useTvText } from '../tvLang';
 import { nameSignSize, type Row } from './endScreen';
 import styles from './EndWinner.module.css';
-
-const t = DICTIONARY.pl;
 
 const SHORT_SCREEN = '(max-height: 800px)';
 const TALL_SCREEN = '(min-height: 1000px)';
@@ -39,6 +37,7 @@ const recordSizeOf = ({ short, tall }: { short: boolean; tall: boolean }): numbe
 };
 
 export const WinnerCard = ({ player, place }: Row): ReactNode => {
+  const t = useTvText();
   const short = useMediaQuery(SHORT_SCREEN);
   const tall = useMediaQuery(TALL_SCREEN);
   const recordSize = recordSizeOf({ short, tall });
@@ -63,7 +62,7 @@ export const WinnerCard = ({ player, place }: Row): ReactNode => {
       </div>
       <div className={styles.who}>
         <h1 className={styles.name} data-testid="end-winner-name">
-          <NeonSign tone="gold" text={name} size={nameSignSize(name)} delay={NAME_DELAY_S} />
+          <NeonSign lang={t.lang} tone="gold" text={name} size={nameSignSize(name)} delay={NAME_DELAY_S} />
         </h1>
         <span className={styles.stats}>{t.endWins(cards, right, steals)}</span>
       </div>
@@ -74,6 +73,7 @@ export const WinnerCard = ({ player, place }: Row): ReactNode => {
 const MEDAL_CLASS: Record<Medal, string> = { gold: styles.gold!, silver: styles.silver!, bronze: styles.bronze! };
 
 export const RunnerCard = ({ player, place, delay }: Row & { delay: number }): ReactNode => {
+  const t = useTvText();
   const medal = medalOf(place) ?? 'bronze';
 
   return (

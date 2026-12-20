@@ -25,6 +25,8 @@ Design notes:
 ## Code
 
 - `src/server/game/steal.ts` - `claimSteal`, `steal` (the Thief's Confirmed selection), `allPassed` (when the window may end early).
+- `src/server/game/deadline.ts` - the Steal window is a Deadline (`table.turn.stealWindow`), as a Clock is. "Kradnę!" freezes it, and the Thief's Confirmed selection or timeout resumes it.
+- `src/server/game/spendRules.ts` - `spendRefusal`: who may claim a Steal now. The view's `canSteal` comes from it, so the phone's "Kradnę!" and the host's "Kradnij za" never differ from the rule.
 
 ## Decisions and limits
 
@@ -33,6 +35,6 @@ Design notes:
 - A press or a Confirmed selection after the deadline is refused (`not-stealing`, `time-over`): the `ClockTimer` fires a little after the deadline.
 - A pass and the reveal it causes are one undo step (`endIfAllPassed`): when undone, the last player can still steal.
 - The phone keeps the thief's Selection in `PhoneGame` (`thiefSelection`, keyed by round and active player), because a pause unmounts the task area and the Selection must survive it. `ThiefSelection` moves the focus to the first free Position on mount, because "Kradnę!" removed the button that had it; it does not do it when a Position is already selected (after a pause the focus must not jump away).
-- Only a Confirmed selection counts as a steal: a Selection that is not sent when the time runs out is not one (the token is paid at "Kradnę!"). A thief whose time ran out without a Confirmed selection gets its own message (`StealDone`) and no check, and `OtherSteals` does not show them as stealing. While the thief selects, the window stands still; once the Confirmed selection is sent it runs on. The pass ("Nie kradnę") is final. `watchStage` gives `stealdone` also for a Thief's Selection that ran out of time.
+- Only a Confirmed selection counts as a steal: a Selection that is not sent when the time runs out is not one (the token is paid at "Kradnę!"). A thief whose time ran out without a Confirmed selection gets its own message (`StealDone`) and no check, and `OtherSteals` does not show them as stealing. While the thief selects, the window stands still; once the Confirmed selection is sent it runs on. The pass ("Nie kradnę") is final. `gameScreen` gives `stealDone` also for a Thief's Selection that ran out of time.
 - `DrainButton` ("Kradnę!"): the lime layer and the lit frame follow the real window (`useCountdown`: they start from the time left in the view and stand still while it is frozen), not a fixed loop.
-- The game saves the thief as `table.turn.thief` (`selecting` while the clock `thiefSelection` runs) and the Thief's Confirmed selection as `table.turn.steals`. A game saved in a steal window under the old names still loads: the old-data reader maps them (step 10 of `game`).
+- The game saves the thief as `table.turn.thief` (`selecting` while the clock `thiefSelection` runs) and the Thief's Confirmed selection as `table.turn.steals`. A game saved in a steal window under the old names still loads: the old-data reader maps them (step 10 of `game`). The old fields `stealEndsAt`, `stealRemaining` and `stealMs` of a Turn load as `stealWindow` (`endsAt`, `leftMs`, `ms`), also in the undo steps (step 11 of `game`).

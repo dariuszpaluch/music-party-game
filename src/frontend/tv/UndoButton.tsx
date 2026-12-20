@@ -1,24 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { UndoView } from '../../shared/game';
-import { DICTIONARY, type GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import type { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from './ConfirmDialog';
+import { sendHostAction } from './hostActions';
+import { useTvText } from './tvLang';
 
-const t = DICTIONARY.pl;
-
+/** `action`: the in-flight and problem state of the screen, which shows the refusal. */
 export const UndoButton = ({
   undo,
   paused = false,
-  onProblem,
+  action,
 }: {
   undo: UndoView | null;
   paused?: boolean;
-  onProblem: (problem: GameProblem | null) => void;
+  action: ReturnType<typeof useAction>;
 }): ReactNode => {
+  const t = useTvText();
   const [asking, setAsking] = useState(false);
-  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (!undo) {
@@ -31,13 +31,8 @@ export const UndoButton = ({
       return;
     }
 
-    setSending(true);
-    postAction('/api/host/game/undo', { move: undo.move, depth: undo.depth })
-      .then(onProblem)
-      .finally(() => {
-        setSending(false);
-        setAsking(false);
-      });
+    const { move, depth } = undo;
+    void action.run(() => sendHostAction({ name: 'undo', move, depth }))?.then(() => setAsking(false));
   };
 
   return (
@@ -55,7 +50,7 @@ export const UndoButton = ({
         <ConfirmDialog
           title={t.undoQuestion(undo.move, undo.player)}
           lead={t.undoLead}
-          busy={sending}
+          busy={action.sending}
           onConfirm={confirm}
           onCancel={() => setAsking(false)}
         />

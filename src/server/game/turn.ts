@@ -1,11 +1,12 @@
 import { randomUUID } from 'crypto';
 
-import { deckIsEnough, MAX_TOKENS, START_TOKENS, STEAL_MS, type AnswerMode, type Verdict } from '../../shared/game';
+import { deckIsEnough, MAX_TOKENS, START_TOKENS, type AnswerMode, type Verdict } from '../../shared/game';
 import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../collections/buildDeck';
 import { checkAnswer, type Answer } from './answer';
+import { isOver } from './deadline';
 import { finishGame, leadersOf, targetReached } from './ending';
-import { refuse } from './gameStore';
+import { refuse } from './refusal';
 import type { Card, GameState, Player, Table, Turn } from './state';
 
 /** Ported from Needledrop (MIT): `slotFits` in public/game.js. */
@@ -43,9 +44,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   durationMs: null,
   answer: null,
   steals: [],
-  stealEndsAt: null,
-  stealRemaining: null,
-  stealMs: STEAL_MS,
+  stealWindow: null,
   thief: null,
   passed: [],
   stolenBy: null,
@@ -123,7 +122,7 @@ const checkPositionChoice = (state: GameState, playerId: string, position: numbe
     refuse('not-your-turn');
   }
 
-  if (nowMs !== undefined && turn.clock?.endsAt != null && nowMs >= turn.clock.endsAt) {
+  if (nowMs !== undefined && turn.clock && isOver(turn.clock, nowMs)) {
     refuse('time-over');
   }
 
@@ -273,8 +272,7 @@ export const reveal = (state: GameState): GameState => {
         step: 'revealed',
         outcome: right ? 'right' : 'wrong',
         stolenBy: thief?.playerId ?? null,
-        stealEndsAt: null,
-        stealRemaining: null,
+        stealWindow: null,
       },
     },
   };
@@ -321,6 +319,82 @@ export const nextTable = (state: GameState, table: Table, index: number): Table 
 export const tieShare = (table: Table, index: number): string[] | undefined =>
   table.tieBreak && moveTo(table, index).round === table.round ? table.tieBreak : undefined;
 
+/** True when the Deck has no card left, also none in `upcoming`: the app loads an upcoming card before it draws. */
+export const deckIsEmpty = ({ deck, upcoming }: Table): boolean => !deck.length && !upcoming.length;
+
+/** Who plays after a Turn. `nobody`: nobody is in the Turn order and nobody has a Turn skip. */
+export type WhoComesNext =
+  | { kind: 'turn'; table: Table; playerId: string }
+  | { kind: 'end'; shared?: string[] }
+  | { kind: 'nobody' };
+
+/**
+ * Who plays after the Turn at `index` (maybe in a new round or a tie-break), or the end of the game. Changes nothing.
+ * The scores come from `state`, which may be older than `table`.
+ */
+export const whoComesNext = (state: GameState, table: Table, index: number): WhoComesNext => {
+  if (deckIsEmpty(table)) {
+    return { kind: 'end', shared: tieShare(table, index) };
+  }
+
+  const moved = nextTable(state, table, index);
+
+  if (!moved) {
+    return { kind: 'end' };
+  }
+
+  const playerId = moved.order[moved.turnIndex];
+
+  return playerId ? { kind: 'turn', table: moved, playerId } : { kind: 'nobody' };
+};
+
+/** `whoComesNext` with the next card of the Deck. */
+export type WhatComesNext =
+  | Exclude<WhoComesNext, { kind: 'turn' }>
+  | { kind: 'turn'; table: Table; playerId: string; card: Card };
+
+/** `whoComesNext`, with the card drawn from `table.deck`. Changes nothing. Call it after the upcoming cards loaded. */
+export const whatComesNext = (state: GameState, table: Table, index: number): WhatComesNext => {
+  const drawn = drawCard(table.deck);
+
+  if (!drawn) {
+    return { kind: 'end', shared: tieShare(table, index) };
+  }
+
+  const coming = whoComesNext(state, table, index);
+
+  return coming.kind === 'turn'
+    ? { ...coming, table: { ...coming.table, deck: drawn.deck }, card: drawn.card }
+    : coming;
+};
+
+/** Starts the Turn that `whatComesNext` gives, or ends the game with `table`. Refused when nobody can play. */
+export const startNextTurn = (state: GameState, table: Table, index: number): GameState => {
+  const coming = whatComesNext(state, table, index);
+
+  switch (coming.kind) {
+    case 'turn':
+      return { ...state, table: { ...coming.table, turn: newTurn(coming.playerId, coming.card) } };
+    case 'end':
+      return finishGame({ ...state, table }, coming.shared);
+    case 'nobody':
+      return refuse('no-players');
+  }
+};
+
+/** The Turn revealed with no card placed. `ended`: nobody plays on, so no Auto-advance starts. */
+export const endedTurn = (turn: Turn, outcome: 'timeout' | 'ended'): Turn => ({
+  ...turn,
+  step: 'revealed',
+  position: null,
+  selection: null,
+  answer: null,
+  ask: null,
+  outcome,
+  clock: null,
+  autoAdvanceStopped: outcome === 'ended',
+});
+
 export const next = (state: GameState): GameState => {
   const table = tableOf(state);
 
@@ -332,20 +406,7 @@ export const next = (state: GameState): GameState => {
     return refuse('not-revealed');
   }
 
-  const drawn = drawCard(table.deck);
-  const moved = drawn && nextTable(state, table, table.turnIndex + 1);
-
-  if (!drawn) {
-    return finishGame(state, tieShare(table, table.turnIndex + 1));
-  }
-
-  if (!moved) {
-    return finishGame(state);
-  }
-
-  const playerId = moved.order[moved.turnIndex] ?? refuse('no-players');
-
-  return { ...state, table: { ...moved, deck: drawn.deck, turn: newTurn(playerId, drawn.card) } };
+  return startNextTurn(state, table, table.turnIndex + 1);
 };
 
 const isCurrent = (state: GameState, spotifyId: string, step: Turn['step']): boolean =>

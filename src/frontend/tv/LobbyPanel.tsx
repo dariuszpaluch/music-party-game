@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer } from '../../shared/game';
 import { LOGIN_PARAM, LOGIN_PROBLEMS, type LoginProblem } from '../../shared/music';
-import { DICTIONARY } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { CollectionPicker } from './CollectionPicker';
@@ -13,10 +12,9 @@ import panelStyles from './SettingsPanel.module.css';
 import { SongListScreen } from './SongListScreen';
 import { StartButton } from './StartButton';
 import { startMissing } from './startMissing';
+import { useTvText } from './tvLang';
 import type { useCollections } from './useCollections';
 import type { useMusic } from './useMusic';
-
-const t = DICTIONARY.pl;
 
 const takeLoginProblem = (): LoginProblem | undefined => {
   const url = new URL(window.location.href);
@@ -45,6 +43,7 @@ export const LobbyPanel = ({
   collections: ReturnType<typeof useCollections>;
   players: PublicPlayer[];
 }): ReactNode => {
+  const t = useTvText();
   const { status, problem, pickSpeaker, setRevealVolume, setQuietVolume, test } = music;
   const [loginProblem] = useState(takeLoginProblem);
   const [dialog, setDialog] = useState<'settings' | 'songs' | null>(null);

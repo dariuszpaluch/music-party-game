@@ -1,19 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
-import { SKIP_COST, TRADE_COST } from '../../shared/game';
-import type { Dictionary, GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import type { Dictionary } from '../shared/i18n';
+import { useAction } from '../shared/useAction';
+import { sendPlayerAction } from './playerActions';
 import styles from './SpendActions.module.css';
-
-const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 export type SpendAction = 'skip' | 'trade';
 
 type SpendOptions = {
   t: Dictionary;
   playerKey: string;
-  tokens: number;
-  paused: boolean;
+  /** What the server allows now (`canSkipSong`, `canTrade` of the view). */
+  allowed: Record<SpendAction, boolean>;
   /** Names the turn and its step. The open question closes when it changes (a pause keeps it). */
   turnKey?: string;
   onSkipped?: () => void;
@@ -22,8 +20,7 @@ type SpendOptions = {
 export const useSpend = ({
   t,
   playerKey,
-  tokens,
-  paused,
+  allowed,
   turnKey,
   onSkipped,
 }: SpendOptions): {
@@ -36,41 +33,28 @@ export const useSpend = ({
   problem: ReactNode;
 } => {
   const [asking, setAsking] = useState<SpendAction | null>(null);
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
-  const inFlight = useRef(false);
-  const enabled: Record<SpendAction, boolean> = {
-    skip: tokens >= SKIP_COST && !paused,
-    trade: tokens >= TRADE_COST && !paused,
-  };
-  const question = asking && enabled[asking] ? asking : null;
+  const spending = useAction();
+  const question = asking && allowed[asking] ? asking : null;
   useEffect(() => setAsking(null), [turnKey]);
 
   const ask = (action: SpendAction): void => {
-    setProblem(null);
+    spending.clear();
     setAsking(action);
   };
 
   const confirm = (action: SpendAction): void => {
-    if (inFlight.current) {
-      return;
-    }
+    void spending
+      .run(() => sendPlayerAction(playerKey, { name: action }))
+      ?.then((refused) => {
+        if (!refused && action === 'skip') {
+          onSkipped?.();
+        }
 
-    inFlight.current = true;
-    setSending(true);
-    void postAction(`/api/player/${action}`, {}, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
-      setProblem(refused);
-
-      if (!refused && action === 'skip') {
-        onSkipped?.();
-      }
-
-      inFlight.current = false;
-      setSending(false);
-      setAsking(null);
-    });
+        setAsking(null);
+      });
   };
 
+  const { problem } = spending;
   const problemLine = problem && (
     <p className={styles.problem} role="alert" data-testid="spend-problem">
       {problem === 'deck-empty' ? t.spendDeckEmpty : t.gameErrors[problem]}
@@ -79,12 +63,12 @@ export const useSpend = ({
   const cancel = (): void => setAsking(null);
 
   return {
-    enabled,
+    enabled: allowed,
     ask,
     question,
     confirm,
     cancel,
-    sending,
+    sending: spending.sending,
     problem: problemLine,
   };
 };

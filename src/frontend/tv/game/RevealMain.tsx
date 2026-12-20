@@ -1,7 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { AnswerView, PublicCard, PublicPlayer, RevealView, TableView } from '../../../shared/game';
-import { DICTIONARY } from '../../shared/i18n';
+import type {
+  AnswerView,
+  PlayerWithSpends,
+  PublicCard,
+  PublicPlayer,
+  RevealView,
+  TableView,
+} from '../../../shared/game';
+import type { Dictionary } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { positionBounds, yearColor } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
@@ -12,6 +19,7 @@ import { NeonSign } from '../../ui/NeonSign';
 import { SongCard } from '../../ui/SongCard';
 import { Tokens } from '../../ui/Tokens';
 import { useMediaQuery } from '../../ui/useMediaQuery';
+import { useTvText } from '../tvLang';
 import { CoverCredit } from './CoverCredit';
 import { StepTag } from './HostPlayPanel';
 import { PlayerList, type RowActionProps } from './PlayerList';
@@ -19,7 +27,6 @@ import styles from './RevealMain.module.css';
 import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout';
 import turnStyles from './TurnMain.module.css';
 
-const t = DICTIONARY.pl;
 const STEAL_SIGN_DELAY_S = 0.4;
 
 type CardRole = 'landed' | 'falling' | 'flying';
@@ -35,6 +42,7 @@ const RevealTimeline = ({
   stolen: boolean;
   children: ReactNode;
 }): ReactNode => {
+  const t = useTvText();
   const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
   const size = cardSizeOf(cards.length, screenTierOf({ tall, low }));
@@ -73,7 +81,7 @@ const RevealTimeline = ({
   );
 };
 
-const spokenTextOf = (verdict: AnswerView['verdict']): string => {
+const spokenTextOf = (t: Dictionary, verdict: AnswerView['verdict']): string => {
   if (verdict === 'pending') {
     return t.answerSpokenAsk;
   }
@@ -81,9 +89,9 @@ const spokenTextOf = (verdict: AnswerView['verdict']): string => {
   return verdict === 'given' ? t.verdictGiven : t.verdictNone;
 };
 
-const shownAnswerOf = (answer: AnswerView): { className: string; text: string } => {
+const shownAnswerOf = (t: Dictionary, answer: AnswerView): { className: string; text: string } => {
   if (answer.mode === 'voice') {
-    return { className: styles.answerTyped, text: spokenTextOf(answer.verdict) };
+    return { className: styles.answerTyped, text: spokenTextOf(t, answer.verdict) };
   }
 
   if (!answer.title && !answer.artist) {
@@ -106,13 +114,15 @@ const AnswerRow = ({
   judging: boolean;
   hostPlays: boolean;
 }): ReactNode => {
+  const t = useTvText();
+
   if (!answer) {
     return null;
   }
 
   const { verdict, mode } = answer;
   const voice = mode === 'voice';
-  const shown = shownAnswerOf(answer);
+  const shown = shownAnswerOf(t, answer);
 
   return (
     <div
@@ -146,7 +156,7 @@ const AnswerRow = ({
       )}
       {verdict === 'given' && answer.tokenGranted && (
         <span className={styles.plusOne} data-testid="reveal-token-won">
-          <Tokens count={1} max={1} size="md" lang="pl" />
+          <Tokens count={1} max={1} size="md" lang={t.lang} />
           +1
         </span>
       )}
@@ -157,6 +167,7 @@ const AnswerRow = ({
 };
 
 const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicPlayer[] }): ReactNode => {
+  const t = useTvText();
   const { steals, stolenBy } = reveal;
 
   if (!steals.length) {
@@ -197,7 +208,9 @@ const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicP
               >
                 {loser.name}
               </span>
-              {thief && <NeonSign tone="steal" word="steals" mode="tube" size={20} delay={STEAL_SIGN_DELAY_S} />}
+              {thief && (
+                <NeonSign lang={t.lang} tone="steal" word="steals" mode="tube" size={20} delay={STEAL_SIGN_DELAY_S} />
+              )}
               <span className={styles.lostToken}>
                 <Chip tone="yellow" icon="x">
                   {t.oneTokenLost}
@@ -266,6 +279,7 @@ export const RevealMain = ({
   active,
   players,
   table,
+  nextId,
   position,
   reveal,
   spotifyId,
@@ -274,15 +288,17 @@ export const RevealMain = ({
   rowActions,
 }: {
   active: PublicPlayer;
-  players: PublicPlayer[];
+  players: PlayerWithSpends[];
   table: TableView;
+  nextId: string | undefined;
   position: number;
   reveal: RevealView;
   spotifyId: string | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
-  rowActions?: (player: PublicPlayer) => RowActionProps;
+  rowActions?: (player: PlayerWithSpends) => RowActionProps;
 }): ReactNode => {
+  const t = useTvText();
   const { card, cover, outcome } = reveal;
   const right = outcome === 'right';
   const timelineBeforeTurn = right ? active.timeline.filter((_, i) => i !== position) : active.timeline;
@@ -346,6 +362,7 @@ export const RevealMain = ({
         active={active}
         players={players}
         table={table}
+        nextId={nextId}
         rowActions={rowActions}
         gained={gainedOf(reveal.stolenBy, right, active.id)}
       />

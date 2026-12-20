@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 
 import { NAME_MAX_LENGTH, type PublicPlayer } from '../../shared/game';
-import { DICTIONARY, type JoinProblem } from '../shared/i18n';
+import type { JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
@@ -11,11 +11,12 @@ import { Input } from '../ui/Input';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import { addPlayer } from './addPlayer';
 import styles from './LobbyPlayers.module.css';
+import { useTvText } from './tvLang';
 
-const t = DICTIONARY.pl;
 const SHORT_TV = '(max-height: 900px)';
 
 const QuickAdd = (): ReactNode => {
+  const t = useTvText();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<JoinProblem | null>(null);
@@ -63,30 +64,35 @@ const QuickAdd = (): ReactNode => {
   );
 };
 
-const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolean }): ReactNode => (
-  <li
-    className={styles.card}
-    style={{ '--ring': player.color } as CSSProperties}
-    data-testid="player-chip"
-    data-player-id={player.id}
-  >
-    <Chip
-      className={styles.device}
-      tone={player.phone ? 'neutral' : 'yellow'}
-      size="sm"
-      icon={player.phone ? 'smartphone' : 'user-check'}
-      title={player.phone ? t.devicePhoneTitle : t.devicePhonelessTitle}
-      data-testid="player-device"
-      data-device={player.phone ? 'phone' : 'phoneless'}
+const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolean }): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <li
+      className={styles.card}
+      style={{ '--ring': player.color } as CSSProperties}
+      data-testid="player-chip"
+      data-player-id={player.id}
     >
-      {!player.phone && t.devicePhoneless}
-    </Chip>
-    <Avatar avatar={player.avatar} name={player.name} color={player.color} size={compact ? 64 : 104} />
-    <span className={styles.name}>{player.name}</span>
-  </li>
-);
+      <Chip
+        className={styles.device}
+        tone={player.phone ? 'neutral' : 'yellow'}
+        size="sm"
+        icon={player.phone ? 'smartphone' : 'user-check'}
+        title={player.phone ? t.devicePhoneTitle : t.devicePhonelessTitle}
+        data-testid="player-device"
+        data-device={player.phone ? 'phone' : 'phoneless'}
+      >
+        {!player.phone && t.devicePhoneless}
+      </Chip>
+      <Avatar avatar={player.avatar} name={player.name} color={player.color} size={compact ? 64 : 104} />
+      <span className={styles.name}>{player.name}</span>
+    </li>
+  );
+};
 
 export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; onManage: () => void }): ReactNode => {
+  const t = useTvText();
   const compact = useMediaQuery(SHORT_TV);
 
   return (

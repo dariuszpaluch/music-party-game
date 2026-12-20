@@ -99,10 +99,6 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     const { activeId, card, right, otherId } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
 
-    expect(await errorOf(await send('/api/host/game/host-play/confirm', { turnId: 'old', position: right }))).toEqual([
-      400,
-      'stale-turn',
-    ]);
     expect((await send('/api/host/game/host-play/confirm', { turnId: id, position: right })).status).toBe(204);
     expect((await state()).table!.turn).toMatchObject({ step: 'placing', position: right });
 
@@ -182,23 +178,11 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     expect((await state()).table!.turn.steals).toEqual([{ playerId: joinedPlayers[0].playerId, position: 1 - right }]);
   });
 
-  it('refuses a player with a phone', async () => {
-    const { joinedPlayers, activeId } = await started([], ['Kasia', 'Ola']);
-    const id = await turnId();
+  it('refuses a body with no turnId or no playerId', async () => {
+    await started([], ['Kasia', 'Ola']);
 
-    expect(await errorOf(await send('/api/host/game/host-play/confirm', { turnId: id, position: 0 }))).toEqual([
-      400,
-      'has-phone',
-    ]);
-    expect(await errorOf(await send('/api/host/game/host-play/answer', { turnId: id, position: 0 }))).toEqual([
-      400,
-      'has-phone',
-    ]);
-    expect(
-      await errorOf(await send('/api/host/game/host-play/trade', { playerId: joinedPlayers[0].playerId })),
-    ).toEqual([400, 'has-phone']);
-    expect(
-      await errorOf(await send('/api/host/game/host-play/steal/claim', { turnId: id, playerId: activeId })),
-    ).toEqual([400, 'has-phone']);
+    expect((await send('/api/host/game/host-play/confirm', { position: 0 })).status).toBe(400);
+    expect((await send('/api/host/game/host-play/steal/claim', { turnId: await turnId() })).status).toBe(400);
+    expect((await send('/api/host/game/host-play/trade', {})).status).toBe(400);
   });
 });

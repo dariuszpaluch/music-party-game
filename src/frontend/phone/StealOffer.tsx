@@ -1,16 +1,15 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { STEAL_COST, type PublicPlayer, type StealWindow } from '../../shared/game';
-import type { Dictionary, GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import type { Dictionary } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
+import { useAction } from '../shared/useAction';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Tokens } from '../ui/Tokens';
+import { sendPlayerAction } from './playerActions';
 import styles from './StealOffer.module.css';
-
-const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 const DrainButton = ({
   t,
@@ -57,35 +56,20 @@ const DrainButton = ({
 export const StealOffer = ({
   t,
   playerKey,
-  tokens,
+  canSteal,
   active,
   confirmedSelection,
   steal,
 }: {
   t: Dictionary;
   playerKey: string;
-  tokens: number;
+  canSteal: boolean;
   active: PublicPlayer;
   confirmedSelection: number;
   steal: StealWindow;
 }): ReactNode => {
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
-  const inFlight = useRef(false);
-
-  const send = (path: string): void => {
-    if (inFlight.current) {
-      return;
-    }
-
-    inFlight.current = true;
-    setSending(true);
-    void postAction(path, {}, { [PLAYER_KEY_HEADER]: playerKey }).then((refused) => {
-      setProblem(refused);
-      inFlight.current = false;
-      setSending(false);
-    });
-  };
+  const { sending, problem, run } = useAction();
+  const send = (name: 'claimSteal' | 'pass'): void => void run(() => sendPlayerAction(playerKey, { name }));
 
   return (
     <div className={styles.offer} data-testid="steal-offer">
@@ -110,21 +94,21 @@ export const StealOffer = ({
             {t.gameErrors[problem]}
           </p>
         )}
-        {tokens >= STEAL_COST ? (
-          <DrainButton t={t} steal={steal} disabled={sending} onClick={() => send('/api/player/steal/claim')} />
+        {canSteal ? (
+          <DrainButton t={t} steal={steal} disabled={sending} onClick={() => send('claimSteal')} />
         ) : (
           <p className={styles.noToken} data-testid="steal-no-token">
             {t.stealNoTokens}
           </p>
         )}
-        {tokens >= STEAL_COST && (
+        {canSteal && (
           <Button
             variant="ghost"
             size="lg"
             full
             disabled={sending}
             data-testid="steal-pass"
-            onClick={() => send('/api/player/steal/pass')}
+            onClick={() => send('pass')}
           >
             {t.stealPass}
           </Button>

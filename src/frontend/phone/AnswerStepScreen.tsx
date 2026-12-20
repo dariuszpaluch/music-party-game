@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { ANSWER_MAX_LENGTH, MAX_TOKENS, type AnswerMode, type ClockView } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import { useAction } from '../shared/useAction';
 import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
@@ -10,15 +10,15 @@ import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import styles from './AnswerStepScreen.module.css';
 import { clearDraft, loadDraft, saveDraft, type Draft } from './draft';
+import { sendPlayerAction } from './playerActions';
 
-const PLAYER_KEY_HEADER = 'X-Player-Key';
 const EMPTY_ANSWER: Draft = { title: '', artist: '' };
 
 type AnswerProps = {
   t: Dictionary;
   playerKey: string;
   position: number;
-  turnKey: string;
+  cardKey: string;
   clock: ClockView | null;
 };
 type TypeProps = AnswerProps & {
@@ -29,36 +29,26 @@ const useGiveAnswer = (
   playerKey: string,
   position: number,
   mode: AnswerMode,
-  turnKey: string,
+  cardKey: string,
 ): { sending: boolean; problem: GameProblem | null; send: (answer: Draft) => void } => {
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<GameProblem | null>(null);
-  const inFlight = useRef(false);
+  const giving = useAction();
 
   const send = (answer: Draft): void => {
-    if (inFlight.current) {
+    const sent = giving.run(() => sendPlayerAction(playerKey, { name: 'answer', position, ...answer, mode }));
+
+    if (!sent) {
       return;
     }
 
-    inFlight.current = true;
-    setSending(true);
-    setProblem(null);
     clearDraft();
-    void postAction('/api/player/answer', { position, ...answer, mode }, { [PLAYER_KEY_HEADER]: playerKey }).then(
-      (refused) => {
-        setProblem(refused === 'not-your-turn' ? null : refused);
-
-        if (refused) {
-          saveDraft(turnKey, answer);
-        }
-
-        inFlight.current = false;
-        setSending(false);
-      },
-    );
+    void sent.then((refused) => {
+      if (refused) {
+        saveDraft(cardKey, answer);
+      }
+    });
   };
 
-  return { sending, problem, send };
+  return { sending: giving.sending, problem: giving.problem === 'not-your-turn' ? null : giving.problem, send };
 };
 
 const BigSeconds = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
@@ -82,8 +72,8 @@ const AnswerStepRing = ({ clock }: { clock: ClockView }): ReactNode => (
   />
 );
 
-export const SayScreen = ({ t, playerKey, position, turnKey, clock }: AnswerProps): ReactNode => {
-  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'voice', turnKey);
+export const SayScreen = ({ t, playerKey, position, cardKey, clock }: AnswerProps): ReactNode => {
+  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'voice', cardKey);
 
   return (
     <>
@@ -117,16 +107,16 @@ export const SayScreen = ({ t, playerKey, position, turnKey, clock }: AnswerProp
   );
 };
 
-export const TypeScreen = ({ t, playerKey, position, turnKey, clock, tokens }: TypeProps): ReactNode => {
-  const [draft] = useState(() => loadDraft(turnKey));
+export const TypeScreen = ({ t, playerKey, position, cardKey, clock, tokens }: TypeProps): ReactNode => {
+  const [draft] = useState(() => loadDraft(cardKey));
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
-  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'type', turnKey);
+  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'type', cardKey);
   const titleField = useRef<HTMLInputElement>(null);
 
   useEffect(() => titleField.current?.focus({ preventScroll: true }), []);
 
-  useEffect(() => saveDraft(turnKey, { title, artist }), [turnKey, title, artist]);
+  useEffect(() => saveDraft(cardKey, { title, artist }), [cardKey, title, artist]);
 
   return (
     <>

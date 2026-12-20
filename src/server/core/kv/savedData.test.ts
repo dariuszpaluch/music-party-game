@@ -45,6 +45,67 @@ describe('readSavedData', () => {
     );
   });
 
+  test('a `to` with a dot moves keys into a new object next to them, also in the copies', () => {
+    const moved: DocumentRenames = {
+      copies: ['undo.*.snapshot'],
+      steps: [
+        [
+          { key: 'turn.endsAt', to: 'window.at' },
+          { key: 'turn.leftMs', to: 'window.left' },
+        ],
+      ],
+    };
+    const turn = { endsAt: 5, leftMs: null, step: 'stealing' };
+    const read = { step: 'stealing', window: { at: 5, left: null } };
+
+    expect(readSavedData({ turn, undo: [{ snapshot: { turn } }, { snapshot: { turn: {} } }] }, moved)).toEqual({
+      turn: read,
+      undo: [{ snapshot: { turn: read } }, { snapshot: { turn: {} } }],
+    });
+    expect(() => readSavedData({ turn: { endsAt: 5, window: { at: 1 } } }, moved)).toThrow(
+      'cannot rename endsAt to window.at: window.at is already there',
+    );
+    expect(() => readSavedData({ turn: { endsAt: 5, window: 1 } }, moved)).toThrow(
+      'cannot rename endsAt to window.at: window is not an object',
+    );
+  });
+
+  test('a missing key gets its value in each object of the path, also in the copies; null and a missing object stay', () => {
+    const filled: DocumentRenames = {
+      copies: ['undo.*.snapshot'],
+      steps: [[{ missing: 'turn.window.ms', value: 15 }]],
+    };
+
+    expect(
+      readSavedData(
+        {
+          turn: { window: { at: 5 } },
+          undo: [
+            { snapshot: { turn: { window: { ms: 9 } } } },
+            { snapshot: { turn: { window: null } } },
+            { snapshot: { turn: {} } },
+          ],
+        },
+        filled,
+      ),
+    ).toEqual({
+      turn: { window: { at: 5, ms: 15 } },
+      undo: [
+        { snapshot: { turn: { window: { ms: 9 } } } },
+        { snapshot: { turn: { window: null } } },
+        { snapshot: { turn: {} } },
+      ],
+    });
+  });
+
+  test('a `to` with more than one dot is refused', () => {
+    const deep: DocumentRenames = { steps: [[{ key: 'turn.endsAt', to: 'window.deadline.at' }]] };
+
+    expect(() => readSavedData({ turn: { endsAt: 5 } }, deep)).toThrow(
+      'cannot rename endsAt to window.deadline.at: a `to` may have only one dot',
+    );
+  });
+
   test('`**` in a path is the key at every depth, also in the copies', () => {
     const cards: DocumentRenames = { copies: ['undo.*.snapshot'], steps: [[{ key: '**.trackId', to: 'spotifyId' }]] };
     const card = (id: string): Record<string, string> => ({ trackId: id, title: 'T' });

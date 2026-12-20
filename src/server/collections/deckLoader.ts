@@ -1,6 +1,7 @@
 import type { Song } from '../../shared/collections';
 import type { YearEntry, YearsMap } from '../../shared/years';
-import { refuse, type ChangeGame, type GameDocument } from '../game/gameStore';
+import type { ChangeGame, GameDocument } from '../game/gameStore';
+import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
 import { MusicError, type MusicBackend } from '../music/musicPlayer';
 import { assessYear, type Verdict } from '../years/assess';

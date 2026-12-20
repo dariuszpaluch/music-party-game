@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react';
 
 import type { CollectionCode, CollectionStatus } from '../../shared/collections';
-import { DICTIONARY } from '../shared/i18n';
+import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { CollectionTile } from '../ui/CollectionTile';
 import { Icon, isIconName } from '../ui/Icon';
 import styles from './CollectionPicker.module.css';
+import { useTvText } from './tvLang';
 import type { useCollections } from './useCollections';
 
-const t = DICTIONARY.pl;
-
-const GROUPS = [
+const groupsOf = (t: Dictionary) => [
   {
     id: 'printed',
     title: t.collectionsPrintedTitle,
@@ -34,6 +33,7 @@ export const CollectionPicker = ({
   collections: ReturnType<typeof useCollections>;
   onSongs: () => void;
 }): ReactNode => {
+  const t = useTvText();
   const { status, failed, saving, pick } = collections;
 
   if (!status) {
@@ -49,7 +49,7 @@ export const CollectionPicker = ({
 
   return (
     <div className={styles.collections} data-testid="collections">
-      {GROUPS.map(({ id, title, label, source, holds }) => {
+      {groupsOf(t).map(({ id, title, label, source, holds }) => {
         const shown = status.collections.filter(
           (collection) => holds(collection) && (collection.available || collection.broken),
         );
