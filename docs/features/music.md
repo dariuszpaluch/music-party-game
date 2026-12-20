@@ -20,8 +20,7 @@ The speaker picker and the test icon are on the TV, and the picker stays in the 
 ## Code
 
 - `src/server/music/musicPlayer.ts` - `MusicBackend`. The real adapter (Authorization Code flow, `fetch`, no SDK) and the fake are in the same folder.
-- `src/server/game/musicEffect.ts` - chooses the music of each change from the state before and after it (`musicEffectsOf`).
-- `src/server/game/turnEffects.ts` - the speaker calls of each music effect.
+- `src/server/game/musicEffect.ts` and `turnEffects.ts` - `musicEffectsOf` chooses the music of each change from the state before and after it; `createTurnEffects` makes the speaker calls of each music effect.
 - `src/server/music/backgroundMusic.ts` - `createBackgroundMusic`: the random choice, the wait for the next song, the hold of a preview or the speaker test, and the start only when nothing plays (`startIfIdle`). `turnEffects` creates it, so its speaker calls run in the queue of the music effects.
 
 ## Decisions and limits

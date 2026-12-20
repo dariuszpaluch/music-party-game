@@ -204,6 +204,16 @@ describe('Background music', () => {
     });
   });
 
+  it('ends the hold at a stop, so the next start plays at once', async () => {
+    const music = backgroundMusic();
+    await music.hold(async () => SONG_MS);
+
+    music.stop();
+    await music.start();
+
+    expect([played, music.isHeld()]).toEqual([['b'], false]);
+  });
+
   it('plays nothing after a stop', async () => {
     const music = backgroundMusic();
     await music.start();

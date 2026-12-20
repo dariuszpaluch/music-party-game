@@ -135,6 +135,7 @@ export const createGameRoutes = ({
 
         return started.table ? { ...started, table: { ...started.table, upcoming } } : started;
       });
+      effects.backgroundMusic.stop();
       res.status(204).end();
     } finally {
       starting = false;

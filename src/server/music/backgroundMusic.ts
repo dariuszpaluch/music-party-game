@@ -92,7 +92,11 @@ export const createBackgroundMusic = ({ songs, play, random }: BackgroundMusicOp
       }
     },
     isHeld: () => isHeld,
-    stop: cancelNextSong,
+    /** Ends the hold too: the next start plays at once. */
+    stop: (): void => {
+      cancelNextSong();
+      isHeld = false;
+    },
   };
 };
 
