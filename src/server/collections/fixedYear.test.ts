@@ -1,3 +1,4 @@
+import fsPromises from 'fs/promises';
 import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
@@ -140,5 +141,32 @@ describe('writeFixedYear', () => {
       code: expect.stringMatching(/EACCES|EROFS|EPERM/),
     });
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
+  });
+
+  it('writes no file when one file of the song cannot be read', async () => {
+    const csv = `year,spotify\n1980,${link('T1')}\n`;
+    writeFileSync(path.join(dir, 'a.csv'), csv);
+    writeFileSync(path.join(dir, 'b.csv'), csv);
+    chmodSync(path.join(dir, 'b.csv'), 0o000);
+
+    await expect(writeFixedYear(dir, 'T1', 1981)).rejects.toMatchObject({ code: 'EACCES' });
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
+    expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
+  });
+
+  it('writes no file and leaves no temp file when the write of the second file fails', async () => {
+    const csv = `year,spotify\n1980,${link('T1')}\n`;
+    writeFileSync(path.join(dir, 'a.csv'), csv);
+    writeFileSync(path.join(dir, 'b.csv'), csv);
+    const readOnly = Object.assign(new Error('read-only file system'), { code: 'EROFS' });
+    const writeFile = fsPromises.writeFile;
+    jest
+      .spyOn(fsPromises, 'writeFile')
+      .mockImplementationOnce(writeFile)
+      .mockRejectedValueOnce(readOnly);
+
+    await expect(writeFixedYear(dir, 'T1', 1981)).rejects.toBe(readOnly);
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
+    expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
   });
 });

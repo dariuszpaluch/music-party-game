@@ -85,10 +85,8 @@ const rowChanges = (record: CsvRecord, values: ReadonlyMap<number, string>): Cha
   ];
 };
 
-// `changes` are in text order. Two changes at the same offset (an empty last cell and the cells added after it) are
-// applied last one first, so each insert lands before the one that follows it in the text.
-const applyChanges = (text: string, changes: Change[]): string =>
-  [...changes]
+const applyChangesInTextOrder = (text: string, changesInTextOrder: Change[]): string =>
+  [...changesInTextOrder]
     .reverse()
     .sort((a, b) => b.at - a.at)
     .reduce((current, { at, remove, insert }) => current.slice(0, at) + insert + current.slice(at + remove), text);
@@ -130,21 +128,7 @@ export const setYearInCsv = (text: string, spotifyId: string, year: number): str
       ]
     : [];
 
-  return applyChanges(text, [...headerChanges, ...rows.flatMap((row) => rowChanges(row, values))]);
-};
-
-const writeAtomically = async (file: string, bytes: Buffer): Promise<void> => {
-  const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
-  const { mode } = await stat(file);
-
-  try {
-    await writeFile(temp, bytes, { mode, flush: true });
-    await rename(temp, file);
-  } catch (error) {
-    await rm(temp, { force: true });
-
-    throw error;
-  }
+  return applyChangesInTextOrder(text, [...headerChanges, ...rows.flatMap((row) => rowChanges(row, values))]);
 };
 
 const isWritable = (text: string, spotifyId: string): boolean => {
@@ -157,9 +141,11 @@ const isWritable = (text: string, spotifyId: string): boolean => {
   }
 };
 
-const writeInFiles = async (dir: string, spotifyId: string, year: number): Promise<number> => {
+type FileChange = { file: string; bytes: Buffer };
+
+const readChanges = async (dir: string, spotifyId: string, year: number): Promise<FileChange[]> => {
   const files = (await readdir(dir)).filter((name) => name.endsWith('.csv')).sort();
-  let written = 0;
+  const changes: FileChange[] = [];
 
   for (const name of files) {
     const file = path.join(dir, name);
@@ -168,27 +154,56 @@ const writeInFiles = async (dir: string, spotifyId: string, year: number): Promi
       isWritable(bytes.toString('utf8'), spotifyId) && setYearInCsv(bytes.toString('latin1'), spotifyId, year);
 
     if (next) {
-      await writeAtomically(file, Buffer.from(next, 'latin1'));
-      written += 1;
+      changes.push({ file, bytes: Buffer.from(next, 'latin1') });
     }
   }
 
-  return written;
+  return changes;
 };
 
-// Each write reads a file, changes it and renames a new file over it. Two writes at the same time would both read the
-// old file, and the second rename would lose the first change. So all writes wait in one line.
-let writes: Promise<unknown> = Promise.resolve();
+const tempFileOf = (file: string): string =>
+  path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
+
+type TempFile = { temp: string; file: string };
+
+const writeTempFiles = async (changes: FileChange[]): Promise<TempFile[]> => {
+  const temps = changes.map(({ file }) => ({ temp: tempFileOf(file), file }));
+
+  try {
+    for (const [index, { file, bytes }] of changes.entries()) {
+      const { mode } = await stat(file);
+      await writeFile(temps[index].temp, bytes, { mode, flush: true });
+    }
+  } catch (error) {
+    await Promise.all(temps.map(({ temp }) => rm(temp, { force: true })));
+
+    throw error;
+  }
+
+  return temps;
+};
+
+const writeInFiles = async (dir: string, spotifyId: string, year: number): Promise<number> => {
+  const temps = await writeTempFiles(await readChanges(dir, spotifyId, year));
+
+  for (const { temp, file } of temps) {
+    await rename(temp, file);
+  }
+
+  return temps.length;
+};
+
+let writeQueue: Promise<unknown> = Promise.resolve();
 
 /**
  * Writes the Fixed year into every collection file that holds the song, except printed and broken ones. Each file is
  * written to a temp file in the same folder and renamed over the old one. Writes run one at a time, in call order.
- * Gives the number of files written. Throws the file system error (e.g. `EACCES`, `EROFS`) of a read-only folder; the
- * files stay as they were.
+ * Gives the number of files written. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file it cannot read or
+ * write; then no file changes.
  */
 export const writeFixedYear = (dir: string, spotifyId: string, year: number): Promise<number> => {
-  const write = writes.then(() => writeInFiles(dir, spotifyId, year));
-  writes = write.catch(() => undefined);
+  const write = writeQueue.then(() => writeInFiles(dir, spotifyId, year));
+  writeQueue = write.catch(() => undefined);
 
   return write;
 };
