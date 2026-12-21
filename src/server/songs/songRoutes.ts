@@ -253,10 +253,13 @@ export const createSongRoutes = ({
       throw new HttpError(HTTP_NOT_FOUND, 'song-unknown');
     }
 
-    return { text: listed ?? csv, year, isPrinted: printedYear !== undefined };
+    return { spotifyId, text: listed ?? csv, year, isPrinted: printedYear !== undefined };
   };
 
-  const saveFixedYear = async (spotifyId: string, year: number, isPrinted: boolean): Promise<void> => {
+  const saveFixedYear = async (
+    { spotifyId, isPrinted }: Awaited<ReturnType<typeof findSong>>,
+    year: number,
+  ): Promise<void> => {
     if (isPrinted) {
       throw new HttpError(HTTP_CONFLICT, 'year-printed');
     }
@@ -300,7 +303,7 @@ export const createSongRoutes = ({
     const song = await findSong(spotifyId);
 
     if (year !== song.year) {
-      await saveFixedYear(spotifyId, year, song.isPrinted);
+      await saveFixedYear(song, year);
     }
 
     const edit = {
@@ -319,7 +322,7 @@ export const createSongRoutes = ({
   host.put('/songs/:spotifyId/year', async (req, res) => {
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
     const { year } = parseWith(yearSchema, req.body);
-    await saveFixedYear(spotifyId, year, (await findSong(spotifyId)).isPrinted);
+    await saveFixedYear(await findSong(spotifyId), year);
     await changeCards(spotifyId, { year });
     res.status(204).end();
   });
