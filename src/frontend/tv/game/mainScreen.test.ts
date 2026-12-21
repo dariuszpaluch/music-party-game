@@ -1,14 +1,8 @@
-import {
-  DEFAULT_SETTINGS,
-  type NextView,
-  type PlayerWithSpends,
-  type RevealView,
-  type TurnView,
-} from '../../../shared/game';
+import { DEFAULT_SETTINGS, type NextView, type RevealView, type TurnView, type TvPlayer } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mainScreen, nextLabelOf, type GameView } from './mainScreen';
 
-const player = (id: string, years: number[] = [1990]): PlayerWithSpends => ({
+const player = (id: string, years: number[] = [1990]): TvPlayer => ({
   id,
   name: id,
   color: '#33c0e4',
@@ -20,6 +14,7 @@ const player = (id: string, years: number[] = [1990]): PlayerWithSpends => ({
   canSkipSong: false,
   canTrade: false,
   canSteal: false,
+  away: false,
 });
 const PLACING: TurnView = {
   playerId: 'Kasia',

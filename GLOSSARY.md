@@ -112,6 +112,11 @@ A **Player** without a phone, added by the host. The host acts for this player o
 _Avoid_: player without a phone, host-added player
 _PL_: gracz bez telefonu
 
+**Away player**:
+A **Player** whose **Phone** has not shown the game for a minute: the screen is locked, the page is closed or the network is gone. The **TV** marks the player. A **Phoneless player** is never away.
+_Avoid_: offline player, disconnected player
+_PL_: nie odpowiada
+
 **Join link**:
 The QR code and the address that a guest opens on a **Phone** to join the game.
 _PL_: link do dołączenia

@@ -70,6 +70,8 @@ export type AppOptions = {
   stealMs?: number | (() => number);
   /** Fixed length of every turn clock (the Selection, the Answer step) in ms. Default: the settings. */
   clockMs?: number;
+  /** How long a phone may hold no stream before its player is an Away player, in ms. Default: a minute. */
+  awayAfterMs?: number;
   now?: () => Date;
   /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */
   onClockTimer?: (clockTimer: ClockTimer) => void;
@@ -103,6 +105,7 @@ export const createApp = ({
   musicBrainz = createFakeMusicBrainz(),
   stealMs,
   clockMs,
+  awayAfterMs,
   now = () => new Date(),
   random = Math.random,
   covers = async () => null,
@@ -117,7 +120,7 @@ export const createApp = ({
     guards: requestGuards({ publicUrl, loginUrl: loginOrigin }),
   });
   const game = createGameDocument(store);
-  const hub = createHub(() => now().getTime(), log);
+  const hub = createHub({ now: () => now().getTime(), log, awayAfterMs });
   const saveChange = createChangeGame(game, hub, log);
 
   const changeWith =

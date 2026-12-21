@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { VIEW_EVENT } from '../../shared/game';
+import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
 import type { Log } from '../game/gameLog';
 import type { GameState } from '../game/state';
 import { tvView, playerView } from '../game/views';
@@ -12,22 +12,39 @@ export type Hub = {
   publish: (state: GameState) => void;
 };
 
-const HEARTBEAT_MS = 25_000;
+export type HubOptions = {
+  /** In ms. */
+  now?: () => number;
+  log?: Log;
+  maxStreams?: number;
+  /** How long a phone may hold no stream before its player is an Away player, in ms. */
+  awayAfterMs?: number;
+};
+
+// A browser drops an event with no data, and a comment line never reaches the page.
+const PING = `event: ${PING_EVENT}\ndata: 1\n\n`;
 const RECONNECT_RETRY_MS = 2_000;
 const HTTP_UNAVAILABLE = 503;
+const AWAY_AFTER_MS = 60_000;
 
-const viewOf = (state: GameState, viewer: Viewer, nowMs: number) =>
-  viewer.kind === 'tv' ? tvView(state, nowMs) : playerView(state, viewer.playerId, nowMs);
-
-export const createHub = (
-  now: () => number = Date.now,
-  log: Log = () => undefined,
-  maxStreams: number = MAX_OPEN_STREAMS,
-): Hub => {
+export const createHub = ({
+  now = Date.now,
+  log = () => undefined,
+  maxStreams = MAX_OPEN_STREAMS,
+  awayAfterMs = AWAY_AFTER_MS,
+}: HubOptions = {}): Hub => {
   const clients = new Map<Response, Viewer>();
+  /** The phone players with no stream who are not Away players yet, each with the timeout that makes it one. */
+  const leaving = new Map<string, ReturnType<typeof setTimeout>>();
+  const away = new Set<string>();
+  /** The game of the last `open` or `publish`: a timeout has no other game to show. */
+  let latest: GameState | undefined;
 
   const send = (res: Response, viewer: Viewer, state: GameState): void => {
-    const view = viewOf(state, viewer, now());
+    const view =
+      viewer.kind === 'tv'
+        ? tvView(state, now(), (playerId) => away.has(playerId))
+        : playerView(state, viewer.playerId, now());
 
     if (!view) {
       clients.delete(res);
@@ -36,6 +53,49 @@ export const createHub = (
     }
 
     res.write(`event: ${VIEW_EVENT}\ndata: ${JSON.stringify(view)}\n\n`);
+  };
+
+  const sendTvs = (state: GameState): void =>
+    clients.forEach((viewer, res) => {
+      if (viewer.kind === 'tv') {
+        send(res, viewer, state);
+      }
+    });
+
+  const hasStream = (playerId: string): boolean =>
+    [...clients.values()].some((viewer) => viewer.kind === 'player' && viewer.playerId === playerId);
+
+  const startAbsence = (playerId: string): void => {
+    const timeout = setTimeout(() => {
+      leaving.delete(playerId);
+      away.add(playerId);
+
+      if (latest) {
+        sendTvs(latest);
+      }
+    }, awayAfterMs);
+    // The process must not wait for this timeout at shutdown.
+    leaving.set(playerId, timeout.unref());
+  };
+
+  /** Returns true when the player was an Away player. */
+  const endAbsence = (playerId: string): boolean => {
+    clearTimeout(leaving.get(playerId));
+    leaving.delete(playerId);
+
+    return away.delete(playerId);
+  };
+
+  /** Starts the absence of each phone player with no stream, and ends the absence of a player who left the game. */
+  const followPlayers = (state: GameState): void => {
+    latest = state;
+    const phonePlayers = new Set(state.players.filter(({ phone }) => phone).map(({ id }) => id));
+    [...leaving.keys(), ...away].filter((id) => !phonePlayers.has(id)).forEach(endAbsence);
+    phonePlayers.forEach((id) => {
+      if (!hasStream(id) && !leaving.has(id) && !away.has(id)) {
+        startAbsence(id);
+      }
+    });
   };
 
   return {
@@ -54,19 +114,32 @@ export const createHub = (
       });
       res.write(`retry: ${RECONNECT_RETRY_MS}\n\n`);
       clients.set(res, viewer);
+      followPlayers(state);
+
+      if (viewer.kind === 'player' && endAbsence(viewer.playerId)) {
+        sendTvs(state);
+      }
+
       send(res, viewer, state);
       const screen =
         viewer.kind === 'tv'
           ? 'TV'
           : `phone of ${state.players.find(({ id }) => id === viewer.playerId)?.name ?? 'a removed player'}`;
       log(`${screen} connected (${clients.size} open)`);
-      const heartbeat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
+      const ping = setInterval(() => res.write(PING), PING_MS);
       req.on('close', () => {
-        clearInterval(heartbeat);
+        clearInterval(ping);
         clients.delete(res);
         log(`${screen} left (${clients.size} open)`);
+
+        if (latest) {
+          followPlayers(latest);
+        }
       });
     },
-    publish: (state) => clients.forEach((viewer, res) => send(res, viewer, state)),
+    publish: (state) => {
+      followPlayers(state);
+      clients.forEach((viewer, res) => send(res, viewer, state));
+    },
   };
 };
