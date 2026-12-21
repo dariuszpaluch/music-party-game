@@ -1,22 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { VIEW_EVENT } from '../../shared/game';
+import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
 
 const REOPEN_MS = 2_000;
+/** A stream that is silent this long is dead: a ping comes every `PING_MS`. */
+const SILENT_MS = 2 * PING_MS;
 
-/** Calls `onRefused` when the server refuses the stream, and opens it again later. */
+export type ViewStreamOptions = {
+  /** Called when the server refused the stream (an error status), before the next try. */
+  onRefused?: () => void;
+  /**
+   * Hold no stream while the page is hidden. A phone freezes a hidden page, and its stream can then stay open but
+   * dead. The server also reads a player with no stream as an Away player.
+   */
+  closeWhenHidden?: boolean;
+};
+
+/**
+ * The last view of the stream at `url`. It opens a new stream when the stream is silent for `SILENT_MS`, and
+ * `REOPEN_MS` after the server refused it. A new stream keeps the view until its first view comes.
+ */
 export const useViewStream = <T>(
   url: string | null,
-  onRefused?: () => void,
-): { view: T | undefined; live: boolean } => {
+  { onRefused, closeWhenHidden = false }: ViewStreamOptions = {},
+): T | undefined => {
   const [view, setView] = useState<T>();
-  const [live, setLive] = useState(false);
   const refused = useRef(onRefused);
   refused.current = onRefused;
 
   useEffect(() => {
     setView(undefined);
-    setLive(false);
 
     if (!url) {
       return undefined;
@@ -25,32 +38,51 @@ export const useViewStream = <T>(
     let source: EventSource | undefined;
     let reopen: ReturnType<typeof setTimeout> | undefined;
 
+    const close = (): void => {
+      source?.close();
+      clearTimeout(reopen);
+    };
+
+    const openAfter = (ms: number): void => {
+      clearTimeout(reopen);
+      reopen = setTimeout(open, ms);
+    };
+
     const open = (): void => {
+      close();
       source = new EventSource(url);
+      openAfter(SILENT_MS);
       source.addEventListener(VIEW_EVENT, (event) => {
         setView(JSON.parse(event.data) as T);
-        setLive(true);
+        openAfter(SILENT_MS);
       });
+      source.addEventListener(PING_EVENT, () => openAfter(SILENT_MS));
 
       source.onerror = () => {
-        setLive(false);
-
         if (source?.readyState !== EventSource.CLOSED) {
           return;
         }
 
         refused.current?.();
-        reopen = setTimeout(open, REOPEN_MS);
+        openAfter(REOPEN_MS);
       };
     };
 
-    open();
+    if (!closeWhenHidden) {
+      open();
+
+      return close;
+    }
+
+    const followPage = (): void => (document.visibilityState === 'hidden' ? close() : open());
+    followPage();
+    document.addEventListener('visibilitychange', followPage);
 
     return () => {
-      source?.close();
-      clearTimeout(reopen);
+      document.removeEventListener('visibilitychange', followPage);
+      close();
     };
-  }, [url]);
+  }, [url, closeWhenHidden]);
 
-  return { view, live };
+  return view;
 };

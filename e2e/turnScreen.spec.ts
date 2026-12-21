@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
-import type { ClockView, TvView, PublicCard, PlayerWithSpends, StealWindow, TableView } from '../src/shared/game';
+import type { ClockView, TvView, PublicCard, StealWindow, TableView, TvPlayer } from '../src/shared/game';
 import { ANSWER_MAX_LENGTH, DEFAULT_SETTINGS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
@@ -20,7 +20,7 @@ const PLAYER_ROWS = [
 const cards = (count: number): PublicCard[] =>
   Array.from({ length: count }, (_, i) => ({ title: `Piosenka ${i}`, artist: 'Wykonawca', year: 1970 + i * 3 }));
 
-const players = (activeCards: number, activePhone = true): PlayerWithSpends[] =>
+const players = (activeCards: number, activePhone = true): TvPlayer[] =>
   PLAYER_ROWS.map(([name, count, tokens], i) => ({
     id: name.toLowerCase(),
     name,
@@ -33,6 +33,7 @@ const players = (activeCards: number, activePhone = true): PlayerWithSpends[] =>
     canSkipSong: false,
     canTrade: false,
     canSteal: false,
+    away: false,
   }));
 
 const view = ({

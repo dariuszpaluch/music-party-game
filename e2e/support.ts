@@ -90,6 +90,8 @@ export const test = base.extend<{
   collections: 'fixtures' | 'link-only' | 'sample';
   /** The length of every Clock in ms. 0 = 10 minutes, so no test waits for one. */
   clockMs: number;
+  /** How long a phone may hold no stream before its player is an Away player, in ms. 0 = the minute of the app. */
+  awayMs: number;
 }>({
   stealMs: [0, { option: true }],
   seed: [0, { option: true }],
@@ -98,14 +100,15 @@ export const test = base.extend<{
   stillShow: [false, { option: true }],
   collections: ['fixtures', { option: true }],
   clockMs: [0, { option: true }],
+  awayMs: [0, { option: true }],
   party: async (
-    { page, browser, baseURL, stealMs, seed, covers, motion, stillShow, collections, clockMs },
+    { page, browser, baseURL, stealMs, seed, covers, motion, stillShow, collections, clockMs, awayMs },
     use,
     testInfo,
   ) => {
     const url = baseURL ?? '';
     const created = await page.request.post(
-      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&collections=${collections}&clockMs=${clockMs}`,
+      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&collections=${collections}&clockMs=${clockMs}&awayMs=${awayMs}`,
     );
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };

@@ -1,6 +1,14 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type { AnswerMode, AskStep, ClockView, PlayerWithSpends, PublicPlayer, TableView } from '../../../shared/game';
+import type {
+  AnswerMode,
+  AskStep,
+  ClockView,
+  PlayerWithSpends,
+  PublicPlayer,
+  TableView,
+  TvPlayer,
+} from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { positionBounds } from '../../shared/timeline';
@@ -77,7 +85,7 @@ export const TurnMain = ({
   rowActions,
 }: {
   active: PublicPlayer;
-  players: PlayerWithSpends[];
+  players: TvPlayer[];
   table: TableView;
   nextId: string | undefined;
   answerMode?: AnswerMode;
