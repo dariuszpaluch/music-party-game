@@ -12,8 +12,9 @@ import { PlayerBoard, PlayerTab } from './PlayerBoard';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import { MysteryCard, StealCard } from './TimelineMarks';
 import { TurnSong } from './TurnClock';
-import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN, type TimelineLayout } from './turnLayout';
+import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout';
 import styles from './TurnMain.module.css';
+import { TvTimeline, type TimelinePlace } from './TvTimeline';
 import { useFlip } from './useFlip';
 
 const MS_PER_S = 1_000;
@@ -49,20 +50,6 @@ const positionStateOf = (isSelection: boolean, hostSelects: boolean): 'selection
   }
 
   return hostSelects ? 'idle' : 'steal';
-};
-
-const timelineLayoutOf = ({
-  positionClickable,
-  hasHostPanel,
-}: {
-  positionClickable: boolean;
-  hasHostPanel: boolean;
-}): TimelineLayout => {
-  if (positionClickable) {
-    return 'positions';
-  }
-
-  return hasHostPanel ? 'hostPanel' : 'turn';
 };
 
 export const TurnMain = ({
@@ -130,22 +117,23 @@ export const TurnMain = ({
   const size = cardSizeOf(
     timeline.length + (hostSelects ? 0 : 1) + confirmedSelections.length,
     screenTierOf({ tall, low }),
-    timelineLayoutOf({ positionClickable, hasHostPanel }),
+    'positions',
   );
-  const confirmedSelectionAt = (index: number) => confirmedSelections.find((confirmed) => confirmed.position === index);
-  const playerOf = (id: string) => players.find((player) => player.id === id);
+
+  const thiefAt = (index: number) => {
+    const confirmed = confirmedSelections.find((selection) => selection.position === index);
+
+    return confirmed && players.find((player) => player.id === confirmed.playerId);
+  };
+
   const left = useRef<HTMLElement>(null);
   useFlip(left);
 
   const positionAt = (index: number): ReactNode => {
-    const thiefHere = ((confirmed) => confirmed && playerOf(confirmed.playerId))(confirmedSelectionAt(index));
+    const thiefHere = thiefAt(index);
 
     if (thiefHere) {
       return <StealCard thief={thiefHere} size={size} className={styles.inPosition} />;
-    }
-
-    if (!positionClickable) {
-      return <span className={styles.spacer} />;
     }
 
     const isSelection = hostSelects && index === shownPosition;
@@ -169,6 +157,27 @@ export const TurnMain = ({
   };
 
   const mystery = <MysteryCard player={active} size={size} pointed={pointed} className={styles.inPosition} />;
+  const mysteryPlace: TimelinePlace = (className) => (
+    <MysteryCard player={active} pointed={pointed} className={className} />
+  );
+
+  const markAt = (index: number): TimelinePlace[] => {
+    if (index === mysteryPosition) {
+      return [mysteryPlace];
+    }
+
+    const thiefHere = thiefAt(index);
+
+    return thiefHere ? [(className) => <StealCard thief={thiefHere} className={className} />] : [];
+  };
+
+  const turnPlaces: TimelinePlace[] = [
+    ...timeline.flatMap((card, i): TimelinePlace[] => [
+      ...markAt(i),
+      (className) => <SongCard card={card} className={className} data-testid="tv-card" data-flip={`card-${i}`} />,
+    ]),
+    ...markAt(timeline.length),
+  ];
 
   return (
     <main className={styles.main}>
@@ -185,15 +194,23 @@ export const TurnMain = ({
             />
           }
         >
-          <div className={styles.timeline} data-testid="tv-timeline" data-size={size}>
-            {timeline.map((card, i) => (
-              <div key={i} className={styles.pair}>
-                {i === mysteryPosition ? mystery : positionAt(i)}
-                <SongCard card={card} size={size} data-testid="tv-card" data-flip={`card-${i}`} />
-              </div>
-            ))}
-            {mysteryPosition === timeline.length ? mystery : positionAt(timeline.length)}
-          </div>
+          {positionClickable ? (
+            <div className={styles.timeline} data-testid="tv-timeline" data-size={size}>
+              {timeline.map((card, i) => (
+                <div key={i} className={styles.pair}>
+                  {i === mysteryPosition ? mystery : positionAt(i)}
+                  <SongCard card={card} size={size} data-testid="tv-card" data-flip={`card-${i}`} />
+                </div>
+              ))}
+              {mysteryPosition === timeline.length ? mystery : positionAt(timeline.length)}
+            </div>
+          ) : (
+            <TvTimeline
+              places={turnPlaces}
+              focusPlace={mysteryPosition === null ? null : turnPlaces.indexOf(mysteryPlace)}
+              data-testid="tv-timeline"
+            />
+          )}
         </PlayerBoard>
         {hasHostPanel && (
           <HostPlayPanel

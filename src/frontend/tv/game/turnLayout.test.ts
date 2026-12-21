@@ -1,25 +1,6 @@
 import type { AnswerView, RevealView } from '../../../shared/game';
 import { cardSizeOf, revealLayoutOf } from './turnLayout';
 
-describe('cardSizeOf on the turn', () => {
-  it('keeps the big cards on a tall screen up to two full rows', () => {
-    expect(cardSizeOf(16, 'tall', 'turn')).toBe('md');
-    expect(cardSizeOf(17, 'tall', 'turn')).toBe('sm');
-  });
-
-  it('uses the middle cards on a laptop screen from the second row', () => {
-    expect(cardSizeOf(5, 'mid', 'turn')).toBe('md');
-    expect(cardSizeOf(6, 'mid', 'turn')).toBe('sm');
-    expect(cardSizeOf(16, 'mid', 'turn')).toBe('sm');
-    expect(cardSizeOf(17, 'mid', 'turn')).toBe('xs');
-  });
-
-  it('uses the smallest cards as soon as one row of the middle ones is full on a low screen', () => {
-    expect(cardSizeOf(7, 'low', 'turn')).toBe('sm');
-    expect(cardSizeOf(8, 'low', 'turn')).toBe('xs');
-  });
-});
-
 describe('cardSizeOf with the Positions the host clicks', () => {
   it('keeps two rows of big cards on a tall screen, then two rows of middle cards', () => {
     expect(cardSizeOf(11, 'tall', 'positions')).toBe('md');
@@ -35,23 +16,6 @@ describe('cardSizeOf with the Positions the host clicks', () => {
     expect(cardSizeOf(7, 'mid', 'positions')).toBe('xxs');
     expect(cardSizeOf(5, 'low', 'positions')).toBe('sm');
     expect(cardSizeOf(6, 'low', 'positions')).toBe('xxs');
-  });
-});
-
-describe('cardSizeOf with the host panel and no Positions', () => {
-  it('keeps the big cards on a tall screen', () => {
-    expect(cardSizeOf(16, 'tall', 'hostPanel')).toBe('md');
-  });
-
-  it('fits one row of cards on a laptop, then two rows of the smallest', () => {
-    expect(cardSizeOf(5, 'mid', 'hostPanel')).toBe('md');
-    expect(cardSizeOf(8, 'mid', 'hostPanel')).toBe('sm');
-    expect(cardSizeOf(9, 'mid', 'hostPanel')).toBe('xs');
-    expect(cardSizeOf(10, 'mid', 'hostPanel')).toBe('xxs');
-    expect(cardSizeOf(4, 'low', 'hostPanel')).toBe('md');
-    expect(cardSizeOf(5, 'low', 'hostPanel')).toBe('sm');
-    expect(cardSizeOf(8, 'low', 'hostPanel')).toBe('xs');
-    expect(cardSizeOf(9, 'low', 'hostPanel')).toBe('xxs');
   });
 });
 

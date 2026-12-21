@@ -311,29 +311,118 @@ const SIZES = [
   { width: 1280, height: 720 },
 ];
 
-for (const size of SIZES) {
-  for (const [label, tvView] of [
-    ['15 cards and the "?" card', view({ activeCards: 15, confirmedSelection: 7 })],
-    [
-      '14 cards, the "?" card and a steal card',
-      view({ activeCards: 14, steal: stealOf([{ playerId: 'tomek', position: 5 }]) }),
-    ],
-  ] as const) {
-    test(
-      `the timeline with ${label} fits two rows at ${size.width}x${size.height}`,
-      { tag: '@desktop-only' },
-      async ({ party }) => {
-        const tv = await party.openTv();
-        await showTurn(tv, tvView, size);
-        const timeline = tv.getByTestId('tv-timeline');
-        await expect(timeline.getByTestId('tv-card')).toHaveCount(tvView.table?.turn.steal ? 14 : 15);
-        const layout = await timelineLayoutOf(tv);
-        await tv.screenshot({ path: test.info().outputPath(`turn-${size.width}x${size.height}.png`) });
-        expect(layout).toEqual({ rows: 2, timelineScrolls: false, pageScrolls: false, inside: true, onScreen: true });
-      },
-    );
-  }
+const timelineRowsOf = (tv: Page) =>
+  tv.evaluate(() => {
+    const timeline = document.querySelector('[data-testid="tv-timeline"]');
+    const shownBox = timeline?.querySelector('[data-testid="timeline-window"]') ?? timeline;
+    const bounds = shownBox?.getBoundingClientRect();
+    const items = [...(timeline?.querySelectorAll('[data-testid="tv-card"], [data-testid="mystery-card"]') ?? [])];
+    const boxes = items.map((item) => item.getBoundingClientRect());
+    const isShown = (rect: DOMRect) => !!bounds && rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+    const firstRowTop = Math.min(...boxes.map(({ top }) => top));
+    const { width, height } = boxes[0];
+    const root = document.documentElement;
+
+    return {
+      card: { width: Math.round(width), height: Math.round(height) },
+      perRow: boxes.filter(({ top }) => top === firstRowTop).length,
+      shown: items.filter((_, i) => isShown(boxes[i])).map((item) => item.textContent),
+      hasBar: !!timeline?.querySelector('[data-testid="timeline-rows-bar"]'),
+      pageScrolls: root.scrollHeight > root.clientHeight || root.scrollWidth > root.clientWidth,
+      onScreen: boxes
+        .filter(isShown)
+        .every((rect) => rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight),
+    };
+  });
+
+const yearsOf = (from: number, count: number) => Array.from({ length: count }, (_, i) => String(1970 + (from + i) * 3));
+
+test('up to 4 places show big cards of 200x200 in one row', { tag: '@desktop-only' }, async ({ party }) => {
+  const tv = await party.openTv();
+  await showTurn(tv, view({ activeCards: 3, confirmedSelection: 1 }));
+  await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
+  const rows = await timelineRowsOf(tv);
+  expect({ card: rows.card, perRow: rows.perRow, hasBar: rows.hasBar }).toEqual({
+    card: { width: 200, height: 200 },
+    perRow: 4,
+    hasBar: false,
+  });
+});
+
+for (const { size, card, perRow } of [
+  { size: { width: 1440, height: 810 }, card: { width: 140, height: 162 }, perRow: 5 },
+  { size: { width: 1920, height: 1080 }, card: { width: 187, height: 216 }, perRow: 5 },
+  { size: { width: 1280, height: 720 }, card: { width: 124, height: 144 }, perRow: 5 },
+  { size: { width: 2560, height: 1080 }, card: { width: 187, height: 216 }, perRow: 8 },
+]) {
+  test(
+    `a long timeline keeps one card size and shows two rows of ${perRow} at ${size.width}x${size.height}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await showTurn(tv, view({ activeCards: 19, clock: clockOf('selection', 41_000, 60_000) }), size);
+      await expect(tv.getByTestId('tv-timeline').getByTestId('tv-card')).toHaveCount(19);
+      await tv.screenshot({ path: test.info().outputPath(`long-timeline-${size.width}x${size.height}.png`) });
+      const rows = await timelineRowsOf(tv);
+      expect(rows).toEqual({
+        card,
+        perRow,
+        shown: cards(2 * perRow).map(({ artist, year, title }) => `${artist}${year}${title}`),
+        hasBar: true,
+        pageScrolls: false,
+        onScreen: true,
+      });
+    },
+  );
 }
+
+for (const size of SIZES) {
+  test(
+    `a long timeline fits above the host panel of a Steal window at ${size.width}x${size.height}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await showTurn(tv, view({ activeCards: 19, activePhone: false, steal: stealOf([]) }), size);
+      await expect(tv.getByTestId('host-play')).toHaveAttribute('data-step', 'steal');
+      await tv.screenshot({ path: test.info().outputPath(`long-steal-${size.width}x${size.height}.png`) });
+      const { shown, pageScrolls, onScreen } = await timelineRowsOf(tv);
+      expect({ shown: shown.length, pageScrolls, onScreen }).toEqual({ shown: 10, pageScrolls: false, onScreen: true });
+      const panel = await tv.getByTestId('host-play').boundingBox();
+      expect(panel && panel.y + panel.height <= size.height, 'the panel is on screen').toBe(true);
+    },
+  );
+}
+
+test(
+  'after a Confirmed selection the timeline scrolls so that the row of the "?" card is on top',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const timeline = tv.getByTestId('tv-timeline');
+    const shownYears = async () =>
+      (await timelineRowsOf(tv)).shown.map((text) => (text?.includes('?') ? '?' : text?.match(/\d{4}/)?.[0]));
+    await showTurn(tv, view({ activeCards: 19, clock: clockOf('selection', 41_000, 60_000) }));
+    await expect(timeline.getByRole('img')).toHaveAccessibleName('Widać rzędy 1-2 z 4');
+    expect(await shownYears()).toEqual(yearsOf(0, 10));
+
+    await showTurn(tv, view({ activeCards: 19, confirmedSelection: 7, clock: clockOf('ask', 8_000, 10_000) }));
+    await expect(timeline.getByRole('img')).toHaveAccessibleName('Widać rzędy 2-3 z 4');
+    expect(await shownYears()).toEqual([...yearsOf(5, 2), '?', ...yearsOf(7, 7)]);
+
+    await showTurn(tv, view({ activeCards: 19, confirmedSelection: 19, clock: clockOf('ask', 8_000, 10_000) }));
+    await expect(timeline.getByRole('img')).toHaveAccessibleName('Widać rzędy 3-4 z 4');
+    expect(await shownYears()).toEqual([...yearsOf(10, 9), '?']);
+  },
+);
+
+test('the timeline scrolls in 0.7 s, and jumps with reduced motion', { tag: '@desktop-only' }, async ({ party }) => {
+  const tv = await party.openTv();
+  const grid = tv.getByTestId('timeline-window').locator('> div');
+  await showTurn(tv, view({ activeCards: 19, confirmedSelection: 7 }));
+  expect(await grid.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe('0s');
+  await tv.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await grid.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe('0.7s');
+});
 
 for (const size of SIZES) {
   test(

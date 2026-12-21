@@ -15,8 +15,8 @@
   min-height: 0;
 }
 
-/* A long timeline wraps to the next row (the space between rows leaves room for the chips above the cards); a very long one
-   scrolls down inside its box, the board itself never scrolls */
+/* The reveal timeline and the timeline with the Position buttons the host clicks: it wraps to the next row (the space between rows leaves room
+   for the chips above the cards); a very long one scrolls down inside its box, the board itself never scrolls */
 .timeline {
   display: flex;
   flex: 0 1 auto;
@@ -36,7 +36,7 @@
   align-items: stretch;
 }
 
-/* The turn timeline: the space between two cards is 16 px; with smaller cards 8 px */
+/* The space between two cards of the reveal is 16 px; with smaller cards 8 px */
 .spacer {
   flex: none;
   width: 16px;
