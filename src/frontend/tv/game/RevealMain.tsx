@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type {
   AnswerView,
@@ -10,7 +10,7 @@ import type {
 } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
-import { positionBounds, yearColor } from '../../shared/timeline';
+import { yearColor } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
@@ -22,6 +22,7 @@ import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTvText } from '../tvLang';
 import { CoverCredit } from './CoverCredit';
 import { StepTag } from './HostPlayPanel';
+import { PlayerBoard } from './PlayerBoard';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
 import { cardSizeOf, LOW_SCREEN, revealLayoutOf, screenTierOf, TALL_SCREEN, type RevealLayout } from './turnLayout';
@@ -32,17 +33,11 @@ const STEAL_SIGN_DELAY_S = 0.4;
 type CardRole = 'landed' | 'falling' | 'flying';
 
 const RevealTimeline = ({
-  owner,
   cards,
-  stolen,
   layout,
-  children,
 }: {
-  owner: PublicPlayer;
   cards: { card: PublicCard; role?: CardRole }[];
-  stolen: boolean;
   layout: RevealLayout;
-  children: ReactNode;
 }): ReactNode => {
   const t = useTvText();
   const tall = useMediaQuery(TALL_SCREEN);
@@ -50,35 +45,86 @@ const RevealTimeline = ({
   const size = cardSizeOf(cards.length, screenTierOf({ tall, low }), layout);
 
   return (
-    <div
-      className={`${styles.timelineBox} ${stolen ? styles.stolenBox : styles.outlined}`}
-      style={{ '--player': owner.color } as CSSProperties}
-    >
-      <div className={styles.timelineHead}>
-        <h2 className={styles.timelineTitle}>{t.timelineTitle(owner.name, owner.timeline.length)}</h2>
-        <span className={styles.olderNewer}>{t.olderNewer}</span>
+    <div className={turnStyles.timeline} data-testid="reveal-timeline" data-size={size}>
+      {cards.map(({ card, role }, i) => (
+        <div key={i} className={turnStyles.pair}>
+          <span className={turnStyles.spacer} />
+          <SongCard
+            card={card}
+            size={size}
+            className={role && styles[role]}
+            data-testid={role ? `reveal-card-${role}` : 'tv-card'}
+          >
+            {role === 'falling' && (
+              <Chip tone="red" solid size="sm" className={styles.fallsTag}>
+                {t.falls}
+              </Chip>
+            )}
+          </SongCard>
+        </div>
+      ))}
+      <span className={turnStyles.spacer} />
+    </div>
+  );
+};
+
+const RevealTab = ({ active, outcome }: { active: PublicPlayer; outcome: RevealView['outcome'] }): ReactNode => {
+  const t = useTvText();
+  const right = outcome === 'right';
+
+  return (
+    <div className={styles.resultRow}>
+      <PlayerAvatar avatar={active.avatar} className={styles.avatar} />
+      {!active.phone && <StepTag n={4} />}
+      <h1 className={styles.playerName} data-testid="active-player">
+        {active.name}
+      </h1>
+      <span className={styles.outcome}>
+        <Chip tone={right ? 'teal' : 'red'} icon={right ? 'check' : 'x'} data-testid="reveal-outcome">
+          {t.outcome[outcome]}
+        </Chip>
+      </span>
+    </div>
+  );
+};
+
+const RevealSong = ({
+  card,
+  cover,
+  spotifyId,
+}: {
+  card: PublicCard;
+  cover: string | null;
+  spotifyId: string | null;
+}): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <div className={styles.song} style={{ background: yearColor(card.year) }}>
+      <div className={styles.cover}>
+        {cover ? (
+          <>
+            <img src={cover} alt={t.coverAlt(card.title)} data-testid="reveal-cover" />
+            <CoverCredit spotifyId={spotifyId} />
+          </>
+        ) : (
+          <>
+            <Icon name="disc" size={40} strokeWidth={1.5} />
+            <span>{t.coverPlaceholder}</span>
+          </>
+        )}
       </div>
-      <div className={turnStyles.timeline} data-testid="reveal-timeline" data-size={size}>
-        {cards.map(({ card, role }, i) => (
-          <div key={i} className={turnStyles.pair}>
-            <span className={turnStyles.spacer} />
-            <SongCard
-              card={card}
-              size={size}
-              className={role && styles[role]}
-              data-testid={role ? `reveal-card-${role}` : 'tv-card'}
-            >
-              {role === 'falling' && (
-                <Chip tone="red" solid size="sm" className={styles.fallsTag}>
-                  {t.falls}
-                </Chip>
-              )}
-            </SongCard>
-          </div>
-        ))}
-        <span className={turnStyles.spacer} />
+      <div className={styles.songText}>
+        <span className={styles.artist} data-testid="reveal-artist">
+          {card.artist}
+        </span>
+        <span className={styles.year} data-testid="reveal-year">
+          {card.year}
+        </span>
+        <h2 className={styles.title} data-testid="reveal-title">
+          {card.title}
+        </h2>
       </div>
-      {children}
     </div>
   );
 };
@@ -226,44 +272,35 @@ const StealResult = ({ reveal, players }: { reveal: RevealView; players: PublicP
   );
 };
 
-const shownTimeline = (
+const shownCards = (
   active: PublicPlayer,
   thief: PublicPlayer | undefined,
   { card, outcome }: RevealView,
   position: number,
-): { owner: PublicPlayer; cards: { card: PublicCard; role?: CardRole }[] } => {
+): { card: PublicCard; role?: CardRole }[] => {
   const plain = (cards: PublicCard[]) => cards.map((other) => ({ card: other }));
 
   if (thief) {
     const isNew = (other: PublicCard) => other.title === card.title && other.year === card.year;
 
-    return {
-      owner: thief,
-      cards: thief.timeline.map((other) => ({ card: other, role: isNew(other) ? ('flying' as const) : undefined })),
-    };
+    return thief.timeline.map((other) => ({ card: other, role: isNew(other) ? ('flying' as const) : undefined }));
   }
 
   switch (outcome) {
     case 'right':
-      return {
-        owner: active,
-        cards: active.timeline.map((other, i) => ({
-          card: other,
-          role: i === position ? ('landed' as const) : undefined,
-        })),
-      };
+      return active.timeline.map((other, i) => ({
+        card: other,
+        role: i === position ? ('landed' as const) : undefined,
+      }));
     case 'timeout':
     case 'ended':
-      return { owner: active, cards: plain(active.timeline) };
+      return plain(active.timeline);
     case 'wrong':
-      return {
-        owner: active,
-        cards: [
-          ...plain(active.timeline.slice(0, position)),
-          { card, role: 'falling' },
-          ...plain(active.timeline.slice(position)),
-        ],
-      };
+      return [
+        ...plain(active.timeline.slice(0, position)),
+        { card, role: 'falling' },
+        ...plain(active.timeline.slice(position)),
+      ];
   }
 };
 
@@ -302,64 +339,23 @@ export const RevealMain = ({
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   onPodiumEntered?: () => void;
 }): ReactNode => {
-  const t = useTvText();
   const { card, cover, outcome } = reveal;
-  const right = outcome === 'right';
-  const timelineBeforeTurn = right ? active.timeline.filter((_, i) => i !== position) : active.timeline;
-  const positionText = t.positionShort(positionBounds(timelineBeforeTurn, position));
   const thief = players.find(({ id }) => id === reveal.stolenBy);
-  const { owner, cards } = shownTimeline(active, thief, reveal, position);
 
   return (
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
       <section className={turnStyles.left}>
-        <div className={styles.top}>
-          <div className={styles.song} style={{ background: yearColor(card.year) }}>
-            <div className={styles.cover}>
-              {cover ? (
-                <>
-                  <img src={cover} alt={t.coverAlt(card.title)} data-testid="reveal-cover" />
-                  <CoverCredit spotifyId={spotifyId} />
-                </>
-              ) : (
-                <>
-                  <Icon name="disc" size={48} strokeWidth={1.5} />
-                  <span>{t.coverPlaceholder}</span>
-                </>
-              )}
-            </div>
-            <div className={styles.songText}>
-              <span className={styles.artist} data-testid="reveal-artist">
-                {card.artist}
-              </span>
-              <span className={styles.year} data-testid="reveal-year">
-                {card.year}
-              </span>
-              <h1 className={styles.title} data-testid="reveal-title">
-                {card.title}
-              </h1>
-            </div>
-          </div>
-
-          <div className={styles.result}>
-            <div className={styles.resultHead}>
-              <PlayerAvatar avatar={active.avatar} className={styles.avatar} />
-              {!active.phone && <StepTag n={4} />}
-              <span className={styles.resultName}>{active.name}</span>
-              <span className={styles.outcome}>
-                <Chip tone={right ? 'teal' : 'red'} icon={right ? 'check' : 'x'} data-testid="reveal-outcome">
-                  {t.outcome[outcome]}
-                </Chip>
-              </span>
-            </div>
-            <p className={styles.sentence}>{t.outcomeSentence[outcome](positionText)}</p>
+        <PlayerBoard
+          tab={<RevealTab active={active} outcome={outcome} />}
+          song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}
+          timelineClassName={thief && styles.stolenBox}
+        >
+          <RevealTimeline cards={shownCards(active, thief, reveal, position)} layout={revealLayoutOf(reveal)} />
+          <div className={styles.results}>
             <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} hostPlays={!active.phone} />
+            <StealResult reveal={reveal} players={players} />
           </div>
-        </div>
-
-        <RevealTimeline owner={owner} cards={cards} stolen={thief !== undefined} layout={revealLayoutOf(reveal)}>
-          <StealResult reveal={reveal} players={players} />
-        </RevealTimeline>
+        </PlayerBoard>
       </section>
 
       <PlayerList
@@ -368,7 +364,7 @@ export const RevealMain = ({
         table={table}
         nextId={nextId}
         rowActions={rowActions}
-        gained={gainedOf(reveal.stolenBy, right, active.id)}
+        gained={gainedOf(reveal.stolenBy, outcome === 'right', active.id)}
         onPodiumEntered={onPodiumEntered}
       />
     </main>

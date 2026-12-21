@@ -2,11 +2,13 @@ import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
 import type {
+  AnswerView,
   AskStep,
   ClockView,
   TvView,
   PublicCard,
   PlayerWithSpends,
+  RevealView,
   StealWindow,
   TableView,
 } from '../src/shared/game';
@@ -564,6 +566,188 @@ for (const size of [
 
       const [first] = tabSizes;
       expect(tabSizes).toEqual(tabSizes.map(({ step }) => ({ ...first, step })));
+    },
+  );
+}
+
+const REVEALED_CARD: PublicCard = {
+  title: 'Nie pytaj o Polskę',
+  artist: 'Obywatel G.C.',
+  year: 1988,
+};
+
+const TYPED_ANSWER = {
+  title: 'Nie pytaj o Polskę',
+  artist: 'Obywatel GC',
+  mode: 'type',
+} as const;
+
+const revealOf = ({
+  outcome,
+  answer,
+  stolenBy = null,
+}: {
+  outcome: RevealView['outcome'];
+  answer: AnswerView | null;
+  stolenBy?: string | null;
+}): TvView => {
+  const tvView = view({ confirmedSelection: REVEAL_POSITION });
+  const withCard = (timeline: PublicCard[]) => [...timeline, REVEALED_CARD];
+  const playersOfReveal = tvView.players.map((player) => {
+    const isOwner = (outcome === 'right' && player.id === 'kasia') || player.id === stolenBy;
+
+    return isOwner ? { ...player, timeline: withCard(player.timeline) } : player;
+  });
+
+  return {
+    ...tvView,
+    players: playersOfReveal,
+    table: tvView.table && {
+      ...tvView.table,
+      turn: {
+        ...tvView.table.turn,
+        step: 'revealed',
+        position: REVEAL_POSITION,
+        reveal: {
+          turnId: 'x',
+          card: REVEALED_CARD,
+          cover: null,
+          outcome,
+          answer,
+          steals: stolenBy ? [{ playerId: stolenBy, position: 4 }] : [],
+          stolenBy,
+        },
+      },
+    },
+  };
+};
+
+const REVEAL_KINDS = [
+  {
+    kind: 'a placed card with a Token',
+    tvView: revealOf({
+      outcome: 'right',
+      answer: { ...TYPED_ANSWER, verdict: 'given', tokenGranted: true },
+    }),
+    outcomeText: 'dobre miejsce',
+    mark: 'reveal-card-landed',
+    result: 'reveal-token-won',
+  },
+  {
+    kind: 'a placed card without a Token',
+    tvView: revealOf({
+      outcome: 'right',
+      answer: { ...TYPED_ANSWER, verdict: 'none', tokenGranted: false },
+    }),
+    outcomeText: 'dobre miejsce',
+    mark: 'reveal-card-landed',
+    result: 'reveal-answer',
+  },
+  {
+    kind: 'a Dropped card',
+    tvView: revealOf({
+      outcome: 'wrong',
+      answer: { ...TYPED_ANSWER, verdict: 'pending', tokenGranted: false },
+    }),
+    outcomeText: 'złe miejsce',
+    mark: 'reveal-card-falling',
+    result: 'verdict-give',
+  },
+  {
+    kind: 'a Stolen card',
+    tvView: revealOf({ outcome: 'wrong', answer: null, stolenBy: 'tomek' }),
+    outcomeText: 'złe miejsce',
+    mark: 'reveal-card-flying',
+    result: 'reveal-steal',
+  },
+  {
+    kind: 'a Dropped card after the time is up',
+    tvView: revealOf({ outcome: 'timeout', answer: null }),
+    outcomeText: 'czas minął',
+    mark: 'tv-card',
+    result: 'reveal-outcome',
+  },
+] as const;
+
+const placeOf = ({ left, top, right, bottom }: { left: number; top: number; right: number; bottom: number }) => ({
+  left,
+  top,
+  right,
+  bottom,
+});
+
+const tabRowOf = (tv: Page) =>
+  tv.evaluate(() => {
+    const tab = document.querySelector('[data-testid="player-tab"]');
+
+    const middleOf = (element: Element | null | undefined) => {
+      const rect = element?.getBoundingClientRect();
+
+      return rect ? Math.round(rect.top + rect.height / 2) : -1;
+    };
+
+    return {
+      avatar: middleOf(tab?.querySelector('img')),
+      name: middleOf(tab?.querySelector('[data-testid="active-player"]')),
+      outcome: middleOf(tab?.querySelector('[data-testid="reveal-outcome"]')),
+    };
+  });
+
+for (const size of SIZES) {
+  test(
+    `every Reveal keeps the player tab and the song in the boxes of the Turn at ${size.width}x${size.height}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await showTurn(tv, view({ clock: clockOf('selection', 41_000, 60_000) }), size);
+      const turnParts = await turnPartsOf(tv);
+
+      for (const { kind, tvView, outcomeText, mark, result } of REVEAL_KINDS) {
+        await showTurn(tv, tvView, size);
+        const tab = tv.getByTestId('player-tab');
+        const song = tv.getByTestId('turn-song');
+        await expect(tab.getByTestId('active-player'), kind).toHaveText('Kasia');
+        await expect(tab.getByTestId('reveal-outcome'), kind).toHaveText(outcomeText);
+        await expect(song.getByTestId('reveal-title'), kind).toHaveText(REVEALED_CARD.title);
+        await expect(song.getByTestId('reveal-artist'), kind).toHaveText(REVEALED_CARD.artist);
+        await expect(song.getByTestId('reveal-year'), kind).toHaveText(String(REVEALED_CARD.year));
+        await expect(song.getByText('okładka ze Spotify'), kind).toBeVisible();
+        await expect(tv.getByTestId('timeline-box').getByTestId(mark).first(), kind).toBeVisible();
+        await expect(tv.getByTestId(result).first(), kind).toBeVisible();
+        await expect(tv.getByTestId('tv-game'), kind).not.toContainText('Oś czasu');
+        await expect(tv.getByText(/Karta (zostaje|odpada)/), kind).toHaveCount(0);
+        await tv.screenshot({
+          path: test.info().outputPath(`reveal-${kind}-${size.width}x${size.height}.png`),
+        });
+        const { avatar, name, outcome } = await tabRowOf(tv);
+        expect({
+          kind,
+          nameInRow: Math.abs(name - avatar) <= 4,
+          outcomeInRow: Math.abs(outcome - avatar) <= 4,
+        }).toEqual({
+          kind,
+          nameInRow: true,
+          outcomeInRow: true,
+        });
+        const revealParts = await turnPartsOf(tv);
+        expect({
+          kind,
+          tab: placeOf(revealParts.tab),
+          song: placeOf(revealParts.song),
+          timelineBox: placeOf(revealParts.timelineBox),
+        }).toEqual({
+          kind,
+          tab: placeOf(turnParts.tab),
+          song: placeOf(turnParts.song),
+          timelineBox: placeOf(turnParts.timelineBox),
+        });
+        expect({
+          kind,
+          pageScrolls: revealParts.pageScrolls,
+          tabIsCut: revealParts.tab.isCut,
+          songIsCut: revealParts.song.isCut,
+        }).toEqual({ kind, pageScrolls: false, tabIsCut: false, songIsCut: false });
+      }
     },
   );
 }
