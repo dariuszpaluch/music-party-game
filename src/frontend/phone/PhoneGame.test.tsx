@@ -186,6 +186,16 @@ describe('PhoneGame frame', () => {
       expect(byId('host-sheet-open')?.textContent).toBe('Host');
     });
 
+    it('closes the open sheet when the TV takes the role away, and keeps it closed when the role comes back', () => {
+      openSheet(gameView(SELECTING));
+      expect(byId('host-sheet')).not.toBeNull();
+
+      show(gameView(SELECTING));
+      show(asPhoneHost(gameView(SELECTING)));
+
+      expect(byId('host-sheet')).toBeNull();
+    });
+
     it('shows the host actions of the TV, and Next is locked before the reveal', () => {
       openSheet(gameView(SELECTING));
 
