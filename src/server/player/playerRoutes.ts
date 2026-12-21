@@ -46,6 +46,16 @@ export const requirePlayer = (state: GameState, playerKey: unknown): Player => {
   return player;
 };
 
+/**
+ * The one check of a host action sent from a phone: the Player key must belong to the current Phone host. Call it
+ * inside the change, so each request reads the current choice of the Phone host. Refuses `not-phone-host`.
+ */
+export const requirePhoneHost = (state: GameState, playerKey: unknown): Player => {
+  const player = typeof playerKey === 'string' ? findPlayerByKey(state, playerKey) : undefined;
+
+  return player && player.id === state.settings.phoneHost ? player : refuse('not-phone-host');
+};
+
 const playerIdIncludingRemoved = (state: GameState, playerKey: unknown): string => {
   if (typeof playerKey !== 'string') {
     throw new HttpError(HTTP_NOT_FOUND, 'no-player-key');

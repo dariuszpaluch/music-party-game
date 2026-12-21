@@ -869,6 +869,81 @@ describe('game routes (start, Answer, next)', () => {
     });
   });
 
+  describe('the Phone host and the Verdict', () => {
+    const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
+    const choosePhoneHost = (phoneHost: string | null) => send('/api/host/game/settings', { phoneHost });
+    const phoneVerdict = async (joinedPlayer: JoinedPlayer, accepted = true) =>
+      send('/api/player/phone-host/game/verdict', { accepted, turnId: await turnId() }, as(joinedPlayer));
+    const removePlayer = (id: string) => fetch(`${url}/api/host/players/${id}`, { method: 'DELETE', headers: HOST });
+
+    const openVerdict = async () => {
+      const players = await ready();
+      await send('/api/host/game/start');
+      await send('/api/player/answer', { position: 1, mode: 'voice' }, as(players.ola));
+      expect((await tvView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'pending' });
+
+      return players;
+    };
+
+    it('takes the Verdict from the Phone host, also in their own Turn, and the first Verdict wins', async () => {
+      const { kasia, ola } = await openVerdict();
+      expect((await choosePhoneHost(ola.playerId)).status).toBe(204);
+      expect((await tvView()).settings.phoneHost).toBe(ola.playerId);
+      expect((await phoneView(ola)).phoneHost).toBe(true);
+      expect((await phoneView(kasia)).phoneHost).toBe(false);
+
+      expect((await phoneVerdict(ola)).status).toBe(204);
+
+      expect((await tvView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
+      expect((await tvView()).undo).toMatchObject({ move: 'verdict' });
+      expect(await errorOf(await send('/api/host/game/verdict', { accepted: false, turnId: await turnId() }))).toEqual([
+        400,
+        'verdict-decided',
+      ]);
+    });
+
+    it('refuses the Verdict from a phone when nobody is chosen, from another player and after the choice changed', async () => {
+      const { kasia, ola } = await openVerdict();
+
+      expect(await errorOf(await phoneVerdict(ola))).toEqual([400, 'not-phone-host']);
+
+      await choosePhoneHost(kasia.playerId);
+      expect(await errorOf(await phoneVerdict(ola))).toEqual([400, 'not-phone-host']);
+
+      await choosePhoneHost(ola.playerId);
+      await choosePhoneHost(null);
+      expect(await errorOf(await phoneVerdict(ola))).toEqual([400, 'not-phone-host']);
+      expect(await errorOf(await phoneVerdict(kasia))).toEqual([400, 'not-phone-host']);
+      expect(
+        (await send('/api/player/phone-host/game/verdict', { accepted: true, turnId: await turnId() })).status,
+      ).toBe(400);
+      expect((await tvView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'pending' });
+
+      expect((await send('/api/host/game/verdict', { accepted: true, turnId: await turnId() })).status).toBe(204);
+    });
+
+    it('takes the right away from a removed Phone host and clears the choice', async () => {
+      const { kasia } = await openVerdict();
+      await choosePhoneHost(kasia.playerId);
+
+      expect((await removePlayer(kasia.playerId)).status).toBe(204);
+
+      expect((await tvView()).settings.phoneHost).toBeNull();
+      expect(await errorOf(await phoneVerdict(kasia))).toEqual([400, 'not-phone-host']);
+      expect((await tvView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'pending' });
+    });
+
+    it('chooses only a player with a phone', async () => {
+      await ready();
+      await send('/api/host/players', { name: 'Babcia' });
+      const babcia = (await tvView()).players.find(({ name }) => name === 'Babcia')!;
+
+      expect(await errorOf(await choosePhoneHost(babcia.id))).toEqual([400, 'no-player']);
+      expect(await errorOf(await choosePhoneHost('nobody'))).toEqual([400, 'no-player']);
+      expect((await tvView()).settings.phoneHost).toBeNull();
+    });
+  });
+
   describe('game end', () => {
     const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
 
@@ -897,6 +972,7 @@ describe('game routes (start, Answer, next)', () => {
         times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
         answerMode: 'type',
         songStart: 30,
+        phoneHost: null,
       });
       expect(
         (await send('/api/host/game/settings', { times: { selection: 90 }, answerMode: 'voice', songStart: 0 })).status,
@@ -909,6 +985,7 @@ describe('game routes (start, Answer, next)', () => {
         times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 30 },
         answerMode: 'voice',
         songStart: 0,
+        phoneHost: null,
       };
       expect((await tvView()).settings).toEqual(saved);
       expect((await createGameDocument(store).get()).settings).toEqual(saved);

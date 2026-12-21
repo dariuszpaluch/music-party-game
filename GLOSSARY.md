@@ -98,6 +98,11 @@ _PL_: gracz
 The person who runs the game on the **TV** and acts for every **Phoneless player**.
 _PL_: host
 
+**Phone host**:
+A **Player** whom the **Host** chooses in the Settings to act as the **Host** from their **Phone**. The phone host gives the **Verdict** on the phone, also in their own **Turn**. There is at most one.
+_Avoid_: admin
+_PL_: host na telefonie
+
 **Active player**:
 The **Player** whose **Turn** it is.
 _PL_: teraz gra
@@ -213,7 +218,7 @@ _Avoid_: guess
 _PL_: odpowiedź
 
 **Verdict**:
-The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No".
+The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No". The **Phone host** can give it too; the first Verdict counts.
 _PL_: ocena
 
 **Reveal**:

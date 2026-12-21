@@ -333,6 +333,7 @@ const openEnded = async (page: Page, mine: number, places: number[]): Promise<vo
     table,
     standings: players.map(({ id }, i) => ({ playerId: id, place: places[i] ?? i + 1 })),
     selection: null,
+    phoneHost: false,
   });
   await page.reload();
   await joinWithoutLobby(page);

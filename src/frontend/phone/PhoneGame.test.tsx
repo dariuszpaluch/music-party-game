@@ -58,6 +58,7 @@ const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<T
     players: [player('Kasia'), me],
     standings: null,
     selection: null,
+    phoneHost: false,
     table: {
       paused: false,
       turnSkip: [],
@@ -95,6 +96,44 @@ describe('PhoneGame frame', () => {
   afterEach(() => {
     act(() => root.unmount());
     host.remove();
+  });
+
+  describe('the Verdict of the Phone host', () => {
+    const REVEAL: RevealView = {
+      turnId: 'turn-1',
+      card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
+      cover: null,
+      outcome: 'right',
+      answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
+      steals: [],
+      stolenBy: null,
+    };
+    const revealedFor = (playerId: string): PhoneGameView => ({
+      ...gameView({ ...STEAL_OPEN, playerId, step: 'revealed', steal: null, reveal: REVEAL }),
+      phoneHost: true,
+    });
+
+    it('shows the right Answer and sends "Dobrze · +1 żeton" or "Źle" for the Turn', () => {
+      show(revealedFor('Kasia'));
+
+      expect(byId('phone-verdict')?.textContent).toContain(t.verdictTitle('Kasia'));
+      expect(byId('phone-verdict-right-answer')?.textContent).toContain('Baśka');
+      expect(byId('phone-verdict-right-answer')?.textContent).toContain('Wilki · 1992');
+      expect(byId('phone-verdict-give')?.textContent).toBe('Dobrze · +1 żeton');
+      expect(byId('phone-verdict-no')?.textContent).toBe('Źle');
+
+      act(() => byId('phone-verdict-give')?.click());
+
+      expect(sendPlayerAction).toHaveBeenCalledWith('x', { name: 'verdict', accepted: true, turnId: 'turn-1' });
+    });
+
+    it('in my own Turn speaks to me with no grammatical gender', () => {
+      show(revealedFor('Ola'));
+
+      expect(byId('phone-verdict')?.textContent).toContain(t.verdictTitleOwn);
+      expect(byId('phone-verdict')?.textContent).not.toMatch(/łaś|łeś|sama|sam\b/);
+      expect(byId('phone-verdict-no')).not.toBeNull();
+    });
   });
 
   it('shows "me" on top and the wait screen on another turn, with no trade when the view does not allow it', () => {

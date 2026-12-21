@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type Request } from 'express';
 import { z } from 'zod';
 
 import type { Song } from '../../shared/collections';
@@ -7,7 +7,7 @@ import { SEEK_STEP_MS } from '../../shared/music';
 import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
-import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
+import { requirePhoneHost, requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import { endGame, setTarget } from './ending';
 import type { ChangeGame, GameDocument } from './gameStore';
@@ -16,7 +16,7 @@ import { playMove } from './move';
 import type { MusicChangeGame } from './musicEffect';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
-import { songStartSchema, clockSettingSchema } from './state';
+import { songStartSchema, clockSettingSchema, type GameState } from './state';
 import { start, tableOf } from './turn';
 import type { TurnEffects } from './turnEffects';
 import { undoLast } from './undo';
@@ -45,6 +45,7 @@ const settingsSchema = z.object({
     .optional(),
   answerMode: z.enum(ANSWER_MODES).optional(),
   songStart: songStartSchema.optional(),
+  phoneHost: z.string().nullable().optional(),
 });
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
@@ -89,6 +90,29 @@ export const createGameRoutes = ({
   random,
 }: GameRouteOptions) => {
   const host = express.Router();
+  const player = express.Router();
+
+  /**
+   * A host action that the Phone host may also send: `/api/host<path>` behind the host key, and
+   * `/api/player/phone-host<path>` with the Player key of the current Phone host.
+   */
+  const hostAction = (path: string, changeOf: (req: Request) => (state: GameState) => GameState): void => {
+    host.post(path, async (req, res) => {
+      await changeGame(changeOf(req));
+      res.status(204).end();
+    });
+    player.post(`/player/phone-host${path}`, async (req, res) => {
+      const change = changeOf(req);
+      const playerKey = playerKeyOf(req);
+      await changeGame((state) => {
+        requirePhoneHost(state, playerKey);
+
+        return change(state);
+      });
+      res.status(204).end();
+    });
+  };
+
   let starting = false;
   host.post('/game/start', async (_req, res) => {
     if (starting) {
@@ -167,10 +191,10 @@ export const createGameRoutes = ({
     await deckLoader.forget();
     res.status(204).end();
   });
-  host.post('/game/verdict', async (req, res) => {
+  hostAction('/game/verdict', (req) => {
     const { accepted, turnId } = parseWith(verdictSchema, req.body);
-    await changeGame((state) => playMove(state, { kind: 'verdict', accepted, turnId }, now()));
-    res.status(204).end();
+
+    return (state) => playMove(state, { kind: 'verdict', accepted, turnId }, now());
   });
   host.post('/game/pause', async (_req, res) => {
     await changeGame((state) => setPaused(state, true, now()));
@@ -261,7 +285,6 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
 
-  const player = express.Router();
   player.post('/player/select', async (req, res) => {
     const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));

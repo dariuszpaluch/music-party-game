@@ -25,6 +25,7 @@ import { StealOffer } from './StealOffer';
 import { ThiefSelection } from './ThiefSelection';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
+import { VerdictScreen } from './VerdictScreen';
 import { WaitScreen } from './WaitScreen';
 
 export type PhoneGameView = GameView;
@@ -289,6 +290,16 @@ export const PhoneGame = ({
       case 'reveal':
         return (
           <ResultScreen t={t} screen={screen.kind} reveal={screen.reveal} active={screen.active} players={players} />
+        );
+      case 'verdict':
+        return (
+          <VerdictScreen
+            t={t}
+            playerKey={playerKey}
+            reveal={screen.reveal}
+            active={screen.active}
+            isOwnTurn={screen.active.id === me.id}
+          />
         );
       case 'steal':
         return (

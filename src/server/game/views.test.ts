@@ -127,6 +127,7 @@ describe('views', () => {
       table: null,
       standings: null,
       selection: null,
+      phoneHost: false,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });

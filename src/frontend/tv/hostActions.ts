@@ -14,7 +14,7 @@ type TurnAction =
   | { name: 'hostConfirmSteal'; playerId: string; position: number }
   | { name: 'hostCloseStealWindow' };
 
-export type SettingsChange = Partial<Pick<GameSettings, 'answerMode' | 'songStart'>> & {
+export type SettingsChange = Partial<Pick<GameSettings, 'answerMode' | 'songStart' | 'phoneHost'>> & {
   times?: Partial<GameSettings['times']>;
 };
 

@@ -18,6 +18,11 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 - Language: a PL / EN switch in the window header, the same as on the phone. The choice is kept in this browser (localStorage `music-party-tv-lang`, Polish by default) and changes every TV screen at once. The phones keep their own language.
 - A typed time is saved 400 ms after the last key or on blur. An invalid value goes back to the saved one. A time change applies from the next clock (`turn.md`).
 
+**Phone host** ("Host na telefonie", lobby and game)
+- A select in the settings window: "Nikt" or one player with a phone. "Nikt" is the default: the game works with the TV only. The host can change it at any time.
+- The Phone host gives the Verdict on their phone, also in their own Turn (`turn.md`). The TV can still give it. The first Verdict counts; the other side sees it closed.
+- Removing the Phone host sets "Nikt". The choice stays for the next game, as the other settings.
+
 **Players window** ("Gracze"): remove a player (with a confirmation) or add a Phoneless player. It opens from the settings window, also in the lobby.
 
 **Song start.** A turn song starts at 30 s by default ("Piosenka gra od", 0-90 s), not 0 s: many songs have a slow intro, and a fixed value is fairer than a random one (a random place can hit a fade-out). The test song and the Song list preview start at 0 s. There is no check against the song length (90 s is far under any song in the Collections).
@@ -41,6 +46,7 @@ Design notes:
 - `POST /api/host/game/stop-auto-advance` ("Zatrzymaj") stops the Auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the TV may show an old turn. A turn that is not revealed is refused.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
 - A Verdict (`POST /api/host/game/verdict`), Omit song (`omit-song`) and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`). `STALE_TURN` in `move.ts` says per Move kind if a stale click is refused (`stale-turn`) or ignored. Only "Następny" and "Zatrzymaj" are ignored. A stale Verdict is refused only on a revealed turn; before the reveal it gets `not-revealed`.
+- The Phone host sends a host action with the Player key, past `HOST_KEY`. Only the Verdict is open to it now: `hostAction` in `gameRoutes.ts` mounts it at `/api/host/game/verdict` (host key) and at `/api/player/phone-host/game/verdict` (Player key). The phone route calls `requirePhoneHost` (`playerRoutes.ts`) inside the change, so every request reads the current `settings.phoneHost`, and a change of the choice or a removal takes the right away at once. Any other key gets `not-phone-host`. All other host routes stay behind the host key.
 - `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards. The route sets its `starting` flag before its first `await`, so two fast clicks cannot both pass.
 - End game uses `endGameChange`, which does not wait for the deck loader, so it works while Spotify is down. The speaker pauses after the change, as for every game that stops (`musicEffect.ts`). With no Turn left, a failed pause is not shown.
 - Removing the active player (`removePlayer`) drops the card, starts the next player's turn at once with a new card and ends a pause. When nobody is left, the turn stays revealed with outcome `ended`, with no clock, until the host adds a player. An empty deck or a new round with someone at the target ends the game: the removal uses the same `startNextTurn` as "Następny". The removal itself changes only the Turn order and gives back the Tokens of a Steal that will not be played.

@@ -231,6 +231,21 @@ describe('app', () => {
         expect((await get('/api/host/session', { Cookie: 'mp_host_key=wrong' })).status).toBe(401);
       });
 
+      it('opens only the Verdict to a Player key, and only for the Phone host', async () => {
+        const kasia = await joinedPlayerOf('Kasia');
+        const postAs = (path: string) =>
+          fetch(`${url}${path}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Player-Key': kasia.playerKey },
+            body: JSON.stringify({ accepted: true, turnId: 'any' }),
+          });
+        const answerOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
+
+        expect(await answerOf(await postAs('/api/host/game/verdict'))).toEqual([401, 'host-key']);
+        expect(await answerOf(await postAs('/api/player/phone-host/game/verdict'))).toEqual([400, 'not-phone-host']);
+        expect(await answerOf(await postAs('/api/player/phone-host/game/next'))).toEqual([404, 'not-found']);
+      });
+
       it('stops a brute-force search for the key: the tries per minute are capped', async () => {
         const statuses: number[] = [];
 

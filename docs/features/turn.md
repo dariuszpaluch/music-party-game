@@ -20,6 +20,7 @@ Answer rules:
 - Several artists split on `&`, `x`, `with`, `feat.` and more. One artist in common is enough.
 - A right typed answer gives +1 token at once, also on a wrong Position.
 - Every other answer (spoken, empty, wrong) waits for the host: "+1 żeton" or "Nie" on the TV. The host decides once. "Cofnij ruch" opens the verdict again.
+- When the host chose a Phone host (`host-controls.md`), the phone of the Phone host shows the open Verdict: the answer, the right Answer and "Źle" / "Dobrze · +1 żeton". This also happens in the Phone host's own Turn. The first Verdict counts, from the TV or from the phone.
 - Selection timeout, NIE, and a removed player have no answer and no verdict.
 - At the token cap a right answer shows "bez żetonu (maks.)", and the host may still reject it.
 
@@ -35,6 +36,7 @@ Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 ## Design
 
 Design notes:
+- The phone text of the Verdict has no grammatical gender ("Twoja odpowiedź", "oceniasz ją Ty"), also for other players ("Odpowiedź: Kasia"). The board says "Powiedziałaś" and "Kasia powiedziała": the app does not know the gender of a player. The board calls the Phone host "admin"; the app says "host na telefonie".
 - The TV turn has two parts that keep their place and size in every step (layout A). On the left the Player tab (avatar, name, status) joins the Timeline in one L shape. On the right, in the corner of the L, the song part shows the Clock of the step. The Timeline has no header: the Player tab says whose it is.
 - The TV reveal uses the layout of the turn: song panel and result on top, timeline full width, player list on the right. A Stolen card shows the thief's timeline.
 - The TV player list shows a Podium over the list, but only after the first point of the game: before it, all players are equal and a podium says nothing. Players who are equal on Cards and Tokens share a step (1, 1, 3), and the label then names every tied leader. The podium is drawn 2-1-3; a screen reader reads it in place order.

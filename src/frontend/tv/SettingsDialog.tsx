@@ -24,6 +24,7 @@ import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Segmented } from '../ui/Segmented';
+import { Select } from '../ui/Select';
 import { ConfirmDialog } from './ConfirmDialog';
 import { sendHostAction, type NoTurnAction } from './hostActions';
 import { Modal } from './Modal';
@@ -134,6 +135,40 @@ const AnswerModeSwitch = ({ settings, change }: { settings: GameSettings; change
   );
 };
 
+const PhoneHostField = ({
+  settings,
+  players,
+  change,
+}: {
+  settings: GameSettings;
+  players: PublicPlayer[];
+  change: Change;
+}): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <div className={styles.group}>
+      <Select
+        label={t.phoneHostLabel}
+        className={panelStyles.fill}
+        value={settings.phoneHost ?? ''}
+        data-testid="phone-host"
+        onChange={(event) => change({ name: 'settings', phoneHost: event.target.value || null })}
+      >
+        <option value="">{t.phoneHostNobody}</option>
+        {players
+          .filter(({ phone }) => phone)
+          .map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+      </Select>
+      <span className={styles.hint}>{t.phoneHostHint}</span>
+    </div>
+  );
+};
+
 const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
   const t = useTvText();
   const [off, setOff] = useState<number>();
@@ -226,6 +261,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
             onChange={(value) => change({ name: 'settings', songStart: value })}
           />
           <AnswerModeSwitch settings={settings} change={change} />
+          <PhoneHostField settings={settings} players={props.players} change={change} />
           <Button
             variant="tonal"
             size="lg"
