@@ -85,8 +85,11 @@ const rowChanges = (record: CsvRecord, values: ReadonlyMap<number, string>): Cha
   ];
 };
 
+// `changes` are in text order. Two changes at the same offset (an empty last cell and the cells added after it) are
+// applied last one first, so each insert lands before the one that follows it in the text.
 const applyChanges = (text: string, changes: Change[]): string =>
   [...changes]
+    .reverse()
     .sort((a, b) => b.at - a.at)
     .reduce((current, { at, remove, insert }) => current.slice(0, at) + insert + current.slice(at + remove), text);
 

@@ -39,6 +39,36 @@ describe('setYearInCsv', () => {
     );
   });
 
+  it('writes the year into an empty last year cell, before a new year_checked column', () => {
+    expect(setYearInCsv(`title,artist,spotify,year\nT,A,${link('T1')},\n`, 'T1', 1999)).toBe(
+      `title,artist,spotify,year,year_checked\nT,A,${link('T1')},1999,yes\n`,
+    );
+    expect(setYearInCsv(`title,artist,spotify,year\r\nT,A,${link('T1')},\r\n`, 'T1', 1999)).toBe(
+      `title,artist,spotify,year,year_checked\r\nT,A,${link('T1')},1999,yes\r\n`,
+    );
+    expect(setYearInCsv(`title,artist,spotify,year\nT,A,${link('T1')},`, 'T1', 1999)).toBe(
+      `title,artist,spotify,year,year_checked\nT,A,${link('T1')},1999,yes`,
+    );
+  });
+
+  it('writes the year into an empty last year cell when the year_checked column is there', () => {
+    expect(setYearInCsv(`spotify,year,year_checked\n${link('T1')},\n`, 'T1', 1999)).toBe(
+      `spotify,year,year_checked\n${link('T1')},1999,yes\n`,
+    );
+    expect(setYearInCsv(`spotify,year,year_checked\r\n${link('T1')},,\r\n`, 'T1', 1999)).toBe(
+      `spotify,year,year_checked\r\n${link('T1')},1999,yes\r\n`,
+    );
+  });
+
+  it('writes the year into a short row that ends in an empty year cell', () => {
+    expect(setYearInCsv(`spotify,year,note,year_checked\n${link('T1')},\n`, 'T1', 1999)).toBe(
+      `spotify,year,note,year_checked\n${link('T1')},1999,,yes\n`,
+    );
+    expect(setYearInCsv(`spotify,year,note\r\n${link('T1')},\r\n`, 'T1', 1999)).toBe(
+      `spotify,year,note,year_checked\r\n${link('T1')},1999,,yes\r\n`,
+    );
+  });
+
   it('gives null when the file has no row of the song', () => {
     expect(setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T9', 1980)).toBeNull();
   });
