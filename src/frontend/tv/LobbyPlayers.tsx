@@ -56,7 +56,7 @@ const QuickAdd = (): ReactNode => {
           error={problem ? t.joinErrors[problem] : undefined}
           onChange={(event) => setName(shapeName(event.target.value))}
         />
-        <Button type="submit" variant="tonal" size="lg" icon="plus" data-testid="quick-add" disabled={busy}>
+        <Button type="submit" variant="tonal" size="xl" icon="plus" data-testid="quick-add" disabled={busy}>
           {t.addPhoneless}
         </Button>
       </div>
@@ -119,7 +119,7 @@ export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; o
         {players.map((player) => (
           <PlayerCard key={player.id} player={player} compact={compact} />
         ))}
-        <li className={styles.waiting}>
+        <li className={styles.waiting} data-testid="lobby-waiting">
           <Icon name="plus" size={40} />
           <span>{t.waiting}</span>
         </li>
