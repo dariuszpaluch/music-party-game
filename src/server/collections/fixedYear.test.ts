@@ -1,5 +1,5 @@
-import fsPromises from 'fs/promises';
 import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import fsPromises from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
 
@@ -160,10 +160,7 @@ describe('writeFixedYear', () => {
     writeFileSync(path.join(dir, 'b.csv'), csv);
     const readOnly = Object.assign(new Error('read-only file system'), { code: 'EROFS' });
     const writeFile = fsPromises.writeFile;
-    jest
-      .spyOn(fsPromises, 'writeFile')
-      .mockImplementationOnce(writeFile)
-      .mockRejectedValueOnce(readOnly);
+    jest.spyOn(fsPromises, 'writeFile').mockImplementationOnce(writeFile).mockRejectedValueOnce(readOnly);
 
     await expect(writeFixedYear(dir, 'T1', 1981)).rejects.toBe(readOnly);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
