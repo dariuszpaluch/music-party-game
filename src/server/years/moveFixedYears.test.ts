@@ -1,8 +1,9 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
 import { KvStore } from '../core';
+import { readSavedData, SAVED_RENAMES } from '../core/kv/savedData';
 import { moveFixedYears } from './moveFixedYears';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
@@ -14,6 +15,12 @@ describe('moveFixedYears', () => {
   let log: jest.Mock;
 
   const file = (): string => readFileSync(path.join(dir, 'songs.csv'), 'utf8');
+  const savedYears = async (): Promise<unknown> => {
+    const saved = await store.get('years');
+
+    return saved && readSavedData(saved.value, SAVED_RENAMES.years);
+  };
+  const UNMATCHED = { T9: { collectionYear: 2000, year: 2001, status: 'fixed' } };
 
   beforeEach(async () => {
     dir = mkdtempSync(path.join(tmpdir(), 'move-years-'));
@@ -46,11 +53,22 @@ describe('moveFixedYears', () => {
     store.close();
   });
 
-  it('writes each Fixed year into its CSV row with the mark, then deletes the key with its Original years', async () => {
+  it('writes each Fixed year into its CSV row with the mark, and keeps only the Fixed years it did not write', async () => {
     await moveFixedYears({ store, dir, log });
 
     expect(file()).toBe(
       `artist,title,year,spotify,year_checked\nA,One,1978,${link('T1')},yes\nB,Two,1990,${link('T2')}\n`,
+    );
+    expect(await savedYears()).toEqual(UNMATCHED);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('T9'));
+  });
+
+  it('deletes the key with its Original years when it wrote every Fixed year', async () => {
+    writeFileSync(path.join(dir, 'more.csv'), `year,spotify\n2000,${link('T9')}\n`);
+    await moveFixedYears({ store, dir, log });
+
+    expect(readFileSync(path.join(dir, 'more.csv'), 'utf8')).toBe(
+      `year,spotify,year_checked\n2001,${link('T9')},yes\n`,
     );
     expect(await store.get('years')).toBeNull();
   });
@@ -61,6 +79,24 @@ describe('moveFixedYears', () => {
     await moveFixedYears({ store, dir, log });
 
     expect(file()).toBe(moved);
+    expect(await savedYears()).toEqual(UNMATCHED);
+  });
+
+  it('keeps the whole key and writes nothing when the folder has no collection file', async () => {
+    rmSync(path.join(dir, 'songs.csv'));
+    const before = await store.get('years');
+    await moveFixedYears({ store, dir, log });
+
+    expect(await store.get('years')).toEqual(before);
+    expect(readdirSync(dir)).toEqual([]);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('no collection file'));
+  });
+
+  it('keeps the whole key when the folder is missing', async () => {
+    const before = await store.get('years');
+    await moveFixedYears({ store, dir: path.join(dir, 'missing'), log });
+
+    expect(await store.get('years')).toEqual(before);
   });
 
   it('keeps the key and logs the reason when the folder is read only, and moves on a later run', async () => {
@@ -75,7 +111,7 @@ describe('moveFixedYears', () => {
     await moveFixedYears({ store, dir, log });
 
     expect(file()).toContain(`A,One,1978,${link('T1')},yes`);
-    expect(await store.get('years')).toBeNull();
+    expect(await savedYears()).toEqual(UNMATCHED);
   });
 
   it('does nothing without the key', async () => {
