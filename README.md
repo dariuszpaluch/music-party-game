@@ -14,7 +14,7 @@ The idea comes from the card game Hitster. This app is not affiliated with it or
 ## Features
 
 - The TV shows the game. Guests join on their phones with a QR code. There is no app to install.
-- The Songs play on your own speaker through Spotify Connect, for example Sonos.
+- The Songs play on your own speaker through Spotify Connect.
 - Each player builds a Timeline of Cards in the order of their years. A right title and artist earns a Token.
 - Tokens buy a Steal of the Card in another player's Turn, a Skip to the next Card or a Trade for a new Card.
 - The host can look up the original year of each Song, so a remaster does not count with its own year.
@@ -28,7 +28,7 @@ Each player starts with 1 Card on their Timeline and 2 Tokens. On your Turn a So
 
 The other players can pay a Token to steal. If your Position is wrong and the Thief's Position is right, the Thief gets the Card. The Reveal shows the year. A right Position keeps the Card on your Timeline. When a player reaches the Target number of Cards, the Round is played to its end, and the player with the most Cards wins.
 
-The full rules are in the [feature docs](docs/features/README.md): [turn](docs/features/turn.md), [steal](docs/features/steal.md), [tokens](docs/features/tokens.md), [game end](docs/features/game-end.md).
+The app has its own rules and does not copy a rulebook. The full rules are in the [feature docs](docs/features/README.md): [turn](docs/features/turn.md), [steal](docs/features/steal.md), [tokens](docs/features/tokens.md), [game end](docs/features/game-end.md).
 
 ## What you need
 

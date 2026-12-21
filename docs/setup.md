@@ -1,12 +1,6 @@
 # Setup
 
-How to install and run the app at home. How to run an evening: [party.md](party.md). How to make song lists: [collections.md](collections.md).
-
-## What you need
-
-- Node 24 and pnpm, or Docker.
-- A Music service. Today only Spotify: [music-services/spotify.md](music-services/spotify.md) says what the Spotify account needs.
-- Collections: CSV files with Spotify links. See [collections.md](collections.md).
+How to install and run the app at home. What you need first: [README](../README.md#what-you-need). How to run an evening: [party.md](party.md). How to make song lists: [collections.md](collections.md).
 
 ## Run with Docker
 
@@ -20,7 +14,7 @@ This builds the image from the source and serves the app on port 3007. The data 
 
 A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see [CI and releases](../CONTRIBUTING.md#ci-and-releases)). To use it, replace `build: .` with `image: ghcr.io/dariuszpaluch/music-party-game:<version>` in `docker-compose.yml`.
 
-In `.env`, also set `MUSIC_PARTY_PUBLIC_URL=http://<laptop-ip>:3007` and `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` ([the two addresses](#the-two-addresses)). Docker runs in production mode: without them, the QR code shows the address of the TV page (`127.0.0.1`), which phones cannot open, and the Spotify login is refused.
+In `.env`, also set the two addresses ([below](#the-two-addresses)). Docker runs in production mode: without them, the QR code shows the address of the TV page (`127.0.0.1`), which phones cannot open, and the Spotify login is refused.
 
 Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`.
 
@@ -28,7 +22,7 @@ Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `ht
 
 Two addresses matter in production, and they can differ:
 
-- `MUSIC_PARTY_PUBLIC_URL` is the address the phones open. It goes into the QR code, for example `http://192.168.1.10:3007`.
+- `MUSIC_PARTY_PUBLIC_URL` is the address the phones open. It goes into the QR code. At home, set `MUSIC_PARTY_PUBLIC_URL=http://<laptop-ip>:3007`, for example `http://192.168.1.10:3007`.
 - `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login. The redirect URI is `<this address>/api/spotify/callback`, and Spotify has rules for it ([the redirect URI rules](music-services/spotify.md#your-own-spotify-app)). Without an `https` domain, set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
 
 With a domain behind a reverse proxy, set only `MUSIC_PARTY_PUBLIC_URL` to the `https` address: the login uses it too.
