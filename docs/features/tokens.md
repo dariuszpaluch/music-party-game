@@ -19,6 +19,8 @@
 
 Tokens are drawn as LED records. Design note: at 5 tokens the "+1 żeton" hint is not shown on the phone.
 
+On the phone, Skip and "Zatwierdź" share one row: Skip takes 30% on the left, "Zatwierdź" 70%. Skip still asks "Pominąć piosenkę?" first. Design note: canvas F5 keeps Skip under "Zatwierdź"; the Feedback 2 decision moved it next to it, so a player does not hit it by mistake.
+
 ## Code
 
 - `src/server/game/spendRules.ts` - `spendRefusal`: who may Skip, Trade or Steal now, and the refusal code when not. The rules and the views both use it, so a screen shows a button only when the Move is not refused.

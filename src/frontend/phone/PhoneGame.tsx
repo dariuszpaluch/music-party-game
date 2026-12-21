@@ -134,19 +134,21 @@ const SelectionTimeline = ({
           </p>
         )}
         {skip.problem}
-        <Button
-          variant="primary"
-          size="xl"
-          full
-          data-testid="confirm-selection"
-          disabled={mySelection === null || confirming.sending}
-          onClick={confirm}
-        >
-          {t.confirmSelectionShort}
-        </Button>
-        <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
-          {t.skip}
-        </Button>
+        <div className={styles.confirmRow}>
+          <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
+            {t.skip}
+          </Button>
+          <Button
+            variant="primary"
+            size="xl"
+            full
+            data-testid="confirm-selection"
+            disabled={mySelection === null || confirming.sending}
+            onClick={confirm}
+          >
+            {t.confirmSelectionShort}
+          </Button>
+        </div>
       </div>
     </>
   );

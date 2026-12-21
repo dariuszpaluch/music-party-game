@@ -10,6 +10,21 @@ const turnCard = async (page: Page): Promise<{ title: string; artist: string }> 
     artist: string;
   };
 
+/** Skip takes 30% of the row on the left, so a tap meant for "Zatwierdź" does not hit it. */
+const expectSkipLeftOfConfirm = async (phone: Page): Promise<void> => {
+  const skip = await phone.getByTestId('skip').boundingBox();
+  const confirm = await phone.getByTestId('confirm-selection').boundingBox();
+  expect(skip && confirm).toBeTruthy();
+
+  if (!skip || !confirm) {
+    return;
+  }
+
+  expect(skip.y).toBeCloseTo(confirm.y, 0);
+  expect(skip.x + skip.width).toBeLessThan(confirm.x);
+  expect(skip.width / (skip.width + confirm.width)).toBeCloseTo(0.3, 2);
+};
+
 test(
   'skip asks first, costs 1 token and gives a new song while the TV still shows "?"',
   { tag: '@phone-only' },
@@ -23,6 +38,7 @@ test(
     await expect(active.getByTestId('trade')).toHaveCount(0);
 
     await active.getByTestId('position-0').click();
+    await expectSkipLeftOfConfirm(active);
     await active.getByTestId('skip').click();
     await expect(active.getByTestId('ask')).toContainText('Pominąć piosenkę?');
     await expect(active.getByTestId('ask')).toContainText('-1 żeton');

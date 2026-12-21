@@ -25,6 +25,13 @@
   background: var(--bg);
 }
 
+/* Skip is small and on the left, so a tap meant for "Zatwierdź" does not hit it */
+.confirmRow {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  gap: 10px;
+}
+
 .problem {
   font-size: 15px;
   line-height: 1.4;
