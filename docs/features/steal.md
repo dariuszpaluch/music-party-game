@@ -19,7 +19,7 @@
 ## Design
 
 Design notes:
-- The steal button is lime (`steal` variant), not gold: lime is only for steals.
+- The steal button is lime (`steal` variant), not gold: lime is only for steals. One exception: the TV Reveal shows the new card of a right Position with a lime frame and a lime chip, as the board does (`turn.md`).
 - The thief's Selection screen (`ThiefSelection`) has no "Wróć" button: a thief cannot back out, the clock runs.
 - The TV reveal of a Stolen card keeps the Active player in the Player tab ("złe miejsce"). The Timeline box shows the thief's Timeline with a lime frame, and the steal result under the cards names the thief.
 
