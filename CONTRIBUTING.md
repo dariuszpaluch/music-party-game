@@ -22,4 +22,4 @@ Your contribution is under the [MIT licence](LICENSE) of the project.
 
 ## Security
 
-Do not report a security hole in a public issue. Use GitHub private vulnerability reporting: the "Security" tab of the repo, then "Report a vulnerability".
+Do not report a security hole in a public issue. See [SECURITY.md](SECURITY.md).
