@@ -50,8 +50,8 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
   });
   const items = data?.items ?? [];
   const hasMore = data !== undefined && items.length === limit && data.total > limit;
-  const pickedIds = items.map(({ spotifyId }) => spotifyId).filter((id) => selected.has(id));
-  const isAllPicked = items.length > 0 && pickedIds.length === items.length;
+  const selectedIds = items.map(({ spotifyId }) => spotifyId).filter((id) => selected.has(id));
+  const isAllSelected = items.length > 0 && selectedIds.length === items.length;
 
   const startOver = (): void => {
     setLimit(SONGS_PAGE_SIZE);
@@ -80,7 +80,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
 
   useEffect(() => {
     if (allRef.current) {
-      allRef.current.indeterminate = pickedIds.length > 0 && !isAllPicked;
+      allRef.current.indeterminate = selectedIds.length > 0 && !isAllSelected;
     }
   });
 
@@ -172,17 +172,17 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
         />
       </div>
 
-      {pickedIds.length > 0 && (
+      {selectedIds.length > 0 && (
         <div className={styles.selection} role="toolbar" aria-label={t.songsSelection} data-testid="songs-selection">
           <b className={styles.selected} data-testid="songs-selected">
-            {t.songsSelected(pickedIds.length)}
+            {t.songsSelected(selectedIds.length)}
           </b>
           <span className={styles.spacer} />
           <Button
             size="sm"
             icon="ban"
             data-testid="songs-switch-off"
-            onClick={() => void switchSongs(pickedIds, false)}
+            onClick={() => void switchSongs(selectedIds, false)}
           >
             {t.songsSwitchOff}
           </Button>
@@ -190,11 +190,11 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
             size="sm"
             icon="check"
             data-testid="songs-switch-on"
-            onClick={() => void switchSongs(pickedIds, true)}
+            onClick={() => void switchSongs(selectedIds, true)}
           >
             {t.songsSwitchOn}
           </Button>
-          <Button size="sm" icon="search" data-testid="songs-check-years" onClick={() => void start(pickedIds)}>
+          <Button size="sm" icon="search" data-testid="songs-check-years" onClick={() => void start(selectedIds)}>
             {t.songsCheckYears}
           </Button>
           <Button size="sm" variant="ghost" data-testid="songs-unselect" onClick={() => setSelected(new Set())}>
@@ -217,11 +217,11 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
         <div className={`${styles.head} ${listStyles.cols}`}>
           <Checkbox
             ref={allRef}
-            checked={isAllPicked}
+            checked={isAllSelected}
             disabled={!items.length}
             aria-label={t.songsSelectAll}
             data-testid="songs-select-all"
-            onChange={() => setSelected(new Set(isAllPicked ? [] : items.map(({ spotifyId }) => spotifyId)))}
+            onChange={() => setSelected(new Set(isAllSelected ? [] : items.map(({ spotifyId }) => spotifyId)))}
           />
           <span aria-hidden="true">{t.songsColumns.on}</span>
           <span aria-hidden="true">{t.songsColumns.year}</span>
