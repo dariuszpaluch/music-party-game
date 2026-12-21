@@ -151,6 +151,9 @@ Random **Songs** of the picked **Collections** that the **Speaker** plays at the
 The reason why a **Song** does not play. Only the **Host** sees it and fixes it.
 _PL_: problem z muzyką
 
+**Player tab**:
+The part of the **TV** over the **Active player**'s **Timeline** that shows the player: avatar, name and status. It joins the **Timeline** in one L shape.
+
 ### Turns
 
 **Turn**:

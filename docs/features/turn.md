@@ -4,7 +4,7 @@ One player at a time is active. The phone of the active player gives the Positio
 
 ## What it does
 
-1. **Selection.** The active player gets a hidden song and taps a Position (Position 0 = before the first card). A tap is only a Selection (the TV shows a dashed "?" card, and a reload keeps it). "Zatwierdź" makes it the Confirmed selection.
+1. **Selection.** The active player gets a hidden song and taps a Position (Position 0 = before the first card). A tap is only a Selection (a reload keeps it; the TV does not show it). "Zatwierdź" makes it the Confirmed selection.
 2. **Ask** ("Znasz tytuł i wykonawcę?", phone turns only). NIE, or no answer in 10 s, gives the Answer with no title and no token, and the steal window opens at once. TAK starts the Answer step.
 3. **Answer step.** The host setting "Tytuł na telefonie" decides for all players: typed or out loud. Time out gives the Answer with no title.
 4. **Steal window.** See `steal.md`. With nobody who can steal, the reveal comes at once.
@@ -35,6 +35,7 @@ Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 ## Design
 
 Design notes:
+- The TV turn has two parts that keep their place and size in every step (layout A). On the left the Player tab (avatar, name, status) joins the Timeline in one L shape. On the right, in the corner of the L, the song part shows the Clock of the step. The Timeline has no header: the Player tab says whose it is.
 - The TV reveal uses the layout of the turn: song panel and result on top, timeline full width, player list on the right. A Stolen card shows the thief's timeline.
 - The TV player list shows a Podium over the list, but only after the first point of the game: before it, all players are equal and a podium says nothing. Players who are equal on Cards and Tokens share a step (1, 1, 3), and the label then names every tied leader. The podium is drawn 2-1-3; a screen reader reads it in place order.
 - The podium opens once: its height grows from 0 and it slides in from the top, so the list moves down. `TvGame` remembers that it was shown, because the turn and the reveal each mount their own player list. A TV that loads after the first point shows it at once. With reduced motion it is in place at once.
@@ -47,7 +48,7 @@ Design notes:
 
 - The turn steps are `placing` (the Selection, the Ask step and the Answer step), `stealing` and `revealed`.
 - `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `startNextTurn` moves the game to the next Turn, for "Następny" and for the removal of the Active player. `whatComesNext` tells what comes next without a change; the TV view sends who plays next from `whoComesNext`, the same rule without the Card (`next`). `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
-- `src/frontend/tv/game/mainScreen.ts` - `mainScreen` chooses the main TV screen (`turn`, `revealAnimation`, `reveal`, `nobody`) with its data, and `nextLabelOf` gives the "Następny" label. `TvGame` only switches on the kind. `TurnMain` reads the Turn from `table.turn`.
+- `src/frontend/tv/game/mainScreen.ts` - `mainScreen` chooses the main TV screen (`turn`, `revealAnimation`, `reveal`, `nobody`) with its data, and `nextLabelOf` gives the "Następny" label. `TvGame` only switches on the kind. `TurnMain` reads the Turn from `table.turn`. `PlayerBoard` is the L layout (`tab`, `song`, the Timeline as children), `PlayerTab` the Player tab, and `TurnSong` the Clock of the step.
 - `src/frontend/tv/game/podium.ts` - `podiumOf` gives the Podium from the one ranking rule (`rankByScore`), or `null` before the first point. `PlayerList` draws it.
 
 ## Decisions and limits
@@ -63,7 +64,7 @@ Design notes:
 - A clock that ends in "Następny" is recorded as a host move in the undo stack, not as a move of the player whose turn it was.
 - A turn that starts in a paused game waits with its full time until "Wznów".
 - Text matching (`text/normalize.ts`): "ł" has no accent form, so it is mapped by hand. The cleaning cuts brackets, " - 2004 Remaster" and "feat. ...", but keeps the original text when nothing else is left. A leading "The" is dropped from an artist. `primaryArtistWords` is for a search query ("Jay-Z & Alicia Keys" gives "jay z"). A typed answer and a card use the same artist list, so one artist in common is enough.
-- On the phone a tap on a Position is only a Selection: the server keeps it for a reload and for the timeout, and the TV shows it as a dashed preview. "Zatwierdź" makes it the Confirmed selection and starts the ask step. When the Selection clock runs out with a Selection, the server confirms it. The phone shows the tap at once; the Selection of the server wins once no tap waits for its answer (a reload, an undo, a skip).
+- On the phone a tap on a Position is only a Selection: the server keeps it for a reload and for the timeout, and the TV does not show it: the card of the Turn goes on the TV Timeline only after the Confirmed selection. "Zatwierdź" makes it the Confirmed selection and starts the ask step. When the Selection clock runs out with a Selection, the server confirms it. The phone shows the tap at once; the Selection of the server wins once no tap waits for its answer (a reload, an undo, a skip).
 - The open timeline sheet would cover what a player must do in time, so `MeBar` is disabled on the screens in `URGENT` ("Kradnę!", the Thief's Selection, the Ask step and the Answer step). `say` and `type` exist only while a Position is confirmed.
 - The skip question ("Tak / Nie", `useSpend`) lives on the Selection screen only, and only while the player can pay for it. It closes when the turn or its step changes (`turnKey`), when the Position is confirmed, or when the action stops being possible (a pause keeps it, tokens spent elsewhere close it).
 - `TypeScreen` keeps the typed answer for a reload (`draft.ts`: one draft, `sessionStorage`) and does not send it when the time runs out. A refused Answer leaves the turn open, so the draft is saved again. "Not your turn" on a phone means the live view is a moment behind: it shows no error and moves on by itself. The draft is keyed by `cardKey`: a new Card (Skip, Repeat turn, Omit song, the next Turn) starts with an empty draft, and a Trade or an Undo back to the Selection of the same Card keeps it. `cardKey` is a hash of the turn id, so the phone does not get the id that host clicks name, and it holds no song data. The draft is also cleared when the game is not `playing`. The bonus line under the title field is hidden at the token cap, because a good answer wins no token there.

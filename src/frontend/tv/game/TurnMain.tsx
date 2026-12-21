@@ -1,18 +1,17 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type { AnswerMode, AskStep, ClockView, PlayerWithSpends, PublicPlayer, TableView } from '../../../shared/game';
+import type { AnswerMode, AskStep, PlayerWithSpends, PublicPlayer, TableView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
-import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { positionBounds } from '../../shared/timeline';
-import { Icon } from '../../ui/Icon';
 import { PositionButton } from '../../ui/PositionButton';
 import { SongCard } from '../../ui/SongCard';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTvText } from '../tvLang';
 import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
+import { PlayerBoard, PlayerTab } from './PlayerBoard';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import { MysteryCard, StealCard } from './TimelineMarks';
-import { HostStepTile, TurnClock, type ClockKind } from './TurnClock';
+import { TurnSong } from './TurnClock';
 import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN, type TimelineLayout } from './turnLayout';
 import styles from './TurnMain.module.css';
 import { useFlip } from './useFlip';
@@ -88,7 +87,7 @@ export const TurnMain = ({
   onPodiumEntered?: () => void;
 }): ReactNode => {
   const t = useTvText();
-  const { position, confirmedSelection, selection, steal, clock, ask } = table.turn;
+  const { position, confirmedSelection, steal, clock, ask } = table.turn;
   const { timeline } = active;
   const [hostSelection, setHostSelection] = useState<number | null>(null);
   const tall = useMediaQuery(TALL_SCREEN);
@@ -107,8 +106,8 @@ export const TurnMain = ({
     steal: t.hostStatus.steal,
   };
   const turnState = turnStep ? hostStatus[turnStep] : askState;
-  const shownPosition = position ?? selection ?? confirmedSelection ?? (turnStep === 'place' ? hostSelection : null);
-  const mysteryPosition = hostSelects ? null : shownPosition;
+  const shownPosition = position ?? confirmedSelection ?? (turnStep === 'place' ? hostSelection : null);
+  const mysteryPosition = hostSelects ? null : (position ?? confirmedSelection);
   const pointed = position === null && mysteryPosition !== null;
 
   const clickPosition = (index: number): void => {
@@ -169,77 +168,33 @@ export const TurnMain = ({
     );
   };
 
-  const mystery = (inPosition: boolean): ReactNode => (
-    <MysteryCard
-      player={inPosition ? active : undefined}
-      size={inPosition ? size : 'md'}
-      pointed={pointed && inPosition}
-      className={inPosition ? styles.inPosition : styles.heroMystery}
-    />
-  );
-  const clockSize = low ? 'md' : 'lg';
-
-  const heroClock = (): ReactNode => {
-    if (turnStep === 'place' || turnStep === 'answerStep') {
-      return <HostStepTile step={turnStep} clock={clock && clock.name !== 'thiefSelection' ? clock : null} />;
-    }
-
-    if (clock?.name === 'thiefSelection' && steal) {
-      return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={clockSize} />;
-    }
-
-    if (steal) {
-      return <TurnClock kind="steal" clock={steal} size={clockSize} />;
-    }
-
-    const kinds: Partial<Record<ClockView['name'], ClockKind>> = {
-      answerStep: 'answerStep',
-      selection: 'selection',
-      ask: 'ask',
-    };
-    const kind = clock && kinds[clock.name];
-
-    return clock && kind && <TurnClock kind={kind} clock={clock} size={clockSize} answerMode={answerMode} />;
-  };
+  const mystery = <MysteryCard player={active} size={size} pointed={pointed} className={styles.inPosition} />;
 
   return (
     <main className={styles.main}>
       <section className={styles.left} ref={left} data-host-panel={hasHostPanel}>
-        <div className={styles.nowPlaying}>
-          <div className={styles.who}>
-            <PlayerAvatar avatar={active.avatar} className={styles.bigAvatar} />
-            <span className={styles.kicker}>{t.nowPlaying}</span>
-            <h1 className={styles.name} data-testid="active-player">
-              {active.name}
-            </h1>
-            {(turnStep || askState) && (
-              <div className={styles.state}>
-                <Icon name="audio-lines" size={22} />
-                <span data-testid="turn-state">{turnState}</span>
-              </div>
-            )}
-          </div>
-          <div className={styles.right}>
-            {shownPosition === null && !hostSelects && mystery(false)}
-            {heroClock()}
-          </div>
-        </div>
-
-        <div className={styles.timelineBox}>
-          <div className={styles.timelineHead}>
-            <h2 className={styles.timelineTitle}>{t.timelineTitle(active.name, timeline.length)}</h2>
-            <span className={styles.olderNewer}>{t.olderNewer}</span>
-          </div>
+        <PlayerBoard
+          tab={<PlayerTab player={active} status={turnState} />}
+          song={
+            <TurnSong
+              hostStep={turnStep}
+              clock={clock}
+              steal={steal}
+              answerMode={answerMode}
+              size={low ? 'md' : 'lg'}
+            />
+          }
+        >
           <div className={styles.timeline} data-testid="tv-timeline" data-size={size}>
             {timeline.map((card, i) => (
               <div key={i} className={styles.pair}>
-                {i === mysteryPosition ? mystery(true) : positionAt(i)}
+                {i === mysteryPosition ? mystery : positionAt(i)}
                 <SongCard card={card} size={size} data-testid="tv-card" data-flip={`card-${i}`} />
               </div>
             ))}
-            {mysteryPosition === timeline.length ? mystery(true) : positionAt(timeline.length)}
+            {mysteryPosition === timeline.length ? mystery : positionAt(timeline.length)}
           </div>
-        </div>
+        </PlayerBoard>
         {hasHostPanel && (
           <HostPlayPanel
             active={active}

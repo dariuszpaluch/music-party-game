@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 
 import { AVATARS } from '../src/shared/avatars';
-import type { ClockView, TvView, PublicCard, PlayerWithSpends, StealWindow, TableView } from '../src/shared/game';
+import type {
+  AskStep,
+  ClockView,
+  TvView,
+  PublicCard,
+  PlayerWithSpends,
+  StealWindow,
+  TableView,
+} from '../src/shared/game';
 import { ANSWER_MAX_LENGTH, DEFAULT_SETTINGS, PLAYER_COLORS } from '../src/shared/game';
 import { expect, test } from './support';
 
@@ -38,20 +46,26 @@ const players = (activeCards: number, activePhone = true): PlayerWithSpends[] =>
 const view = ({
   activeCards = 3,
   confirmedSelection = null,
+  selection = null,
   steal = null,
   clock = null,
+  ask = null,
+  paused = false,
   activePhone = true,
 }: {
   activeCards?: number;
   confirmedSelection?: number | null;
+  selection?: number | null;
   steal?: StealWindow | null;
   clock?: ClockView | null;
+  ask?: AskStep | null;
+  paused?: boolean;
   activePhone?: boolean;
 }): TvView => {
   const list = players(activeCards, activePhone);
   const playerAfterKasia = list[list.findIndex(({ id }) => id === 'kasia') + 1].id;
   const table: TableView = {
-    paused: false,
+    paused,
     turnSkip: [],
     round: 4,
     target: 10,
@@ -63,10 +77,10 @@ const view = ({
       step: steal ? 'stealing' : 'placing',
       position: steal ? 2 : null,
       confirmedSelection,
-      selection: null,
+      selection,
       steal,
       clock,
-      ask: null,
+      ask,
       reveal: null,
     },
     trade: null,
@@ -183,6 +197,21 @@ test(
     await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
     await expect(tv.getByTestId('selection-countdown').getByRole('timer')).toHaveAccessibleName('41 s');
     await expect(tv.getByTestId('turn-state')).toHaveCount(0);
+    await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
+  },
+);
+
+test(
+  'the card of the Turn shows on the timeline only after a Confirmed selection',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const timeline = tv.getByTestId('tv-timeline');
+    await showTurn(tv, view({ selection: 1, clock: clockOf('selection', 41_000, 60_000) }));
+    await expect(timeline.getByTestId('tv-card')).toHaveCount(3);
+    await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
+    await showTurn(tv, view({ confirmedSelection: 1, ask: 'open', clock: clockOf('ask', 8_000, 10_000) }));
+    await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
   },
 );
 
@@ -442,6 +471,99 @@ for (const size of SIZES) {
       await expect(answer).toHaveText(`„${LONGEST_ANSWER.title}” · „${LONGEST_ANSWER.artist}”`);
       await expect(answer).toBeInViewport({ ratio: 1 });
       expect(await answer.evaluate((text) => text.scrollHeight <= text.clientHeight)).toBe(true);
+    },
+  );
+}
+
+const TURN_STEPS = [
+  {
+    step: 'Selection',
+    countdown: 'selection-countdown',
+    tvView: view({ clock: clockOf('selection', 41_000, 60_000) }),
+  },
+  {
+    step: 'Ask step',
+    countdown: 'ask-countdown',
+    tvView: view({ confirmedSelection: 1, ask: 'open', clock: clockOf('ask', 8_000, 10_000) }),
+  },
+  {
+    step: 'Answer step',
+    countdown: 'answer-step-countdown',
+    tvView: view({ confirmedSelection: 1, ask: 'yes', clock: clockOf('answerStep', 12_000, 20_000) }),
+  },
+  { step: 'Steal window', countdown: 'steal-countdown', tvView: view({ steal: { ...stealOf([]), thief: null } }) },
+  {
+    step: 'Pause',
+    countdown: 'selection-countdown',
+    tvView: view({ paused: true, clock: { ...clockOf('selection', 41_000, 60_000), frozen: true } }),
+  },
+] as const;
+
+const turnPartsOf = (tv: Page) =>
+  tv.evaluate(() => {
+    const boxOf = (testId: string) => {
+      const element = document.querySelector(`[data-testid="${testId}"]`);
+      const rect = element?.getBoundingClientRect();
+
+      return {
+        left: Math.round(rect?.left ?? -1),
+        top: Math.round(rect?.top ?? -1),
+        right: Math.round(rect?.right ?? -1),
+        bottom: Math.round(rect?.bottom ?? -1),
+        isCut: !element || element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight,
+      };
+    };
+
+    const root = document.documentElement;
+
+    return {
+      tab: boxOf('player-tab'),
+      song: boxOf('turn-song'),
+      timelineBox: boxOf('timeline-box'),
+      pageScrolls: root.scrollHeight > root.clientHeight || root.scrollWidth > root.clientWidth,
+      viewport: { width: innerWidth, height: innerHeight },
+    };
+  });
+
+for (const size of [
+  { width: 1920, height: 1080 },
+  { width: 1440, height: 810 },
+]) {
+  test(
+    `every step of the Turn keeps the player on the left and the song on the right, with nothing cut, at ${size.width}x${size.height}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      const tabSizes: { step: string; width: number; height: number }[] = [];
+
+      for (const { step, countdown, tvView } of TURN_STEPS) {
+        await showTurn(tv, tvView, size);
+        await expect(tv.getByTestId('player-tab').getByTestId('active-player'), step).toHaveText('Kasia');
+        await expect(tv.getByTestId('turn-song').getByTestId(countdown), step).toBeVisible();
+        await expect(tv.getByTestId('tv-game'), step).not.toContainText('Oś czasu');
+        await expect(tv.getByTestId('tv-game'), step).not.toContainText('starsze');
+        const { tab, song, timelineBox, pageScrolls, viewport } = await turnPartsOf(tv);
+        await tv.screenshot({ path: test.info().outputPath(`${step}-${size.width}x${size.height}.png`) });
+
+        expect({ step, pageScrolls, tabIsCut: tab.isCut, songIsCut: song.isCut }).toEqual({
+          step,
+          pageScrolls: false,
+          tabIsCut: false,
+          songIsCut: false,
+        });
+        expect(timelineBox.bottom <= viewport.height && timelineBox.right <= viewport.width, step).toBe(true);
+        expect({ step, tabJoinsTimeline: tab.left === timelineBox.left && tab.bottom === timelineBox.top }).toEqual({
+          step,
+          tabJoinsTimeline: true,
+        });
+        expect(song.left >= tab.right && song.bottom <= timelineBox.top && song.right <= timelineBox.right, step).toBe(
+          true,
+        );
+        tabSizes.push({ step, width: tab.right - tab.left, height: tab.bottom - tab.top });
+      }
+
+      const [first] = tabSizes;
+      expect(tabSizes).toEqual(tabSizes.map(({ step }) => ({ ...first, step })));
     },
   );
 }

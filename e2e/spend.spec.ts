@@ -54,7 +54,7 @@ test(
 
     await expect(tv.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     expect((await turnCard(page)).title).not.toBe(before.title);
-    await expect(tv.getByTestId('mystery-card')).toBeVisible();
+    await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
     await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'false');
     await expect(active.getByTestId('skip')).toBeEnabled();
@@ -110,7 +110,7 @@ test(
     expect(years).toHaveLength(cards + 1);
     expect(years).toEqual([...years].sort((a, b) => a - b));
     await expect(first.other.getByTestId('my-turn')).toBeVisible();
-    await expect(tv.getByTestId('mystery-card')).toBeVisible();
+    await expect(tv.getByTestId('selection-countdown')).toBeVisible();
 
     await tv.getByTestId('undo').click();
     await tv.getByTestId('confirm-yes').click();

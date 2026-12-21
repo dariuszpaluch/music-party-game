@@ -29,7 +29,7 @@ test(
     await expect(tv.getByTestId('tv-card-count')).toHaveText(['1', '1']);
     await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
     await expect(tv.getByTestId('turn-state')).toHaveCount(0);
-    await expect(tv.getByTestId('mystery-card')).toBeVisible();
+    await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await expect(tv.getByTestId('next-turn')).toBeDisabled();
     const { name, active, otherName, other } = await activePhones(tv, phones);
     await expect(active.getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
@@ -137,7 +137,7 @@ test(
 );
 
 test(
-  'the TV shows the position a phone points at, and a reload of the TV and of the phones in the middle of a turn keeps the turn',
+  'the TV shows the card of the Turn only after the Confirmed selection, and a reload of the TV and of the phones in the middle of a turn keeps the turn',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { tv, phones } = await setUpTable(party, page);
@@ -146,7 +146,8 @@ test(
     const timeline = tv.getByTestId('tv-timeline');
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('position-1').click();
-    await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(active.getByTestId('position-1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('confirm-selection').click();
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await knowTitle(active);
@@ -194,26 +195,28 @@ test.describe('with motion', () => {
   test.use({ motion: true });
 
   test(
-    'the "?" card slides only when it moves, not after a layout change',
+    'a card of the timeline slides only when the "?" card goes in before it, not after a layout change',
     { tag: '@phone-only' },
     async ({ page, party }) => {
       const { tv, phones } = await setUpTable(party, page, true);
       await startGame(tv);
       const { active } = await activePhones(tv, phones);
       await tv.evaluate(() => {
-        const flips = { count: 0 };
+        const flips: string[] = [];
         Object.assign(window, { flips });
         const animate = Element.prototype.animate;
 
         Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-          if ((this as HTMLElement).dataset.flip === 'mystery') {
-            flips.count += 1;
+          const key = (this as HTMLElement).dataset.flip;
+
+          if (key) {
+            flips.push(key);
           }
 
           return animate.apply(this, args);
         };
       });
-      const slides = () => tv.evaluate(() => (window as unknown as { flips: { count: number } }).flips.count);
+      const slides = () => tv.evaluate(() => (window as unknown as { flips: string[] }).flips);
 
       await tv.setViewportSize({ width: 1300, height: 810 });
       await tv.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -225,12 +228,12 @@ test.describe('with motion', () => {
         ).status(),
       ).toBe(204);
       await expect(tv.getByTestId('tv-player')).toHaveCount(3);
-      expect(await slides()).toBe(0);
+      expect(await slides()).toEqual([]);
 
       await active.getByTestId('position-0').click();
       await active.getByTestId('confirm-selection').click();
       await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
-      await expect.poll(slides).toBe(1);
+      await expect.poll(slides).toEqual(['card-0']);
     },
   );
 });
@@ -247,7 +250,7 @@ test(
     await expect(active.getByTestId('confirm-selection')).toBeVisible();
     await active.reload();
     await expect(active.getByTestId('position-1')).toHaveAttribute('aria-pressed', 'true');
-    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveCount(0);
 
     await party.endClock();
 

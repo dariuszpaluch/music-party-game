@@ -51,12 +51,12 @@ const RevealTimeline = ({
 
   return (
     <div
-      className={`${turnStyles.timelineBox} ${stolen ? styles.stolenBox : styles.outlined}`}
+      className={`${styles.timelineBox} ${stolen ? styles.stolenBox : styles.outlined}`}
       style={{ '--player': owner.color } as CSSProperties}
     >
-      <div className={turnStyles.timelineHead}>
-        <h2 className={turnStyles.timelineTitle}>{t.timelineTitle(owner.name, owner.timeline.length)}</h2>
-        <span className={turnStyles.olderNewer}>{t.olderNewer}</span>
+      <div className={styles.timelineHead}>
+        <h2 className={styles.timelineTitle}>{t.timelineTitle(owner.name, owner.timeline.length)}</h2>
+        <span className={styles.olderNewer}>{t.olderNewer}</span>
       </div>
       <div className={turnStyles.timeline} data-testid="reveal-timeline" data-size={size}>
         {cards.map(({ card, role }, i) => (

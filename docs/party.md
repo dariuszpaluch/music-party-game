@@ -54,7 +54,7 @@ The band "Lata z MusicBrainz" on the list checks the years. "Sprawdź niesprawdz
 
 **Fix a song.** The pencil on a row, or the orange "niepewny" chip, opens "Edytuj piosenkę". You can change the title, the artist and the year (1900-2100). The edits are saved for good and used in the next game; in a running game they also apply to the song in play and the cards still to come. A card that is already on a timeline keeps its old text and year, and "Cofnij ruch" brings back a card with the old text. The CSV files do not change. The pill next to "Rok" says where the year stands: "MusicBrainz", "ustawiony ręcznie" (you confirmed it or changed it by hand) or "konflikt" (the collection year and MusicBrainz disagree). In a conflict, "Zapisz" first stops you: choose the MusicBrainz year with its button, or tick "Potwierdź dane" to keep your year. "Odsłuchaj" plays the song and "Zatrzymaj odsłuch" stops it (not in a running game).
 
-While the active player taps a Position on the phone, the TV already shows the "?" card there (dashed). It is final after "Zatwierdź".
+While the active player taps a Position on the phone, the TV does not show it. The "?" card goes on the TV Timeline after "Zatwierdź".
 
 The settings keep their values between games. "Czasy" has 6 clocks in seconds (5 to 180): "Wybór miejsca" (60), "Czas na odpowiedź · na głos" (10), "Czas na odpowiedź · wpisywanie" (20), "Okno kradzieży" (10), "Złodziej na wybór miejsca" (10) and "Automatyczne przejście po odsłonie" (20). A time changed during a game applies from the next turn; a clock that already runs keeps its time. Each clock runs when its step comes (only one of the two Answer step clocks runs in a turn). The question "Znasz tytuł i wykonawcę?" has its own clock of 10 s, with no setting.
 
