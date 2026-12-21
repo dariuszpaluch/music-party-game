@@ -43,13 +43,15 @@ type Tenant = {
 
 const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
 
-const createTenant = (
+type TenantOptions = { stealMs?: number; seed?: number; covers?: boolean; collections?: string; clockMs?: number };
+
+const createTenant = ({
   stealMs = 0,
   seed = 0,
   covers = false,
   collections = 'fixtures',
   clockMs = OPEN_CLOCK_MS,
-): Tenant => {
+}: TenantOptions = {}): Tenant => {
   const linkOnly = collections === 'link-only';
   const store = new KvStore(':memory:');
   let releaseSongs = (): void => undefined;
@@ -108,13 +110,13 @@ const main = (): void => {
     const id = randomUUID();
     tenants.set(
       id,
-      createTenant(
-        Number(req.query.stealMs) || 0,
-        Number(req.query.seed) || 0,
-        req.query.covers === '1',
-        String(req.query.collections),
-        Number(req.query.clockMs) || OPEN_CLOCK_MS,
-      ),
+      createTenant({
+        stealMs: Number(req.query.stealMs) || undefined,
+        seed: Number(req.query.seed) || undefined,
+        covers: req.query.covers === '1',
+        collections: String(req.query.collections),
+        clockMs: Number(req.query.clockMs) || undefined,
+      }),
     );
     res.json({ id });
   });

@@ -4,32 +4,30 @@ import sharp from 'sharp';
 import { PARTY_SEED, positionsFor, turnInfo } from '../e2e/partyTable';
 import { askStep, expect, startGame, test } from '../e2e/support';
 import { joinAs } from '../e2e/table';
-import type { ClockName } from '../src/shared/game';
+import { type ClockName, DEFAULT_SETTINGS } from '../src/shared/game';
 
 const OUT_DIR = 'docs/images';
 const PLAYERS = ['Emma', 'Leo', 'Maya', 'Sam'];
-/**
- * Every Turn clock. 60 s is the default Selection clock, so the TV shows a natural time. On a slow machine a clock
- * can run out before a shot: then `shoot` stops the run, and does not save a wrong image.
- */
-const CLOCK_MS = 60_000;
+const MS_PER_S = 1_000;
+const DEFAULT_SELECTION_CLOCK_MS = DEFAULT_SETTINGS.times.selection * MS_PER_S;
 
-// The seed fixes the turn order and the cards, so a new run shows the same moment of the game.
-test.use({ collections: 'sample', clockMs: CLOCK_MS, seed: PARTY_SEED });
+test.use({ collections: 'sample', clockMs: DEFAULT_SELECTION_CLOCK_MS, seed: PARTY_SEED });
 
-/**
- * A palette PNG is about a third of the size, so the repo stays light. `clock`: the Clock that must still run after
- * the shot (so it ran during the shot too); else the run fails and no file is written.
- */
-const shoot = async (page: Page, name: string, clock?: ClockName): Promise<void> => {
+const shoot = async (page: Page, name: string, clockStillRunning?: ClockName): Promise<void> => {
   const image = await page.screenshot({ animations: 'disabled' });
-  const running = clock && (await turnInfo(page)).clock;
+  const running = clockStillRunning && (await turnInfo(page)).clock;
 
-  if (clock && (running?.name !== clock || running.endsAt === null || running.endsAt <= Date.now())) {
-    throw new Error(`The ${clock} clock ran out before the shot "${name}". The machine was too slow: run it again.`);
+  if (
+    clockStillRunning &&
+    (running?.name !== clockStillRunning || running.endsAt === null || running.endsAt <= Date.now())
+  ) {
+    throw new Error(
+      `The ${clockStillRunning} Clock ran out before the shot "${name}". The machine was too slow: run it again.`,
+    );
   }
 
-  await sharp(image).png({ palette: true }).toFile(`${OUT_DIR}/${name}.png`);
+  const smallPng = sharp(image).png({ palette: true });
+  await smallPng.toFile(`${OUT_DIR}/${name}.png`);
 };
 
 const englishPhone = async (phone: Page, name: string): Promise<void> => {

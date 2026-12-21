@@ -88,7 +88,7 @@ export const test = base.extend<{
   stillShow: boolean;
   /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. `sample`: `decks/sample`. */
   collections: 'fixtures' | 'link-only' | 'sample';
-  /** The length of every Turn clock in ms. 0 = 10 minutes, so no test waits for one. */
+  /** The length of every Clock in ms. 0 = 10 minutes, so no test waits for one. */
   clockMs: number;
 }>({
   stealMs: [0, { option: true }],
