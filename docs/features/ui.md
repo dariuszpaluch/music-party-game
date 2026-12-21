@@ -39,7 +39,7 @@ Rules:
 - `PhoneHeader` has a `compact` mode only for the join screen. The language switch is 44 px high elsewhere.
 - `Logo` below 340 px of container width hides the sign (Monoton is too wide next to the switch).
 - `PlayerRow`: the steal button is lime (not gold).
-- `Slider` has a `compact` mode (one row, label for screen readers only): the stacked slider made the TV header 4 px taller.
+- The TV header in a game has no volume control. The volume is in the music bar ("Ciszej" / "Głośniej") and in the settings window.
 - `Icon` sets its SVG with `dangerouslySetInnerHTML` from the app's own icon tables only (`ALL_ICONS`), never from user text. `isIconName` checks a name from outside the code (a Collection's `.json`).
 - `NeonSign` waits for the Monoton font (`useNeonFont`): the fallback font has another width, so a sign drawn earlier would jump. A browser without the font API, or a failed load, counts as ready, so the sign is never lost. Only colour and shadow animate, so the width never changes.
 - `Segmented`: when no enabled option is chosen, the first enabled one takes the tab stop, so the group stays reachable by keyboard.

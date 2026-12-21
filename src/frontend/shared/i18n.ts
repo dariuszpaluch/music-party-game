@@ -124,7 +124,6 @@ const pl = {
   speakerNoVolume: 'bez głośności',
   revealVolumeLabel: 'Głośność maksymalna',
   quietVolumeLabel: 'Głośność w tle',
-  quietVolumeHint: (percent: number) => `Głośność maksymalna. Głośność w tle: ${percent}%`,
   loginProblems: {
     failed: 'Nie udało się zalogować do Spotify. Spróbuj ponownie.',
     'no-public-url':
@@ -739,7 +738,6 @@ const en: Dictionary = {
   speakerNoVolume: 'no volume',
   revealVolumeLabel: 'Reveal volume',
   quietVolumeLabel: 'Quiet volume',
-  quietVolumeHint: (percent: number) => `Reveal volume. Quiet volume: ${percent}%`,
   loginProblems: {
     failed: 'Could not log in to Spotify. Try again.',
     'no-public-url': 'Spotify login needs MUSIC_PARTY_PUBLIC_URL set on the server. Set it and try again.',

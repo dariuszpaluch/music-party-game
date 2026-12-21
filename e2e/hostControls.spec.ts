@@ -106,20 +106,14 @@ test(
 );
 
 test(
-  'the game settings and the header slider change the volume, play the song again and end the game back to the lobby',
+  'the game settings change the volume, play the song again and end the game back to the lobby; the header has no volume slider',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
     await startGame(tv);
     await expect(tv.getByTestId('tv-game')).toBeVisible();
 
-    const headerSaved = tv.waitForRequest((req) => req.url().endsWith('/api/host/music/reveal-volume'));
-    await tv.getByTestId('header-volume').fill('100');
-    await tv.getByTestId('header-volume').dispatchEvent('pointerup');
-    expect((await headerSaved).postDataJSON()).toEqual({ percent: 100 });
-    await tv.waitForResponse((res) => res.url().endsWith('/api/host/music'));
-    await expect(tv.getByTestId('speaker-status')).toContainText('100%');
-    await expect(tv.getByTestId('header-volume')).toHaveValue('100');
+    await expect(tv.getByTestId('tv-game').locator('header').getByRole('slider')).toHaveCount(0);
 
     await tv.getByTestId('game-settings-open').click();
     const dialog = tv.getByTestId('game-settings');
@@ -134,14 +128,12 @@ test(
     await dialog.getByTestId('reveal-volume').fill('70');
     await dialog.getByTestId('reveal-volume').dispatchEvent('pointerup');
     expect((await saved).postDataJSON()).toEqual({ percent: 70 });
-    await expect(tv.getByTestId('speaker-status')).toContainText('70%');
-    await expect(tv.getByTestId('header-volume')).toHaveValue('70');
+    await expect(dialog.getByTestId('reveal-volume-value')).toHaveText('70%');
     const quiet = tv.waitForRequest((req) => req.url().endsWith('/api/host/music/quiet-volume'));
     await dialog.getByTestId('quiet-volume').fill('30');
     await dialog.getByTestId('quiet-volume').dispatchEvent('pointerup');
     expect((await quiet).postDataJSON()).toEqual({ percent: 30 });
     await expect(dialog.getByTestId('quiet-volume-value')).toHaveText('30%');
-    await expect(tv.getByTestId('header-volume')).toHaveAttribute('title', /Głośność w tle: 30%/);
 
     const timeSaved = tv.waitForRequest((req) => req.url().endsWith('/api/host/game/settings'));
     await dialog.getByTestId('time-steal').fill('15');

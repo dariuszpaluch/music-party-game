@@ -9,8 +9,6 @@ export type SliderProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'min'
   max: number;
   unit?: string;
   ticks?: boolean;
-  /** One row of bar and value; the label is for screen readers only. */
-  compact?: boolean;
   valueTestId?: string;
 };
 
@@ -23,7 +21,6 @@ export const Slider = ({
   max,
   unit = '',
   ticks = false,
-  compact = false,
   valueTestId,
   id,
   className,
@@ -33,7 +30,7 @@ export const Slider = ({
   const inputId = id ?? fallbackId;
 
   return (
-    <div className={[styles.slider, compact && styles.sliderCompact, className].filter(Boolean).join(' ')}>
+    <div className={[styles.slider, className].filter(Boolean).join(' ')}>
       <div className={styles.sliderHead}>
         <label htmlFor={inputId} className={styles.sliderLabel}>
           {label}

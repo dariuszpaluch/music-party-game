@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends, PublicPlayer, TradeView } from '../../../shared/game';
-import { VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { useAction } from '../../shared/useAction';
 import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
@@ -10,12 +9,10 @@ import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
 import { NextButton, type NextState } from '../../ui/NextButton';
-import { Slider } from '../../ui/Slider';
 import { sendHostAction, type HostAction } from '../hostActions';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
 import { SettingsDialog } from '../SettingsDialog';
-import { useSlider } from '../SettingsPanel';
 import { useTvText } from '../tvLang';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
@@ -64,44 +61,6 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
     <div className={styles.tradeNotice} role="status" data-testid="trade-notice">
       <Icon name="refresh-cw" size={26} strokeWidth={2.5} />
       <span>{t.tradeNotice(trader.name, shown.card)}</span>
-    </div>
-  );
-};
-
-const SpeakerStatus = ({
-  status,
-  setRevealVolume,
-  revealed,
-}: {
-  status: MusicStatus | undefined;
-  setRevealVolume: (percent: number) => Promise<void>;
-  revealed: boolean;
-}): ReactNode => {
-  const t = useTvText();
-  const { inputProps } = useSlider(status?.revealVolume ?? 0, (percent) => void setRevealVolume(percent));
-
-  if (!status?.speaker) {
-    return null;
-  }
-
-  const noVolume = status.devices.some((device) => device.id === status.speaker?.id && !device.supportsVolume);
-
-  return (
-    <div className={styles.speaker} data-testid="speaker-status">
-      <Icon name={revealed ? 'volume-2' : 'volume-1'} size={20} />
-      <span>{status.speaker.name}</span>
-      <Slider
-        className={styles.volume}
-        compact
-        label={t.revealVolumeLabel}
-        min={0}
-        max={VOLUME_MAX}
-        unit="%"
-        title={t.quietVolumeHint(status.quietVolume)}
-        data-testid="header-volume"
-        disabled={noVolume}
-        {...inputProps}
-      />
     </div>
   );
 };
@@ -246,7 +205,6 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           )
         )}
         <div className={styles.headerEnd}>
-          <SpeakerStatus status={music.status} setRevealVolume={music.setRevealVolume} revealed={revealed} />
           <Button
             variant="surface"
             size="sm"
