@@ -18,53 +18,61 @@ import { Icon } from '../../ui/Icon';
 import { NeonSign } from '../../ui/NeonSign';
 import { SongCard } from '../../ui/SongCard';
 import { Tokens } from '../../ui/Tokens';
-import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTvText } from '../tvLang';
 import { CoverCredit } from './CoverCredit';
 import { StepTag } from './HostPlayPanel';
 import { PlayerBoard } from './PlayerBoard';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
-import { cardSizeOf, LOW_SCREEN, revealLayoutOf, screenTierOf, TALL_SCREEN, type RevealLayout } from './turnLayout';
 import turnStyles from './TurnMain.module.css';
+import { TvTimeline, type TimelinePlace } from './TvTimeline';
 
 const STEAL_SIGN_DELAY_S = 0.4;
 
 type CardRole = 'landed' | 'falling' | 'flying';
 
+/** The card of the Turn keeps the place of the "?" card, so the Timeline stays on the rows of the Turn. */
 const RevealTimeline = ({
   cards,
-  layout,
+  playerName,
 }: {
   cards: { card: PublicCard; role?: CardRole }[];
-  layout: RevealLayout;
+  playerName: string;
 }): ReactNode => {
   const t = useTvText();
-  const tall = useMediaQuery(TALL_SCREEN);
-  const low = useMediaQuery(LOW_SCREEN);
-  const size = cardSizeOf(cards.length, screenTierOf({ tall, low }), layout);
+  const focusPlace = cards.findIndex(({ role }) => role);
+
+  const tagOf = (role?: CardRole): ReactNode => {
+    switch (role) {
+      case 'landed':
+        return (
+          <Chip tone="steal" solid size="sm" className={styles.cardTag} data-testid="reveal-tag">
+            {playerName}
+          </Chip>
+        );
+      case 'falling':
+        return (
+          <Chip tone="red" solid size="sm" className={`${styles.cardTag} ${styles.fallsTag}`} data-testid="reveal-tag">
+            {t.falls}
+          </Chip>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const places = cards.map(({ card, role }): TimelinePlace => (className) => (
+    <SongCard
+      card={card}
+      className={[className, role && styles[role]].filter(Boolean).join(' ')}
+      data-testid={role ? `reveal-card-${role}` : 'tv-card'}
+    >
+      {tagOf(role)}
+    </SongCard>
+  ));
 
   return (
-    <div className={turnStyles.timeline} data-testid="reveal-timeline" data-size={size}>
-      {cards.map(({ card, role }, i) => (
-        <div key={i} className={turnStyles.pair}>
-          <span className={turnStyles.spacer} />
-          <SongCard
-            card={card}
-            size={size}
-            className={role && styles[role]}
-            data-testid={role ? `reveal-card-${role}` : 'tv-card'}
-          >
-            {role === 'falling' && (
-              <Chip tone="red" solid size="sm" className={styles.fallsTag}>
-                {t.falls}
-              </Chip>
-            )}
-          </SongCard>
-        </div>
-      ))}
-      <span className={turnStyles.spacer} />
-    </div>
+    <TvTimeline places={places} focusPlace={focusPlace < 0 ? null : focusPlace} cutsRow data-testid="reveal-timeline" />
   );
 };
 
@@ -350,7 +358,7 @@ export const RevealMain = ({
           song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}
           timelineClassName={thief && styles.stolenBox}
         >
-          <RevealTimeline cards={shownCards(active, thief, reveal, position)} layout={revealLayoutOf(reveal)} />
+          <RevealTimeline cards={shownCards(active, thief, reveal, position)} playerName={active.name} />
           <div className={styles.results}>
             <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} hostPlays={!active.phone} />
             <StealResult reveal={reveal} players={players} />

@@ -44,13 +44,35 @@
   --bars: calc(40 * var(--u));
 }
 
-/* Exactly two rows show; the space above and below them keeps the name chip and the frame of a card whole.
-   1 px less, so a rounded pixel of the next row never shows */
+/* The rows sit at the top of the box, so a Reveal with the answer under them keeps them where the Turn showed them */
+.rows {
+  flex: none;
+  align-items: stretch;
+}
+
+/* The Reveal takes room for its answer from the rows: then the window cuts the row without the card of the Turn
+   (`focusBelow`: the upper row) */
+.cutsRow {
+  flex-shrink: 1;
+}
+
 .window {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
-  height: calc(2 * var(--card-height) + 3 * var(--space) - 1px);
   overflow: hidden;
+}
+
+.focusBelow {
+  justify-content: flex-end;
+}
+
+/* Exactly two rows; the space above and below them keeps the name chip and the frame of a card whole.
+   1 px less, so a rounded pixel of the next row never shows */
+.frame {
+  flex: none;
+  height: calc(2 * var(--card-height) + 3 * var(--space) - 1px);
 }
 
 .grid {
@@ -69,8 +91,10 @@
 
 .bar {
   flex: none;
+  align-self: center;
   width: 6px;
   height: calc(2 * var(--card-height) + var(--space));
+  max-height: 100%;
   border-radius: 3px;
   background: var(--line);
 }

@@ -197,8 +197,16 @@
   position: relative;
 }
 
-/* The new card has a neon frame in its year colour (`SongCard` `glow` is clipped by the scrolling timeline) */
-.landed,
+/* The new card takes the place of the "?" card with no move, in a lime frame. `SongCard` `glow` is clipped by the
+   window of the rows */
+.landed {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--steal),
+    0 0 8px 5px color-mix(in srgb, var(--steal) 50%, transparent);
+}
+
+/* The stolen card has a neon frame in its year colour */
 .flying {
   box-shadow:
     0 0 0 3px var(--bg),
@@ -212,10 +220,17 @@
   opacity: 0.45;
 }
 
-/* Above the falling card, where the turn shows the player's name over the "?" card */
-.fallsTag {
+/* Where the Turn shows the name chip of the "?" card: above a big card, on the top edge of a row card (`--chip-top`) */
+.cardTag {
   position: absolute;
-  top: -30px;
+  z-index: 1;
+  top: var(--chip-top, -32px);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fallsTag {
   text-transform: uppercase;
 }
 

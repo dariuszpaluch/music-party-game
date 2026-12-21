@@ -417,7 +417,7 @@ test(
 
 test('the timeline scrolls in 0.7 s, and jumps with reduced motion', { tag: '@desktop-only' }, async ({ party }) => {
   const tv = await party.openTv();
-  const grid = tv.getByTestId('timeline-window').locator('> div');
+  const grid = tv.getByTestId('timeline-window').locator('> div > div');
   await showTurn(tv, view({ activeCards: 19, confirmedSelection: 7 }));
   expect(await grid.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe('0s');
   await tv.emulateMedia({ reducedMotion: 'no-preference' });
@@ -545,9 +545,10 @@ for (const size of SIZES) {
         await showTurn(tv, revealView({ activeCards, layout, answer }), size);
         const timeline = tv.getByTestId('reveal-timeline');
         await expect(timeline.getByTestId('reveal-card-falling')).toBeVisible();
-        await expect(timeline.getByTestId('tv-card')).toHaveCount(activeCards);
         await expect(tv.getByTestId('reveal-steal')).toHaveCount(layout === 'tightReveal' ? 1 : 0);
-        expect(await timelineLayoutOf(tv, 'reveal-timeline')).toMatchObject(FITS);
+        expect(await isInWindow(tv, 'reveal-card-falling'), 'the falling card is whole').toBe(true);
+        await expect(tv.getByTestId('reveal-answer')).toBeInViewport({ ratio: 1 });
+        expect(await tv.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
       },
     );
   }
@@ -675,17 +676,22 @@ const revealOf = ({
   outcome,
   answer,
   stolenBy = null,
+  activeCards = 3,
+  position = REVEAL_POSITION,
 }: {
   outcome: RevealView['outcome'];
   answer: AnswerView | null;
   stolenBy?: string | null;
+  activeCards?: number;
+  position?: number;
 }): TvView => {
-  const tvView = view({ confirmedSelection: REVEAL_POSITION });
-  const withCard = (timeline: PublicCard[]) => [...timeline, REVEALED_CARD];
+  const tvView = view({ activeCards, confirmedSelection: position });
+  // The owner of the card (Kasia, or the thief) had `activeCards` before the Reveal
+  const withCard = [...cards(activeCards).slice(0, position), REVEALED_CARD, ...cards(activeCards).slice(position)];
   const playersOfReveal = tvView.players.map((player) => {
     const isOwner = (outcome === 'right' && player.id === 'kasia') || player.id === stolenBy;
 
-    return isOwner ? { ...player, timeline: withCard(player.timeline) } : player;
+    return isOwner ? { ...player, timeline: withCard } : player;
   });
 
   return {
@@ -696,14 +702,14 @@ const revealOf = ({
       turn: {
         ...tvView.table.turn,
         step: 'revealed',
-        position: REVEAL_POSITION,
+        position,
         reveal: {
           turnId: 'x',
           card: REVEALED_CARD,
           cover: null,
           outcome,
           answer,
-          steals: stolenBy ? [{ playerId: stolenBy, position: 4 }] : [],
+          steals: stolenBy ? [{ playerId: stolenBy, position }] : [],
           stolenBy,
         },
       },
@@ -840,3 +846,133 @@ for (const size of SIZES) {
     },
   );
 }
+
+const LIME = /rgb\(184, 241, 90\)/;
+
+const LONG_TIMELINE = { activeCards: 19, position: 7 };
+
+const GIVEN_ANSWER = { ...TYPED_ANSWER, verdict: 'given', tokenGranted: true } as const;
+
+const boxOf = async (tv: Page, testId: string) => {
+  const box = await tv.getByTestId(testId).boundingBox();
+
+  return box && { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width) };
+};
+
+/** Is the element whole inside the window of the two rows on screen? */
+const isInWindow = (tv: Page, testId: string) =>
+  tv.getByTestId(testId).evaluate((element) => {
+    const shown = element.closest('[data-testid="timeline-window"]')?.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+
+    return (
+      !!shown &&
+      rect.top >= shown.top &&
+      rect.bottom <= shown.bottom &&
+      rect.left >= shown.left &&
+      rect.right <= shown.right
+    );
+  });
+
+test(
+  'on a long Timeline the Reveal keeps the rows of the Confirmed selection, and the "?" card turns into the new card',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const rowsBar = tv.getByTestId('timeline-rows-bar');
+    await showTurn(tv, view({ activeCards: 19, confirmedSelection: LONG_TIMELINE.position }));
+    await expect(rowsBar).toHaveAccessibleName('Widać rzędy 2-3 z 4');
+    const mystery = await boxOf(tv, 'mystery-card');
+
+    await showTurn(tv, revealOf({ outcome: 'right', answer: GIVEN_ANSWER, ...LONG_TIMELINE }));
+    const card = tv.getByTestId('reveal-timeline').getByTestId('reveal-card-landed');
+    await expect(card).toContainText(REVEALED_CARD.title);
+    await expect(rowsBar).toHaveAccessibleName('Widać rzędy 2-3 z 4');
+    expect(await boxOf(tv, 'reveal-card-landed')).toEqual(mystery);
+    await tv.screenshot({ path: test.info().outputPath('long-reveal.png') });
+
+    await expect(card).toHaveCSS('box-shadow', LIME);
+    const tag = card.getByTestId('reveal-tag');
+    await expect(tag).toHaveText('Kasia');
+    const [cardBox, tagBox] = [await card.boundingBox(), await tag.boundingBox()];
+    const onTopEdge = !!cardBox && !!tagBox && tagBox.y < cardBox.y && tagBox.y + tagBox.height > cardBox.y;
+    expect(onTopEdge, 'the tag sits on the top edge of the card').toBe(true);
+    expect(await isInWindow(tv, 'reveal-tag')).toBe(true);
+  },
+);
+
+for (const { kind, tvView, mark } of [
+  {
+    kind: 'a Dropped card',
+    tvView: revealOf({
+      outcome: 'wrong',
+      answer: { ...TYPED_ANSWER, verdict: 'pending', tokenGranted: false },
+      ...LONG_TIMELINE,
+    }),
+    mark: 'reveal-card-falling',
+  },
+  {
+    kind: 'a Stolen card',
+    tvView: revealOf({ outcome: 'wrong', answer: null, stolenBy: 'tomek', ...LONG_TIMELINE }),
+    mark: 'reveal-card-flying',
+  },
+]) {
+  test(
+    `${kind} shows whole in the rows of the Confirmed selection on a long Timeline`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await showTurn(tv, tvView);
+      await expect(tv.getByTestId('reveal-timeline').getByTestId(mark)).toContainText(REVEALED_CARD.title);
+      await expect(tv.getByTestId('timeline-rows-bar')).toHaveAccessibleName('Widać rzędy 2-3 z 4');
+      await tv.screenshot({ path: test.info().outputPath(`long-reveal-${mark}.png`) });
+      expect(await isInWindow(tv, mark)).toBe(true);
+      const falls = mark === 'reveal-card-falling';
+      await expect(tv.getByTestId('reveal-tag')).toHaveCount(falls ? 1 : 0);
+
+      if (falls) {
+        expect(await isInWindow(tv, 'reveal-tag')).toBe(true);
+      }
+    },
+  );
+}
+
+test(
+  'a new card in the last row keeps its place, and the answer under the rows cuts the row above it',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const last = { activeCards: 19, position: 19 };
+    await showTurn(tv, view({ activeCards: 19, confirmedSelection: last.position }));
+    await expect(tv.getByTestId('timeline-rows-bar')).toHaveAccessibleName('Widać rzędy 3-4 z 4');
+
+    const answer = { ...TYPED_ANSWER, verdict: 'pending', tokenGranted: false } as const;
+    await showTurn(tv, revealOf({ outcome: 'right', answer, ...last }));
+    await expect(tv.getByTestId('reveal-card-landed')).toContainText(REVEALED_CARD.title);
+    await expect(tv.getByTestId('timeline-rows-bar')).toHaveAccessibleName('Widać rzędy 3-4 z 4');
+    await tv.screenshot({ path: test.info().outputPath('long-reveal-last-row.png') });
+    expect(await isInWindow(tv, 'reveal-card-landed')).toBe(true);
+    expect(await isInWindow(tv, 'reveal-tag')).toBe(true);
+    await expect(tv.getByTestId('reveal-answer')).toBeInViewport({ ratio: 1 });
+  },
+);
+
+test(
+  'on a 21:9 screen a Reveal of a Target of 15 shows 8 + 7 cards with no scroll',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const tvView = revealOf({ outcome: 'right', answer: GIVEN_ANSWER, activeCards: 14, position: 7 });
+    await showTurn(tv, tvView, { width: 2560, height: 1080 });
+    const timeline = tv.getByTestId('reveal-timeline');
+    await expect(timeline.getByTestId('reveal-card-landed')).toBeVisible();
+    await tv.screenshot({ path: test.info().outputPath('reveal-15-at-21x9.png') });
+    const rowTops = await timeline
+      .locator('[data-testid="tv-card"], [data-testid="reveal-card-landed"]')
+      .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    const cardsPerRow = [...new Set(rowTops)].map((top) => rowTops.filter((other) => other === top).length);
+    expect(cardsPerRow).toEqual([8, 7]);
+    await expect(tv.getByTestId('timeline-rows-bar')).toHaveCount(0);
+    expect(await timelineLayoutOf(tv, 'reveal-timeline')).toEqual({ rows: 2, ...FITS });
+  },
+);
