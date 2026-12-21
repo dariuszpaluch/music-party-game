@@ -23,18 +23,25 @@ const perRowOf = ({ width, height }: ScreenSize): number => {
   return Math.max(1, Math.floor((boardWidth - BESIDE_TIMELINE + CARD_SPACE) / (ROW_CARD_WIDTH + CARD_SPACE)));
 };
 
+/** The Timeline that the Reveal of the Turn will show: the Cards with the new card at `focusPlace`, no steal cards. */
+export type RevealPlaces = { places: number; focusPlace: number };
+
 /**
  * `places` counts the Cards, the "?" card and the steal cards. `focusPlace` is the index of the "?" card among them
  * (null while there is none): its row becomes the upper visible row, and the last row never leaves a row empty.
+ * With `reveal`, the Turn shows the top row that the Reveal will show, so the Reveal does not scroll; only when the
+ * steal cards before the "?" card push it out of those two rows does the Turn scroll down to it.
  */
 export const timelineRowsOf = ({
   places,
   screen,
   focusPlace,
+  reveal,
 }: {
   places: number;
   screen: ScreenSize;
   focusPlace: number | null;
+  reveal?: RevealPlaces;
 }): TimelineRows => {
   if (places <= MOST_BIG_CARDS) {
     return { cardSize: 'big' };
@@ -43,7 +50,16 @@ export const timelineRowsOf = ({
   const perRow = perRowOf(screen);
   const rowCount = Math.ceil(places / perRow);
   const lastTopRow = Math.max(0, rowCount - VISIBLE_ROWS);
-  const topRow = focusPlace === null ? 0 : Math.min(Math.floor(focusPlace / perRow), lastTopRow);
+
+  if (focusPlace === null) {
+    return { cardSize: 'row', perRow, rowCount, topRow: 0 };
+  }
+
+  const focusRow = Math.floor(focusPlace / perRow);
+  const revealRows = reveal && timelineRowsOf({ ...reveal, screen });
+  const topRow = revealRows
+    ? Math.max(revealRows.cardSize === 'row' ? revealRows.topRow : 0, focusRow - VISIBLE_ROWS + 1)
+    : Math.min(focusRow, lastTopRow);
 
   return { cardSize: 'row', perRow, rowCount, topRow };
 };

@@ -1,7 +1,7 @@
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 
 import { useTvText } from '../tvLang';
-import { timelineRowsOf, VISIBLE_ROWS, type ScreenSize } from './timelineRows';
+import { timelineRowsOf, VISIBLE_ROWS, type RevealPlaces, type ScreenSize } from './timelineRows';
 import styles from './TvTimeline.module.css';
 
 /** One place of the Timeline: it gets the class that gives its card the size of the Timeline. */
@@ -30,21 +30,23 @@ const useScreenSize = (): ScreenSize => ({
  * The TV Timeline of the Active player: up to 4 big cards in one row, more in rows of one card size, of which two show.
  * When the rows do not fit, it scrolls by whole rows to the row of `focusPlace` (with reduced motion it jumps), and a bar
  * on the right shows which rows are on screen. The rows sit at the top of the box. With `cutsRow` they may get less room
- * than two rows: then the window cuts the row without `focusPlace`.
+ * than two rows: then the window cuts the row without `focusPlace`. `reveal`: see `timelineRowsOf`.
  */
 export const TvTimeline = ({
   places,
   focusPlace,
   cutsRow = false,
+  reveal,
   'data-testid': testId,
 }: {
   places: readonly TimelinePlace[];
   focusPlace: number | null;
   cutsRow?: boolean;
+  reveal?: RevealPlaces;
   'data-testid'?: string;
 }): ReactNode => {
   const t = useTvText();
-  const rows = timelineRowsOf({ places: places.length, screen: useScreenSize(), focusPlace });
+  const rows = timelineRowsOf({ places: places.length, screen: useScreenSize(), focusPlace, reveal });
   const cards = places.map((place, i) => (
     <div key={i} className={styles.place}>
       {place(styles.card)}

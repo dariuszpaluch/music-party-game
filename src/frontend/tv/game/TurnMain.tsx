@@ -207,6 +207,9 @@ export const TurnMain = ({
             <TvTimeline
               places={turnPlaces}
               focusPlace={mysteryPosition === null ? null : turnPlaces.indexOf(mysteryPlace)}
+              reveal={
+                mysteryPosition === null ? undefined : { places: timeline.length + 1, focusPlace: mysteryPosition }
+              }
               data-testid="tv-timeline"
             />
           )}
