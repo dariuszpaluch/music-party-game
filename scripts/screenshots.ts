@@ -4,20 +4,33 @@ import sharp from 'sharp';
 import { PARTY_SEED, positionsFor, turnInfo } from '../e2e/partyTable';
 import { askStep, expect, startGame, test } from '../e2e/support';
 import { joinAs } from '../e2e/table';
+import type { ClockName } from '../src/shared/game';
 
 const OUT_DIR = 'docs/images';
 const PLAYERS = ['Emma', 'Leo', 'Maya', 'Sam'];
-/** The default Selection clock. The script needs a few seconds of it. */
+/**
+ * Every Turn clock. 60 s is the default Selection clock, so the TV shows a natural time. On a slow machine a clock
+ * can run out before a shot: then `shoot` stops the run, and does not save a wrong image.
+ */
 const CLOCK_MS = 60_000;
 
 // The seed fixes the turn order and the cards, so a new run shows the same moment of the game.
 test.use({ collections: 'sample', clockMs: CLOCK_MS, seed: PARTY_SEED });
 
-/** A palette PNG is about a third of the size, so the repo stays light. */
-const shoot = async (page: Page, name: string): Promise<void> =>
-  void (await sharp(await page.screenshot({ animations: 'disabled' }))
-    .png({ palette: true })
-    .toFile(`${OUT_DIR}/${name}.png`));
+/**
+ * A palette PNG is about a third of the size, so the repo stays light. `clock`: the Clock that must still run after
+ * the shot (so it ran during the shot too); else the run fails and no file is written.
+ */
+const shoot = async (page: Page, name: string, clock?: ClockName): Promise<void> => {
+  const image = await page.screenshot({ animations: 'disabled' });
+  const running = clock && (await turnInfo(page)).clock;
+
+  if (clock && (running?.name !== clock || running.endsAt === null || running.endsAt <= Date.now())) {
+    throw new Error(`The ${clock} clock ran out before the shot "${name}". The machine was too slow: run it again.`);
+  }
+
+  await sharp(image).png({ palette: true }).toFile(`${OUT_DIR}/${name}.png`);
+};
 
 const englishPhone = async (phone: Page, name: string): Promise<void> => {
   await phone.getByRole('radio', { name: 'EN', exact: true }).click();
@@ -54,10 +67,10 @@ test('README screenshots', async ({ page, party }) => {
   await expect(phone.getByTestId('my-turn')).toBeVisible();
   const card = await turnInfo(page);
   const { right } = await positionsFor(phone, card.year);
-  await shoot(tv, 'tv-turn');
+  await shoot(tv, 'tv-turn', 'selection');
 
   await phone.getByTestId(`position-${right[0]}`).click();
-  await shoot(phone, 'phone-position');
+  await shoot(phone, 'phone-position', 'selection');
 
   await phone.getByTestId('confirm-selection').click();
   await askStep(phone).getByTestId('ask-yes').click();
@@ -65,5 +78,5 @@ test('README screenshots', async ({ page, party }) => {
   await phone.getByTestId('answer-artist').fill(card.artist);
   await phone.getByTestId('give-answer').click();
   await expect(tv.getByTestId('reveal')).toBeVisible();
-  await shoot(tv, 'tv-reveal');
+  await shoot(tv, 'tv-reveal', 'autoAdvance');
 });

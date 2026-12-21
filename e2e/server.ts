@@ -209,6 +209,7 @@ const main = (): void => {
       cover: spotifyId && coverUrl(spotifyId),
       order: state.table?.order.map((id) => byId.get(id)),
       timelines: state.players.flatMap((player) => player.timeline),
+      clock: state.table?.turn.clock ?? null,
     });
   });
   server.get('/__e2e/speaker-calls', (req, res) => {
