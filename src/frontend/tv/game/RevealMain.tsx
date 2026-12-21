@@ -71,13 +71,18 @@ const RevealTimeline = ({
   ));
 
   return (
-    <TvTimeline places={places} focusPlace={focusPlace < 0 ? null : focusPlace} cutsRow data-testid="reveal-timeline" />
+    <TvTimeline
+      places={places}
+      focusPlace={focusPlace < 0 ? null : focusPlace}
+      canCutRow
+      data-testid="reveal-timeline"
+    />
   );
 };
 
 const RevealTab = ({ active, outcome }: { active: PublicPlayer; outcome: RevealView['outcome'] }): ReactNode => {
   const t = useTvText();
-  const right = outcome === 'right';
+  const isCorrect = outcome === 'right';
 
   return (
     <div className={styles.resultRow}>
@@ -87,7 +92,7 @@ const RevealTab = ({ active, outcome }: { active: PublicPlayer; outcome: RevealV
         {active.name}
       </h1>
       <span className={styles.outcome}>
-        <Chip tone={right ? 'teal' : 'red'} icon={right ? 'check' : 'x'} data-testid="reveal-outcome">
+        <Chip tone={isCorrect ? 'teal' : 'red'} icon={isCorrect ? 'check' : 'x'} data-testid="reveal-outcome">
           {t.outcome[outcome]}
         </Chip>
       </span>

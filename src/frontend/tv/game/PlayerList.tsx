@@ -21,7 +21,7 @@ const PodiumSection = ({
   onEntered?: () => void;
 }): ReactNode => {
   const t = useTvText();
-  const tied = leaders.length > 1;
+  const isTied = leaders.length > 1;
   const cards = leaders[0].timeline.length;
 
   const endEntrance = (event: AnimationEvent): void => {
@@ -61,11 +61,11 @@ const PodiumSection = ({
             ))}
           </ol>
           <div className={styles.lead}>
-            <span className={styles.leadLabel}>{tied ? t.podiumLeaders : t.podiumLeader}</span>
+            <span className={styles.leadLabel}>{isTied ? t.podiumLeaders : t.podiumLeader}</span>
             <span className={styles.leader} data-testid="podium-leader">
               {new Intl.ListFormat(t.lang, { type: 'conjunction' }).format(leaders.map(({ name }) => name))}
             </span>
-            <span className={styles.leadCards}>{tied ? t.podiumCardsEach(cards) : t.endCards(cards)}</span>
+            <span className={styles.leadCards}>{isTied ? t.podiumCardsEach(cards) : t.endCards(cards)}</span>
           </div>
         </div>
       </div>

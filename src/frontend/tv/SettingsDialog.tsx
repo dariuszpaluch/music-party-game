@@ -226,7 +226,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const [managing, setManaging] = useState(false);
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
-  const tv = props.variant !== 'phone-host';
+  const isTvWindow = props.variant !== 'phone-host';
   const send = props.variant === 'phone-host' ? props.send : sendHostAction;
 
   const change = useCallback<Change>(
@@ -246,7 +246,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
       titleExtra={
         <>
           {lobby && <Chip>{t.lobbySettingsBadge}</Chip>}
-          {tv && <LangSwitch lang={lang} onChange={setLang} className={styles.langSwitch} />}
+          {isTvWindow && <LangSwitch lang={lang} onChange={setLang} className={styles.langSwitch} />}
         </>
       }
     >
@@ -272,8 +272,8 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
             onChange={(value) => change({ name: 'settings', songStart: value })}
           />
           <AnswerModeSwitch settings={settings} change={change} />
-          {tv && <PhoneHostField settings={settings} players={props.players} change={change} />}
-          {tv && (
+          {isTvWindow && <PhoneHostField settings={settings} players={props.players} change={change} />}
+          {isTvWindow && (
             <Button
               variant="tonal"
               size="lg"
@@ -287,7 +287,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
               {t.playersButton}
             </Button>
           )}
-          {tv && <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />}
+          {isTvWindow && <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />}
         </div>
         <fieldset className={styles.group} data-testid="times">
           <legend className={styles.legend}>{t.timesTitle}</legend>

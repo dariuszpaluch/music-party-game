@@ -100,12 +100,12 @@ const YearChoice = ({
   );
 };
 
-const checkLabel = (t: Dictionary, check: CheckState, checked: boolean): string => {
+const checkLabel = (t: Dictionary, check: CheckState, song: SongRow): string => {
   if (check === 'queued') {
     return t.songsQueued;
   }
 
-  return checked ? t.songsRecheck : t.songsCheck;
+  return song.isChecked ? t.songsRecheck : t.songsCheck;
 };
 
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
@@ -115,19 +115,17 @@ const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'ch
     return null;
   }
 
-  const checked = song.isChecked;
-
   return (
     <Button
       variant="tonal"
       full
       loading={check === 'checking'}
       disabled={check !== 'idle'}
-      aria-label={checked ? t.songsRecheckAria(song.title) : t.songsCheckAria(song.title)}
+      aria-label={song.isChecked ? t.songsRecheckAria(song.title) : t.songsCheckAria(song.title)}
       data-testid="song-check"
       onClick={() => onCheck(song)}
     >
-      {checkLabel(t, check, checked)}
+      {checkLabel(t, check, song)}
     </Button>
   );
 };
