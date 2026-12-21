@@ -6,6 +6,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 
 **Footer and music bar** (in the game)
 - "Następny" has four states: `locked` (before the reveal), `counting` (auto-advance), `waiting` (a verdict is open), `ready`. The host can still press it while a verdict waits.
+- In `counting` the button stays bright and can be pressed. A light fill grows from the left over the time of the Auto-advance, and the glow grows toward the end. The button shows no seconds: only a screen reader gets them, in the label. With reduced motion the fill stays at 65% and the glow does not grow.
 - "Pauza" stops the music, all clocks and the phones (a banner on the phones). "Następny" is refused while paused. Removing the last player pauses the speaker.
 - "Powtórz turę" (Repeat turn): the active player gets a new song for free. The old song stays switched on. Only in the placing step and while the game runs.
 - "Wyłącz piosenkę" (Omit song): the song is bad (wrong year, does not play). It is switched off for good and the player gets a new card for free. Only in the placing step.

@@ -18,7 +18,7 @@ test(
     await expect(tv.getByTestId('next-countdown')).toHaveCount(0);
 
     await tv.getByTestId('verdict-no').click();
-    await expect(tv.getByTestId('next-countdown')).toHaveText(/^za \d+ s$/);
+    await expect(tv.getByTestId('next-turn')).toHaveAccessibleName(/^Następny: .+ za \d+ s$/);
     await expect(tv.getByTestId('next-turn')).toHaveAttribute('style', /--fill/);
 
     await tv.getByTestId('auto-advance-stop').click();
