@@ -26,14 +26,14 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVER_ERROR = 500;
 
 const TEST_COLLECTIONS: { code: CollectionCode; from: number; to: number; linkOnly?: boolean }[] = [
-  { code: 'aaae0008', from: 0, to: 150 },
-  { code: 'aaae0010', from: 100, to: 250 },
-  { code: 'aaae0017', from: 1000, to: 1010 },
-  { code: 'aaae0018', from: 2000, to: 2150, linkOnly: true },
-  { code: 'aaae0019', from: 3000, to: 3010, linkOnly: true },
+  { code: 'sim-big-1', from: 0, to: 150 },
+  { code: 'sim-big-2', from: 100, to: 250 },
+  { code: 'sim-small', from: 1000, to: 1010 },
+  { code: 'sim-links-big', from: 2000, to: 2150, linkOnly: true },
+  { code: 'sim-links-small', from: 3000, to: 3010, linkOnly: true },
 ];
-const BIG_COLLECTIONS: CollectionCode[] = ['aaae0008', 'aaae0010', 'aaae0018'];
-const SMALL_COLLECTIONS: CollectionCode[] = ['aaae0017', 'aaae0019'];
+const BIG_COLLECTIONS: CollectionCode[] = ['sim-big-1', 'sim-big-2', 'sim-links-big'];
+const SMALL_COLLECTIONS: CollectionCode[] = ['sim-small', 'sim-links-small'];
 const MAX_SMALL_COLLECTION_PLAYERS = 8;
 
 /**

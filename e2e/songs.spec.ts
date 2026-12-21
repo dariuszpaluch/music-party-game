@@ -24,7 +24,7 @@ test(
     await expect(rows).toHaveCount(2);
     await songs.getByTestId('songs-search').fill('');
     await expect(rows).toHaveCount(13);
-    await songs.getByTestId('songs-collection').selectOption('aaae0004');
+    await songs.getByTestId('songs-collection').selectOption('fx-sunny');
     await expect(rows).toHaveCount(10);
     await songs.getByTestId('songs-collection').selectOption('picked');
 

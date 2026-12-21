@@ -22,7 +22,7 @@ const startedGame = () =>
       artist: 'Band',
       year: 1990,
     })),
-    collections: ['Original'],
+    collections: ['fx-oldies'],
     random: () => 0.5,
   });
 
@@ -170,7 +170,7 @@ describe('the saved game document', () => {
         artist: 'Band',
         year: 1990,
       })),
-      collections: ['Original'],
+      collections: ['fx-oldies'],
       random: () => 0.5,
     });
     const { collections, ...table } = started.table!;
@@ -184,8 +184,8 @@ describe('the saved game document', () => {
 
     const game = await createGameDocument(store).get();
 
-    expect(game.table?.collections).toEqual(['Original']);
-    expect(game.undo[0].snapshot.table?.collections).toEqual(['Original']);
+    expect(game.table?.collections).toEqual(['fx-oldies']);
+    expect(game.undo[0].snapshot.table?.collections).toEqual(['fx-oldies']);
     store.close();
   });
 
@@ -201,7 +201,7 @@ describe('the saved game document', () => {
         artist: 'Band',
         year: 1990,
       })),
-      collections: ['Original'],
+      collections: ['fx-oldies'],
       random: () => 0.5,
     });
     const players = started.players.map(({ playerKey, ...rest }) => ({ ...rest, token: playerKey }));

@@ -13,7 +13,7 @@ const startWithoutPhones = async (party: Party, names: string[]) => {
   const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
   await tv.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await tv.getByTestId('collection-aaae0002').click();
+  await tv.getByTestId('collection-fx-mixed').click();
   await expect(tv.getByTestId('collections-summary')).toHaveText('2 kolekcje · 4 piosenki');
 
   for (const name of names) {

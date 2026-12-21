@@ -16,7 +16,7 @@ describe('readSavedData', () => {
   });
 
   test('a document with no steps is stored and read as it is', () => {
-    const value = { picked: ['aaae0001'] };
+    const value = { picked: ['fx-oldies'] };
 
     expect(toSavedData(value, { steps: [] })).toBe(value);
     expect(readSavedData(value, { steps: [] })).toBe(value);

@@ -48,28 +48,28 @@ describe('collection routes (host settings, fixture collections)', () => {
     expect(status.folderFound).toBe(true);
     expect(status.collections).toEqual(
       [
-        { code: 'aaae0001', name: 'Original', color: '#FFD23F', icon: 'vinyl', printed: true, cards: 3, skipped: 2 },
+        { code: 'fx-oldies', name: 'Oldies', color: '#FFD23F', icon: 'vinyl', printed: true, cards: 3, skipped: 2 },
         {
-          code: 'aaae0002',
-          name: 'Original 2nd edition',
+          code: 'fx-mixed',
+          name: 'Mixed',
           color: '#DBC8A6',
           icon: 'vinyl',
           printed: false,
           cards: 2,
           skipped: 2,
         },
-        { code: 'aaae0004', name: 'Summer Party', color: '#FFA43A', icon: 'sun', printed: true, cards: 10, skipped: 0 },
+        { code: 'fx-sunny', name: 'Sunny Days', color: '#FFA43A', icon: 'sun', printed: true, cards: 10, skipped: 0 },
       ].map((collection) => ({ ...collection, available: true, broken: false })),
     );
-    expect(status).toMatchObject({ picked: ['aaae0001'], deckSize: 3, skipped: 2 });
-    expect((await host('POST', { picked: ['aaae0008'] })).status).toBe(400);
+    expect(status).toMatchObject({ picked: ['fx-oldies'], deckSize: 3, skipped: 2 });
+    expect((await host('POST', { picked: ['sim-big-1'] })).status).toBe(400);
   });
 
   it('saves the chosen collections, counts each song once and saves an empty choice', async () => {
     await start(FIXTURES);
-    const saved = await host('POST', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    const saved = await host('POST', { picked: ['fx-oldies', 'fx-mixed', 'fx-sunny'] });
     expect(await saved.json()).toMatchObject({
-      picked: ['aaae0001', 'aaae0002', 'aaae0004'],
+      picked: ['fx-oldies', 'fx-mixed', 'fx-sunny'],
       deckSize: 13,
       skipped: 4,
     });
@@ -83,7 +83,7 @@ describe('collection routes (host settings, fixture collections)', () => {
     const status = (await (await host('GET')).json()) as CollectionPickStatus;
     expect(status).toMatchObject({ folderFound: false, picked: [], deckSize: 0 });
     expect(status.collections.every((collection) => !collection.available)).toBe(true);
-    expect((await host('POST', { picked: ['aaae0001'] })).status).toBe(400);
+    expect((await host('POST', { picked: ['fx-oldies'] })).status).toBe(400);
   });
 
   it('answers with the collection marked broken when one file is malformed, not with a 500', async () => {
@@ -91,12 +91,12 @@ describe('collection routes (host settings, fixture collections)', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {
-      writeFileSync(path.join(dir, 'aaae0001.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B\n');
+      writeFileSync(path.join(dir, 'fx-oldies.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B\n');
       await start(dir);
       const res = await host('GET');
       expect(res.status).toBe(200);
       const status = (await res.json()) as CollectionPickStatus;
-      expect(status.collections[0]).toMatchObject({ code: 'aaae0001', available: false, broken: true });
+      expect(status.collections[0]).toMatchObject({ code: 'fx-oldies', available: false, broken: true });
     } finally {
       error.mockRestore();
       rmSync(dir, { recursive: true });
@@ -109,7 +109,7 @@ describe('createCollections with a choice saved under an old code', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
 
     try {
-      writeFileSync(path.join(dir, 'my-rock.csv'), readFileSync(path.join(FIXTURES, 'aaae0002.csv')));
+      writeFileSync(path.join(dir, 'my-rock.csv'), readFileSync(path.join(FIXTURES, 'fx-mixed.csv')));
       const store = new KvStore(':memory:');
       await new KvDocument(store, 'collections', { parse: (raw: unknown) => raw }, () => null).set({ picked: ['my'] });
       const collections = createCollections({
@@ -138,9 +138,9 @@ describe('createCollections with a choice saved under the old kv key', () => {
 
   it('reads the choice saved under the old key `decks`', async () => {
     const store = new KvStore(':memory:');
-    await store.put('decks', { picked: ['aaae0002'] });
+    await store.put('decks', { picked: ['fx-mixed'] });
 
-    expect((await collectionsOf(store).catalog()).picked).toEqual(['aaae0002']);
+    expect((await collectionsOf(store).catalog()).picked).toEqual(['fx-mixed']);
   });
 });
 

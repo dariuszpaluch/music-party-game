@@ -30,7 +30,7 @@ test(
     await expect(missing).toHaveCount(0);
     await expect(tv.getByTestId('start-game')).toBeEnabled();
 
-    await tv.getByTestId('collection-aaae0001').click();
+    await tv.getByTestId('collection-fx-oldies').click();
     await expect(missing).toHaveText('Brakuje: wybranej kolekcji');
     await expect(tv.getByTestId('start-game')).toBeDisabled();
   },

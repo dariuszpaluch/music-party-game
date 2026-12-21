@@ -13,7 +13,7 @@ const noShuffle = () => 0.999999;
 
 describe('parseCollectionCsv', () => {
   it('reads quoted commas and doubled quotes, strips the query of a link, counts bad rows', () => {
-    const { rows, skipped } = parseCollectionCsv(readFileSync(path.join(FIXTURES, 'aaae0001.csv'), 'utf8'));
+    const { rows, skipped } = parseCollectionCsv(readFileSync(path.join(FIXTURES, 'fx-oldies.csv'), 'utf8'));
     expect(rows.map((row) => [row.spotifyId, row.title, row.year])).toEqual([
       ['AAAAAAAAAAAAAAAAAAAAA1', 'Bad, Bad Leroy Brown', 1973],
       ['AAAAAAAAAAAAAAAAAAAAA2', 'The Whole of the Moon - 2004 Remaster', 1985],
@@ -82,15 +82,15 @@ describe('loadCollections', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {
-      writeFileSync(path.join(dir, 'aaae0001.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B,2000,x,y\n');
-      writeFileSync(path.join(dir, 'aaae0002.csv'), readFileSync(path.join(FIXTURES, 'aaae0002.csv')));
+      writeFileSync(path.join(dir, 'fx-oldies.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B,2000,x,y\n');
+      writeFileSync(path.join(dir, 'fx-mixed.csv'), readFileSync(path.join(FIXTURES, 'fx-mixed.csv')));
       const { collections } = await loadCollections(dir);
-      expect(collections.find((e) => e.code === 'aaae0001')).toMatchObject({
+      expect(collections.find((e) => e.code === 'fx-oldies')).toMatchObject({
         available: false,
         broken: true,
         rows: [],
       });
-      expect(collections.find((e) => e.code === 'aaae0002')).toMatchObject({ available: true, broken: false });
+      expect(collections.find((e) => e.code === 'fx-mixed')).toMatchObject({ available: true, broken: false });
       expect(error).toHaveBeenCalledTimes(1);
     } finally {
       error.mockRestore();
@@ -102,9 +102,9 @@ describe('loadCollections', () => {
     const { folderFound, collections } = await loadCollections(FIXTURES);
     expect(folderFound).toBe(true);
     expect(collections.map((e) => [e.code, e.name, e.color, e.icon, e.printed, e.rows.length, e.skipped])).toEqual([
-      ['aaae0001', 'Original', '#FFD23F', 'vinyl', true, 3, 2],
-      ['aaae0002', 'Original 2nd edition', '#DBC8A6', 'vinyl', false, 2, 2],
-      ['aaae0004', 'Summer Party', '#FFA43A', 'sun', true, 10, 0],
+      ['fx-oldies', 'Oldies', '#FFD23F', 'vinyl', true, 3, 2],
+      ['fx-mixed', 'Mixed', '#DBC8A6', 'vinyl', false, 2, 2],
+      ['fx-sunny', 'Sunny Days', '#FFA43A', 'sun', true, 10, 0],
     ]);
   });
 
@@ -112,7 +112,7 @@ describe('loadCollections', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
 
     try {
-      const csv = readFileSync(path.join(FIXTURES, 'aaae0002.csv'));
+      const csv = readFileSync(path.join(FIXTURES, 'fx-mixed.csv'));
       writeFileSync(path.join(dir, 'my-rock.csv'), csv);
       writeFileSync(path.join(dir, 'my-pop.csv'), csv);
       const { collections } = await loadCollections(dir);
@@ -130,7 +130,7 @@ describe('loadCollections', () => {
   it('falls back to the file name for a missing or bad .json and sorts by order', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const csv = readFileSync(path.join(FIXTURES, 'aaae0002.csv'));
+    const csv = readFileSync(path.join(FIXTURES, 'fx-mixed.csv'));
 
     try {
       writeFileSync(path.join(dir, 'a1-plain.csv'), csv);
@@ -162,7 +162,7 @@ describe('loadCollections', () => {
 describe('buildDeck', () => {
   it('merges the picked collections, keeps each song once and lets the first collection win', async () => {
     const { collections } = await loadCollections(FIXTURES);
-    const { cards, skipped } = buildDeck(collections, ['aaae0001', 'aaae0002', 'aaae0004'], noShuffle);
+    const { cards, skipped } = buildDeck(collections, ['fx-oldies', 'fx-mixed', 'fx-sunny'], noShuffle);
     const ids = cards.map((card) => card.spotifyId).sort();
     expect(ids).toEqual([...new Set(ids)]);
     expect(ids).toHaveLength(13);
@@ -170,21 +170,21 @@ describe('buildDeck', () => {
     expect(moon).toMatchObject({
       title: 'The Whole of the Moon - 2004 Remaster',
       year: 1985,
-      collections: ['aaae0001', 'aaae0002'],
+      collections: ['fx-oldies', 'fx-mixed'],
     });
     expect(skipped).toBe(4);
   });
 
   it('ignores the collections that are not picked', async () => {
     const { collections } = await loadCollections(FIXTURES);
-    const { cards, skipped } = buildDeck(collections, ['aaae0004'], noShuffle);
+    const { cards, skipped } = buildDeck(collections, ['fx-sunny'], noShuffle);
     expect(cards).toHaveLength(10);
     expect(skipped).toBe(0);
   });
 
   it('shuffles with the given random function (Fisher-Yates) and a new order for each call', async () => {
     const { collections } = await loadCollections(FIXTURES);
-    const picked = ['aaae0001', 'aaae0002', 'aaae0004'] as const;
+    const picked = ['fx-oldies', 'fx-mixed', 'fx-sunny'] as const;
     const kept = buildDeck(collections, [...picked], noShuffle).cards.map((c) => c.spotifyId);
     const first = buildDeck(collections, [...picked], () => 0).cards.map((c) => c.spotifyId);
     expect(first).not.toEqual(kept);
@@ -202,8 +202,8 @@ describe('buildDeck', () => {
   it('leaves out the switched-off songs', async () => {
     const { collections } = await loadCollections(FIXTURES);
     const gone = 'AAAAAAAAAAAAAAAAAAAAA2';
-    const all = buildDeck(collections, ['aaae0001', 'aaae0002'], noShuffle).cards;
-    const { cards } = buildDeck(collections, ['aaae0001', 'aaae0002'], noShuffle, {}, [gone]);
+    const all = buildDeck(collections, ['fx-oldies', 'fx-mixed'], noShuffle).cards;
+    const { cards } = buildDeck(collections, ['fx-oldies', 'fx-mixed'], noShuffle, {}, [gone]);
 
     expect(all.some((card) => card.spotifyId === gone)).toBe(true);
     expect(cards.some((card) => card.spotifyId === gone)).toBe(false);
@@ -213,7 +213,7 @@ describe('buildDeck', () => {
   describe('years', () => {
     const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
 
-    const yearOf = async (years: YearsMap, picked: CollectionCode[] = ['aaae0002']): Promise<number | undefined> => {
+    const yearOf = async (years: YearsMap, picked: CollectionCode[] = ['fx-mixed']): Promise<number | undefined> => {
       const { collections } = await loadCollections(FIXTURES);
 
       return buildDeck(collections, picked, noShuffle, years).cards.find((c) => c.spotifyId === KOMBI)?.year;
@@ -247,7 +247,7 @@ describe('buildDeck', () => {
       const { collections } = await loadCollections(FIXTURES);
       const moon = 'AAAAAAAAAAAAAAAAAAAAA2';
       const years: YearsMap = { [moon]: { collectionYear: 1984, originalYear: 1970, year: 1970, status: 'ok' } };
-      const { cards } = buildDeck(collections, ['aaae0002'], noShuffle, years);
+      const { cards } = buildDeck(collections, ['fx-mixed'], noShuffle, years);
       expect(cards.find((c) => c.spotifyId === moon)?.year).toBe(1985);
     });
   });

@@ -69,7 +69,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     const callback = new URL(toSpotify.headers.get('location')!);
     await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
     await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
-    await send('/api/host/collections', { picked: ['aaae0001', 'aaae0002', 'aaae0004'] });
+    await send('/api/host/collections', { picked: ['fx-oldies', 'fx-mixed', 'fx-sunny'] });
     await send('/api/host/game/start');
     const state = await createGameDocument(store).get();
     const active = joinedPlayers.find(({ playerId }) => playerId === state.table!.turn.playerId)!;

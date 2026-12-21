@@ -19,7 +19,7 @@ const SONG: SongRow = {
   conflict: true,
   source: 'spotify',
   unsure: true,
-  collections: ['aaae0002'],
+  collections: ['fx-mixed'],
   switchedOn: true,
 };
 

@@ -106,7 +106,7 @@ describe('insertSorted', () => {
 });
 
 describe('start', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['aaae0001'], random: FIRST });
+  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['fx-oldies'], random: FIRST });
 
   it('sets a random turn order and deals one face-up starting card per player in that order', () => {
     const table = started.table!;
@@ -146,7 +146,7 @@ describe('start', () => {
     });
     expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
     expect(table.droppedCards).toEqual([]);
-    expect(table.collections).toEqual(['aaae0001']);
+    expect(table.collections).toEqual(['fx-oldies']);
   });
 
   it('refuses without players, with too few cards and when the game runs already', () => {
@@ -163,7 +163,7 @@ describe('start', () => {
 });
 
 describe('a full turn: Answer, reveal, next', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['aaae0001'], random: FIRST });
+  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['fx-oldies'], random: FIRST });
   const timelineOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.timeline;
 
   it('keeps the card on a right position', () => {

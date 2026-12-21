@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, startGame, type Party } from './support';
 
-/** The fixture collections aaae0001 + aaae0002. No view may ever hold one. */
+/** The fixture collections fx-oldies + fx-mixed. No view may ever hold one. */
 export const FIXTURE_SPOTIFY_IDS = [
   'AAAAAAAAAAAAAAAAAAAAA1',
   'AAAAAAAAAAAAAAAAAAAAA2',
@@ -61,11 +61,11 @@ export const setUpTable = async (party: Party, page: Page, bigDeck = false) => {
   const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
   await tv.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await tv.getByTestId('collection-aaae0002').click();
+  await tv.getByTestId('collection-fx-mixed').click();
   await expect(tv.getByTestId('collections-summary')).toHaveText('2 kolekcje · 4 piosenki');
 
   if (bigDeck) {
-    await tv.getByTestId('collection-aaae0004').click();
+    await tv.getByTestId('collection-fx-sunny').click();
     await expect(tv.getByTestId('collections-summary')).toHaveText('3 kolekcje · 13 piosenek');
   }
 

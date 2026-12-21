@@ -30,15 +30,15 @@ const setupArb = (players: fc.Arbitrary<number>, collections: GameSetup['collect
  */
 export const fairGameKinds: Record<string, fc.Arbitrary<FairGame>> = {
   target: fc.record({
-    setup: setupArb(fc.integer({ min: 2, max: 3 }), ['aaae0008'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
+    setup: setupArb(fc.integer({ min: 2, max: 3 }), ['sim-big-1'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
     typist: fc.constant<Typist>('first'),
   }),
   tieBreak: fc.record({
-    setup: setupArb(fc.integer({ min: 2, max: 3 }), ['aaae0008'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
+    setup: setupArb(fc.integer({ min: 2, max: 3 }), ['sim-big-1'], fc.integer({ min: MIN_TARGET, max: FAIR_TARGET })),
     typist: fc.constant<Typist>('tieBreaker'),
   }),
   deck: fc.record({
-    setup: setupArb(fc.integer({ min: 2, max: 4 }), ['aaae0017'], fc.integer({ min: MIN_TARGET, max: MAX_TARGET })),
+    setup: setupArb(fc.integer({ min: 2, max: 4 }), ['sim-small'], fc.integer({ min: MIN_TARGET, max: MAX_TARGET })),
     typist: fc.constant<Typist>('none'),
   }),
 };

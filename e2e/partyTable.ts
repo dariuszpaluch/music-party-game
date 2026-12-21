@@ -151,8 +151,8 @@ export const openParty = async (party: Party, page: Page) => {
   const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
   await tv.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
   await picked;
-  await tv.getByTestId('collection-aaae0002').click();
-  await tv.getByTestId('collection-aaae0004').click();
+  await tv.getByTestId('collection-fx-mixed').click();
+  await tv.getByTestId('collection-fx-sunny').click();
   await expect(tv.getByTestId('collections-summary')).toHaveText('3 kolekcje · 13 piosenek');
   await tv.getByTestId('settings-open').click();
   const saved = tv.waitForResponse((res) => res.url().endsWith('/api/host/game/target'));

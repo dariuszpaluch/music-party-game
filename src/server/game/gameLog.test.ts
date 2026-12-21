@@ -27,7 +27,7 @@ const join = (state: GameState, name: string): GameState => {
 
 describe('describeChange', () => {
   const lobby = join(join(newGame(), 'Kasia'), 'Ola');
-  const started = start(lobby, { cards: DECK, collections: ['aaae0001'], random: FIRST });
+  const started = start(lobby, { cards: DECK, collections: ['fx-oldies'], random: FIRST });
   const turn = started.table!.turn;
   const active = started.players.find(({ id }) => id === turn.playerId)!.name;
 
