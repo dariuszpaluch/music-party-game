@@ -100,6 +100,22 @@ test.describe('reduced motion', () => {
 
     await expect(tv.getByTestId('intro-scene-listen')).toBeVisible();
     await expect(tv.getByTestId('intro-scene-steal')).toBeHidden();
+
+    // The text sits just under the picture, and both are in the middle of the screen
+    const scene = tv.getByTestId('intro-scene-listen');
+    const stage = await scene.boundingBox();
+    const picture = await scene.getByTestId('intro-picture').locator(':scope > *').boundingBox();
+    const caption = await scene.getByTestId('intro-caption').boundingBox();
+
+    if (!stage || !picture || !caption) {
+      throw new Error('the scene is not laid out');
+    }
+
+    expect(caption.y - (picture.y + picture.height)).toBeLessThanOrEqual(56);
+    const above = picture.y - stage.y;
+    const below = stage.y + stage.height - (caption.y + caption.height);
+    expect(Math.abs(above - below)).toBeLessThanOrEqual(2);
+
     await tv.getByTestId('intro-step-3').click();
     await expect(tv.getByTestId('intro-scene-steal')).toBeVisible();
     await expect(tv.getByTestId('intro-scene-listen')).toBeHidden();

@@ -218,8 +218,10 @@ export const Intro = ({
             aria-label={t.introStep(i + 1, scene.title)}
             data-testid={`intro-scene-${scene.id}`}
           >
-            <div className={styles.picture}>{PICTURES[scene.id](t)}</div>
-            <div className={styles.caption}>
+            <div className={styles.picture} data-testid="intro-picture">
+              {PICTURES[scene.id](t)}
+            </div>
+            <div className={styles.caption} data-testid="intro-caption">
               <h2 className={styles.sceneTitle}>{scene.title}</h2>
               <p className={styles.sceneText}>{scene.text}</p>
             </div>
