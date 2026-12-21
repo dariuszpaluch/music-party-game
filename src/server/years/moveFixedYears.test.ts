@@ -22,7 +22,7 @@ describe('moveFixedYears', () => {
     return saved && readSavedData(saved.value, SAVED_RENAMES.years);
   };
 
-  const UNMATCHED = { T9: { collectionYear: 2000, year: 2001, status: 'fixed' } };
+  const UNMATCHED = { T9: { year: 2001, status: 'fixed' } };
 
   beforeEach(async () => {
     dir = mkdtempSync(path.join(tmpdir(), 'move-years-'));

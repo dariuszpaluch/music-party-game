@@ -7,7 +7,7 @@ import { readSavedData, SAVED_RENAMES, toSavedData } from '../core/kv/savedData'
 
 const KEY = 'years';
 
-const savedYearsSchema = z.record(z.string(), z.object({ year: z.number().int(), status: z.string() }).passthrough());
+const savedYearsSchema = z.record(z.string(), z.object({ year: z.number().int(), status: z.string() }));
 
 const describeError = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -38,9 +38,8 @@ export const moveFixedYears = async ({
   const kept: typeof fixed = [];
 
   try {
-    // A folder with no collection file is most often a wrong mount (Docker makes an empty folder): the move waits.
     if (!(await readdir(dir)).some((name) => name.endsWith('.csv'))) {
-      log(`Fixed years stay in the kv key "${KEY}": the folder ${dir} has no collection file.`);
+      log(`Fixed years stay in the kv key "${KEY}": the folder ${dir} has no collection file. Is the folder mounted?`);
 
       return;
     }
