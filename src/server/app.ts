@@ -246,8 +246,13 @@ export const createApp = ({
     catalog: collections.catalog,
     yearResults: years.results,
     fixYear: async (spotifyId, year) => {
-      await writeFixedYear(collectionsDir, spotifyId, year);
-      years.forget(spotifyId);
+      const written = await writeFixedYear(collectionsDir, spotifyId, year);
+
+      if (written) {
+        years.forget(spotifyId);
+      }
+
+      return written;
     },
     switchedOffSongs,
     game,

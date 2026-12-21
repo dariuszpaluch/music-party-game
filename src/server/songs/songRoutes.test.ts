@@ -7,6 +7,7 @@ import path from 'path';
 import type { CollectionPickStatus } from '../../shared/collections';
 import type { SongsPage } from '../../shared/songs';
 import { createApp, stopApp } from '../app';
+import * as fixedYear from '../collections/fixedYear';
 import { KvStore } from '../core';
 import { checkAnswer } from '../game/answer';
 import { createGameDocument } from '../game/gameStore';
@@ -427,6 +428,23 @@ describe('song list routes (host)', () => {
         year: 1984,
         source: 'csv',
       });
+    });
+
+    it('says the year was not saved when no collection file took it, and changes nothing', async () => {
+      const before = file('fx-mixed.csv');
+      jest.spyOn(fixedYear, 'writeFixedYear').mockResolvedValue(0);
+
+      try {
+        const refused = await send('PUT', `${KOMBI}/year`, { year: 1983 });
+        expect([refused.status, await refused.json()]).toEqual([409, { error: 'year-not-written' }]);
+        const edited = await put(KOMBI, { ...KOMBI_SONG, year: 1983 });
+        expect([edited.status, await edited.json()]).toEqual([409, { error: 'year-not-written' }]);
+      } finally {
+        jest.restoreAllMocks();
+      }
+
+      expect(file('fx-mixed.csv')).toBe(before);
+      expect(await kombi()).toMatchObject({ year: 1984, source: 'csv' });
     });
 
     it('keeps the year when a text save fails after it, and a retry finishes the save', async () => {

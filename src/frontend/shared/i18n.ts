@@ -488,6 +488,8 @@ const pl = {
   songsYearProblems: {
     'collections-read-only': 'Nie zapisano roku: folder z plikami CSV jest tylko do odczytu. Rok się nie zmienił.',
     'year-printed': 'Rok z karty nie zmienia się w aplikacji.',
+    'year-not-written':
+      'Nie zapisano roku: żaden plik CSV, do którego można pisać, nie ma tej piosenki. Rok się nie zmienił.',
   },
   songsEdit: (title: string) => `Edytuj: ${title}`,
   songEdit: {
@@ -1124,6 +1126,7 @@ const en: Dictionary = {
   songsYearProblems: {
     'collections-read-only': 'The year was not saved: the CSV folder is read only. The year did not change.',
     'year-printed': 'A printed year does not change in the app.',
+    'year-not-written': 'The year was not saved: no writable CSV file holds this song. The year did not change.',
   },
   songsEdit: (title: string) => `Edit: ${title}`,
   songEdit: {

@@ -53,8 +53,11 @@ type SongRouteOptions = {
     picked: CollectionCode[];
   }>;
   yearResults: () => ReadonlyMap<string, YearCheckResult>;
-  /** Writes the Fixed year into the collection files. Throws the file system error of a read-only folder. */
-  fixYear: (spotifyId: string, year: number) => Promise<void>;
+  /**
+   * Writes the Fixed year into the collection files and gives the number of files written. Throws the file system error
+   * of a read-only folder.
+   */
+  fixYear: (spotifyId: string, year: number) => Promise<number>;
   switchedOffSongs: SwitchedOffSongs;
   game: GameDocument;
   changeGame: ChangeGame;
@@ -258,9 +261,13 @@ export const createSongRoutes = ({
       throw new HttpError(HTTP_CONFLICT, 'year-printed');
     }
 
-    await fixYear(spotifyId, year).catch((error: unknown) => {
+    const written = await fixYear(spotifyId, year).catch((error: unknown) => {
       throw isReadOnly(error) ? new HttpError(HTTP_CONFLICT, 'collections-read-only') : error;
     });
+
+    if (!written) {
+      throw new HttpError(HTTP_CONFLICT, 'year-not-written');
+    }
   };
 
   const changeCards = async (spotifyId: string, change: Partial<Card>): Promise<void> => {
