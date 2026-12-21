@@ -240,9 +240,12 @@
   }
 
   .falling {
-    animation:
-      fall 1.4s ease-in 0.8s forwards,
-      close-space 0.4s ease-in-out 2.2s forwards;
+    animation: fall 1.4s ease-in 0.8s forwards;
+  }
+
+  /* The place of the Timeline that holds the falling card */
+  :has(> .falling) {
+    animation: close-space 0.4s ease-in-out 2.2s forwards;
   }
 }
 
@@ -265,12 +268,13 @@
   }
 }
 
-/* After the fall the empty place closes; the negative margin takes back the space after the card */
+/* After the fall the empty place closes: in a row of big cards it gets narrow, and the negative margin takes back the
+   space after it. At the end it leaves the Timeline, so in the grid of rows the next cards move up one place */
 @keyframes close-space {
   to {
     width: 0;
-    padding-inline: 0;
-    margin-inline-end: -28px;
+    margin-inline-end: calc(-1 * var(--space));
+    display: none;
   }
 }
 

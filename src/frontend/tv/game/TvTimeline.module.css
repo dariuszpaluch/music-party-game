@@ -30,8 +30,13 @@
   --bars: calc(36 * var(--u));
 }
 
+/* The big cards sit at the top of the box too, in the middle of the height of two rows, so the answer of the Reveal
+   under them does not move them */
 .big {
+  flex: none;
+  align-items: flex-start;
   gap: var(--space);
+  padding-top: calc((2 * var(--card-height) + 3 * var(--space) - 200 * var(--u)) / 2);
 }
 
 .big .card {

@@ -957,6 +957,74 @@ test(
   },
 );
 
+// The space between two cards on a 1440x810 screen (`--space` of `TvTimeline.module.css`)
+const CARD_SPACE_AT_810 = 12;
+
+const OPEN_VERDICT = { ...TYPED_ANSWER, verdict: 'pending', tokenGranted: false } as const;
+
+const cardBoxesOf = (tv: Page) =>
+  tv
+    .getByTestId('timeline-box')
+    .getByTestId('tv-card')
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const { x, y, width, height } = card.getBoundingClientRect();
+
+        return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+      }),
+    );
+
+for (const size of SIZES) {
+  test(
+    `the big cards keep their boxes of the Turn in a Reveal with the answer under them at ${size.width}x${size.height}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await showTurn(tv, view({ activeCards: 2, confirmedSelection: 1 }), size);
+      await expect(tv.getByTestId('tv-timeline')).toHaveAttribute('data-size', 'big');
+      const turnCards = await cardBoxesOf(tv);
+
+      await showTurn(tv, revealOf({ outcome: 'wrong', answer: OPEN_VERDICT, activeCards: 2, position: 1 }), size);
+      await expect(tv.getByTestId('verdict-give')).toBeVisible();
+      await expect(tv.getByTestId('reveal-timeline')).toHaveAttribute('data-size', 'big');
+      expect(await cardBoxesOf(tv)).toEqual(turnCards);
+    },
+  );
+}
+
+for (const { kind, tvView, before } of [
+  {
+    kind: 'big cards',
+    tvView: revealOf({ outcome: 'wrong', answer: OPEN_VERDICT, activeCards: 2, position: 1 }),
+    before: 0,
+  },
+  {
+    kind: 'a long Timeline',
+    tvView: revealOf({ outcome: 'wrong', answer: OPEN_VERDICT, ...LONG_TIMELINE }),
+    before: LONG_TIMELINE.position - 1,
+  },
+]) {
+  test(`the place of a Dropped card closes after its fall on ${kind}`, { tag: '@desktop-only' }, async ({ party }) => {
+    const tv = await party.openTv();
+    await showTurn(tv, tvView);
+    await expect(tv.getByTestId('reveal-card-falling')).toBeVisible();
+    await tv.emulateMedia({ reducedMotion: 'no-preference' });
+    await tv.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .forEach((animation) => animation.finish()),
+    );
+
+    const cards = await cardBoxesOf(tv);
+    const [left, right] = [cards[before], cards[before + 1]];
+    expect({ sameRow: right.y === left.y, space: right.x - (left.x + left.width) }).toEqual({
+      sameRow: true,
+      space: CARD_SPACE_AT_810,
+    });
+  });
+}
+
 test(
   'on a 21:9 screen a Reveal of a Target of 15 shows 8 + 7 cards with no scroll',
   { tag: '@desktop-only' },
