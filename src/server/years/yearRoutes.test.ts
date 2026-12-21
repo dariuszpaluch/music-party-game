@@ -15,8 +15,8 @@ const HOST = { 'Content-Type': 'application/json' };
 const HEAD = 'card,artist,title,year,year_source,spotify\n';
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
 const FILES = {
-  'aaae0001.csv': `${HEAD}1,Printer,Printed,1970,card,${link('PRINTED')}\n`,
-  'aaae0002.csv': `${HEAD}1,Printer,Printed,1999,spotify,${link('PRINTED')}
+  'fx-oldies.csv': `${HEAD}1,Printer,Printed,1970,card,${link('PRINTED')}\n`,
+  'fx-mixed.csv': `${HEAD}1,Printer,Printed,1999,spotify,${link('PRINTED')}
 2,Jim Croce,Bad Bad Leroy Brown - 2004 Remaster,2004,spotify,${link('CLEAR')}
 3,Nobody,Unknown Song,2010,spotify,${link('UNKNOWN')}
 4,Newer,Newer Song,1990,spotify,${link('NEWER')}\n`,
@@ -132,7 +132,7 @@ describe('year routes (fake MusicBrainz)', () => {
   });
 
   it('leaves out a song the collection file has no title, artist or year for: the game looks it up', async () => {
-    appendFileSync(path.join(dir, 'aaae0002.csv'), `5,,,,,${link('LINKONLY')}\n6,Some,Song,,,${link('NOYEAR')}\n`);
+    appendFileSync(path.join(dir, 'fx-mixed.csv'), `5,,,,,${link('LINKONLY')}\n6,Some,Song,,,${link('NOYEAR')}\n`);
     expect((await years()).job.total).toBe(3);
     expect((await runCheck()).job.done).toBe(3);
     expect((await call('POST', 'years/check', { spotifyIds: ['LINKONLY'] })).status).toBe(404);
@@ -278,7 +278,7 @@ describe('year routes (fake MusicBrainz)', () => {
 
   it('reads the CSV files once for the polls of the TV, and again at a check', async () => {
     await years();
-    appendFileSync(path.join(dir, 'aaae0002.csv'), `5,New,New Song,2001,spotify,${link('NEW')}\n`);
+    appendFileSync(path.join(dir, 'fx-mixed.csv'), `5,New,New Song,2001,spotify,${link('NEW')}\n`);
     expect((await years()).job.total).toBe(3);
     expect((await runCheck()).job.total).toBe(4);
   });

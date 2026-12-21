@@ -252,8 +252,8 @@ describe('music routes (host settings, fake speaker)', () => {
       await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
       expect(music.calls).toEqual([]);
 
-      await host('/api/host/collections', 'POST', { picked: ['aaae0001'] });
-      await host('/api/host/collections', 'POST', { picked: ['aaae0001', 'aaae0002'] });
+      await host('/api/host/collections', 'POST', { picked: ['fx-oldies'] });
+      await host('/api/host/collections', 'POST', { picked: ['fx-oldies', 'fx-mixed'] });
 
       expect(music.calls).toEqual(backgroundSong);
     });

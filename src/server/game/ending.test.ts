@@ -312,7 +312,7 @@ describe('the ranking', () => {
 
 describe('endGame', () => {
   const ended = (() => {
-    const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: ['aaae0001'], random: FIRST });
+    const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: ['fx-oldies'], random: FIRST });
     const last = score(play(started), 'p1', 6, 4);
 
     return finishGame({ ...last, removed: [{ id: 'gone', playerKey: 'x' }] });

@@ -16,7 +16,7 @@ const SONG: SongRow = {
   unsure: false,
   collectionYear: 2006,
   conflict: false,
-  collections: ['aaae0002'],
+  collections: ['fx-mixed'],
   switchedOn: true,
 };
 
@@ -30,7 +30,7 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
     root.render(
       <SongListRow
         song={{ ...SONG, ...song }}
-        collectionName="Original 2nd edition"
+        collectionName="Mixed"
         check={check}
         canPreview
         onToggle={jest.fn()}

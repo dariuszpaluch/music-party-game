@@ -3,8 +3,8 @@ import { KvStore } from '../core';
 import { applyEdits, createSongEdits } from './songEdits';
 
 const collection: LoadedCollection = {
-  code: 'aaae0001',
-  name: 'Original',
+  code: 'fx-oldies',
+  name: 'Oldies',
   color: '#FFD23F',
   icon: 'vinyl',
   printed: true,

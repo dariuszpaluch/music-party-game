@@ -17,7 +17,7 @@ describe('the reveal of a window whose thief the host removed', () => {
 
     for (const appSeed of [1, 2, 3, 4, 5, 6]) {
       const sim = await startSim(
-        { players: 3, phoneless: 2, target: 5, collections: ['aaae0008'], stealWindow: true, appSeed },
+        { players: 3, phoneless: 2, target: 5, collections: ['sim-big-1'], stealWindow: true, appSeed },
         collectionsDir,
         allInvariants,
       );

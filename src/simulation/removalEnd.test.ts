@@ -57,7 +57,7 @@ describe('a removal of the active player that ends the game', () => {
         players: 3,
         phoneless: 0,
         target: MIN_TARGET,
-        collections: ['aaae0008' as const],
+        collections: ['sim-big-1' as const],
         stealWindow: false,
         appSeed,
       };
@@ -82,7 +82,7 @@ describe('a removal of the active player that ends the game', () => {
         players: 3,
         phoneless: 0,
         target: MAX_TARGET,
-        collections: ['aaae0017' as const],
+        collections: ['sim-small' as const],
         stealWindow: false,
         appSeed,
       };

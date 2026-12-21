@@ -153,14 +153,14 @@ describe('song list routes (host)', () => {
       total: 3,
       scope: 3,
       switchedOff: 0,
-      picked: ['aaae0001'],
+      picked: ['fx-oldies'],
     });
     expect(page.items.map(({ title, year, source, switchedOn }) => [title, year, source, switchedOn])).toEqual([
       ['Bad, Bad Leroy Brown', 1973, 'printed', true],
       ['Say "Yes" Tonight', 1980, 'printed', true],
       ['The Whole of the Moon - 2004 Remaster', 1985, 'printed', true],
     ]);
-    const both = await list('?collection=aaae0002');
+    const both = await list('?collection=fx-mixed');
     expect(both.items.find(({ spotifyId }) => spotifyId === 'AAAAAAAAAAAAAAAAAAAAA2')).toMatchObject({
       year: 1985,
       source: 'printed',
@@ -173,7 +173,7 @@ describe('song list routes (host)', () => {
 
   it('filters by deck and searches title and artist without accents or case', async () => {
     expect((await list('?collection=all')).total).toBe(13);
-    expect((await list('?collection=aaae0004')).total).toBe(10);
+    expect((await list('?collection=fx-sunny')).total).toBe(10);
     expect((await list('?collection=all&q=SLODKIEGO')).items.map(({ artist }) => artist)).toEqual(['Kombi']);
     expect((await list('?collection=all&q=kombi')).total).toBe(2);
     expect((await list('?collection=all&q=kombi 1986')).items.map(({ title }) => title)).toEqual(['Całuj mnie']);
@@ -201,7 +201,7 @@ describe('song list routes (host)', () => {
       },
     ).toMatchObject({ deckSize: 2 });
     const status = (await (await fetch(`${url}/api/host/collections`)).json()) as CollectionPickStatus;
-    expect(status.collections.find(({ code }) => code === 'aaae0001')?.cards).toBe(2);
+    expect(status.collections.find(({ code }) => code === 'fx-oldies')?.cards).toBe(2);
     expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { switchedOn: true })).status).toBe(204);
     expect((await list('?tab=off')).total).toBe(0);
     expect((await post('/songs/not%20an%20id', { switchedOn: true })).status).toBe(400);
@@ -212,7 +212,7 @@ describe('song list routes (host)', () => {
     await join(['Kasia', 'Ola']);
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
-    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
     expect((await post('/game/start')).status).toBe(204);
     const { table } = await createGameDocument(store).get();
     const playing = table!.turn.card.spotifyId;
@@ -240,7 +240,7 @@ describe('song list routes (host)', () => {
       positionMs: 0,
     });
     await join(['Kasia', 'Ola']);
-    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
     await post('/game/start');
     const before = music.calls.length;
     const refused = await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
@@ -259,7 +259,7 @@ describe('song list routes (host)', () => {
       { action: 'play', deviceId: 'sonos-salon', trackUri: expect.stringMatching(/^spotify:track:/), positionMs: 0 },
     ]);
     await join(['Kasia', 'Ola']);
-    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
     await post('/game/start');
     const before = music.calls.length;
     const refused = await post('/songs/preview/stop');
@@ -271,7 +271,7 @@ describe('song list routes (host)', () => {
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
     await join(['Kasia', 'Ola']);
-    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
     await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
     await post('/game/start');
 
@@ -289,7 +289,7 @@ describe('song list routes (host)', () => {
     await join(['Kasia', 'Ola']);
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
-    await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
+    await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
     await post('/game/start');
     const { card } = (await createGameDocument(store).get()).table!.turn;
     const edit = await fetch(`${url}/api/host/songs/${card.spotifyId}`, {
@@ -315,7 +315,7 @@ describe('song list routes (host)', () => {
       await join(['Kasia', 'Ola']);
       await login();
       await post('/music/speaker', { deviceId: 'sonos-salon' });
-      await post('/collections', { picked: ['aaae0001', 'aaae0002'] });
+      await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
       await post('/game/start');
     };
 
