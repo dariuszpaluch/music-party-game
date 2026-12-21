@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { medalOf, type Medal } from '../../shared/medal';
 import { Chip } from '../../ui/Chip';
 import { FloatingNotes } from '../../ui/FloatingNotes';
+import { Icon } from '../../ui/Icon';
 import { NeonSign } from '../../ui/NeonSign';
 import { Record as LedRecord } from '../../ui/Record';
 import { useMediaQuery } from '../../ui/useMediaQuery';
@@ -64,7 +65,10 @@ export const WinnerCard = ({ player, place }: Row): ReactNode => {
         <h1 className={styles.name} data-testid="end-winner-name">
           <NeonSign lang={t.lang} tone="gold" text={name} size={nameSignSize(name)} delay={NAME_DELAY_S} />
         </h1>
-        <span className={styles.stats}>{t.endWins(cards, right, steals)}</span>
+        <span className={styles.stats}>
+          {t.endWins} · <Icon name="card" size={18} />
+          {t.endWinnerStats(cards, right, steals)}
+        </span>
       </div>
     </div>
   );
@@ -88,7 +92,10 @@ export const RunnerCard = ({ player, place, delay }: Row & { delay: number }): R
       <div className={styles.runnerText}>
         <span className={styles.award}>{t.endAwards[medal]}</span>
         <span className={styles.runnerName}>{player.name}</span>
-        <span className={styles.runnerCards}>{t.endCards(player.timeline.length)}</span>
+        <span className={styles.runnerCards}>
+          <Icon name="card" size={16} />
+          {t.endCards(player.timeline.length)}
+        </span>
       </div>
     </div>
   );

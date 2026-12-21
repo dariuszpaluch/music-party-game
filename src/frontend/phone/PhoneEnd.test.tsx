@@ -62,5 +62,6 @@ describe('PhoneEnd', () => {
     expect(rows[0]!.textContent).toContain('10 kart');
     expect(rows[9]!.textContent).toContain('1 karta');
     expect(rows[7]!.textContent).toContain('3 karty');
+    expect(rows[0]!.lastElementChild?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
   });
 });

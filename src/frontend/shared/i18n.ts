@@ -256,8 +256,9 @@ const pl = {
   },
   endLastSong: (song: string) => `Ostatnia piosenka: ${song}`,
   endCards: (n: number) => `${n} ${plPlural(n, ['karta', 'karty', 'kart'])}`,
-  endWins: (cards: number, right: number, steals: number) =>
-    `wygrywa · ${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])} · ${right} ${plPlural(right, ['trafienie', 'trafienia', 'trafień'])} · ${steals} ${plPlural(steals, ['kradzież', 'kradzieże', 'kradzieży'])}`,
+  endWins: 'wygrywa',
+  endWinnerStats: (cards: number, right: number, steals: number) =>
+    `${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])} · ${right} ${plPlural(right, ['trafienie', 'trafienia', 'trafień'])} · ${steals} ${plPlural(steals, ['kradzież', 'kradzieże', 'kradzieży'])}`,
   endYourRecord: 'Twoja płyta',
   endYou: 'Ty',
   endCardUnit: (n: number) => plPlural(n, ['karta', 'karty', 'kart']),
@@ -895,8 +896,9 @@ const en: Dictionary = {
   },
   endLastSong: (song: string) => `Last song: ${song}`,
   endCards: (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`,
-  endWins: (cards: number, right: number, steals: number) =>
-    `wins · ${cards} ${cards === 1 ? 'card' : 'cards'} · ${right} right · ${steals} ${steals === 1 ? 'steal' : 'steals'}`,
+  endWins: 'wins',
+  endWinnerStats: (cards: number, right: number, steals: number) =>
+    `${cards} ${cards === 1 ? 'card' : 'cards'} · ${right} right · ${steals} ${steals === 1 ? 'steal' : 'steals'}`,
   endYourRecord: 'Your record',
   endYou: 'You',
   endCardUnit: (n: number) => (n === 1 ? 'card' : 'cards'),

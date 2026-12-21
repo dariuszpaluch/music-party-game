@@ -184,6 +184,11 @@
   font-size: 19px;
 }
 
+.cards > svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
 .unit {
   font-family: var(--font-body);
   font-size: 12px;
