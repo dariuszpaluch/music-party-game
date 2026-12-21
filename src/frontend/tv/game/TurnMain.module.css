@@ -36,12 +36,6 @@
   align-items: stretch;
 }
 
-/* The space between two cards of the reveal is 16 px; with smaller cards 8 px */
-.spacer {
-  flex: none;
-  width: 16px;
-}
-
 /* A Position is as tall as the cards next to it */
 .positionButton {
   flex: none;
@@ -70,12 +64,6 @@
 .timeline[data-size='xs'] .pair,
 .timeline[data-size='xxs'] .pair {
   display: contents;
-}
-
-.timeline[data-size='sm'] .spacer,
-.timeline[data-size='xs'] .spacer,
-.timeline[data-size='xxs'] .spacer {
-  display: none;
 }
 
 .timeline[data-size='sm'] .inPosition,

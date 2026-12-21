@@ -1,4 +1,3 @@
-import type { RevealView } from '../../../shared/game';
 import type { MarkSize } from './TimelineMarks';
 
 export const TALL_SCREEN = '(min-height: 901px)';
@@ -14,37 +13,20 @@ export const screenTierOf = ({ tall, low }: { tall: boolean; low: boolean }): Sc
   return low ? 'low' : 'mid';
 };
 
-/**
- * What takes room from the timeline: `positions` the Position buttons the host clicks (with or without the host panel),
- * `tightReveal` the steal result or a long typed answer of a reveal. A Turn with no Position buttons uses `TvTimeline`.
- */
-export type TimelineLayout = 'positions' | 'reveal' | 'tightReveal';
-
-export type RevealLayout = Extract<TimelineLayout, 'reveal' | 'tightReveal'>;
-
-const LONG_ANSWER_LENGTH = 60;
-
-export const revealLayoutOf = ({ steals, answer }: RevealView): RevealLayout => {
-  if (steals.length > 0) {
-    return 'tightReveal';
-  }
-
-  return answer && answer.title.length + answer.artist.length > LONG_ANSWER_LENGTH ? 'tightReveal' : 'reveal';
-};
-
 type GrowingSize = Exclude<MarkSize, 'xxs'>;
 
 const BIGGEST_FIRST: readonly GrowingSize[] = ['md', 'sm', 'xs'];
 
-const LIMITS: Record<TimelineLayout, Record<ScreenTier, Partial<Record<GrowingSize, number>>>> = {
-  positions: { tall: { md: 11, sm: 18, xs: Infinity }, mid: { md: 3, sm: 6, xs: 6 }, low: { md: 3, sm: 5, xs: 5 } },
-  reveal: { tall: { md: 16, sm: 22, xs: Infinity }, mid: { md: 5, sm: 8, xs: 18 }, low: { md: 4, sm: 7, xs: 8 } },
-  tightReveal: { tall: { md: 16, sm: 22, xs: Infinity }, mid: { md: 5, sm: 8, xs: 9 }, low: { xs: 8 } },
+/** Card sizes for the Timeline with the Position buttons the host clicks; `TvTimeline` draws every other Timeline. */
+const LIMITS: Record<ScreenTier, Partial<Record<GrowingSize, number>>> = {
+  tall: { md: 11, sm: 18, xs: Infinity },
+  mid: { md: 3, sm: 6, xs: 6 },
+  low: { md: 3, sm: 5, xs: 5 },
 };
 
-/** `places` counts the "?" card and each steal card too. A size missing from the limits never fits that layout. */
-export const cardSizeOf = (places: number, tier: ScreenTier, layout: TimelineLayout): MarkSize => {
-  const limits = LIMITS[layout][tier];
+/** `places` counts the "?" card and each steal card too. A size missing from the limits never fits that screen. */
+export const cardSizeOf = (places: number, tier: ScreenTier): MarkSize => {
+  const limits = LIMITS[tier];
 
   return (
     BIGGEST_FIRST.find((size) => {

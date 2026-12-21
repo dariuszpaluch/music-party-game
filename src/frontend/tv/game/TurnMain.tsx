@@ -117,7 +117,6 @@ export const TurnMain = ({
   const size = cardSizeOf(
     timeline.length + (hostSelects ? 0 : 1) + confirmedSelections.length,
     screenTierOf({ tall, low }),
-    'positions',
   );
 
   const thiefAt = (index: number) => {
