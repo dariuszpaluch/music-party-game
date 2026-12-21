@@ -110,8 +110,8 @@ test.describe('reduced motion', () => {
       throw new Error('the scene is not laid out');
     }
 
-    const gapUnderPicture = caption.y - (picture.y + picture.height);
-    expect(gapUnderPicture).toBeLessThanOrEqual(56);
+    const spaceUnderPicture = caption.y - (picture.y + picture.height);
+    expect(spaceUnderPicture).toBeLessThanOrEqual(56);
     const spaceAbovePicture = picture.y - stage.y;
     const spaceUnderCaption = stage.y + stage.height - (caption.y + caption.height);
     expect(Math.abs(spaceAbovePicture - spaceUnderCaption)).toBeLessThanOrEqual(2);

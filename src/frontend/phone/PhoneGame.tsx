@@ -179,10 +179,10 @@ export const PhoneGame = ({
   const screen = gameScreen(view, spend.question);
   const kind = screen?.kind;
   const [sheet, setSheet] = useState(false);
-  const [isHostSheetOpen, setIsHostSheetOpen] = useState(false);
+  const [isPhoneHostSheetOpen, setIsPhoneHostSheetOpen] = useState(false);
 
-  if (isHostSheetOpen && !view.phoneHost) {
-    setIsHostSheetOpen(false);
+  if (isPhoneHostSheetOpen && !view.phoneHost) {
+    setIsPhoneHostSheetOpen(false);
   }
 
   const stealKey = `${table.round}-${turn.playerId}`;
@@ -363,7 +363,7 @@ export const PhoneGame = ({
             size="sm"
             icon="grid-3x3"
             data-testid="host-sheet-open"
-            onClick={() => setIsHostSheetOpen(true)}
+            onClick={() => setIsPhoneHostSheetOpen(true)}
           >
             {t.hostSheet}
           </Button>
@@ -387,14 +387,14 @@ export const PhoneGame = ({
           </Button>
         </div>
       )}
-      {isHostSheetOpen && view.phoneHost && (
+      {isPhoneHostSheetOpen && view.phoneHost && (
         <PhoneHostSheet
           t={t}
           table={table}
           players={players}
           sheetView={view.phoneHost}
           playerKey={playerKey}
-          onClose={() => setIsHostSheetOpen(false)}
+          onClose={() => setIsPhoneHostSheetOpen(false)}
         />
       )}
       {sheet && !URGENT.has(kind) && (
