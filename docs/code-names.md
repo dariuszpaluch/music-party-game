@@ -75,7 +75,7 @@ The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This lis
 These keep the old word:
 
 - The CSS `gap` and `position` properties.
-- The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, and the `disabled` prop of a component). A property of song data (`data.disabled`) is not an exception.
+- The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, the `disabled` prop of a component, and the Playwright option `animations: 'disabled'`). A property of song data (`data.disabled`) is not an exception.
 - "disabled" of a button or a tile in the docs ("Start gry" is disabled, `MeBar` is disabled). It is not a Switched-off song.
 - `enabled` of a button or an option (`Segmented`, `SpendActions`, `PhoneGame`) and the browser's `fullscreenEnabled`.
 - "track" in Spotify URLs and URIs (also the `TRACK_LINK` pattern of `parseCsv.ts` and `TEST_TRACK_URI`), the Spotify API path `GET /tracks/{id}`, Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).

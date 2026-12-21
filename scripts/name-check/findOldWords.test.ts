@@ -65,6 +65,7 @@ describe('the rules of docs/code-names.md', () => {
           '<button disabled={isBusy} aria-disabled="true">',
           'disabled = false,',
           "expect(button).toBeDisabled(); el.hasAttribute('disabled');",
+          "await page.screenshot({ animations: 'disabled' });",
         ].join('\n'),
       ),
     ).toEqual([]);

@@ -166,7 +166,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['gap'], files: /\.tsx$/, text: /\b(rowGap|columnGap)\b/g },
   {
     words: ['disabled', 'enabled'],
-    text: /\[disabled\]|:(disabled|enabled)\b|\baria-disabled\b|\b(toBeDisabled|toBeEnabled)\b|\bhasAttribute\('disabled'\)/g,
+    text: /\[disabled\]|:(disabled|enabled)\b|\baria-disabled\b|\b(toBeDisabled|toBeEnabled)\b|\bhasAttribute\('disabled'\)|\banimations: 'disabled'/g,
   },
   {
     words: ['disabled'],
