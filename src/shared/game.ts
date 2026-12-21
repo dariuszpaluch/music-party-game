@@ -41,7 +41,7 @@ export const SKIP_COST = 1;
 export const TRADE_COST = 3;
 export const DEFAULT_TARGET = 10;
 export const MIN_TARGET = 5;
-export const MAX_TARGET = 15;
+export const MAX_TARGET = 20;
 export const ANSWER_MAX_LENGTH = 80;
 
 export const JOIN_ERRORS = [

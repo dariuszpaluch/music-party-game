@@ -955,12 +955,15 @@ describe('game routes (start, Answer, next)', () => {
       return (await send('/api/host/game/next')).status;
     };
 
-    it('saves the target in the lobby (5-15) and refuses it during a game', async () => {
+    it('saves the target in the lobby (5-20) and refuses it during a game', async () => {
       expect((await tvView()).target).toBe(10);
       expect((await send('/api/host/game/target', { target: 7 })).status).toBe(204);
       expect((await tvView()).target).toBe(7);
       expect((await send('/api/host/game/target', { target: 4 })).status).toBe(400);
-      expect((await send('/api/host/game/target', { target: 16 })).status).toBe(400);
+      expect((await send('/api/host/game/target', { target: 21 })).status).toBe(400);
+      expect((await send('/api/host/game/target', { target: 20 })).status).toBe(204);
+      expect((await tvView()).target).toBe(20);
+      expect((await send('/api/host/game/target', { target: 7 })).status).toBe(204);
       await ready();
       await send('/api/host/game/start');
       expect((await tvView()).table?.target).toBe(7);

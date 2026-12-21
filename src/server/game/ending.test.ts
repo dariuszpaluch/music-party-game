@@ -74,11 +74,12 @@ const player = (id: string, cards: number, tokens: number): Player => ({
 });
 
 describe('the target setting', () => {
-  it('starts at 10 and takes 5 to 15 in the lobby', () => {
+  it('starts at 10 and takes 5 to 20 in the lobby', () => {
     expect(newGame().target).toBe(10);
     expect(setTarget(newGame(), 7).target).toBe(7);
     expect(setTarget(newGame(), 2).target).toBe(5);
-    expect(setTarget(newGame(), 99).target).toBe(15);
+    expect(setTarget(newGame(), 20).target).toBe(20);
+    expect(setTarget(newGame(), 99).target).toBe(20);
   });
 
   it('goes into the game and cannot change during it', () => {

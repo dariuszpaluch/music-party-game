@@ -2,7 +2,7 @@
 
 ## What it does
 
-- The target ("Cel: liczba kart", 5-15, default 10) is set in the lobby, copied to the game at the start and cannot change after it (`already-started`).
+- The target ("Cel: liczba kart", 5-20, default 10) is set in the lobby, copied to the game at the start and cannot change after it (`already-started`).
 - The game ends when "Następny" is pressed at the end of a round (the order wraps to its first player) and a player has at least the target number of cards. Everyone then had the same number of turns. Steals and trades count the same: only the cards at the wrap matter.
 - An empty deck ends the game at "Następny", even in the middle of a round. Removing the active player follows the same rules.
 - After someone reaches the target, the TV and the phones show "Ostatnia runda".
