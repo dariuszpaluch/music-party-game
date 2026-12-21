@@ -11,7 +11,7 @@ How to install and run the app at home. How to run an evening: [party.md](party.
 ## Run with Docker
 
 ```bash
-cp .env.example .env     # then fill in the Spotify client id and secret
+cp .env.example .env     # then set the Spotify client id and secret and the two addresses (see below)
 # put your CSV files in ./decks (the folder is in the repo)
 docker compose up -d --build
 ```
@@ -19,6 +19,8 @@ docker compose up -d --build
 This builds the image from the source and serves the app on port 3007. The data goes to the volume `music-party-game-data`. `./decks` is mounted read-only at `/decks`.
 
 A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see [CI and releases](../CONTRIBUTING.md#ci-and-releases)). To use it, replace `build: .` with `image: ghcr.io/dariuszpaluch/music-party-game:<version>` in `docker-compose.yml`.
+
+In `.env`, also set `MUSIC_PARTY_PUBLIC_URL=http://<laptop-ip>:3007` and `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` ([the two addresses](#the-two-addresses)). Docker runs in production mode: without them, the QR code shows the address of the TV page (`127.0.0.1`), which phones cannot open, and the Spotify login is refused.
 
 Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`.
 

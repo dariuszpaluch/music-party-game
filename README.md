@@ -1,21 +1,21 @@
 # Music Party
 
-A music game for a party at home: players hear a song and put it on their timeline by its release year.
+A music game for a party at home: players hear a Song and put its Card on their Timeline by its release year.
 
 The idea comes from the card game Hitster. This app is not affiliated with it or with its publisher.
 
 <p>
-  <img src="docs/images/tv-lobby.png" height="140" alt="The TV lobby: the QR code to join, the players and the Collections">
-  <img src="docs/images/tv-turn.png" height="140" alt="The TV during a Turn: the active player selects a Position, and the Clock runs">
-  <img src="docs/images/phone-position.png" height="140" alt="The phone of the active player: where does the song fit on the timeline?">
-  <img src="docs/images/tv-reveal.png" height="140" alt="The TV at the Reveal: the year, the title and the artist of the Song">
+  <img src="docs/images/tv-lobby.png" height="130" alt="The TV lobby: the QR code to join, the players and the Collections">
+  <img src="docs/images/tv-turn.png" height="130" alt="The TV during a Turn: the active player selects a Position, and the Clock runs">
+  <img src="docs/images/phone-position.png" height="130" alt="The phone of the active player: the Position of the Card on the Timeline">
+  <img src="docs/images/tv-reveal.png" height="130" alt="The TV at the Reveal: the year, the title and the artist of the Song">
 </p>
 
 ## Features
 
 - The TV shows the game. Guests join on their phones with a QR code. There is no app to install.
 - The Songs play on your own speaker through Spotify Connect, for example Sonos.
-- Each player builds a timeline of Songs in the order of their years. A right title and artist earns a Token.
+- Each player builds a Timeline of Cards in the order of their years. A right title and artist earns a Token.
 - Tokens buy a Steal of the Card in another player's Turn, a Skip to the next Card or a Trade for a new Card.
 - The host can look up the original year of each Song, so a remaster does not count with its own year.
 - Phoneless players play too: the host plays their Turn on the TV.
@@ -24,9 +24,9 @@ The idea comes from the card game Hitster. This app is not affiliated with it or
 
 ## How to play
 
-Each player starts with 1 Card on their timeline and 2 Tokens. On your Turn a Song plays, but you do not see its title or year. On your phone you select the Position on your timeline where its year fits. Then you can type the title and the artist to earn a Token.
+Each player starts with 1 Card on their Timeline and 2 Tokens. On your Turn a Song plays, but you do not see its title or year. On your phone you select the Position on your Timeline where its year fits. Then you can type the title and the artist to earn a Token.
 
-The other players can pay a Token to steal. If your Position is wrong and the Thief's Position is right, the Thief gets the Card. The Reveal shows the year. A right Position keeps the Card on your timeline. When a player reaches the Target number of Cards, the Round is played to its end, and the player with the most Cards wins.
+The other players can pay a Token to steal. If your Position is wrong and the Thief's Position is right, the Thief gets the Card. The Reveal shows the year. A right Position keeps the Card on your Timeline. When a player reaches the Target number of Cards, the Round is played to its end, and the player with the most Cards wins.
 
 The full rules are in the [feature docs](docs/features/README.md): [turn](docs/features/turn.md), [steal](docs/features/steal.md), [tokens](docs/features/tokens.md), [game end](docs/features/game-end.md).
 
@@ -42,7 +42,9 @@ The full rules are in the [feature docs](docs/features/README.md): [turn](docs/f
 ```bash
 git clone https://github.com/dariuszpaluch/music-party-game.git
 cd music-party-game
-cp .env.example .env     # then fill in your Spotify app and the addresses
+cp .env.example .env     # then set SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET,
+                         # MUSIC_PARTY_PUBLIC_URL=http://<laptop-ip>:3007
+                         # and MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007
 # put your CSV files in ./decks
 docker compose up -d --build
 ```
@@ -50,7 +52,7 @@ docker compose up -d --build
 - The TV: open `http://127.0.0.1:3007/admin` on the laptop.
 - The phones: scan the QR code on the TV, or open `http://<laptop-ip>:3007/`.
 
-Which values go into `.env`, and the other ways to run the app: [docs/setup.md](docs/setup.md).
+Why the app needs two addresses: [docs/setup.md](docs/setup.md#the-two-addresses). The other ways to run the app: [docs/setup.md](docs/setup.md).
 
 ## Songs
 
