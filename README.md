@@ -5,10 +5,25 @@ A music game for a party at home: players hear a Song and put its Card on their 
 The idea comes from the card game Hitster. This app is not affiliated with it or with its publisher.
 
 <p>
-  <img src="docs/images/tv-lobby.png" height="130" alt="The TV lobby: the QR code to join, the players and the Collections">
-  <img src="docs/images/tv-turn.png" height="130" alt="The TV during a Turn: the active player selects a Position, and the Clock runs">
-  <img src="docs/images/phone-position.png" height="130" alt="The phone of the active player: the Position of the Card on the Timeline">
-  <img src="docs/images/tv-reveal.png" height="130" alt="The TV at the Reveal: the year, the title and the artist of the Song">
+  <img alt="Node.js 24" src="https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white">
+  <img alt="Express 5" src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white">
+  <img alt="pnpm" src="https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
+  <img alt="Spotify Connect" src="https://img.shields.io/badge/Spotify-Connect-1DB954?logo=spotify&logoColor=white">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+</p>
+
+<!-- The widths keep the images of one row at the same height: phone 412x839, TV 1440x810. -->
+<p>
+  <img src="docs/images/tv-lobby.png" width="49%" alt="The TV lobby: the QR code to join, the players and the Collections">
+  <img src="docs/images/tv-turn.png" width="49%" alt="The TV during a Turn: the active player selects a Position, and the Clock runs">
+</p>
+<p>
+  <img src="docs/images/phone-position.png" width="13.5%" alt="The phone of the active player: the Position of the Card on the Timeline">
+  <img src="docs/images/tv-reveal.png" width="49%" alt="The TV at the Reveal: the year, the title and the artist of the Song">
 </p>
 
 ## Features
