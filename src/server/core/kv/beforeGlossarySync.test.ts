@@ -205,7 +205,7 @@ describe('kv data saved before the glossary sync', () => {
       expect(readFileSync(path.join(dir, 'zz01.csv'))).toEqual(readFileSync(path.join(COLLECTIONS, 'zz01.csv')));
       expect(log).toHaveBeenCalledWith(expect.stringContaining('PRINT00000000000000040'));
       expect(readSavedData((await store.get('years'))?.value, SAVED_RENAMES.years)).toEqual({
-        PRINT00000000000000040: { collectionYear: 2000, status: 'fixed', year: 2000 },
+        PRINT00000000000000040: { status: 'fixed', year: 2000 },
       });
     } finally {
       rmSync(dir, { recursive: true });
