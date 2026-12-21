@@ -27,7 +27,7 @@ Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `ht
 Two addresses matter in production, and they can differ:
 
 - `MUSIC_PARTY_PUBLIC_URL` is the address the phones open. It goes into the QR code, for example `http://192.168.1.10:3007`.
-- `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login. The redirect URI is `<this address>/api/spotify/callback`. Spotify accepts an `http` redirect only on `127.0.0.1` ([the redirect URI rules](music-services/spotify.md#your-own-spotify-app)). Without an `https` domain, set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
+- `MUSIC_PARTY_LOGIN_URL` is the address of the Spotify login. The redirect URI is `<this address>/api/spotify/callback`, and Spotify has rules for it ([the redirect URI rules](music-services/spotify.md#your-own-spotify-app)). Without an `https` domain, set `MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007` and register `http://127.0.0.1:3007/api/spotify/callback` in your Spotify app.
 
 With a domain behind a reverse proxy, set only `MUSIC_PARTY_PUBLIC_URL` to the `https` address: the login uses it too.
 

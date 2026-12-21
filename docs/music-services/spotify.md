@@ -32,4 +32,4 @@ This is not legal advice.
 
 The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zakończ grę" (End game), starts a new game, or when the server starts after a game ended. The end screen of a running server still shows the last Song, so the data stays until the host leaves it.
 
-The app keeps the Spotify ids, the Original years, your Fixed years and song edits, and the Switched-off songs. Nightly backups (`BACKUP_DIR`, when set) can hold the Spotify data of a running game for their retention time.
+The app keeps the Spotify ids. The other data it keeps: [Data and backups](../setup.md#data-and-backups). Nightly backups (`BACKUP_DIR`, when set) can hold the Spotify data of a running game for their retention time.
