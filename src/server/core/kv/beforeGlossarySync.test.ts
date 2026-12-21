@@ -12,6 +12,7 @@ import { createSongEdits } from '../../songs/songEdits';
 import { createSwitchedOffSongs } from '../../songs/switchedOffSongs';
 import { moveFixedYears } from '../../years/moveFixedYears';
 import { KvStore } from './KvStore';
+import { readSavedData, SAVED_RENAMES } from './savedData';
 
 const FIXTURES = path.join(__dirname, 'fixtures/before-glossary-sync');
 const COLLECTIONS = path.join(FIXTURES, 'collections');
@@ -190,7 +191,7 @@ describe('kv data saved before the glossary sync', () => {
     expect(await createSwitchedOffSongs({ store }).list()).toEqual(fixture('disabledSongs'));
   });
 
-  it('moves the Fixed years saved under the old names into the collection files and deletes the years', async () => {
+  it('moves the Fixed years saved under the old names into the collection files and keeps only the one of a printed song', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'glossary-years-'));
     cpSync(COLLECTIONS, dir, { recursive: true });
     const log = jest.fn();
@@ -203,7 +204,9 @@ describe('kv data saved before the glossary sync', () => {
       );
       expect(readFileSync(path.join(dir, 'zz01.csv'))).toEqual(readFileSync(path.join(COLLECTIONS, 'zz01.csv')));
       expect(log).toHaveBeenCalledWith(expect.stringContaining('PRINT00000000000000040'));
-      expect(await store.get('years')).toBeNull();
+      expect(readSavedData((await store.get('years'))?.value, SAVED_RENAMES.years)).toEqual({
+        PRINT00000000000000040: { collectionYear: 2000, status: 'fixed', year: 2000 },
+      });
     } finally {
       rmSync(dir, { recursive: true });
     }
