@@ -288,6 +288,7 @@ export const RevealMain = ({
   onJudge,
   judging,
   rowActions,
+  onPodiumEntered,
 }: {
   active: PublicPlayer;
   players: PlayerWithSpends[];
@@ -299,6 +300,7 @@ export const RevealMain = ({
   onJudge: (accepted: boolean) => void;
   judging: boolean;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
+  onPodiumEntered?: () => void;
 }): ReactNode => {
   const t = useTvText();
   const { card, cover, outcome } = reveal;
@@ -367,6 +369,7 @@ export const RevealMain = ({
         nextId={nextId}
         rowActions={rowActions}
         gained={gainedOf(reveal.stolenBy, right, active.id)}
+        onPodiumEntered={onPodiumEntered}
       />
     </main>
   );

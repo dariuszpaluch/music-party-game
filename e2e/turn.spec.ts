@@ -302,3 +302,27 @@ test(
     await expect(active.getByTestId('phone-result')).toBeVisible();
   },
 );
+
+test(
+  'the TV player list has no podium before the first point, and the podium with the leader after it',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { name, active } = await activePhones(tv, phones);
+    await expect(tv.getByTestId('tv-player')).toHaveCount(2);
+    await expect(tv.getByTestId('tv-podium')).toHaveCount(0);
+
+    await active.getByTestId('position-0').click();
+    await active.getByTestId('confirm-selection').click();
+    await knowTitle(active);
+    await active.getByTestId('give-answer').click();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+    await tv.getByTestId('verdict-give').click();
+
+    const podium = tv.getByTestId('tv-podium');
+    await expect(podium).toBeVisible();
+    await expect(podium.getByTestId('podium-leader')).toHaveText(name);
+    await expect(podium.getByRole('listitem').first()).toHaveAccessibleName(new RegExp(`^1\\. miejsce: ${name}, `));
+  },
+);

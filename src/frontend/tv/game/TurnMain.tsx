@@ -75,6 +75,7 @@ export const TurnMain = ({
   hostPlay,
   hostTurn = false,
   rowActions,
+  onPodiumEntered,
 }: {
   active: PublicPlayer;
   players: PlayerWithSpends[];
@@ -84,6 +85,7 @@ export const TurnMain = ({
   hostPlay?: HostPlay;
   hostTurn?: boolean;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
+  onPodiumEntered?: () => void;
 }): ReactNode => {
   const t = useTvText();
   const { position, confirmedSelection, selection, steal, clock, ask } = table.turn;
@@ -251,7 +253,14 @@ export const TurnMain = ({
         )}
       </section>
 
-      <PlayerList active={active} players={players} table={table} nextId={nextId} rowActions={rowActions} />
+      <PlayerList
+        active={active}
+        players={players}
+        table={table}
+        nextId={nextId}
+        rowActions={rowActions}
+        onPodiumEntered={onPodiumEntered}
+      />
     </main>
   );
 };

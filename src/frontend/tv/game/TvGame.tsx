@@ -18,6 +18,7 @@ import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
 import { rowActionsOf, type HostPlay } from './HostPlayPanel';
 import { mainScreen, nextLabelOf, type GameView } from './mainScreen';
+import { podiumOf } from './podium';
 import { RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
 import { SongControls } from './SongControls';
@@ -95,6 +96,8 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const music = useMusic();
   const fullscreen = useFullscreen();
   const { paused } = table;
+  const [podiumShown, setPodiumShown] = useState(() => podiumOf(players) !== null);
+  const onPodiumEntered = podiumShown ? undefined : () => setPodiumShown(true);
 
   const send = (hostAction: HostAction) => action.run(() => sendHostAction(hostAction, view.turnId));
 
@@ -151,6 +154,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             onJudge={judge}
             judging={sending}
             rowActions={rowActions}
+            onPodiumEntered={onPodiumEntered}
           />
         );
       case 'turn':
@@ -164,6 +168,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             hostPlay={hostPlay}
             hostTurn={!screen.active.phone}
             rowActions={rowActions}
+            onPodiumEntered={onPodiumEntered}
           />
         );
     }

@@ -36,6 +36,8 @@ Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 
 Design notes:
 - The TV reveal uses the layout of the turn: song panel and result on top, timeline full width, player list on the right. A Stolen card shows the thief's timeline.
+- The TV player list shows a Podium over the list, but only after the first point of the game: before it, all players are equal and a podium says nothing. Players who are equal on Cards and Tokens share a step (1, 1, 3), and the label then names every tied leader. The podium is drawn 2-1-3; a screen reader reads it in place order.
+- The podium opens once: its height grows from 0 and it slides in from the top, so the list moves down. `TvGame` remembers that it was shown, because the turn and the reveal each mount their own player list. A TV that loads after the first point shows it at once. With reduced motion it is in place at once.
 - No progress pills on the TV turn clock. The Answer step clock is blue (not yellow).
 - Texts avoid gendered verbs and genitive names ("tura: Kasia"). Do not decline a player name in code.
 - After the reveal show, a card that landed on my timeline is marked there and not shown as a separate row on my phone. Other phones see the song as a row.
@@ -46,6 +48,7 @@ Design notes:
 - The turn steps are `placing` (the Selection, the Ask step and the Answer step), `stealing` and `revealed`.
 - `src/server/game/turn.ts` - the turn rules (`insertSorted` is ported from Needledrop, MIT). `startNextTurn` moves the game to the next Turn, for "Następny" and for the removal of the Active player. `whatComesNext` tells what comes next without a change; the TV view sends who plays next from `whoComesNext`, the same rule without the Card (`next`). `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
 - `src/frontend/tv/game/mainScreen.ts` - `mainScreen` chooses the main TV screen (`turn`, `revealAnimation`, `reveal`, `nobody`) with its data, and `nextLabelOf` gives the "Następny" label. `TvGame` only switches on the kind. `TurnMain` reads the Turn from `table.turn`.
+- `src/frontend/tv/game/podium.ts` - `podiumOf` gives the Podium from the one ranking rule (`rankByScore`), or `null` before the first point. `PlayerList` draws it.
 
 ## Decisions and limits
 

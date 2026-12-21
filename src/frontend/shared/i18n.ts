@@ -315,6 +315,12 @@ const pl = {
   playersTitle: 'Gracze',
   untilWin: (n: number) => `kolejność tur · do wygranej ${n}`,
   placeLabel: 'Miejsce w rankingu',
+  podiumLabel: 'Podium',
+  podiumStep: (place: number, name: string, cards: number) =>
+    `${place}. miejsce: ${name}, ${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])}`,
+  podiumLeader: 'Prowadzi',
+  podiumLeaders: 'Remis · prowadzą',
+  podiumCardsEach: (cards: number) => `po ${cards} ${plPlural(cards, ['karta', 'karty', 'kart'])}`,
   nextBadge: 'następny',
   positionRange: (bounds: PositionBounds) =>
     positionText(bounds, {
@@ -927,6 +933,12 @@ const en: Dictionary = {
   playersTitle: 'Players',
   untilWin: (n: number) => `turn order · ${n} to win`,
   placeLabel: 'Place in the ranking',
+  podiumLabel: 'Podium',
+  podiumStep: (place: number, name: string, cards: number) =>
+    `Place ${place}: ${name}, ${cards} ${cards === 1 ? 'card' : 'cards'}`,
+  podiumLeader: 'Leader',
+  podiumLeaders: 'Tie · leaders',
+  podiumCardsEach: (cards: number) => `${cards} ${cards === 1 ? 'card' : 'cards'} each`,
   nextBadge: 'next',
   positionRange: (bounds: PositionBounds) =>
     positionText(bounds, {

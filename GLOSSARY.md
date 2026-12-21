@@ -322,3 +322,7 @@ _PL_: dogrywka
 **Ranking**:
 The order of **Players** at the end of the game: most **Cards**, then most **Tokens**. Players who are equal on both share a place.
 _PL_: ranking
+
+**Podium**:
+The first three places of the **Ranking**. During the game the TV shows it over the player list, after the first point (a **Card** or a **Token** over the start).
+_PL_: podium
