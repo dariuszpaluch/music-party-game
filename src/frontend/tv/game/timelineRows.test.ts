@@ -64,7 +64,7 @@ describe('timelineRowsOf', () => {
       const turn = timelineRowsOf({ places: 11, screen: LAPTOP, focusPlace: 5, reveal });
 
       expect(turn).toMatchObject({ rowCount: 3, topRow: 0 });
-      expect(topRowOf(timelineRowsOf({ places: 10, screen: LAPTOP, ...reveal }))).toBe(topRowOf(turn));
+      expect(topRowOf(timelineRowsOf({ screen: LAPTOP, ...reveal }))).toBe(topRowOf(turn));
     });
 
     it('still shows the "?" card when the steal cards push it two rows down', () => {
