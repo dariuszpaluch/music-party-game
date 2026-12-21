@@ -13,10 +13,9 @@ const song = (spotifyId: string, title: string): SongRow => ({
   title,
   artist: 'Wilki',
   year: 2006,
-  source: 'spotify',
+  source: 'csv',
   unsure: false,
-  collectionYear: 2006,
-  conflict: false,
+  isChecked: false,
   collections: ['fx-mixed'],
   switchedOn: true,
 });
@@ -157,5 +156,33 @@ describe('SongListScreen', () => {
     await open();
     expect(byTestId('year-check-progress')[0].textContent).toContain('Sprawdzam lata · 1 z 3');
     expect(byTestId('years-band')).toEqual([]);
+  });
+
+  it('"Zostaw" writes the year, and says so in the list when the CSV folder is read only', async () => {
+    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, originalYear: 1999 };
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'PUT'
+        ? fakeFetch(input, init).then(
+            () =>
+              ({
+                ok: false,
+                status: 409,
+                json: () => Promise.resolve({ error: 'collections-read-only' }),
+              }) as Response,
+          )
+        : fakeFetch(input, init),
+    ) as typeof fetch;
+
+    try {
+      await open();
+      await click(byTestId('song-source')[0]);
+      await click(byTestId('song-keep-year')[0]);
+      expect(calls.filter(({ method }) => method === 'PUT')).toEqual([
+        { url: '/api/host/songs/T1/year', method: 'PUT', body: { year: 2006 } },
+      ]);
+      expect(byTestId('songs-action-problem')[0].textContent).toContain('tylko do odczytu');
+    } finally {
+      PAGE.items[0] = song('T1', 'Baśka');
+    }
   });
 });

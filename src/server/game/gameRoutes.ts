@@ -64,7 +64,7 @@ type GameRouteOptions = {
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;
-  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress' | 'forget'>;
+  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress'> & { forget: () => Promise<void> };
   switchedOffSongs: SwitchedOffSongs;
   /** Only for the host's music commands: Replay song, retry and seek. */
   effects: TurnEffects;

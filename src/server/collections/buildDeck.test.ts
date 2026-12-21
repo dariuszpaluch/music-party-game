@@ -2,8 +2,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import type { CollectionCode } from '../../shared/collections';
-import type { YearsMap } from '../../shared/years';
 import { buildDeck, shuffle } from './buildDeck';
 import { loadCollections, savedCodes } from './loadCollections';
 import { parseCollectionCsv } from './parseCsv';
@@ -24,7 +22,15 @@ describe('parseCollectionCsv', () => {
 
   it('reads the column names in any case', () => {
     const csv = 'Artist,TITLE,Year,Spotify\nBand,Song,1999,https://open.spotify.com/track/T1\n';
-    expect(parseCollectionCsv(csv).rows).toEqual([{ spotifyId: 'T1', title: 'Song', artist: 'Band', year: 1999 }]);
+    expect(parseCollectionCsv(csv).rows).toEqual([
+      {
+        spotifyId: 'T1',
+        title: 'Song',
+        artist: 'Band',
+        year: 1999,
+        isYearFixed: false,
+      },
+    ]);
   });
 
   it('skips a link that is not a Spotify song link and a year that is not a number', () => {
@@ -48,7 +54,15 @@ describe('parseCollectionCsv edge cases', () => {
   it('keeps a row with only the Spotify link: title, artist and year are optional', () => {
     const csv = `spotify\n${link('T1')}\n`;
     expect(parseCollectionCsv(csv)).toEqual({
-      rows: [{ spotifyId: 'T1', title: '', artist: '', year: undefined }],
+      rows: [
+        {
+          spotifyId: 'T1',
+          title: '',
+          artist: '',
+          year: undefined,
+          isYearFixed: false,
+        },
+      ],
       skipped: 0,
       printed: false,
     });
@@ -57,8 +71,20 @@ describe('parseCollectionCsv edge cases', () => {
   it('keeps a row with an empty title, artist or year and ignores other columns', () => {
     const csv = `${HEAD.trim()},notes\n1,,Title,2000,x,${link('T1')},a\n2,Artist,,,x,${link('T2')},b\n`;
     expect(parseCollectionCsv(csv).rows).toEqual([
-      { spotifyId: 'T1', title: 'Title', artist: '', year: 2000 },
-      { spotifyId: 'T2', title: '', artist: 'Artist', year: undefined },
+      {
+        spotifyId: 'T1',
+        title: 'Title',
+        artist: '',
+        year: 2000,
+        isYearFixed: false,
+      },
+      {
+        spotifyId: 'T2',
+        title: '',
+        artist: 'Artist',
+        year: undefined,
+        isYearFixed: false,
+      },
     ]);
   });
 
@@ -203,7 +229,7 @@ describe('buildDeck', () => {
     const { collections } = await loadCollections(FIXTURES);
     const gone = 'AAAAAAAAAAAAAAAAAAAAA2';
     const all = buildDeck(collections, ['fx-oldies', 'fx-mixed'], noShuffle).cards;
-    const { cards } = buildDeck(collections, ['fx-oldies', 'fx-mixed'], noShuffle, {}, [gone]);
+    const { cards } = buildDeck(collections, ['fx-oldies', 'fx-mixed'], noShuffle, [gone]);
 
     expect(all.some((card) => card.spotifyId === gone)).toBe(true);
     expect(cards.some((card) => card.spotifyId === gone)).toBe(false);
@@ -211,44 +237,18 @@ describe('buildDeck', () => {
   });
 
   describe('years', () => {
-    const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
-
-    const yearOf = async (years: YearsMap, picked: CollectionCode[] = ['fx-mixed']): Promise<number | undefined> => {
+    it('uses the year of the collection file', async () => {
       const { collections } = await loadCollections(FIXTURES);
+      const { cards } = buildDeck(collections, ['fx-mixed'], noShuffle);
 
-      return buildDeck(collections, picked, noShuffle, years).cards.find((c) => c.spotifyId === KOMBI)?.year;
-    };
-
-    it('uses the collection year of a song that has no entry or an unsure one', async () => {
-      expect(await yearOf({})).toBe(1984);
-      expect(
-        await yearOf({
-          [KOMBI]: {
-            collectionYear: 1984,
-            originalYear: 1990,
-            year: 1984,
-            status: 'unsure',
-            reason: 'later-than-collection',
-          },
-        }),
-      ).toBe(1984);
-    });
-
-    it('uses the MusicBrainz year when it is ok and the hand fix over everything', async () => {
-      expect(await yearOf({ [KOMBI]: { collectionYear: 1984, originalYear: 1979, year: 1979, status: 'ok' } })).toBe(
-        1979,
-      );
-      expect(await yearOf({ [KOMBI]: { collectionYear: 1984, originalYear: 1979, year: 1981, status: 'fixed' } })).toBe(
-        1981,
-      );
+      expect(cards.find((c) => c.spotifyId === 'BBBBBBBBBBBBBBBBBBBBB1')?.year).toBe(1984);
     });
 
     it('keeps the printed year of a song that a Spotify collection lists first', async () => {
       const { collections } = await loadCollections(FIXTURES);
-      const moon = 'AAAAAAAAAAAAAAAAAAAAA2';
-      const years: YearsMap = { [moon]: { collectionYear: 1984, originalYear: 1970, year: 1970, status: 'ok' } };
-      const { cards } = buildDeck(collections, ['fx-mixed'], noShuffle, years);
-      expect(cards.find((c) => c.spotifyId === moon)?.year).toBe(1985);
+      const { cards } = buildDeck(collections, ['fx-mixed'], noShuffle);
+
+      expect(cards.find((c) => c.spotifyId === 'AAAAAAAAAAAAAAAAAAAAA2')?.year).toBe(1985);
     });
   });
 

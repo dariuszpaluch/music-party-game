@@ -92,8 +92,7 @@ test(
       year: 1960 + (index % 60),
       source: 'printed',
       unsure: false,
-      collectionYear: 1960,
-      conflict: false,
+      isChecked: false,
       collections: ['fx-sunny'],
       switchedOn: true,
     }));

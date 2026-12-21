@@ -27,17 +27,17 @@ test(
     await songs.getByTestId('songs-collection').selectOption('all');
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('Słodkiego miłego życia');
-    await expect(rows.first().getByTestId('song-source')).toHaveText('niepewny');
+    await expect(rows.first().getByTestId('song-source')).toHaveText('MusicBrainz: 1990');
     await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
 
     await songs.getByTestId('songs-close').click();
     await expect(tv.getByTestId('lobby-settings')).toBeVisible();
-    const fixed = { title: 'Słodkiego miłego życia', artist: 'Kombi', year: 1983, confirmed: true };
+    const fixed = { title: 'Słodkiego miłego życia', artist: 'Kombi', year: 1983 };
     expect((await tv.request.put(`/api/host/songs/${KOMBI}`, { data: fixed })).status()).toBe(204);
     await tv.reload();
     await tv.getByTestId('settings-open').click();
-    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 1 z 1 piosenki');
-    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 1');
+    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 0 piosenek');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
   },
 );
 
@@ -50,7 +50,7 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await songs.getByTestId('songs-search').fill('kombi słodkiego');
   const row = songs.getByTestId('song-row');
   await expect(row).toHaveCount(1);
-  await expect(row.getByTestId('song-source')).toHaveText('Spotify · nie sprawdzono');
+  await expect(row.getByTestId('song-source')).toHaveText('z CSV');
   await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
 
   await row.getByRole('button', { name: 'Sprawdź rok: Słodkiego miłego życia' }).click();
@@ -59,13 +59,13 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata · 0 z 1');
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
-  await expect(row.getByTestId('song-source')).toHaveText('niepewny');
+  await expect(row.getByTestId('song-source')).toHaveText('MusicBrainz: 1990');
   await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
   await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('1');
   await expect(row.getByTestId('song-check')).toHaveText('Ponów');
   await row.getByTestId('song-check').click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
-  await expect(row.getByTestId('song-source')).toHaveText('niepewny');
+  await expect(row.getByTestId('song-source')).toHaveText('MusicBrainz: 1990');
 });
 
 test(
@@ -87,7 +87,9 @@ test(
     await songs.getByTestId('songs-select-all').check();
     await expect(songs.getByTestId('songs-selected')).toHaveText('2 zaznaczone');
     await songs.getByTestId('songs-check-years').click();
-    await expect(rows.filter({ hasText: 'Słodkiego miłego życia' }).getByTestId('song-source')).toHaveText('niepewny');
+    await expect(rows.filter({ hasText: 'Słodkiego miłego życia' }).getByTestId('song-source')).toHaveText(
+      'MusicBrainz: 1990',
+    );
     expect(checks).toHaveLength(1);
   },
 );

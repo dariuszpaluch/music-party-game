@@ -75,16 +75,20 @@ _PL_: rok z karty
 The host's look-up of the **Original year** of **Songs** in MusicBrainz.
 _PL_: sprawdzanie lat
 
+**Collection year**:
+The year of a **Song** in its collection file (the CSV). The **Deck** uses it, unless the **Song** has a **Printed year**.
+_PL_: rok z CSV
+
 **Original year**:
-The year of the first release of a **Song**, found by a **Year check**.
+The year of the first release of a **Song**, found by a **Year check**. The server keeps it only in memory, and it never changes the year of a **Card**.
 _PL_: rok z MusicBrainz
 
 **Unsure year**:
-A **Year check** result that the host must look at: no match, or a year that does not agree with the **Collection**.
+A **Song** whose **Original year** differs from its **Collection year**. The Song list warns until the host keeps the **Collection year** or types a year, or until the server restarts.
 _PL_: niepewny rok
 
 **Fixed year**:
-A year that the host set by hand. A **Year check** never changes it.
+A **Collection year** that the host confirmed or typed. The app writes it into the CSV row with the `year_checked` mark. A **Year check** never checks it again.
 _PL_: rok ustawiony ręcznie
 
 ### Players

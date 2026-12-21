@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { MAX_SONG_TEXT, type SongRow } from '../../shared/songs';
 import { FIXED_YEAR_MAX, FIXED_YEAR_MIN } from '../../shared/years';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
-import { Checkbox } from '../ui/Checkbox';
 import { Chip, type ChipTone } from '../ui/Chip';
-import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { Record } from '../ui/Record';
 import { YearFill } from '../ui/SongCard';
@@ -15,32 +13,16 @@ import styles from './SongEditDialog.module.css';
 import { useTvText } from './tvLang';
 import type { SaveProblem, SongEdit } from './useSongs';
 
-export type YearStatus = 'musicbrainz' | 'fixed' | 'conflict';
+export type YearStatus = 'fixed' | 'unsure';
 
-const STATUS_TONE: { [S in YearStatus]: ChipTone } = { musicbrainz: 'teal', fixed: 'blue', conflict: 'orange' };
+const STATUS_TONE: { [S in YearStatus]: ChipTone } = { fixed: 'blue', unsure: 'orange' };
 
-export const yearStatusOf = (song: SongRow, yearText: string, confirmed: boolean): YearStatus | null => {
-  if (song.originalYear !== undefined && yearText === String(song.originalYear)) {
-    return 'musicbrainz';
-  }
-
-  if (confirmed) {
+export const yearStatusOf = (song: SongRow, yearText: string): YearStatus | null => {
+  if (yearText !== String(song.year) || song.source === 'fixed') {
     return 'fixed';
   }
 
-  if (song.conflict) {
-    return 'conflict';
-  }
-
-  if (yearText !== String(song.year)) {
-    return 'fixed';
-  }
-
-  if (song.source === 'musicbrainz') {
-    return 'musicbrainz';
-  }
-
-  return song.source === 'fixed' ? 'fixed' : null;
+  return song.unsure ? 'unsure' : null;
 };
 
 export const reasonLineOf = (t: Dictionary, song: SongRow): string => {
@@ -49,9 +31,7 @@ export const reasonLineOf = (t: Dictionary, song: SongRow): string => {
   }
 
   const years =
-    song.originalYear === undefined
-      ? ''
-      : `${t.yearsCollection} ${song.collectionYear}, ${t.yearsMb} ${song.originalYear}`;
+    song.originalYear === undefined ? '' : `${t.yearsCollection} ${song.year}, ${t.yearsMb} ${song.originalYear}`;
   const why = song.reason ? t.yearsReasons[song.reason] : '';
 
   return [years, why && why.charAt(0).toUpperCase() + why.slice(1)].filter(Boolean).join(' · ');
@@ -60,7 +40,7 @@ export const reasonLineOf = (t: Dictionary, song: SongRow): string => {
 type SongEditDialogProps = {
   song: SongRow;
   canPreview: boolean;
-  /** Saves the edit. Resolves to `conflict` for a refused year, a text for another failure, null when saved. */
+  /** Saves the edit. Resolves to a text for a failure, null when saved. */
   onSave: (song: SongRow, edit: SongEdit) => Promise<SaveProblem>;
   onPreview: (song: SongRow) => Promise<string | null>;
   onStopPreview: () => Promise<string | null>;
@@ -80,28 +60,15 @@ export const SongEditDialog = ({
   const [title, setTitle] = useState(song.title);
   const [artist, setArtist] = useState(song.artist);
   const [yearText, setYearText] = useState(String(song.year));
-  const [confirmed, setConfirmed] = useState(false);
-  const [tried, setTried] = useState(false);
-  const [refused, setRefused] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const conflict = song.conflict || refused;
   const originalYear = song.originalYear;
   const year = Number(yearText);
   const usesOriginalYear = originalYear !== undefined && yearText === String(originalYear);
-  const unresolved = conflict && !confirmed && !usesOriginalYear;
-  const blocked = tried && unresolved;
-  const status = yearStatusOf({ ...song, conflict }, yearText, confirmed);
+  const status = yearStatusOf(song, yearText);
   const reason = reasonLineOf(t, song);
-  const yearRow = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (blocked) {
-      yearRow.current?.querySelector('button')?.focus();
-    }
-  }, [blocked]);
 
   const close = (): void => {
     if (listening) {
@@ -130,20 +97,9 @@ export const SongEditDialog = ({
     }
 
     setError('');
-
-    if (unresolved) {
-      return setTried(true);
-    }
-
     setSaving(true);
-    const problem = await onSave(song, { title: title.trim(), artist: artist.trim(), year, confirmed });
+    const problem = await onSave(song, { title: title.trim(), artist: artist.trim(), year });
     setSaving(false);
-
-    if (problem === 'conflict') {
-      setRefused(true);
-
-      return setTried(true);
-    }
 
     if (problem) {
       return setError(problem);
@@ -184,7 +140,7 @@ export const SongEditDialog = ({
               {status && (
                 <Chip
                   tone={STATUS_TONE[status]}
-                  icon={status === 'conflict' ? 'triangle-alert' : 'check'}
+                  icon={status === 'unsure' ? 'triangle-alert' : 'check'}
                   data-testid="song-edit-status"
                   data-status={status}
                 >
@@ -192,7 +148,7 @@ export const SongEditDialog = ({
                 </Chip>
               )}
             </div>
-            <div ref={yearRow} className={styles.yearRow}>
+            <div className={styles.yearRow}>
               <Input
                 id="song-edit-year"
                 tone="panel"
@@ -200,19 +156,18 @@ export const SongEditDialog = ({
                 min={FIXED_YEAR_MIN}
                 max={FIXED_YEAR_MAX}
                 value={yearText}
-                warn={blocked}
+                disabled={song.source === 'printed'}
                 className={styles.year}
                 data-testid="song-edit-year"
                 onChange={(event) => setYearText(event.target.value)}
               />
-              {conflict && !confirmed && originalYear !== undefined && (
+              {song.unsure && originalYear !== undefined && (
                 <Button
                   variant={usesOriginalYear ? 'gold' : 'tonal'}
                   pressed={usesOriginalYear}
                   badge={t.yearsMb}
                   badgeTone="teal"
                   aria-label={e.useMb(originalYear)}
-                  className={blocked ? styles.ring : undefined}
                   data-testid="song-edit-use-mb"
                   onClick={() => setYearText(String(originalYear))}
                 >
@@ -233,15 +188,6 @@ export const SongEditDialog = ({
           {error}
         </p>
       )}
-      {blocked && (
-        <div className={styles.blocked} role="alert" data-testid="song-edit-blocked">
-          <Icon name="triangle-alert" size={20} />
-          <span>
-            <b>{e.blocked}</b>
-            {e.blockedHow}
-          </span>
-        </div>
-      )}
       <div className={styles.footer}>
         <Button
           variant={listening ? 'gold' : 'tonal'}
@@ -255,20 +201,10 @@ export const SongEditDialog = ({
         >
           {listening ? e.stopListen : e.listen}
         </Button>
-        {song.source !== 'fixed' && (
-          <label className={`${styles.confirm} ${blocked ? styles.ring : ''}`}>
-            <Checkbox
-              checked={confirmed}
-              data-testid="song-edit-confirm"
-              onChange={(event) => setConfirmed(event.target.checked)}
-            />
-            {e.confirm}
-          </label>
-        )}
         <Button variant="secondary" data-testid="song-edit-cancel" onClick={close}>
           {e.cancel}
         </Button>
-        <Button variant="primary" disabled={blocked || saving} data-testid="song-edit-save" onClick={() => void save()}>
+        <Button variant="primary" disabled={saving} data-testid="song-edit-save" onClick={() => void save()}>
           {saving ? e.saving : e.save}
         </Button>
       </div>

@@ -49,7 +49,7 @@ cp .env.example .env     # then fill in the Spotify client id and secret
 docker compose up -d --build
 ```
 
-This builds the image from the source and serves the app on port 3007. The data goes to the volume `music-party-game-data`. `./decks` is mounted read-only at `/decks`.
+This builds the image from the source and serves the app on port 3007. The data goes to the volume `music-party-game-data`. `./decks` is mounted at `/decks`. The app writes a year you confirm or fix into the CSV file, so the folder must be writable.
 
 A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see [CI and releases](#ci-and-releases)). To use it, replace `build: .` with `image: ghcr.io/dariuszpaluch/music-party-game:<version>` in `docker-compose.yml`.
 
@@ -97,7 +97,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `MUSIC_PARTY_LOGIN_URL` | Optional. Address of the Spotify login, e.g. `http://127.0.0.1:3007`. It builds the redirect URI. Default: `MUSIC_PARTY_PUBLIC_URL` |
 | `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the TV is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `<login address>/api/spotify/callback` there (see Run with Docker). Required in production. Empty elsewhere: a fake speaker |
-| `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
+| `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
@@ -108,10 +108,10 @@ The app reads its variables in one place, `src/config.ts`.
 
 The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new Collection needs only new files in the folder, no code change. The repo has only a sample Collection for `pnpm dev` (`decks/sample/`). You make your own, or you convert a list you already have.
 
-- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
-- A row without title, artist or year gets them from Spotify when a game starts, and its year gets one MusicBrainz look-up. A row with all three makes no Spotify call for data: Spotify only plays it.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year`, `year_source` and `year_checked` are optional, other columns are ignored. The app writes `year` and `year_checked` when you confirm or fix a year in the song list; it keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- A row without title, artist or year gets them from Spotify when a game starts. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
-- The year of a Collection counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
+- The year of a Collection counts as printed on the card when every row has `year_source` `card`. Those years are never checked in MusicBrainz, and the app never writes them.
 
 The `.json` file with the same name as the CSV is optional. It describes how the Collection looks in the lobby:
 
@@ -142,9 +142,9 @@ Two public sources list songs of the card game this app is inspired by. Download
 
 ## Data
 
-The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, the years from MusicBrainz, your year fixes and song edits, and the switched-off songs.
+The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), and the switched-off songs. The years from MusicBrainz stay only in memory, and your year fixes go into the CSV files.
 
-The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zakończ grę" (End game), starts a new game, or at a server restart after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the Spotify ids, the MusicBrainz years, your fixes and edits, and the switched-off songs. It never writes the CSV files. The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/collections-and-songs.md`](docs/features/collections-and-songs.md).
+The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zakończ grę" (End game), starts a new game, or at a server restart after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the Spotify ids, your edits and the switched-off songs. It writes a CSV file only to save a year you confirmed or fixed. The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/collections-and-songs.md`](docs/features/collections-and-songs.md).
 
 ## Development
 

@@ -105,12 +105,23 @@
   color: var(--text-3);
 }
 
-.source-musicbrainz {
-  color: var(--teal);
-}
-
 .source-fixed {
   color: var(--periwinkle);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.choiceText {
+  margin-right: 6px;
+  font-size: 15px;
+  color: var(--text-2);
 }
 
 .actions {

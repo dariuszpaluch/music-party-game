@@ -1,0 +1,105 @@
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
+
+import { setYearInCsv, writeFixedYear } from './fixedYear';
+import { parseCollectionCsv } from './parseCsv';
+
+const link = (id: string): string => `https://open.spotify.com/track/${id}`;
+
+describe('setYearInCsv', () => {
+  it('changes only the year cell of the row and adds the year_checked column', () => {
+    const csv = `card,artist,title,year,spotify\n1,A,"One, two",1980,${link('T1')}\n2,B,Two,1990,${link('T2')}\n`;
+
+    expect(setYearInCsv(csv, 'T2', 1991)).toBe(
+      `card,artist,title,year,spotify,year_checked\n1,A,"One, two",1980,${link('T1')}\n2,B,Two,1991,${link('T2')},yes\n`,
+    );
+  });
+
+  it('keeps CRLF line ends, quotes, a BOM and a file without the last newline', () => {
+    const bom = '\xEF\xBB\xBF';
+    const csv = `${bom}Artist,Title,Year,Spotify,year_checked\r\n"Q ""x""",T,"1980","${link('T1')}",\r\nB,U,1990,${link('T2')},`;
+
+    expect(setYearInCsv(csv, 'T1', 1981)).toBe(
+      `${bom}Artist,Title,Year,Spotify,year_checked\r\n"Q ""x""",T,1981,"${link('T1')}",yes\r\nB,U,1990,${link('T2')},`,
+    );
+  });
+
+  it('fills a short row up to the mark column, and adds a year column when there is none', () => {
+    const csv = `spotify,note\n${link('T1')}\n`;
+
+    expect(setYearInCsv(csv, 'T1', 1975)).toBe(`spotify,note,year,year_checked\n${link('T1')},,1975,yes\n`);
+  });
+
+  it('writes every row of a repeated song, and keeps a quoted line break in another row', () => {
+    const csv = `title,year,spotify\n"Line\none",1980,${link('T1')}\nAgain,1980,${link('T1')}?si=x\n`;
+
+    expect(setYearInCsv(csv, 'T1', 1979)).toBe(
+      `title,year,spotify,year_checked\n"Line\none",1979,${link('T1')},yes\nAgain,1979,${link('T1')}?si=x,yes\n`,
+    );
+  });
+
+  it('gives null when the file has no row of the song', () => {
+    expect(setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T9', 1980)).toBeNull();
+  });
+
+  it('writes a file that the reader takes back with the new year and the mark', () => {
+    const csv = `artist,title,year,spotify\nA,One,1980,${link('T1')}\nB,Two,1990,${link('T2')}\n`;
+    const { rows } = parseCollectionCsv(setYearInCsv(csv, 'T1', 1977) ?? '');
+
+    expect(rows).toEqual([
+      {
+        spotifyId: 'T1',
+        title: 'One',
+        artist: 'A',
+        year: 1977,
+        isYearFixed: true,
+      },
+      {
+        spotifyId: 'T2',
+        title: 'Two',
+        artist: 'B',
+        year: 1990,
+        isYearFixed: false,
+      },
+    ]);
+  });
+});
+
+describe('writeFixedYear', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'csv-year-'));
+  });
+
+  afterEach(() => {
+    chmodSync(dir, 0o755);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('writes every not printed collection file that holds the song, and leaves no temp file', async () => {
+    const polish = `artist,title,year,spotify\nKombi,Ż,1984,${link('T1')}\n`;
+    writeFileSync(path.join(dir, 'a.csv'), polish);
+    writeFileSync(path.join(dir, 'b.csv'), `year,year_source,spotify\n1985,card,${link('T1')}\n`);
+    writeFileSync(path.join(dir, 'c.csv'), `year,spotify\n2000,${link('T2')}\n`);
+
+    expect(await writeFixedYear(dir, 'T1', 1983)).toBe(1);
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
+      `artist,title,year,spotify,year_checked\nKombi,Ż,1983,${link('T1')},yes\n`,
+    );
+    expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(`year,year_source,spotify\n1985,card,${link('T1')}\n`);
+    expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv', 'c.csv']);
+  });
+
+  it('throws and keeps the file as it was when the folder is read only', async () => {
+    const csv = `year,spotify\n1980,${link('T1')}\n`;
+    writeFileSync(path.join(dir, 'a.csv'), csv);
+    chmodSync(dir, 0o555);
+
+    await expect(writeFixedYear(dir, 'T1', 1981)).rejects.toMatchObject({
+      code: expect.stringMatching(/EACCES|EROFS|EPERM/),
+    });
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
+  });
+});

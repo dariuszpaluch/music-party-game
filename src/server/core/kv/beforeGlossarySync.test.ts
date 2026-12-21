@@ -1,4 +1,5 @@
-import { readFileSync } from 'fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
 import path from 'path';
 
 import { STEAL_MS } from '../../../shared/game';
@@ -9,8 +10,7 @@ import { createMusicRoutes } from '../../music/musicRoutes';
 import { createSpotifyMusic } from '../../music/spotifyMusic';
 import { createSongEdits } from '../../songs/songEdits';
 import { createSwitchedOffSongs } from '../../songs/switchedOffSongs';
-import { createFakeMusicBrainz } from '../../years/fakeMusicBrainz';
-import { createYears } from '../../years/yearRoutes';
+import { moveFixedYears } from '../../years/moveFixedYears';
 import { KvStore } from './KvStore';
 
 const FIXTURES = path.join(__dirname, 'fixtures/before-glossary-sync');
@@ -181,7 +181,6 @@ describe('kv data saved before the glossary sync', () => {
     const collections = createCollections({
       store,
       dir: COLLECTIONS,
-      years: async () => ({}),
       switchedOff: async () => [],
       edits: async () => ({}),
     });
@@ -191,21 +190,23 @@ describe('kv data saved before the glossary sync', () => {
     expect(await createSwitchedOffSongs({ store }).list()).toEqual(fixture('disabledSongs'));
   });
 
-  it('reads the years with the Collection year, the Original year and the unsure reason', async () => {
-    const years = createYears({ store, dir: COLLECTIONS, client: createFakeMusicBrainz(), edits: async () => ({}) });
+  it('moves the Fixed years saved under the old names into the collection files and deletes the years', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'glossary-years-'));
+    cpSync(COLLECTIONS, dir, { recursive: true });
+    const log = jest.fn();
 
-    expect(await years.map()).toMatchObject({
-      PRINT00000000000000040: { collectionYear: 2000, year: 2000, status: 'fixed' },
-      ONLINE0000000000000001: { collectionYear: 1981, originalYear: 1981, year: 1981, status: 'ok' },
-      ONLINE0000000000000002: {
-        collectionYear: 1982,
-        originalYear: 1990,
-        year: 1982,
-        status: 'unsure',
-        reason: 'later-than-collection',
-      },
-      ONLINE0000000000000003: { collectionYear: 1983, year: 1983, status: 'unsure', reason: 'no-match' },
-    });
+    try {
+      await moveFixedYears({ store, dir, log });
+
+      expect(readFileSync(path.join(dir, 'zz02.csv'), 'utf8')).toContain(
+        ',Zespol Online,Utwor 4,1984,spotify,https://open.spotify.com/track/ONLINE0000000000000004,yes',
+      );
+      expect(readFileSync(path.join(dir, 'zz01.csv'))).toEqual(readFileSync(path.join(COLLECTIONS, 'zz01.csv')));
+      expect(log).toHaveBeenCalledWith(expect.stringContaining('PRINT00000000000000040'));
+      expect(await store.get('years')).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 
   it('reads the music settings with the Reveal volume and the Quiet volume, and the Spotify login', async () => {

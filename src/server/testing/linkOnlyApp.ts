@@ -71,6 +71,7 @@ export const startLinkOnlyApp = async ({
   return {
     app,
     store,
+    dir,
     url,
     post,
     send,

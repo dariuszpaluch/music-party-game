@@ -1,10 +1,11 @@
+import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
+import { tmpdir } from 'os';
 import path from 'path';
 
 import type { CollectionPickStatus } from '../../shared/collections';
 import type { SongsPage } from '../../shared/songs';
-import type { YearsMap } from '../../shared/years';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { checkAnswer } from '../game/answer';
@@ -25,7 +26,17 @@ describe('listedRow', () => {
     artist: 'Band',
     year: 1980,
   });
-  const linkOnly = (spotifyId: string) => ({ spotifyId, title: '', artist: '', year: undefined });
+  const linkOnly = (spotifyId: string) => ({
+    spotifyId,
+    title: '',
+    artist: '',
+    year: undefined,
+    isYearFixed: false,
+  });
+  const fullRow = (spotifyId: string) => ({
+    ...card(spotifyId),
+    isYearFixed: false,
+  });
   const game = (step: 'placing' | 'revealed'): GameState => ({
     ...newGame(),
     phase: 'playing',
@@ -66,6 +77,7 @@ describe('listedRow', () => {
       title: 'Song START',
       artist: 'Band',
       year: 1980,
+      isYearFixed: false,
     });
     expect(listedRow(linkOnly('TURN'), game('revealed'))?.title).toBe('Song TURN');
   });
@@ -79,9 +91,9 @@ describe('listedRow', () => {
 
   it('never lists the song of the turn before its reveal, also from a full collection file', () => {
     expect(listedRow(linkOnly('TURN'), game('placing'))).toBeUndefined();
-    expect(listedRow(card('TURN'), game('placing'))).toBeUndefined();
-    expect(listedRow(card('TURN'), game('revealed'))).toEqual(card('TURN'));
-    expect(listedRow(card('NEXT'), game('placing'))).toEqual(card('NEXT'));
+    expect(listedRow(fullRow('TURN'), game('placing'))).toBeUndefined();
+    expect(listedRow(fullRow('TURN'), game('revealed'))).toEqual(fullRow('TURN'));
+    expect(listedRow(fullRow('NEXT'), game('placing'))).toEqual(fullRow('NEXT'));
   });
 });
 
@@ -91,8 +103,11 @@ describe('song list routes (host)', () => {
   let server: Server;
   let url: string;
   let music: FakeMusic;
+  let dir: string;
 
   beforeEach(async () => {
+    dir = mkdtempSync(path.join(tmpdir(), 'song-routes-'));
+    cpSync(FIXTURES, dir, { recursive: true });
     store = new KvStore(':memory:');
     music = createFakeMusic();
     app = createApp({
@@ -101,7 +116,7 @@ describe('song list routes (host)', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       music,
-      collectionsDir: FIXTURES,
+      collectionsDir: dir,
       random: () => 0,
       stealMs: 0,
     });
@@ -115,6 +130,8 @@ describe('song list routes (host)', () => {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     store.close();
+    chmodSync(dir, 0o755);
+    rmSync(dir, { recursive: true });
   });
 
   const post = (route: string, body: unknown = {}) =>
@@ -166,7 +183,7 @@ describe('song list routes (host)', () => {
     });
     expect(both.items.find(({ spotifyId }) => spotifyId === 'BBBBBBBBBBBBBBBBBBBBB1')).toMatchObject({
       year: 1984,
-      source: 'spotify',
+      source: 'csv',
     });
   });
 
@@ -320,19 +337,25 @@ describe('song list routes (host)', () => {
     expect(checkAnswer({ title: 'zupelnie nowy tytul', artist: 'Nowy Zespol' }, after).correct).toBe(true);
     expect(checkAnswer({ title: card.title, artist: card.artist }, after).correct).toBe(false);
   });
-  describe('a saved year during a game', () => {
-    const put = (spotifyId: string, body: object) =>
-      fetch(`${url}/api/host/songs/${spotifyId}`, {
-        method: 'PUT',
+  describe('a saved year', () => {
+    const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
+    const KOMBI_SONG = { title: 'Słodkiego miłego życia', artist: 'Kombi' };
+    const send = (method: string, route: string, body: object) =>
+      fetch(`${url}/api/host/songs/${route}`, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+    const put = (spotifyId: string, body: object) => send('PUT', spotifyId, body);
+    const file = (name: string): string => readFileSync(path.join(dir, name), 'utf8');
+    const kombi = async () => (await list('?collection=all')).items.find(({ spotifyId }) => spotifyId === KOMBI);
 
     const startGame = async (): Promise<void> => {
+      writeFileSync(path.join(dir, 'fx-sunny.csv'), file('fx-sunny.csv').replaceAll(',card,', ',spotify,'));
       await join(['Kasia', 'Ola']);
       await login();
       await post('/music/speaker', { deviceId: 'sonos-salon' });
-      await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
+      await post('/collections', { picked: ['fx-sunny'] });
       await post('/game/start');
     };
 
@@ -340,11 +363,70 @@ describe('song list routes (host)', () => {
       await startGame();
       const { turn, deck } = (await createGameDocument(store).get()).table!;
       const [coming] = deck;
-      expect((await put(turn.card.spotifyId, { ...turn.card, year: turn.card.year + 1 })).status).toBe(204);
-      expect((await put(coming!.spotifyId, { ...coming!, year: coming!.year + 2 })).status).toBe(204);
+      expect(
+        (
+          await put(turn.card.spotifyId, {
+            ...turn.card,
+            year: turn.card.year + 1,
+          })
+        ).status,
+      ).toBe(204);
+      expect(
+        (
+          await send('PUT', `${coming!.spotifyId}/year`, {
+            year: coming!.year + 2,
+          })
+        ).status,
+      ).toBe(204);
       const after = (await createGameDocument(store).get()).table!;
       expect(after.turn.card.year).toBe(turn.card.year + 1);
       expect(after.deck[0]!.year).toBe(coming!.year + 2);
+      expect(file('fx-sunny.csv')).toContain(
+        `,${turn.card.year + 1},spotify,https://open.spotify.com/track/${turn.card.spotifyId},yes`,
+      );
+    });
+
+    it('writes a new year into the CSV row with the mark; the same year writes nothing', async () => {
+      const before = file('fx-mixed.csv');
+      expect((await put(KOMBI, { ...KOMBI_SONG, year: 1984 })).status).toBe(204);
+      expect(file('fx-mixed.csv')).toBe(before);
+      expect((await put(KOMBI, { ...KOMBI_SONG, year: 1983 })).status).toBe(204);
+      expect(file('fx-mixed.csv')).toContain(
+        `2,Kombi,Słodkiego miłego życia,1983,card,https://open.spotify.com/track/${KOMBI},yes`,
+      );
+      expect(await kombi()).toMatchObject({ year: 1983, source: 'fixed' });
+    });
+
+    it('"Zostaw" writes the mark with the year of the file', async () => {
+      expect((await send('PUT', `${KOMBI}/year`, { year: 1984 })).status).toBe(204);
+      expect(file('fx-mixed.csv')).toContain(`,1984,card,https://open.spotify.com/track/${KOMBI},yes`);
+      expect(await kombi()).toMatchObject({ year: 1984, source: 'fixed' });
+    });
+
+    it('refuses to change a Printed year, and a bad year or an unknown song', async () => {
+      const printed = await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', {
+        year: 1974,
+      });
+      expect([printed.status, await printed.json()]).toEqual([409, { error: 'year-printed' }]);
+      expect((await send('PUT', `${KOMBI}/year`, { year: 1899 })).status).toBe(400);
+      expect((await send('PUT', 'NOPE/year', { year: 2000 })).status).toBe(404);
+    });
+
+    it('says the folder is read only and changes nothing', async () => {
+      const before = file('fx-mixed.csv');
+      chmodSync(dir, 0o555);
+      const refused = await put(KOMBI, {
+        title: 'Nowy',
+        artist: 'Kombi',
+        year: 1983,
+      });
+      expect([refused.status, await refused.json()]).toEqual([409, { error: 'collections-read-only' }]);
+      expect(file('fx-mixed.csv')).toBe(before);
+      expect(await kombi()).toMatchObject({
+        title: KOMBI_SONG.title,
+        year: 1984,
+        source: 'csv',
+      });
     });
 
     it('keeps the year when a text save fails after it, and a retry finishes the save', async () => {
@@ -356,11 +438,11 @@ describe('song list routes (host)', () => {
 
         return realPut.call(store, key, ...rest);
       });
-      const body = { title: 'Nowy', artist: 'Zespół', year: 1980, confirmed: true };
-      expect((await put('AAAAAAAAAAAAAAAAAAAAA1', body)).status).toBe(500);
+      const body = { title: 'Nowy', artist: 'Kombi', year: 1980 };
+      expect((await put(KOMBI, body)).status).toBe(500);
       failing.mockRestore();
-      expect((await put('AAAAAAAAAAAAAAAAAAAAA1', body)).status).toBe(204);
-      expect((await list()).items.find(({ spotifyId }) => spotifyId === 'AAAAAAAAAAAAAAAAAAAAA1')).toMatchObject({
+      expect((await put(KOMBI, body)).status).toBe(204);
+      expect(await kombi()).toMatchObject({
         title: 'Nowy',
         year: 1980,
         source: 'fixed',
@@ -380,21 +462,17 @@ describe('the song editor with a deck of Spotify links only', () => {
   afterEach(() => app.stop());
 
   const kept = async (key: string) => (await app.store.get<Record<string, unknown>>(key))?.value ?? {};
-  /** `years` is saved with the number of its renames (`savedData.ts`). */
-  const keptYears = async () =>
-    (await app.store.get<{ dataVersion: number; data: YearsMap }>('years'))?.value ?? { dataVersion: 1, data: {} };
+  const links = (): string => readFileSync(path.join(app.dir, 'links.csv'), 'utf8');
   const shownCard = async (): Promise<Card> => (await app.stored()).players[0]!.timeline[0]!;
-  const put = (card: Card, body: Partial<Card> & { confirmed?: boolean }) =>
+  const put = (card: Card, body: Partial<Card>) =>
     app.send('PUT', `/host/songs/${card.spotifyId}`, { ...card, ...body });
 
-  it('does not keep the Spotify title and artist when the host fixes only the year', async () => {
+  it('writes only the year into the file when the host fixes only the year, not the Spotify title and artist', async () => {
     const card = await shownCard();
     expect((await put(card, { year: card.year + 1 })).status).toBe(204);
     expect(await kept('songEdits')).toEqual({});
-    expect(await keptYears()).toMatchObject({
-      dataVersion: 1,
-      data: { [card.spotifyId]: { status: 'fixed', year: card.year + 1 } },
-    });
+    expect(links()).toContain(`https://open.spotify.com/track/${card.spotifyId},${card.year + 1},yes\n`);
+    expect(links()).not.toContain(card.title);
   });
 
   it('keeps only the text the host changed', async () => {
@@ -405,9 +483,9 @@ describe('the song editor with a deck of Spotify links only', () => {
     expect(await kept('songEdits')).toEqual({ [card.spotifyId]: { title: 'Moja nazwa', artist: 'Mój zespół' } });
   });
 
-  it('does not keep the Spotify year when the host only confirms it', async () => {
-    const card = await shownCard();
-    expect((await put(card, { confirmed: true })).status).toBe(204);
-    expect((await keptYears()).data[card.spotifyId]).not.toMatchObject({ status: 'fixed' });
+  it('does not write the Spotify year when the host saves it unchanged', async () => {
+    const before = links();
+    expect((await put(await shownCard(), {})).status).toBe(204);
+    expect(links()).toBe(before);
   });
 });

@@ -1,7 +1,8 @@
 import type { CollectionCode } from './collections';
 import type { UnsureReason } from './years';
 
-export const SONG_SOURCES = ['printed', 'spotify', 'musicbrainz', 'fixed'] as const;
+/** `csv`: the year of the collection file. `spotify`: the file has no year, the year is from the Card in the game. */
+export const SONG_SOURCES = ['printed', 'csv', 'fixed', 'spotify'] as const;
 export type SongSource = (typeof SONG_SOURCES)[number];
 
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
@@ -15,10 +16,7 @@ export const SONGS_PAGE_SIZE = 50;
 /** `picked` (the picked collections), `all`, or one collection code. */
 export type SongCollectionFilter = string;
 
-/**
- * `year` is the one a game would use. A `spotify` year is either not checked yet (`unsure` false) or checked and
- * doubted by MusicBrainz (`unsure` true). A `musicbrainz` year is checked and clear.
- */
+/** `year` is the one a game uses. `unsure`: an Unsure year, it waits for the host. */
 export type SongRow = {
   spotifyId: string;
   title: string;
@@ -26,12 +24,10 @@ export type SongRow = {
   year: number;
   source: SongSource;
   unsure: boolean;
-  /** From the first collection that holds the song. */
-  collectionYear: number;
+  /** A Year check has a result for the song since the server started. */
+  isChecked: boolean;
   originalYear?: number;
   reason?: UnsureReason;
-  /** The year is unsure and MusicBrainz has another year: a save needs that year or the "Potwierdź dane" box. */
-  conflict: boolean;
   collections: CollectionCode[];
   switchedOn: boolean;
 };
@@ -50,7 +46,3 @@ export type SongsPage = {
   picked: CollectionCode[];
   available: { code: CollectionCode; name: string }[];
 };
-
-/** A printed-card or hand-fixed year is not a result of the check. */
-export const isChecked = ({ source, unsure }: Pick<SongRow, 'source' | 'unsure'>): boolean =>
-  source === 'musicbrainz' || unsure;

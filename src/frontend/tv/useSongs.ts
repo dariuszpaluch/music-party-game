@@ -4,10 +4,10 @@ import type { SongCollectionFilter, SongRow, SongsPage, SongTab } from '../../sh
 import type { Dictionary } from '../shared/i18n';
 import { useTvText } from './tvLang';
 
-/** `null` when the song was saved, `'conflict'` when another edit changed it first, otherwise a text for the failure. */
-export type SaveProblem = 'conflict' | string | null;
+/** `null` when the song was saved, otherwise a text for the failure. */
+export type SaveProblem = string | null;
 
-export type SongEdit = { title: string; artist: string; year: number; confirmed: boolean };
+export type SongEdit = { title: string; artist: string; year: number };
 
 export type SongsQuery = {
   q: string;
@@ -19,13 +19,18 @@ export type SongsQuery = {
   refreshKey?: string;
 };
 
-const problemText = async (t: Dictionary, res: Response | undefined): Promise<string> => {
+const problemText = async (
+  t: Dictionary,
+  res: Response | undefined,
+  fallback = t.gameErrors.failed,
+): Promise<string> => {
   const body = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
   const code = body?.error ?? '';
   const music: Record<string, string> = t.musicProblems;
   const game: Record<string, string> = t.gameErrors;
+  const year: Record<string, string> = t.songsYearProblems;
 
-  return music[code] ?? game[code] ?? t.gameErrors.failed;
+  return year[code] ?? music[code] ?? game[code] ?? fallback;
 };
 
 export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) => {
@@ -88,33 +93,25 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
   const preview = useCallback(({ spotifyId }: SongRow) => speaker(`${spotifyId}/preview`), [speaker]);
   const stopPreview = useCallback(() => speaker('preview/stop'), [speaker]);
 
-  const save = useCallback(
-    async ({ spotifyId }: SongRow, edit: SongEdit): Promise<SaveProblem> => {
-      const res = await fetch(`/api/host/songs/${spotifyId}`, {
+  const send = useCallback(
+    async (route: string, body: object): Promise<SaveProblem> => {
+      const res = await fetch(`/api/host/songs/${route}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(edit),
+        body: JSON.stringify(body),
       }).catch(() => undefined);
-
-      if (
-        res?.status === 409 &&
-        ((await res.json().catch(() => ({}))) as { error?: string }).error === 'year-conflict'
-      ) {
-        setVersion((current) => current + 1);
-
-        return 'conflict';
-      }
-
-      if (!res?.ok) {
-        return t.songEdit.failed;
-      }
-
       setVersion((current) => current + 1);
 
-      return null;
+      return res?.ok ? null : problemText(t, res, t.songEdit.failed);
     },
     [t],
   );
+  const save = useCallback(({ spotifyId }: SongRow, edit: SongEdit) => send(spotifyId, edit), [send]);
+  const fixYear = useCallback(
+    async ({ spotifyId }: SongRow, year: number): Promise<void> =>
+      setProblem(await send(`${spotifyId}/year`, { year })),
+    [send],
+  );
 
-  return { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save };
+  return { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, fixYear };
 };

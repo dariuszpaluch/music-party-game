@@ -4,6 +4,7 @@ import path from 'path';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
 import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
+import { writeFixedYear } from './collections/fixedYear';
 import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
@@ -30,6 +31,7 @@ import { createSongRoutes } from './songs/songRoutes';
 import { createSwitchedOffSongs } from './songs/switchedOffSongs';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
+import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
 import { createYears } from './years/yearRoutes';
 
@@ -144,12 +146,20 @@ export const createApp = ({
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
-  const years = createYears({ store, dir: collectionsDir, client: musicBrainz, edits: songEdits.get });
+  const years = createYears({
+    dir: collectionsDir,
+    client: musicBrainz,
+    edits: songEdits.get,
+  });
+  moveFixedYears({
+    store,
+    dir: collectionsDir,
+    log: (message) => console.error(`[${NAME}] ${message}`),
+  }).catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error));
   const switchedOffSongs = createSwitchedOffSongs({ store });
   const collections = createCollections({
     store,
     dir: collectionsDir,
-    years: years.map,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
     afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
@@ -159,13 +169,10 @@ export const createApp = ({
     saveChange,
     cards: async () => (await collections.buildGameDeck()).cards,
     songData: music.track,
-    musicBrainz,
-    years,
   });
 
   const forgetSpotifyData = async (): Promise<void> => {
     covers.clear?.();
-    await deckLoader.forget();
   };
 
   const musicRoutes = createMusicRoutes({
@@ -234,7 +241,11 @@ export const createApp = ({
   });
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
-    years: years.map,
+    yearResults: years.results,
+    fixYear: async (spotifyId, year) => {
+      await writeFixedYear(collectionsDir, spotifyId, year);
+      years.forget(spotifyId);
+    },
     switchedOffSongs,
     game,
     changeGame,
@@ -254,7 +265,6 @@ export const createApp = ({
       await effects.backgroundMusic.release();
     },
     songEdits,
-    saveYearEntry: years.save,
   });
   const playerRoutes = createPlayerRoutes({ game, hub, changeGame, now });
   api.use(createHostKeyRoutes(hostKey));
