@@ -50,6 +50,90 @@ test(
 );
 
 test(
+  'the host switches the ticked songs off and on at once, in a window that fills the screen',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('songs-open').click();
+    const songs = tv.getByTestId('songs');
+    const viewport = tv.viewportSize()!;
+    const box = (await songs.boundingBox())!;
+    expect(box.width).toBeGreaterThan(viewport.width - 48);
+    expect(box.height).toBeGreaterThan(viewport.height - 48);
+
+    await songs.getByTestId('songs-collection').selectOption('fx-sunny');
+    const rows = songs.getByTestId('song-row');
+    await expect(rows).toHaveCount(10);
+    await rows.nth(0).getByTestId('song-select').check();
+    await rows.nth(2).getByTestId('song-select').check();
+    await expect(songs.getByTestId('songs-selected')).toHaveText('2 zaznaczone');
+    await songs.getByTestId('songs-switch-off').click();
+    await expect(songs.getByTestId('songs-count')).toHaveText('10 piosenek · 2 wyłączone');
+    await expect(rows.nth(0)).toHaveAttribute('data-off', 'true');
+    await expect(rows.nth(2)).toHaveAttribute('data-off', 'true');
+    await songs.getByTestId('songs-switch-on').click();
+    await expect(songs.getByTestId('songs-count')).toHaveText('10 piosenek · 0 wyłączonych');
+
+    await songs.getByTestId('songs-unselect').click();
+    await expect(songs.getByTestId('songs-selection')).toHaveCount(0);
+  },
+);
+
+test(
+  'the song list loads more songs when the host scrolls near the end',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const many = Array.from({ length: 120 }, (_, index) => ({
+      spotifyId: `MANY${index}`,
+      title: `Song ${index + 1}`,
+      artist: 'Many',
+      year: 1960 + (index % 60),
+      source: 'printed',
+      unsure: false,
+      collectionYear: 1960,
+      conflict: false,
+      collections: ['fx-sunny'],
+      switchedOn: true,
+    }));
+    const limits: number[] = [];
+    await tv.route(/\/api\/host\/songs\?/, (route) => {
+      const limit = Number(new URL(route.request().url()).searchParams.get('limit'));
+      limits.push(limit);
+
+      return route.fulfill({
+        json: {
+          items: many.slice(0, limit),
+          total: many.length,
+          scope: many.length,
+          switchedOff: 0,
+          unsure: 0,
+          picked: ['fx-sunny'],
+          available: [{ code: 'fx-sunny', name: 'Sunny' }],
+        },
+      });
+    });
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('songs-open').click();
+    const songs = tv.getByTestId('songs');
+    const rows = songs.getByTestId('song-row');
+    await expect(rows).toHaveCount(50);
+    await expect(songs.getByTestId('songs-prev')).toHaveCount(0);
+
+    const list = songs.getByRole('region', { name: 'Lista piosenek' });
+    const scrollToEnd = () => list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await scrollToEnd();
+    await expect(rows).toHaveCount(100);
+    await scrollToEnd();
+    await expect(rows).toHaveCount(120);
+    await expect(songs.getByTestId('songs-more')).toHaveCount(0);
+    await expect(songs.getByTestId('songs-range')).toHaveText('Pokazano 1–120 z 120');
+    expect([...new Set(limits)]).toEqual([50, 100, 150]);
+  },
+);
+
+test(
   'the song list opens in a running game: a switch applies, a preview does not play over the turn',
   { tag: '@desktop-only' },
   async ({ page, party }) => {

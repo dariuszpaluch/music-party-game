@@ -19,16 +19,16 @@ import type { SwitchedOffSongs } from './switchedOffSongs';
 
 const HTTP_CONFLICT = 409;
 const HTTP_NOT_FOUND = 404;
-const spotifyIdSchema = z.object({
-  spotifyId: z.string().regex(/^[A-Za-z0-9]{1,40}$/),
-});
+const MAX_SONGS_LIMIT = 10_000;
+const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
+const spotifyIdSchema = z.object({ spotifyId: spotifyIdText });
 const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
   collection: z.string().max(100).default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
-  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(MAX_SONGS_LIMIT).default(SONGS_PAGE_SIZE),
 });
-const switchSchema = z.object({ switchedOn: z.boolean() });
+const switchSchema = z.object({ spotifyIds: z.array(spotifyIdText).max(MAX_SONGS_LIMIT), switchedOn: z.boolean() });
 const editSchema = z.object({
   title: z.string().trim().min(1).max(MAX_SONG_TEXT),
   artist: z.string().trim().min(1).max(MAX_SONG_TEXT),
@@ -103,7 +103,7 @@ export const createSongRoutes = ({
   };
 
   host.get('/songs', async (req, res) => {
-    const { q, collection, tab, page } = parseWith(querySchema, req.query);
+    const { q, collection, tab, limit } = parseWith(querySchema, req.query);
     const { collections, picked } = await catalog();
     const off = new Set(await switchedOffSongs.list());
     const printed = printedYears(collections);
@@ -164,9 +164,7 @@ export const createSongRoutes = ({
       })
       .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
     const body: SongsPage = {
-      items: matching.slice((page - 1) * SONGS_PAGE_SIZE, page * SONGS_PAGE_SIZE),
-      page,
-      pageSize: SONGS_PAGE_SIZE,
+      items: matching.slice(0, limit),
       total: matching.length,
       scope: all.length,
       switchedOff: all.filter(({ switchedOn }) => !switchedOn).length,
@@ -182,33 +180,33 @@ export const createSongRoutes = ({
     async (_req, res) => void res.json({ count: (await switchedOffSongs.list()).length }),
   );
 
-  host.post('/songs/:spotifyId', async (req, res) => {
-    const { spotifyId } = parseWith(spotifyIdSchema, req.params);
-    const { switchedOn } = parseWith(switchSchema, req.body);
+  host.post('/songs/switch', async (req, res) => {
+    const { spotifyIds, switchedOn } = parseWith(switchSchema, req.body);
 
     if (switchedOn) {
-      await switchedOffSongs.remove(spotifyId);
-    } else {
-      await switchedOffSongs.add(spotifyId);
+      await switchedOffSongs.remove(...spotifyIds);
 
-      if (!(await game.get()).table) {
-        return void res.status(204).end();
-      }
-
-      await changeGame((state) =>
-        state.table
-          ? {
-              ...state,
-              table: {
-                ...state.table,
-                deck: state.table.deck.filter((card) => card.spotifyId !== spotifyId),
-                upcoming: state.table.upcoming.filter((id) => id !== spotifyId),
-              },
-            }
-          : state,
-      );
+      return void res.status(204).end();
     }
 
+    await switchedOffSongs.add(...spotifyIds);
+
+    if (!(await game.get()).table) {
+      return void res.status(204).end();
+    }
+
+    await changeGame((state) =>
+      state.table
+        ? {
+            ...state,
+            table: {
+              ...state.table,
+              deck: state.table.deck.filter((card) => !spotifyIds.includes(card.spotifyId)),
+              upcoming: state.table.upcoming.filter((id) => !spotifyIds.includes(id)),
+            },
+          }
+        : state,
+    );
     res.status(204).end();
   });
 

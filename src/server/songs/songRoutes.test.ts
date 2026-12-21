@@ -149,7 +149,6 @@ describe('song list routes (host)', () => {
   it('lists the songs of the picked collections by year, with the source of the year', async () => {
     const page = await list();
     expect(page).toMatchObject({
-      page: 1,
       total: 3,
       scope: 3,
       switchedOff: 0,
@@ -180,16 +179,34 @@ describe('song list routes (host)', () => {
     expect((await list('?collection=all&q=nothing like this')).total).toBe(0);
   });
 
-  it('pages the list', async () => {
-    const page = await list('?collection=all&page=2');
-    expect(page).toMatchObject({ page: 2, total: 13, pageSize: 50 });
-    expect(page.items).toHaveLength(0);
-    expect((await fetch(`${url}/api/host/songs?page=0`)).status).toBe(400);
+  it('gives the first rows up to the limit, so the list loads more as the host scrolls', async () => {
+    const first = await list('?collection=all&limit=5');
+    expect(first).toMatchObject({ total: 13 });
+    const all = await list('?collection=all&limit=50');
+    expect(first.items.map(({ spotifyId }) => spotifyId)).toEqual(
+      all.items.slice(0, 5).map(({ spotifyId }) => spotifyId),
+    );
+    expect(all.items).toHaveLength(13);
+    expect((await fetch(`${url}/api/host/songs?limit=0`)).status).toBe(400);
   });
 
-  it('switches a song off and on, and the tabs follow', async () => {
-    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { switchedOn: false })).status).toBe(204);
-    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { switchedOn: false })).status).toBe(204);
+  it('switches many songs off and on at once', async () => {
+    const ids = ['AAAAAAAAAAAAAAAAAAAAA1', 'AAAAAAAAAAAAAAAAAAAAA2'];
+    expect((await post('/songs/switch', { spotifyIds: ids, switchedOn: false })).status).toBe(204);
+    expect((await list('?tab=off')).items.map(({ spotifyId }) => spotifyId).sort()).toEqual(ids);
+    expect((await post('/songs/switch', { spotifyIds: ids, switchedOn: true })).status).toBe(204);
+    expect((await list('?tab=off')).total).toBe(0);
+    expect((await post('/songs/switch', { spotifyIds: ['not an id'], switchedOn: true })).status).toBe(400);
+    expect((await post('/songs/switch', { spotifyIds: ids })).status).toBe(400);
+  });
+
+  it('switches a song off and on, also twice, and the tabs follow', async () => {
+    expect((await post('/songs/switch', { spotifyIds: ['AAAAAAAAAAAAAAAAAAAAA1'], switchedOn: false })).status).toBe(
+      204,
+    );
+    expect((await post('/songs/switch', { spotifyIds: ['AAAAAAAAAAAAAAAAAAAAA1'], switchedOn: false })).status).toBe(
+      204,
+    );
     const off = await list('?tab=off');
     expect(off.items.map(({ spotifyId }) => spotifyId)).toEqual(['AAAAAAAAAAAAAAAAAAAAA1']);
     expect(off).toMatchObject({ total: 1, scope: 3, switchedOff: 1 });
@@ -202,10 +219,10 @@ describe('song list routes (host)', () => {
     ).toMatchObject({ deckSize: 2 });
     const status = (await (await fetch(`${url}/api/host/collections`)).json()) as CollectionPickStatus;
     expect(status.collections.find(({ code }) => code === 'fx-oldies')?.cards).toBe(2);
-    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', { switchedOn: true })).status).toBe(204);
+    expect((await post('/songs/switch', { spotifyIds: ['AAAAAAAAAAAAAAAAAAAAA1'], switchedOn: true })).status).toBe(
+      204,
+    );
     expect((await list('?tab=off')).total).toBe(0);
-    expect((await post('/songs/not%20an%20id', { switchedOn: true })).status).toBe(400);
-    expect((await post('/songs/AAAAAAAAAAAAAAAAAAAAA1', {})).status).toBe(400);
   });
 
   it('takes a song switched off out of the running game, but not the song in play', async () => {
@@ -219,12 +236,12 @@ describe('song list routes (host)', () => {
     const [next] = table!.deck.map(({ spotifyId }) => spotifyId);
     expect(table!.deck).toHaveLength(1);
 
-    await post(`/songs/${next}`, { switchedOn: false });
-    await post(`/songs/${playing}`, { switchedOn: false });
+    await post('/songs/switch', { spotifyIds: [next], switchedOn: false });
+    await post('/songs/switch', { spotifyIds: [playing], switchedOn: false });
     const after = (await createGameDocument(store).get()).table!;
     expect(after.deck.map(({ spotifyId }) => spotifyId)).not.toContain(next);
     expect(after.turn.card.spotifyId).toBe(playing);
-    await post(`/songs/${next}`, { switchedOn: true });
+    await post('/songs/switch', { spotifyIds: [next], switchedOn: true });
     expect((await createGameDocument(store).get()).table!.deck.map(({ spotifyId }) => spotifyId)).not.toContain(next);
   });
 

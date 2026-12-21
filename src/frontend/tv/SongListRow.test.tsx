@@ -32,7 +32,9 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
         song={{ ...SONG, ...song }}
         collectionName="Mixed"
         check={check}
+        isSelected={false}
         canPreview
+        onSelect={jest.fn()}
         onToggle={jest.fn()}
         onPreview={jest.fn()}
         onCheck={onCheck}

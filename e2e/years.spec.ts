@@ -28,10 +28,7 @@ test(
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('Słodkiego miłego życia');
     await expect(rows.first().getByTestId('song-source')).toHaveText('niepewny');
-    await expect(songs.getByTestId('years-progress')).toHaveText(
-      '1 z 1 sprawdzonych · 1 niepewny · rok z karty nie jest sprawdzany',
-    );
-    await expect(songs.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+    await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
 
     await songs.getByTestId('songs-close').click();
     await expect(tv.getByTestId('lobby-settings')).toBeVisible();
@@ -54,20 +51,43 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   const row = songs.getByTestId('song-row');
   await expect(row).toHaveCount(1);
   await expect(row.getByTestId('song-source')).toHaveText('Spotify · nie sprawdzono');
-  await expect(songs.getByTestId('years-progress')).toContainText('0 z 1 sprawdzonych');
+  await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
 
   await row.getByRole('button', { name: 'Sprawdź rok: Słodkiego miłego życia' }).click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
   await expect(row.getByTestId('song-check')).toBeDisabled();
-  await expect(songs.getByTestId('years-running')).toHaveText('Sprawdzam: Słodkiego miłego życia - Kombi');
+  await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata · 0 z 1');
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
-  await expect(songs.getByTestId('year-check-all')).toBeVisible();
-  await expect(songs.getByTestId('years-progress')).toContainText('1 z 1 sprawdzonych · 1 niepewny');
+  await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
   await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('1');
   await expect(row.getByTestId('song-check')).toHaveText('Ponów');
   await row.getByTestId('song-check').click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
 });
+
+test(
+  'the host checks the years of the ticked songs; nothing is checked before',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const checks: string[] = [];
+    tv.on('request', (req) => req.url().includes('/api/host/years/check') && checks.push(req.postData() ?? ''));
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('songs-open').click();
+    const songs = tv.getByTestId('songs');
+    await songs.getByTestId('songs-collection').selectOption('all');
+    await songs.getByTestId('songs-search').fill('kombi');
+    const rows = songs.getByTestId('song-row');
+    await expect(rows).toHaveCount(2);
+    expect(checks).toEqual([]);
+
+    await songs.getByTestId('songs-select-all').check();
+    await expect(songs.getByTestId('songs-selected')).toHaveText('2 zaznaczone');
+    await songs.getByTestId('songs-check-years').click();
+    await expect(rows.filter({ hasText: 'Słodkiego miłego życia' }).getByTestId('song-source')).toHaveText('niepewny');
+    expect(checks).toHaveLength(1);
+  },
+);

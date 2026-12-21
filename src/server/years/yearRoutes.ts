@@ -3,12 +3,11 @@ import { z } from 'zod';
 
 import { UNSURE_REASONS, type YearEntry, type YearsMap, type YearsStatus } from '../../shared/years';
 import { loadCollections } from '../collections/loadCollections';
-import { HttpError, KvDocument, parseWith, type Kv } from '../core';
+import { KvDocument, parseWith, type Kv } from '../core';
 import { applyEdits, type SongEdits } from '../songs/songEdits';
 import { assessYear } from './assess';
 import type { MusicBrainzClient } from './musicBrainz';
 
-const HTTP_NOT_FOUND = 404;
 const SONGS_TTL_MS = 60_000;
 
 const entrySchema = z.object({
@@ -153,14 +152,9 @@ export const createYears = ({
   const enqueue = async (ids: string[] | undefined): Promise<void> => {
     const [all, map] = await Promise.all([songs(true), years.get()]);
     const known = new Map(all.map((song) => [song.spotifyId, song]));
-
-    if (ids?.some((id) => !known.has(id))) {
-      throw new HttpError(HTTP_NOT_FOUND, 'song-unknown');
-    }
-
     const wanted = ids ?? all.filter(({ spotifyId }) => !map[spotifyId]).map(({ spotifyId }) => spotifyId);
     wanted
-      .filter((id) => !known.get(id)?.printed && map[id]?.status !== 'fixed')
+      .filter((id) => known.has(id) && !known.get(id)?.printed && map[id]?.status !== 'fixed')
       .filter((id) => id !== current?.spotifyId && !queue.some(({ spotifyId }) => spotifyId === id))
       .forEach((id) => {
         queue.push(known.get(id)!);

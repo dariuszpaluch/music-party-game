@@ -2,7 +2,8 @@
 
 ## What it does
 
-- Many Collections have the Spotify year of a remaster or compilation. The host can run a Year check: it looks up the Original year in MusicBrainz, for one song or for all songs.
+- Many Collections have the Spotify year of a remaster or compilation. The host can run a Year check: it looks up the Original year in MusicBrainz. On the Song list the host checks the selected songs ("Sprawdź rok") or one row. In the settings the host checks all songs without a result.
+- A Year check runs only when the host starts it. Nothing starts it by itself: not the server start, not opening the Song list or the settings.
 - A Year check looks up one song at a time, at most 1 per second. It saves after each song, so a stop or a server restart loses at most one song. "Zatrzymaj" empties the queue; the look-up in progress is saved.
 - Each song has a result: no entry (not checked), `ok` (the Original year), `unsure` (an Unsure year), or `fixed` (a Fixed year: the host set it by hand, and it is never checked again).
 - Collections where every row has `year_source` `card` have a Printed year. A Year check never checks them. In the code the source of this year is `printed`.
@@ -18,7 +19,10 @@ A conflict is an Unsure year that has an `originalYear`. "No match" is unsure bu
 
 ## Design
 
-Design note: the band numbers count all Collections, whatever the Collection filter says. The settings window keeps its own year block next to the list.
+Design notes:
+- The Song list has no year band. A small progress sits in its top right corner, only while a check runs. Its numbers count all Collections, whatever the Collection filter says.
+- The progress has a stop button, which canvas F8 does not show: a check of many songs takes minutes, and the host needs a way out.
+- The settings window keeps its own year block next to the list.
 
 ## Code
 
@@ -36,8 +40,8 @@ Design note: the band numbers count all Collections, whatever the Collection fil
 - The unsure rule in order: no matching hit is `no-match`. An earliest year later than the collection year is `later-than-collection` (an original cannot come after its Spotify release). The collection year as the earliest match is `ok`: later covers and live versions do not matter. One lone hit more than 10 years before the collection year is `single-hit-far`: one hit cannot confirm a big year difference, and this check comes before the spread check. Hits within 2 years of each other are `ok`. A year difference over 10 years with only one hit on the earliest year is `candidates-disagree`. A best-scoring hit that is not the earliest is `no-clear-earliest`. Anything else is `ok`: two or more hits that confirm a big year difference show a real remaster or compilation. A hit needs a MusicBrainz score of 90 or more. A song with an Unsure year keeps the collection year until the host fixes it.
 - A save (`saveYear`): the MusicBrainz year gives `ok`. A confirmed or changed year gives `fixed`. An unresolved conflict is refused. An unchanged year changes nothing, also when the song has no year in its file: that year is Spotify's and is not kept.
 - The client waits at least 1.1 s between requests (MusicBrainz allows 1 a second), and callers queue so the wait holds when two searches come at once. A request that takes over 15 s is a network error: the job stops and the host can resume it. `retry: false` makes a 429 or 503 fail at once, because a game cannot wait minutes for a card. The User-Agent is the app name and the host's contact, or the project URL without a contact. The cleaned text has no quotes or Lucene operators, so it is safe inside the quoted phrases of the query. An empty phrase is a bad query (400): no hits.
-- The song list of the Year check is cached for 60 s, and read again at each check run. `POST /years/check` without ids takes every song that has no result yet. With `spotifyIds` it takes those songs, also the ones that have a result ("Ponów"). A song with a Printed year or a Fixed year is never looked up. A Printed year beats a Spotify year even when the Spotify Collection comes first.
+- The song list of the Year check is cached for 60 s, and read again at each check run. `POST /years/check` without ids takes every song that has no result yet. With `spotifyIds` it takes those songs, also the ones that have a result ("Ponów"). An id the check does not know (a song with only a link, an unknown id) is skipped, so a selection of any songs can be checked. A song with a Printed year or a Fixed year is never looked up. A Printed year beats a Spotify year even when the Spotify Collection comes first.
 - The worker sets `current` before its first `await`, so the answer of the request that queued a song already shows it in progress. A song that gets a Fixed year or a result while it waited gets no request. A change made during a request (a hand fix, a MusicBrainz year the host picked in the editor) stays: the look-up result replaces only an entry that did not change. A song that is queued while the worker is ending starts it again. A save takes the song out of the queue, so a look-up cannot replace the host's choice.
 - `yearStatusOf` (song editor) uses the same order as the server (`saveYear`): the MusicBrainz year wins, also with the box ticked. A 409 from the server counts as a conflict even when the row was opened before the look-up ended as one: the editor shows the block, and `useSongs.save` reads the page again to get the MusicBrainz year. When the "Zapisz" button is blocked it turns disabled while it has the focus, so the focus goes to the way out (the MusicBrainz button).
-- The Song list shows nothing in the check column for a year the Year check never touches (a Printed year or a Fixed year): the "Skąd rok" column says where it comes from. A result that the check saves changes the rows and the counts, so `SongListScreen` reads the page again when the job changes (`refreshKey`).
+- The Song list shows nothing in the check column for a year the Year check never touches (a Printed year or a Fixed year): the "Skąd rok" column says where it comes from. A result that the check saves changes the rows and the counts, so `SongListScreen` reads the loaded rows again when the job changes (`refreshKey`).
 - Every POST of `useYears` sends `Content-Type: application/json`, also without a body: the server answers 415 without it.

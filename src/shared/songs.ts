@@ -9,6 +9,7 @@ export type SongTab = (typeof SONG_TABS)[number];
 
 export const MAX_SONG_TEXT = 200;
 
+/** How many rows the Song list loads at a time. */
 export const SONGS_PAGE_SIZE = 50;
 
 /** `picked` (the picked collections), `all`, or one collection code. */
@@ -40,9 +41,8 @@ export type SongRow = {
  * songs of `scope`.
  */
 export type SongsPage = {
+  /** The first rows of the sorted list, up to the `limit` of the request. */
   items: SongRow[];
-  page: number;
-  pageSize: number;
   total: number;
   scope: number;
   switchedOff: number;

@@ -112,6 +112,18 @@ describe('year routes (fake MusicBrainz)', () => {
     rmSync(dir, { recursive: true });
   });
 
+  it('starts no check by itself: not at the start, not when the TV reads the status or the song list', async () => {
+    await years();
+    await songs();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(musicBrainz.asked).toEqual([]);
+    expect((await years()).job).toMatchObject({ running: false, done: 0, queued: [] });
+    await stop();
+    await start();
+    await years();
+    expect(musicBrainz.asked).toEqual([]);
+  });
+
   it('checks every song without a printed year and counts the unsure ones', async () => {
     const before = await years();
     expect(before.job).toEqual({
@@ -135,7 +147,8 @@ describe('year routes (fake MusicBrainz)', () => {
     appendFileSync(path.join(dir, 'fx-mixed.csv'), `5,,,,,${link('LINKONLY')}\n6,Some,Song,,,${link('NOYEAR')}\n`);
     expect((await years()).job.total).toBe(3);
     expect((await runCheck()).job.done).toBe(3);
-    expect((await call('POST', 'years/check', { spotifyIds: ['LINKONLY'] })).status).toBe(404);
+    expect((await call('POST', 'years/check', { spotifyIds: ['LINKONLY'] })).status).toBe(200);
+    expect(musicBrainz.asked).toHaveLength(3);
   });
 
   it('checks only the listed songs, and again one that has a result ("Ponów")', async () => {
@@ -164,7 +177,8 @@ describe('year routes (fake MusicBrainz)', () => {
     await fix('UNKNOWN', 2008);
     await runCheck(['PRINTED', 'UNKNOWN']);
     expect(musicBrainz.asked).toEqual([]);
-    expect(await (await call('POST', 'years/check', { spotifyIds: ['NOPE'] })).status).toBe(404);
+    expect(await (await call('POST', 'years/check', { spotifyIds: ['NOPE'] })).status).toBe(200);
+    expect(musicBrainz.asked).toEqual([]);
     expect((await call('POST', 'years/check', { spotifyIds: 'x' })).status).toBe(400);
   });
 

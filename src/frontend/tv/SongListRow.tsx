@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { isChecked, type SongRow } from '../../shared/songs';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
+import { Checkbox } from '../ui/Checkbox';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { YearFill } from '../ui/SongCard';
@@ -17,7 +18,9 @@ type SongListRowProps = {
   song: SongRow;
   collectionName: string;
   check: CheckState;
+  isSelected: boolean;
   canPreview: boolean;
+  onSelect: (song: SongRow) => void;
   onToggle: (song: SongRow) => void;
   onPreview: (song: SongRow) => void;
   onCheck: (song: SongRow) => void;
@@ -105,7 +108,9 @@ export const SongListRow = ({
   song,
   collectionName,
   check,
+  isSelected,
   canPreview,
+  onSelect,
   onToggle,
   onPreview,
   onCheck,
@@ -118,8 +123,15 @@ export const SongListRow = ({
       className={`${styles.row} ${styles.cols}`}
       data-off={!song.switchedOn}
       data-check={check}
+      data-selected={isSelected}
       data-testid="song-row"
     >
+      <Checkbox
+        checked={isSelected}
+        aria-label={t.songsSelect(song.title)}
+        data-testid="song-select"
+        onChange={() => onSelect(song)}
+      />
       <Switch
         checked={song.switchedOn}
         onChange={() => onToggle(song)}

@@ -5,6 +5,8 @@
 - The host chooses one or more Collections in the lobby. At the game start the app builds one Deck from them: songs are unique by Spotify id (the first Collection wins) and shuffled.
 - Until the host chooses, the first Collection by `order` is picked. The host may switch every Collection off. Then "Start gry" is disabled.
 - The Song list ("Lista piosenek", in the lobby settings and the game settings) lists all songs of the picked Collections, with search, filters and a preview. The preview plays on the speaker from 0 s and is refused in a running game.
+- The Song list window fills the screen. It has no pages: it loads 50 songs, and 50 more when the host scrolls near the end.
+- Every row has a checkbox. The header checkbox selects all loaded songs of the filters ("select all visible"). With a selection, "Wyłącz", "Włącz" and "Sprawdź rok" work on all selected songs, and "Odznacz" clears it. A new search, Collection filter or tab clears the selection.
 - A Switched-off song stays off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. A song switched on in a game comes back from the next game.
 - "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also patches the Deck still to come and the card in play. Cards already on a timeline and Dropped cards keep the old text.
 - The host's "Wyłącz piosenkę" (Omit song) switches the song of the turn off for good (`host-controls.md`).
@@ -21,7 +23,7 @@
 ## Design
 
 Design notes:
-- The Song list is a window over the TV, not a page. "Wróć" is in the footer.
+- The Song list is a window over the TV, not a page. "Wróć" is in the footer (canvas F8 has a close button in the header).
 - The edit dialog has no cover upload. The "Zapisano w bazie" badge is not shown.
 - A hand-fixed year cannot go back to the MusicBrainz year with a button (the button shows only in a conflict).
 
@@ -46,6 +48,8 @@ Design notes:
 - The Collection tile counts only songs that are not switched off. A Collection `.json` that is not valid is logged and gives the defaults, so a typo in a description never hides the songs. An empty or unreadable CSV is "not available". A CSV that cannot be parsed is `broken`. A Collection without `order` goes after the Collections that have it.
 - The deck loader (`deckLoader.ts`) waits at most 4 s for MusicBrainz per card (it often answers 503). It looks a year up once per song: an unsure year from earlier in the game is not looked up again. A failed Spotify request keeps the song queued. After 2 failures in a row a fill stops and the queue stays as it is. `prepare` tries the same card again and refuses with `spotify-failed` after 2 failures. A request that failed says nothing about the song, but `null` (Spotify cannot play it) does.
 - One fill runs at a time, and a caller that comes while one runs waits for it. Limit: the Collections are read once per fill (each fill parses every CSV file), so a song switched off while a fill runs can still load once, and the next fill drops it. Limit: two draws at the same moment with one card left can still meet an empty deck. A lock around every change would fix it if it shows up.
+- `GET /api/host/songs?limit=` gives the first `limit` rows of the sorted list. To load more, the TV asks for a bigger `limit`, and every change (a switch, a save, a Year check result) reads all loaded rows again. One request gives one consistent list: a row never shows twice or goes missing when the order changes.
+- `POST /api/host/songs/switch` (`spotifyIds`, `switchedOn`) switches one or many songs off or on. It is the only switch route.
 - `GET /api/host/songs?collection=` takes `picked`, `all` or a Collection code. An unknown code shows no songs. `GET /api/host/songs/switched-off-count` counts the Switched-off songs of all Collections (the settings link). The preview and its stop route are refused (`already-started`) while a game runs: the speaker belongs to the turn.
 - `PUT /api/host/songs/:spotifyId` checks the year conflict and writes the year in one update (`saveYearEntry`). When the text write fails after it, a retry saves the same year again with the same result. Only the text fields the host changed go to `songEdits`: the rest may be Spotify data. The card in play and the cards still to come get the new text and year, because the answer check and the hit check read the turn card.
 - `CollectionPicker` hides an empty Collection and shows a damaged one (`broken`), so the host knows to fix the file. A tile is disabled while a save runs: a second tap would compute from the old choice. A tile takes its name, colour and icon from the Collection's `.json`.
