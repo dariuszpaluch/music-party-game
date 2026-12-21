@@ -1,71 +1,86 @@
 # Music Party
 
-A party music game for the home. A laptop on the TV shows the board. Guests join from their phones by scanning a QR code. Spotify plays the songs on a speaker. Each player puts the songs on a timeline, in the order of their release years.
-
-The game state lives on the server, so a reload of any screen loses nothing. The TV and the phone screens are in Polish and English. Each device keeps its own choice.
+A music game for a party at home: players hear a song and put it on their timeline by its release year.
 
 The idea comes from the card game Hitster. This app is not affiliated with it or with its publisher.
 
-## How the game works
+<p>
+  <img src="docs/images/tv-lobby.png" height="140" alt="The TV lobby: the QR code to join, the players and the Collections">
+  <img src="docs/images/tv-turn.png" height="140" alt="The TV during a Turn: the active player selects a Position, and the Clock runs">
+  <img src="docs/images/phone-position.png" height="140" alt="The phone of the active player: where does the song fit on the timeline?">
+  <img src="docs/images/tv-reveal.png" height="140" alt="The TV at the Reveal: the year, the title and the artist of the Song">
+</p>
 
-- Each player starts with 1 card on a timeline and 2 tokens (never more than 5).
-- On your turn a song plays, and you do not see its title or year. You select the Position on your timeline where its release year fits. A clock runs.
-- Then the phone asks if you know the title and the artist. Type them for a token. A right typed answer pays at once, and the host judges any other answer.
-- Other players may steal. A steal costs 1 token. The first to press "Kradnę!" is the thief and selects a Position on your timeline. If your Position was wrong and the thief's Position is right, the thief gets the card.
-- The reveal shows the year. A right Position keeps the card on your timeline. With a wrong Position and no right steal, the card drops.
-- Tokens also buy a skip (1) and a trade for a new card (3).
-- The first player to reach the target number of cards wins. Leaders that tie play a tie-break.
+## Features
 
-The app has its own rules and does not copy a rulebook. The details are in [`docs/features/`](docs/features/README.md): [turn](docs/features/turn.md), [steal](docs/features/steal.md), [tokens](docs/features/tokens.md), [game end](docs/features/game-end.md).
+- The TV shows the game. Guests join on their phones with a QR code. There is no app to install.
+- The Songs play on your own speaker through Spotify Connect, for example Sonos.
+- Each player builds a timeline of Songs in the order of their years. A right title and artist earns a Token.
+- Tokens buy a Steal of the Card in another player's Turn, a Skip to the next Card or a Trade for a new Card.
+- The host can look up the original year of each Song, so a remaster does not count with its own year.
+- Phoneless players play too: the host plays their Turn on the TV.
+- The host runs the game from the TV: pause, undo a move, switch off a bad Song or fix its title, artist and year.
+- The screens are in Polish and English. A reload of any screen loses nothing.
+
+## How to play
+
+Each player starts with 1 Card on their timeline and 2 Tokens. On your Turn a Song plays, but you do not see its title or year. On your phone you select the Position on your timeline where its year fits. Then you can type the title and the artist to earn a Token.
+
+The other players can pay a Token to steal. If your Position is wrong and the Thief's Position is right, the Thief gets the Card. The Reveal shows the year. A right Position keeps the Card on your timeline. When a player reaches the Target number of Cards, the Round is played to its end, and the player with the most Cards wins.
+
+The full rules are in the [feature docs](docs/features/README.md): [turn](docs/features/turn.md), [steal](docs/features/steal.md), [tokens](docs/features/tokens.md), [game end](docs/features/game-end.md).
 
 ## What you need
 
-See [What you need](docs/setup.md#what-you-need).
+- A laptop on the TV and a phone for each guest, all on the same home network.
+- Docker, or Node 24 and pnpm.
+- A Music service. Today the app plays only from Spotify. You need a Spotify Premium account, your own Spotify app and a Spotify Connect speaker. See [Spotify](docs/music-services/spotify.md), also for the Spotify rules and your risk.
+- Collections of Songs: CSV files with Spotify song links (see [Songs](#songs)).
 
-## Spotify rules and your risk
+## Quick start (Docker)
 
-See [Spotify rules and your risk](docs/music-services/spotify.md#spotify-rules-and-your-risk).
+```bash
+git clone https://github.com/dariuszpaluch/music-party-game.git
+cd music-party-game
+cp .env.example .env     # then fill in your Spotify app and the addresses
+# put your CSV files in ./decks
+docker compose up -d --build
+```
 
-## Run with Docker
+- The TV: open `http://127.0.0.1:3007/admin` on the laptop.
+- The phones: scan the QR code on the TV, or open `http://<laptop-ip>:3007/`.
 
-See [Run with Docker](docs/setup.md#run-with-docker) and [the two addresses](docs/setup.md#the-two-addresses).
+Which values go into `.env`, and the other ways to run the app: [docs/setup.md](docs/setup.md).
 
-## Run from source
+## Songs
 
-See [Run from source](docs/setup.md#run-from-source).
+The repo has no Collections for a party. You make your own. A Collection is a CSV file in `./decks` with a `spotify` column. To add a Song, open its menu in the Spotify app, choose Share > Copy song link, and paste the link into a new row:
 
-## Security
+```csv
+artist,title,year,spotify
+Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>
+```
 
-See [Security](docs/setup.md#security).
-
-## Environment
-
-See [Environment](docs/setup.md#environment).
-
-## Collection files
-
-See [Collections](docs/collections.md): the file format, how to copy a song link and where to get song lists.
-
-## Data
-
-See [Data and backups](docs/setup.md#data-and-backups) and [what the app deletes of the Spotify data](docs/music-services/spotify.md#what-the-app-deletes).
+Only the `spotify` column is required. The full format and where to find Songs: [docs/collections.md](docs/collections.md).
 
 ## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md#development).
+```bash
+pnpm install
+pnpm dev     # no Spotify needed: a fake speaker and the sample Collection
+pnpm check   # name check, format, lint, typecheck and Jest
+```
 
-## Documentation
+`pnpm dev` serves the TV at `http://127.0.0.1:3007/admin`. Tests, the e2e specs and CI: [CONTRIBUTING.md](CONTRIBUTING.md#development). The map of the code: [docs/architecture.md](docs/architecture.md). What each feature does: [docs/features/](docs/features/README.md).
 
-- [`docs/architecture.md`](docs/architecture.md): the map of the code, the rules it must keep and the shared parts.
-- [`docs/features/`](docs/features/README.md): what each feature does, how it is built and where it differs from the design.
+## Docs
+
 - [`docs/setup.md`](docs/setup.md): how to install and run the app.
-- [`docs/collections.md`](docs/collections.md): how to make the song lists.
-- [`docs/music-services/`](docs/music-services/README.md): the Music services. Today only Spotify.
 - [`docs/party.md`](docs/party.md): how to run a party as the host.
-
-## CI and releases
-
-See [CONTRIBUTING.md](CONTRIBUTING.md#ci-and-releases).
+- [`docs/collections.md`](docs/collections.md): how to make Collections.
+- [`docs/music-services/`](docs/music-services/README.md): the Music services. Today only Spotify.
+- [`docs/features/`](docs/features/README.md): what each feature does, how it is built and where it differs from the design.
+- [`docs/architecture.md`](docs/architecture.md): the map of the code, the rules it must keep and the shared parts.
 
 ## Contributing
 
