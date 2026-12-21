@@ -70,7 +70,7 @@ describe('writeFixedYear', () => {
   let dir: string;
 
   beforeEach(() => {
-    dir = mkdtempSync(path.join(tmpdir(), 'csv-year-'));
+    dir = mkdtempSync(path.join(tmpdir(), 'collection-year-'));
   });
 
   afterEach(() => {
