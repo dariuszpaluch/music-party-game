@@ -16,7 +16,7 @@ jest.mock('../shared/useViewStream', () => ({
   useViewStream: (url: string | null) => {
     streamUrls.push(url);
 
-    return { view: current, live: true };
+    return current;
   },
 }));
 jest.mock('./playerKey', () => ({

@@ -130,6 +130,9 @@ export type Spends = { canSkipSong: boolean; canTrade: boolean; canSteal: boolea
 /** A player row of the TV view: the host's panel acts for a Phoneless player with these flags. */
 export type PlayerWithSpends = PublicPlayer & Spends;
 
+/** A player row of the TV. `away`: an Away player (GLOSSARY.md). */
+export type TvPlayer = PlayerWithSpends & { away: boolean };
+
 /** Equal scores share a place (1, 1, 3). */
 export type Standing = { playerId: string; place: number };
 
@@ -236,7 +239,7 @@ export type NextView = { kind: 'turn'; playerId: string } | { kind: 'end' } | { 
 export type TvView = {
   phase: Phase;
   undo: UndoView | null;
-  players: PlayerWithSpends[];
+  players: TvPlayer[];
   table: TableView | null;
   /** A hash that names the song of the turn, so a skip or repeat click that comes too late cannot hit the next song. Null in the lobby. */
   turnId: string | null;
@@ -305,3 +308,6 @@ export type JoinedPlayer = { playerId: string; playerKey: string };
 export type JoinLink = { url: string; qrSvg: string };
 
 export const VIEW_EVENT = 'view';
+/** A stream sends it every `PING_MS`, so a screen can tell a dead stream from a game where nothing changes. */
+export const PING_EVENT = 'ping';
+export const PING_MS = 5_000;

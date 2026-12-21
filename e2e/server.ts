@@ -40,7 +40,7 @@ type Tenant = {
 
 const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
 
-const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): Tenant => {
+const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false, awayAfterMs?: number): Tenant => {
   const store = new KvStore(':memory:');
   let releaseSongs = (): void => undefined;
   const songsReleased = new Promise<void>((resolve) => {
@@ -57,6 +57,7 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
     music,
     stealMs: () => window.ms,
     clockMs: OPEN_CLOCK_MS,
+    awayAfterMs,
     now: () => new Date(Date.now() + clock.offset),
     onClockTimer: (armed) => {
       got.clockTimer = armed;
@@ -103,6 +104,7 @@ const main = (): void => {
         Number(req.query.seed) || 0,
         req.query.covers === '1',
         req.query.collections === 'link-only',
+        Number(req.query.awayMs) || undefined,
       ),
     );
     res.json({ id });

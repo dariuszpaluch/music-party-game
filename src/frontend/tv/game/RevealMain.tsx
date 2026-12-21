@@ -7,6 +7,7 @@ import type {
   PublicPlayer,
   RevealView,
   TableView,
+  TvPlayer,
 } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
@@ -290,7 +291,7 @@ export const RevealMain = ({
   rowActions,
 }: {
   active: PublicPlayer;
-  players: PlayerWithSpends[];
+  players: TvPlayer[];
   table: TableView;
   nextId: string | undefined;
   position: number;

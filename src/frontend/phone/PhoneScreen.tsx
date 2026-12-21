@@ -77,9 +77,9 @@ export const PhoneScreen = (): ReactNode => {
       clearTimeout(retry);
     };
   }, [joinedPlayer, cookiePlayerKey, forgetPlayerKey]);
-  const { view } = useViewStream<PlayerView | RemovedView>(
+  const view = useViewStream<PlayerView | RemovedView>(
     joinedPlayer && cookiePlayerKey === joinedPlayer.playerKey ? '/api/player/events' : null,
-    checkPlayer,
+    { onRefused: checkPlayer, closeWhenHidden: true },
   );
   const phase = view && !('removed' in view) ? view.phase : undefined;
   useEffect(() => {

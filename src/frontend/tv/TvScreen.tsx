@@ -48,7 +48,7 @@ const useJoinLink = (): JoinLink | undefined => {
 };
 
 export const TvScreen = (): ReactNode => {
-  const { view } = useViewStream<TvView>('/api/host/events');
+  const view = useViewStream<TvView>('/api/host/events');
 
   if (view?.phase === 'ended' && view.table && view.standings) {
     return (

@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 
-import { newGame } from '../game/state';
-import { createHub } from './hub';
+import type { TvView } from '../../shared/game';
+import { newGame, type GameState, type Player } from '../game/state';
+import { createHub, type Hub, type Viewer } from './hub';
 
 const fakeStream = () => {
   const sent: {
@@ -33,13 +34,57 @@ const fakeStream = () => {
   return { req, res, sent };
 };
 
+const player = (id: string, phone = true): Player => ({
+  id,
+  name: id,
+  color: '#33C0E4',
+  avatar: 'avatar-1',
+  playerKey: `key-${id}`,
+  joinedAt: '2026-12-07T18:00:00.000Z',
+  phone,
+  tokens: 2,
+  timeline: [],
+  stats: { steals: 0, right: 0 },
+});
+
+const gameOf = (...players: Player[]): GameState => ({ ...newGame(), players });
+
+const openStream = (hub: Hub, viewer: Viewer, state: GameState) => {
+  const stream = fakeStream();
+  hub.open(stream.req, stream.res, viewer, state);
+
+  return stream;
+};
+
+const phoneOf = (playerId: string): Viewer => ({ kind: 'player', playerId });
+
+const viewsOf = ({ sent }: ReturnType<typeof fakeStream>): TvView[] =>
+  sent.written
+    .filter((chunk) => chunk.startsWith('event: view\n'))
+    .map((chunk) => JSON.parse(chunk.slice(chunk.indexOf('data: ') + 'data: '.length)) as TvView);
+
+/** The Away players in the last view the TV got. */
+const awayOn = (tv: ReturnType<typeof fakeStream>): string[] =>
+  (viewsOf(tv).at(-1)?.players ?? []).filter(({ away }) => away).map(({ id }) => id);
+
 describe('hub', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('sends a ping event every 5 s, with data, so that a browser gives it to the page', () => {
+    jest.useFakeTimers();
+    const hub = createHub();
+    const tv = fakeStream();
+    hub.open(tv.req, tv.res, { kind: 'tv' }, newGame());
+    const before = tv.sent.written.length;
+
+    jest.advanceTimersByTime(5_000);
+
+    expect(tv.sent.written.slice(before)).toEqual(['event: ping\ndata: 1\n\n']);
+    tv.sent.closed();
+  });
+
   it('refuses a stream over the cap with 503 busy, and takes one again when a stream has closed', () => {
-    const hub = createHub(
-      () => 0,
-      () => undefined,
-      1,
-    );
+    const hub = createHub({ maxStreams: 1 });
     const first = fakeStream();
     const second = fakeStream();
 
@@ -59,5 +104,114 @@ describe('hub', () => {
     expect(third.sent.status).toBeUndefined();
     expect(third.sent.written.length).toBeGreaterThan(0);
     third.sent.closed();
+  });
+
+  describe('Away players', () => {
+    const GAME = gameOf(player('ania'), player('bartek'));
+
+    beforeEach(() => jest.useFakeTimers());
+
+    it('marks a player on the TV a minute after the last stream of the phone closed, with no change of the game', () => {
+      const hub = createHub();
+      const tv = openStream(hub, { kind: 'tv' }, GAME);
+      const ania = openStream(hub, phoneOf('ania'), GAME);
+      openStream(hub, phoneOf('bartek'), GAME);
+
+      ania.sent.closed();
+      jest.advanceTimersByTime(59_999);
+      expect(awayOn(tv)).toEqual([]);
+
+      jest.advanceTimersByTime(1);
+      expect(awayOn(tv)).toEqual(['ania']);
+    });
+
+    it('takes the mark off at once when the phone opens a stream again', () => {
+      const hub = createHub();
+      const tv = openStream(hub, { kind: 'tv' }, GAME);
+      openStream(hub, phoneOf('bartek'), GAME);
+      openStream(hub, phoneOf('ania'), GAME).sent.closed();
+      jest.advanceTimersByTime(60_000);
+      expect(awayOn(tv)).toEqual(['ania']);
+
+      openStream(hub, phoneOf('ania'), GAME);
+
+      expect(awayOn(tv)).toEqual([]);
+    });
+
+    it('makes no mark and sends the TV nothing when the phone comes back within the minute', () => {
+      const hub = createHub();
+      const tv = openStream(hub, { kind: 'tv' }, GAME);
+      openStream(hub, phoneOf('bartek'), GAME);
+      openStream(hub, phoneOf('ania'), GAME).sent.closed();
+      jest.advanceTimersByTime(30_000);
+      openStream(hub, phoneOf('ania'), GAME);
+      const sentBefore = viewsOf(tv).length;
+
+      jest.advanceTimersByTime(120_000);
+
+      expect(awayOn(tv)).toEqual([]);
+      expect(viewsOf(tv)).toHaveLength(sentBefore);
+    });
+
+    it('keeps a player with two streams until both have closed', () => {
+      const hub = createHub();
+      const tv = openStream(hub, { kind: 'tv' }, GAME);
+      openStream(hub, phoneOf('bartek'), GAME);
+      const first = openStream(hub, phoneOf('ania'), GAME);
+      const second = openStream(hub, phoneOf('ania'), GAME);
+
+      first.sent.closed();
+      jest.advanceTimersByTime(60_000);
+      expect(awayOn(tv)).toEqual([]);
+
+      second.sent.closed();
+      jest.advanceTimersByTime(60_000);
+      expect(awayOn(tv)).toEqual(['ania']);
+    });
+
+    it('marks a player whose phone never opened a stream, a minute after the hub saw the player', () => {
+      const hub = createHub();
+      const tv = openStream(hub, { kind: 'tv' }, gameOf());
+
+      hub.publish(GAME);
+      expect(awayOn(tv)).toEqual([]);
+      jest.advanceTimersByTime(60_000);
+
+      expect(awayOn(tv)).toEqual(['ania', 'bartek']);
+    });
+
+    it('never marks a Phoneless player', () => {
+      const hub = createHub();
+      const tv = openStream(hub, { kind: 'tv' }, gameOf(player('celina', false)));
+
+      jest.advanceTimersByTime(120_000);
+
+      expect(
+        viewsOf(tv)
+          .at(-1)
+          ?.players.map(({ id, away }) => [id, away]),
+      ).toEqual([['celina', false]]);
+    });
+
+    it('forgets a player who left the game: the same phone is not Away at once in the next game', () => {
+      const hub = createHub();
+      const tv = openStream(hub, { kind: 'tv' }, GAME);
+      jest.advanceTimersByTime(60_000);
+      expect(awayOn(tv)).toEqual(['ania', 'bartek']);
+
+      hub.publish(gameOf(player('bartek')));
+      hub.publish(GAME);
+
+      expect(awayOn(tv)).toEqual(['bartek']);
+    });
+
+    it('takes the time from the awayAfterMs option', () => {
+      const hub = createHub({ awayAfterMs: 500 });
+      const tv = openStream(hub, { kind: 'tv' }, GAME);
+
+      jest.advanceTimersByTime(500);
+
+      expect(awayOn(tv)).toEqual(['ania', 'bartek']);
+    });
   });
 });
