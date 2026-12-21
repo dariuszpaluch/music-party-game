@@ -140,7 +140,7 @@ Two public sources list songs of the card game this app is inspired by. Download
 - <https://hitster.jumboplay.com/hitster-assets/gameset_database.json>: card number -> Spotify id.
 - <https://github.com/andygruber/songseeker-hitster-playlists> (MIT): CSV files with `Card#,Artist,Title,Year`.
 
-I play with my own Collections. They are not in the repo. If you want them, open an issue and ping me.
+I play with my own Collections. They are not in the repo. If you want them, write to me at <dariusz.paluch.it@gmail.com>.
 
 ## Data
 
