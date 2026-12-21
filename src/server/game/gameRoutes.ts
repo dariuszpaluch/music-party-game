@@ -48,7 +48,6 @@ const settingsSchema = z.object({
   songStart: songStartSchema.optional(),
   phoneHost: z.string().nullable().optional(),
 });
-/** Only the TV chooses the Phone host: a Player key must never give the host right to another player. */
 const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict();
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });

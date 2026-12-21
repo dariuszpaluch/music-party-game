@@ -10,17 +10,21 @@ export const VISIBLE_ROWS = 2;
 
 const MOST_BIG_CARDS = 4;
 
-// The board is drawn for a screen 810 px high; every length below is in those pixels and grows with the screen height.
-const BOARD_HEIGHT = 810;
-const ROW_CARD_WIDTH = 140;
-const CARD_SPACE = 12;
-// The player list, the spaces around the board and the padding of the Timeline box.
-const BESIDE_TIMELINE = 576;
+const DESIGN_SCREEN_HEIGHT = 810;
+const ROW_CARD_WIDTH_AT_DESIGN_HEIGHT = 140;
+const CARD_SPACE_AT_DESIGN_HEIGHT = 12;
+const PLAYER_LIST_AND_PADDING_AT_DESIGN_HEIGHT = 576;
 
 const perRowOf = ({ width, height }: ScreenSize): number => {
-  const boardWidth = (width * BOARD_HEIGHT) / height;
+  const widthAtDesignHeight = (width * DESIGN_SCREEN_HEIGHT) / height;
+  const timelineWidth = widthAtDesignHeight - PLAYER_LIST_AND_PADDING_AT_DESIGN_HEIGHT;
 
-  return Math.max(1, Math.floor((boardWidth - BESIDE_TIMELINE + CARD_SPACE) / (ROW_CARD_WIDTH + CARD_SPACE)));
+  return Math.max(
+    1,
+    Math.floor(
+      (timelineWidth + CARD_SPACE_AT_DESIGN_HEIGHT) / (ROW_CARD_WIDTH_AT_DESIGN_HEIGHT + CARD_SPACE_AT_DESIGN_HEIGHT),
+    ),
+  );
 };
 
 /** The Timeline that the Reveal of the Turn will show: the Cards with the new card at `focusPlace`, no steal cards. */

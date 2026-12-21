@@ -67,13 +67,14 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
 
-    for (const name of ['Kasia', 'Ola', 'Tomek', 'Marta']) {
+    const fullFirstRow = ['Kasia', 'Ola', 'Tomek', 'Marta'];
+
+    for (const name of fullFirstRow) {
       await party.joinByApi(name);
     }
 
-    await expect(tv.getByTestId('player-chip')).toHaveCount(4);
+    await expect(tv.getByTestId('player-chip')).toHaveCount(fullFirstRow.length);
 
-    // With 4 cards in a row, the waiting tile is alone in the second row. A TV of 1080 px has bigger cards.
     for (const height of [810, 1080]) {
       await tv.setViewportSize({ width: 1440, height });
       const card = await tv.getByTestId('player-chip').first().boundingBox();

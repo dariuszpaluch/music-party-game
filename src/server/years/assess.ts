@@ -26,7 +26,6 @@ const matching = (song: { title: string; artist: string }, recordings: readonly 
     )
     .sort((a, b) => b.score - a.score);
 
-/** The reasons for `unsure` are in `UnsureReason`. An unsure verdict keeps the collection year until the host fixes it. */
 export const assessYear = (
   song: { title: string; artist: string },
   collectionYear: number,

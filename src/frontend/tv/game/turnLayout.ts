@@ -17,7 +17,6 @@ type GrowingSize = Exclude<MarkSize, 'xxs'>;
 
 const BIGGEST_FIRST: readonly GrowingSize[] = ['md', 'sm', 'xs'];
 
-/** Card sizes for the Timeline with the Position buttons the host clicks; `TvTimeline` draws every other Timeline. */
 const LIMITS: Record<ScreenTier, Partial<Record<GrowingSize, number>>> = {
   tall: { md: 11, sm: 18, xs: Infinity },
   mid: { md: 3, sm: 6, xs: 6 },

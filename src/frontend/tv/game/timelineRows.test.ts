@@ -59,21 +59,28 @@ describe('timelineRowsOf', () => {
     const topRowOf = (rows: ReturnType<typeof timelineRowsOf>) => (rows.cardSize === 'row' ? rows.topRow : null);
 
     it('starts from the top row of the Reveal, so the Reveal does not scroll', () => {
-      // 9 Cards, the "?" card at 4 and a steal card at 1: 11 places in the Turn, 10 in the Reveal
-      const reveal = { places: 10, focusPlace: 4 };
-      const turn = timelineRowsOf({ places: 11, screen: LAPTOP, focusPlace: 5, reveal });
+      const cards = 9;
+      const reveal = { places: cards + 1, focusPlace: 4 };
+      const stealCardsBeforeQuestion = 1;
+      const turn = timelineRowsOf({
+        places: reveal.places + stealCardsBeforeQuestion,
+        screen: LAPTOP,
+        focusPlace: reveal.focusPlace + stealCardsBeforeQuestion,
+        reveal,
+      });
 
       expect(turn).toMatchObject({ rowCount: 3, topRow: 0 });
       expect(topRowOf(timelineRowsOf({ screen: LAPTOP, ...reveal }))).toBe(topRowOf(turn));
     });
 
     it('still shows the "?" card when the steal cards push it two rows down', () => {
-      // 5 steal cards before the "?" card at 7: it is place 12, in row 3 of 3
+      const reveal = { places: 10, focusPlace: 7 };
+      const stealCardsBeforeQuestion = 5;
       const turn = timelineRowsOf({
-        places: 15,
+        places: reveal.places + stealCardsBeforeQuestion,
         screen: LAPTOP,
-        focusPlace: 12,
-        reveal: { places: 10, focusPlace: 7 },
+        focusPlace: reveal.focusPlace + stealCardsBeforeQuestion,
+        reveal,
       });
 
       expect(turn).toMatchObject({ rowCount: 3, topRow: 1 });

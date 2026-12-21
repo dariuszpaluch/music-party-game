@@ -10,7 +10,6 @@ const turnCard = async (page: Page): Promise<{ title: string; artist: string }> 
     artist: string;
   };
 
-/** Skip takes 30% of the row on the left, so a tap meant for "Zatwierdź" does not hit it. */
 const expectSkipLeftOfConfirm = async (phone: Page): Promise<void> => {
   const skip = await phone.getByTestId('skip').boundingBox();
   const confirm = await phone.getByTestId('confirm-selection').boundingBox();

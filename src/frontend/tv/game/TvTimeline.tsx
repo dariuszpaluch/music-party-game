@@ -4,7 +4,6 @@ import { useTvText } from '../tvLang';
 import { timelineRowsOf, VISIBLE_ROWS, type RevealPlaces, type ScreenSize } from './timelineRows';
 import styles from './TvTimeline.module.css';
 
-/** One place of the Timeline: it gets the class that gives its card the size of the Timeline. */
 export type TimelinePlace = (cardClassName: string) => ReactNode;
 
 const subscribeToResize = (onChange: () => void): (() => void) => {

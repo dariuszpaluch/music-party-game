@@ -546,7 +546,7 @@ for (const size of SIZES) {
         const timeline = tv.getByTestId('reveal-timeline');
         await expect(timeline.getByTestId('reveal-card-falling')).toBeVisible();
         await expect(tv.getByTestId('reveal-steal')).toHaveCount(layout === 'tightReveal' ? 1 : 0);
-        expect(await isInWindow(tv, 'reveal-card-falling'), 'the falling card is whole').toBe(true);
+        expect(await isWholeInTimelineWindow(tv, 'reveal-card-falling'), 'the falling card is whole').toBe(true);
         await expect(tv.getByTestId('reveal-answer')).toBeInViewport({ ratio: 1 });
         expect(await tv.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
       },
@@ -686,12 +686,15 @@ const revealOf = ({
   position?: number;
 }): TvView => {
   const tvView = view({ activeCards, confirmedSelection: position });
-  // The owner of the card (Kasia, or the thief) had `activeCards` before the Reveal
-  const withCard = [...cards(activeCards).slice(0, position), REVEALED_CARD, ...cards(activeCards).slice(position)];
+  const ownerTimelineAfterReveal = [
+    ...cards(activeCards).slice(0, position),
+    REVEALED_CARD,
+    ...cards(activeCards).slice(position),
+  ];
   const playersOfReveal = tvView.players.map((player) => {
     const isOwner = (outcome === 'right' && player.id === 'kasia') || player.id === stolenBy;
 
-    return isOwner ? { ...player, timeline: withCard } : player;
+    return isOwner ? { ...player, timeline: ownerTimelineAfterReveal } : player;
   });
 
   return {
@@ -859,8 +862,7 @@ const boxOf = async (tv: Page, testId: string) => {
   return box && { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width) };
 };
 
-/** Is the element whole inside the window of the two rows on screen? */
-const isInWindow = (tv: Page, testId: string) =>
+const isWholeInTimelineWindow = (tv: Page, testId: string) =>
   tv.getByTestId(testId).evaluate((element) => {
     const shown = element.closest('[data-testid="timeline-window"]')?.getBoundingClientRect();
     const rect = element.getBoundingClientRect();
@@ -897,7 +899,7 @@ test(
     const [cardBox, tagBox] = [await card.boundingBox(), await tag.boundingBox()];
     const onTopEdge = !!cardBox && !!tagBox && tagBox.y < cardBox.y && tagBox.y + tagBox.height > cardBox.y;
     expect(onTopEdge, 'the tag sits on the top edge of the card').toBe(true);
-    expect(await isInWindow(tv, 'reveal-tag')).toBe(true);
+    expect(await isWholeInTimelineWindow(tv, 'reveal-tag')).toBe(true);
   },
 );
 
@@ -926,12 +928,12 @@ for (const { kind, tvView, mark } of [
       await expect(tv.getByTestId('reveal-timeline').getByTestId(mark)).toContainText(REVEALED_CARD.title);
       await expect(tv.getByTestId('timeline-rows-bar')).toHaveAccessibleName('Widać rzędy 2-3 z 4');
       await tv.screenshot({ path: test.info().outputPath(`long-reveal-${mark}.png`) });
-      expect(await isInWindow(tv, mark)).toBe(true);
+      expect(await isWholeInTimelineWindow(tv, mark)).toBe(true);
       const falls = mark === 'reveal-card-falling';
       await expect(tv.getByTestId('reveal-tag')).toHaveCount(falls ? 1 : 0);
 
       if (falls) {
-        expect(await isInWindow(tv, 'reveal-tag')).toBe(true);
+        expect(await isWholeInTimelineWindow(tv, 'reveal-tag')).toBe(true);
       }
     },
   );
@@ -951,13 +953,12 @@ test(
     await expect(tv.getByTestId('reveal-card-landed')).toContainText(REVEALED_CARD.title);
     await expect(tv.getByTestId('timeline-rows-bar')).toHaveAccessibleName('Widać rzędy 3-4 z 4');
     await tv.screenshot({ path: test.info().outputPath('long-reveal-last-row.png') });
-    expect(await isInWindow(tv, 'reveal-card-landed')).toBe(true);
-    expect(await isInWindow(tv, 'reveal-tag')).toBe(true);
+    expect(await isWholeInTimelineWindow(tv, 'reveal-card-landed')).toBe(true);
+    expect(await isWholeInTimelineWindow(tv, 'reveal-tag')).toBe(true);
     await expect(tv.getByTestId('reveal-answer')).toBeInViewport({ ratio: 1 });
   },
 );
 
-// The space between two cards on a 1440x810 screen (`--space` of `TvTimeline.module.css`)
 const CARD_SPACE_AT_810 = 12;
 
 const OPEN_VERDICT = { ...TYPED_ANSWER, verdict: 'pending', tokenGranted: false } as const;

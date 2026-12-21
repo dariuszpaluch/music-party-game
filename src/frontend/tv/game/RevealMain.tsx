@@ -31,7 +31,6 @@ const STEAL_SIGN_DELAY_S = 0.4;
 
 type CardRole = 'landed' | 'falling' | 'flying';
 
-/** The card of the Turn keeps the place of the "?" card, so the Timeline stays on the rows of the Turn. */
 const RevealTimeline = ({
   cards,
   playerName,

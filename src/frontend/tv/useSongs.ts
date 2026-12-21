@@ -107,7 +107,6 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
     [t],
   );
   const save = useCallback(({ spotifyId }: SongRow, edit: SongEdit) => send(spotifyId, edit), [send]);
-  // A second click while a year write runs is dropped: the host sees the result of the first one before choosing again.
   const isFixingYear = useRef(false);
   const fixYear = useCallback(
     async ({ spotifyId }: SongRow, year: number): Promise<void> => {
