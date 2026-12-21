@@ -73,7 +73,7 @@ pnpm start               # http://127.0.0.1:3007, data in .data/
 
 This is how you run a party without Docker. `pnpm dev` is only for development: it serves the Vite dev server (source files and a hot reload socket) to the whole network.
 
-Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. `pnpm dev` without `COLLECTIONS_DIR` uses the sample Collection in `decks/sample/`: 40 made-up songs with made-up Spotify ids. Spotify cannot play them. `pnpm start` and Docker do not see this folder.
+Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. `pnpm dev` without `COLLECTIONS_DIR` uses the sample Collection in `decks/sample/`: 40 songs picked by the author, with made-up Spotify ids. Spotify cannot play them. `pnpm start` and Docker do not see this folder.
 
 Why `127.0.0.1` and not `localhost`: Spotify accepts an `http` redirect only for a loopback IP. The TV must stay on one address, also after the login, so open it on `127.0.0.1` (`pnpm dev` redirects `localhost` there).
 
