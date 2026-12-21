@@ -105,6 +105,7 @@ These keep the old word:
 - JavaScript timers: `setTimeout` and its `timer` (`SettingsPanel.tsx`, `deckLoader.ts`, "the pause timer" of `speaker.spec.ts`), `clockTimer.ts` and every name with `ClockTimer` ("the clock timer" in prose), Jest fake timers, and `timerOf` and `restarted` in `clockTimer.test.ts`.
 - The ARIA role `timer` of a countdown (`role="timer"`, `getByRole('timer')`).
 - The `_Avoid_` lines of `GLOSSARY.md`. The check also skips this file, its own rules (`scripts/name-check/`), the lockfile and `vendor/`. The name of the game that inspired the app is still banned there.
+- The name of the game that inspired the app: in `README.md`, and in the addresses of the two song list sources of `docs/collections.md`.
 
 ## Song keys
 
