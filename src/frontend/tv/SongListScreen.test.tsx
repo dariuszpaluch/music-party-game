@@ -185,4 +185,33 @@ describe('SongListScreen', () => {
       PAGE.items[0] = song('T1', 'Baśka');
     }
   });
+  it('sends one year write at a time: a second click while the first write runs sends nothing', async () => {
+    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, originalYear: 1999 };
+    let finish = (): void => undefined;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'PUT'
+        ? fakeFetch(input, init).then(
+            (res) =>
+              new Promise<Response>((resolve) => {
+                finish = () => resolve(res);
+              }),
+          )
+        : fakeFetch(input, init),
+    ) as typeof fetch;
+    const puts = (): Call[] => calls.filter(({ method }) => method === 'PUT');
+
+    try {
+      await open();
+      await click(byTestId('song-source')[0]);
+      await click(byTestId('song-keep-year')[0]);
+      await click(byTestId('song-use-original-year')[0]);
+      expect(puts()).toHaveLength(1);
+
+      await act(async () => finish());
+      await click(byTestId('song-keep-year')[0]);
+      expect(puts()).toHaveLength(2);
+    } finally {
+      PAGE.items[0] = song('T1', 'Baśka');
+    }
+  });
 });

@@ -122,6 +122,15 @@ describe('writeFixedYear', () => {
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv', 'c.csv']);
   });
 
+  it('keeps both years when two writes to one file run at the same time', async () => {
+    writeFileSync(path.join(dir, 'a.csv'), `year,spotify\n1980,${link('T1')}\n1990,${link('T2')}\n`);
+
+    expect(await Promise.all([writeFixedYear(dir, 'T1', 1981), writeFixedYear(dir, 'T2', 1991)])).toEqual([1, 1]);
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
+      `year,spotify,year_checked\n1981,${link('T1')},yes\n1991,${link('T2')},yes\n`,
+    );
+  });
+
   it('throws and keeps the file as it was when the folder is read only', async () => {
     const csv = `year,spotify\n1980,${link('T1')}\n`;
     writeFileSync(path.join(dir, 'a.csv'), csv);

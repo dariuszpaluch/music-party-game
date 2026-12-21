@@ -157,12 +157,7 @@ const isWritable = (text: string, spotifyId: string): boolean => {
   }
 };
 
-/**
- * Writes the Fixed year into every collection file that holds the song, except printed and broken ones. Each file is
- * written to a temp file in the same folder and renamed over the old one. Gives the number of files written. Throws
- * the file system error (e.g. `EACCES`, `EROFS`) of a read-only folder; the files stay as they were.
- */
-export const writeFixedYear = async (dir: string, spotifyId: string, year: number): Promise<number> => {
+const writeInFiles = async (dir: string, spotifyId: string, year: number): Promise<number> => {
   const files = (await readdir(dir)).filter((name) => name.endsWith('.csv')).sort();
   let written = 0;
 
@@ -179,4 +174,21 @@ export const writeFixedYear = async (dir: string, spotifyId: string, year: numbe
   }
 
   return written;
+};
+
+// Each write reads a file, changes it and renames a new file over it. Two writes at the same time would both read the
+// old file, and the second rename would lose the first change. So all writes wait in one line.
+let writes: Promise<unknown> = Promise.resolve();
+
+/**
+ * Writes the Fixed year into every collection file that holds the song, except printed and broken ones. Each file is
+ * written to a temp file in the same folder and renamed over the old one. Writes run one at a time, in call order.
+ * Gives the number of files written. Throws the file system error (e.g. `EACCES`, `EROFS`) of a read-only folder; the
+ * files stay as they were.
+ */
+export const writeFixedYear = (dir: string, spotifyId: string, year: number): Promise<number> => {
+  const write = writes.then(() => writeInFiles(dir, spotifyId, year));
+  writes = write.catch(() => undefined);
+
+  return write;
 };

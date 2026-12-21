@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { SongCollectionFilter, SongRow, SongsPage, SongTab } from '../../shared/songs';
 import type { Dictionary } from '../shared/i18n';
@@ -107,9 +107,20 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
     [t],
   );
   const save = useCallback(({ spotifyId }: SongRow, edit: SongEdit) => send(spotifyId, edit), [send]);
+  // A second click while a year write runs is dropped: the host sees the result of the first one before choosing again.
+  const isFixingYear = useRef(false);
   const fixYear = useCallback(
-    async ({ spotifyId }: SongRow, year: number): Promise<void> =>
-      setProblem(await send(`${spotifyId}/year`, { year })),
+    async ({ spotifyId }: SongRow, year: number): Promise<void> => {
+      if (isFixingYear.current) {
+        return;
+      }
+
+      isFixingYear.current = true;
+      const text = await send(`${spotifyId}/year`, { year }).finally(() => {
+        isFixingYear.current = false;
+      });
+      setProblem(text);
+    },
     [send],
   );
 
