@@ -15,11 +15,13 @@ describe('moveFixedYears', () => {
   let log: jest.Mock;
 
   const file = (): string => readFileSync(path.join(dir, 'songs.csv'), 'utf8');
+
   const savedYears = async (): Promise<unknown> => {
     const saved = await store.get('years');
 
     return saved && readSavedData(saved.value, SAVED_RENAMES.years);
   };
+
   const UNMATCHED = { T9: { collectionYear: 2000, year: 2001, status: 'fixed' } };
 
   beforeEach(async () => {
