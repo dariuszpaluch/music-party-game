@@ -86,8 +86,10 @@ export const test = base.extend<{
   motion: boolean;
   /** The TV page does not press "Dalej" of the show at once: a spec looks at the still show. */
   stillShow: boolean;
-  /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. */
-  collections: 'fixtures' | 'link-only';
+  /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. `sample`: `decks/sample`. */
+  collections: 'fixtures' | 'link-only' | 'sample';
+  /** The length of every Turn clock in ms. 0 = 10 minutes, so no test waits for one. */
+  clockMs: number;
 }>({
   stealMs: [0, { option: true }],
   seed: [0, { option: true }],
@@ -95,10 +97,15 @@ export const test = base.extend<{
   motion: [false, { option: true }],
   stillShow: [false, { option: true }],
   collections: ['fixtures', { option: true }],
-  party: async ({ page, browser, baseURL, stealMs, seed, covers, motion, stillShow, collections }, use, testInfo) => {
+  clockMs: [0, { option: true }],
+  party: async (
+    { page, browser, baseURL, stealMs, seed, covers, motion, stillShow, collections, clockMs },
+    use,
+    testInfo,
+  ) => {
     const url = baseURL ?? '';
     const created = await page.request.post(
-      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&collections=${collections}`,
+      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&collections=${collections}&clockMs=${clockMs}`,
     );
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };

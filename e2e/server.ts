@@ -16,8 +16,11 @@ const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
-const COLLECTIONS_DIR = path.resolve(__dirname, '../src/server/collections/fixtures');
-const LINK_ONLY_COLLECTIONS_DIR = path.resolve(__dirname, 'collections/link-only');
+const COLLECTION_DIRS: Record<string, string> = {
+  fixtures: path.resolve(__dirname, '../src/server/collections/fixtures'),
+  'link-only': path.resolve(__dirname, 'collections/link-only'),
+  sample: path.resolve(__dirname, '..', 'decks/sample'),
+};
 const MUSICBRAINZ_DELAY_MS = 400;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
 const KEEP_ALIVE_MS = 120_000;
@@ -40,7 +43,14 @@ type Tenant = {
 
 const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
 
-const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): Tenant => {
+const createTenant = (
+  stealMs = 0,
+  seed = 0,
+  covers = false,
+  collections = 'fixtures',
+  clockMs = OPEN_CLOCK_MS,
+): Tenant => {
+  const linkOnly = collections === 'link-only';
   const store = new KvStore(':memory:');
   let releaseSongs = (): void => undefined;
   const songsReleased = new Promise<void>((resolve) => {
@@ -53,10 +63,10 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false): 
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
-    collectionsDir: linkOnly ? LINK_ONLY_COLLECTIONS_DIR : COLLECTIONS_DIR,
+    collectionsDir: COLLECTION_DIRS[collections] ?? COLLECTION_DIRS.fixtures,
     music,
     stealMs: () => window.ms,
-    clockMs: OPEN_CLOCK_MS,
+    clockMs,
     now: () => new Date(Date.now() + clock.offset),
     onClockTimer: (armed) => {
       got.clockTimer = armed;
@@ -102,7 +112,8 @@ const main = (): void => {
         Number(req.query.stealMs) || 0,
         Number(req.query.seed) || 0,
         req.query.covers === '1',
-        req.query.collections === 'link-only',
+        String(req.query.collections),
+        Number(req.query.clockMs) || OPEN_CLOCK_MS,
       ),
     );
     res.json({ id });

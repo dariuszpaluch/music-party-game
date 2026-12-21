@@ -22,6 +22,7 @@ Code rules, and the rules for docs and comments, are in [docs/code-style.md](doc
 pnpm test        # Jest, with the game simulator (random games, fixed seed)
 pnpm test:e2e    # Playwright: desktop, android, ios (e2e/, own game per test)
 pnpm check       # name check, format, lint, typecheck (app and tests) and Jest
+pnpm docs:screenshots  # makes the README screenshots in docs/images/ again (run it by hand after a change of the look)
 ```
 
 `pnpm dev` also writes every request line, and the clicks of every open page, to `dev-logs/dev.log` (git ignores it). The terminal shows the same request lines in dev and in production.
