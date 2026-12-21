@@ -77,7 +77,7 @@ const joinWithoutLobby = async (phone: Page): Promise<void> => {
 const tvEnded = (count: number, places: number[] = PLACES, name?: string): TvView => ({
   phase: 'ended',
   undo: null,
-  players: Array.from({ length: count }, (_, i) => ({ ...player(i), ...(i === 0 && name && { name }) })),
+  players: Array.from({ length: count }, (_, i) => ({ ...player(i), away: false, ...(i === 0 && name && { name }) })),
   table,
   turnId: null,
   problem: null,

@@ -25,6 +25,8 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   stealClassName?: string;
   gained?: 'hit' | 'steal';
   turnSkip?: boolean;
+  /** An Away player (GLOSSARY.md). */
+  away?: boolean;
   spend?: number;
   spendClassName?: string;
   stealAction?: RowStealAction;
@@ -59,7 +61,7 @@ const ringOf = (
   return gained && RING_BY_GAIN[gained];
 };
 
-/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-turn-skip`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
+/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-turn-skip`, `tv-away`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
 export const PlayerRow = ({
   player,
   place,
@@ -71,6 +73,7 @@ export const PlayerRow = ({
   stealClassName,
   gained,
   turnSkip = false,
+  away = false,
   spend,
   spendClassName,
   stealAction,
@@ -135,6 +138,11 @@ export const PlayerRow = ({
         {turnSkip && (
           <span className={styles.turnSkip} data-testid="tv-turn-skip">
             {t.playerFromNextRound}
+          </span>
+        )}
+        {away && (
+          <span className={styles.away} data-testid="tv-away">
+            {t.playerAway}
           </span>
         )}
         <Tokens

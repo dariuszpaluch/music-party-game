@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type { AnswerMode, AskStep, PlayerWithSpends, PublicPlayer, TableView } from '../../../shared/game';
+import type { AnswerMode, AskStep, PlayerWithSpends, PublicPlayer, TableView, TvPlayer } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { PositionButton } from '../../ui/PositionButton';
@@ -64,7 +64,7 @@ export const TurnMain = ({
   onPodiumEntered,
 }: {
   active: PublicPlayer;
-  players: PlayerWithSpends[];
+  players: TvPlayer[];
   table: TableView;
   nextId: string | undefined;
   answerMode?: AnswerMode;

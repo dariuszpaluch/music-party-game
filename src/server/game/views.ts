@@ -107,10 +107,15 @@ const nextView = (state: GameState): NextView | null => {
   return coming.kind === 'turn' ? { kind: 'turn', playerId: coming.playerId } : { kind: coming.kind };
 };
 
-export const tvView = (state: GameState, nowMs: number = Date.now()): TvView => ({
+/** `isAway` says which players are Away players now: the hub knows it, the saved game does not. */
+export const tvView = (
+  state: GameState,
+  nowMs: number = Date.now(),
+  isAway: (playerId: string) => boolean = () => false,
+): TvView => ({
   phase: state.phase,
   undo: nextUndo(state),
-  players: state.players.map((player) => playerWithSpends(state, player, nowMs)),
+  players: state.players.map((player) => ({ ...playerWithSpends(state, player, nowMs), away: isAway(player.id) })),
   table: tableOfView(state, nowMs),
   turnId: state.table ? state.table.turn.id : null,
   problem: state.table?.turn.problem ?? null,

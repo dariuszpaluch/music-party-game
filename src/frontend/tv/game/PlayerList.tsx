@@ -1,6 +1,6 @@
 import type { AnimationEvent, ReactNode } from 'react';
 
-import type { PlayerWithSpends, PublicPlayer, TableView } from '../../../shared/game';
+import type { PlayerWithSpends, PublicPlayer, TableView, TvPlayer } from '../../../shared/game';
 import { medalOf } from '../../shared/medal';
 import { positionBounds } from '../../shared/timeline';
 import { placesOf, turnOrderOf } from '../../shared/turnList';
@@ -85,7 +85,7 @@ export const PlayerList = ({
   onPodiumEntered,
 }: {
   active: PublicPlayer;
-  players: PlayerWithSpends[];
+  players: TvPlayer[];
   table: TableView;
   /** The player of the Turn that Next starts. */
   nextId: string | undefined;
@@ -149,6 +149,7 @@ export const PlayerList = ({
               steal={stealTagOf(player.id)}
               gained={player.id === gained?.id ? gained.tone : undefined}
               turnSkip={turnSkip.includes(player.id)}
+              away={player.away}
               {...rowActions?.(player)}
             />
             {passed.includes(player.id) && <span className={styles.hint}>{t.stealPassed(player.name)}</span>}

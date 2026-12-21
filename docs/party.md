@@ -80,6 +80,7 @@ On the phone the end screen shows the player's own record in a neon card with a 
 - **"Logowanie do Spotify wygasło".** Press "Zaloguj się ponownie".
 - **"Sterowanie odtwarzaniem wymaga konta Spotify Premium".** Log in with a Premium account.
 - **A phone lost Wi-Fi.** Nothing to do. The phone keeps its player, cards and tokens and catches up when the network is back. If the page is closed, open the join link again in the same browser: the player comes back by itself.
+- **"nie odpowiada" next to a player.** The phone of that player has not shown the game for a minute: the screen is locked, the page is closed or the network is gone. Ask the player to wake the phone. The mark goes away at once, and the phone shows the game of now.
 - **A phone lost its Player key** (other browser, cleared data). It cannot take the old name ("To imię jest już zajęte"). Remove the old player in "Gracze", then let the guest join again. It gets a Turn skip until the next round.
 - **A year looks wrong.** Many Collections carry the year of a remaster. Run the MusicBrainz check before the party and decide each "Niepewne" year. During a game, use "Cofnij ruch" if a turn went the wrong way because of a bad year.
 - **A song cannot be played.** The game swaps it for the next card by itself. If the deck has no cards left, the TV shows the problem.

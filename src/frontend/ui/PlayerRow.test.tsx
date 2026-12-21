@@ -54,6 +54,14 @@ describe('PlayerRow', () => {
     expect(container.textContent).toContain('następny');
   });
 
+  it('says that an Away player does not respond, and nothing for any other player', () => {
+    act(() => root.render(<PlayerRow player={ola} place={1} />));
+    expect(container.querySelector('[data-testid="tv-away"]')).toBeNull();
+
+    act(() => root.render(<PlayerRow player={ola} place={1} away />));
+    expect(container.querySelector('[data-testid="tv-away"]')?.textContent).toBe('nie odpowiada');
+  });
+
   it('shows the steal tag with the years the player steals', () => {
     act(() => root.render(<PlayerRow player={ola} place={1} steal="kradnie 1983–1992" />));
     expect(container.textContent).toContain('kradnie 1983–1992');

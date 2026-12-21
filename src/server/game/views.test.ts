@@ -100,7 +100,7 @@ describe('views', () => {
 
     expect(view).toEqual({
       phase: 'lobby',
-      players: PUBLIC_PLAYERS.map((player) => ({ ...player, ...NO_SPENDS })),
+      players: PUBLIC_PLAYERS.map((player) => ({ ...player, ...NO_SPENDS, away: false })),
       table: null,
       turnId: null,
       problem: null,
@@ -342,6 +342,19 @@ describe('views', () => {
 
     expect(tvView(failing).problem).toBe('speaker-offline');
     expect(JSON.stringify(playerView(failing, 'p1'))).not.toContain('speaker-offline');
+  });
+
+  it('marks the Away players on their TV rows, and nobody when no one says who is Away', () => {
+    const awayOf = (view: ReturnType<typeof tvView>) => view.players.map(({ id, away }) => [id, away]);
+
+    expect(awayOf(tvView(STATE, 0, (playerId) => playerId === 'p2'))).toEqual([
+      ['p1', false],
+      ['p2', true],
+    ]);
+    expect(awayOf(tvView(STATE))).toEqual([
+      ['p1', false],
+      ['p2', false],
+    ]);
   });
 
   it('says "last round" once a player has the target, and shows the ranking after the end', () => {
