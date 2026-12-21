@@ -201,13 +201,19 @@ const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void
   );
 };
 
+type Music = ReturnType<typeof useMusic>;
+
+/** `phone-host`: the window of the Phone host. It has no music, no Song list and no choice of the Phone host. */
 type SettingsDialogProps = {
   settings: GameSettings;
-  music: ReturnType<typeof useMusic>;
   players: PublicPlayer[];
   table: TableView | null;
   onClose: () => void;
-} & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
+} & (
+  | { variant: 'lobby'; target: number; music: Music }
+  | { variant: 'game'; paused: boolean; music: Music }
+  | { variant: 'phone-host'; send: (action: NoTurnAction) => Promise<GameProblem | null> }
+);
 
 export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const t = useTvText();
@@ -220,11 +226,16 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const [managing, setManaging] = useState(false);
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
+  const tv = props.variant !== 'phone-host';
+  const send = props.variant === 'phone-host' ? props.send : sendHostAction;
 
-  const change = useCallback<Change>((settingsAction) => {
-    setChangeProblem(null);
-    void sendHostAction(settingsAction).then(setChangeProblem);
-  }, []);
+  const change = useCallback<Change>(
+    (settingsAction) => {
+      setChangeProblem(null);
+      void send(settingsAction).then(setChangeProblem);
+    },
+    [send],
+  );
 
   return (
     <Modal
@@ -235,13 +246,13 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
       titleExtra={
         <>
           {lobby && <Chip>{t.lobbySettingsBadge}</Chip>}
-          <LangSwitch lang={lang} onChange={setLang} className={styles.langSwitch} />
+          {tv && <LangSwitch lang={lang} onChange={setLang} className={styles.langSwitch} />}
         </>
       }
     >
       <div className={styles.columns}>
         <div className={styles.column}>
-          {props.music.status?.connected && (
+          {props.variant !== 'phone-host' && props.music.status?.connected && (
             <SpeakerControls
               parts={lobby ? 'volumes' : 'all'}
               status={props.music.status}
@@ -261,20 +272,22 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
             onChange={(value) => change({ name: 'settings', songStart: value })}
           />
           <AnswerModeSwitch settings={settings} change={change} />
-          <PhoneHostField settings={settings} players={props.players} change={change} />
-          <Button
-            variant="tonal"
-            size="lg"
-            icon="users"
-            meta={t.playersMeta(props.players.length)}
-            iconRight="chevron-right"
-            full
-            data-testid="settings-players"
-            onClick={() => setManaging(true)}
-          >
-            {t.playersButton}
-          </Button>
-          <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />
+          {tv && <PhoneHostField settings={settings} players={props.players} change={change} />}
+          {tv && (
+            <Button
+              variant="tonal"
+              size="lg"
+              icon="users"
+              meta={t.playersMeta(props.players.length)}
+              iconRight="chevron-right"
+              full
+              data-testid="settings-players"
+              onClick={() => setManaging(true)}
+            >
+              {t.playersButton}
+            </Button>
+          )}
+          {tv && <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />}
         </div>
         <fieldset className={styles.group} data-testid="times">
           <legend className={styles.legend}>{t.timesTitle}</legend>

@@ -22,6 +22,7 @@ import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
+import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
 import { createHostKeyRoutes, hostKeyHeld, requireHostKey } from './security/hostKey';
@@ -226,7 +227,9 @@ export const createApp = ({
       }
     })
     .catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
+  const hostActions = createHostActionRoutes(game);
   const gameRoutes = createGameRoutes({
+    hostActions,
     game,
     changeGame,
     endGameChange,
@@ -266,14 +269,14 @@ export const createApp = ({
     },
     songEdits,
   });
-  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, now });
+  const playerRoutes = createPlayerRoutes({ game, hostActions, hub, changeGame, now });
   api.use(createHostKeyRoutes(hostKey));
   api.use(
     '/host',
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(204).end()),
     createHostRoutes({ game, hub, publicUrl, afterTvOpen: () => effects.backgroundMusic.startIfIdle() }),
-    playerRoutes.host,
+    hostActions.host,
     musicRoutes.host,
     collections.host,
     songRoutes.host,
@@ -281,7 +284,8 @@ export const createApp = ({
     gameRoutes.host,
   );
   api.get('/spotify/callback', musicRoutes.callback);
-  api.use(playerRoutes.player, gameRoutes.player);
+  api.use(playerRoutes, gameRoutes.player);
+  api.use('/player/phone-host', hostActions.phoneHost);
   api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 

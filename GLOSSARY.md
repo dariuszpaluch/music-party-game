@@ -107,6 +107,10 @@ A **Player** whom the **Host** chooses in the Settings to act as the **Host** fr
 _Avoid_: admin
 _PL_: host na telefonie
 
+**Host sheet**:
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. It has the host actions of the **TV**: Next, **Pause**, **Undo**, **Omit song**, **Repeat turn**, and the Players and Settings windows.
+_PL_: arkusz hosta
+
 **Active player**:
 The **Player** whose **Turn** it is.
 _PL_: teraz gra

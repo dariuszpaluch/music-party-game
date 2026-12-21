@@ -35,30 +35,30 @@ export type NoTurnAction =
 export type HostAction = TurnAction | NoTurnAction;
 
 const TURN_ROUTES: Record<TurnAction['name'], string> = {
-  next: '/api/host/game/next',
-  stopAutoAdvance: '/api/host/game/stop-auto-advance',
-  omitSong: '/api/host/game/omit-song',
-  repeatTurn: '/api/host/game/repeat-turn',
-  verdict: '/api/host/game/verdict',
-  hostConfirm: '/api/host/game/host-play/confirm',
-  hostAnswer: '/api/host/game/host-play/answer',
-  hostClaimSteal: '/api/host/game/host-play/steal/claim',
-  hostConfirmSteal: '/api/host/game/host-play/steal',
-  hostCloseStealWindow: '/api/host/game/host-play/end-steal',
+  next: '/game/next',
+  stopAutoAdvance: '/game/stop-auto-advance',
+  omitSong: '/game/omit-song',
+  repeatTurn: '/game/repeat-turn',
+  verdict: '/game/verdict',
+  hostConfirm: '/game/host-play/confirm',
+  hostAnswer: '/game/host-play/answer',
+  hostClaimSteal: '/game/host-play/steal/claim',
+  hostConfirmSteal: '/game/host-play/steal',
+  hostCloseStealWindow: '/game/host-play/end-steal',
 };
 
 const NO_TURN_ROUTES: Record<NoTurnAction['name'], string> = {
-  start: '/api/host/game/start',
-  target: '/api/host/game/target',
-  settings: '/api/host/game/settings',
-  endGame: '/api/host/game/end-game',
-  replaySong: '/api/host/game/replay-song',
-  pause: '/api/host/game/pause',
-  resume: '/api/host/game/resume',
-  seek: '/api/host/game/seek',
-  retry: '/api/host/game/retry',
-  undo: '/api/host/game/undo',
-  hostTrade: '/api/host/game/host-play/trade',
+  start: '/game/start',
+  target: '/game/target',
+  settings: '/game/settings',
+  endGame: '/game/end-game',
+  replaySong: '/game/replay-song',
+  pause: '/game/pause',
+  resume: '/game/resume',
+  seek: '/game/seek',
+  retry: '/game/retry',
+  undo: '/game/undo',
+  hostTrade: '/game/host-play/trade',
 };
 
 const isTurnAction = (action: HostAction): action is TurnAction => action.name in TURN_ROUTES;
@@ -69,18 +69,27 @@ type SendHostAction = {
   (action: HostAction, turnId: string): Promise<GameProblem | null>;
 };
 
+/** Where a host action goes: the TV's `/api/host`, or the Phone host's route with its Player key. */
+export type HostRoute = { base: string; headers: Record<string, string> };
+
+export const TV_ROUTE: HostRoute = { base: '/api/host', headers: {} };
+
 /**
  * Sends a host action and adds the `turnId` to the actions that name a Turn. Resolves to the refusal code of the
  * server, `failed` when offline, or null when the server took the action.
  */
-export const sendHostAction: SendHostAction = (action: HostAction, turnId?: string) => {
-  if (isTurnAction(action)) {
+export const hostActionSender =
+  ({ base, headers }: HostRoute): SendHostAction =>
+  (action: HostAction, turnId?: string) => {
+    if (isTurnAction(action)) {
+      const { name, ...body } = action;
+
+      return postAction(`${base}${TURN_ROUTES[name]}`, { ...body, turnId }, headers);
+    }
+
     const { name, ...body } = action;
 
-    return postAction(TURN_ROUTES[name], { ...body, turnId });
-  }
+    return postAction(`${base}${NO_TURN_ROUTES[name]}`, body, headers);
+  };
 
-  const { name, ...body } = action;
-
-  return postAction(NO_TURN_ROUTES[name], body);
-};
+export const sendHostAction = hostActionSender(TV_ROUTE);

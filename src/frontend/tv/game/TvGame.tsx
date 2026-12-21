@@ -2,13 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends, PublicPlayer, TradeView } from '../../../shared/game';
 import { useAction } from '../../shared/useAction';
-import { secondsLeft, useCountdown } from '../../shared/useCountdown';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
-import { NextButton, type NextState } from '../../ui/NextButton';
 import { sendHostAction, type HostAction } from '../hostActions';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
@@ -16,8 +14,9 @@ import { SettingsDialog } from '../SettingsDialog';
 import { useTvText } from '../tvLang';
 import { UndoButton } from '../UndoButton';
 import { useMusic } from '../useMusic';
+import { HostNextButton } from './HostNextButton';
 import { rowActionsOf, type HostPlay } from './HostPlayPanel';
-import { mainScreen, nextLabelOf, type GameView } from './mainScreen';
+import { mainScreen, type GameView } from './mainScreen';
 import { podiumOf } from './podium';
 import { RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
@@ -66,18 +65,6 @@ const TradeNotice = ({ trade, players }: { trade: TradeView | null; players: Pub
   );
 };
 
-const nextStateOf = (revealed: boolean, isCounting: boolean, isWaitingForVerdict: boolean): NextState => {
-  if (!revealed) {
-    return 'locked';
-  }
-
-  if (isCounting) {
-    return 'counting';
-  }
-
-  return isWaitingForVerdict ? 'waiting' : 'ready';
-};
-
 export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const t = useTvText();
   const { table, players } = view;
@@ -87,10 +74,8 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const action = useAction();
   const { sending, problem } = action;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
-  const autoAdvanceLeft = useCountdown(autoAdvance);
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const screen = mainScreen(view, shownTurnId);
-  const waitingForVerdict = turn.reveal?.answer?.verdict === 'pending';
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
@@ -116,9 +101,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
     act: (hostAction) => void send(hostAction),
   };
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostPlay);
-  const nextLabel = nextLabelOf(t, view);
   const nextId = view.next?.kind === 'turn' ? view.next.playerId : undefined;
-  const nextState = nextStateOf(revealed, autoAdvance !== null, waitingForVerdict);
 
   const main = (): ReactNode => {
     switch (screen.kind) {
@@ -311,17 +294,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               onClick={() => void send({ name: 'stopAutoAdvance' })}
             />
           )}
-          <NextButton
-            lang={t.lang}
-            state={nextState}
-            seconds={secondsLeft(autoAdvanceLeft)}
-            fill={autoAdvance ? 1 - Math.min(1, autoAdvanceLeft / autoAdvance.durationMs) : 0}
-            data-testid="next-turn"
-            disabled={!revealed || sending || paused}
-            onClick={() => void send({ name: 'next' })}
-          >
-            {nextLabel}
-          </NextButton>
+          <HostNextButton view={view} disabled={sending} onClick={() => void send({ name: 'next' })} />
         </div>
       </footer>
 

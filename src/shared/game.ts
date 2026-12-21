@@ -261,6 +261,9 @@ export type TvView = {
   next: NextView | null;
 };
 
+/** The host data of the TV view that the Host sheet of the Phone host needs. */
+export type HostSheetView = Pick<TvView, 'turnId' | 'undo' | 'next' | 'settings'>;
+
 export type PlayerView = {
   phase: Phase;
   answerMode: AnswerMode;
@@ -271,8 +274,8 @@ export type PlayerView = {
   standings: Standing[] | null;
   /** My own turn only. Never on the TV. */
   selection: number | null;
-  /** I am the Phone host: I give the Verdict on this phone. */
-  phoneHost: boolean;
+  /** Set only on the phone of the Phone host: what its Host sheet needs. */
+  phoneHost: HostSheetView | null;
 };
 
 export type RemovedView = { removed: true };

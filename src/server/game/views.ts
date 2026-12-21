@@ -146,6 +146,14 @@ export const playerView = (
       state.phase === 'playing' && state.table?.turn.playerId === playerId && state.table.turn.step === 'placing'
         ? state.table.turn.selection
         : null,
-    phoneHost: state.settings.phoneHost === playerId,
+    phoneHost:
+      state.settings.phoneHost === playerId
+        ? {
+            turnId: state.table ? state.table.turn.id : null,
+            undo: nextUndo(state),
+            next: nextView(state),
+            settings: state.settings,
+          }
+        : null,
   };
 };

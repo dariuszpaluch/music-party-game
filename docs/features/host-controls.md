@@ -22,6 +22,8 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 - A select in the settings window: "Nikt" or one player with a phone. "Nikt" is the default: the game works with the TV only. The host can change it at any time.
 - The Phone host gives the Verdict on their phone, also in their own Turn (`turn.md`). The TV can still give it. The first Verdict counts; the other side sees it closed.
 - Removing the Phone host sets "Nikt". The choice stays for the next game, as the other settings.
+- Host sheet: only the Phone host's phone has a "Host" button in its header. It opens a sheet from the bottom with the TV's host actions: "Następny" (the same four states), "Pauza" / "Wznów", "Cofnij ruch", "Wyłącz piosenkę", "Powtórz turę" (these two only in the placing step and not paused), and the windows "Gracze" and "Ustawienia". Each action has the same rules and refusals as on the TV. The sheet closes after an action the server took; the game screen under it stays as for any player.
+- The phone "Ustawienia" has only the Song start, the answer mode and the times. It has no "Host na telefonie": only the TV chooses the Phone host. It has no music, no Song list, no target and no End game either.
 
 **Players window** ("Gracze"): remove a player (with a confirmation) or add a Phoneless player. It opens from the settings window, also in the lobby.
 
@@ -32,12 +34,14 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 Design notes:
 - "Pauza" and "Wyłącz piosenkę" are in the music bar, not in the right group.
 - The Omit song button says "Wyłącz piosenkę", also where a board still says "Pomiń piosenkę": "Pomiń piosenkę" is the Skip of a player.
+- The Host sheet has no volume buttons and no "+15 s", although board F11 shows them: the Phone host gets no music controls. "Host" sits next to the "me" bar, not inside it, because the bar is one button.
 - The status says "tura: Kasia" (no possessive form of a name).
 - The lobby settings window keeps the speaker in the side panel, not in the window.
 
 ## Code
 
-- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen and the "Następny" label), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
+- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen and the "Następny" label), `HostNextButton.tsx` ("Następny" on the TV and in the Host sheet), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
+- `src/frontend/phone/PhoneHostSheet.tsx` (the Host sheet). It reuses the TV's `UndoButton`, `PlayersDialog` and `SettingsDialog` (variant `phone-host`) and sends through `hostActionSender` with the Player key.
 
 ## Decisions and limits
 
@@ -46,7 +50,8 @@ Design notes:
 - `POST /api/host/game/stop-auto-advance` ("Zatrzymaj") stops the Auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the TV may show an old turn. A turn that is not revealed is refused.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
 - A Verdict (`POST /api/host/game/verdict`), Omit song (`omit-song`) and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`). `STALE_TURN` in `move.ts` says per Move kind if a stale click is refused (`stale-turn`) or ignored. Only "Następny" and "Zatrzymaj" are ignored. A stale Verdict is refused only on a revealed turn; before the reveal it gets `not-revealed`.
-- The Phone host sends a host action with the Player key, past `HOST_KEY`. Only the Verdict is open to it now: `hostAction` in `gameRoutes.ts` mounts it at `/api/host/game/verdict` (host key) and at `/api/player/phone-host/game/verdict` (Player key). The phone route calls `requirePhoneHost` (`playerRoutes.ts`) inside the change, so every request reads the current `settings.phoneHost`, and a change of the choice or a removal takes the right away at once. Any other key gets `not-phone-host`. All other host routes stay behind the host key.
+- The Phone host sends a host action with the Player key, past `HOST_KEY`. `createHostActionRoutes` (`hostActionRoutes.ts`) mounts each such action twice: at `/api/host<path>` (host key) and at `/api/player/phone-host<path>` (Player key). Only these are open: `game/next`, `game/pause`, `game/resume`, `game/undo`, `game/omit-song`, `game/repeat-turn`, `game/verdict`, `game/settings`, `POST players` and `DELETE players/:id`. Every other path under `/api/player/phone-host` is 404. The phone route calls `requirePhoneHost` before it reads the body and again inside the change, so every request reads the current `settings.phoneHost`, and a change of the choice or a removal takes the right away at once. Any other key gets `not-phone-host`. The work after a change (the switched-off songs of Omit song and its Undo) runs for both routes.
+- `game/settings` from the phone refuses a body with `phoneHost` (400): a Player key must never give the host right to another player.
 - `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards. The route sets its `starting` flag before its first `await`, so two fast clicks cannot both pass.
 - End game uses `endGameChange`, which does not wait for the deck loader, so it works while Spotify is down. The speaker pauses after the change, as for every game that stops (`musicEffect.ts`). With no Turn left, a failed pause is not shown.
 - Removing the active player (`removePlayer`) drops the card, starts the next player's turn at once with a new card and ends a pause. When nobody is left, the turn stays revealed with outcome `ended`, with no clock, until the host adds a player. An empty deck or a new round with someone at the target ends the game: the removal uses the same `startNextTurn` as "Następny". The removal itself changes only the Turn order and gives back the Tokens of a Steal that will not be played.

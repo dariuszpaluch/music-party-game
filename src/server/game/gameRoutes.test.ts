@@ -889,8 +889,8 @@ describe('game routes (start, Answer, next)', () => {
       const { kasia, ola } = await openVerdict();
       expect((await choosePhoneHost(ola.playerId)).status).toBe(204);
       expect((await tvView()).settings.phoneHost).toBe(ola.playerId);
-      expect((await phoneView(ola)).phoneHost).toBe(true);
-      expect((await phoneView(kasia)).phoneHost).toBe(false);
+      expect((await phoneView(ola)).phoneHost).not.toBeNull();
+      expect((await phoneView(kasia)).phoneHost).toBeNull();
 
       expect((await phoneVerdict(ola)).status).toBe(204);
 
@@ -941,6 +941,144 @@ describe('game routes (start, Answer, next)', () => {
       expect(await errorOf(await choosePhoneHost(babcia.id))).toEqual([400, 'no-player']);
       expect(await errorOf(await choosePhoneHost('nobody'))).toEqual([400, 'no-player']);
       expect((await tvView()).settings.phoneHost).toBeNull();
+    });
+  });
+
+  describe('the host actions of the Phone host', () => {
+    const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
+    const choosePhoneHost = (phoneHost: string | null) => send('/api/host/game/settings', { phoneHost });
+    const phoneHost = (path: string, joinedPlayer: JoinedPlayer, body: unknown = {}) =>
+      send(`/api/player/phone-host${path}`, body, as(joinedPlayer));
+    const removeAs = (id: string, headers: Record<string, string>) =>
+      fetch(`${url}/api/player/phone-host/players/${id}`, { method: 'DELETE', headers });
+    const switchedOffList = async () => (await store.get<string[]>('switchedOffSongs'))?.value ?? [];
+    const bigDeck = () => send('/api/host/collections', { picked: ['fx-oldies', 'fx-mixed', 'fx-sunny'] });
+
+    const startWithPhoneHost = async () => {
+      const players = await ready();
+      await bigDeck();
+      await send('/api/host/game/start');
+      await choosePhoneHost(players.kasia.playerId);
+
+      return players;
+    };
+
+    it('gives the Phone host the turn id, the Undo, the Next and the settings in their view, and nobody else', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+      const tv = await tvView();
+
+      expect((await phoneView(kasia)).phoneHost).toEqual({
+        turnId: tv.turnId,
+        undo: tv.undo,
+        next: tv.next,
+        settings: tv.settings,
+      });
+      expect((await phoneView(ola)).phoneHost).toBeNull();
+    });
+
+    it('pauses, resumes and presses Next from the phone, and Next is refused during a Pause', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+      await send('/api/player/answer', { position: 0 }, as(ola));
+
+      expect((await phoneHost('/game/pause', kasia)).status).toBe(204);
+      expect((await tvView()).table!.paused).toBe(true);
+      expect(await errorOf(await phoneHost('/game/next', kasia))).toEqual([400, 'paused']);
+
+      expect((await phoneHost('/game/resume', kasia)).status).toBe(204);
+      expect((await tvView()).table!.paused).toBe(false);
+      expect((await phoneHost('/game/next', kasia, { turnId: await songId() })).status).toBe(204);
+      expect((await tvView()).table!.turn).toMatchObject({ playerId: kasia.playerId, step: 'placing' });
+    });
+
+    it('omits a song for good and takes it back with Undo, as the TV does', async () => {
+      const { kasia } = await startWithPhoneHost();
+      const first = await secretCard();
+
+      expect((await phoneHost('/game/omit-song', kasia, { turnId: await songId() })).status).toBe(204);
+      expect(await switchedOffList()).toEqual([first.spotifyId]);
+
+      const { undo } = (await phoneView(kasia)).phoneHost!;
+      expect((await phoneHost('/game/undo', kasia, { move: undo!.move, depth: undo!.depth })).status).toBe(204);
+      expect(await switchedOffList()).toEqual([]);
+      expect((await secretCard()).spotifyId).toBe(first.spotifyId);
+    });
+
+    it('repeats the Turn with a new song', async () => {
+      const { kasia } = await startWithPhoneHost();
+      const first = await secretCard();
+
+      expect((await phoneHost('/game/repeat-turn', kasia, { turnId: await songId() })).status).toBe(204);
+
+      expect((await secretCard()).spotifyId).not.toBe(first.spotifyId);
+      expect(await switchedOffList()).toEqual([]);
+    });
+
+    it('adds a Phoneless player and removes a player in the Players window', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+
+      expect((await phoneHost('/players', kasia, { name: 'Babcia' })).status).toBe(204);
+      expect((await tvView()).players.map(({ name }) => name)).toContain('Babcia');
+      expect((await removeAs(ola.playerId, as(kasia))).status).toBe(204);
+      expect((await tvView()).players.map(({ id }) => id)).not.toContain(ola.playerId);
+    });
+
+    it('changes the settings, but never the choice of the Phone host', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+
+      expect(
+        (await phoneHost('/game/settings', kasia, { times: { selection: 90 }, answerMode: 'voice', songStart: 10 }))
+          .status,
+      ).toBe(204);
+      expect((await tvView()).settings).toMatchObject({ times: { selection: 90 }, answerMode: 'voice', songStart: 10 });
+
+      expect((await phoneHost('/game/settings', kasia, { phoneHost: ola.playerId })).status).toBe(400);
+      expect((await phoneHost('/game/settings', kasia, { phoneHost: null })).status).toBe(400);
+      expect((await tvView()).settings.phoneHost).toBe(kasia.playerId);
+    });
+
+    describe('refuses every action to a Player key that is not the Phone host', () => {
+      const ACTIONS = [
+        '/game/next',
+        '/game/pause',
+        '/game/resume',
+        '/game/undo',
+        '/game/omit-song',
+        '/game/repeat-turn',
+        '/game/settings',
+        '/players',
+      ];
+
+      const expectAllRefused = async (joinedPlayer: JoinedPlayer | null) => {
+        const headers = joinedPlayer ? as(joinedPlayer) : {};
+        const before = await createGameDocument(store).get();
+
+        for (const action of ACTIONS) {
+          const res = await send(`/api/player/phone-host${action}`, { not: 'a valid body' }, headers);
+          expect([action, ...(await errorOf(res))]).toEqual([action, 400, 'not-phone-host']);
+        }
+
+        expect(await errorOf(await removeAs(before.players[0].id, headers))).toEqual([400, 'not-phone-host']);
+        expect(await createGameDocument(store).get()).toEqual(before);
+      };
+
+      it('another player, no key, no choice and a changed choice', async () => {
+        const { kasia, ola } = await startWithPhoneHost();
+        await expectAllRefused(ola);
+        await expectAllRefused(null);
+
+        await choosePhoneHost(null);
+        await expectAllRefused(kasia);
+
+        await choosePhoneHost(ola.playerId);
+        await expectAllRefused(kasia);
+      });
+
+      it('a removed Phone host', async () => {
+        const { kasia } = await startWithPhoneHost();
+        await fetch(`${url}/api/host/players/${kasia.playerId}`, { method: 'DELETE', headers: HOST });
+
+        await expectAllRefused(kasia);
+      });
     });
   });
 

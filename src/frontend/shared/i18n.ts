@@ -230,7 +230,7 @@ const pl = {
     'time-over': 'Czas już minął.',
     'has-phone': 'Ten gracz ma telefon: gra sam.',
     'spotify-failed': 'Spotify nie odpowiada. Spróbuj za chwilę.',
-    'not-phone-host': 'Host zmienił hosta na telefonie. Ocenę daje teraz ktoś inny.',
+    'not-phone-host': 'Nie jesteś teraz hostem na telefonie. Zmienić to może tylko TV.',
     'stale-undo': 'W międzyczasie zmienił się ostatni ruch. Sprawdź ekran i spróbuj ponownie.',
     failed: 'Nie udało się. Sprawdź Wi-Fi i spróbuj ponownie.',
   } satisfies Record<GameProblem, string>,
@@ -388,6 +388,9 @@ const pl = {
   phoneHostLabel: 'Host na telefonie',
   phoneHostNobody: 'Nikt',
   phoneHostHint: 'Ten gracz ocenia odpowiedzi na swoim telefonie, także w swojej turze. TV też może ocenić.',
+  hostSheet: 'Host',
+  hostSheetLead: 'te same przyciski co na TV',
+  hostSheetClose: 'Zamknij',
   undo: 'Cofnij ruch',
   undoQuestion: (move: Move, player: string | null) => {
     const who = player ?? 'gracza';
@@ -864,7 +867,7 @@ const en: Dictionary = {
     'time-over': 'The time is over.',
     'has-phone': 'This player has a phone and plays alone.',
     'spotify-failed': 'Spotify is not answering. Try again in a moment.',
-    'not-phone-host': 'The host picked another phone host. Someone else gives the verdict now.',
+    'not-phone-host': 'You are not the phone host now. Only the TV can change it.',
     'stale-undo': 'The last move changed in the meantime. Check the screen and try again.',
     failed: 'That did not work. Check the Wi-Fi and try again.',
   },
@@ -1022,6 +1025,9 @@ const en: Dictionary = {
   phoneHostLabel: 'Phone host',
   phoneHostNobody: 'Nobody',
   phoneHostHint: 'This player judges the answers on their phone, also in their own turn. The TV can judge too.',
+  hostSheet: 'Host',
+  hostSheetLead: 'the same buttons as on the TV',
+  hostSheetClose: 'Close',
   undo: 'Undo move',
   undoQuestion: (move: Move, player: string | null) => {
     const who = player ?? 'the player';

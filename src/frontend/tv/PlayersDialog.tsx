@@ -9,6 +9,7 @@ import { Chip } from '../ui/Chip';
 import { Input } from '../ui/Input';
 import { addPlayer } from './addPlayer';
 import { ConfirmDialog } from './ConfirmDialog';
+import { TV_ROUTE, type HostRoute } from './hostActions';
 import { Modal } from './Modal';
 import styles from './PlayersDialog.module.css';
 import { useTvText } from './tvLang';
@@ -16,10 +17,12 @@ import { useTvText } from './tvLang';
 export const PlayersDialog = ({
   players,
   table,
+  route = TV_ROUTE,
   onClose,
 }: {
   players: PublicPlayer[];
   table: TableView | null;
+  route?: HostRoute;
   onClose: () => void;
 }): ReactNode => {
   const t = useTvText();
@@ -31,7 +34,7 @@ export const PlayersDialog = ({
 
   const remove = (player: PublicPlayer): void => {
     setBusy(true);
-    void fetch(`/api/host/players/${encodeURIComponent(player.id)}`, { method: 'DELETE' })
+    void fetch(`${route.base}/players/${encodeURIComponent(player.id)}`, { method: 'DELETE', headers: route.headers })
       .then(async (res): Promise<GameProblem | null> => {
         if (res.ok) {
           return null;
@@ -63,7 +66,7 @@ export const PlayersDialog = ({
     }
 
     setBusy(true);
-    void addPlayer(name).then((refused) => {
+    void addPlayer(name, route).then((refused) => {
       setProblem(refused);
 
       if (!refused) {

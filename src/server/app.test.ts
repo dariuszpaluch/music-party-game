@@ -231,7 +231,7 @@ describe('app', () => {
         expect((await get('/api/host/session', { Cookie: 'mp_host_key=wrong' })).status).toBe(401);
       });
 
-      it('opens only the Verdict to a Player key, and only for the Phone host', async () => {
+      it('opens only the actions of the Host sheet to a Player key, and only for the Phone host', async () => {
         const kasia = await joinedPlayerOf('Kasia');
         const postAs = (path: string) =>
           fetch(`${url}${path}`, {
@@ -243,7 +243,28 @@ describe('app', () => {
 
         expect(await answerOf(await postAs('/api/host/game/verdict'))).toEqual([401, 'host-key']);
         expect(await answerOf(await postAs('/api/player/phone-host/game/verdict'))).toEqual([400, 'not-phone-host']);
-        expect(await answerOf(await postAs('/api/player/phone-host/game/next'))).toEqual([404, 'not-found']);
+        expect(await answerOf(await postAs('/api/player/phone-host/game/next'))).toEqual([400, 'not-phone-host']);
+
+        for (const hostOnly of [
+          '/game/start',
+          '/game/end-game',
+          '/game/target',
+          '/game/seek',
+          '/game/replay-song',
+          '/game/retry',
+          '/game/stop-auto-advance',
+          '/game/host-play/trade',
+          '/collections',
+          '/songs/switched-off-count',
+          '/music/speaker',
+          '/session',
+        ]) {
+          expect([hostOnly, ...(await answerOf(await postAs(`/api/player/phone-host${hostOnly}`)))]).toEqual([
+            hostOnly,
+            404,
+            'not-found',
+          ]);
+        }
       });
 
       it('stops a brute-force search for the key: the tries per minute are capped', async () => {

@@ -1,4 +1,12 @@
-import type { PublicPlayer, RevealView, Spends, StealWindow, TableView, TurnView } from '../../shared/game';
+import {
+  DEFAULT_SETTINGS,
+  type PublicPlayer,
+  type RevealView,
+  type Spends,
+  type StealWindow,
+  type TableView,
+  type TurnView,
+} from '../../shared/game';
 import { gameScreen as screenOf, type GameView } from './gameScreen';
 
 const gameScreen = (...args: Parameters<typeof screenOf>) => screenOf(...args)?.kind;
@@ -64,7 +72,7 @@ const view = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<Table
     players: [player('Kasia'), me],
     standings: null,
     selection: null,
-    phoneHost: false,
+    phoneHost: null,
     table: {
       paused: false,
       turnSkip: [],
@@ -168,7 +176,10 @@ describe('gameScreen', () => {
       const open = {
         answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
       } as const;
-      const asPhoneHost = (gameView: GameView): GameView => ({ ...gameView, phoneHost: true });
+      const asPhoneHost = (gameView: GameView): GameView => ({
+        ...gameView,
+        phoneHost: { turnId: null, undo: null, next: null, settings: DEFAULT_SETTINGS },
+      });
 
       expect(gameScreen(asPhoneHost(revealed(open)))).toBe('verdict');
       expect(gameScreen(asPhoneHost(revealed({ ...open, outcome: 'right' }, 'Ola')))).toBe('verdict');

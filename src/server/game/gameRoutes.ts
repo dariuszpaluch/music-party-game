@@ -1,4 +1,4 @@
-import express, { type Request } from 'express';
+import express from 'express';
 import { z } from 'zod';
 
 import type { Song } from '../../shared/collections';
@@ -7,7 +7,8 @@ import { SEEK_STEP_MS } from '../../shared/music';
 import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
-import { requirePhoneHost, requirePlayer, playerKeyOf } from '../player/playerRoutes';
+import type { HostActionRoutes } from '../player/hostActionRoutes';
+import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import { endGame, setTarget } from './ending';
 import type { ChangeGame, GameDocument } from './gameStore';
@@ -16,7 +17,7 @@ import { playMove } from './move';
 import type { MusicChangeGame } from './musicEffect';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
-import { songStartSchema, clockSettingSchema, type GameState } from './state';
+import { songStartSchema, clockSettingSchema } from './state';
 import { start, tableOf } from './turn';
 import type { TurnEffects } from './turnEffects';
 import { undoLast } from './undo';
@@ -47,6 +48,8 @@ const settingsSchema = z.object({
   songStart: songStartSchema.optional(),
   phoneHost: z.string().nullable().optional(),
 });
+/** Only the TV chooses the Phone host: a Player key must never give the host right to another player. */
+const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict();
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
 const optionalTurnSchema = turnSchema.partial();
@@ -70,6 +73,7 @@ type GameRouteOptions = {
   effects: TurnEffects;
   now: () => number;
   random: () => number;
+  hostActions: HostActionRoutes;
 };
 
 /**
@@ -88,30 +92,10 @@ export const createGameRoutes = ({
   effects,
   now,
   random,
+  hostActions,
 }: GameRouteOptions) => {
   const host = express.Router();
   const player = express.Router();
-
-  /**
-   * A host action that the Phone host may also send: `/api/host<path>` behind the host key, and
-   * `/api/player/phone-host<path>` with the Player key of the current Phone host.
-   */
-  const hostAction = (path: string, changeOf: (req: Request) => (state: GameState) => GameState): void => {
-    host.post(path, async (req, res) => {
-      await changeGame(changeOf(req));
-      res.status(204).end();
-    });
-    player.post(`/player/phone-host${path}`, async (req, res) => {
-      const change = changeOf(req);
-      const playerKey = playerKeyOf(req);
-      await changeGame((state) => {
-        requirePhoneHost(state, playerKey);
-
-        return change(state);
-      });
-      res.status(204).end();
-    });
-  };
 
   let starting = false;
   host.post('/game/start', async (_req, res) => {
@@ -171,14 +155,14 @@ export const createGameRoutes = ({
     await changeGame((state) => setTarget(state, target));
     res.status(204).end();
   });
-  host.post('/game/settings', async (req, res) => {
-    const change = parseWith(settingsSchema, req.body);
-    await changeGame((state) => setSettings(state, change));
+  hostActions.add('post', '/game/settings', async (req, res, { by, guard }) => {
+    const change = parseWith(by === 'tv' ? settingsSchema : phoneHostSettingsSchema, req.body);
+    await changeGame(guard((state) => setSettings(state, change)));
     res.status(204).end();
   });
-  host.post('/game/next', async (req, res) => {
+  hostActions.add('post', '/game/next', async (req, res, { guard }) => {
     const { turnId } = parseWith(optionalTurnSchema, req.body ?? {});
-    await changeGame((state) => playMove(state, { kind: 'next', turnId }, now()));
+    await changeGame(guard((state) => playMove(state, { kind: 'next', turnId }, now())));
     res.status(204).end();
   });
   host.post('/game/stop-auto-advance', async (req, res) => {
@@ -191,28 +175,31 @@ export const createGameRoutes = ({
     await deckLoader.forget();
     res.status(204).end();
   });
-  hostAction('/game/verdict', (req) => {
+  hostActions.add('post', '/game/verdict', async (req, res, { guard }) => {
     const { accepted, turnId } = parseWith(verdictSchema, req.body);
-
-    return (state) => playMove(state, { kind: 'verdict', accepted, turnId }, now());
-  });
-  host.post('/game/pause', async (_req, res) => {
-    await changeGame((state) => setPaused(state, true, now()));
+    await changeGame(guard((state) => playMove(state, { kind: 'verdict', accepted, turnId }, now())));
     res.status(204).end();
   });
-  host.post('/game/resume', async (_req, res) => {
-    await changeGame((state) => setPaused(state, false, now()), 'resume');
+  hostActions.add('post', '/game/pause', async (_req, res, { guard }) => {
+    await changeGame(guard((state) => setPaused(state, true, now())));
     res.status(204).end();
   });
-  host.post('/game/omit-song', async (req, res) => {
+  hostActions.add('post', '/game/resume', async (_req, res, { guard }) => {
+    await changeGame(
+      guard((state) => setPaused(state, false, now())),
+      'resume',
+    );
+    res.status(204).end();
+  });
+  hostActions.add('post', '/game/omit-song', async (req, res, { guard }) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    const { before } = await changeGame((state) => playMove(state, { kind: 'omit-song', turnId }, now()));
+    const { before } = await changeGame(guard((state) => playMove(state, { kind: 'omit-song', turnId }, now())));
     await switchedOffSongs.add(tableOf(before).turn.card.spotifyId);
     res.status(204).end();
   });
-  host.post('/game/repeat-turn', async (req, res) => {
+  hostActions.add('post', '/game/repeat-turn', async (req, res, { guard }) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    await changeGame((state) => playMove(state, { kind: 'repeat-turn', turnId }, now()));
+    await changeGame(guard((state) => playMove(state, { kind: 'repeat-turn', turnId }, now())));
     res.status(204).end();
   });
   host.post('/game/seek', async (_req, res) => {
@@ -256,9 +243,9 @@ export const createGameRoutes = ({
     await changeGame((state) => playMove(state, { kind: 'trade', playerId, by: 'host' }, now()));
     res.status(204).end();
   });
-  host.post('/game/undo', async (req, res) => {
+  hostActions.add('post', '/game/undo', async (req, res, { guard }) => {
     const expected = parseWith(undoSchema, req.body);
-    const { before } = await changeGame((state) => undoLast(state, now(), expected));
+    const { before } = await changeGame(guard((state) => undoLast(state, now(), expected)));
     const undone = before.undo.at(-1);
     const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table?.turn.card.spotifyId : undefined;
 

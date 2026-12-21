@@ -58,3 +58,39 @@ test(
     await expectTokens(phoneHost, 2);
   },
 );
+
+test(
+  'the Phone host pauses, resumes and presses Next in the Host sheet',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    expect((await page.request.post('/api/host/game/settings', { data: { answerMode: 'voice' } })).status()).toBe(204);
+    await startGame(tv);
+    const { active, otherName, other: phoneHost } = await activePhones(tv, phones);
+    await expect(phoneHost.getByTestId('host-sheet-open')).toHaveCount(0);
+    await tv.getByTestId('game-settings-open').click();
+    await tv.getByTestId('phone-host').selectOption({ label: otherName });
+    await tv.getByTestId('settings-close').click();
+    await expect(active.getByTestId('host-sheet-open')).toHaveCount(0);
+    const sheet = phoneHost.getByTestId('host-sheet');
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await sheet.getByTestId('pause-toggle').click();
+
+    await expect(sheet).toHaveCount(0);
+    await expect(tv.getByTestId('paused-banner')).toBeVisible();
+    await expect(active.getByTestId('phone-paused')).toBeVisible();
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await expect(sheet.getByTestId('next-turn')).toBeDisabled();
+    await sheet.getByTestId('pause-toggle').click();
+
+    await expect(tv.getByTestId('paused-banner')).toHaveCount(0);
+    await sayAnswer(active);
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await sheet.getByTestId('next-turn').click();
+
+    await expect(sheet).toHaveCount(0);
+    await expect(tv.getByTestId('active-player')).toHaveText(otherName);
+  },
+);

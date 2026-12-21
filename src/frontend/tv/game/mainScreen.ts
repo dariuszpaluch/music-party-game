@@ -5,6 +5,9 @@ import { positionBounds, type PositionBounds } from '../../shared/timeline';
 
 export type GameView = TvView & { table: TableView; turnId: string };
 
+/** What the label of the host's "Następny" needs: also the phone view of the Phone host has it. */
+export type NextInput = Pick<GameView, 'table' | 'next'> & { players: PublicPlayer[] };
+
 /**
  * The main part of the TV game screen and the data it shows. `nobody`: the active player is not at the table.
  * `revealAnimation` plays once per Reveal; `bounds` is the place of the card on the active player's Timeline.
@@ -57,7 +60,7 @@ export const mainScreen = ({ table: { turn }, players }: GameView, shownTurnId: 
 };
 
 /** The label of the Next button: what Next does, as the server says (`view.next`). */
-export const nextLabelOf = (t: Dictionary, { table, players, next }: GameView): string => {
+export const nextLabelOf = (t: Dictionary, { table, players, next }: NextInput): string => {
   if (!table.turn.reveal) {
     return t.nextAfterReveal;
   }
