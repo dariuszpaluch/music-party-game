@@ -15,6 +15,7 @@ describe('writeConfirmedYear', () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     chmodSync(dir, 0o755);
     rmSync(dir, { recursive: true, force: true });
   });
@@ -138,6 +139,25 @@ describe('writeConfirmedYear', () => {
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
   });
 
+  it('changes nothing when the save fails between two files, and the next save writes both', async () => {
+    const csv = `year,spotify,status\n1975,${link('T1')},confirmed\n`;
+    writeFileSync(path.join(dir, 'a.csv'), csv);
+    writeFileSync(path.join(dir, 'b.csv'), csv);
+    const busy = Object.assign(new Error('busy'), { code: 'EBUSY' });
+    const { rename } = fsPromises;
+    jest.spyOn(fsPromises, 'rename').mockImplementationOnce(rename).mockRejectedValueOnce(busy);
+
+    await expect(writeConfirmedYear(dir, 'T1', 1980)).rejects.toBe(busy);
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
+    expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(csv);
+    expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
+
+    await writeConfirmedYear(dir, 'T1', 1980);
+    await copySongYears(dir);
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv.replace('1975', '1980'));
+    expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(csv.replace('1975', '1980'));
+  });
+
   describe('the change log', () => {
     const TIME = '\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z';
     const logText = (): string => readFileSync(path.join(dir, 'year-changes.log'), 'utf8');
@@ -177,18 +197,36 @@ describe('writeConfirmedYear', () => {
       expect(logLines()).toEqual(['host\ta.csv\t1985,1980\t1970\tT1\tA\tOne two', '']);
     });
 
-    it('gets the line of a file only when that file has the new year', async () => {
+    it('gets only the line of a file that keeps the new year, when a failed save cannot put its old text back', async () => {
       writeFileSync(path.join(dir, 'a.csv'), `year,spotify\n1980,${link('T1')}\n`);
       writeFileSync(path.join(dir, 'b.csv'), `year,spotify\n1985,${link('T1')}\n`);
+      writeFileSync(path.join(dir, 'c.csv'), `year,spotify\n1990,${link('T1')}\n`);
+      const serverLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
       const { rename } = fsPromises;
-      jest.spyOn(fsPromises, 'rename').mockImplementationOnce(rename).mockRejectedValueOnce(new Error('busy'));
+      jest
+        .spyOn(fsPromises, 'rename')
+        .mockImplementationOnce(rename)
+        .mockImplementationOnce(rename)
+        .mockRejectedValueOnce(new Error('busy'))
+        .mockRejectedValueOnce(new Error('still busy'));
 
-      await expect(writeConfirmedYear(dir, 'T1', 1970)).rejects.toThrow('1 of 2 files');
+      await expect(writeConfirmedYear(dir, 'T1', 1970)).rejects.toThrow('1 of 3 files');
+      expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toContain('1970');
+      expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(`year,spotify\n1985,${link('T1')}\n`);
       expect(logLines()).toEqual(['host\ta.csv\t1980\t1970\tT1\t\t', '']);
+      expect(serverLog.mock.calls).toEqual([
+        [expect.stringContaining('a.csv'), expect.objectContaining({ message: 'still busy' })],
+      ]);
+      serverLog.mockRestore();
 
       await writeConfirmedYear(dir, 'T1', 1970);
-      expect(logLines()).toEqual(['host\ta.csv\t1980\t1970\tT1\t\t', 'host\tb.csv\t1985\t1970\tT1\t\t', '']);
-      expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv', 'year-changes.log']);
+      expect(logLines()).toEqual([
+        'host\ta.csv\t1980\t1970\tT1\t\t',
+        'host\tb.csv\t1985\t1970\tT1\t\t',
+        'host\tc.csv\t1990\t1970\tT1\t\t',
+        '',
+      ]);
+      expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv', 'c.csv', 'year-changes.log']);
     });
 
     it('does not stop the save when the log cannot be written: the server log has the error', async () => {

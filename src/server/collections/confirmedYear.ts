@@ -71,11 +71,9 @@ const removeTempFiles = async (files: SongFile[]): Promise<void> => {
   await Promise.allSettled(files.map(({ temp }) => rm(temp, { force: true })));
 };
 
-const writeTempFiles = async (files: SongFile[]): Promise<void> => {
-  for (const { file, temp, next } of files) {
-    const { mode } = await stat(file);
-    await writeFile(temp, next, { mode, flush: true });
-  }
+const writeTempFile = async ({ file, temp }: SongFile, content: Buffer): Promise<void> => {
+  const { mode } = await stat(file);
+  await writeFile(temp, content, { mode, flush: true });
 };
 
 const logYears = (dir: string, files: SongFile[]): Promise<void> =>
@@ -85,7 +83,8 @@ const logYears = (dir: string, files: SongFile[]): Promise<void> =>
     new Date(),
   );
 
-const replaceFiles = async (files: SongFile[], afterwards: (replaced: SongFile[]) => Promise<void>): Promise<void> => {
+/** Stops at the first file that fails. No `failure`: all files are replaced. */
+const replaceFiles = async (files: SongFile[]): Promise<{ replaced: SongFile[]; failure?: { error: unknown } }> => {
   const replaced: SongFile[] = [];
 
   try {
@@ -94,12 +93,27 @@ const replaceFiles = async (files: SongFile[], afterwards: (replaced: SongFile[]
       replaced.push(songFile);
     }
   } catch (error) {
-    throw replaced.length
-      ? new Error(`The year is only in ${replaced.length} of ${files.length} files`, { cause: error })
-      : error;
-  } finally {
-    await afterwards(replaced);
+    return { replaced, failure: { error } };
   }
+
+  return { replaced };
+};
+
+/** Gives the files that could not get their old bytes back. */
+const restoreFiles = async (replaced: SongFile[]): Promise<SongFile[]> => {
+  const notRestored: SongFile[] = [];
+
+  for (const songFile of replaced) {
+    try {
+      await writeTempFile(songFile, songFile.bytes);
+      await rename(songFile.temp, songFile.file);
+    } catch (error) {
+      notRestored.push(songFile);
+      console.error(`[music-party] The save failed, but ${path.basename(songFile.file)} keeps the new year:`, error);
+    }
+  }
+
+  return notRestored;
 };
 
 const logHostYears = (dir: string, replaced: SongFile[]): Promise<void> =>
@@ -111,13 +125,26 @@ const writeSongYears = async (dir: string, files: CollectionFile[], write: YearW
   const changed = files.map((file) => toSongFile(dir, file, write)).filter(({ bytes, next }) => !next.equals(bytes));
 
   try {
-    await writeTempFiles(changed);
+    for (const songFile of changed) {
+      await writeTempFile(songFile, songFile.next);
+    }
 
     if (write.author === 'year-check') {
       await logYears(dir, changed);
-      await replaceFiles(changed, async () => undefined);
-    } else {
-      await replaceFiles(changed, (replaced) => logHostYears(dir, replaced));
+    }
+
+    const { replaced, failure } = await replaceFiles(changed);
+    // A host save that stays in some files only is dangerous: the next Year check could copy the old year over the new.
+    const written = failure && write.author === 'host' ? await restoreFiles(replaced) : replaced;
+
+    if (write.author === 'host') {
+      await logHostYears(dir, written);
+    }
+
+    if (failure) {
+      throw written.length
+        ? new Error(`The year is only in ${written.length} of ${changed.length} files`, { cause: failure.error })
+        : failure.error;
     }
   } catch (error) {
     await removeTempFiles(changed);
@@ -148,8 +175,9 @@ const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
  *
  * Gives the number of files that hold the song. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file it
  * cannot read or write, or an error without a `code` that names a file it refuses (the write would damage other text);
- * then no file changed. When some files changed before the error, it throws an error without a `code`, with the file
- * system error as its cause: a new call writes the rest.
+ * then no file changed. When a file fails after others changed, those get their old bytes back. When that fails too, the
+ * server log names the files that keep the new year, and it throws an error without a `code`, with the file system error
+ * as its cause: a new call writes the rest.
  */
 export const writeConfirmedYear = (
   dir: string,
@@ -171,9 +199,10 @@ export const writeConfirmedYear = (
 
 /**
  * Writes `year` and the status `auto-confirmed` to every row of the song, in the same queue as `writeConfirmedYear` and
- * with the same errors. `year` is the year that the Year check confirmed. Writes nothing and gives false when the files
- * have another year for the song by now, or a `confirmed` one. The change log gets its lines before a file changes:
- * when the log write fails, it throws and no file changed.
+ * with the same errors. A write that fails part-way is not undone: the next `copySongYears` finishes it. `year` is the
+ * year that the Year check confirmed. Writes nothing and gives false when the files have another year for the song by
+ * now, or a `confirmed` one. The change log gets its lines before a file changes: when the log write fails, it throws
+ * and no file changed.
  */
 export const writeAutoConfirmedYear = (dir: string, spotifyId: string, year: number): Promise<boolean> =>
   inWriteQueue(async () => {

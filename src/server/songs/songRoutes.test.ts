@@ -456,21 +456,23 @@ describe('song list routes (host)', () => {
       expect(await kombi()).toMatchObject({ year: 1984, source: 'csv' });
     });
 
-    it('shows the error when only some of the files got the year, and the next save repairs the rest', async () => {
+    it('shows the error when a file fails after the first one, changes nothing, and the next save writes all files', async () => {
       const link = 'https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA1';
       const names = readdirSync(dir).sort();
+      const oldies = file('fx-oldies.csv');
       const locked = Object.assign(new Error('file is locked'), { code: 'EACCES' });
       const { rename } = fsPromises;
       jest.spyOn(fsPromises, 'rename').mockImplementationOnce(rename).mockRejectedValueOnce(locked);
       const body = { year: 1974 };
 
       const refused = await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', body);
-      expect([refused.status, await refused.json()]).toEqual([500, { error: 'Internal server error' }]);
-      expect(file('fx-oldies.csv')).toContain(`,1974,${link},confirmed`);
+      expect([refused.status, await refused.json()]).toEqual([409, { error: 'collections-read-only' }]);
+      expect(file('fx-oldies.csv')).toBe(oldies);
       expect(file('fx-sunny.csv')).toContain(`,1973,${link}\n`);
-      expect(readdirSync(dir).sort()).toEqual([...names, 'year-changes.log']);
+      expect(readdirSync(dir).sort()).toEqual(names);
 
       expect((await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', body)).status).toBe(204);
+      expect(file('fx-oldies.csv')).toContain(`,1974,${link},confirmed`);
       expect(file('fx-sunny.csv')).toContain(`,1974,${link},confirmed`);
     });
 
