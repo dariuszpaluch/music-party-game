@@ -54,7 +54,8 @@ export const requirePhoneless = (state: GameState, playerId: string): void => {
 
 /**
  * Their cards are dropped and the player goes to `removed`. Undo steps are cleared. When nobody is left to play, the turn
- * stays revealed with outcome `ended` until the host adds a player. The tie-break ends with its last tied leader. A removed Phone host clears the choice of the Phone host.
+ * stays revealed with outcome `ended` until the host adds a player. The tie-break ends with its last tied leader. A
+ * removed Phone host clears the choice of the Phone host.
  */
 export const removePlayer = (state: GameState, playerId: string): GameState => {
   const left = moveToRemoved(state, playerId);
