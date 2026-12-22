@@ -20,7 +20,7 @@ Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>
 - A row without title, artist or year gets them from Spotify when a game starts. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
 - Each year the app changes in a CSV file adds a line to `year-changes.log` in the same folder, with the old and the new year. The app never reads this file.
-- A Song has one year, also when it is in several files. The year with the strongest status wins: `confirmed`, then `auto-confirmed`, then `to-confirm`, then no status. Between equal statuses the earliest year wins.
+- A Song has one year, also when it is in several files. The year with the strongest status wins: `confirmed`, then `auto-confirmed`, then `to-confirm`, then no status. Between equal statuses the earliest year wins. A Year check copies the winning year to the other files. When two files have different `confirmed` years for one Song, the check changes neither: save the right year in the Song list.
 
 ## The `.json` file
 

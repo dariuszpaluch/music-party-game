@@ -451,6 +451,23 @@ describe('the writes of the Year check', () => {
       expect(read('c.csv')).toBe(`${HEAD}A,One,1985?,${link('T1')},confirmed\n`);
     });
 
+    it('leaves out a song with `confirmed` rows of different years, until a host save makes them equal', async () => {
+      const first = `${HEAD}A,One,1984,${link('T1')},confirmed\nB,Two,1980,${link('T2')},confirmed\n`;
+      const second = `${HEAD}A,One,1950,${link('T1')},confirmed\nA,One,1999,${link('T1')},\nB,Two,1999,${link('T2')},\n`;
+      save('a.csv', first);
+      save('b.csv', second);
+      await copySongYears(dir);
+
+      expect(read('a.csv')).toBe(first);
+      expect(read('b.csv')).toBe(second.replace(`1999,${link('T2')},`, `1980,${link('T2')},confirmed`));
+
+      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1984 });
+      expect(read('a.csv')).toBe(first);
+      expect(read('b.csv')).toBe(
+        `${HEAD}A,One,1984,${link('T1')},confirmed\nA,One,1984,${link('T1')},confirmed\nB,Two,1980,${link('T2')},confirmed\n`,
+      );
+    });
+
     it('writes nothing when the rows of every song agree, so a read-only folder is no error', async () => {
       const text = `${HEAD}A,One,"1984",${link('T1')},maybe\nA,One,1984,${link('T1')},\nB,Two,,${link('T2')},\n`;
       save('a.csv', text);

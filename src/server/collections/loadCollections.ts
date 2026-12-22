@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import type { CollectionCode, CollectionInfo } from '../../shared/collections';
 import { mergeRepeats, parseCollectionRows, type CollectionFileRow } from './parseCsv';
-import { findUnevenSongs, withSongYears } from './songYear';
+import { findDisputedSongs, findUnevenSongs, withSongYears } from './songYear';
 
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';
@@ -90,6 +90,7 @@ export const savedCodes = (
  * `unevenSongs` holds the Spotify ids of the songs whose rows in the files have different years, statuses or Proposed
  * years.
  * `skippedConfirmed` holds the songs with a `confirmed` row that the game cannot read: the Year check must not write them.
+ * `disputedSongs` holds the songs with `confirmed` rows of different years. They are not in `unevenSongs`.
  */
 export const loadCollections = async (
   dir: string,
@@ -98,6 +99,7 @@ export const loadCollections = async (
   collections: LoadedCollection[];
   unevenSongs: string[];
   skippedConfirmed: string[];
+  disputedSongs: string[];
 }> => {
   const files = await readdir(dir).catch(() => undefined);
   const csvFiles = (files ?? []).filter((name) => name.endsWith('.csv')).sort();
@@ -122,12 +124,13 @@ export const loadCollections = async (
   );
   const collections = withSongYears(loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection));
   const skippedConfirmed = loaded.flatMap((file) => file.skippedConfirmed);
-  const unevenSongs = [
-    ...findUnevenSongs(
-      loaded.flatMap(({ fileRows }) => fileRows),
-      skippedConfirmed,
-    ).keys(),
-  ];
+  const allRows = loaded.flatMap(({ fileRows }) => fileRows);
 
-  return { folderFound: files !== undefined, collections, unevenSongs, skippedConfirmed };
+  return {
+    folderFound: files !== undefined,
+    collections,
+    unevenSongs: [...findUnevenSongs(allRows, skippedConfirmed).keys()],
+    skippedConfirmed,
+    disputedSongs: findDisputedSongs(allRows),
+  };
 };

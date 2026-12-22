@@ -103,17 +103,40 @@ export const findSongYears = (rows: readonly CollectionFileRow[]): Map<string, S
 };
 
 /**
+ * The Spotify ids of the songs with `confirmed` rows of different years. Only the host can say which one is right. A row
+ * without a year does not count.
+ */
+export const findDisputedSongs = (rows: readonly CollectionFileRow[]): string[] => {
+  const confirmedYears = new Map<string, number>();
+  const disputed = new Set<string>();
+
+  for (const { spotifyId, year, yearStatus } of rows) {
+    if (year === undefined || yearStatus !== 'confirmed') {
+      continue;
+    }
+
+    if ((confirmedYears.get(spotifyId) ?? year) !== year) {
+      disputed.add(spotifyId);
+    }
+
+    confirmedYears.set(spotifyId, year);
+  }
+
+  return [...disputed];
+};
+
+/**
  * The songs that have a row with another year, status or Proposed year than their strongest row. `rows` holds
  * every row, with repeats.
  * A song in `skippedConfirmed` is left out: the host confirmed a year that the game cannot read, so no row is the one to
- * copy.
+ * copy. A song of `findDisputedSongs` is left out too.
  */
 export const findUnevenSongs = (
   rows: readonly CollectionFileRow[],
   skippedConfirmed: readonly string[],
 ): Map<string, SongYear> => {
   const songYears = findSongYears(rows);
-  skippedConfirmed.forEach((spotifyId) => songYears.delete(spotifyId));
+  [...skippedConfirmed, ...findDisputedSongs(rows)].forEach((spotifyId) => songYears.delete(spotifyId));
   const unevenRows = rows.filter((row) => {
     const songYear = songYears.get(row.spotifyId);
 

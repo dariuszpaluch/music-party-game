@@ -104,7 +104,9 @@ export const createYearCheck = ({
   /** None: the check uses MusicBrainz only. */
   ai?: YearAi;
   /** Reads the files of `dir` again at each call. */
-  catalog: () => Promise<PickedCollections & { unevenSongs: string[]; skippedConfirmed: string[] }>;
+  catalog: () => Promise<
+    PickedCollections & { unevenSongs: string[]; skippedConfirmed: string[]; disputedSongs: string[] }
+  >;
 }) => {
   const loggedSongs = new Set<string>();
   let run = createRun({ state: 'ended' });
@@ -123,20 +125,19 @@ export const createYearCheck = ({
     fileChanges += 1;
   };
 
-  const logOnce = (skippedConfirmed: string[]): void =>
-    skippedConfirmed
+  const logOnce = (spotifyIds: string[], reason: string): void =>
+    spotifyIds
       .filter((spotifyId) => !loggedSongs.has(spotifyId))
       .forEach((spotifyId) => {
         loggedSongs.add(spotifyId);
-        console.error(
-          `[music-party] The Year check leaves out the song ${spotifyId}: its \`confirmed\` row has a year that is not four digits. Correct the year in the CSV.`,
-        );
+        console.error(`[music-party] The Year check leaves out the song ${spotifyId}: ${reason}`);
       });
 
   const readSongs = async (): Promise<SongList> => {
-    const { collections, picked, unevenSongs, skippedConfirmed } = await catalog();
+    const { collections, picked, unevenSongs, skippedConfirmed, disputedSongs } = await catalog();
     const leftOut = new Set(skippedConfirmed);
-    logOnce(skippedConfirmed);
+    logOnce(skippedConfirmed, 'its `confirmed` row has a year that is not four digits. Correct the year in the CSV.');
+    logOnce(disputedSongs, 'its `confirmed` rows have different years. Save the right year in the Song list.');
     const byId = new Map<string, SongToCheck>();
     collections
       .filter((collection) => collection.available)

@@ -232,7 +232,8 @@ export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: Ch
 
 /**
  * Copies the year, the status and the Proposed years of the strongest row of each song to its rows that differ, in all
- * files. Leaves out a song with a `confirmed` row whose year is not four digits. Writes each file once. The queue, the
+ * files. Leaves out a song with a `confirmed` row whose year is not four digits, and a song with `confirmed` rows of
+ * different years. Writes each file once. The queue, the
  * errors and the change log are as in `writeCheckedYear`.
  */
 export const copySongYears = (dir: string): Promise<void> =>

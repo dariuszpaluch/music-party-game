@@ -16,6 +16,7 @@ const songYear = (
 });
 const confirmed = (year: number): SongYear => songYear(year, 'confirmed');
 const notChecked = (year: number): SongYear => songYear(year);
+
 const setYearInCsv = (text: string, spotifyId: string, year: SongYear) => {
   const next = setYearsInCsv(text, new Map([[spotifyId, year]]));
   const oldYears = next.oldYears.get(spotifyId);
