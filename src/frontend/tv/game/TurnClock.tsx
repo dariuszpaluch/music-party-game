@@ -8,7 +8,6 @@ import { ClockRing, type ClockTone } from '../../ui/ClockRing';
 import { Icon } from '../../ui/Icon';
 import { useTvText } from '../tvLang';
 import type { HostStep } from './HostPlayPanel';
-import { STEP_NUMBER } from './HostPlayPanel';
 import styles from './TurnClock.module.css';
 
 export type ClockKind = 'selection' | 'ask' | 'answerStep' | 'steal' | 'thief';
@@ -100,9 +99,7 @@ export const HostStepTile = ({
         ?
       </span>
       <span className={styles.tileText}>
-        <b data-testid="host-step">
-          {t.hostStep(STEP_NUMBER[step])} · {t.hostStepName[step]}
-        </b>
+        <b data-testid="host-step">{t.hostStepCall[step]}</b>
         {t.songPlays}
         {clock && (
           <span className={styles.tileClock}>

@@ -1,28 +1,52 @@
 import type { ReactNode } from 'react';
 
-import type { PublicPlayer } from '../../../shared/game';
+import type { PublicPlayer, RevealView } from '../../../shared/game';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
+import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
 import { useTvText } from '../tvLang';
 import styles from './PlayerBoard.module.css';
 
-/** The tab of the Active player on top of their Timeline. `status` adds a line under the name. */
-export const PlayerTab = ({ player, status }: { player: PublicPlayer; status?: string | null }): ReactNode => {
+/**
+ * The tab of the Active player on top of their Timeline. The line under the name holds the `status` of the Turn or the
+ * `outcome` of the Reveal.
+ */
+export const PlayerTab = ({
+  player,
+  status,
+  outcome,
+}: {
+  player: PublicPlayer;
+  status?: string | null;
+  outcome?: RevealView['outcome'];
+}): ReactNode => {
   const t = useTvText();
 
   return (
     <div className={styles.who}>
       <PlayerAvatar avatar={player.avatar} className={styles.bigAvatar} />
-      <span className={styles.kicker}>{t.nowPlaying}</span>
-      <h1 className={styles.name} data-testid="active-player">
-        {player.name}
-      </h1>
-      {status && (
-        <div className={styles.state}>
-          <Icon name="audio-lines" size={22} />
-          <span data-testid="turn-state">{status}</span>
-        </div>
-      )}
+      <div className={styles.whoText}>
+        <span className={styles.kicker}>{t.nowPlaying}</span>
+        <h1 className={styles.name} data-testid="active-player">
+          {player.name}
+        </h1>
+        {status && (
+          <div className={styles.state}>
+            <Icon name="audio-lines" size={22} />
+            <span data-testid="turn-state">{status}</span>
+          </div>
+        )}
+        {outcome && (
+          <Chip
+            tone={outcome === 'right' ? 'teal' : 'red'}
+            icon={outcome === 'right' ? 'check' : 'x'}
+            className={styles.outcome}
+            data-testid="reveal-outcome"
+          >
+            {t.outcome[outcome]}
+          </Chip>
+        )}
+      </div>
     </div>
   );
 };

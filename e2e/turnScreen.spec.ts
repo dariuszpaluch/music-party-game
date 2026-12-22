@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { TV_LANG_KEY } from '../src/frontend/tv/tvLang';
 import { AVATARS } from '../src/shared/avatars';
 import type {
   AnswerView,
@@ -249,8 +250,10 @@ test(
     const tv = await party.openTv();
     await showTurn(tv, view({ activePhone: false, clock: clockOf('selection', 41_000, 60_000) }));
     await expect(tv.getByTestId('host-plays-for')).toHaveText('host gra za Kasia');
-    await expect(tv.getByTestId('host-step')).toHaveText('Krok 1 z 4 · miejsce');
-    await expect(tv.getByTestId('turn-state')).toHaveText('Host klika za Kasia · wskaż miejsce');
+    await expect(tv.getByTestId('host-step')).toHaveText('Wskaż miejsce');
+    await expect(tv.getByTestId('turn-song')).toContainText('piosenka gra');
+    await expect(tv.getByTestId('turn-song')).toContainText('Wybór miejsca · 41 s');
+    await expect(tv.getByTestId('turn-state')).toHaveCount(0);
     await expect(tv.getByTestId('selection-seconds')).toHaveText('41');
     await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await expect(tv.getByTestId('host-position-0')).toHaveText('Tutaj');
@@ -271,10 +274,28 @@ test(
       tv,
       view({ activePhone: false, confirmedSelection: 1, clock: clockOf('answerStep', 12_000, 20_000) }),
     );
-    await expect(tv.getByTestId('host-step')).toHaveText('Krok 2 z 4 · czas na odpowiedź');
+    await expect(tv.getByTestId('host-step')).toHaveText('Zapytaj o tytuł');
+    await expect(tv.getByTestId('turn-song')).toContainText('Tytuł i wykonawca · 12 s');
+    await expect(tv.getByTestId('turn-state')).toHaveCount(0);
     await expect(tv.getByTestId('answer-step-seconds')).toHaveText('12');
     await expect(tv.getByTestId('host-position-1')).toHaveAttribute('aria-pressed', 'true');
     await expect(tv.getByTestId('host-play')).toContainText('Po 20 s miejsce zostanie wysłane bez odpowiedzi.');
+  },
+);
+
+test(
+  'the step tile of a Phoneless player follows the language of the TV',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    await tv.evaluate((key) => localStorage.setItem(key, 'en'), TV_LANG_KEY);
+    await showTurn(tv, view({ activePhone: false, clock: clockOf('selection', 41_000, 60_000) }));
+    await expect(tv.getByTestId('host-step')).toHaveText('Select the position');
+    await showTurn(
+      tv,
+      view({ activePhone: false, confirmedSelection: 1, clock: clockOf('answerStep', 12_000, 20_000) }),
+    );
+    await expect(tv.getByTestId('host-step')).toHaveText('Ask for the title');
   },
 );
 
@@ -775,20 +796,24 @@ const placeOf = ({ left, top, right, bottom }: { left: number; top: number; righ
   bottom,
 });
 
-const tabRowOf = (tv: Page) =>
-  tv.evaluate(() => {
-    const tab = document.querySelector('[data-testid="player-tab"]');
+/** The boxes of the parts of the Player tab. A missing part is null. */
+const tabContentOf = (tv: Page) =>
+  tv.getByTestId('player-tab').evaluate((tab) => {
+    const partOf = (element: Element | null | undefined) => {
+      if (!element) {
+        return null;
+      }
 
-    const middleOf = (element: Element | null | undefined) => {
-      const rect = element?.getBoundingClientRect();
+      const { left, top, right, bottom } = element.getBoundingClientRect();
 
-      return rect ? Math.round(rect.top + rect.height / 2) : -1;
+      return { left, top, right, bottom, fontSize: getComputedStyle(element).fontSize };
     };
 
     return {
-      avatar: middleOf(tab?.querySelector('img')),
-      name: middleOf(tab?.querySelector('[data-testid="active-player"]')),
-      outcome: middleOf(tab?.querySelector('[data-testid="reveal-outcome"]')),
+      tab: partOf(tab),
+      avatar: partOf(tab.querySelector('img')),
+      name: partOf(tab.querySelector('[data-testid="active-player"]')),
+      outcome: partOf(tab.querySelector('[data-testid="reveal-outcome"]')),
     };
   });
 
@@ -818,16 +843,6 @@ for (const size of SIZES) {
         await tv.screenshot({
           path: test.info().outputPath(`reveal-${kind}-${size.width}x${size.height}.png`),
         });
-        const { avatar, name, outcome } = await tabRowOf(tv);
-        expect({
-          kind,
-          nameInRow: Math.abs(name - avatar) <= 4,
-          outcomeInRow: Math.abs(outcome - avatar) <= 4,
-        }).toEqual({
-          kind,
-          nameInRow: true,
-          outcomeInRow: true,
-        });
         const revealParts = await turnPartsOf(tv);
         expect({
           kind,
@@ -849,6 +864,56 @@ for (const size of SIZES) {
       }
     },
   );
+}
+
+const withActiveName = (tvView: TvView, name: string, phone: boolean): TvView => ({
+  ...tvView,
+  players: tvView.players.map((player) => (player.id === 'kasia' ? { ...player, name, phone } : player)),
+});
+
+for (const size of SIZES) {
+  for (const { player, phone } of [
+    { player: 'a player with a phone', phone: true },
+    { player: 'a Phoneless player', phone: false },
+  ]) {
+    test(
+      `the player tab of ${player} looks the same in the Turn and the Reveal at ${size.width}x${size.height}`,
+      { tag: '@desktop-only' },
+      async ({ party }) => {
+        const tv = await party.openTv();
+        const tab = tv.getByTestId('player-tab');
+        const selection = view({ clock: clockOf('selection', 41_000, 60_000) });
+        await showTurn(tv, withActiveName(selection, 'Kasia', phone), size);
+        const turn = await tabContentOf(tv);
+
+        for (const name of ['Kasia', 'Wmmmmmmmmm']) {
+          for (const { outcome, outcomeText } of [
+            { outcome: 'right', outcomeText: 'dobre miejsce' },
+            { outcome: 'wrong', outcomeText: 'złe miejsce' },
+          ] as const) {
+            await showTurn(tv, withActiveName(revealOf({ outcome, answer: null }), name, phone), size);
+            await expect(tab.getByTestId('active-player')).toHaveText(name);
+            await expect(tab.getByText('Teraz gra')).toBeVisible();
+            await expect(tab.getByTestId('reveal-outcome')).toHaveText(outcomeText);
+            await expect(tv.getByTestId('host-step')).toHaveCount(0);
+            await tv.screenshot({
+              path: test.info().outputPath(`tab-${name}-${outcome}-${size.width}x${size.height}.png`),
+            });
+            const reveal = await tabContentOf(tv);
+
+            expect(reveal.tab).toEqual(turn.tab);
+            expect(reveal.avatar).toEqual(turn.avatar);
+            expect(reveal.name?.fontSize).toBe(turn.name?.fontSize);
+            expect(reveal.name?.left).toBe(turn.name?.left);
+            expect(reveal.outcome?.left).toBe(reveal.name?.left);
+            expect(reveal.outcome?.top).toBeGreaterThanOrEqual(reveal.name?.bottom ?? Infinity);
+            expect(reveal.outcome?.bottom).toBeLessThan(reveal.tab?.bottom ?? 0);
+            expect(reveal.name?.right).toBeLessThan(reveal.tab?.right ?? 0);
+          }
+        }
+      },
+    );
+  }
 }
 
 const LIME = /rgb\(184, 241, 90\)/;

@@ -42,21 +42,23 @@
   background: var(--surface);
 }
 
-/* The avatar spans the kicker and the name, so it is big enough to read across a room */
+/* The avatar is in the middle of the tab, so it does not move when the line under the name comes or goes */
 .who {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 8px 20px;
+  gap: 20px;
   min-width: 0;
 }
 
-.who > :not(.bigAvatar) {
-  grid-column: 2;
+.whoText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .bigAvatar {
-  grid-row: span 2;
+  flex: none;
   width: 88px;
   height: 88px;
   border-radius: 30%;
@@ -82,7 +84,7 @@
   white-space: nowrap;
 }
 
-/* The status line is only for a Phoneless player's turn and the Ask step; the clock says the rest */
+/* The status line is only for the Ask step and the Answer step; the clock says the rest */
 .state {
   display: flex;
   align-items: center;
@@ -96,28 +98,37 @@
   color: var(--yellow);
 }
 
+.outcome {
+  align-self: flex-start;
+}
+
 @media (max-height: 900px) {
   .timelineBox {
     padding: 20px 24px;
   }
 }
 
-/* A small laptop (1280x720): a flat tab with no kicker, so two rows of cards and the host panel still fit */
+/* A small laptop (1280x720): a flat tab, so two rows of cards and the host panel still fit */
 @media (max-height: 780px) {
   .board {
     --tab-height: 112px;
   }
 
   .tab {
-    padding: 12px 24px;
+    padding: 8px 24px;
   }
 
   .timelineBox {
     padding-block: 14px;
   }
 
+  .whoText {
+    gap: 4px;
+  }
+
   .kicker {
-    display: none;
+    font-size: 13px;
+    line-height: 1;
   }
 
   .name {
@@ -125,7 +136,7 @@
   }
 
   .who {
-    column-gap: 14px;
+    gap: 14px;
   }
 
   .bigAvatar {
