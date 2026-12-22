@@ -420,6 +420,18 @@ describe('SongListScreen', () => {
       expect(byTestId<HTMLInputElement>('song-edit-year')[0].value).toBe('1973');
     });
 
+    it('checks the song of the open editor, and offers the years that came back', async () => {
+      page = pageOf([song('T1', 'T1'), song('T2', 'T2')]);
+      await open();
+      await click(byTestId('song-edit')[0]);
+      page = pageOf([unsureSong('T1'), song('T2', 'T2')]);
+      const editor = byTestId('song-edit-dialog')[0];
+      await click(editor.querySelector<HTMLElement>('[data-testid="song-check"]')!);
+      expect(posts()).toEqual([{ url: '/api/host/years/check', method: 'POST', body: { spotifyIds: ['T1'] } }]);
+      expect(editor.querySelector('[data-testid="song-edit-status"]')!.textContent).toBe('niepewny');
+      expect(editor.querySelector('[data-testid="song-use-year"]')!.textContent).toBe('1999 · MusicBrainz');
+    });
+
     it('reads the list again after a check start that begins no run', async () => {
       await open();
       page = { ...page, toCheck: 0 };

@@ -201,8 +201,19 @@ describe('SongEditDialog', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('"Anuluj" closes the editor and saves nothing', async () => {
+    render();
+    type('song-edit-title', 'Nowy');
+    type('song-edit-year', '1980');
+    expect(el('song-edit-cancel')!.textContent).toBe('Anuluj');
+    await act(async () => click('song-edit-cancel'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it('spins the cover record while the preview plays', async () => {
     render({ unsure: false });
+    expect(el('song-edit-cover')!.dataset.spinning).toBe('false');
     await act(async () => click('song-edit-listen'));
     expect(onPreview).toHaveBeenCalled();
     expect(el('song-edit-cover')!.dataset.spinning).toBe('true');

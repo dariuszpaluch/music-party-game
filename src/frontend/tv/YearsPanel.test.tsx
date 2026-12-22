@@ -95,8 +95,9 @@ describe('YearsPanel', () => {
     ['ai-limit-reached', 'limit pytań do AI'],
     ['collections-read-only', 'tylko do odczytu'],
     ['year-not-written', 'nie udało się zapisać'],
-  ] as const)('says why the check stopped: %s', async (stopped, reason) => {
+  ] as const)('says why the check stopped, and lets the host start it again: %s', async (stopped, reason) => {
     await render({ stopped });
     expect(textOf('years-stopped')).toContain(reason);
+    expect(container.querySelector<HTMLButtonElement>('[data-testid="year-check"]')!.disabled).toBe(false);
   });
 });
