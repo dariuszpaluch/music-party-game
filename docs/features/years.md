@@ -26,7 +26,7 @@
 
 ## Original year rule
 
-The Original year is the earliest `first-release-date` among the hits with a MusicBrainz score of 90 or more, the same cleaned title and the same main artist. Without such a hit there is no match. The check never settles another year by itself, so it does not matter how sure that year is: a later year, hits that disagree and one far hit all give a Proposed year. The file does not keep a reason, and no screen shows one.
+The Original year is the earliest `first-release-date` among the hits with a MusicBrainz score of 90 or more, the same cleaned title and the same main artist. A hit with a year before 1900 or after 2100 does not count: the host cannot save such a year. Without such a hit there is no match. The check never settles another year by itself, so it does not matter how sure that year is: a later year, hits that disagree and one far hit all give a Proposed year. The file does not keep a reason, and no screen shows one.
 
 ## Design
 

@@ -39,6 +39,18 @@ describe('findOriginalYear', () => {
     ).toBeUndefined();
   });
 
+  it('ignores a year that the host may not save (1900 to 2100)', () => {
+    const inYears = (...years: number[]) =>
+      findOriginalYear(
+        song,
+        years.map((year) => rec('The Whole of the Moon', 'The Waterboys', year)),
+      );
+    expect(inYears(1899, 1985)).toBe(1985);
+    expect(inYears(1900, 1985)).toBe(1900);
+    expect(inYears(2100)).toBe(2100);
+    expect(inYears(2101)).toBeUndefined();
+  });
+
   it('matches a title with a version in brackets', () => {
     expect(
       findOriginalYear({ title: 'Bawmy Się ( Radio Edit)', artist: 'Mega Dance' }, [
