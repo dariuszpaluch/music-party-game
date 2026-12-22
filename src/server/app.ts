@@ -34,7 +34,7 @@ import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
-import { createYears } from './years/yearRoutes';
+import { createYears, type YearAi } from './years/yearRoutes';
 
 export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
@@ -69,6 +69,8 @@ export type AppOptions = {
   music?: MusicBackend;
   collectionsDir: string;
   musicBrainz?: MusicBrainzClient;
+  /** The AI second opinion of the Year check. Default: none, the check uses MusicBrainz only. */
+  yearAi?: YearAi;
   /** Fixed length of the Steal window in ms; 0 = no window. A function is read at each change. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
   /** Fixed length of every turn clock (the Selection, the Answer step) in ms. Default: the settings. */
@@ -106,6 +108,7 @@ export const createApp = ({
   music = createFakeMusic(),
   collectionsDir,
   musicBrainz = createFakeMusicBrainz(),
+  yearAi,
   stealMs,
   clockMs,
   awayAfterMs,
@@ -153,6 +156,7 @@ export const createApp = ({
   const years = createYears({
     dir: collectionsDir,
     client: musicBrainz,
+    ai: yearAi,
     edits: songEdits.get,
   });
   moveFixedYears({

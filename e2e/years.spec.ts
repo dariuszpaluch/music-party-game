@@ -117,3 +117,33 @@ test(
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
   },
 );
+
+test.describe('with an AI key', () => {
+  test.use({ aiLimit: 1 });
+
+  test(
+    'AI agrees with MusicBrainz, so the song gets the new year; the next check stops at the limit of AI questions',
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await tv.getByTestId('settings-open').click();
+      await tv.getByTestId('songs-open').click();
+      const songs = tv.getByTestId('songs');
+      await songs.getByTestId('songs-collection').selectOption('all');
+      await songs.getByTestId('songs-search').fill('kombi słodkiego');
+      const row = songs.getByTestId('song-row');
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText('1984');
+      await row.getByTestId('song-check').click();
+      await expect(row.getByTestId('song-source')).toHaveText('z CSV · sprawdzony');
+      await expect(row).toContainText('1990');
+      await expect(row).not.toContainText('1984');
+
+      await songs.getByTestId('songs-close').click();
+      await expect(tv.getByTestId('years-stopped')).toHaveCount(0);
+      await tv.getByTestId('year-check').click();
+      await expect(tv.getByTestId('years-stopped')).toContainText('limit pytań do AI');
+      await expect(tv.getByTestId('year-check')).toBeEnabled();
+    },
+  );
+});

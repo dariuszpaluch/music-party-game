@@ -148,7 +148,7 @@ const pl = {
   yearCheck: 'Sprawdź lata w MusicBrainz',
   yearCheckRunning: 'Sprawdzam…',
   yearsHint:
-    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje ten sam rok, piosenka jest sprawdzona. Gdy podaje inny albo nie zna piosenki, piosenka ma ostrzeżenie do Twojej decyzji. Wynik zostaje w pliku.',
+    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje ten sam rok, piosenka jest sprawdzona. Gdy podaje inny albo nie zna piosenki, gra pyta AI (jeśli serwer ma klucz API). Gdy AI podaje ten sam rok co MusicBrainz, piosenka dostaje ten rok. W innym razie ma ostrzeżenie do Twojej decyzji. Wynik zostaje w pliku.',
   yearsProgress: (done: number, total: number) =>
     `Sprawdzono ${done} z ${total} ${total === 1 ? 'piosenki' : 'piosenek'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Niepewne · ${unsure} z ${checked}`,
@@ -159,6 +159,10 @@ const pl = {
   yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
   yearsStopped: {
     'look-up-failed': 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
+    'ai-failed':
+      'Sprawdzanie przerwało się: AI nie odpowiada. Sprawdź klucz API i środki na koncie. Powód jest w logu serwera.',
+    'ai-limit-reached':
+      'Sprawdzanie stanęło: to już limit pytań do AI na jedno uruchomienie. Uruchom je jeszcze raz, aby sprawdzić resztę.',
     'collections-read-only': 'Sprawdzanie przerwało się: folder z plikami CSV jest tylko do odczytu.',
     'year-not-written': 'Sprawdzanie przerwało się: nie udało się zapisać pliku w folderze z plikami CSV.',
   } satisfies Record<YearCheckStop, string>,
@@ -783,7 +787,7 @@ const en: Dictionary = {
   yearCheck: 'Check years in MusicBrainz',
   yearCheckRunning: 'Checking…',
   yearsHint:
-    'Applies to songs with a year in the CSV file. When MusicBrainz gives the same year, the song is checked. When it gives another year or does not know the song, the song has a warning until you decide. The file keeps the result.',
+    'Applies to songs with a year in the CSV file. When MusicBrainz gives the same year, the song is checked. When it gives another year or does not know the song, the game asks AI (if the server has an API key). When AI gives the same year as MusicBrainz, the song gets that year. If not, the song has a warning until you decide. The file keeps the result.',
   yearsProgress: (done: number, total: number) => `Checked ${done} of ${total} ${total === 1 ? 'song' : 'songs'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Unsure · ${unsure} of ${checked}`,
   yearsShowUnsure: 'Show on the song list',
@@ -793,6 +797,10 @@ const en: Dictionary = {
   yearsLeft: (left: number) => `Still to check: ${left}`,
   yearsStopped: {
     'look-up-failed': 'The check stopped. Start it again - it continues where it stopped.',
+    'ai-failed':
+      'The check stopped: AI does not answer. Check the API key and the credits of the account. The server log has the reason.',
+    'ai-limit-reached':
+      'The check stopped: it reached the limit of AI questions for one run. Start it again to check the rest.',
     'collections-read-only': 'The check stopped: the CSV folder is read only.',
     'year-not-written': 'The check stopped: a file in the CSV folder could not be written.',
   } satisfies Record<YearCheckStop, string>,

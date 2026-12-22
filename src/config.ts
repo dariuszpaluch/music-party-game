@@ -4,6 +4,8 @@ import { getPort } from './server/core';
 
 const DEFAULT_PORT = 3007;
 const DEFAULT_COLLECTIONS_DIR = './decks';
+const DEFAULT_YEAR_AI_MODEL = 'claude-opus-5-5';
+const DEFAULT_YEAR_AI_LIMIT = 100;
 
 const urlOrIgnored = (name: string): string | undefined => {
   const value = process.env[name];
@@ -19,6 +21,22 @@ const urlOrIgnored = (name: string): string | undefined => {
   console.warn(`[music-party] ${name} "${value}" is not a URL, ignored`);
 
   return undefined;
+};
+
+const wholeNumberOr = (name: string, defaultValue: number): number => {
+  const value = process.env[name]?.trim();
+
+  if (!value) {
+    return defaultValue;
+  }
+
+  if (/^\d+$/.test(value)) {
+    return Number(value);
+  }
+
+  console.warn(`[music-party] ${name} "${value}" is not a whole number, using ${defaultValue}`);
+
+  return defaultValue;
 };
 
 export const config = {
@@ -44,4 +62,10 @@ export const config = {
     process.env.COLLECTIONS_DIR || process.env.DECKS_DIR || process.env.DEV_COLLECTIONS_DIR || DEFAULT_COLLECTIONS_DIR,
   /** Contact in the User-Agent of MusicBrainz requests (`MUSICBRAINZ_CONTACT`). */
   musicBrainzContact: process.env.MUSICBRAINZ_CONTACT || undefined,
+  /** `ANTHROPIC_API_KEY`: when set, the Year check asks Claude for a second opinion. A secret: never log it. */
+  anthropicApiKey: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
+  /** The Claude model of the Year check (`YEAR_CHECK_AI_MODEL`). */
+  yearAiModel: process.env.YEAR_CHECK_AI_MODEL?.trim() || DEFAULT_YEAR_AI_MODEL,
+  /** How many songs one run of the Year check asks Claude about (`YEAR_CHECK_AI_LIMIT`). 0: none. */
+  yearAiLimit: wholeNumberOr('YEAR_CHECK_AI_LIMIT', DEFAULT_YEAR_AI_LIMIT),
 } as const;

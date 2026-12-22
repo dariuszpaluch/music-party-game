@@ -5,9 +5,10 @@ import type { YearCheckStop, YearsStatus } from '../../shared/years';
 import { copySongYears, isReadOnlyError, writeCheckedYear, type CheckedYear } from '../collections/confirmedYear';
 import { loadCollections } from '../collections/loadCollections';
 import type { CollectionFileRow } from '../collections/parseCsv';
-import { isUnsureYear } from '../collections/songYear';
+import { isUnsureYear, type AiAnswer } from '../collections/songYear';
 import { parseWith } from '../core';
 import { applyEdits, type SongEdits } from '../songs/songEdits';
+import type { AiYearClient } from './claudeYears';
 import type { MusicBrainzClient } from './musicBrainz';
 import { findOriginalYear } from './originalYear';
 
@@ -25,39 +26,67 @@ const canCheck = ({ yearStatus }: SongToCheck): boolean => yearStatus !== 'confi
 
 const isChecked = ({ yearStatus }: SongToCheck): boolean => yearStatus !== undefined;
 
-const toCheckedYear = (year: number, originalYear: number | undefined): CheckedYear => ({
-  lookedUpYear: year,
-  year,
-  yearStatus: originalYear === year ? 'auto-confirmed' : 'to-confirm',
-  proposedMusicBrainz: originalYear === year ? undefined : originalYear,
-  proposedAi: undefined,
-});
+/** `limit`: how many songs one run asks AI about. */
+export type YearAi = { client: AiYearClient; limit: number };
 
-class YearNotSaved extends Error {}
+/** `saved`: asks only AI, and compares its answer with the Proposed year of the file. */
+type QueuedSong = SongToCheck & { musicBrainzYear: 'look-up' | 'saved' };
 
-const stopReasonOf = (error: unknown): YearCheckStop => {
-  if (!(error instanceof YearNotSaved)) {
-    return 'look-up-failed';
+type FoundYears = { originalYear: number | undefined; aiAnswer: AiAnswer | undefined };
+
+const toCheckedYear = (year: number, { originalYear, aiAnswer }: FoundYears): CheckedYear => {
+  if (originalYear !== undefined && (originalYear === year || originalYear === aiAnswer)) {
+    return {
+      lookedUpYear: year,
+      year: originalYear,
+      yearStatus: 'auto-confirmed',
+      proposedMusicBrainz: undefined,
+      proposedAi: aiAnswer,
+    };
   }
 
-  return isReadOnlyError(error.cause) ? 'collections-read-only' : 'year-not-written';
+  return {
+    lookedUpYear: year,
+    year,
+    yearStatus: 'to-confirm',
+    proposedMusicBrainz: originalYear,
+    proposedAi: aiAnswer,
+  };
 };
+
+class CheckStopped extends Error {
+  constructor(
+    readonly reason: YearCheckStop,
+    cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+  }
+}
 
 /** The Year check. It writes every result into the collection files and keeps none in memory. */
 export const createYears = ({
   dir,
   client,
+  ai,
   edits,
 }: {
   dir: string;
   client: MusicBrainzClient;
+  /** None: the check uses MusicBrainz only. */
+  ai?: YearAi;
   edits: () => Promise<SongEdits>;
 }) => {
   const loggedSongs = new Set<string>();
   let running: Promise<void> | undefined;
   let stopped: YearCheckStop | null = null;
-  const queue: SongToCheck[] = [];
-  let current: SongToCheck | undefined;
+  const queue: QueuedSong[] = [];
+  let current: QueuedSong | undefined;
+  let askedInRun = 0;
+
+  const waitsForAi = ({ yearStatus, proposedAi }: SongToCheck): boolean =>
+    ai !== undefined && yearStatus === 'to-confirm' && proposedAi === undefined;
+
+  const waitsForCheck = (song: SongToCheck): boolean => !isChecked(song) || waitsForAi(song);
 
   let cached: { at: number; list: SongList } | undefined;
   let fileChanges = 0;
@@ -123,14 +152,14 @@ export const createYears = ({
     const { songs, unevenSongs } = await songList();
     const checkable = songs.filter(canCheck);
     const checked = checkable.filter(isChecked);
-    const notChecked = checkable.filter((song) => !isChecked(song)).map(({ spotifyId }) => spotifyId);
+    const waiting = checkable.filter(waitsForCheck).map(({ spotifyId }) => spotifyId);
 
     return {
       job: {
         running: running !== undefined,
         done: checked.length,
         total: checkable.length,
-        left: new Set([...notChecked, ...unevenSongs]).size,
+        left: new Set([...waiting, ...unevenSongs]).size,
         unsure: checked.filter(isUnsureYear).length,
         stopped,
         current: current ? { spotifyId: current.spotifyId, title: current.title, artist: current.artist } : null,
@@ -143,19 +172,53 @@ export const createYears = ({
     try {
       return await write;
     } catch (cause) {
-      throw new YearNotSaved(cause instanceof Error ? cause.message : String(cause), { cause });
+      throw new CheckStopped(isReadOnlyError(cause) ? 'collections-read-only' : 'year-not-written', cause);
     } finally {
       dropCachedSongs();
     }
   };
 
-  const checkSong = async ({ spotifyId, title, artist, year }: SongToCheck): Promise<void> => {
-    const recordings = await client.searchRecordings(title, artist);
-    const originalYear = findOriginalYear({ title, artist }, recordings);
-    await save(writeCheckedYear(dir, spotifyId, toCheckedYear(year, originalYear)));
+  const lookUp = async ({ title, artist }: SongToCheck): Promise<number | undefined> => {
+    try {
+      return findOriginalYear({ title, artist }, await client.searchRecordings(title, artist));
+    } catch (cause) {
+      throw new CheckStopped('look-up-failed', cause);
+    }
   };
 
-  const takeNext = (): SongToCheck | undefined => {
+  const askAi = async ({ client: aiClient }: YearAi, { title, artist }: SongToCheck): Promise<AiAnswer> => {
+    askedInRun += 1;
+
+    try {
+      return await aiClient.findYear({ title, artist });
+    } catch (cause) {
+      throw new CheckStopped('ai-failed', cause);
+    }
+  };
+
+  const checkSong = async (song: QueuedSong): Promise<void> => {
+    const { spotifyId, year, musicBrainzYear, proposedMusicBrainz } = song;
+    const originalYear = musicBrainzYear === 'saved' ? proposedMusicBrainz : await lookUp(song);
+
+    const saveYear = (aiAnswer?: AiAnswer): Promise<boolean> =>
+      save(writeCheckedYear(dir, spotifyId, toCheckedYear(year, { originalYear, aiAnswer })));
+
+    if (!ai || originalYear === year) {
+      await saveYear();
+
+      return;
+    }
+
+    if (askedInRun >= ai.limit) {
+      await saveYear();
+
+      throw new CheckStopped('ai-limit-reached', `One run asks AI about at most ${ai.limit} songs`);
+    }
+
+    await saveYear(await askAi(ai, song));
+  };
+
+  const takeNext = (): QueuedSong | undefined => {
     current = queue.shift();
 
     return current;
@@ -171,10 +234,11 @@ export const createYears = ({
         song = takeNext();
       }
     } catch (error) {
-      stopped = stopReasonOf(error);
+      stopped = error instanceof CheckStopped ? error.reason : 'look-up-failed';
       queue.length = 0;
-      const { cause } = error instanceof YearNotSaved ? error : { cause: undefined };
-      console.error('[music-party] Year check stopped:', cause ?? (error instanceof Error ? error.message : error));
+      const isWriteError = stopped === 'collections-read-only' || stopped === 'year-not-written';
+      const { message, cause } = error instanceof Error ? error : { message: String(error), cause: undefined };
+      console.error('[music-party] Year check stopped:', isWriteError ? cause : message);
     } finally {
       current = undefined;
     }
@@ -200,10 +264,15 @@ export const createYears = ({
     const { songs, unevenSongs } = await songList();
     const checkable = songs.filter(canCheck);
     const known = new Map(checkable.map((song) => [song.spotifyId, song]));
-    const wanted = ids ?? checkable.filter((song) => !isChecked(song)).map(({ spotifyId }) => spotifyId);
+    const wanted = ids ?? checkable.filter(waitsForCheck).map(({ spotifyId }) => spotifyId);
     wanted
       .filter((id) => known.has(id) && id !== current?.spotifyId && !queue.some(({ spotifyId }) => spotifyId === id))
-      .forEach((id) => queue.push(known.get(id)!));
+      .map((id) => known.get(id)!)
+      .forEach((song) => queue.push({ ...song, musicBrainzYear: !ids && isChecked(song) ? 'saved' : 'look-up' }));
+
+    if (!running) {
+      askedInRun = 0;
+    }
 
     if (queue.length || unevenSongs.length) {
       start();

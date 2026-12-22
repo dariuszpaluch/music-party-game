@@ -49,6 +49,8 @@ describe('YearsPanel', () => {
 
   it.each([
     ['look-up-failed', 'Uruchom je jeszcze raz'],
+    ['ai-failed', 'AI nie odpowiada'],
+    ['ai-limit-reached', 'limit pytań do AI'],
     ['collections-read-only', 'tylko do odczytu'],
     ['year-not-written', 'nie udało się zapisać'],
   ] as const)('says why the check stopped: %s', async (stopped, reason) => {

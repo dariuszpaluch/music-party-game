@@ -10,6 +10,7 @@ import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../src/server/music/fakeMusic';
+import { createFakeAiYears } from '../src/server/years/fakeAiYears';
 import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
 import { TENANT_COOKIE } from './constants';
 import { seededRandom } from './seed';
@@ -50,7 +51,14 @@ const copyOfCollections = (source: string): string => {
 
 const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
 
-const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false, awayAfterMs?: number): Tenant => {
+const createTenant = (
+  stealMs = 0,
+  seed = 0,
+  covers = false,
+  linkOnly = false,
+  awayAfterMs?: number,
+  aiLimit = 0,
+): Tenant => {
   const store = new KvStore(':memory:');
   let releaseSongs = (): void => undefined;
   const songsReleased = new Promise<void>((resolve) => {
@@ -84,6 +92,9 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false, a
       },
       MUSICBRAINZ_DELAY_MS,
     ),
+    yearAi: aiLimit
+      ? { client: createFakeAiYears({ 'Słodkiego miłego życia|Kombi': MUSICBRAINZ_KOMBI_YEAR }), limit: aiLimit }
+      : undefined,
   });
 
   if (!got.clockTimer) {
@@ -127,6 +138,7 @@ const main = (): void => {
         req.query.covers === '1',
         req.query.collections === 'link-only',
         Number(req.query.awayMs) || undefined,
+        Number(req.query.aiLimit) || undefined,
       ),
     );
     res.json({ id });
