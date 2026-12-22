@@ -123,11 +123,15 @@ test(
     await expect(trader.getByTestId('trade')).toHaveCount(0);
     await party.endClock();
     await expect(trader.getByTestId('phone-result')).toBeVisible();
+    const oldYears = await myTimelineYears(trader);
     await trader.getByTestId('trade').click();
     await trader.getByTestId('ask-yes').click();
     await expectTokens(trader, 0);
     await expect(trader.getByTestId('phone-result')).toBeVisible();
-    expect(await myTimelineYears(trader)).toHaveLength(cards + 1);
+    const notice = tv.getByTestId('trade-notice');
+    await expect(notice).toContainText(`${first.name} wymienia 3 żetony na kartę: `);
+    const newYear = Number((await notice.textContent())?.match(/(\d{4}) ·/)?.[1]);
+    expect(await myTimelineYears(trader)).toEqual([...oldYears, newYear].sort((a, b) => a - b));
   },
 );
 

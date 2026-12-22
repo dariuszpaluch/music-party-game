@@ -130,7 +130,7 @@ describe('the end of the round', () => {
 
     expect(wrong.table?.turn.outcome).toBe('wrong');
     expect(next(wrong).phase).toBe('playing');
-    expect(traded.players.find(({ id }) => id === 'p1')?.timeline).toHaveLength(5);
+    expect(traded.players.find(({ id }) => id === 'p1')?.timeline).toEqual(DECK.slice(0, 5));
     expect(next(traded).phase).toBe('ended');
   });
 
@@ -258,14 +258,14 @@ describe('the tie-break', () => {
       expect(after.table).toMatchObject({ tieBreak: ['p1'], turn: { playerId: 'p1', step: 'placing' } });
     });
 
-    it('ends the tie-break when everybody leaves, and Next waits for a player', () => {
+    it('ends the tie-break when all players are removed, and Next waits for a player', () => {
       const empty = remove(finishRound(tied()), 'p3', 'p1', 'p2');
 
       expect(tvView(empty)).toMatchObject({ phase: 'playing', table: { tieBreak: null }, next: { kind: 'nobody' } });
       expect(refusal(() => next(empty))).toBe('no-players');
     });
 
-    it('gives Turns to a player who is added after everybody left', () => {
+    it('gives Turns to a player who is added after all players are removed', () => {
       const empty = remove(finishRound(tied()), 'p3', 'p1', 'p2');
       const joined = joinLobby(empty, { name: 'Ala', id: 'p4', playerKey: 't4', joinedAt: AT });
 
@@ -284,7 +284,7 @@ describe('the tie-break', () => {
       ['the placing step', (state: GameState) => state],
       ['the Steal window', stealByTomek],
       ['the Reveal', play],
-    ])('plays on to the target with the others when the last tied leader leaves in %s', (_step, toStep) => {
+    ])('plays on to the target with the others when the last tied leader is removed in %s', (_step, toStep) => {
       const oneLeader = remove(finishRound(tied()), 'p1');
       let current = remove(toStep(oneLeader), 'p2');
 
