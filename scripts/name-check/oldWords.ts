@@ -138,7 +138,7 @@ export const OLD_WORDS = [
   { word: 'host page', ticket: 'GS 12' },
 
   { word: 'printed year', ticket: 'YS 01' },
-  { word: 'is printed', ticket: 'YS 01' },
+  { word: 'isPrinted', ticket: 'YS 01', match: /\bisPrinted\b/ },
   { word: 'year printed', ticket: 'YS 01' },
   { word: 'collections printed', ticket: 'YS 01' },
   { word: "source 'printed'", ticket: 'YS 01', match: /\bsource\b\W{1,6}'printed'/ },
@@ -298,11 +298,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     words: ['gap'],
     files: /^src\/server\/(core\/kv\/savedData|game\/state\.test)\.ts$/,
     text: /'table\.turn\.(steals\.\*\.)?gap'|\bold key `gap`|'gap'|\bgap: \d\b/g,
-  },
-  {
-    words: ['gap'],
-    files: /^src\/server\/years\/assess(\.test)?\.ts$/,
-    text: /\bMAX_PLAIN_GAP\b|\ba big gap\b|\bthe gap is over\b/g,
   },
   { words: ['gap'], files: /^src\/server\/years\/musicBrainz\.ts$/, text: /\bMIN_GAP_MS\b/g },
   { words: ['gap'], files: /\.(tsx|css)$/, text: /\b(ringGap|gapWidth)\b|--(ring-gap|gap-w)\b/g },

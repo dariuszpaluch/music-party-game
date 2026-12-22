@@ -330,7 +330,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect((await runCheck()).job.total).toBe(5);
   });
 
-  it('a fixed year leaves the unsure tab; a bad year or song is refused', async () => {
+  it('a confirmed year leaves the unsure tab; a bad year or song is refused', async () => {
     await runCheck();
     expect((await songs('?collection=all&tab=unsure')).total).toBe(3);
     await fix('NEWER', 2008);
