@@ -16,8 +16,11 @@ const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
-const COLLECTIONS_DIR = path.resolve(__dirname, '../src/server/collections/fixtures');
-const LINK_ONLY_COLLECTIONS_DIR = path.resolve(__dirname, 'collections/link-only');
+const COLLECTION_DIRS: Record<string, string> = {
+  fixtures: path.resolve(__dirname, '../src/server/collections/fixtures'),
+  'link-only': path.resolve(__dirname, 'collections/link-only'),
+  sample: path.resolve(__dirname, '..', 'decks/sample'),
+};
 const MUSICBRAINZ_DELAY_MS = 400;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
 const KEEP_ALIVE_MS = 120_000;
@@ -40,7 +43,24 @@ type Tenant = {
 
 const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
 
-const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false, awayAfterMs?: number): Tenant => {
+type TenantOptions = {
+  stealMs?: number;
+  seed?: number;
+  covers?: boolean;
+  collections?: string;
+  clockMs?: number;
+  awayAfterMs?: number;
+};
+
+const createTenant = ({
+  stealMs = 0,
+  seed = 0,
+  covers = false,
+  collections = 'fixtures',
+  clockMs = OPEN_CLOCK_MS,
+  awayAfterMs,
+}: TenantOptions = {}): Tenant => {
+  const linkOnly = collections === 'link-only';
   const store = new KvStore(':memory:');
   let releaseSongs = (): void => undefined;
   const songsReleased = new Promise<void>((resolve) => {
@@ -53,10 +73,10 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false, a
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
-    collectionsDir: linkOnly ? LINK_ONLY_COLLECTIONS_DIR : COLLECTIONS_DIR,
+    collectionsDir: COLLECTION_DIRS[collections] ?? COLLECTION_DIRS.fixtures,
     music,
     stealMs: () => window.ms,
-    clockMs: OPEN_CLOCK_MS,
+    clockMs,
     awayAfterMs,
     now: () => new Date(Date.now() + clock.offset),
     onClockTimer: (armed) => {
@@ -99,13 +119,14 @@ const main = (): void => {
     const id = randomUUID();
     tenants.set(
       id,
-      createTenant(
-        Number(req.query.stealMs) || 0,
-        Number(req.query.seed) || 0,
-        req.query.covers === '1',
-        req.query.collections === 'link-only',
-        Number(req.query.awayMs) || undefined,
-      ),
+      createTenant({
+        stealMs: Number(req.query.stealMs) || undefined,
+        seed: Number(req.query.seed) || undefined,
+        covers: req.query.covers === '1',
+        collections: String(req.query.collections),
+        clockMs: Number(req.query.clockMs) || undefined,
+        awayAfterMs: Number(req.query.awayMs) || undefined,
+      }),
     );
     res.json({ id });
   });
@@ -200,6 +221,7 @@ const main = (): void => {
       cover: spotifyId && coverUrl(spotifyId),
       order: state.table?.order.map((id) => byId.get(id)),
       timelines: state.players.flatMap((player) => player.timeline),
+      clock: state.table?.turn.clock ?? null,
     });
   });
   server.get('/__e2e/speaker-calls', (req, res) => {
