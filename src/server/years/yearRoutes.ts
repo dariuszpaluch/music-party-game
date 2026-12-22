@@ -217,6 +217,8 @@ export const createYears = ({
 
     if (queue.length || unevenSongs.length) {
       start();
+    } else if (!running) {
+      stopped = null;
     }
   };
 

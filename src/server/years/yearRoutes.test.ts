@@ -587,6 +587,15 @@ describe('year routes (fake MusicBrainz)', () => {
       expect((await runCheck()).job).toMatchObject({ stopped: null, done: 1, left: 0 });
     });
 
+    it('forgets the reason of the last stop when a new check has nothing to take', async () => {
+      useOnly({ 'a.csv': shared(1970) });
+      chmodSync(dir, 0o555);
+      expect((await runCheck()).job.stopped).toBe('collections-read-only');
+      chmodSync(dir, 0o755);
+      await fix('SHARED', 1970);
+      expect((await runCheck()).job).toMatchObject({ stopped: null, left: 0 });
+    });
+
     it('keeps a host choice made during the look-up of a song that MusicBrainz confirms', async () => {
       useOnly({ 'a.csv': shared(1970) });
       let release = (): void => undefined;
