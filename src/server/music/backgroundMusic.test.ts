@@ -253,5 +253,17 @@ describe('Background music', () => {
       await music.startIfIdle();
       expect(played).toEqual(['b', 'b']);
     });
+
+    it('plays at once when a TV opens after a hold was released with no TV', async () => {
+      const music = backgroundMusic();
+      await music.hold(async () => SONG_MS);
+
+      tvOpen = false;
+      await music.release();
+      tvOpen = true;
+      await music.startIfIdle();
+
+      expect(played).toEqual(['b']);
+    });
   });
 });
