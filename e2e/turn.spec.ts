@@ -34,10 +34,13 @@ test(
     await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await expect(tv.getByTestId('next-turn')).toBeDisabled();
     const { name, active, otherName, other } = await activePhones(tv, phones);
+    await expect(tv.getByTestId('tv-next')).toHaveCount(1);
+    await expect(tv.getByTestId('tv-player').filter({ hasText: otherName }).getByTestId('tv-next')).toHaveText(
+      'następny',
+    );
     await expect(active.getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
     await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra ${name}`);
     await expect(other.getByTestId('their-turn')).toContainText('Wybiera miejsce dla piosenki.');
-    // Safari paints the picture over the sides of a ring that is inside a filter.
     await expectWholeRing(other.getByTestId('their-turn').locator('img').first());
     await expect(other.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);

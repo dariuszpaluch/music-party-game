@@ -51,6 +51,8 @@ describe('PhoneEnd', () => {
       expect(host.querySelector('[data-testid="phone-end-title"]')?.textContent).toBe(title);
       expect(host.querySelector('.heroSub')?.textContent).toBe(line);
       expect(notes(host)).toBe(count);
+      const names = [...host.querySelectorAll('[data-testid="phone-end-list"] .name')].map((name) => name.textContent);
+      expect(names.filter((name) => name?.includes('(Ty)'))).toEqual([`${me} (Ty)`]);
     },
   );
 
