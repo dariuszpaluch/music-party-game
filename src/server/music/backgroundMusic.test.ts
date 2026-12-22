@@ -6,6 +6,7 @@ describe('Background music', () => {
   let played: string[];
   let lengthMs: number | null;
   let songs: string[];
+  let tvOpen: boolean;
 
   const backgroundMusic = () =>
     createBackgroundMusic({
@@ -16,6 +17,7 @@ describe('Background music', () => {
         return lengthMs;
       },
       random: () => 0.5,
+      canPlay: () => tvOpen,
     });
 
   beforeEach(() => {
@@ -23,6 +25,7 @@ describe('Background music', () => {
     played = [];
     lengthMs = SONG_MS;
     songs = ['a', 'b', 'c'];
+    tvOpen = true;
   });
   afterEach(() => jest.useRealTimers());
 
@@ -67,6 +70,7 @@ describe('Background music', () => {
         return 'silent';
       },
       random: () => 0,
+      canPlay: () => true,
     });
 
     await music.start();
@@ -162,6 +166,7 @@ describe('Background music', () => {
           return SONG_MS;
         },
         random: () => 0.5,
+        canPlay: () => true,
       });
 
       const first = music.start();
@@ -182,6 +187,7 @@ describe('Background music', () => {
           return lengthOfNext;
         },
         random: () => 0.5,
+        canPlay: () => true,
       });
       await music.start();
 
@@ -222,5 +228,42 @@ describe('Background music', () => {
     await jest.advanceTimersByTimeAsync(SONG_MS * 2);
 
     expect(played).toEqual(['b']);
+  });
+
+  describe('with no TV', () => {
+    it('starts no song', async () => {
+      tvOpen = false;
+      const music = backgroundMusic();
+
+      await music.start();
+      await music.startIfIdle();
+
+      expect(played).toEqual([]);
+    });
+
+    it('plays no next song when the song ends, and plays again when a start comes with a TV', async () => {
+      const music = backgroundMusic();
+      await music.start();
+
+      tvOpen = false;
+      await jest.advanceTimersByTimeAsync(SONG_MS * 2);
+      expect(played).toEqual(['b']);
+
+      tvOpen = true;
+      await music.startIfIdle();
+      expect(played).toEqual(['b', 'b']);
+    });
+
+    it('plays at once when a TV opens after a hold was released with no TV', async () => {
+      const music = backgroundMusic();
+      await music.hold(async () => SONG_MS);
+
+      tvOpen = false;
+      await music.release();
+      tvOpen = true;
+      await music.startIfIdle();
+
+      expect(played).toEqual(['b']);
+    });
   });
 });

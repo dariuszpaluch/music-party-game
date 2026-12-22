@@ -147,6 +147,14 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: GLOSSARY_WORDS, files: /^(pnpm-lock\.yaml|vendor\/|docs\/code-names\.md|scripts\/name-check\/)/ },
   { words: GLOSSARY_WORDS, files: /^GLOSSARY\.md$/, text: /^_Avoid_:.*$/g },
   { words: ['game name'], files: /^README\.md$/ },
+  {
+    words: ['game name'],
+    files: /^docs\/collections\.md$/,
+    text: new RegExp(
+      String.raw`https://(hit${'ster'}\.jumboplay\.com|github\.com/andygruber/songseeker-hit${'ster'}-playlists)\S*`,
+      'g',
+    ),
+  },
   { words: GLOSSARY_WORDS, files: /^src\/server\/core\/kv\/fixtures\/before-glossary-sync\// },
   {
     words: ['edition', 'decks', 'track id', 'disabled', 'pending', 'discard', 'gap', 'lock in'],
@@ -158,7 +166,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['gap'], files: /\.tsx$/, text: /\b(rowGap|columnGap)\b/g },
   {
     words: ['disabled', 'enabled'],
-    text: /\[disabled\]|:(disabled|enabled)\b|\baria-disabled\b|\b(toBeDisabled|toBeEnabled)\b|\bhasAttribute\('disabled'\)/g,
+    text: /\[disabled\]|:(disabled|enabled)\b|\baria-disabled\b|\b(toBeDisabled|toBeEnabled)\b|\bhasAttribute\('disabled'\)|\banimations: 'disabled'/g,
   },
   {
     words: ['disabled'],

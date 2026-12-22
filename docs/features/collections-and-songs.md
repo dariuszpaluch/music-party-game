@@ -28,7 +28,7 @@ Design notes:
 
 ## Code
 
-- Collection files: app `README.md` ("Collection files").
+- Collection files: [../collections.md](../collections.md).
 - `src/server/collections/buildDeck.ts` - `buildDeck`, `isComplete`. `collectionRoutes.ts` - `createCollections`; `current()` is the one place that feeds the Deck builder, the Song list and the status (it applies edits).
 - `src/server/collections/deckLoader.ts` - `createDeckLoader` (`prepare` before the start, `refill` and `ready` around every change, `forget`), `takeLoaded`. `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
 - `src/server/songs/songRoutes.ts` - `listedRow`: what the Song list shows during a game.

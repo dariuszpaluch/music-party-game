@@ -75,7 +75,7 @@ The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This lis
 These keep the old word:
 
 - The CSS `gap` and `position` properties.
-- The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, and the `disabled` prop of a component). A property of song data (`data.disabled`) is not an exception.
+- The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, the `disabled` prop of a component, and the Playwright option `animations: 'disabled'`). A property of song data (`data.disabled`) is not an exception.
 - "disabled" of a button or a tile in the docs ("Start gry" is disabled, `MeBar` is disabled). It is not a Switched-off song.
 - `enabled` of a button or an option (`Segmented`, `SpendActions`, `PhoneGame`) and the browser's `fullscreenEnabled`.
 - "track" in Spotify URLs and URIs (also the `TRACK_LINK` pattern of `parseCsv.ts` and `TEST_TRACK_URI`), the Spotify API path `GET /tracks/{id}`, Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
@@ -105,6 +105,7 @@ These keep the old word:
 - JavaScript timers: `setTimeout` and its `timer` (`SettingsPanel.tsx`, `deckLoader.ts`, "the pause timer" of `speaker.spec.ts`), `clockTimer.ts` and every name with `ClockTimer` ("the clock timer" in prose), Jest fake timers, and `timerOf` and `restarted` in `clockTimer.test.ts`.
 - The ARIA role `timer` of a countdown (`role="timer"`, `getByRole('timer')`).
 - The `_Avoid_` lines of `GLOSSARY.md`. The check also skips this file, its own rules (`scripts/name-check/`), the lockfile and `vendor/`. The name of the game that inspired the app is still banned there.
+- The name of the game that inspired the app: in `README.md`, and in the addresses of the two song list sources of `docs/collections.md`.
 
 ## Song keys
 

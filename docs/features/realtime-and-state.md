@@ -18,7 +18,7 @@ How the game is saved, how views reach the screens and the invariants: [../archi
 - `src/server/realtime/hub.ts` - the SSE hub (a `ping` event every 5 s, retry 2 s, `no-transform` so the gzip middleware sends each event at once) and the Away players.
 - `src/frontend/shared/useViewStream.ts` - the browser side of a stream.
 - `src/server/game/views.ts` - what each screen may see.
-- `src/server/actionLog.ts` - the logs. The format is in the app `README.md` ("Logs"). Fields named like `token`, `playerKey`, `secret`, `password`, `code` or `key` are left out of the action log.
+- `src/server/actionLog.ts` - the logs. Fields named like `token`, `playerKey`, `secret`, `password`, `code` or `key` are left out of the action log.
 
 ## Decisions and limits
 

@@ -154,6 +154,10 @@ describe('song list routes (host)', () => {
     }
   };
 
+  const openTv = async (): Promise<void> => {
+    expect((await fetch(`${url}/api/host/events`, { headers: HOST })).status).toBe(200);
+  };
+
   const login = async (): Promise<void> => {
     const toSpotify = await fetch(`${url}/api/host/spotify/login`, {
       redirect: 'manual',
@@ -284,6 +288,7 @@ describe('song list routes (host)', () => {
   });
 
   it('stops the preview on the speaker in the lobby, the Background music comes back, and refuses it during a game', async () => {
+    await openTv();
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
     const atStop = music.calls.length;
@@ -303,6 +308,7 @@ describe('song list routes (host)', () => {
   });
 
   it('ends the preview at the game start, so the end of a short game plays the Background music', async () => {
+    await openTv();
     await login();
     await post('/music/speaker', { deviceId: 'sonos-salon' });
     await join(['Kasia', 'Ola']);

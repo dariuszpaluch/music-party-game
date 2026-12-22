@@ -65,6 +65,7 @@ describe('the rules of docs/code-names.md', () => {
           '<button disabled={isBusy} aria-disabled="true">',
           'disabled = false,',
           "expect(button).toBeDisabled(); el.hasAttribute('disabled');",
+          "await page.screenshot({ animations: 'disabled' });",
         ].join('\n'),
       ),
     ).toEqual([]);
@@ -103,10 +104,16 @@ describe('the rules of docs/code-names.md', () => {
     expect(usesIn('vendor/sentry-init.js', 'const timer = gap;')).toEqual([]);
   });
 
-  test('bans the name of the game that inspired the app outside README.md', () => {
+  test('bans the name of the game that inspired the app outside README.md and the song list links', () => {
     const name = 'Hit' + 'ster';
 
     expect(usesIn('README.md', `Like ${name}`)).toEqual([]);
+    expect(
+      usesIn(
+        'docs/collections.md',
+        `https://${name.toLowerCase()}.jumboplay.com/a.json\nhttps://github.com/andygruber/songseeker-${name.toLowerCase()}-playlists\nLike ${name}`,
+      ),
+    ).toEqual(['3 game name']);
     expect(usesIn('docs/a.md', `Like ${name}`)).toEqual(['1 game name']);
     expect(usesIn(`docs/${name.toLowerCase()}.md`, '')).toEqual(['0 game name']);
     ['pnpm-lock.yaml', 'vendor/a.js', 'docs/code-names.md', 'scripts/name-check/a.ts'].forEach((path) =>

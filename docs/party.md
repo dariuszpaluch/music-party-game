@@ -4,12 +4,12 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 
 ## Before the party (once)
 
-1. Deploy the app. The container needs these variables (full table: [README](../README.md#environment)):
+1. Deploy the app. The container needs these variables (full table: [setup.md](setup.md#environment)):
    - `MUSIC_PARTY_PUBLIC_URL` - the address phones open, for example `http://192.168.1.10:3007`. It goes into the QR code.
-   - `MUSIC_PARTY_LOGIN_URL` - optional, the address of the Spotify login. Spotify accepts an `http` address only on `127.0.0.1`: without an `https` domain set `http://127.0.0.1:3007` (README "Run with Docker"). Default: the public URL.
+   - `MUSIC_PARTY_LOGIN_URL` - optional, the address of the Spotify login. Spotify accepts an `http` address only on `127.0.0.1`: without an `https` domain set `http://127.0.0.1:3007` ([setup.md](setup.md#the-two-addresses)). Default: the public URL.
    - `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` - from your Spotify app (developer.spotify.com/dashboard, Web API).
    - `MUSICBRAINZ_CONTACT` - an e-mail or a project URL. MusicBrainz asks for one when we check the years.
-2. Mount the Collections. A Collection is one song list: a CSV file with Spotify links, and an optional `.json` file with the same name for its name, colour, icon and order (README "Collection files"). The folder with these files goes to `/decks` (`COLLECTIONS_DIR=/decks`; the old name `DECKS_DIR` still works). `docker-compose.yml` does it for `./decks`. The folder must be writable for the app: a year you confirm or fix goes into the CSV file. On a read-only folder the Song list says the year was not saved, and nothing changes. Keep a copy of your CSV files. A missing folder does not stop the app, but then no Collection can be picked.
+2. Mount the Collections. A Collection is one song list: a CSV file with Spotify links, and an optional `.json` file with the same name for its name, colour, icon and order ([collections.md](collections.md)). The folder with these files goes to `/decks` (`COLLECTIONS_DIR=/decks`; the old name `DECKS_DIR` still works). `docker-compose.yml` does it for `./decks`. The folder must be writable for the app: a year you confirm or fix goes into the CSV file. On a read-only folder the Song list says the year was not saved, and nothing changes. Keep a copy of your CSV files. A missing folder does not stop the app, but then no Collection can be picked.
 3. In the Spotify app, add the redirect URI `<login address>/api/spotify/callback` (`MUSIC_PARTY_LOGIN_URL`, or the public URL when it is not set). It must match exactly.
 4. You need a Spotify Premium account. The app cannot control the speaker without it.
 5. Optional: open "Ustawienia" in the lobby and press "Sprawdź lata w MusicBrainz". It looks up the original year of each song without a printed year. It takes a while (about one song per second). The results stay only until the server restarts, so check and fix the years in one session. Songs whose MusicBrainz year differs from the year in the CSV file are on the "Niepewne" tab of the song list ("Pokaż na liście piosenek" in the settings).

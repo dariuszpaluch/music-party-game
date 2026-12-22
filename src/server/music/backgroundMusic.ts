@@ -9,13 +9,15 @@ type BackgroundMusicOptions = {
   songs: () => Promise<readonly string[]>;
   play: (spotifyId: string) => Promise<BackgroundPlay>;
   random: () => number;
+  /** False: no new song starts (no TV is open). */
+  canPlay: () => boolean;
 };
 
 /**
  * The Background music: a random song, and the next one when it ends. `hold` lets another song (a preview, the speaker
  * test) play until it ends or until `release`. A failure of its own random song is logged, never thrown.
  */
-export const createBackgroundMusic = ({ songs, play, random }: BackgroundMusicOptions) => {
+export const createBackgroundMusic = ({ songs, play, random, canPlay }: BackgroundMusicOptions) => {
   let nextSong: ReturnType<typeof setTimeout> | undefined;
   let isHeld = false;
   let runningStarts = 0;
@@ -40,6 +42,11 @@ export const createBackgroundMusic = ({ songs, play, random }: BackgroundMusicOp
     }
 
     cancelNextSong();
+
+    if (!canPlay()) {
+      return;
+    }
+
     runningStarts++;
 
     try {
