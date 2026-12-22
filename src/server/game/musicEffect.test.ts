@@ -12,19 +12,14 @@ import { playMove, type MoveInput } from './move';
 import { withMusic, type MusicRequest } from './musicEffect';
 import { setSettings } from './settings';
 import { newGame, type Card, type GameState } from './state';
-import { start } from './turn';
+import { start, turnStepOf } from './turn';
 import { createTurnEffects } from './turnEffects';
 import { undoLast } from './undo';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const LATER = NOW + 10_000_000;
-const SALON = {
-  id: 'sonos-salon',
-  name: 'Sonos Salon',
-  restricted: false,
-  supportsVolume: true,
-};
+const SALON = { id: 'sonos-salon', name: 'Sonos Salon' };
 const QUIET = 35;
 const REVEAL = 70;
 const card = (n: number, year: number): Card => ({
@@ -210,18 +205,17 @@ describe('music effect of a change (fake speaker)', () => {
 
   it.each(ROWS)('%s', async (...[, before, change, calls, request]: Row) => {
     const changeGame = createChangeGame(game, createHub());
-    const effects = createTurnEffects({
-      game,
-      changeGame,
-      player: music.player,
-      speaker: { ...createSpeaker({ music, settings: createMusicSettings(store) }), device: async () => SALON },
-      revealVolume: async () => REVEAL,
-      quietVolume: async () => QUIET,
-      cover: async () => null,
+    const settings = createMusicSettings(store);
+    await settings.set({ speaker: SALON, revealVolume: REVEAL, quietVolume: QUIET });
+    const speaker = createSpeaker({
+      music,
+      settings,
+      turnStep: async () => turnStepOf(await game.get()),
       backgroundSongs: async () => [BACKGROUND_SONG],
       random: () => 0,
       canPlayBackground: () => true,
     });
+    const effects = createTurnEffects({ game, changeGame, speaker, cover: async () => null });
     await game.set(before());
 
     const { after } = await withMusic(changeGame, effects)(change, request);

@@ -105,6 +105,10 @@ const insertAt = (timeline: readonly Card[], index: number, card: Card): Card[] 
 export const tableOf = (state: GameState): Table =>
   state.phase === 'playing' && state.table ? state.table : refuse('not-playing');
 
+/** Null when no game runs. */
+export const turnStepOf = ({ phase, table }: GameState): Turn['step'] | null =>
+  phase === 'playing' && table ? table.turn.step : null;
+
 export const withTurn = (state: GameState, change: Partial<Turn>): GameState => {
   const table = tableOf(state);
 

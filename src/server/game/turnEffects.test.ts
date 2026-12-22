@@ -2,7 +2,7 @@ import { KvStore } from '../core';
 import { FAKE_UNAVAILABLE_TRACK, createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { MusicError } from '../music/musicPlayer';
 import { createMusicSettings } from '../music/musicSettings';
-import { createSpeaker } from '../music/speaker';
+import { createSpeaker, type Speaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
 import { endGame } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
@@ -11,7 +11,7 @@ import { joinLobby } from './lobby';
 import { setSettings } from './settings';
 import { skip } from './spend';
 import { newGame, type Card, type GameState } from './state';
-import { giveAnswer, next, reveal, start } from './turn';
+import { giveAnswer, next, reveal, start, turnStepOf } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const AT = '2026-12-07T18:00:00.000Z';
@@ -24,6 +24,7 @@ describe('turn effects (fake speaker)', () => {
   let game: GameDocument;
   let music: FakeMusic;
   let speaker: () => Promise<typeof SALON>;
+  let chosenSpeaker: Speaker;
   let covers: string[];
   let tvOpen: boolean;
 
@@ -36,21 +37,27 @@ describe('turn effects (fake speaker)', () => {
 
     await game.set(start(joined.state, { cards, collections: [], random: () => 0 }));
 
+    const settings = createMusicSettings(store);
+    await settings.set({ speaker: { id: SALON.id, name: SALON.name }, revealVolume: 70, quietVolume: 35 });
+    music.player.devices = async () => [await speaker()];
+    chosenSpeaker = createSpeaker({
+      music,
+      settings,
+      turnStep: async () => turnStepOf(await game.get()),
+      backgroundSongs: async () => ['background'],
+      random: () => 0,
+      canPlayBackground: () => tvOpen,
+    });
+
     return createTurnEffects({
       game,
       changeGame: createChangeGame(game, createHub()),
-      player: music.player,
-      speaker: { ...createSpeaker({ music, settings: createMusicSettings(store) }), device: () => speaker() },
-      revealVolume: async () => 70,
-      quietVolume: async () => 35,
+      speaker: chosenSpeaker,
       cover: async (spotifyId) => {
         covers.push(spotifyId);
 
         return `https://i.scdn.co/image/${spotifyId}`;
       },
-      backgroundSongs: async () => ['background'],
-      random: () => 0,
-      canPlayBackground: () => tvOpen,
     });
   };
 
@@ -294,9 +301,12 @@ describe('turn effects (fake speaker)', () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     await game.update(endGame);
 
-    await Promise.all([effects.backgroundMusic.start(), effects.backgroundMusic.hold(async () => null)]);
+    await Promise.all([effects.backgroundMusic.start(), chosenSpeaker.playOverBackground('spotify:track:preview')]);
 
-    expect(music.calls).toEqual([]);
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 70 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:preview', positionMs: 0 },
+    ]);
   });
 
   it('a Start while the speaker is asked for the Background music plays only the song of the turn', async () => {
@@ -350,7 +360,7 @@ describe('turn effects (fake speaker)', () => {
       await songQueued();
 
       tvOpen = false;
-      const stopping = effects.stopBackgroundMusic();
+      const stopping = chosenSpeaker.stopBackgroundMusic();
       release();
       await Promise.all([background, stopping]);
 
@@ -366,7 +376,7 @@ describe('turn effects (fake speaker)', () => {
       const background = effects.backgroundMusic.start();
 
       tvOpen = false;
-      const stopping = effects.stopBackgroundMusic();
+      const stopping = chosenSpeaker.stopBackgroundMusic();
       release();
       await Promise.all([background, stopping]);
 
@@ -379,7 +389,7 @@ describe('turn effects (fake speaker)', () => {
       await songQueued();
 
       tvOpen = false;
-      const stopping = effects.stopBackgroundMusic();
+      const stopping = chosenSpeaker.stopBackgroundMusic();
       tvOpen = true;
       release();
       await Promise.all([background, stopping]);
@@ -393,7 +403,7 @@ describe('turn effects (fake speaker)', () => {
       await songQueued();
 
       tvOpen = false;
-      const stopping = effects.stopBackgroundMusic();
+      const stopping = chosenSpeaker.stopBackgroundMusic();
       await game.set(started);
       const playing = effects.playTurn();
       release();
@@ -406,13 +416,13 @@ describe('turn effects (fake speaker)', () => {
     });
 
     it('only logs a speaker problem, with its code', async () => {
-      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await setUp([card('start', 1980), card('song', 1990)]);
       const lobby = await game.update(endGame);
       tvOpen = false;
       speaker = async () => Promise.reject(new MusicError('speaker-offline'));
       const logError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      await expect(effects.stopBackgroundMusic()).resolves.toBeUndefined();
+      await expect(chosenSpeaker.stopBackgroundMusic()).resolves.toBeUndefined();
 
       expect({ calls: music.calls, state: await game.get() }).toEqual({ calls: [], state: lobby });
       expect(logError).toHaveBeenCalledWith(expect.any(String), 'speaker-offline');

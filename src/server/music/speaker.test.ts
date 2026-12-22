@@ -1,4 +1,5 @@
-import { startTestParty, type TestParty } from '../testing/testParty';
+import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
+import { SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
 import { createFakeMusic, type FakeCall, type FakeMusic } from './fakeMusic';
 import { TEST_TRACK_URI } from './musicRoutes';
 
@@ -7,8 +8,13 @@ const PREVIEW = `/api/host/songs/${SPOTIFY_ID}/preview`;
 const STOP_PREVIEW = '/api/host/songs/preview/stop';
 const SPEAKER_TEST = '/api/host/music/test';
 const CHOOSE_SPEAKER = '/api/host/music/speaker';
+const QUIET_VOLUME = '/api/host/music/quiet-volume';
+const REVEAL_VOLUME = '/api/host/music/reveal-volume';
+const REPLAY_SONG = '/api/host/game/replay-song';
+const START_GAME = '/api/host/game/start';
 const deviceId = 'sonos-salon';
 const TIME_TO_OVERTAKE_MS = 50;
+const MAX_IO_TURNS = 1_000;
 
 const volume = (percent: number): FakeCall => ({ action: 'setVolume', deviceId, percent });
 const play = (trackUri: string): FakeCall => ({ action: 'play', deviceId, trackUri, positionMs: 0 });
@@ -22,9 +28,24 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
   let tv: Response;
   let slowPlay: { started: () => void; finished: Promise<void> } | undefined;
 
-  const statusOf = async (route: string): Promise<number> => (await party.send(route)).status;
+  const statusOf = async (route: string, body?: unknown): Promise<number> => (await party.send(route, body)).status;
 
-  const whileBackgroundMusicStarts = async <T>(requests: () => Promise<T>): Promise<T> => {
+  const callsOf = async (requests: () => Promise<unknown>): Promise<FakeCall[]> => {
+    const before = music.calls.length;
+    await requests();
+
+    return music.calls.slice(before);
+  };
+
+  const moveBothSliders = async (): Promise<void> => {
+    await party.send(QUIET_VOLUME, { percent: 15 });
+    await party.send(REVEAL_VOLUME, { percent: 60 });
+  };
+
+  const whileBackgroundMusicStarts = async <T>(
+    requests: () => Promise<T>,
+    finishWhen: 'overtaken' | 'game-started' = 'overtaken',
+  ): Promise<T> => {
     let finish = (): void => undefined;
     const finished = new Promise<void>((resolve) => (finish = resolve));
     const started = new Promise<void>((resolve) => (slowPlay = { started: resolve, finished }));
@@ -32,6 +53,11 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
     await started;
     const answers = requests();
     await wait(TIME_TO_OVERTAKE_MS);
+
+    while (finishWhen === 'game-started' && (await party.game()).phase !== 'playing') {
+      await wait(1);
+    }
+
     finish();
     await speakerChoice;
 
@@ -100,5 +126,99 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
     expect(await statusOf(PREVIEW)).toBe(204);
 
     expect(music.calls).toEqual([{ ...play(`spotify:track:${SPOTIFY_ID}`), deviceId: 'echo-taras' }]);
+  });
+
+  it('moves the volume after the Background music call that still runs', async () => {
+    expect(await whileBackgroundMusicStarts(() => statusOf(QUIET_VOLUME, { percent: 40 }))).toBe(200);
+
+    expect(music.calls).toEqual([...backgroundMusic, volume(40)]);
+  });
+
+  it('refuses a preview that waits while the host starts the game, and plays only the song of the Turn', async () => {
+    await party.join('Kasia');
+
+    const [preview, start] = await whileBackgroundMusicStarts(async () => {
+      const waitingPreview = party.send(PREVIEW);
+      await wait(TIME_TO_OVERTAKE_MS);
+
+      return Promise.all([waitingPreview, party.send(START_GAME)]);
+    }, 'game-started');
+
+    expect(await errorOf(preview)).toEqual([400, 'already-started']);
+    expect(start.status).toBe(204);
+    const { spotifyId } = (await party.game()).table!.turn.card;
+    expect(music.calls).toEqual([
+      ...backgroundMusic,
+      volume(25),
+      { ...play(`spotify:track:${spotifyId}`), positionMs: 30_000 },
+    ]);
+  });
+
+  describe('the volume that plays now', () => {
+    beforeEach(() => party.send(CHOOSE_SPEAKER, { deviceId }));
+
+    it('is the Quiet volume during the Background music', async () => {
+      expect(await callsOf(moveBothSliders)).toEqual([volume(15)]);
+    });
+
+    it.each([
+      ['a preview', PREVIEW],
+      ['the speaker test', SPEAKER_TEST],
+    ])('is the Reveal volume during %s', async (_name, route) => {
+      await party.send(route);
+
+      expect(await callsOf(moveBothSliders)).toEqual([volume(60)]);
+    });
+
+    it('is the Reveal volume during a speaker test in a game, until the song of the Turn plays again', async () => {
+      await party.startGame({ players: ['Kasia'] });
+      expect(await callsOf(moveBothSliders)).toEqual([volume(15)]);
+
+      await party.send(SPEAKER_TEST);
+      expect(await callsOf(moveBothSliders)).toEqual([volume(60)]);
+
+      const { spotifyId } = (await party.game()).table!.turn.card;
+      expect(await callsOf(() => party.send(REPLAY_SONG))).toEqual([
+        volume(15),
+        { ...play(`spotify:track:${spotifyId}`), positionMs: 30_000 },
+      ]);
+      expect(await callsOf(moveBothSliders)).toEqual([volume(15)]);
+    });
+
+    it('is the Quiet volume again after a game', async () => {
+      await party.startGame({ players: ['Kasia'] });
+      await party.send('/api/host/game/end-game');
+
+      expect(await callsOf(moveBothSliders)).toEqual([volume(15)]);
+    });
+  });
+
+  describe('Background music and an offline speaker', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      ['a preview', PREVIEW],
+      ['the speaker test', SPEAKER_TEST],
+    ])('plays the next random song after %s that found the speaker offline', async (_name, route) => {
+      await party.send(CHOOSE_SPEAKER, { deviceId });
+      const { devices } = music.player;
+      music.player.devices = async () => [];
+      expect(await errorOf(await party.send(route))).toEqual([409, 'speaker-offline']);
+      music.player.devices = devices;
+      expect(music.calls).toEqual(backgroundMusic);
+
+      await jest.advanceTimersByTimeAsync(SONG_LENGTH_FALLBACK_MS);
+
+      for (let tries = 0; music.calls.length < 4 && tries < MAX_IO_TURNS; tries++) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+
+      expect(music.calls).toEqual([...backgroundMusic, ...backgroundMusic]);
+    });
   });
 });

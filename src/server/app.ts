@@ -16,6 +16,7 @@ import { findPlayerByKey } from './game/lobby';
 import { withMusic } from './game/musicEffect';
 import { Refusal } from './game/refusal';
 import { withClockOverride } from './game/settings';
+import { turnStepOf } from './game/turn';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
@@ -143,7 +144,7 @@ export const createApp = ({
       }
 
       clearTimeout(noTvTimeout);
-      noTvTimeout = setTimeout(() => void effects.stopBackgroundMusic(), NO_TV_GRACE_MS).unref();
+      noTvTimeout = setTimeout(() => void speaker.stopBackgroundMusic(), NO_TV_GRACE_MS).unref();
     },
   });
   const saveChange = createChangeGame(game, hub, log);
@@ -183,7 +184,7 @@ export const createApp = ({
     dir: collectionsDir,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
-    afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
+    afterCollectionChoice: () => speaker.backgroundMusic.startIfIdle(),
   });
   const yearCheck = createYearCheck({
     dir: collectionsDir,
@@ -205,35 +206,27 @@ export const createApp = ({
   };
 
   const musicSettings = createMusicSettings(store);
-  const speaker = createSpeaker({ music, settings: musicSettings });
-  const playOverBackground = (trackUri: string): Promise<void> =>
-    speaker.playAtRevealVolume(trackUri, effects.backgroundMusic.hold);
+  const speaker = createSpeaker({
+    music,
+    settings: musicSettings,
+    turnStep: async () => turnStepOf(await game.get()),
+    backgroundSongs: async () => (await collections.buildGameDeck()).cards.map(({ spotifyId }) => spotifyId),
+    random: Math.random,
+    canPlayBackground: hub.hasTv,
+  });
   const musicRoutes = createMusicRoutes({
     music,
     settings: musicSettings,
     speaker,
     publicUrl,
     loginOrigin,
-    quietVolumePlays: async () => {
-      const { phase, table } = await game.get();
-
-      return phase === 'playing' ? table?.turn.step !== 'revealed' : !effects.backgroundMusic.isHeld();
-    },
-    afterSpeakerChoice: () => effects.backgroundMusic.start(),
-    playOverBackground,
     now: () => now().getTime(),
   });
   const effects = createTurnEffects({
     game,
     changeGame: changeWith(true),
-    player: music.player,
     speaker,
-    revealVolume: musicRoutes.revealVolume,
-    quietVolume: musicRoutes.quietVolume,
     cover: covers,
-    backgroundSongs: async () => (await collections.buildGameDeck()).cards.map(({ spotifyId }) => spotifyId),
-    random: Math.random,
-    canPlayBackground: hub.hasTv,
   });
   const changeGame = withMusic(changeWith(true), effects);
   const endGameChange = withMusic(changeWith(false), effects);
@@ -248,7 +241,7 @@ export const createApp = ({
     clockTimer.stop();
     isAppStopped = true;
     clearTimeout(noTvTimeout);
-    effects.backgroundMusic.stop();
+    speaker.backgroundMusic.stop();
   };
 
   app.locals.deckIdle = deckLoader.idle;
@@ -293,11 +286,7 @@ export const createApp = ({
     switchedOffSongs,
     game,
     changeGame,
-    preview: (spotifyId) => playOverBackground(`spotify:track:${spotifyId}`),
-    stopPreview: async () => {
-      await speaker.pause();
-      await effects.backgroundMusic.release();
-    },
+    speaker,
     songEdits,
   });
   const playerRoutes = createPlayerRoutes({ game, hostActions, hub, changeGame, now });
@@ -306,7 +295,7 @@ export const createApp = ({
     '/host',
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(204).end()),
-    createHostRoutes({ game, hub, publicUrl, afterTvOpen: () => effects.backgroundMusic.startIfIdle() }),
+    createHostRoutes({ game, hub, publicUrl, afterTvOpen: speaker.backgroundMusic.startIfIdle }),
     hostActions.host,
     musicRoutes.host,
     collections.host,

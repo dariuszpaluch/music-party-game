@@ -24,6 +24,7 @@ import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
 import { MusicError } from '../music/musicPlayer';
+import type { Speaker } from '../music/speaker';
 import { plain } from '../text/normalize';
 import type { SongEditsStore } from './songEdits';
 import type { SwitchedOffSongs } from './switchedOffSongs';
@@ -64,8 +65,7 @@ type SongRouteOptions = {
   switchedOffSongs: SwitchedOffSongs;
   game: GameDocument;
   changeGame: ChangeGame;
-  preview: (spotifyId: string) => Promise<void>;
-  stopPreview: () => Promise<void>;
+  speaker: Pick<Speaker, 'playOverBackground' | 'returnToBackground'>;
   songEdits: SongEditsStore;
 };
 
@@ -116,8 +116,7 @@ export const createSongRoutes = ({
   switchedOffSongs,
   game,
   changeGame,
-  preview,
-  stopPreview,
+  speaker,
   songEdits,
 }: SongRouteOptions) => {
   const host = express.Router();
@@ -274,13 +273,13 @@ export const createSongRoutes = ({
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
 
     await refuseWhileGameRuns();
-    await preview(spotifyId);
+    await speaker.playOverBackground(`spotify:track:${spotifyId}`, refuseWhileGameRuns);
     res.status(204).end();
   });
 
   host.post('/songs/preview/stop', async (_req, res) => {
     await refuseWhileGameRuns();
-    await stopPreview();
+    await speaker.returnToBackground();
     res.status(204).end();
   });
 
