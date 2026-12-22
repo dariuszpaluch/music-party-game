@@ -1,4 +1,4 @@
-import { parseCollectionCsv } from './parseCsv';
+import { parseCollectionRows } from './parseCsv';
 import { setYearInCsv } from './setYearInCsv';
 import type { SongYear } from './songYear';
 
@@ -146,7 +146,7 @@ describe('setYearInCsv', () => {
 
   it('writes a file that the reader takes back with the new year and `confirmed`', () => {
     const csv = `artist,title,year,spotify\nA,One,1980,${link('T1')}\nB,Two,1990,${link('T2')}\n`;
-    const { rows } = parseCollectionCsv(setYearInCsv(csv, 'T1', confirmed(1977))?.text ?? '');
+    const { rows } = parseCollectionRows(setYearInCsv(csv, 'T1', confirmed(1977))?.text ?? '');
 
     expect(rows).toEqual([
       {
