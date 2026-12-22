@@ -158,7 +158,7 @@ export const createApp = ({
     store,
     dir: collectionsDir,
     log: (message) => console.error(`[${NAME}] ${message}`),
-  }).catch((error: unknown) => console.error(`[${NAME}] moving the Confirmed years failed`, error));
+  }).catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error));
   const switchedOffSongs = createSwitchedOffSongs({ store });
   const collections = createCollections({
     store,
