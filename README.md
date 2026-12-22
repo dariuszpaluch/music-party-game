@@ -108,7 +108,7 @@ The app reads its variables in one place, `src/config.ts`.
 
 The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new Collection needs only new files in the folder, no code change. The repo has only a sample Collection for `pnpm dev` (`decks/sample/`). You make your own, or you convert a list you already have.
 
-- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year` and `status` are optional, other columns are ignored. The app writes `year` and the status `confirmed` when you confirm or change a year in the song list; it keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year`, `status` and `proposed_musicbrainz` are optional, other columns are ignored. The app writes `year` and the status `confirmed` when you confirm or change a year in the song list. A year check writes the status `auto-confirmed` or `to-confirm`, and the other year from MusicBrainz in `proposed_musicbrainz`. The app keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
 - A row without title, artist or year gets them from Spotify when a game starts. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
 - Each year the app changes in a CSV file adds a line to `year-changes.log` in the same folder, with the old and the new year. The app never reads this file.
@@ -145,7 +145,7 @@ I play with my own Collections. They are not in the repo. If you want them, writ
 
 ## Data
 
-The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), and the switched-off songs. The years from MusicBrainz stay only in memory, and your year fixes go into the CSV files.
+The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), and the switched-off songs. The results of a year check and your year fixes go into the CSV files.
 
 The app does not keep the data it gets from Spotify (title, artist, year, cover). It deletes it when the host presses "Zakończ grę" (End game), starts a new game, or at a server restart after a game ended. The end screen of a running server still shows the last song, so the data stays until the host leaves it. The app keeps the Spotify ids, your edits and the switched-off songs. It writes a CSV file only to save a year you confirmed or fixed. The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`: they can hold the Spotify data of a running game for their retention time. Details: [`docs/features/collections-and-songs.md`](docs/features/collections-and-songs.md).
 
