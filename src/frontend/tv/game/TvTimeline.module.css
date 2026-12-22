@@ -1,0 +1,119 @@
+/* The board is drawn for a screen 810 px high (`timelineRows.ts`): every length is in those pixels (--u), so the cards
+   grow with the screen height: a row card is 140x162 at 1440x810 and 187x216 at 1920x1080 */
+.timeline {
+  --u: calc(100vh / 810);
+  --space: calc(12 * var(--u));
+  --card-height: calc(162 * var(--u));
+
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(24 * var(--u));
+  min-height: 0;
+}
+
+.place {
+  position: relative;
+  flex: none;
+}
+
+/* Two classes, so these sizes win over the card's own size class */
+.timeline .card {
+  --card-w: calc(140 * var(--u));
+  --card-h: var(--card-height);
+  --big: calc(48 * var(--u));
+  --small: calc(15 * var(--u));
+  --pad: calc(12 * var(--u));
+  --w: var(--card-w);
+  --h: var(--card-h);
+  --q: calc(56 * var(--u));
+  --bars: calc(36 * var(--u));
+}
+
+/* The big cards sit at the top of the box too, in the middle of the height of two rows, so the answer of the Reveal
+   under them does not move them */
+.big {
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space);
+  padding-top: calc((2 * var(--card-height) + 3 * var(--space) - 200 * var(--u)) / 2);
+}
+
+.big .card {
+  --card-w: calc(200 * var(--u));
+  --card-h: calc(200 * var(--u));
+  --big: calc(60 * var(--u));
+  --small: calc(16 * var(--u));
+  --pad: calc(16 * var(--u));
+  --q: calc(64 * var(--u));
+  --bars: calc(40 * var(--u));
+}
+
+/* The rows sit at the top of the box, so a Reveal with the answer under them keeps them where the Turn showed them */
+.rows {
+  flex: none;
+  align-items: stretch;
+}
+
+/* The Reveal takes room for its answer from the rows: then the window cuts the row without the card of the Turn
+   (`focusBelow`: the upper row) */
+.cutsRow {
+  flex-shrink: 1;
+}
+
+.window {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.focusBelow {
+  justify-content: flex-end;
+}
+
+/* Exactly two rows; the space above and below them keeps the name chip and the frame of a card whole.
+   1 px less, so a rounded pixel of the next row never shows */
+.frame {
+  flex: none;
+  height: calc(2 * var(--card-height) + 3 * var(--space) - 1px);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--per-row), calc(140 * var(--u)));
+  justify-content: center;
+  gap: var(--space);
+  padding-block: var(--space);
+  transform: translateY(calc(var(--top-row) * -1 * (var(--card-height) + var(--space))));
+}
+
+/* No row above leaves room for the chip over a card, so it sits on the top edge of the card */
+.rows .card {
+  --chip-top: calc(-12 * var(--u));
+}
+
+.bar {
+  flex: none;
+  align-self: center;
+  width: 6px;
+  height: calc(2 * var(--card-height) + var(--space));
+  max-height: 100%;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.thumb {
+  height: calc(100% * 2 / var(--row-count));
+  border-radius: 3px;
+  background: var(--text-3);
+  transform: translateY(calc(100% * var(--top-row) / 2));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grid,
+  .thumb {
+    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}

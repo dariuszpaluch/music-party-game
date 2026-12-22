@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { SONG_TABS, SONGS_PAGE_SIZE, type SongCollectionFilter, type SongRow, type SongTab } from '../../shared/songs';
 import { Button } from '../ui/Button';
+import { Checkbox } from '../ui/Checkbox';
 import { Input } from '../ui/Input';
 import { Segmented } from '../ui/Segmented';
 import { Select } from '../ui/Select';
+import { Spinner } from '../ui/Spinner';
 import { Modal } from './Modal';
 import { SongEditDialog } from './SongEditDialog';
 import { SongListRow, type CheckState } from './SongListRow';
@@ -13,9 +15,10 @@ import styles from './SongListScreen.module.css';
 import { useTvText } from './tvLang';
 import { useSongs } from './useSongs';
 import { useYears } from './useYears';
-import { YearsBand } from './YearsBand';
+import { YearCheckProgress } from './YearCheckProgress';
 
 const SEARCH_DEBOUNCE_MS = 250;
+const LOAD_MORE_MARGIN = '200px';
 
 type SongListScreenProps = {
   canPreview: boolean;
@@ -29,31 +32,67 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
   const [q, setQ] = useState('');
   const [collection, setCollection] = useState<SongCollectionFilter>('picked');
   const [tab, setTab] = useState<SongTab>(initialTab);
-  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(SONGS_PAGE_SIZE);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState<SongRow | null>(null);
+  const listRef = useRef<HTMLElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const allRef = useRef<HTMLInputElement>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
   const refreshKey = job ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}` : undefined;
-  const { data, loadFailed, problem, toggle, preview, stopPreview, save } = useSongs({
+  const { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, fixYear } = useSongs({
     q,
     collection,
     tab,
-    page,
+    limit,
     refreshKey,
   });
+  const items = data?.items ?? [];
+  const hasMore = data !== undefined && items.length === limit && data.total > limit;
+  const selectedIds = items.map(({ spotifyId }) => spotifyId).filter((id) => selected.has(id));
+  const isAllSelected = items.length > 0 && selectedIds.length === items.length;
+
+  const startOver = (): void => {
+    setLimit(SONGS_PAGE_SIZE);
+    setSelected(new Set());
+  };
 
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      setQ(search);
-      setPage(1);
-    }, SEARCH_DEBOUNCE_MS);
+    const timeout = setTimeout(() => setQ(search), SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timeout);
   }, [search]);
 
-  const first = data ? (page - 1) * SONGS_PAGE_SIZE + 1 : 0;
-  const last = data ? first + data.items.length - 1 : 0;
-  const lastPage = data ? Math.max(1, Math.ceil(data.total / SONGS_PAGE_SIZE)) : 1;
+  useEffect(() => {
+    if (!hasMore || !moreRef.current) {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && setLimit(limit + SONGS_PAGE_SIZE), {
+      root: listRef.current,
+      rootMargin: LOAD_MORE_MARGIN,
+    });
+    observer.observe(moreRef.current);
+
+    return () => observer.disconnect();
+  }, [hasMore, limit]);
+
+  useEffect(() => {
+    if (allRef.current) {
+      allRef.current.indeterminate = selectedIds.length > 0 && !isAllSelected;
+    }
+  });
+
+  const toggleSelected = ({ spotifyId }: SongRow): void => {
+    const next = new Set(selected);
+
+    if (!next.delete(spotifyId)) {
+      next.add(spotifyId);
+    }
+
+    setSelected(next);
+  };
 
   const checkOf = (spotifyId: string): CheckState => {
     if (job?.current?.spotifyId === spotifyId) {
@@ -64,7 +103,23 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
   };
 
   return (
-    <Modal title={t.songsTitle} onClose={onClose} testId="songs" className={styles.dialog}>
+    <Modal
+      title={t.songsTitle}
+      onClose={onClose}
+      testId="songs"
+      className={styles.dialog}
+      titleExtra={
+        <>
+          {data && (
+            <span className={styles.count} data-testid="songs-count">
+              {t.songsCount(data.scope, data.switchedOff)}
+            </span>
+          )}
+          <span className={styles.spacer} />
+          {job?.running && <YearCheckProgress job={job} onStop={() => void stop()} />}
+        </>
+      }
+    >
       <p className={styles.lead}>{t.songsLead}</p>
       <div className={styles.filters}>
         <Input
@@ -75,7 +130,10 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
           placeholder={t.songsSearchPlaceholder}
           value={search}
           data-testid="songs-search"
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            startOver();
+          }}
         />
         <label htmlFor="collection-filter" className={styles.collectionLabel}>
           {t.songsCollectionLabel}
@@ -86,7 +144,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
           data-testid="songs-collection"
           onChange={(event) => {
             setCollection(event.target.value as SongCollectionFilter);
-            setPage(1);
+            startOver();
           }}
         >
           <option value="picked">{t.songsCollectionPicked(data?.picked.length ?? 0)}</option>
@@ -109,49 +167,97 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
           value={tab}
           onChange={(next) => {
             setTab(next);
-            setPage(1);
+            startOver();
           }}
         />
-        {data && (
-          <span className={styles.count} data-testid="songs-count">
-            {t.songsCount(data.scope, data.switchedOff)}
-          </span>
-        )}
       </div>
 
-      {job && <YearsBand job={job} onCheckAll={() => void start()} onStop={() => void stop()} />}
+      {selectedIds.length > 0 && (
+        <div className={styles.selection} role="toolbar" aria-label={t.songsSelection} data-testid="songs-selection">
+          <b className={styles.selected} data-testid="songs-selected">
+            {t.songsSelected(selectedIds.length)}
+          </b>
+          <span className={styles.spacer} />
+          <Button
+            size="sm"
+            icon="ban"
+            data-testid="songs-switch-off"
+            onClick={() => void switchSongs(selectedIds, false)}
+          >
+            {t.songsSwitchOff}
+          </Button>
+          <Button
+            size="sm"
+            icon="check"
+            data-testid="songs-switch-on"
+            onClick={() => void switchSongs(selectedIds, true)}
+          >
+            {t.songsSwitchOn}
+          </Button>
+          <Button size="sm" icon="search" data-testid="songs-check-years" onClick={() => void start(selectedIds)}>
+            {t.songsCheckYears}
+          </Button>
+          <Button size="sm" variant="ghost" data-testid="songs-unselect" onClick={() => setSelected(new Set())}>
+            {t.songsUnselect}
+          </Button>
+        </div>
+      )}
+      {job?.stopped && !job.running && (
+        <p className={styles.problem} role="alert" data-testid="years-stopped">
+          {t.yearsStopped}
+        </p>
+      )}
       {failed && (
         <p className={styles.problem} role="alert" data-testid="years-problem">
           {t.yearsFailed}
         </p>
       )}
 
-      <section aria-label={t.songsTitle} className={styles.list}>
-        <div className={`${styles.head} ${listStyles.cols}`} aria-hidden="true">
-          <span>{t.songsColumns.on}</span>
-          <span>{t.songsColumns.year}</span>
-          <span>{t.songsColumns.title}</span>
-          <span>{t.songsColumns.artist}</span>
-          <span>{t.songsColumns.collection}</span>
-          <span>{t.songsColumns.source}</span>
-          <span className={styles.lastHead}>{t.songsColumns.preview}</span>
+      <section ref={listRef} aria-label={t.songsTitle} className={styles.list}>
+        <div className={`${styles.head} ${listStyles.cols}`}>
+          <Checkbox
+            ref={allRef}
+            checked={isAllSelected}
+            disabled={!items.length}
+            aria-label={t.songsSelectAll}
+            data-testid="songs-select-all"
+            onChange={() => setSelected(new Set(isAllSelected ? [] : items.map(({ spotifyId }) => spotifyId)))}
+          />
+          <span aria-hidden="true">{t.songsColumns.on}</span>
+          <span aria-hidden="true">{t.songsColumns.year}</span>
+          <span aria-hidden="true">{t.songsColumns.title}</span>
+          <span aria-hidden="true">{t.songsColumns.artist}</span>
+          <span aria-hidden="true">{t.songsColumns.collection}</span>
+          <span aria-hidden="true">{t.songsColumns.source}</span>
+          <span aria-hidden="true" className={styles.lastHead}>
+            {t.songsColumns.preview}
+          </span>
         </div>
-        {data?.items.map((song) => (
+        {items.map((song) => (
           <SongListRow
             key={song.spotifyId}
             song={song}
             collectionName={
-              data.available.find(({ code }) => code === song.collections[0])?.name ?? song.collections[0]
+              data?.available.find(({ code }) => code === song.collections[0])?.name ?? song.collections[0]
             }
             check={checkOf(song.spotifyId)}
+            isSelected={selected.has(song.spotifyId)}
             canPreview={canPreview}
+            onSelect={toggleSelected}
             onToggle={(row) => void toggle(row)}
             onPreview={(row) => void preview(row)}
             onCheck={(row) => void start([row.spotifyId])}
             onEdit={setEditing}
+            onFixYear={(row, year) => void fixYear(row, year)}
           />
         ))}
-        {data && !data.items.length && <p className={styles.empty}>{t.songsEmpty}</p>}
+        {data && !items.length && <p className={styles.empty}>{t.songsEmpty}</p>}
+        {hasMore && (
+          <div ref={moreRef} className={styles.more} data-testid="songs-more">
+            <Spinner />
+            {t.songsLoadingMore}
+          </div>
+        )}
       </section>
       {loadFailed && (
         <p className={styles.problem} role="alert" data-testid="songs-problem">
@@ -166,23 +272,15 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
 
       <footer className={styles.footer}>
         <span className={styles.note} data-testid="songs-range">
-          {data && data.total > 0 && t.songsRange(first, last, data.total)}
+          {data && data.total > 0 && t.songsRange(1, items.length, data.total)}
         </span>
-        <div className={styles.pager}>
-          <Button disabled={page <= 1} data-testid="songs-prev" onClick={() => setPage(page - 1)}>
-            {t.songsPrev}
-          </Button>
-          <Button disabled={page >= lastPage} data-testid="songs-next" onClick={() => setPage(page + 1)}>
-            {t.songsNext}
-          </Button>
-          <Button variant="primary" icon="chevron-left" data-testid="songs-close" onClick={onClose}>
-            {t.songsBack}
-          </Button>
-        </div>
+        <Button variant="primary" icon="chevron-left" data-testid="songs-close" onClick={onClose}>
+          {t.songsBack}
+        </Button>
       </footer>
       {editing && (
         <SongEditDialog
-          song={data?.items.find((row) => row.spotifyId === editing.spotifyId) ?? editing}
+          song={items.find((row) => row.spotifyId === editing.spotifyId) ?? editing}
           canPreview={canPreview}
           onSave={save}
           onPreview={preview}

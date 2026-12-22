@@ -1,0 +1,96 @@
+import type { Page } from '@playwright/test';
+
+import { expect, expectTokens, knowTitle, startGame, test } from './support';
+import { activePhones, setUpTable } from './table';
+
+const turnCard = async (page: Page): Promise<{ title: string; artist: string; year: number }> =>
+  (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string; year: number };
+
+const sayAnswer = async (phone: Page): Promise<void> => {
+  await phone.getByTestId('position-0').click();
+  await phone.getByTestId('confirm-selection').click();
+  await knowTitle(phone);
+  await phone.getByTestId('give-answer').click();
+};
+
+test(
+  'the Phone host gives the Verdict on the phone, for another player and in their own Turn',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    expect((await page.request.post('/api/host/game/settings', { data: { answerMode: 'voice' } })).status()).toBe(204);
+    await startGame(tv);
+    const { name, active, otherName, other: phoneHost } = await activePhones(tv, phones);
+
+    await tv.getByTestId('game-settings-open').click();
+    await expect(tv.getByTestId('phone-host')).toHaveValue('');
+    await tv.getByTestId('phone-host').selectOption({ label: otherName });
+    await tv.getByTestId('settings-close').click();
+
+    const firstCard = await turnCard(page);
+    await sayAnswer(active);
+
+    const verdict = phoneHost.getByTestId('phone-verdict');
+    await expect(verdict).toContainText(`Odpowiedź: ${name}`);
+    await expect(phoneHost.getByTestId('phone-verdict-right-answer')).toContainText(firstCard.title);
+    await expect(active.getByTestId('phone-verdict')).toHaveCount(0);
+    await expect(tv.getByTestId('verdict-give')).toBeVisible();
+
+    await phoneHost.getByTestId('phone-verdict-give').click();
+
+    await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
+    await expect(tv.getByTestId('verdict-give')).toHaveCount(0);
+    await expect(verdict).toHaveCount(0);
+    await expectTokens(active, 3);
+
+    await tv.getByTestId('next-turn').click();
+    await expect(tv.getByTestId('active-player')).toHaveText(otherName);
+    const ownCard = await turnCard(page);
+    await sayAnswer(phoneHost);
+
+    await expect(verdict).toContainText('Twoja odpowiedź');
+    await expect(verdict).not.toContainText(/łaś|łeś/);
+    await expect(phoneHost.getByTestId('phone-verdict-right-answer')).toContainText(ownCard.title);
+    await phoneHost.getByTestId('phone-verdict-no').click();
+
+    await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
+    await expect(verdict).toHaveCount(0);
+    await expectTokens(phoneHost, 2);
+  },
+);
+
+test(
+  'the Phone host pauses, resumes and presses Next in the Host sheet',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    expect((await page.request.post('/api/host/game/settings', { data: { answerMode: 'voice' } })).status()).toBe(204);
+    await startGame(tv);
+    const { active, otherName, other: phoneHost } = await activePhones(tv, phones);
+    await expect(phoneHost.getByTestId('host-sheet-open')).toHaveCount(0);
+    await tv.getByTestId('game-settings-open').click();
+    await tv.getByTestId('phone-host').selectOption({ label: otherName });
+    await tv.getByTestId('settings-close').click();
+    await expect(active.getByTestId('host-sheet-open')).toHaveCount(0);
+    const sheet = phoneHost.getByTestId('host-sheet');
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await sheet.getByTestId('pause-toggle').click();
+
+    await expect(sheet).toHaveCount(0);
+    await expect(tv.getByTestId('paused-banner')).toBeVisible();
+    await expect(active.getByTestId('phone-paused')).toBeVisible();
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await expect(sheet.getByTestId('next-turn')).toBeDisabled();
+    await sheet.getByTestId('pause-toggle').click();
+
+    await expect(tv.getByTestId('paused-banner')).toHaveCount(0);
+    await sayAnswer(active);
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await sheet.getByTestId('next-turn').click();
+
+    await expect(sheet).toHaveCount(0);
+    await expect(tv.getByTestId('active-player')).toHaveText(otherName);
+  },
+);

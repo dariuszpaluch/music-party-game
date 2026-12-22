@@ -33,6 +33,7 @@ describe('game settings', () => {
       times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
       answerMode: 'type',
       songStart: 30,
+      phoneHost: null,
     });
     expect(clockSettingMs(game, 'selection')).toBe(60_000);
     expect(clockSettingMs(game, 'autoAdvance')).toBe(20_000);
@@ -53,6 +54,7 @@ describe('game settings', () => {
       times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
       answerMode: 'voice',
       songStart: 0,
+      phoneHost: null,
     });
   });
 
@@ -62,6 +64,7 @@ describe('game settings', () => {
       times: { selection: 60, answerVoice: 10, answerType: 30, steal: 10, thiefSelection: 10, autoAdvance: 20 },
       answerMode: 'voice',
       songStart: 30,
+      phoneHost: null,
     });
     expect(setSettings(lobby, { songStart: 0 }).settings).toEqual({ ...lobby.settings, songStart: 0 });
     expect(setSettings(playing(), { times: { selection: 90 } }).settings.times.selection).toBe(90);

@@ -1,15 +1,12 @@
-.top {
-  display: grid;
-  flex: none;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
-}
-
+/* The song card fills the corner of the L; the space under it shows where the tab joins the Timeline */
 .song {
   display: flex;
+  flex: 1;
+  align-self: stretch;
   align-items: center;
-  gap: 24px;
+  gap: 16px;
   min-width: 0;
+  margin: 0 0 16px 8px;
   padding: 20px;
   border-radius: var(--radius-xl);
   color: var(--bg);
@@ -23,8 +20,8 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 160px;
-  height: 160px;
+  height: 100%;
+  aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--bg);
@@ -50,21 +47,19 @@
 }
 
 .artist {
-  display: -webkit-box;
   overflow: hidden;
   font-size: 20px;
   font-weight: 700;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .year {
   font-family: var(--font-year);
   font-style: italic;
   font-weight: 900;
-  /* 4 italic digits are about 2.2 em wide: 42cqi keeps "2010" inside a narrow column; 80px when it fits */
-  font-size: min(80px, 42cqi);
+  /* 4 italic digits are about 2.2 em wide: 42cqi keeps "2010" inside a narrow column; 64px when it fits */
+  font-size: min(64px, 42cqi);
   line-height: 0.9;
   letter-spacing: -2px;
 }
@@ -74,24 +69,11 @@
   overflow: hidden;
   font-style: italic;
   font-weight: 600;
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.1;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.result {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 22px 24px;
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-}
-
-.outlined {
-  box-shadow: inset 0 0 0 2px var(--player);
 }
 
 /* A stolen card: the timeline box of the thief has a lime neon frame */
@@ -115,10 +97,19 @@
   background: var(--steal);
 }
 
+/* The result of the Turn in one row of the player tab: the Timeline shows where the card went */
+.resultRow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
 .avatar {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 56px;
+  height: 56px;
   border-radius: 30%;
 }
 
@@ -131,16 +122,21 @@
   white-space: nowrap;
 }
 
+.playerName {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .outcome {
   display: flex;
   flex: none;
   margin-left: auto;
-}
-
-.sentence {
-  font-size: 17px;
-  line-height: 1.45;
-  color: var(--text-2);
 }
 
 .answer {
@@ -201,8 +197,16 @@
   position: relative;
 }
 
-/* The new card has a neon frame in its year colour (`SongCard` `glow` is clipped by the scrolling timeline) */
-.landed,
+/* The new card takes the place of the "?" card with no move, in a lime frame. `SongCard` `glow` is clipped by the
+   window of the rows */
+.landed {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--steal),
+    0 0 8px 5px color-mix(in srgb, var(--steal) 50%, transparent);
+}
+
+/* The stolen card has a neon frame in its year colour */
 .flying {
   box-shadow:
     0 0 0 3px var(--bg),
@@ -216,10 +220,17 @@
   opacity: 0.45;
 }
 
-/* Above the falling card, where the turn shows the player's name over the "?" card */
-.fallsTag {
+/* Where the Turn shows the name chip of the "?" card: above a big card, on the top edge of a row card (`--chip-top`) */
+.cardTag {
   position: absolute;
-  top: -30px;
+  z-index: 1;
+  top: var(--chip-top, -32px);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fallsTag {
   text-transform: uppercase;
 }
 
@@ -229,9 +240,12 @@
   }
 
   .falling {
-    animation:
-      fall 1.4s ease-in 0.8s forwards,
-      close-space 0.4s ease-in-out 2.2s forwards;
+    animation: fall 1.4s ease-in 0.8s forwards;
+  }
+
+  /* The place of the Timeline that holds the falling card */
+  :has(> .falling) {
+    animation: close-space 0.4s ease-in-out 2.2s forwards;
   }
 }
 
@@ -254,27 +268,18 @@
   }
 }
 
-/* After the fall the empty place closes; the negative margin takes back the space after the card */
+/* After the fall the empty place closes: in a row of big cards it gets narrow, and the negative margin takes back the
+   space after it. At the end it leaves the Timeline, so in the grid of rows the next cards move up one place */
 @keyframes close-space {
   to {
     width: 0;
-    padding-inline: 0;
-    margin-inline-end: -28px;
+    margin-inline-end: calc(-1 * var(--space));
+    display: none;
   }
 }
 
-/* On a laptop a long artist takes one line, so the song tile stays as tall as the cover; the result tile is flatter
-   and the label of the answer starts its first line, so a long answer leaves room for the cards */
+/* On a laptop the label of the answer starts its first line, so a long answer leaves room for the cards */
 @media (max-height: 900px) {
-  .artist {
-    -webkit-line-clamp: 1;
-  }
-
-  .result {
-    gap: 8px;
-    padding: 14px 20px;
-  }
-
   .answer {
     row-gap: 8px;
     padding: 8px 12px;
@@ -289,15 +294,21 @@
   }
 }
 
-/* What the steals did, at the bottom of the timeline box; the title is on the row of the first player, so the cards
-   keep their room */
-.stealPanel {
+/* The answer and the steals under the cards, so the cards stay where the Turn showed them */
+.results {
   display: flex;
   flex: none;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* What the steals did; the title is on the row of the first player, so the cards keep their room */
+.stealPanel {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 20px;
-  margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
@@ -324,7 +335,7 @@
   min-width: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.1;
   color: var(--text);
   overflow-wrap: anywhere;
@@ -352,5 +363,44 @@
   from {
     opacity: 0;
     transform: translateY(-220px) scale(1.4) rotate(-8deg);
+  }
+}
+
+/* A small laptop: the tab row is 112 px, so the song card and the result row are flatter */
+@media (max-height: 780px) {
+  .song {
+    gap: 12px;
+    margin-bottom: 8px;
+    padding: 10px;
+  }
+
+  .cover {
+    font-size: 11px;
+  }
+
+  .cover svg {
+    display: none;
+  }
+
+  .artist {
+    font-size: 15px;
+  }
+
+  .year {
+    font-size: min(36px, 42cqi);
+  }
+
+  .title {
+    font-size: 16px;
+    -webkit-line-clamp: 1;
+  }
+
+  .avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .playerName {
+    font-size: 32px;
   }
 }

@@ -4,7 +4,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { DEFAULT_SETTINGS } from '../../shared/game';
+import { DEFAULT_SETTINGS, type PublicPlayer } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { SettingsDialog } from './SettingsDialog';
 import type { useMusic } from './useMusic';
@@ -72,5 +72,46 @@ describe('SettingsDialog', () => {
     expect(host.querySelector('[data-testid="game-settings-problem"]')?.textContent).toBe(
       t.gameErrors['already-started'],
     );
+  });
+
+  it('chooses the Phone host among the players with a phone, and "Nikt" clears the choice', async () => {
+    const player = (id: string, phone: boolean): PublicPlayer => ({
+      id,
+      name: id,
+      color: '#33c0e4',
+      avatar: 'avatar-1',
+      phone,
+      tokens: 2,
+      timeline: [],
+      stats: { steals: 0, right: 0 },
+    });
+    act(() =>
+      root.render(
+        <SettingsDialog
+          variant="game"
+          paused={false}
+          settings={{ ...DEFAULT_SETTINGS, phoneHost: 'Ola' }}
+          music={music}
+          players={[player('Ola', true), player('Babcia', false), player('Kasia', true)]}
+          table={null}
+          onClose={() => undefined}
+        />,
+      ),
+    );
+    const select = host.querySelector<HTMLSelectElement>('[data-testid="phone-host"]')!;
+
+    expect([...select.options].map(({ text }) => text)).toEqual([t.phoneHostNobody, 'Ola', 'Kasia']);
+    expect(select.value).toBe('Ola');
+
+    for (const value of ['Kasia', '']) {
+      select.value = value;
+      await act(async () => select.dispatchEvent(new Event('change', { bubbles: true })));
+    }
+
+    const settingsCalls = fetchMock.mock.calls.filter(([url]) => url === SETTINGS_ROUTE);
+    expect(settingsCalls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+      { phoneHost: 'Kasia' },
+      { phoneHost: null },
+    ]);
   });
 });

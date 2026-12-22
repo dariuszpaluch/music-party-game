@@ -1,0 +1,135 @@
+/* The tab row has a fixed height, so the timeline below never moves when the status line or the clock changes */
+.board {
+  --tab-height: 200px;
+
+  display: grid;
+  flex: 1;
+  grid-template:
+    'tab song' var(--tab-height)
+    'timeline timeline' minmax(0, 1fr)
+    / minmax(0, 1fr) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.tab {
+  display: flex;
+  grid-area: tab;
+  align-items: center;
+  min-width: 0;
+  padding: 24px 28px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface);
+}
+
+.song {
+  display: flex;
+  grid-area: song;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 24px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.timelineBox {
+  display: flex;
+  grid-area: timeline;
+  flex-direction: column;
+  min-height: 0;
+  padding: 24px 28px;
+  border-radius: 0 var(--radius-xl) var(--radius-xl);
+  background: var(--surface);
+}
+
+/* The avatar spans the kicker and the name, so it is big enough to read across a room */
+.who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 20px;
+  min-width: 0;
+}
+
+.who > :not(.bigAvatar) {
+  grid-column: 2;
+}
+
+.bigAvatar {
+  grid-row: span 2;
+  width: 88px;
+  height: 88px;
+  border-radius: 30%;
+}
+
+.kicker {
+  color: var(--text-3);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* One line, so a wide name never takes the room of the song */
+.name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(48px, 4.45vw, 64px);
+  line-height: 1;
+  letter-spacing: -1.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The status line is only for a Phoneless player's turn and the Ask step; the clock says the rest */
+.state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-2);
+  font-size: 18px;
+}
+
+.state svg {
+  flex: none;
+  color: var(--yellow);
+}
+
+@media (max-height: 900px) {
+  .timelineBox {
+    padding: 20px 24px;
+  }
+}
+
+/* A small laptop (1280x720): a flat tab with no kicker, so two rows of cards and the host panel still fit */
+@media (max-height: 780px) {
+  .board {
+    --tab-height: 112px;
+  }
+
+  .tab {
+    padding: 12px 24px;
+  }
+
+  .timelineBox {
+    padding-block: 14px;
+  }
+
+  .kicker {
+    display: none;
+  }
+
+  .name {
+    font-size: 40px;
+  }
+
+  .who {
+    column-gap: 14px;
+  }
+
+  .bigAvatar {
+    width: 64px;
+    height: 64px;
+  }
+}

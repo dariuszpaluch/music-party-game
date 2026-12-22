@@ -40,7 +40,7 @@ export const MeBar = ({
         <span role="img" aria-label={t.meBar(cards, me.tokens, MAX_TOKENS)}>
           <span className={styles.counts} aria-hidden="true">
             <span className={styles.cards}>
-              <Icon name="song-card" size={20} />
+              <Icon name="card" size={20} />
               {cards}
             </span>
             <Tokens count={me.tokens} size="md" lang={t.lang} />

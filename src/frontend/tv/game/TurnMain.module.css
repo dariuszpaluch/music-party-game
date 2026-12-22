@@ -1,4 +1,4 @@
-/* The reveal screen shares the grid and the timeline box. */
+/* The reveal screen shares the grid and the timeline. */
 .main {
   display: grid;
   flex: 1;
@@ -15,121 +15,8 @@
   min-height: 0;
 }
 
-.nowPlaying {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 24px 28px;
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-}
-
-/* The avatar spans the kicker and the name, so it is big enough to read across a room and the tile keeps its height */
-.who {
-  display: grid;
-  flex: 0 1 auto;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  max-width: 60%;
-  gap: 8px 20px;
-  min-width: 0;
-}
-
-.who > :not(.bigAvatar) {
-  grid-column: 2;
-}
-
-.right {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 24px;
-  min-width: 0;
-}
-
-/* The "?" card of the tile keeps its size on every screen, so the tile keeps its height */
-.right .heroMystery {
-  --w: 132px;
-  --h: 150px;
-  --bars: 34px;
-  --q: 52px;
-}
-
-.kicker {
-  color: var(--text-3);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
-
-.bigAvatar {
-  grid-row: span 2;
-  width: 88px;
-  height: 88px;
-  border-radius: 30%;
-}
-
-/* One line, so a wide name never takes the room of the timeline */
-.name {
-  overflow: hidden;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(48px, 4.45vw, 64px);
-  line-height: 1;
-  letter-spacing: -1.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The status line is only for a Phoneless player's turn; the progress pills say the rest */
-.state {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-2);
-  font-size: 18px;
-}
-
-.state svg {
-  flex: none;
-  color: var(--yellow);
-}
-
-.timelineBox {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 18px;
-  min-height: 0;
-  padding: 24px 28px;
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-}
-
-.timelineHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.timelineTitle {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.olderNewer {
-  flex: none;
-  font-size: 15px;
-  color: var(--text-3);
-}
-
-/* A long timeline wraps to the next row (the space between rows leaves room for the chips above the cards); a very long one
-   scrolls down inside its box, the board itself never scrolls */
+/* The reveal timeline and the timeline with the Position buttons the host clicks: it wraps to the next row (the space between rows leaves room
+   for the chips above the cards); a very long one scrolls down inside its box, the board itself never scrolls */
 .timeline {
   display: flex;
   flex: 0 1 auto;
@@ -147,12 +34,6 @@
 .pair {
   display: flex;
   align-items: stretch;
-}
-
-/* The turn timeline: the space between two cards is 16 px; with smaller cards 8 px */
-.spacer {
-  flex: none;
-  width: 16px;
 }
 
 /* A Position is as tall as the cards next to it */
@@ -183,12 +64,6 @@
 .timeline[data-size='xs'] .pair,
 .timeline[data-size='xxs'] .pair {
   display: contents;
-}
-
-.timeline[data-size='sm'] .spacer,
-.timeline[data-size='xs'] .spacer,
-.timeline[data-size='xxs'] .spacer {
-  display: none;
 }
 
 .timeline[data-size='sm'] .inPosition,
@@ -230,59 +105,13 @@
   height: 64px;
 }
 
-/* A laptop screen (1440x810) fits two rows of smaller cards; a 1080p TV keeps the big ones */
-@media (max-height: 900px) {
-  .timelineBox {
-    gap: 12px;
-    padding: 20px 24px;
-  }
-}
-
-/* A small laptop (1280x720): a flatter header tile and rows, so two rows of cards still fit */
+/* A small laptop (1280x720): flatter rows, so two rows of cards still fit; less space above the host panel */
 @media (max-height: 780px) {
-  .nowPlaying {
-    padding: 14px 28px;
-  }
-
-  .bigAvatar {
-    width: 80px;
-    height: 80px;
-  }
-
   .timeline {
     row-gap: 36px;
   }
-}
 
-/* With the host panel under the timeline a small laptop has no room left: the tile drops its small title, and the
-   tile and the timeline box get less padding, so 15 places still fit two rows */
-@media (max-height: 780px) {
   .left[data-host-panel='true'] {
     gap: 14px;
-  }
-
-  .left[data-host-panel='true'] .nowPlaying {
-    padding: 8px 24px;
-  }
-
-  .left[data-host-panel='true'] .timelineBox {
-    padding-block: 14px;
-  }
-
-  .left[data-host-panel='true'] .kicker {
-    display: none;
-  }
-
-  .left[data-host-panel='true'] .name {
-    font-size: 40px;
-  }
-
-  .left[data-host-panel='true'] .who {
-    column-gap: 14px;
-  }
-
-  .left[data-host-panel='true'] .bigAvatar {
-    width: 64px;
-    height: 64px;
   }
 }

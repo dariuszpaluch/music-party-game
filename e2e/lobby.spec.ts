@@ -61,6 +61,34 @@ test(
   },
 );
 
+test(
+  'the waiting tile has the size of a player card, and Dodaj has the height of its field',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+
+    const fullFirstRow = ['Kasia', 'Ola', 'Tomek', 'Marta'];
+
+    for (const name of fullFirstRow) {
+      await party.joinByApi(name);
+    }
+
+    await expect(tv.getByTestId('player-chip')).toHaveCount(fullFirstRow.length);
+
+    for (const height of [810, 1080]) {
+      await tv.setViewportSize({ width: 1440, height });
+      const card = await tv.getByTestId('player-chip').first().boundingBox();
+      const waiting = await tv.getByTestId('lobby-waiting').boundingBox();
+      expect(waiting?.width, `${height}`).toBeCloseTo(card?.width ?? 0, 0);
+      expect(waiting?.height, `${height}`).toBeCloseTo(card?.height ?? 0, 0);
+    }
+
+    const field = await tv.getByTestId('quick-add-name').boundingBox();
+    const add = await tv.getByTestId('quick-add').boundingBox();
+    expect(add?.height).toBe(field?.height);
+  },
+);
+
 test('the lobby header opens the rules and goes full screen', { tag: '@desktop-only' }, async ({ party }) => {
   const tv = await party.openTv();
   await tv.getByTestId('rules-open').click();

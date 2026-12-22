@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { ASK_MS, type ClockName, type GameSettings, type ClockSetting } from '../../shared/game';
+import { refuse } from './refusal';
 import type { GameState } from './state';
 
 const MS_PER_S = 1_000;
@@ -36,11 +37,19 @@ export const clockMs = (state: GameState, clock: ClockName): number => {
   return clockSettingMs(state, clock);
 };
 
-export const setSettings = (state: GameState, { times = {}, answerMode, songStart }: SettingsChange): GameState => ({
+const checkedPhoneHost = (state: GameState, playerId: string | null): string | null =>
+  playerId === null || state.players.some(({ id, phone }) => id === playerId && phone) ? playerId : refuse('no-player');
+
+/** Refuses `no-player` for a Phone host who is not a player with a phone. */
+export const setSettings = (
+  state: GameState,
+  { times = {}, answerMode, songStart, phoneHost }: SettingsChange,
+): GameState => ({
   ...state,
   settings: {
     times: { ...state.settings.times, ...times },
     answerMode: answerMode ?? state.settings.answerMode,
     songStart: songStart ?? state.settings.songStart,
+    phoneHost: phoneHost === undefined ? state.settings.phoneHost : checkedPhoneHost(state, phoneHost),
   },
 });

@@ -41,7 +41,7 @@ export const SKIP_COST = 1;
 export const TRADE_COST = 3;
 export const DEFAULT_TARGET = 10;
 export const MIN_TARGET = 5;
-export const MAX_TARGET = 15;
+export const MAX_TARGET = 20;
 export const ANSWER_MAX_LENGTH = 80;
 
 export const JOIN_ERRORS = [
@@ -79,12 +79,21 @@ export type AnswerMode = (typeof ANSWER_MODES)[number];
 export const VERDICTS = ['pending', 'given', 'none'] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
-/** Settings stay between games. A clock reads its time when it starts, so a change applies from the next clock. `songStart` is in seconds. */
-export type GameSettings = { times: Record<ClockSetting, number>; answerMode: AnswerMode; songStart: number };
+/**
+ * Settings stay between games. A clock reads its time when it starts, so a change applies from the next clock.
+ * `songStart` is in seconds. `phoneHost` is the player id of the Phone host; null: nobody ("Nikt").
+ */
+export type GameSettings = {
+  times: Record<ClockSetting, number>;
+  answerMode: AnswerMode;
+  songStart: number;
+  phoneHost: string | null;
+};
 export const DEFAULT_SETTINGS: GameSettings = {
   times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
   answerMode: 'type',
   songStart: 30,
+  phoneHost: null,
 };
 const MS_PER_S = 1_000;
 /** Each player gets a starting card and the first turn needs one more. */
@@ -255,6 +264,9 @@ export type TvView = {
   next: NextView | null;
 };
 
+/** The host data of the TV view that the Host sheet of the Phone host needs. */
+export type HostSheetView = Pick<TvView, 'turnId' | 'undo' | 'next' | 'settings'>;
+
 export type PlayerView = {
   phase: Phase;
   answerMode: AnswerMode;
@@ -265,6 +277,8 @@ export type PlayerView = {
   standings: Standing[] | null;
   /** My own turn only. Never on the TV. */
   selection: number | null;
+  /** Set only on the phone of the Phone host: what its Host sheet needs. */
+  phoneHost: HostSheetView | null;
 };
 
 export type RemovedView = { removed: true };
@@ -299,6 +313,7 @@ export const GAME_ERRORS = [
   'time-over',
   'has-phone',
   'spotify-failed',
+  'not-phone-host',
 ] as const;
 export type GameError = (typeof GAME_ERRORS)[number];
 

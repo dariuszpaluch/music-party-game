@@ -1,11 +1,12 @@
 import { JOIN_ERRORS } from '../../shared/game';
 import type { JoinProblem } from '../shared/i18n';
+import { TV_ROUTE, type HostRoute } from './hostActions';
 
-export const addPlayer = async (name: string): Promise<JoinProblem | null> => {
+export const addPlayer = async (name: string, { base, headers }: HostRoute = TV_ROUTE): Promise<JoinProblem | null> => {
   try {
-    const res = await fetch('/api/host/players', {
+    const res = await fetch(`${base}/players`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({ name }),
     });
 

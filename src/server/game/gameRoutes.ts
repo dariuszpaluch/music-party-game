@@ -7,6 +7,7 @@ import { SEEK_STEP_MS } from '../../shared/music';
 import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
+import type { HostActionRoutes } from '../player/hostActionRoutes';
 import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import { endGame, setTarget } from './ending';
@@ -45,7 +46,9 @@ const settingsSchema = z.object({
     .optional(),
   answerMode: z.enum(ANSWER_MODES).optional(),
   songStart: songStartSchema.optional(),
+  phoneHost: z.string().nullable().optional(),
 });
+const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict();
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
 const optionalTurnSchema = turnSchema.partial();
@@ -63,12 +66,13 @@ type GameRouteOptions = {
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;
-  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress' | 'forget'>;
+  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress'> & { forget: () => Promise<void> };
   switchedOffSongs: SwitchedOffSongs;
   /** Only for the host's music commands: Replay song, retry and seek. */
   effects: TurnEffects;
   now: () => number;
   random: () => number;
+  hostActions: HostActionRoutes;
 };
 
 /**
@@ -87,8 +91,11 @@ export const createGameRoutes = ({
   effects,
   now,
   random,
+  hostActions,
 }: GameRouteOptions) => {
   const host = express.Router();
+  const player = express.Router();
+
   let starting = false;
   host.post('/game/start', async (_req, res) => {
     if (starting) {
@@ -147,14 +154,14 @@ export const createGameRoutes = ({
     await changeGame((state) => setTarget(state, target));
     res.status(204).end();
   });
-  host.post('/game/settings', async (req, res) => {
-    const change = parseWith(settingsSchema, req.body);
-    await changeGame((state) => setSettings(state, change));
+  hostActions.add('post', '/game/settings', async (req, res, { by, guard }) => {
+    const change = parseWith(by === 'tv' ? settingsSchema : phoneHostSettingsSchema, req.body);
+    await changeGame(guard((state) => setSettings(state, change)));
     res.status(204).end();
   });
-  host.post('/game/next', async (req, res) => {
+  hostActions.add('post', '/game/next', async (req, res, { guard }) => {
     const { turnId } = parseWith(optionalTurnSchema, req.body ?? {});
-    await changeGame((state) => playMove(state, { kind: 'next', turnId }, now()));
+    await changeGame(guard((state) => playMove(state, { kind: 'next', turnId }, now())));
     res.status(204).end();
   });
   host.post('/game/stop-auto-advance', async (req, res) => {
@@ -167,28 +174,31 @@ export const createGameRoutes = ({
     await deckLoader.forget();
     res.status(204).end();
   });
-  host.post('/game/verdict', async (req, res) => {
+  hostActions.add('post', '/game/verdict', async (req, res, { guard }) => {
     const { accepted, turnId } = parseWith(verdictSchema, req.body);
-    await changeGame((state) => playMove(state, { kind: 'verdict', accepted, turnId }, now()));
+    await changeGame(guard((state) => playMove(state, { kind: 'verdict', accepted, turnId }, now())));
     res.status(204).end();
   });
-  host.post('/game/pause', async (_req, res) => {
-    await changeGame((state) => setPaused(state, true, now()));
+  hostActions.add('post', '/game/pause', async (_req, res, { guard }) => {
+    await changeGame(guard((state) => setPaused(state, true, now())));
     res.status(204).end();
   });
-  host.post('/game/resume', async (_req, res) => {
-    await changeGame((state) => setPaused(state, false, now()), 'resume');
+  hostActions.add('post', '/game/resume', async (_req, res, { guard }) => {
+    await changeGame(
+      guard((state) => setPaused(state, false, now())),
+      'resume',
+    );
     res.status(204).end();
   });
-  host.post('/game/omit-song', async (req, res) => {
+  hostActions.add('post', '/game/omit-song', async (req, res, { guard }) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    const { before } = await changeGame((state) => playMove(state, { kind: 'omit-song', turnId }, now()));
+    const { before } = await changeGame(guard((state) => playMove(state, { kind: 'omit-song', turnId }, now())));
     await switchedOffSongs.add(tableOf(before).turn.card.spotifyId);
     res.status(204).end();
   });
-  host.post('/game/repeat-turn', async (req, res) => {
+  hostActions.add('post', '/game/repeat-turn', async (req, res, { guard }) => {
     const { turnId } = parseWith(turnSchema, req.body);
-    await changeGame((state) => playMove(state, { kind: 'repeat-turn', turnId }, now()));
+    await changeGame(guard((state) => playMove(state, { kind: 'repeat-turn', turnId }, now())));
     res.status(204).end();
   });
   host.post('/game/seek', async (_req, res) => {
@@ -232,9 +242,9 @@ export const createGameRoutes = ({
     await changeGame((state) => playMove(state, { kind: 'trade', playerId, by: 'host' }, now()));
     res.status(204).end();
   });
-  host.post('/game/undo', async (req, res) => {
+  hostActions.add('post', '/game/undo', async (req, res, { guard }) => {
     const expected = parseWith(undoSchema, req.body);
-    const { before } = await changeGame((state) => undoLast(state, now(), expected));
+    const { before } = await changeGame(guard((state) => undoLast(state, now(), expected)));
     const undone = before.undo.at(-1);
     const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table?.turn.card.spotifyId : undefined;
 
@@ -261,7 +271,6 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
 
-  const player = express.Router();
   player.post('/player/select', async (req, res) => {
     const { position } = parseWith(positionSchema, req.body);
     const { id } = requirePlayer(await game.get(), playerKeyOf(req));

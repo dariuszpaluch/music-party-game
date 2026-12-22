@@ -78,7 +78,7 @@
 /* The chip with the name floats above the card; the timeline leaves room for it */
 .chip {
   position: absolute;
-  top: -32px;
+  top: var(--chip-top, -32px);
   display: flex;
   max-width: 100%;
 }

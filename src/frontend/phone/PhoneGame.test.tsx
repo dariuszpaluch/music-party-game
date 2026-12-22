@@ -4,12 +4,25 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import type { PublicPlayer, RevealView, Spends, TableView, TurnView } from '../../shared/game';
+import {
+  DEFAULT_SETTINGS,
+  type HostSheetView,
+  type PublicPlayer,
+  type RevealView,
+  type Spends,
+  type TableView,
+  type TurnView,
+} from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
+import { postAction } from '../shared/postAction';
 import { PhoneGame, type PhoneGameView } from './PhoneGame';
 import { sendPlayerAction } from './playerActions';
 
-jest.mock('./playerActions', () => ({ sendPlayerAction: jest.fn(async () => null) }));
+jest.mock('./playerActions', () => ({
+  ...jest.requireActual('./playerActions'),
+  sendPlayerAction: jest.fn(async () => null),
+}));
+jest.mock('../shared/postAction', () => ({ postAction: jest.fn(async () => null) }));
 
 const t = DICTIONARY.pl;
 
@@ -43,6 +56,13 @@ const STEAL_OPEN: TurnView = {
   steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, confirmedSelections: [], thief: null, passed: [] },
 };
 
+const PHONE_HOST: HostSheetView = {
+  turnId: 'turn-1',
+  undo: { move: 'answer', player: 'Kasia', depth: 1 },
+  next: { kind: 'turn', playerId: 'Ola' },
+  settings: DEFAULT_SETTINGS,
+};
+
 const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false };
 const TRADE = { canTrade: true };
 const SKIP = { canSkipSong: true };
@@ -58,6 +78,7 @@ const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<T
     players: [player('Kasia'), me],
     standings: null,
     selection: null,
+    phoneHost: null,
     table: {
       paused: false,
       turnSkip: [],
@@ -95,6 +116,143 @@ describe('PhoneGame frame', () => {
   afterEach(() => {
     act(() => root.unmount());
     host.remove();
+  });
+
+  describe('the Verdict of the Phone host', () => {
+    const REVEAL: RevealView = {
+      turnId: 'turn-1',
+      card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
+      cover: null,
+      outcome: 'right',
+      answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
+      steals: [],
+      stolenBy: null,
+    };
+    const revealedFor = (playerId: string): PhoneGameView => ({
+      ...gameView({ ...STEAL_OPEN, playerId, step: 'revealed', steal: null, reveal: REVEAL }),
+      phoneHost: PHONE_HOST,
+    });
+
+    it('shows the right Answer and sends "Dobrze · +1 żeton" or "Źle" for the Turn', () => {
+      show(revealedFor('Kasia'));
+
+      expect(byId('phone-verdict')?.textContent).toContain(t.verdictTitle('Kasia'));
+      expect(byId('phone-verdict-right-answer')?.textContent).toContain('Baśka');
+      expect(byId('phone-verdict-right-answer')?.textContent).toContain('Wilki · 1992');
+      expect(byId('phone-verdict-give')?.textContent).toBe('Dobrze · +1 żeton');
+      expect(byId('phone-verdict-no')?.textContent).toBe('Źle');
+
+      act(() => byId('phone-verdict-give')?.click());
+
+      expect(sendPlayerAction).toHaveBeenCalledWith('x', { name: 'verdict', accepted: true, turnId: 'turn-1' });
+    });
+
+    it('in my own Turn speaks to me with no grammatical gender', () => {
+      show(revealedFor('Ola'));
+
+      expect(byId('phone-verdict')?.textContent).toContain(t.verdictTitleOwn);
+      expect(byId('phone-verdict')?.textContent).not.toMatch(/łaś|łeś|sama|sam\b/);
+      expect(byId('phone-verdict-no')).not.toBeNull();
+    });
+  });
+
+  describe('the Host sheet of the Phone host', () => {
+    const KEY = { 'X-Player-Key': 'x' };
+    const REVEAL: RevealView = {
+      turnId: 'turn-1',
+      card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
+      cover: null,
+      outcome: 'right',
+      answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
+      steals: [],
+      stolenBy: null,
+    };
+    const asPhoneHost = (view: PhoneGameView): PhoneGameView => ({ ...view, phoneHost: PHONE_HOST });
+
+    const openSheet = (view: PhoneGameView): void => {
+      show(asPhoneHost(view));
+      act(() => byId('host-sheet-open')?.click());
+    };
+
+    const flush = () => act(async () => undefined);
+
+    beforeEach(() => jest.mocked(postAction).mockClear());
+
+    it('has the Host button only on the phone of the Phone host', () => {
+      show(gameView(SELECTING));
+      expect(byId('host-sheet-open')).toBeNull();
+
+      show(asPhoneHost(gameView(SELECTING)));
+      expect(byId('host-sheet-open')?.textContent).toBe('Host');
+    });
+
+    it('closes the open sheet when the TV takes the role away, and keeps it closed when the role comes back', () => {
+      openSheet(gameView(SELECTING));
+      expect(byId('host-sheet')).not.toBeNull();
+
+      show(gameView(SELECTING));
+      show(asPhoneHost(gameView(SELECTING)));
+
+      expect(byId('host-sheet')).toBeNull();
+    });
+
+    it('shows the host actions of the TV, and Next is locked before the reveal', () => {
+      openSheet(gameView(SELECTING));
+
+      const sheet = byId('host-sheet')!;
+      expect(sheet.textContent).toContain(t.pause);
+      expect(sheet.textContent).toContain(t.undo);
+      expect(sheet.textContent).toContain(t.omitSong);
+      expect(sheet.textContent).toContain(t.repeatTurn);
+      expect(sheet.textContent).toContain(t.playersButton);
+      expect(sheet.textContent).toContain(t.settings);
+      expect(byId('next-turn')).toHaveProperty('disabled', true);
+      expect(byId('their-turn')).not.toBeNull();
+    });
+
+    it('sends Pause with the Player key and closes the sheet; the game screen stays', async () => {
+      openSheet(gameView(SELECTING));
+
+      act(() => byId('pause-toggle')?.click());
+      await flush();
+
+      expect(postAction).toHaveBeenCalledWith('/api/player/phone-host/game/pause', {}, KEY);
+      expect(byId('host-sheet')).toBeNull();
+      expect(byId('their-turn')).not.toBeNull();
+    });
+
+    it('sends Next for the shown Turn after the reveal, also while a Verdict waits; locked during a Pause', async () => {
+      const revealed = gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null, reveal: REVEAL });
+      openSheet({ ...revealed, table: { ...revealed.table, paused: true } });
+      expect(byId('next-turn')).toHaveProperty('disabled', true);
+      expect(byId('pause-toggle')?.textContent).toBe(t.resume);
+
+      show(asPhoneHost(revealed));
+      expect(byId('next-turn')?.textContent).toContain(t.nextPlayer('Ola'));
+      act(() => byId('next-turn')?.click());
+      await flush();
+
+      expect(postAction).toHaveBeenCalledWith('/api/player/phone-host/game/next', { turnId: 'turn-1' }, KEY);
+      expect(byId('host-sheet')).toBeNull();
+    });
+
+    it('opens the Settings window without the choice of the Phone host, and sends a change with the Player key', () => {
+      openSheet(gameView(SELECTING));
+      act(() => byId('host-sheet-settings')?.click());
+
+      expect(byId('phone-host')).toBeNull();
+      expect(byId('time-selection')).not.toBeNull();
+      act(() => host.querySelector<HTMLElement>('[role="radio"][aria-checked="false"]')?.click());
+
+      expect(postAction).toHaveBeenCalledWith('/api/player/phone-host/game/settings', { answerMode: 'voice' }, KEY);
+    });
+
+    it('opens the Players window', () => {
+      openSheet(gameView(SELECTING));
+      act(() => byId('host-sheet-players')?.click());
+
+      expect(host.querySelectorAll('[data-testid="dialog-player"]')).toHaveLength(2);
+    });
   });
 
   it('shows "me" on top and the wait screen on another turn, with no trade when the view does not allow it', () => {

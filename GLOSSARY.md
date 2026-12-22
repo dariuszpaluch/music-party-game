@@ -75,16 +75,20 @@ _PL_: rok z karty
 The host's look-up of the **Original year** of **Songs** in MusicBrainz.
 _PL_: sprawdzanie lat
 
+**Collection year**:
+The year of a **Song** in its collection file (the CSV). The **Deck** uses it, unless the **Song** has a **Printed year**.
+_PL_: rok z CSV
+
 **Original year**:
-The year of the first release of a **Song**, found by a **Year check**.
+The year of the first release of a **Song**, found by a **Year check**. The server keeps it only in memory, and it never changes the year of a **Card**.
 _PL_: rok z MusicBrainz
 
 **Unsure year**:
-A **Year check** result that the host must look at: no match, or a year that does not agree with the **Collection**.
+A **Song** whose **Original year** differs from its **Collection year**. The Song list warns until the host keeps the **Collection year** or types a year, or until the server restarts.
 _PL_: niepewny rok
 
 **Fixed year**:
-A year that the host set by hand. A **Year check** never changes it.
+A **Collection year** that the host confirmed or typed. The app writes it into the CSV row with the `year_checked` mark. A **Year check** never checks it again.
 _PL_: rok ustawiony ręcznie
 
 ### Players
@@ -97,6 +101,15 @@ _PL_: gracz
 **Host**:
 The person who runs the game on the **TV** and acts for every **Phoneless player**.
 _PL_: host
+
+**Phone host**:
+A **Player** whom the **Host** chooses in the Settings to act as the **Host** from their **Phone**. The phone host gives the **Verdict** on the phone, also in their own **Turn**. There is at most one.
+_Avoid_: admin
+_PL_: host na telefonie
+
+**Host sheet**:
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. It has the host actions of the **TV**: Next, **Pause**, **Undo**, **Omit song**, **Repeat turn**, and the Players and Settings windows.
+_PL_: arkusz hosta
 
 **Active player**:
 The **Player** whose **Turn** it is.
@@ -160,6 +173,9 @@ Random **Songs** of the picked **Collections** that the **Speaker** plays at the
 The reason why a **Song** does not play. Only the **Host** sees it and fixes it.
 _PL_: problem z muzyką
 
+**Player tab**:
+The part of the **TV** over the **Active player**'s **Timeline** that shows the player: avatar, name and status. It joins the **Timeline** in one L shape.
+
 ### Turns
 
 **Turn**:
@@ -219,7 +235,7 @@ _Avoid_: guess
 _PL_: odpowiedź
 
 **Verdict**:
-The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No".
+The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No". The **Phone host** can give it too; the first Verdict counts.
 _PL_: ocena
 
 **Reveal**:
@@ -331,3 +347,7 @@ _PL_: dogrywka
 **Ranking**:
 The order of **Players** at the end of the game: most **Cards**, then most **Tokens**. Players who are equal on both share a place.
 _PL_: ranking
+
+**Podium**:
+The first three places of the **Ranking**. During the game the TV shows it over the player list, after the first point (a **Card** or a **Token** over the start).
+_PL_: podium

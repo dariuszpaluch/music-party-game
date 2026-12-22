@@ -1,7 +1,7 @@
 /* The grid is shared with the header row of the screen. */
 .cols {
   display: grid;
-  grid-template-columns: 92px 80px minmax(0, 1.3fr) minmax(0, 1fr) 110px 200px 212px;
+  grid-template-columns: 24px 92px 80px minmax(0, 1.3fr) minmax(0, 1fr) 110px 200px 212px;
   gap: 14px;
   align-items: center;
   padding: 0 20px;
@@ -11,6 +11,10 @@
   min-height: 52px;
   border-top: 1px solid var(--raised);
   color: var(--text);
+}
+
+.row[data-selected='true'] {
+  background: var(--raised);
 }
 
 .row[data-check='checking'] {
@@ -101,12 +105,23 @@
   color: var(--text-3);
 }
 
-.source-musicbrainz {
-  color: var(--teal);
-}
-
 .source-fixed {
   color: var(--periwinkle);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.choiceText {
+  margin-right: 6px;
+  font-size: 15px;
+  color: var(--text-2);
 }
 
 .actions {
@@ -132,12 +147,12 @@
 /* A narrow window: the columns that are not needed to decide wrap away, the rest stays on one line */
 @media (width <= 900px) {
   .cols {
-    grid-template-columns: 92px 70px minmax(0, 1fr) auto;
+    grid-template-columns: 24px 92px 70px minmax(0, 1fr) auto;
   }
 
-  .cols > :nth-child(4),
   .cols > :nth-child(5),
-  .cols > :nth-child(6) {
+  .cols > :nth-child(6),
+  .cols > :nth-child(7) {
     display: none;
   }
 }

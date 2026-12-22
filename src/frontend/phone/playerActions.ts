@@ -13,7 +13,8 @@ export type PlayerAction =
   | { name: 'pass' }
   | { name: 'confirmSteal'; position: number }
   | { name: 'skip' }
-  | { name: 'trade' };
+  | { name: 'trade' }
+  | { name: 'verdict'; accepted: boolean; turnId: string };
 
 const ROUTES: Record<PlayerAction['name'], string> = {
   select: '/api/player/select',
@@ -25,6 +26,7 @@ const ROUTES: Record<PlayerAction['name'], string> = {
   confirmSteal: '/api/player/steal',
   skip: '/api/player/skip',
   trade: '/api/player/trade',
+  verdict: '/api/player/phone-host/game/verdict',
 };
 
 /** Resolves to the refusal code of the server, `failed` when offline, or null when the server took the action. */

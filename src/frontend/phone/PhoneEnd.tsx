@@ -6,6 +6,7 @@ import { medalOf, type Medal } from '../shared/medal';
 import { rowsOf, type Row } from '../tv/game/endScreen';
 import { Avatar } from '../ui/Avatar';
 import { FloatingNotes, type NoteShape } from '../ui/FloatingNotes';
+import { Icon } from '../ui/Icon';
 import { Record as LedRecord } from '../ui/Record';
 import styles from './PhoneEnd.module.css';
 import { PhoneTiles } from './PhoneTiles';
@@ -132,6 +133,7 @@ export const PhoneEnd = ({
               <Avatar avatar={player.avatar} name={player.name} color={player.color} size={32} />
               <span className={styles.name}>{isMe ? `${player.name} (${t.endYou})` : player.name}</span>
               <span className={styles.cards}>
+                <Icon name="card" size={18} />
                 {player.timeline.length}
                 <span className={styles.unit}> {t.endCardUnit(player.timeline.length)}</span>
               </span>

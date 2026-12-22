@@ -23,6 +23,8 @@ test(
     await joinAs(page, 'Tomek');
 
     await expect(page.getByTestId('my-name')).toHaveText('Tomek');
+    await expect(page.getByTestId('phone-lobby').getByRole('status')).toHaveText('Czekamy na rozpoczęcie gry');
+    await expect(page.getByTestId('phone-lobby')).not.toContainText('czekamy na resztę');
     await expect(chips(tv)).toHaveText(['Tomek']);
     await expect(tv.getByTestId('player-count')).toHaveText('1 gracz · czekamy na resztę');
     await party.joinByApi('Kasia');

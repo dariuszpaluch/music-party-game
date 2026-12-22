@@ -4,6 +4,7 @@ import path from 'path';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
 import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
+import { writeFixedYear } from './collections/fixedYear';
 import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
@@ -21,6 +22,7 @@ import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
+import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
 import { createHostKeyRoutes, hostKeyHeld, requireHostKey } from './security/hostKey';
@@ -30,6 +32,7 @@ import { createSongRoutes } from './songs/songRoutes';
 import { createSwitchedOffSongs } from './songs/switchedOffSongs';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
+import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
 import { createYears } from './years/yearRoutes';
 
@@ -163,12 +166,20 @@ export const createApp = ({
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
-  const years = createYears({ store, dir: collectionsDir, client: musicBrainz, edits: songEdits.get });
+  const years = createYears({
+    dir: collectionsDir,
+    client: musicBrainz,
+    edits: songEdits.get,
+  });
+  moveFixedYears({
+    store,
+    dir: collectionsDir,
+    log: (message) => console.error(`[${NAME}] ${message}`),
+  }).catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error));
   const switchedOffSongs = createSwitchedOffSongs({ store });
   const collections = createCollections({
     store,
     dir: collectionsDir,
-    years: years.map,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
     afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
@@ -178,13 +189,10 @@ export const createApp = ({
     saveChange,
     cards: async () => (await collections.buildGameDeck()).cards,
     songData: music.track,
-    musicBrainz,
-    years,
   });
 
   const forgetSpotifyData = async (): Promise<void> => {
     covers.clear?.();
-    await deckLoader.forget();
   };
 
   const musicRoutes = createMusicRoutes({
@@ -241,7 +249,9 @@ export const createApp = ({
       }
     })
     .catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
+  const hostActions = createHostActionRoutes(game);
   const gameRoutes = createGameRoutes({
+    hostActions,
     game,
     changeGame,
     endGameChange,
@@ -256,7 +266,16 @@ export const createApp = ({
   });
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
-    years: years.map,
+    yearResults: years.results,
+    fixYear: async (spotifyId, year) => {
+      const written = await writeFixedYear(collectionsDir, spotifyId, year);
+
+      if (written) {
+        years.forget(spotifyId);
+      }
+
+      return written;
+    },
     switchedOffSongs,
     game,
     changeGame,
@@ -276,16 +295,15 @@ export const createApp = ({
       await effects.backgroundMusic.release();
     },
     songEdits,
-    saveYearEntry: years.save,
   });
-  const playerRoutes = createPlayerRoutes({ game, hub, changeGame, now });
+  const playerRoutes = createPlayerRoutes({ game, hostActions, hub, changeGame, now });
   api.use(createHostKeyRoutes(hostKey));
   api.use(
     '/host',
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(204).end()),
     createHostRoutes({ game, hub, publicUrl, afterTvOpen: () => effects.backgroundMusic.startIfIdle() }),
-    playerRoutes.host,
+    hostActions.host,
     musicRoutes.host,
     collections.host,
     songRoutes.host,
@@ -293,7 +311,8 @@ export const createApp = ({
     gameRoutes.host,
   );
   api.get('/spotify/callback', musicRoutes.callback);
-  api.use(playerRoutes.player, gameRoutes.player);
+  api.use(playerRoutes, gameRoutes.player);
+  api.use('/player/phone-host', hostActions.phoneHost);
   api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 

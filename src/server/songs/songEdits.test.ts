@@ -12,15 +12,18 @@ const collection: LoadedCollection = {
   broken: false,
   skipped: 0,
   rows: [
-    { spotifyId: 'A', title: 'Old', artist: 'Band', year: 1990 },
-    { spotifyId: 'B', title: 'Other', artist: 'Group', year: 1991 },
+    { spotifyId: 'A', title: 'Old', artist: 'Band', year: 1990, isYearFixed: false },
+    { spotifyId: 'B', title: 'Other', artist: 'Group', year: 1991, isYearFixed: false },
   ],
 };
 
 describe('song edits', () => {
   it('replaces title and artist of the edited song only', () => {
     const [result] = applyEdits([collection], { A: { title: 'New', artist: 'The Band' } });
-    expect(result.rows).toEqual([{ spotifyId: 'A', title: 'New', artist: 'The Band', year: 1990 }, collection.rows[1]]);
+    expect(result.rows).toEqual([
+      { spotifyId: 'A', title: 'New', artist: 'The Band', year: 1990, isYearFixed: false },
+      collection.rows[1],
+    ]);
     expect(collection.rows[0].title).toBe('Old');
   });
 

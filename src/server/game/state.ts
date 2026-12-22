@@ -143,7 +143,7 @@ export type UndoEntry = z.infer<typeof undoEntrySchema>;
 
 /** In seconds. */
 export const clockSettingSchema = z.number().int().min(CLOCK_MIN_S).max(CLOCK_MAX_S);
-const { times, answerMode, songStart } = DEFAULT_SETTINGS;
+const { times, answerMode, songStart, phoneHost } = DEFAULT_SETTINGS;
 /** In seconds. */
 export const songStartSchema = z.number().int().min(0).max(SONG_START_MAX_S);
 
@@ -160,6 +160,7 @@ export const settingsSchema = z.object({
     .default(times),
   answerMode: z.enum(ANSWER_MODES).default(answerMode),
   songStart: songStartSchema.default(songStart),
+  phoneHost: z.string().nullable().default(phoneHost),
 }) satisfies z.ZodType<GameSettings>;
 
 const newPlayerColor = (color: string): string => {

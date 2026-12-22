@@ -10,7 +10,7 @@ cp .env.example .env     # then set the Spotify client id and secret and the two
 docker compose up -d --build
 ```
 
-This builds the image from the source and serves the app on port 3007. The data goes to the volume `music-party-game-data`. `./decks` is mounted read-only at `/decks`.
+This builds the image from the source and serves the app on port 3007. The data goes to the volume `music-party-game-data`. `./decks` is mounted at `/decks`. The app writes a year you confirm or fix into the CSV file, so the folder must be writable.
 
 A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see [CI and releases](../CONTRIBUTING.md#ci-and-releases)). To use it, replace `build: .` with `image: ghcr.io/dariuszpaluch/music-party-game:<version>` in `docker-compose.yml`.
 
@@ -52,7 +52,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `MUSIC_PARTY_LOGIN_URL` | Optional. Address of the Spotify login, e.g. `http://127.0.0.1:3007`. It builds the redirect URI. Default: `MUSIC_PARTY_PUBLIC_URL` |
 | `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the TV is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app (see [the two addresses](#the-two-addresses)). Required in production. Empty elsewhere: a fake speaker |
-| `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` read-only at `/decks` and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
+| `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
@@ -71,7 +71,7 @@ To report a security problem, see [SECURITY.md](../SECURITY.md).
 
 ## Data and backups
 
-The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, the years from MusicBrainz, your year fixes and song edits, and the Switched-off songs. It never writes the CSV files.
+The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), and the Switched-off songs. The years from MusicBrainz stay only in memory. Your year fixes go into the CSV files: the app writes a CSV file only to save a year you confirmed or fixed.
 
 The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`.
 

@@ -7,10 +7,29 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--bg) 12%, transparent);
+  background: color-mix(in srgb, var(--yellow) 50%, var(--neon-yellow));
   transform: scaleX(var(--fill));
   transform-origin: 0 50%;
   pointer-events: none;
+}
+
+/* counting: a light wave fills the button and the glow grows, so it does not look disabled */
+.counting {
+  --btn-bg: color-mix(in srgb, var(--yellow) 88%, var(--bg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .counting {
+    --btn-idle:
+      0 0 calc(var(--fill) * 10px) var(--yellow),
+      0 0 calc(var(--fill) * 26px) color-mix(in srgb, var(--yellow) 60%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .counting::before {
+    transform: scaleX(0.65);
+  }
 }
 
 .next > * {
@@ -32,4 +51,13 @@
   background: color-mix(in srgb, var(--bg) 14%, transparent);
   font-size: 14px;
   font-weight: 700;
+}
+
+.hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

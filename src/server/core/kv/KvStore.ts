@@ -9,7 +9,7 @@ export const KV_KEY_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/;
 
 export type KvEntry<T> = { value: T; version: number; updatedAt: string };
 
-export type Kv = Pick<KvStore, 'get' | 'put'>;
+export type Kv = Pick<KvStore, 'get' | 'put' | 'delete'>;
 
 type KvRow = { value: string; version: number; updatedAt: string };
 
@@ -62,6 +62,7 @@ export class KvStore {
           RETURNING version
         `),
         backup: this.database.prepare('VACUUM INTO ?'),
+        remove: this.database.prepare('DELETE FROM kv WHERE key = ?'),
       };
     } catch (error) {
       this.database.close();
@@ -85,6 +86,11 @@ export class KvStore {
 
       return { version };
     });
+  }
+
+  async delete(key: string): Promise<void> {
+    this.validateKey(key);
+    this.transaction('write', () => this.statements.remove.run(key));
   }
 
   /** Replaces an existing `file`. A reader never sees a half-written backup. */

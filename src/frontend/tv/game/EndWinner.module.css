@@ -69,6 +69,12 @@
   color: var(--neon-yellow);
 }
 
+.stats > svg,
+.runnerCards > svg {
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
 .runners {
   display: grid;
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));

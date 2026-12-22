@@ -143,6 +143,12 @@
 }
 
 /* One line high: the old number sits above the new one and slides out of view when the count ticks up */
+.number {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .window {
   display: block;
   height: var(--cards);

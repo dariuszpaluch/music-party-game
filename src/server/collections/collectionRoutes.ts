@@ -2,7 +2,6 @@ import express from 'express';
 import { z } from 'zod';
 
 import type { Song, CollectionPickStatus, CollectionCode } from '../../shared/collections';
-import type { YearsMap } from '../../shared/years';
 import { HttpError, KvDocument, parseWith, type Kv } from '../core';
 import type { SongEdits } from '../songs/songEdits';
 import { applyEdits } from '../songs/songEdits';
@@ -21,14 +20,12 @@ type CollectionPickSettings = z.infer<typeof settingsSchema>;
 export const createCollections = ({
   store,
   dir,
-  years,
   switchedOff,
   edits,
   afterCollectionChoice = async () => undefined,
 }: {
   store: Kv;
   dir: string;
-  years: () => Promise<YearsMap>;
   switchedOff: () => Promise<string[]>;
   edits: () => Promise<SongEdits>;
   /** Runs after the host saved the chosen Collections, before the answer. */
@@ -54,7 +51,7 @@ export const createCollections = ({
   const status = async (): Promise<CollectionPickStatus> => {
     const { folderFound, collections, picked } = await current();
     const off = await switchedOff();
-    const { cards, skipped } = buildDeck(collections, picked, Math.random, await years(), off);
+    const { cards, skipped } = buildDeck(collections, picked, Math.random, off);
 
     return {
       folderFound,
@@ -75,7 +72,11 @@ export const createCollections = ({
     const { collections, picked } = await current();
     const names = collections.filter(({ code }) => picked.includes(code)).map(({ name }) => name);
 
-    return { ...buildDeck(collections, picked, random, await years(), await switchedOff()), picked, names };
+    return {
+      ...buildDeck(collections, picked, random, await switchedOff()),
+      picked,
+      names,
+    };
   };
 
   const host = express.Router();

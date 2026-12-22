@@ -12,10 +12,9 @@ const SONG: SongRow = {
   title: 'Baśka',
   artist: 'Wilki',
   year: 2006,
-  source: 'spotify',
+  source: 'csv',
   unsure: false,
-  collectionYear: 2006,
-  conflict: false,
+  isChecked: false,
   collections: ['fx-mixed'],
   switchedOn: true,
 };
@@ -24,6 +23,7 @@ let container: HTMLDivElement;
 let root: Root;
 const onCheck = jest.fn();
 const onEdit = jest.fn();
+const onFixYear = jest.fn();
 
 const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
   act(() =>
@@ -32,11 +32,14 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
         song={{ ...SONG, ...song }}
         collectionName="Mixed"
         check={check}
+        isSelected={false}
         canPreview
+        onSelect={jest.fn()}
         onToggle={jest.fn()}
         onPreview={jest.fn()}
         onCheck={onCheck}
         onEdit={onEdit}
+        onFixYear={onFixYear}
       />,
     ),
   );
@@ -62,18 +65,18 @@ describe('SongListRow', () => {
 
   it('offers "Sprawdź" for an unchecked song and queues it on click', () => {
     render({});
-    expect(source()).toBe('Spotify · nie sprawdzono');
+    expect(source()).toBe('z CSV');
     expect(button('song-check').textContent).toBe('Sprawdź');
     act(() => button('song-check').click());
     expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
   });
 
   it('offers "Ponów" for a checked song and for an unsure one', () => {
-    render({ source: 'musicbrainz' });
-    expect(source()).toBe('MusicBrainz');
+    render({ isChecked: true });
+    expect(source()).toBe('z CSV');
     expect(button('song-check').textContent).toBe('Ponów');
-    render({ unsure: true });
-    expect(source()).toBe('niepewny');
+    render({ isChecked: true, unsure: true, originalYear: 2004 });
+    expect(source()).toBe('MusicBrainz: 2004');
     expect(button('song-check').textContent).toBe('Ponów');
   });
 
@@ -90,7 +93,7 @@ describe('SongListRow', () => {
   it('names the year source once, in "Skąd rok", and has no check button for a printed or hand-fixed year', () => {
     for (const [source, name] of [
       ['printed', 'z karty'],
-      ['fixed', 'ustawiony ręcznie'],
+      ['fixed', 'z CSV · potwierdzony'],
     ] as const) {
       render({ source });
       expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
@@ -106,11 +109,17 @@ describe('SongListRow', () => {
     expect(year?.firstElementChild?.className).toContain('yearFill');
   });
 
-  it('opens the editor from the pencil and from the "niepewny" chip', () => {
-    render({ unsure: true });
+  it('opens the year choice from the warning: "Zostaw", the MusicBrainz year or "Wpisz rok"', () => {
+    render({ isChecked: true, unsure: true, originalYear: 2004 });
+    expect(container.querySelector('[data-testid="song-year-choice"]')).toBeNull();
     act(() => button('song-source').click());
+    expect(button('song-keep-year').textContent).toBe('Zostaw 2006 · CSV');
+    act(() => button('song-keep-year').click());
+    expect(onFixYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
+    act(() => button('song-use-original-year').click());
+    expect(onFixYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2004);
+    act(() => button('song-type-year').click());
     act(() => button('song-edit').click());
     expect(onEdit).toHaveBeenCalledTimes(2);
-    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
   });
 });

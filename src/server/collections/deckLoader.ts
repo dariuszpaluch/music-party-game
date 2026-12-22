@@ -1,31 +1,12 @@
 import type { Song } from '../../shared/collections';
-import type { YearEntry, YearsMap } from '../../shared/years';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
 import { MusicError, type MusicBackend } from '../music/musicPlayer';
-import { assessYear, type Verdict } from '../years/assess';
-import type { MusicBrainzClient } from '../years/musicBrainz';
 import { isComplete } from './buildDeck';
 
 export const LOOK_AHEAD = 2;
 const MAX_SPOTIFY_FAILURES_IN_A_ROW = 2;
-const MUSICBRAINZ_WAIT_MS = 4_000;
-
-type Years = {
-  map: () => Promise<YearsMap>;
-  save: (spotifyId: string, decide: (entry: YearEntry | undefined) => YearEntry | undefined) => Promise<unknown>;
-  forget: () => Promise<void>;
-};
-
-const within = <T>(promise: Promise<T>, ms: number): Promise<T> => {
-  let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('late')), ms);
-  });
-
-  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
-};
 
 const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Card => ({
   spotifyId,
@@ -56,45 +37,23 @@ export const takeLoaded = (state: GameState, spotifyId: string, card: Card | nul
   return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
 };
 
-/** A card whose data cannot be fetched leaves the deck, so the rules only ever see complete cards. */
+/**
+ * A card whose data cannot be fetched leaves the deck, so the rules only ever see complete cards. A song without a year
+ * in its collection file gets the Spotify year.
+ */
 export const createDeckLoader = ({
   game,
   saveChange,
   cards,
   songData,
-  musicBrainz,
-  years,
-  lookupWaitMs = MUSICBRAINZ_WAIT_MS,
 }: {
   game: GameDocument;
   saveChange: ChangeGame;
   cards: () => Promise<Song[]>;
   songData: MusicBackend['track'];
-  musicBrainz: MusicBrainzClient;
-  years: Years;
-  lookupWaitMs?: number;
 }) => {
   let progress: { done: number; total: number } | null = null;
   let filling: Promise<'done' | 'stopped'> | undefined;
-
-  const lookUpYear = async (spotifyId: string, title: string, artist: string, spotifyYear: number): Promise<number> => {
-    const alreadyAssessed = Boolean((await years.map())[spotifyId]);
-
-    if (alreadyAssessed) {
-      return spotifyYear;
-    }
-
-    const verdict: Verdict = await within(
-      musicBrainz.searchRecordings(title, artist, { retry: false }),
-      lookupWaitMs,
-    ).then(
-      (hits) => assessYear({ title, artist }, spotifyYear, hits),
-      () => ({ status: 'unsure', year: spotifyYear, reason: 'lookup-failed' }),
-    );
-    await years.save(spotifyId, (entry) => (entry ? undefined : verdict));
-
-    return verdict.status === 'ok' ? verdict.year : spotifyYear;
-  };
 
   const loadCard = async (card: Song): Promise<Card | null> => {
     if (isComplete(card)) {
@@ -107,11 +66,13 @@ export const createDeckLoader = ({
       return null;
     }
 
-    const title = card.title || data.title;
-    const artist = card.artist || data.artist;
-    const year = card.year ?? (await lookUpYear(card.spotifyId, title, artist, data.year));
-
-    return { spotifyId: card.spotifyId, title, artist, year, spotify: true };
+    return {
+      spotifyId: card.spotifyId,
+      title: card.title || data.title,
+      artist: card.artist || data.artist,
+      year: card.year ?? data.year,
+      spotify: true,
+    };
   };
 
   const fillTo = async (min: number): Promise<'done' | 'stopped'> => {
@@ -230,6 +191,5 @@ export const createDeckLoader = ({
         await filling;
       }
     },
-    forget: (): Promise<void> => years.forget(),
   };
 };

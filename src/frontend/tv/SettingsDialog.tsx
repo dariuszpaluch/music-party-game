@@ -24,6 +24,7 @@ import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Segmented } from '../ui/Segmented';
+import { Select } from '../ui/Select';
 import { ConfirmDialog } from './ConfirmDialog';
 import { sendHostAction, type NoTurnAction } from './hostActions';
 import { Modal } from './Modal';
@@ -134,6 +135,40 @@ const AnswerModeSwitch = ({ settings, change }: { settings: GameSettings; change
   );
 };
 
+const PhoneHostField = ({
+  settings,
+  players,
+  change,
+}: {
+  settings: GameSettings;
+  players: PublicPlayer[];
+  change: Change;
+}): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <div className={styles.group}>
+      <Select
+        label={t.phoneHostLabel}
+        className={panelStyles.fill}
+        value={settings.phoneHost ?? ''}
+        data-testid="phone-host"
+        onChange={(event) => change({ name: 'settings', phoneHost: event.target.value || null })}
+      >
+        <option value="">{t.phoneHostNobody}</option>
+        {players
+          .filter(({ phone }) => phone)
+          .map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+      </Select>
+      <span className={styles.hint}>{t.phoneHostHint}</span>
+    </div>
+  );
+};
+
 const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
   const t = useTvText();
   const [off, setOff] = useState<number>();
@@ -166,13 +201,19 @@ const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void
   );
 };
 
+type Music = ReturnType<typeof useMusic>;
+
+/** `phone-host`: the window of the Phone host. It has no music, no Song list and no choice of the Phone host. */
 type SettingsDialogProps = {
   settings: GameSettings;
-  music: ReturnType<typeof useMusic>;
   players: PublicPlayer[];
   table: TableView | null;
   onClose: () => void;
-} & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
+} & (
+  | { variant: 'lobby'; target: number; music: Music }
+  | { variant: 'game'; paused: boolean; music: Music }
+  | { variant: 'phone-host'; send: (action: NoTurnAction) => Promise<GameProblem | null> }
+);
 
 export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const t = useTvText();
@@ -185,11 +226,16 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
   const [managing, setManaging] = useState(false);
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const lobby = props.variant === 'lobby';
+  const isTvWindow = props.variant !== 'phone-host';
+  const send = props.variant === 'phone-host' ? props.send : sendHostAction;
 
-  const change = useCallback<Change>((settingsAction) => {
-    setChangeProblem(null);
-    void sendHostAction(settingsAction).then(setChangeProblem);
-  }, []);
+  const change = useCallback<Change>(
+    (settingsAction) => {
+      setChangeProblem(null);
+      void send(settingsAction).then(setChangeProblem);
+    },
+    [send],
+  );
 
   return (
     <Modal
@@ -200,13 +246,13 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
       titleExtra={
         <>
           {lobby && <Chip>{t.lobbySettingsBadge}</Chip>}
-          <LangSwitch lang={lang} onChange={setLang} className={styles.langSwitch} />
+          {isTvWindow && <LangSwitch lang={lang} onChange={setLang} className={styles.langSwitch} />}
         </>
       }
     >
       <div className={styles.columns}>
         <div className={styles.column}>
-          {props.music.status?.connected && (
+          {props.variant !== 'phone-host' && props.music.status?.connected && (
             <SpeakerControls
               parts={lobby ? 'volumes' : 'all'}
               status={props.music.status}
@@ -226,19 +272,22 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
             onChange={(value) => change({ name: 'settings', songStart: value })}
           />
           <AnswerModeSwitch settings={settings} change={change} />
-          <Button
-            variant="tonal"
-            size="lg"
-            icon="users"
-            meta={t.playersMeta(props.players.length)}
-            iconRight="chevron-right"
-            full
-            data-testid="settings-players"
-            onClick={() => setManaging(true)}
-          >
-            {t.playersButton}
-          </Button>
-          <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />
+          {isTvWindow && <PhoneHostField settings={settings} players={props.players} change={change} />}
+          {isTvWindow && (
+            <Button
+              variant="tonal"
+              size="lg"
+              icon="users"
+              meta={t.playersMeta(props.players.length)}
+              iconRight="chevron-right"
+              full
+              data-testid="settings-players"
+              onClick={() => setManaging(true)}
+            >
+              {t.playersButton}
+            </Button>
+          )}
+          {isTvWindow && <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />}
         </div>
         <fieldset className={styles.group} data-testid="times">
           <legend className={styles.legend}>{t.timesTitle}</legend>

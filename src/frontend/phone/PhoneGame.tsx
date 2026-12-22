@@ -17,6 +17,7 @@ import { gameScreen, type GameScreenKind, type GameView } from './gameScreen';
 import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
+import { PhoneHostSheet } from './PhoneHostSheet';
 import { sendPlayerAction } from './playerActions';
 import { ResultScreen } from './ResultScreen';
 import { useSpend } from './SpendActions';
@@ -25,6 +26,7 @@ import { StealOffer } from './StealOffer';
 import { ThiefSelection } from './ThiefSelection';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
+import { VerdictScreen } from './VerdictScreen';
 import { WaitScreen } from './WaitScreen';
 
 export type PhoneGameView = GameView;
@@ -134,19 +136,21 @@ const SelectionTimeline = ({
           </p>
         )}
         {skip.problem}
-        <Button
-          variant="primary"
-          size="xl"
-          full
-          data-testid="confirm-selection"
-          disabled={mySelection === null || confirming.sending}
-          onClick={confirm}
-        >
-          {t.confirmSelectionShort}
-        </Button>
-        <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
-          {t.skip}
-        </Button>
+        <div className={styles.confirmRow}>
+          <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
+            {t.skip}
+          </Button>
+          <Button
+            variant="primary"
+            size="xl"
+            full
+            data-testid="confirm-selection"
+            disabled={mySelection === null || confirming.sending}
+            onClick={confirm}
+          >
+            {t.confirmSelectionShort}
+          </Button>
+        </div>
       </div>
     </>
   );
@@ -175,6 +179,12 @@ export const PhoneGame = ({
   const screen = gameScreen(view, spend.question);
   const kind = screen?.kind;
   const [sheet, setSheet] = useState(false);
+  const [isPhoneHostSheetOpen, setIsPhoneHostSheetOpen] = useState(false);
+
+  if (isPhoneHostSheetOpen && !view.phoneHost) {
+    setIsPhoneHostSheetOpen(false);
+  }
+
   const stealKey = `${table.round}-${turn.playerId}`;
   const [thiefSelection, setThiefSelection] = useState<{ key: string; position: number | null }>({
     key: stealKey,
@@ -288,6 +298,16 @@ export const PhoneGame = ({
         return (
           <ResultScreen t={t} screen={screen.kind} reveal={screen.reveal} active={screen.active} players={players} />
         );
+      case 'verdict':
+        return (
+          <VerdictScreen
+            t={t}
+            playerKey={playerKey}
+            reveal={screen.reveal}
+            active={screen.active}
+            isOwnTurn={screen.active.id === me.id}
+          />
+        );
       case 'steal':
         return (
           <StealOffer
@@ -327,15 +347,28 @@ export const PhoneGame = ({
 
   return (
     <section className={styles.game} data-testid="phone-game" data-screen={kind} data-led>
-      <MeBar
-        t={t}
-        me={me}
-        disabled={URGENT.has(kind)}
-        onOpen={(button) => {
-          opener.current = button;
-          setSheet(true);
-        }}
-      />
+      <div className={styles.head}>
+        <MeBar
+          t={t}
+          me={me}
+          disabled={URGENT.has(kind)}
+          onOpen={(button) => {
+            opener.current = button;
+            setSheet(true);
+          }}
+        />
+        {view.phoneHost && (
+          <Button
+            variant="tonal"
+            size="sm"
+            icon="grid-3x3"
+            data-testid="host-sheet-open"
+            onClick={() => setIsPhoneHostSheetOpen(true)}
+          >
+            {t.hostSheet}
+          </Button>
+        )}
+      </div>
       {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
       {task()}
       {showsTrade && (
@@ -353,6 +386,16 @@ export const PhoneGame = ({
             {t.rowTradeTitle}
           </Button>
         </div>
+      )}
+      {isPhoneHostSheetOpen && view.phoneHost && (
+        <PhoneHostSheet
+          t={t}
+          table={table}
+          players={players}
+          sheetView={view.phoneHost}
+          playerKey={playerKey}
+          onClose={() => setIsPhoneHostSheetOpen(false)}
+        />
       )}
       {sheet && !URGENT.has(kind) && (
         <TimelineSheet

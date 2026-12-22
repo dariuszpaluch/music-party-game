@@ -14,6 +14,7 @@ import type { Hub } from '../realtime/hub';
 import { readCookie, secretCookieOptions } from '../security/cookies';
 import { MAX_JOINS_PER_MINUTE, MINUTE_MS } from '../security/limits';
 import { createWindowLimit } from '../security/windowLimit';
+import type { HostActionRoutes, HostActionSender } from './hostActionRoutes';
 
 export const PLAYER_KEY_HEADER = 'X-Player-Key';
 /** Carries the Player key for the stream only: a key in a URL would reach logs and the error tracker. */
@@ -30,6 +31,7 @@ const joinSchema = z.object({ name: z.string().max(200), avatar: z.string().max(
 
 type PlayerRouteOptions = {
   game: GameDocument;
+  hostActions: HostActionRoutes;
   hub: Hub;
   changeGame: ChangeGame;
   now: () => Date;
@@ -44,6 +46,16 @@ export const requirePlayer = (state: GameState, playerKey: unknown): Player => {
   }
 
   return player;
+};
+
+/**
+ * The one check of a host action sent from a phone: the Player key must belong to the current Phone host. Call it
+ * inside the change, so each request reads the current choice of the Phone host. Refuses `not-phone-host`.
+ */
+export const requirePhoneHost = (state: GameState, playerKey: unknown): Player => {
+  const player = typeof playerKey === 'string' ? findPlayerByKey(state, playerKey) : undefined;
+
+  return player && player.id === state.settings.phoneHost ? player : refuse('not-phone-host');
 };
 
 const playerIdIncludingRemoved = (state: GameState, playerKey: unknown): string => {
@@ -71,21 +83,26 @@ const setPlayerKeyCookie = (res: Response, playerKey: string): void => {
   res.clearCookie(FORMER_PLAYER_KEY_COOKIE, { ...secretCookieOptions, path: PLAYER_COOKIE_PATH });
 };
 
-export const createPlayerRoutes = ({ game, hub, changeGame, now }: PlayerRouteOptions) => {
+export const createPlayerRoutes = ({ game, hostActions, hub, changeGame, now }: PlayerRouteOptions) => {
   const router = express.Router();
 
-  const addPlayer = async (name: string, phone: boolean, avatar?: string): Promise<JoinedPlayer> => {
+  const addPlayer = async (
+    { name, phone, avatar }: { name: string; phone: boolean; avatar?: string },
+    guard: HostActionSender['guard'] = (change) => change,
+  ): Promise<JoinedPlayer> => {
     const joinedPlayer: JoinedPlayer = {
       playerId: randomUUID(),
       playerKey: randomBytes(PLAYER_KEY_BYTES).toString('base64url'),
     };
-    await changeGame((state) => {
-      const { playerId, playerKey } = joinedPlayer;
-      const input = { name, id: playerId, playerKey, joinedAt: now().toISOString(), phone, avatar };
-      const result = joinLobby(state, input);
+    await changeGame(
+      guard((state) => {
+        const { playerId, playerKey } = joinedPlayer;
+        const input = { name, id: playerId, playerKey, joinedAt: now().toISOString(), phone, avatar };
+        const result = joinLobby(state, input);
 
-      return result.ok ? result.state : refuse(result.error);
-    });
+        return result.ok ? result.state : refuse(result.error);
+      }),
+    );
 
     return joinedPlayer;
   };
@@ -97,7 +114,7 @@ export const createPlayerRoutes = ({ game, hub, changeGame, now }: PlayerRouteOp
     }
 
     const { name, avatar } = parseWith(joinSchema, req.body);
-    const joinedPlayer = await addPlayer(name, true, avatar);
+    const joinedPlayer = await addPlayer({ name, phone: true, avatar });
     setPlayerKeyCookie(res, joinedPlayer.playerKey);
     res.json(joinedPlayer);
   });
@@ -132,16 +149,16 @@ export const createPlayerRoutes = ({ game, hub, changeGame, now }: PlayerRouteOp
     );
   });
 
-  const host = express.Router();
-  host.post('/players', async (req, res) => {
+  hostActions.add('post', '/players', async (req, res, { guard }) => {
     const { name } = parseWith(joinSchema, req.body);
-    await addPlayer(name, false);
+    await addPlayer({ name, phone: false }, guard);
     res.status(204).end();
   });
-  host.delete('/players/:id', async (req, res) => {
-    await changeGame((state) => removePlayer(state, req.params.id));
+  hostActions.add('delete', '/players/:id', async (req, res, { guard }) => {
+    const id = String(req.params.id);
+    await changeGame(guard((state) => removePlayer(state, id)));
     res.status(204).end();
   });
 
-  return { player: router, host };
+  return router;
 };

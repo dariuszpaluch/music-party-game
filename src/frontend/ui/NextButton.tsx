@@ -12,7 +12,7 @@ export type NextButtonProps = Omit<ButtonProps, 'variant' | 'sub' | 'icon' | 'ic
   state: NextState;
   children: ReactNode;
   note?: ReactNode;
-  /** Left while `counting`. */
+  /** Left while `counting`; only a screen reader gets them. */
   seconds?: number;
   /** How much of the countdown has passed while `counting`, 0 to 1. */
   fill?: number;
@@ -54,7 +54,7 @@ export const NextButton = ({
     <Button
       {...rest}
       variant="primary"
-      className={[styles.next, className].filter(Boolean).join(' ')}
+      className={[styles.next, state === 'counting' && styles.counting, className].filter(Boolean).join(' ')}
       style={{ ...style, '--fill': state === 'counting' ? Math.max(0, Math.min(1, fill)) : 0 } as CSSProperties}
       iconRight="chevron-right"
       disabled={disabled}
@@ -68,7 +68,7 @@ export const NextButton = ({
           </span>
         )}
         {state === 'counting' && (
-          <span className={styles.pill} data-testid="next-countdown">
+          <span className={styles.hint} data-testid="next-countdown">
             {t.nextIn(seconds)}
           </span>
         )}

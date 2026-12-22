@@ -44,6 +44,13 @@
 }
 
 .cards {
+  /* The parts of a player card (--avatar is the Avatar size in LobbyPlayers.tsx). The waiting tile takes their sum
+     as its height, so it keeps the card size also alone in a row. */
+  --avatar: 104px;
+  --card-pad: 24px;
+  --card-space: 12px;
+  --name-size: 24px;
+
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-content: start;
@@ -60,8 +67,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 24px 16px;
+  gap: var(--card-space);
+  padding: var(--card-pad) 16px;
   border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: inset 0 0 0 2px var(--ring);
@@ -78,7 +85,7 @@
   overflow: hidden;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 24px;
+  font-size: var(--name-size);
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -90,7 +97,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 22px 16px 20px;
+  min-height: calc(2 * var(--card-pad) + var(--avatar) + var(--card-space) + 1.1 * var(--name-size));
+  padding: 10px 16px;
   border: 2px dashed var(--line);
   border-radius: var(--radius-xl);
   color: var(--text-3);
@@ -99,16 +107,14 @@
 
 /* A TV lower than the 1080 px of the design: smaller cards, so two rows still fit */
 @media (max-height: 900px) {
+  .cards {
+    --avatar: 64px;
+    --card-pad: 14px;
+    --card-space: 6px;
+    --name-size: 20px;
+  }
+
   .card {
-    gap: 6px;
-    padding: 14px 12px;
-  }
-
-  .name {
-    font-size: 20px;
-  }
-
-  .waiting {
-    padding: 10px;
+    padding: var(--card-pad) 12px;
   }
 }

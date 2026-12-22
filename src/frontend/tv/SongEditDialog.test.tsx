@@ -13,12 +13,11 @@ const SONG: SongRow = {
   title: 'Newer Song',
   artist: 'Newer',
   year: 1997,
-  collectionYear: 1997,
   originalYear: 1995,
   reason: 'later-than-collection',
-  conflict: true,
-  source: 'spotify',
+  source: 'csv',
   unsure: true,
+  isChecked: true,
   collections: ['fx-mixed'],
   switchedOn: true,
 };
@@ -53,25 +52,11 @@ const type = (testId: string, value: string): void =>
   });
 
 describe('year status and reason line', () => {
-  it('says conflict until the MusicBrainz year or the box settles it', () => {
-    expect(yearStatusOf(SONG, '1997', false)).toBe('conflict');
-    expect(yearStatusOf(SONG, '1995', false)).toBe('musicbrainz');
-    expect(yearStatusOf(SONG, '1997', true)).toBe('fixed');
-  });
-
-  it('says MusicBrainz for the MusicBrainz year even with the box ticked, like the server', () => {
-    expect(yearStatusOf(SONG, '1995', true)).toBe('musicbrainz');
-    expect(yearStatusOf({ ...SONG, conflict: false, unsure: false, source: 'fixed' }, '1995', true)).toBe(
-      'musicbrainz',
-    );
-  });
-
-  it('says what is known of a year that is not in conflict', () => {
-    const base = { ...SONG, conflict: false, unsure: false };
-    expect(yearStatusOf({ ...base, source: 'musicbrainz' }, '1997', false)).toBe('musicbrainz');
-    expect(yearStatusOf({ ...base, source: 'fixed' }, '1997', false)).toBe('fixed');
-    expect(yearStatusOf({ ...base, source: 'spotify' }, '1997', false)).toBeNull();
-    expect(yearStatusOf({ ...base, source: 'spotify' }, '1980', false)).toBe('fixed');
+  it('says a typed or confirmed year is set by hand, and warns about an Unsure year', () => {
+    expect(yearStatusOf(SONG, '1997')).toBe('unsure');
+    expect(yearStatusOf(SONG, '1995')).toBe('fixed');
+    expect(yearStatusOf({ ...SONG, unsure: false, source: 'fixed' }, '1997')).toBe('fixed');
+    expect(yearStatusOf({ ...SONG, unsure: false }, '1997')).toBeNull();
   });
 
   it('gives both years and the reason for an unsure year only', () => {
@@ -107,48 +92,38 @@ describe('SongEditDialog', () => {
     container.remove();
   });
 
-  it('blocks the first save of a conflict, and the MusicBrainz year unblocks it', async () => {
+  it('offers the MusicBrainz year of an Unsure year and saves the year the host chose', async () => {
     render();
-    expect(el('song-edit-status')!.dataset.status).toBe('conflict');
-    await act(async () => click('song-edit-save'));
-    expect(onSave).not.toHaveBeenCalled();
-    expect(el('song-edit-blocked')!.textContent).toContain('Nie można zapisać: rok ma konflikt.');
-    expect((el('song-edit-save') as HTMLButtonElement).disabled).toBe(true);
+    expect(el('song-edit-status')!.dataset.status).toBe('unsure');
     click('song-edit-use-mb');
-    expect(el('song-edit-blocked')).toBeNull();
+    expect(el('song-edit-status')!.dataset.status).toBe('fixed');
     await act(async () => click('song-edit-save'));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }), {
       title: 'Newer Song',
       artist: 'Newer',
       year: 1995,
-      confirmed: false,
     });
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('shows the block when the server refuses a year the dialog did not know to be in conflict', async () => {
-    const stale = { conflict: false, originalYear: undefined, unsure: false };
-    render(stale);
-    onSave.mockResolvedValueOnce('conflict');
-    await act(async () => click('song-edit-save'));
-    expect(el('song-edit-blocked')).not.toBeNull();
-    expect((el('song-edit-save') as HTMLButtonElement).disabled).toBe(true);
-    expect(onClose).not.toHaveBeenCalled();
-    render();
-    expect(el('song-edit-use-mb')).not.toBeNull();
-    click('song-edit-use-mb');
-    expect(el('song-edit-blocked')).toBeNull();
+  it('has no MusicBrainz year button for a song without an Unsure year, and locks a Printed year', () => {
+    render({ unsure: false });
+    expect(el('song-edit-use-mb')).toBeNull();
+    expect((el('song-edit-year') as HTMLInputElement).disabled).toBe(false);
+    render({ unsure: false, source: 'printed' });
+    expect((el('song-edit-year') as HTMLInputElement).disabled).toBe(true);
   });
 
-  it('moves the focus to the MusicBrainz year button when the save is blocked', async () => {
-    render();
-    el('song-edit-save')!.focus();
+  it('shows the reason of a refused save and stays open', async () => {
+    render({ unsure: false });
+    onSave.mockResolvedValueOnce('Nie zapisano roku: folder z plikami CSV jest tylko do odczytu. Rok się nie zmienił.');
     await act(async () => click('song-edit-save'));
-    expect(document.activeElement).toBe(el('song-edit-use-mb'));
+    expect(el('song-edit-error')!.textContent).toContain('tylko do odczytu');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('shows "Zapisuję…" on the save button while it saves', async () => {
-    render({ conflict: false, unsure: false });
+    render({ unsure: false });
     let finish: (value: null) => void = () => undefined;
     onSave.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
     await act(async () => click('song-edit-save'));
@@ -156,19 +131,8 @@ describe('SongEditDialog', () => {
     await act(async () => finish(null));
   });
 
-  it('the "Potwierdź dane" box unblocks a conflict and is sent along', async () => {
-    render();
-    await act(async () => click('song-edit-save'));
-    expect(el('song-edit-blocked')).not.toBeNull();
-    click('song-edit-confirm');
-    expect(el('song-edit-blocked')).toBeNull();
-    expect(el('song-edit-status')!.dataset.status).toBe('fixed');
-    await act(async () => click('song-edit-save'));
-    expect(onSave).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ year: 1997, confirmed: true }));
-  });
-
   it('checks the text and the year before it asks the server', async () => {
-    render({ conflict: false, unsure: false });
+    render({ unsure: false });
     type('song-edit-title', '  ');
     await act(async () => click('song-edit-save'));
     expect(el('song-edit-error')!.textContent).toBe('Wpisz tytuł i wykonawcę.');
@@ -179,11 +143,8 @@ describe('SongEditDialog', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('blocks when the server still refuses the year, and the cover record spins while the preview plays', async () => {
-    render({ conflict: false, unsure: false });
-    onSave.mockResolvedValueOnce('conflict');
-    await act(async () => click('song-edit-save'));
-    expect(onClose).not.toHaveBeenCalled();
+  it('spins the cover record while the preview plays', async () => {
+    render({ unsure: false });
     await act(async () => click('song-edit-listen'));
     expect(onPreview).toHaveBeenCalled();
     expect(el('song-edit-cover')!.dataset.spinning).toBe('true');

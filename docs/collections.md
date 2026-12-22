@@ -12,10 +12,10 @@ Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>
 ,,,https://open.spotify.com/track/<id>
 ```
 
-- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the Song) is required. `artist`, `title`, `year` and `year_source` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
-- A row without title, artist or year gets them from Spotify when a game starts, and its year gets one MusicBrainz look-up. A row with all three makes no Spotify call for data: Spotify only plays it.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the Song) is required. `artist`, `title`, `year`, `year_source` and `year_checked` are optional, other columns are ignored. The app writes `year` and `year_checked` when you confirm or fix a year in the Song list; it keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- A row without title, artist or year gets them from Spotify when a game starts. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
-- The years of a Collection are Printed years when every row has `year_source` `card`. Those years are never checked in MusicBrainz.
+- The years of a Collection are Printed years when every row has `year_source` `card`. Those years are never checked in MusicBrainz, and the app never writes them.
 
 ## The `.json` file
 

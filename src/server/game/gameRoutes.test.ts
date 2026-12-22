@@ -869,6 +869,219 @@ describe('game routes (start, Answer, next)', () => {
     });
   });
 
+  describe('the Phone host and the Verdict', () => {
+    const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
+    const choosePhoneHost = (phoneHost: string | null) => send('/api/host/game/settings', { phoneHost });
+    const phoneVerdict = async (joinedPlayer: JoinedPlayer, accepted = true) =>
+      send('/api/player/phone-host/game/verdict', { accepted, turnId: await turnId() }, as(joinedPlayer));
+    const removePlayer = (id: string) => fetch(`${url}/api/host/players/${id}`, { method: 'DELETE', headers: HOST });
+
+    const openVerdict = async () => {
+      const players = await ready();
+      await send('/api/host/game/start');
+      await send('/api/player/answer', { position: 1, mode: 'voice' }, as(players.ola));
+      expect((await tvView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'pending' });
+
+      return players;
+    };
+
+    it('takes the Verdict from the Phone host, also in their own Turn, and the first Verdict wins', async () => {
+      const { kasia, ola } = await openVerdict();
+      expect((await choosePhoneHost(ola.playerId)).status).toBe(204);
+      expect((await tvView()).settings.phoneHost).toBe(ola.playerId);
+      expect((await phoneView(ola)).phoneHost).not.toBeNull();
+      expect((await phoneView(kasia)).phoneHost).toBeNull();
+
+      expect((await phoneVerdict(ola)).status).toBe(204);
+
+      expect((await tvView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
+      expect((await tvView()).undo).toMatchObject({ move: 'verdict' });
+      expect(await errorOf(await send('/api/host/game/verdict', { accepted: false, turnId: await turnId() }))).toEqual([
+        400,
+        'verdict-decided',
+      ]);
+    });
+
+    it('refuses the Verdict from a phone when nobody is chosen, from another player and after the choice changed', async () => {
+      const { kasia, ola } = await openVerdict();
+
+      expect(await errorOf(await phoneVerdict(ola))).toEqual([400, 'not-phone-host']);
+
+      await choosePhoneHost(kasia.playerId);
+      expect(await errorOf(await phoneVerdict(ola))).toEqual([400, 'not-phone-host']);
+
+      await choosePhoneHost(ola.playerId);
+      await choosePhoneHost(null);
+      expect(await errorOf(await phoneVerdict(ola))).toEqual([400, 'not-phone-host']);
+      expect(await errorOf(await phoneVerdict(kasia))).toEqual([400, 'not-phone-host']);
+      expect(
+        (await send('/api/player/phone-host/game/verdict', { accepted: true, turnId: await turnId() })).status,
+      ).toBe(400);
+      expect((await tvView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'pending' });
+
+      expect((await send('/api/host/game/verdict', { accepted: true, turnId: await turnId() })).status).toBe(204);
+    });
+
+    it('takes the right away from a removed Phone host and clears the choice', async () => {
+      const { kasia } = await openVerdict();
+      await choosePhoneHost(kasia.playerId);
+
+      expect((await removePlayer(kasia.playerId)).status).toBe(204);
+
+      expect((await tvView()).settings.phoneHost).toBeNull();
+      expect(await errorOf(await phoneVerdict(kasia))).toEqual([400, 'not-phone-host']);
+      expect((await tvView()).table!.turn.reveal!.answer).toMatchObject({ verdict: 'pending' });
+    });
+
+    it('chooses only a player with a phone', async () => {
+      await ready();
+      await send('/api/host/players', { name: 'Babcia' });
+      const babcia = (await tvView()).players.find(({ name }) => name === 'Babcia')!;
+
+      expect(await errorOf(await choosePhoneHost(babcia.id))).toEqual([400, 'no-player']);
+      expect(await errorOf(await choosePhoneHost('nobody'))).toEqual([400, 'no-player']);
+      expect((await tvView()).settings.phoneHost).toBeNull();
+    });
+  });
+
+  describe('the host actions of the Phone host', () => {
+    const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
+    const choosePhoneHost = (phoneHost: string | null) => send('/api/host/game/settings', { phoneHost });
+    const phoneHost = (path: string, joinedPlayer: JoinedPlayer, body: unknown = {}) =>
+      send(`/api/player/phone-host${path}`, body, as(joinedPlayer));
+    const removeAs = (id: string, headers: Record<string, string>) =>
+      fetch(`${url}/api/player/phone-host/players/${id}`, { method: 'DELETE', headers });
+    const switchedOffList = async () => (await store.get<string[]>('switchedOffSongs'))?.value ?? [];
+    const bigDeck = () => send('/api/host/collections', { picked: ['fx-oldies', 'fx-mixed', 'fx-sunny'] });
+
+    const startWithPhoneHost = async () => {
+      const players = await ready();
+      await bigDeck();
+      await send('/api/host/game/start');
+      await choosePhoneHost(players.kasia.playerId);
+
+      return players;
+    };
+
+    it('gives the Phone host the turn id, the Undo, the Next and the settings in their view, and nobody else', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+      const tv = await tvView();
+
+      expect((await phoneView(kasia)).phoneHost).toEqual({
+        turnId: tv.turnId,
+        undo: tv.undo,
+        next: tv.next,
+        settings: tv.settings,
+      });
+      expect((await phoneView(ola)).phoneHost).toBeNull();
+    });
+
+    it('pauses, resumes and presses Next from the phone, and Next is refused during a Pause', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+      await send('/api/player/answer', { position: 0 }, as(ola));
+
+      expect((await phoneHost('/game/pause', kasia)).status).toBe(204);
+      expect((await tvView()).table!.paused).toBe(true);
+      expect(await errorOf(await phoneHost('/game/next', kasia))).toEqual([400, 'paused']);
+
+      expect((await phoneHost('/game/resume', kasia)).status).toBe(204);
+      expect((await tvView()).table!.paused).toBe(false);
+      expect((await phoneHost('/game/next', kasia, { turnId: await songId() })).status).toBe(204);
+      expect((await tvView()).table!.turn).toMatchObject({ playerId: kasia.playerId, step: 'placing' });
+    });
+
+    it('omits a song for good and takes it back with Undo, as the TV does', async () => {
+      const { kasia } = await startWithPhoneHost();
+      const first = await secretCard();
+
+      expect((await phoneHost('/game/omit-song', kasia, { turnId: await songId() })).status).toBe(204);
+      expect(await switchedOffList()).toEqual([first.spotifyId]);
+
+      const { undo } = (await phoneView(kasia)).phoneHost!;
+      expect((await phoneHost('/game/undo', kasia, { move: undo!.move, depth: undo!.depth })).status).toBe(204);
+      expect(await switchedOffList()).toEqual([]);
+      expect((await secretCard()).spotifyId).toBe(first.spotifyId);
+    });
+
+    it('repeats the Turn with a new song', async () => {
+      const { kasia } = await startWithPhoneHost();
+      const first = await secretCard();
+
+      expect((await phoneHost('/game/repeat-turn', kasia, { turnId: await songId() })).status).toBe(204);
+
+      expect((await secretCard()).spotifyId).not.toBe(first.spotifyId);
+      expect(await switchedOffList()).toEqual([]);
+    });
+
+    it('adds a Phoneless player and removes a player in the Players window', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+
+      expect((await phoneHost('/players', kasia, { name: 'Babcia' })).status).toBe(204);
+      expect((await tvView()).players.map(({ name }) => name)).toContain('Babcia');
+      expect((await removeAs(ola.playerId, as(kasia))).status).toBe(204);
+      expect((await tvView()).players.map(({ id }) => id)).not.toContain(ola.playerId);
+    });
+
+    it('changes the settings, but never the choice of the Phone host', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+
+      expect(
+        (await phoneHost('/game/settings', kasia, { times: { selection: 90 }, answerMode: 'voice', songStart: 10 }))
+          .status,
+      ).toBe(204);
+      expect((await tvView()).settings).toMatchObject({ times: { selection: 90 }, answerMode: 'voice', songStart: 10 });
+
+      expect((await phoneHost('/game/settings', kasia, { phoneHost: ola.playerId })).status).toBe(400);
+      expect((await phoneHost('/game/settings', kasia, { phoneHost: null })).status).toBe(400);
+      expect((await tvView()).settings.phoneHost).toBe(kasia.playerId);
+    });
+
+    describe('refuses every action to a Player key that is not the Phone host', () => {
+      const ACTIONS = [
+        '/game/next',
+        '/game/pause',
+        '/game/resume',
+        '/game/undo',
+        '/game/omit-song',
+        '/game/repeat-turn',
+        '/game/settings',
+        '/players',
+      ];
+
+      const expectAllRefused = async (joinedPlayer: JoinedPlayer | null) => {
+        const headers = joinedPlayer ? as(joinedPlayer) : {};
+        const before = await createGameDocument(store).get();
+
+        for (const action of ACTIONS) {
+          const res = await send(`/api/player/phone-host${action}`, { not: 'a valid body' }, headers);
+          expect([action, ...(await errorOf(res))]).toEqual([action, 400, 'not-phone-host']);
+        }
+
+        expect(await errorOf(await removeAs(before.players[0].id, headers))).toEqual([400, 'not-phone-host']);
+        expect(await createGameDocument(store).get()).toEqual(before);
+      };
+
+      it('another player, no key, no choice and a changed choice', async () => {
+        const { kasia, ola } = await startWithPhoneHost();
+        await expectAllRefused(ola);
+        await expectAllRefused(null);
+
+        await choosePhoneHost(null);
+        await expectAllRefused(kasia);
+
+        await choosePhoneHost(ola.playerId);
+        await expectAllRefused(kasia);
+      });
+
+      it('a removed Phone host', async () => {
+        const { kasia } = await startWithPhoneHost();
+        await fetch(`${url}/api/host/players/${kasia.playerId}`, { method: 'DELETE', headers: HOST });
+
+        await expectAllRefused(kasia);
+      });
+    });
+  });
+
   describe('game end', () => {
     const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
 
@@ -880,12 +1093,15 @@ describe('game routes (start, Answer, next)', () => {
       return (await send('/api/host/game/next')).status;
     };
 
-    it('saves the target in the lobby (5-15) and refuses it during a game', async () => {
+    it('saves the target in the lobby (5-20) and refuses it during a game', async () => {
       expect((await tvView()).target).toBe(10);
       expect((await send('/api/host/game/target', { target: 7 })).status).toBe(204);
       expect((await tvView()).target).toBe(7);
       expect((await send('/api/host/game/target', { target: 4 })).status).toBe(400);
-      expect((await send('/api/host/game/target', { target: 16 })).status).toBe(400);
+      expect((await send('/api/host/game/target', { target: 21 })).status).toBe(400);
+      expect((await send('/api/host/game/target', { target: 20 })).status).toBe(204);
+      expect((await tvView()).target).toBe(20);
+      expect((await send('/api/host/game/target', { target: 7 })).status).toBe(204);
       await ready();
       await send('/api/host/game/start');
       expect((await tvView()).table?.target).toBe(7);
@@ -897,6 +1113,7 @@ describe('game routes (start, Answer, next)', () => {
         times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
         answerMode: 'type',
         songStart: 30,
+        phoneHost: null,
       });
       expect(
         (await send('/api/host/game/settings', { times: { selection: 90 }, answerMode: 'voice', songStart: 0 })).status,
@@ -909,6 +1126,7 @@ describe('game routes (start, Answer, next)', () => {
         times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 30 },
         answerMode: 'voice',
         songStart: 0,
+        phoneHost: null,
       };
       expect((await tvView()).settings).toEqual(saved);
       expect((await createGameDocument(store).get()).settings).toEqual(saved);

@@ -10,6 +10,20 @@ const turnCard = async (page: Page): Promise<{ title: string; artist: string }> 
     artist: string;
   };
 
+const expectSkipLeftOfConfirm = async (phone: Page): Promise<void> => {
+  const skip = await phone.getByTestId('skip').boundingBox();
+  const confirm = await phone.getByTestId('confirm-selection').boundingBox();
+  expect(skip && confirm).toBeTruthy();
+
+  if (!skip || !confirm) {
+    return;
+  }
+
+  expect(skip.y).toBeCloseTo(confirm.y, 0);
+  expect(skip.x + skip.width).toBeLessThan(confirm.x);
+  expect(skip.width / (skip.width + confirm.width)).toBeCloseTo(0.3, 2);
+};
+
 test(
   'skip asks first, costs 1 token and gives a new song while the TV still shows "?"',
   { tag: '@phone-only' },
@@ -23,6 +37,7 @@ test(
     await expect(active.getByTestId('trade')).toHaveCount(0);
 
     await active.getByTestId('position-0').click();
+    await expectSkipLeftOfConfirm(active);
     await active.getByTestId('skip').click();
     await expect(active.getByTestId('ask')).toContainText('Pominąć piosenkę?');
     await expect(active.getByTestId('ask')).toContainText('-1 żeton');
@@ -38,7 +53,7 @@ test(
 
     await expect(tv.getByTestId('tv-player').getByRole('img', { name: '1 z 5 żetonów' })).toHaveCount(1);
     expect((await turnCard(page)).title).not.toBe(before.title);
-    await expect(tv.getByTestId('mystery-card')).toBeVisible();
+    await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
     await expect(active.getByTestId('position-0')).toHaveAttribute('aria-pressed', 'false');
     await expect(active.getByTestId('skip')).toBeEnabled();
@@ -94,7 +109,7 @@ test(
     expect(years).toHaveLength(cards + 1);
     expect(years).toEqual([...years].sort((a, b) => a - b));
     await expect(first.other.getByTestId('my-turn')).toBeVisible();
-    await expect(tv.getByTestId('mystery-card')).toBeVisible();
+    await expect(tv.getByTestId('selection-countdown')).toBeVisible();
 
     await tv.getByTestId('undo').click();
     await tv.getByTestId('confirm-yes').click();

@@ -21,6 +21,11 @@ describe('sendPlayerAction', () => {
     [{ name: 'confirmSteal', position: 3 }, '/api/player/steal', { position: 3 }],
     [{ name: 'skip' }, '/api/player/skip', {}],
     [{ name: 'trade' }, '/api/player/trade', {}],
+    [
+      { name: 'verdict', accepted: true, turnId: 't-1' },
+      '/api/player/phone-host/game/verdict',
+      { accepted: true, turnId: 't-1' },
+    ],
   ])('sends %j to its route with the Player key', async (action, url, body) => {
     await expect(sendPlayerAction('key-1', action)).resolves.toBeNull();
 

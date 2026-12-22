@@ -6,6 +6,7 @@ import { medalOf } from '../shared/medal';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Chip } from './Chip';
+import { Icon } from './Icon';
 import styles from './PlayerRow.module.css';
 import { Tokens } from './Tokens';
 
@@ -183,15 +184,18 @@ export const PlayerRow = ({
             +1
           </span>
         )}
-        <span className={styles.window}>
-          <span className={gained ? styles.tick : undefined}>
-            {gained && (
-              <span className={styles.old} aria-hidden="true">
-                {cards - 1}
+        <span className={styles.number}>
+          <Icon name="card" size={tv ? 26 : 18} />
+          <span className={styles.window}>
+            <span className={gained ? styles.tick : undefined}>
+              {gained && (
+                <span className={styles.old} aria-hidden="true">
+                  {cards - 1}
+                </span>
+              )}
+              <span className={gained ? styles.flash : undefined} data-testid="tv-card-count">
+                {cards}
               </span>
-            )}
-            <span className={gained ? styles.flash : undefined} data-testid="tv-card-count">
-              {cards}
             </span>
           </span>
         </span>

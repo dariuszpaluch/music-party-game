@@ -1,0 +1,19 @@
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  color: var(--text-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pill > :first-child {
+  color: var(--blue);
+}
+
+.bar {
+  width: 80px;
+}

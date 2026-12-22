@@ -1,6 +1,8 @@
 import { randomUUID } from 'crypto';
 import express, { type Express } from 'express';
+import { cpSync, mkdtempSync, rmSync } from 'fs';
 import type { ServerResponse } from 'http';
+import { tmpdir } from 'os';
 import path from 'path';
 
 import { createApp } from '../src/server/app';
@@ -39,6 +41,14 @@ type Tenant = {
   clockTimer: ClockTimer;
   releaseSongs: () => void;
   music: FakeMusic;
+  collectionsDir: string;
+};
+
+const copyOfCollections = (source: string): string => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'e2e-collections-'));
+  cpSync(source, dir, { recursive: true });
+
+  return dir;
 };
 
 const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
@@ -70,10 +80,11 @@ const createTenant = ({
   const clock = { offset: 0 };
   const got: { clockTimer?: ClockTimer } = {};
   const music = createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined });
+  const collectionsDir = copyOfCollections(COLLECTION_DIRS[collections] ?? COLLECTION_DIRS.fixtures);
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
-    collectionsDir: COLLECTION_DIRS[collections] ?? COLLECTION_DIRS.fixtures,
+    collectionsDir,
     music,
     stealMs: () => window.ms,
     clockMs,
@@ -98,7 +109,17 @@ const createTenant = ({
     throw new Error('createApp did not give the clock timer');
   }
 
-  return { app, store, streams: new Set(), window, clock, clockTimer: got.clockTimer, releaseSongs, music };
+  return {
+    app,
+    store,
+    streams: new Set(),
+    window,
+    clock,
+    clockTimer: got.clockTimer,
+    releaseSongs,
+    music,
+    collectionsDir,
+  };
 };
 
 const tenantOf = (cookie: string | undefined): string | undefined =>
@@ -134,6 +155,11 @@ const main = (): void => {
     const tenant = tenants.get(req.params.id);
     tenants.delete(req.params.id);
     tenant?.store.close();
+
+    if (tenant) {
+      rmSync(tenant.collectionsDir, { recursive: true, force: true });
+    }
+
     res.status(tenant ? 204 : HTTP_NOT_FOUND).end();
   });
   server.post('/__e2e/streams/drop', (req, res) => {

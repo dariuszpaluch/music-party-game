@@ -1,4 +1,4 @@
-import type { UnsureReason, YearEntry } from '../../shared/years';
+import type { UnsureReason } from '../../shared/years';
 import { artistMatches, normalizeTitle } from '../text/normalize';
 import type { MbRecording } from './musicBrainz';
 
@@ -8,7 +8,12 @@ const MAX_PLAIN_GAP = 10;
 
 type Match = MbRecording & { year: number };
 
-export type Verdict = Pick<YearEntry, 'status' | 'year' | 'originalYear' | 'reason'>;
+export type Verdict = {
+  status: 'ok' | 'unsure';
+  year: number;
+  originalYear?: number;
+  reason?: UnsureReason;
+};
 
 const matching = (song: { title: string; artist: string }, recordings: readonly MbRecording[]): Match[] =>
   recordings
@@ -21,7 +26,6 @@ const matching = (song: { title: string; artist: string }, recordings: readonly 
     )
     .sort((a, b) => b.score - a.score);
 
-/** The reasons for `unsure` are in `UnsureReason`. An unsure verdict keeps the collection year until the host fixes it. */
 export const assessYear = (
   song: { title: string; artist: string },
   collectionYear: number,

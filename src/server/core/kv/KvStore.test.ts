@@ -43,7 +43,18 @@ describe('KvStore', () => {
 
   test('put then get returns the value, version 1 and updatedAt', async () => {
     expect(await store.put('a', { a: 1 })).toEqual({ version: 1 });
-    expect(await store.get('a')).toEqual({ value: { a: 1 }, version: 1, updatedAt: start });
+    expect(await store.get('a')).toEqual({
+      value: { a: 1 },
+      version: 1,
+      updatedAt: start,
+    });
+  });
+
+  test('delete removes the value, and a missing key is no error', async () => {
+    await store.put('a', 1);
+    await store.delete('a');
+    await store.delete('a');
+    expect(await store.get('a')).toBeNull();
   });
 
   test('get of a missing key is null', async () => {

@@ -4,29 +4,21 @@ export const UNSURE_REASONS = [
   'candidates-disagree',
   'single-hit-far',
   'no-clear-earliest',
-  'lookup-failed',
 ] as const;
 export type UnsureReason = (typeof UNSURE_REASONS)[number];
 
-/** `fixed`: the host set the year by hand and it is never looked up again. */
-export type YearStatus = 'ok' | 'unsure' | 'fixed';
+/** A Year check result. The server keeps it only in memory. No `originalYear`: MusicBrainz has no clear match. */
+export type YearCheckResult = { originalYear?: number; reason?: UnsureReason };
 
-/** `year` is the one the deck uses. No `collectionYear`: the collection file has no year, so the game used the Spotify year (`deckLoader.ts`). */
-export type YearEntry = {
-  collectionYear?: number;
-  originalYear?: number;
-  year: number;
-  status: YearStatus;
-  reason?: UnsureReason;
-};
-
-export type YearsMap = Record<string, YearEntry>;
+/** An Unsure year: the Original year differs from the year of the collection file. */
+export const isUnsureYear = (result: YearCheckResult | undefined, collectionYear: number): boolean =>
+  result?.originalYear !== undefined && result.originalYear !== collectionYear;
 
 export type YearsCurrent = { spotifyId: string; title: string; artist: string };
 
 /**
- * `done` and `total` count songs without a printed year (a hand-fixed one counts as done), over all runs. `unsure`
- * counts the unsure ones among them. `stopped`: the last run ended on an error.
+ * `total` counts the songs a Year check can check: not printed and without a Fixed year. `done` counts those with a
+ * result since the server started, `unsure` the Unsure years among them. `stopped`: the last run ended on an error.
  */
 export type YearCheckStatus = {
   running: boolean;

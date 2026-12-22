@@ -10,14 +10,15 @@ type InSteal = { active: PublicPlayer; steal: StealWindow; activeConfirmedSelect
  * The phone screen and the data it shows. `say` and `type` are the Answer step (the host's answer mode). `good` /
  * `bad`: my result, `stealWon` / `stealLost`: my Steal, `reveal`: everyone else. `stealDone`: my Steal is over, also
  * when my Selection time ran out (`confirmedSelection` null). `ownSteal`: the Steal window of my Turn, with no Thief.
- * `cardKey`: the key of the typed Answer (`TurnView.cardKey`).
+ * `cardKey`: the key of the typed Answer (`TurnView.cardKey`). `verdict`: I am the Phone host and the Verdict is open,
+ * in any Turn, also mine.
  */
 export type GameScreen =
   | { kind: 'paused' | 'trade' | 'skip' }
   | { kind: 'selection' | 'ask'; clock: ClockView | null }
   | { kind: 'wait' | 'passed'; active: PublicPlayer }
   | { kind: 'say' | 'type'; position: number; cardKey: string; clock: ClockView | null }
-  | ({ kind: 'good' | 'bad' | 'stealWon' | 'stealLost' | 'reveal' } & Result)
+  | ({ kind: 'good' | 'bad' | 'stealWon' | 'stealLost' | 'reveal' | 'verdict' } & Result)
   | ({ kind: 'steal' } & InSteal)
   | ({ kind: 'thiefSelection'; clock: ClockView | null } & InSteal)
   | { kind: 'stealDone'; active: PublicPlayer; confirmedSelection: number | null }
@@ -114,11 +115,15 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
     return { kind: 'trade' };
   }
 
+  const active = turn.playerId === me.id ? me : players.find(({ id }) => id === turn.playerId);
+
+  if (view.phoneHost && active && turn.reveal?.answer?.verdict === 'pending') {
+    return { kind: 'verdict', reveal: turn.reveal, active };
+  }
+
   if (turn.playerId === me.id) {
     return myTurn(view, asking);
   }
-
-  const active = players.find(({ id }) => id === turn.playerId);
 
   return active ? othersTurn(view, active) : null;
 };

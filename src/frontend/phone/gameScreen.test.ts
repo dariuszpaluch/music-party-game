@@ -1,4 +1,12 @@
-import type { PublicPlayer, RevealView, Spends, StealWindow, TableView, TurnView } from '../../shared/game';
+import {
+  DEFAULT_SETTINGS,
+  type PublicPlayer,
+  type RevealView,
+  type Spends,
+  type StealWindow,
+  type TableView,
+  type TurnView,
+} from '../../shared/game';
 import { gameScreen as screenOf, type GameView } from './gameScreen';
 
 const gameScreen = (...args: Parameters<typeof screenOf>) => screenOf(...args)?.kind;
@@ -64,6 +72,7 @@ const view = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<Table
     players: [player('Kasia'), me],
     standings: null,
     selection: null,
+    phoneHost: null,
     table: {
       paused: false,
       turnSkip: [],
@@ -161,6 +170,22 @@ describe('gameScreen', () => {
       expect(gameScreen(revealed({ stolenBy: 'Ola', steals: [MINE_STEAL] }))).toBe('stealWon');
       expect(gameScreen(revealed({ stolenBy: null, steals: [MINE_STEAL] }))).toBe('stealLost');
       expect(gameScreen(revealed({ outcome: 'right', stolenBy: null, steals: [MINE_STEAL] }))).toBe('stealLost');
+    });
+
+    it('is verdict for the Phone host while the Verdict is open, in any Turn, also mine', () => {
+      const open = {
+        answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
+      } as const;
+      const asPhoneHost = (gameView: GameView): GameView => ({
+        ...gameView,
+        phoneHost: { turnId: null, undo: null, next: null, settings: DEFAULT_SETTINGS },
+      });
+
+      expect(gameScreen(asPhoneHost(revealed(open)))).toBe('verdict');
+      expect(gameScreen(asPhoneHost(revealed({ ...open, outcome: 'right' }, 'Ola')))).toBe('verdict');
+      expect(gameScreen(revealed(open))).toBe('reveal');
+      expect(gameScreen(asPhoneHost(revealed({ answer: { ...open.answer, verdict: 'none' } })))).toBe('reveal');
+      expect(gameScreen(asPhoneHost(revealed({})))).toBe('reveal');
     });
 
     it('is reveal for a player who did not steal, also when someone else stole', () => {
