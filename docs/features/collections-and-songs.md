@@ -8,7 +8,7 @@
 - The Song list window fills the screen. It has no pages: it loads 50 songs, and 50 more when the host scrolls near the end.
 - The columns are: the switch, title, artist, year, where the year is from, Collection, actions. The Collection column shows only when the Collection filter covers more than one Collection.
 - Every row has a checkbox. The header checkbox selects all loaded songs of the filters ("select all visible"). With a selection, "Wyłącz", "Włącz" and "Sprawdź rok" work on all selected songs, and "Odznacz" clears it. A new search, Collection filter or tab clears the selection.
-- A Switched-off song stays off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. A song switched on in a game comes back from the next game.
+- A Switched-off song stays off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. An Undo does not put a Switched-off song back into the Deck (`undo.md`). A song switched on in a game comes back from the next game.
 - "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also changes the Deck still to come and the card in play. It stays after an Undo (`undo.md`). Cards already on a timeline and Dropped cards keep the old text and year.
 - The host's "Wyłącz piosenkę" (Omit song) switches the song of the turn off for good (`host-controls.md`).
 - The Song list never shows the song of the turn before its reveal (the TV shows the list).
@@ -33,7 +33,7 @@ Design notes:
 - `src/server/collections/buildDeck.ts` - `buildDeck`, `isComplete`. `collectionRoutes.ts` - `createCollections`; `current()` is the one place that feeds the Deck builder, the Song list and the status (it applies edits).
 - `src/server/collections/deckLoader.ts` - `createDeckLoader` (`prepare` before the start, `refill` and `ready` around every change, `forget`), `takeLoaded`. `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
 - `src/server/songs/songRoutes.ts` - `listedRow`: what the Song list shows during a game.
-- `src/server/game/cardsInPlay.ts` - `editCard`: gives an edit of a Song to its Card in a running game.
+- `src/server/game/cardsInPlay.ts` - `editCard` gives an edit of a Song to its Card in a running game. `removeFromDeck` takes Switched-off songs out of its Deck. `takeLoaded` adds a loaded Card to its Deck.
 - `src/frontend/tv/CollectionPicker.tsx` - the Collection tiles of the lobby. `SongListScreen.tsx` - the Song list.
 - Host route `GET /api/host/game/loading` - the progress the loading screen (`DeckLoading`) polls.
 
@@ -48,7 +48,7 @@ Design notes:
 - A row with a year that is not four digits is skipped (a typo); an empty year is fetched.
 - The Collection tile counts only songs that are not switched off. A Collection `.json` that is not valid is logged and gives the defaults, so a typo in a description never hides the songs. An empty or unreadable CSV is "not available". A CSV that cannot be parsed is `broken`. A Collection without `order` goes after the Collections that have it.
 - A failed Spotify request in the deck loader (`deckLoader.ts`) keeps the song queued. After 2 failures in a row a fill stops and the queue stays as it is. `prepare` tries the same card again and refuses with `spotify-failed` after 2 failures. A request that failed says nothing about the song, but `null` (Spotify cannot play it) does.
-- One fill runs at a time, and a caller that comes while one runs waits for it. Limit: the Collections are read once per fill (each fill parses every CSV file), so a song switched off while a fill runs can still load once, and the next fill drops it. Limit: two draws at the same moment with one card left can still meet an empty deck. A lock around every change would fix it if it shows up.
+- One fill runs at a time, and a caller that comes while one runs waits for it. Limit: the Collections are read once per fill (each fill parses every CSV file), so a song switched off while a fill runs can still load once. Its Card does not join the Deck. Limit: two draws at the same moment with one card left can still meet an empty deck. A lock around every change would fix it if it shows up.
 - `GET /api/host/songs?limit=` gives the first `limit` rows of the sorted list. To load more, the TV asks for a bigger `limit`, and every change (a switch, a save, a Year check result) reads all loaded rows again. One request gives one consistent list: a row never shows twice or goes missing when the order changes.
 - `POST /api/host/songs/switch` (`spotifyIds`, `switchedOn`) switches one or many songs off or on. It is the only switch route.
 - `GET /api/host/songs?collection=` takes `picked`, `all` or a Collection code. An unknown code shows no songs. `GET /api/host/songs/switched-off-count` counts the Switched-off songs of all Collections (the settings link). The preview and its stop route are refused (`already-started`) while a game runs: the speaker belongs to the turn.

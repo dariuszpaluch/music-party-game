@@ -1,7 +1,8 @@
 import type { Song } from '../../shared/collections';
+import { takeLoaded } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
-import type { Card, GameState } from '../game/state';
+import type { Card } from '../game/state';
 import { MusicError, type MusicBackend } from '../music/musicPlayer';
 import { isComplete } from './buildDeck';
 
@@ -14,28 +15,6 @@ const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Ca
   artist,
   year,
 });
-
-const inGame = (state: GameState, spotifyId: string): boolean =>
-  !!state.table &&
-  [
-    state.table.deck,
-    state.table.droppedCards,
-    [state.table.turn.card],
-    ...state.players.map(({ timeline }) => timeline),
-  ].some((cards) => cards.some((card) => card.spotifyId === spotifyId));
-
-/** `card` null drops the song. Changes nothing when the queue moved on meanwhile (a restart, a new game). */
-export const takeLoaded = (state: GameState, spotifyId: string, card: Card | null): GameState => {
-  const table = state.table;
-
-  if (state.phase !== 'playing' || table?.upcoming[0] !== spotifyId) {
-    return state;
-  }
-
-  const add = card && !inGame(state, spotifyId) ? [card] : [];
-
-  return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
-};
 
 /**
  * A card whose data cannot be fetched leaves the deck, so the rules only ever see complete cards. A song without a year

@@ -1,5 +1,5 @@
 import { STEAL_MS } from '../../shared/game';
-import { editCard } from './cardsInPlay';
+import { editCard, removeFromDeck, takeLoaded } from './cardsInPlay';
 import { joinLobby } from './lobby';
 import { playMove } from './move';
 import { newGame, type Card, type GameState } from './state';
@@ -45,6 +45,12 @@ const revealedAt = (state: GameState, position: number): GameState => {
 };
 
 const skipped = (state: GameState): GameState => playMove(state, { kind: 'skip', playerId: activeId(state) }, NOW);
+const omitted = (state: GameState): GameState =>
+  playMove(state, { kind: 'omit-song', turnId: state.table!.turn.id }, NOW);
+const loading = (state: GameState, upcoming: string[]): GameState => ({
+  ...state,
+  table: { ...state.table!, upcoming },
+});
 const timelineOf = (state: GameState, playerId: string): Card[] =>
   state.players.find(({ id }) => id === playerId)!.timeline;
 
@@ -100,5 +106,92 @@ describe('editCard', () => {
 
   it('changes nothing in the Lobby', () => {
     expect(editCard(newGame(), 'in-play', NEW_DATA)).toEqual(newGame());
+  });
+});
+
+describe('removeFromDeck', () => {
+  it('takes the switched-off Songs out of the Deck and out of the Cards that still load', () => {
+    const before = playing();
+
+    expect(removeFromDeck(loading(before, ['loads-1', 'loads-2']), ['next', 'loads-1', 'not-in-game'])).toEqual({
+      ...before,
+      table: { ...before.table, deck: [LAST], upcoming: ['loads-2'] },
+    });
+  });
+
+  it('keeps the Song in play', () => {
+    const before = playing();
+
+    expect(removeFromDeck(before, ['in-play'])).toEqual(before);
+  });
+
+  it('does not put a switched-off Song back into the Deck after an Undo', () => {
+    const switchedOff = removeFromDeck(skipped(playing()), ['next']);
+    expect(switchedOff.table!.turn.card).toEqual(NEXT);
+
+    const undone = undoLast(switchedOff, NOW);
+    expect(undone.table!.turn.card).toEqual(IN_PLAY);
+    expect(undone.table!.deck).toEqual([LAST]);
+  });
+
+  it('brings the Song in play back into its Turn after an Undo, and an earlier Undo does not put it into the Deck', () => {
+    const switchedOff = removeFromDeck(skipped(playing()), ['next']);
+    const undone = undoLast(skipped(switchedOff), NOW);
+
+    expect(undone.table!.turn.card).toEqual(NEXT);
+    expect(undoLast(undone, NOW).table!.deck).toEqual([LAST]);
+  });
+
+  it('gives the Card of an Omit song back after its Undo, without the switched-off Song that replaced it', () => {
+    const undone = undoLast(removeFromDeck(omitted(playing()), ['next']), NOW);
+
+    expect(undone.table!.turn.card).toEqual(IN_PLAY);
+    expect(undone.table!.deck).toEqual([LAST]);
+  });
+
+  it('puts a Song that only Omit song switched off back into the Deck after the Undo of the Omit song and of the Move before it', () => {
+    const undone = undoLast(omitted(skipped(playing())), NOW);
+
+    expect(undone.table!.turn.card).toEqual(NEXT);
+    expect(undoLast(undone, NOW).table!.deck).toEqual([NEXT, LAST]);
+  });
+
+  it('changes nothing in the Lobby', () => {
+    expect(removeFromDeck(newGame(), ['in-play'])).toEqual(newGame());
+  });
+});
+
+describe('takeLoaded', () => {
+  const LOADED = card('loaded', 1975);
+
+  it('puts the loaded Card at the end of the Deck, once', () => {
+    const before = playing();
+    const taken = takeLoaded(loading(before, ['loaded', 'other']), 'loaded', LOADED);
+
+    expect(taken).toEqual({ ...before, table: { ...before.table, deck: [NEXT, LAST, LOADED], upcoming: ['other'] } });
+    expect(takeLoaded(taken, 'loaded', LOADED)).toBe(taken);
+  });
+
+  it.each([
+    ['the Deck', LAST],
+    ['the Turn', NEXT],
+    ['the Dropped cards', IN_PLAY],
+    ['a Timeline', START_OLA],
+  ])('does not add a Card that is already in %s', (_place, known) => {
+    const before = skipped(playing());
+
+    expect(takeLoaded(loading(before, [known.spotifyId]), known.spotifyId, known)).toEqual(before);
+  });
+
+  it('drops a Song that has no Card', () => {
+    const before = playing();
+
+    expect(takeLoaded(loading(before, ['loaded']), 'loaded', null)).toEqual(before);
+  });
+
+  it('does not add a Song that was switched off while it loaded', () => {
+    const switchedOff = removeFromDeck(loading(playing(), ['loaded', 'other']), ['loaded']);
+
+    expect(takeLoaded(switchedOff, 'loaded', LOADED)).toBe(switchedOff);
   });
 });
