@@ -42,7 +42,9 @@ const answerIn = ({ content, stop_reason: stopReason }: Anthropic.Message): AiAn
   }
 
   const lines = content
-    .flatMap((block) => (block.type === 'text' ? block.text.split('\n') : []))
+    .map((block) => (block.type === 'text' ? block.text : '\n'))
+    .join('')
+    .split('\n')
     .filter((line) => line.trim());
   const year = Number(LAST_LINE_YEAR.exec(lines.at(-1) ?? '')?.[1]);
 

@@ -16,6 +16,7 @@ const answer = (status: number, body: unknown): Response =>
     headers: { 'Content-Type': 'application/json', 'retry-after-ms': '1' },
   });
 const text = (value: string) => ({ type: 'text', text: value });
+const search = (content: unknown = []) => ({ type: 'web_search_tool_result', tool_use_id: 'srvtoolu_1', content });
 const message = (content: unknown[], stopReason = 'end_turn'): Response =>
   answer(200, { id: 'msg_1', type: 'message', role: 'assistant', content, stop_reason: stopReason, usage: USAGE });
 const refused = (status: number, type = 'invalid_request_error'): Response =>
@@ -60,7 +61,9 @@ describe('createClaudeYears', () => {
 
   it.each([
     ['the last line, after other text', [text('It came out as a single.\n\n1973')], 1973],
-    ['a last line in its own block, as after a search', [text('I will search.'), text('1973')], 1973],
+    ['a last line in its own block, after a search', [text('I will search.'), search(), text('1973')], 1973],
+    ['a year in a citation block of its own', [text('**'), text('1973'), text('**')], 1973],
+    ['a sentence that citations split into blocks', [text('The 2004 Remaster came out in '), text('2004')], 'unknown'],
     ['a year in bold with a full stop', [text('**1973**.')], 1973],
     ['the first year that counts', [text('1900')], 1900],
     ['the last year that counts', [text('2100')], 2100],
