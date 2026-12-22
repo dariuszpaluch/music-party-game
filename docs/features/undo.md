@@ -12,6 +12,7 @@
 - The players, `removed`, the lobby target and `table.paused` keep what is now. Removing a player and every join clear the stack, so a removed player never comes back and a new player never vanishes. Start and End game clear it too.
 - A restored steal window, thief clock or turn clock gets its full length again, not the time left at the snapshot.
 - A restored turn after an Answer goes back to the Answer step with the full time. An undone "Następny" brings the reveal back with a full Auto-advance countdown.
+- An edit of a Song stays after an Undo: the Card that comes back into the Turn or into the Deck has the new title, artist and year. A Card that stays on a Timeline and a Dropped card keep the old data.
 - Undoing Omit song switches the song on again.
 - Music after an undo: the restored song plays from the start (the Quiet volume in the placing or the stealing step, the Reveal volume when revealed). With the same song, a Turn that is no longer revealed goes back to the Quiet volume. `musicEffect.ts` chooses this, as for every change.
 - The host sends `depth` with the move (guard: `../architecture.md`, Invariants).
@@ -23,6 +24,7 @@ Board: `UI-SongControls`.
 ## Code
 
 - `src/server/game/undo.ts` - `recordUndo`, `undoLast`.
+- `src/server/game/cardsInPlay.ts` - `editCard` changes a Card also in the undo steps.
 - `src/server/game/move.ts` - `playRule` names the undo step of each Move kind (`undo: null`: not undoable). The table test in `move.test.ts` checks it.
 
 ## Decisions and limits

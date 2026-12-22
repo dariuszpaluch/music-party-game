@@ -9,7 +9,7 @@
 - The columns are: the switch, title, artist, year, where the year is from, Collection, actions. The Collection column shows only when the Collection filter covers more than one Collection.
 - Every row has a checkbox. The header checkbox selects all loaded songs of the filters ("select all visible"). With a selection, "Wyłącz", "Włącz" and "Sprawdź rok" work on all selected songs, and "Odznacz" clears it. A new search, Collection filter or tab clears the selection.
 - A Switched-off song stays off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. A song switched on in a game comes back from the next game.
-- "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also patches the Deck still to come and the card in play. Cards already on a timeline and Dropped cards keep the old text.
+- "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also changes the Deck still to come and the card in play. It stays after an Undo (`undo.md`). Cards already on a timeline and Dropped cards keep the old text and year.
 - The host's "Wyłącz piosenkę" (Omit song) switches the song of the turn off for good (`host-controls.md`).
 - The Song list never shows the song of the turn before its reveal (the TV shows the list).
 
@@ -33,6 +33,7 @@ Design notes:
 - `src/server/collections/buildDeck.ts` - `buildDeck`, `isComplete`. `collectionRoutes.ts` - `createCollections`; `current()` is the one place that feeds the Deck builder, the Song list and the status (it applies edits).
 - `src/server/collections/deckLoader.ts` - `createDeckLoader` (`prepare` before the start, `refill` and `ready` around every change, `forget`), `takeLoaded`. `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
 - `src/server/songs/songRoutes.ts` - `listedRow`: what the Song list shows during a game.
+- `src/server/game/cardsInPlay.ts` - `editCard`: gives an edit of a Song to its Card in a running game.
 - `src/frontend/tv/CollectionPicker.tsx` - the Collection tiles of the lobby. `SongListScreen.tsx` - the Song list.
 - Host route `GET /api/host/game/loading` - the progress the loading screen (`DeckLoading`) polls.
 

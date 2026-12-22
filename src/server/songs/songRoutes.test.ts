@@ -6,6 +6,7 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { CollectionPickStatus } from '../../shared/collections';
+import type { JoinedPlayer } from '../../shared/game';
 import type { SongsPage } from '../../shared/songs';
 import { createApp, stopApp } from '../app';
 import * as confirmedYear from '../collections/confirmedYear';
@@ -151,14 +152,19 @@ describe('song list routes (host)', () => {
   const list = async (query = ''): Promise<SongsPage> =>
     (await (await fetch(`${url}/api/host/songs${query}`)).json()) as SongsPage;
 
-  const join = async (names: string[]): Promise<void> => {
+  const join = async (names: string[]): Promise<JoinedPlayer[]> => {
+    const joinedPlayers: JoinedPlayer[] = [];
+
     for (const name of names) {
-      await fetch(`${url}/api/join`, {
+      const res = await fetch(`${url}/api/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name }),
       });
+      joinedPlayers.push((await res.json()) as JoinedPlayer);
     }
+
+    return joinedPlayers;
   };
 
   // Node closes the stream of a response that nothing holds, and then the server sees no TV
@@ -377,12 +383,14 @@ describe('song list routes (host)', () => {
     const file = (name: string): string => readFileSync(path.join(dir, name), 'utf8');
     const kombi = async () => (await list('?collection=all')).items.find(({ spotifyId }) => spotifyId === KOMBI);
 
-    const startGame = async (): Promise<void> => {
-      await join(['Kasia', 'Ola']);
+    const startGame = async (): Promise<JoinedPlayer[]> => {
+      const joinedPlayers = await join(['Kasia', 'Ola']);
       await login();
       await post('/music/speaker', { deviceId: 'sonos-salon' });
       await post('/collections', { picked: ['fx-sunny'] });
       await post('/game/start');
+
+      return joinedPlayers;
     };
 
     it('gives the new year to the card in play and to the coming deck, so the reveal and the hit check use it', async () => {
@@ -410,6 +418,32 @@ describe('song list routes (host)', () => {
       expect(file('fx-sunny.csv')).toContain(
         `,${turn.card.year + 1},https://open.spotify.com/track/${turn.card.spotifyId},confirmed`,
       );
+    });
+
+    it.each([
+      { editor: 'the song editor', route: '', text: { title: 'New Title', artist: 'New Band' } },
+      { editor: 'the year buttons', route: '/year', text: {} },
+    ])('keeps the edit of the song in play after an Undo of the Ask step: $editor', async ({ route, text }) => {
+      const joinedPlayers = await startGame();
+      const { turn } = (await createGameDocument(store).get()).table!;
+      const { spotifyId } = turn.card;
+      const active = joinedPlayers.find(({ playerId }) => playerId === turn.playerId)!;
+      const play = (action: string, body: object) =>
+        fetch(`${url}/api/player/${action}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Player-Key': active.playerKey },
+          body: JSON.stringify(body),
+        });
+      expect((await send('PUT', `${spotifyId}/year`, { year: 1990 })).status).toBe(204);
+      expect((await play('confirm', { position: 0 })).status).toBe(204);
+      expect((await play('ask', { knows: true })).status).toBe(204);
+
+      expect((await send('PUT', `${spotifyId}${route}`, { ...text, year: 1970 })).status).toBe(204);
+      expect((await post('/game/undo', { move: 'ask-yes', depth: 1 })).status).toBe(204);
+
+      const after = (await createGameDocument(store).get()).table!.turn;
+      expect(after.ask).toBe('open');
+      expect(after.card).toEqual({ ...turn.card, ...text, year: 1970 });
     });
 
     it('writes the year and `confirmed` into the CSV row, also when the year stays the same', async () => {
