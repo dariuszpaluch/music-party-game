@@ -254,6 +254,8 @@ export const setYearInFile = (file: { name: string; text: string }, spotifyId: s
 
     return next;
   } catch (error) {
-    throw new Error(`${name} is not written: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`${name} is not written: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    });
   }
 };

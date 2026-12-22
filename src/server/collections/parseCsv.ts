@@ -95,10 +95,3 @@ export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFile
 
   return [...bySpotifyId.values()];
 };
-
-/** `parseCollectionRows` with one row for each song. Throws when the CSV is malformed. */
-export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; skipped: number } => {
-  const { rows, skipped } = parseCollectionRows(text);
-
-  return { rows: mergeRepeats(rows), skipped };
-};

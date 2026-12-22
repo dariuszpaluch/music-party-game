@@ -189,8 +189,14 @@ describe('writeConfirmedYear', () => {
       expect(logLines()).toEqual(['host\ta.csv\t1984\t1983\tT1\tKombi\tŻart', 'host\tb.csv\t\t1983\tT1\t\t', '']);
 
       await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1990 });
-      expect(logLines()).toHaveLength(6);
-      expect(logLines()[2]).toBe('host\ta.csv\t1983\t1990\tT1\tKombi\tŻart');
+      expect(logLines()).toEqual([
+        'host\ta.csv\t1984\t1983\tT1\tKombi\tŻart',
+        'host\tb.csv\t\t1983\tT1\t\t',
+        'host\ta.csv\t1983\t1990\tT1\tKombi\tŻart',
+        'host\tb.csv\t1983\t1990\tT1\t\t',
+        'host\tc.csv\t1983\t1990\tT1\tKombi\tŻart',
+        '',
+      ]);
     });
 
     it('gets no line when the year stays the same', async () => {

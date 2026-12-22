@@ -32,6 +32,12 @@ const ANSWERS = {
   'Newer Song|Newer': [hit('Newer Song', 'Newer', 1995)],
   'Shared Song|Both': [hit('Shared Song', 'Both', 1970)],
 };
+const ALL_ASKED = [
+  'Bad Bad Leroy Brown - 2004 Remaster|Jim Croce',
+  'Unknown Song|Nobody',
+  'Newer Song|Newer',
+  'Shared Song|Both',
+];
 
 describe('year routes (fake MusicBrainz)', () => {
   let app: ReturnType<typeof createApp>;
@@ -163,7 +169,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect((await years()).job.total).toBe(4);
     expect((await runCheck()).job.done).toBe(4);
     expect((await call('POST', 'years/check', { spotifyIds: ['LINKONLY'] })).status).toBe(200);
-    expect(musicBrainz.asked).toHaveLength(4);
+    expect(musicBrainz.asked).toEqual(ALL_ASKED);
   });
 
   it('checks only the listed songs, and again one that has a result ("Ponów")', async () => {
@@ -241,7 +247,7 @@ describe('year routes (fake MusicBrainz)', () => {
     await runCheck();
     await fix('UNKNOWN', 2008);
     expect(await runCheck()).toMatchObject({ job: { done: 3, total: 3 } });
-    expect(musicBrainz.asked).toHaveLength(4);
+    expect(musicBrainz.asked).toEqual(ALL_ASKED);
     await stop();
     await start();
     expect((await years()).job).toMatchObject({ done: 3, total: 3, left: 0, unsure: 2 });
