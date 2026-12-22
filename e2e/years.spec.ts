@@ -9,12 +9,14 @@ test(
     const tv = await party.openTv();
     await tv.getByTestId('settings-open').click();
     await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 13 piosenek');
+    await expect(tv.getByTestId('years-left')).toHaveText('Do sprawdzenia: 13');
     await expect(tv.getByTestId('years-percent')).toHaveText('0%');
     await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
 
     await tv.getByTestId('year-check').click();
     await expect(tv.getByTestId('year-check')).toBeDisabled();
     await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 13 z 13 piosenek');
+    await expect(tv.getByTestId('years-left')).toHaveText('Do sprawdzenia: 0');
     await expect(tv.getByTestId('years-percent')).toHaveText('100%');
     await expect(tv.getByTestId('year-check')).toBeEnabled();
     await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 1 z 13');
@@ -91,5 +93,25 @@ test(
       'MusicBrainz: 1990',
     );
     expect(checks).toHaveLength(1);
+  },
+);
+
+test(
+  'a song whose year MusicBrainz confirms shows as checked, with no warning',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('songs-open').click();
+    const songs = tv.getByTestId('songs');
+    await songs.getByTestId('songs-collection').selectOption('all');
+    await songs.getByTestId('songs-search').fill('autobiografia');
+    const row = songs.getByTestId('song-row');
+    await expect(row).toHaveCount(1);
+    await expect(row.getByTestId('song-source')).toHaveText('z CSV');
+    await row.getByTestId('song-check').click();
+    await expect(row.getByTestId('song-source')).toHaveText('z CSV · sprawdzony');
+    await expect(row.getByTestId('song-check')).toHaveText('Ponów');
+    await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
   },
 );

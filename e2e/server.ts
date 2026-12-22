@@ -80,6 +80,7 @@ const createTenant = (stealMs = 0, seed = 0, covers = false, linkOnly = false, a
         'Słodkiego miłego życia|Kombi': [
           { title: 'Słodkiego miłego życia', artist: 'Kombi', score: 100, year: MUSICBRAINZ_KOMBI_YEAR },
         ],
+        'Autobiografia|Perfect': [{ title: 'Autobiografia', artist: 'Perfect', score: 100, year: 1982 }],
       },
       MUSICBRAINZ_DELAY_MS,
     ),
