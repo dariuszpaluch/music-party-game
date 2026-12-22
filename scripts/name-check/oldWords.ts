@@ -221,8 +221,8 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pick'], files: /^src\/server\/collections\/collectionRoutes\.ts$/, text: /\bpickSchema\b/g },
   {
     words: ['pick'],
-    files: /^src\/frontend\/tv\/(useCollections\.ts|CollectionPicker\.tsx)$/,
-    text: /\bconst pick = useCallback\b|\bsaving, pick\b|\bvoid pick\(/g,
+    files: /^src\/frontend\/tv\/(useCollections\.ts|CollectionPicker(\.test)?\.tsx)$/,
+    text: /\bconst pick = useCallback\b|\bsaving, pick\b|\bvoid pick\(|\bpick: jest\.fn\(/g,
   },
   { words: ['pending'], text: /'pending'|\bverdict\W+pending\b|\bpending verdict\b/gi },
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
