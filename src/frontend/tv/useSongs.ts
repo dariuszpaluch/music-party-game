@@ -21,11 +21,9 @@ export type SongsQuery = {
   refreshKey?: string;
 };
 
-/** Longer than a double-click: its second click must not reach the row that moved under the mouse. */
-const ROWS_SETTLE_MS = 500;
+const DOUBLE_CLICK_GUARD_MS = 500;
 
-/** Changes when the year buttons can move: an Unsure year adds a line under its row. */
-const layoutOf = ({ items }: SongsPage): string =>
+const yearButtonLayoutOf = ({ items }: SongsPage): string =>
   items.map(({ spotifyId, unsure }) => `${spotifyId}:${unsure}`).join('|');
 
 const problemText = async (
@@ -59,7 +57,7 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
     fetch(`/api/host/songs?${params}`, { signal: abort.signal })
       .then((res) => (res.ok ? (res.json() as Promise<SongsPage>) : Promise.reject(new Error(String(res.status)))))
       .then((next) => {
-        const layout = layoutOf(next);
+        const layout = yearButtonLayoutOf(next);
 
         if (layoutRef.current !== undefined && layoutRef.current !== layout) {
           setRowsMovedAt(Date.now());
@@ -86,7 +84,7 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
       return undefined;
     }
 
-    const timeout = setTimeout(() => setRowsMovedAt(undefined), ROWS_SETTLE_MS);
+    const timeout = setTimeout(() => setRowsMovedAt(undefined), DOUBLE_CLICK_GUARD_MS);
 
     return () => clearTimeout(timeout);
   }, [rowsMovedAt]);

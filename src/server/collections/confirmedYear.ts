@@ -18,7 +18,6 @@ type CollectionFile = FileRows & { name: string; bytes: Buffer };
 type SongFile = { file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
 type YearWrite = { author: YearChange['author']; songYears: ReadonlyMap<string, SongYear> };
 
-/** No rows for a broken file. */
 const rowsOf = (text: string): FileRows => {
   try {
     return parseCollectionRows(text);
@@ -87,8 +86,9 @@ const logYears = (dir: string, files: SongFile[]): Promise<void> =>
     new Date(),
   );
 
-/** Stops at the first file that fails. No `failure`: all files are replaced. */
-const replaceFiles = async (files: SongFile[]): Promise<{ replaced: SongFile[]; failure?: { error: unknown } }> => {
+const replaceFilesUntilFailure = async (
+  files: SongFile[],
+): Promise<{ replaced: SongFile[]; failure?: { error: unknown } }> => {
   const replaced: SongFile[] = [];
 
   try {
@@ -103,7 +103,6 @@ const replaceFiles = async (files: SongFile[]): Promise<{ replaced: SongFile[]; 
   return { replaced };
 };
 
-/** Gives the files that could not get their old bytes back. */
 const restoreFiles = async (replaced: SongFile[]): Promise<SongFile[]> => {
   const notRestored: SongFile[] = [];
 
@@ -137,9 +136,9 @@ const writeSongYears = async (dir: string, files: CollectionFile[], write: YearW
       await logYears(dir, changed);
     }
 
-    const { replaced, failure } = await replaceFiles(changed);
-    // A host save that stays in some files only is dangerous: the next Year check could copy the old year over the new.
-    const written = failure && write.author === 'host' ? await restoreFiles(replaced) : replaced;
+    const { replaced, failure } = await replaceFilesUntilFailure(changed);
+    const isPartialHostSave = failure !== undefined && write.author === 'host';
+    const written = isPartialHostSave ? await restoreFiles(replaced) : replaced;
 
     if (write.author === 'host') {
       await logHostYears(dir, written);

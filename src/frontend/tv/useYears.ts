@@ -5,7 +5,6 @@ import type { YearsStatus } from '../../shared/years';
 
 const POLL_MS = 1500;
 
-/** The songs of a new Year check. `spotifyIds` checks these songs again, also with a result. */
 type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
 
 const request = async (path: string, post: boolean, body?: unknown): Promise<YearsStatus> => {

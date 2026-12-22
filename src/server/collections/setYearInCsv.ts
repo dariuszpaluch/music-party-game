@@ -53,11 +53,10 @@ const scanRecords = (text: string): CsvRecord[] => {
 
 const asUtf8 = (latin1Text: string): string => Buffer.from(latin1Text, 'latin1').toString('utf8');
 
-/** Decoded as UTF-8, where `trim` also removes a BOM in front of the quotes. */
-const quotedText = (text: string, { start, end }: Cell): string => asUtf8(text.slice(start, end)).trim();
+const quotedTextWithoutBom = (text: string, { start, end }: Cell): string => asUtf8(text.slice(start, end)).trim();
 
 const cellText = (text: string, cell: Cell): string => {
-  const raw = quotedText(text, cell);
+  const raw = quotedTextWithoutBom(text, cell);
 
   return raw.startsWith('"') ? raw.slice(1, -1).replaceAll('""', '"') : raw;
 };
@@ -102,7 +101,6 @@ const applyChangesInTextOrder = (text: string, changesInTextOrder: Change[]): st
 
 const lineOf = (text: string, at: number): number => text.slice(0, at).split(/\r\n|\r|\n/).length;
 
-/** A new column gives a meaning to the cells after the last column, and the write would replace them. */
 const refuseTextAfterLastColumn = (text: string, header: CsvRecord, records: CsvRecord[]): void => {
   const extra = records.flatMap(({ cells }) => cells.slice(header.cells.length)).find((cell) => cellText(text, cell));
 
@@ -146,10 +144,9 @@ export const setYearInCsv = (
   spotifyId: string,
   songYear: SongYear,
 ): { text: string; oldYears: string[] } | null => {
-  // The reader skips blank lines, also before the header.
-  const [header, ...records] = scanRecords(text).filter(
-    ({ cells }) => cells.length > 1 || quotedText(text, cells[0]) !== '',
-  );
+  const isBlankLine = ({ cells }: CsvRecord): boolean =>
+    cells.length === 1 && quotedTextWithoutBom(text, cells[0]) === '';
+  const [header, ...records] = scanRecords(text).filter((record) => !isBlankLine(record));
 
   if (!header) {
     return null;
@@ -157,14 +154,13 @@ export const setYearInCsv = (
 
   const names = header.cells.map((cell) => cellText(text, cell).trim().toLowerCase());
 
-  // Of two columns with the same name, the reader takes the last one that the row has.
-  const valueOf = ({ cells }: CsvRecord, name: string): string => {
+  const lastValueOf = ({ cells }: CsvRecord, name: string): string => {
     const cell = cells.filter((_, column) => names[column] === name).at(-1);
 
     return cell ? cellText(text, cell) : '';
   };
 
-  const rows = records.filter((record) => spotifyIdOf(valueOf(record, 'spotify')) === spotifyId);
+  const rows = records.filter((record) => spotifyIdOf(lastValueOf(record, 'spotify')) === spotifyId);
 
   if (!rows.length) {
     return null;
@@ -190,10 +186,10 @@ export const setYearInCsv = (
   const changes = rows.flatMap((row) =>
     rowChanges(
       row,
-      newCells(columns, songYear, (column) => valueOf(row, column)),
+      newCells(columns, songYear, (column) => lastValueOf(row, column)),
     ),
   );
-  const years = rows.map((row) => valueOf(row, YEAR_COLUMN));
+  const years = rows.map((row) => lastValueOf(row, YEAR_COLUMN));
 
   return {
     text: applyChangesInTextOrder(text, [...headerChanges, ...changes]),
@@ -208,7 +204,6 @@ const hasSameCells = (row: string[], other: string[]): boolean =>
 
 type SongWrite = { spotifyId: string; songYear: SongYear };
 
-/** There is no backup of the files, so the reader checks the new text before it replaces the old one. */
 const isOnlyYearChanged = (before: string, after: string, { spotifyId, songYear }: SongWrite): boolean => {
   const old = readCsvCells(before);
   const { names, rows } = readCsvCells(after);

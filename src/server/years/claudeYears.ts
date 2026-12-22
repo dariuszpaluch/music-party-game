@@ -131,8 +131,7 @@ export const createClaudeYears = ({ apiKey, model, log, fetch }: Options): AiYea
     return answer;
   };
 
-  /** No credits, a spend limit and web search that is off are also a 400: only a request without the song tells. */
-  const refusesEveryRequest = (): Promise<boolean> =>
+  const isEveryRequestRefused = (): Promise<boolean> =>
     send([{ role: 'user', content: 'Hello' }], 1).then(
       () => false,
       () => true,
@@ -150,7 +149,7 @@ export const createClaudeYears = ({ apiKey, model, log, fetch }: Options): AiYea
           error.status < 500 &&
           !STOPS_THE_CHECK.has(error.status);
 
-        if (!isRefusedRequest || (await refusesEveryRequest())) {
+        if (!isRefusedRequest || (await isEveryRequestRefused())) {
           throw error;
         }
 

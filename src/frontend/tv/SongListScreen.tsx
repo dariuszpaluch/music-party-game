@@ -78,8 +78,12 @@ export const SongListScreen = ({
   ];
   const filterName = filters.find(({ value }) => value === collection)?.name ?? collection;
 
-  /** Reads the list again after the answer, also when no run started: the number on the button was then too old. */
   const check = (songs: Parameters<typeof start>[0]): void => void start(songs).then(reload);
+
+  const checkFilter = (): void => {
+    filterRef.current?.focus();
+    check({ collection });
+  };
 
   const startOver = (): void => {
     setLimit(SONGS_PAGE_SIZE);
@@ -112,7 +116,6 @@ export const SongListScreen = ({
     }
   });
 
-  /** The clicked year button leaves the page with the warning, so the focus goes to its row or to the row in its place. */
   useEffect(() => {
     const chosen = chosenRef.current;
     const rows = data?.items ?? [];
@@ -208,11 +211,7 @@ export const SongListScreen = ({
             icon="search"
             aria-label={t.songsCheckCollectionAria(data.toCheck, filterName)}
             data-testid="songs-check-collection"
-            onClick={() => {
-              // The button leaves the page when the check takes its songs.
-              filterRef.current?.focus();
-              check({ collection });
-            }}
+            onClick={checkFilter}
           >
             {t.songsCheckCollection(data.toCheck)}
           </Button>

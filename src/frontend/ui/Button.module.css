@@ -302,7 +302,6 @@
   --btn-bw: 2px;
 }
 
-/* Off for a moment, but it keeps the keyboard focus */
 .button[aria-disabled='true']:not([aria-busy='true']) {
   opacity: 0.5;
   cursor: not-allowed;
