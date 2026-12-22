@@ -608,7 +608,7 @@ describe('PhoneGame frame', () => {
       expect((byId('answer-title') as HTMLInputElement).value).toBe('');
     });
 
-    it('keeps what I typed when a Trade or an Undo brings back the Selection of the same Card', () => {
+    it('keeps what I typed when an Undo brings back the Selection of the same Card', () => {
       show(typing(gameView(answering)));
       typeTitle('Baśka');
       show(typing(gameView({ ...SELECTING, playerId: 'Ola' })));
