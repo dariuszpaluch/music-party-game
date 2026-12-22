@@ -333,7 +333,6 @@
   }
 }
 
-/* A small laptop: the tab row is 112 px, so the song card is flatter */
 @media (max-height: 780px) {
   .song {
     gap: 12px;

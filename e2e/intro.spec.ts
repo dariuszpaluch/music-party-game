@@ -67,7 +67,16 @@ test('the rules open on the TV from the info icon, with the animation and back t
   await expect(rules).toBeVisible();
 
   const tiles = rules.getByRole('listitem');
-  await expect(tiles).toHaveCount(8);
+  await expect(tiles.getByRole('heading')).toHaveText([
+    'Cel gry',
+    'Na start',
+    'Twoja tura',
+    'Pomiń piosenkę · 1 żeton',
+    'Tytuł · +1 żeton',
+    'Kradzież · 1 żeton',
+    'Odsłona',
+    'Wymiana',
+  ]);
 
   for (const tile of await tiles.all()) {
     await expect(tile, 'the whole rule is in view').toBeInViewport({ ratio: 1 });

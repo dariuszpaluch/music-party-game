@@ -337,7 +337,7 @@ export const RevealMain = ({
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
       <section className={turnStyles.left}>
         <PlayerBoard
-          tab={<PlayerTab player={active} outcome={outcome} />}
+          tab={<PlayerTab player={active} line={{ kind: 'outcome', outcome }} />}
           song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}
           timelineClassName={thief && styles.stolenBox}
         >

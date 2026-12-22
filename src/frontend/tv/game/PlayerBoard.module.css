@@ -42,7 +42,6 @@
   background: var(--surface);
 }
 
-/* The avatar is in the middle of the tab, so it does not move when the line under the name comes or goes */
 .who {
   display: flex;
   align-items: center;
@@ -84,7 +83,6 @@
   white-space: nowrap;
 }
 
-/* The status line is only for the Ask step and the Answer step; the clock says the rest */
 .state {
   display: flex;
   align-items: center;
@@ -108,7 +106,6 @@
   }
 }
 
-/* A small laptop (1280x720): a flat tab, so two rows of cards and the host panel still fit */
 @media (max-height: 780px) {
   .board {
     --tab-height: 112px;

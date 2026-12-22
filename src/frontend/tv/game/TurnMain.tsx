@@ -176,7 +176,7 @@ export const TurnMain = ({
     <main className={styles.main}>
       <section className={styles.left} ref={left} data-host-panel={hasHostPanel}>
         <PlayerBoard
-          tab={<PlayerTab player={active} status={askState} />}
+          tab={<PlayerTab player={active} line={askState === null ? null : { kind: 'status', text: askState }} />}
           song={
             <TurnSong
               hostStep={turnStep}

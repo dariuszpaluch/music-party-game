@@ -15,7 +15,7 @@
 ## Design
 
 Design notes:
-- The TV shows no step numbers and no status line under the name in this mode. The song tile says what to do. The steal step shows the normal steal clock.
+- The TV shows no step numbers and no status line under the name in this mode. The steal step shows the normal steal clock.
 
 ## Code
 
