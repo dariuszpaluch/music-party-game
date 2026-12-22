@@ -13,11 +13,11 @@ import { useTvText } from './tvLang';
 import type { SaveProblem, SongEdit } from './useSongs';
 import { YearChoices } from './YearChoices';
 
-export type YearStatus = 'confirmed' | 'unsure';
+export type YearChip = 'confirmed' | 'unsure';
 
-const STATUS_TONE: { [S in YearStatus]: ChipTone } = { confirmed: 'blue', unsure: 'orange' };
+const YEAR_CHIP_TONE: { [C in YearChip]: ChipTone } = { confirmed: 'blue', unsure: 'orange' };
 
-export const yearStatusOf = (song: SongRow, yearText: string): YearStatus | null => {
+export const yearChipOf = (song: SongRow, yearText: string): YearChip | null => {
   if (yearText !== String(song.year) || song.source === 'confirmed') {
     return 'confirmed';
   }
@@ -55,8 +55,8 @@ export const SongEditDialog = ({
 
   const yearText = typedYear ?? String(song.year);
   const year = Number(yearText);
-  const status = hasChosenYear ? 'confirmed' : yearStatusOf(song, yearText);
-  const chosenYear = status === 'confirmed' ? year : null;
+  const yearChip = hasChosenYear ? 'confirmed' : yearChipOf(song, yearText);
+  const chosenYear = yearChip === 'confirmed' ? year : null;
 
   const chooseYear = (choice: number): void => {
     setTypedYear(String(choice));
@@ -130,14 +130,14 @@ export const SongEditDialog = ({
               <label htmlFor="song-edit-year" className={styles.yearLabel}>
                 {e.year}
               </label>
-              {status && (
+              {yearChip && (
                 <Chip
-                  tone={STATUS_TONE[status]}
-                  icon={status === 'unsure' ? 'triangle-alert' : 'check'}
+                  tone={YEAR_CHIP_TONE[yearChip]}
+                  icon={yearChip === 'unsure' ? 'triangle-alert' : 'check'}
                   data-testid="song-edit-status"
-                  data-status={status}
+                  data-status={yearChip}
                 >
-                  {e.status[status]}
+                  {e.status[yearChip]}
                 </Chip>
               )}
             </div>

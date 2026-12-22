@@ -5,7 +5,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import type { SongRow } from '../../shared/songs';
-import { SongEditDialog, yearStatusOf } from './SongEditDialog';
+import { SongEditDialog, yearChipOf } from './SongEditDialog';
 
 const SONG: SongRow = {
   spotifyId: 'T1',
@@ -57,12 +57,12 @@ const type = (testId: string, value: string): void =>
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-describe('year status', () => {
+describe('year chip', () => {
   it('says a typed or confirmed year is confirmed, and warns about an Unsure year', () => {
-    expect(yearStatusOf(SONG, '1997')).toBe('unsure');
-    expect(yearStatusOf(SONG, '1995')).toBe('confirmed');
-    expect(yearStatusOf({ ...SONG, unsure: false, source: 'confirmed' }, '1997')).toBe('confirmed');
-    expect(yearStatusOf({ ...SONG, unsure: false }, '1997')).toBeNull();
+    expect(yearChipOf(SONG, '1997')).toBe('unsure');
+    expect(yearChipOf(SONG, '1995')).toBe('confirmed');
+    expect(yearChipOf({ ...SONG, unsure: false, source: 'confirmed' }, '1997')).toBe('confirmed');
+    expect(yearChipOf({ ...SONG, unsure: false }, '1997')).toBeNull();
   });
 });
 
