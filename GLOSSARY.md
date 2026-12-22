@@ -68,7 +68,7 @@ _PL_: karta na start
 ### Years
 
 **Year check**:
-The host's look-up of the **Original year** of **Songs** in MusicBrainz. With an API key it also asks AI when MusicBrainz does not confirm the **Collection year**.
+The host's check of the **Collection year** of **Songs**. It looks up the **Original year** in MusicBrainz. With an API key it also asks AI when MusicBrainz does not confirm the **Collection year**. It saves a **Year status** for each checked **Song** in the CSV.
 _PL_: sprawdzanie lat
 
 **Collection year**:
@@ -76,7 +76,7 @@ The year of a **Song** in the collection files (the CSV). A **Song** has one: th
 _PL_: rok z CSV
 
 **Original year**:
-The year of the first release of a **Song**, found by a **Year check**. It never changes the year of a **Card**.
+The year of the first release of a **Song**. A **Year check** looks it up in MusicBrainz, and AI can give a second opinion. When both give the same year, it becomes the **Collection year**. A **Year check** never changes the year of a **Card**.
 _PL_: rok z MusicBrainz
 
 **Proposed year**:
@@ -92,7 +92,7 @@ The **Collection year** of a **Song** with the **Year status** `to-confirm`: the
 _PL_: niepewny rok
 
 **Year status**:
-The word in the `status` column of the CSV. It says who settled the **Collection year** of a **Song**. An empty or unknown value means "not checked".
+The word in the `status` column of the CSV. It says who settled the **Collection year** of a **Song**. `confirmed`: the host chose it. `auto-confirmed`: the **Year check** confirmed it. `to-confirm`: the host must decide. An empty or unknown value means "not checked".
 _PL_: status roku
 
 **Confirmed year**:
