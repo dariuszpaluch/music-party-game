@@ -238,6 +238,12 @@ export const createTurnEffects = ({
       backgroundMusic.stop();
       await player.pause((await speaker()).id);
     } catch (error) {
+      if (error instanceof MusicError) {
+        console.error('[music-party] background music stop failed:', error.code);
+
+        return;
+      }
+
       problemOf(error);
     }
   };
