@@ -291,6 +291,21 @@ describe('the AI second opinion of the Year check', () => {
     expect(jest.mocked(console.error).mock.calls).toEqual([[expect.any(String), 'no credits']]);
   });
 
+  it('logs the messages of the causes of a failed question, and nothing else of the errors', async () => {
+    save(song('A', 1990));
+    await start({});
+
+    ai.findYear = async () => {
+      const cause = Object.assign(new Error('getaddrinfo ENOTFOUND'), { headers: { 'x-api-key': 'secret' } });
+      throw new Error('Connection failed', { cause: new TypeError('fetch failed', { cause }) });
+    };
+
+    await runCheck();
+    expect(jest.mocked(console.error).mock.calls).toEqual([
+      [expect.any(String), 'Connection failed: fetch failed: getaddrinfo ENOTFOUND'],
+    ]);
+  });
+
   it('asks one question at a time', async () => {
     save(
       ids(3)

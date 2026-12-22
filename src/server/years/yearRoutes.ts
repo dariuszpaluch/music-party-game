@@ -63,6 +63,14 @@ class CheckStopped extends Error {
   }
 }
 
+const messagesOf = (error: unknown): string => {
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
+
+  return error.cause === undefined ? error.message : `${error.message}: ${messagesOf(error.cause)}`;
+};
+
 /** The Year check. It writes every result into the collection files and keeps none in memory. */
 export const createYears = ({
   dir,
@@ -237,8 +245,8 @@ export const createYears = ({
       stopped = error instanceof CheckStopped ? error.reason : 'look-up-failed';
       queue.length = 0;
       const isWriteError = stopped === 'collections-read-only' || stopped === 'year-not-written';
-      const { message, cause } = error instanceof Error ? error : { message: String(error), cause: undefined };
-      console.error('[music-party] Year check stopped:', isWriteError ? cause : message);
+      const cause = error instanceof CheckStopped ? error.cause : error;
+      console.error('[music-party] Year check stopped:', isWriteError ? cause : messagesOf(cause));
     } finally {
       current = undefined;
     }

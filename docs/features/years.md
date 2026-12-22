@@ -85,6 +85,7 @@ Design notes:
 - Any other 4xx answer can be about one Song or about the account: no credits and a reached spend limit are also a 400. So the client then sends one very short request without the Song. When the API takes it, only the Song was refused and the answer is `unknown`. When the API refuses it too, the check stops. Without this step, an empty account would write `unknown` for every Song.
 - The answer is the last line of a text and not structured output: the docs do not say that structured output works with the web search of Claude Opus 5.5, because web search always adds citations.
 - The web search runs without the code filter of newer tools (`allowed_callers: ['direct']`). With the filter, the limit of 2 searches starts again when a long answer pauses.
+- When the check stops, the server log has the message of the error and of its causes, but not the error itself: it can hold the headers of the request.
 - Each request to Claude adds a line to the server log: the model, the tokens, the searches and the Song. The cost of a run comes from these lines.
 - An AI answer is lost when the write after it fails. The next run asks again and pays again.
 - The TV polls `GET /years` every 1.5 s while a check runs.
