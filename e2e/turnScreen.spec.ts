@@ -657,66 +657,65 @@ const tabContentOf = (tv: Page) =>
     };
   });
 
-test(
-  'every Reveal keeps the player tab and the song in the boxes of the Turn at every screen size',
-  { tag: '@desktop-only' },
-  async ({ party }) => {
-    const tv = await party.openTv();
+for (const size of SIZES) {
+  test(
+    `every Reveal keeps the player tab and the song in the boxes of the Turn at ${sizeName(size)}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await showTurn(tv, view({ clock: clockOf('selection', 41_000, 60_000) }), size);
+      const turnParts = await turnPartsOf(tv);
 
-    for (const size of SIZES) {
-      await test.step(sizeName(size), async () => {
-        await showTurn(tv, view({ clock: clockOf('selection', 41_000, 60_000) }), size);
-        const turnParts = await turnPartsOf(tv);
-
-        for (const { kind, tvView, outcomeText, mark, result } of REVEAL_KINDS) {
-          await showTurn(tv, tvView, size);
-          const tab = tv.getByTestId('player-tab');
-          const song = tv.getByTestId('turn-song');
-          await expect(tab.getByTestId('active-player'), kind).toHaveText('Kasia');
-          await expect(tab.getByTestId('reveal-outcome'), kind).toHaveText(outcomeText);
-          await expect(song.getByTestId('reveal-title'), kind).toHaveText(REVEALED_CARD.title);
-          await expect(song.getByTestId('reveal-artist'), kind).toHaveText(REVEALED_CARD.artist);
-          await expect(song.getByTestId('reveal-year'), kind).toHaveText(String(REVEALED_CARD.year));
-          await expect(song.getByText('okładka ze Spotify'), kind).toBeVisible();
-          await expect(tv.getByTestId('timeline-box').getByTestId(mark).first(), kind).toBeVisible();
-          await expect(tv.getByTestId(result).first(), kind).toBeVisible();
-          await expect(tv.getByTestId('tv-game'), kind).not.toContainText('Oś czasu');
-          await expect(tv.getByText(/Karta (zostaje|odpada)/), kind).toHaveCount(0);
-          await tv.screenshot({
-            path: test.info().outputPath(`reveal-${kind}-${sizeName(size)}.png`),
-          });
-          const revealParts = await turnPartsOf(tv);
-          expect({
-            kind,
-            tab: placeOf(revealParts.tab),
-            song: placeOf(revealParts.song),
-            timelineBox: placeOf(revealParts.timelineBox),
-          }).toEqual({
-            kind,
-            tab: placeOf(turnParts.tab),
-            song: placeOf(turnParts.song),
-            timelineBox: placeOf(turnParts.timelineBox),
-          });
-          expect({
-            kind,
-            pageScrolls: revealParts.pageScrolls,
-            tabIsCut: revealParts.tab.isCut,
-            songIsCut: revealParts.song.isCut,
-          }).toEqual({ kind, pageScrolls: false, tabIsCut: false, songIsCut: false });
-        }
-      });
-    }
-  },
-);
+      for (const { kind, tvView, outcomeText, mark, result } of REVEAL_KINDS) {
+        await showTurn(tv, tvView, size);
+        const tab = tv.getByTestId('player-tab');
+        const song = tv.getByTestId('turn-song');
+        await expect(tab.getByTestId('active-player'), kind).toHaveText('Kasia');
+        await expect(tab.getByTestId('reveal-outcome'), kind).toHaveText(outcomeText);
+        await expect(song.getByTestId('reveal-title'), kind).toHaveText(REVEALED_CARD.title);
+        await expect(song.getByTestId('reveal-artist'), kind).toHaveText(REVEALED_CARD.artist);
+        await expect(song.getByTestId('reveal-year'), kind).toHaveText(String(REVEALED_CARD.year));
+        await expect(song.getByText('okładka ze Spotify'), kind).toBeVisible();
+        await expect(tv.getByTestId('timeline-box').getByTestId(mark).first(), kind).toBeVisible();
+        await expect(tv.getByTestId(result).first(), kind).toBeVisible();
+        await expect(tv.getByTestId('tv-game'), kind).not.toContainText('Oś czasu');
+        await expect(tv.getByText(/Karta (zostaje|odpada)/), kind).toHaveCount(0);
+        await tv.screenshot({
+          path: test.info().outputPath(`reveal-${kind}-${sizeName(size)}.png`),
+        });
+        const revealParts = await turnPartsOf(tv);
+        expect({
+          kind,
+          tab: placeOf(revealParts.tab),
+          song: placeOf(revealParts.song),
+          timelineBox: placeOf(revealParts.timelineBox),
+        }).toEqual({
+          kind,
+          tab: placeOf(turnParts.tab),
+          song: placeOf(turnParts.song),
+          timelineBox: placeOf(turnParts.timelineBox),
+        });
+        expect({
+          kind,
+          pageScrolls: revealParts.pageScrolls,
+          tabIsCut: revealParts.tab.isCut,
+          songIsCut: revealParts.song.isCut,
+        }).toEqual({ kind, pageScrolls: false, tabIsCut: false, songIsCut: false });
+      }
+    },
+  );
+}
 
 const withActiveName = (tvView: TvView, name: string, phone: boolean): TvView => ({
   ...tvView,
   players: tvView.players.map((player) => (player.id === 'kasia' ? { ...player, name, phone } : player)),
 });
 
-for (const { player, phone } of [
-  { player: 'a player with a phone', phone: true },
-  { player: 'a Phoneless player', phone: false },
+for (const { player, phone, name } of [
+  { player: 'a player with a phone', phone: true, name: 'Kasia' },
+  { player: 'a player with a phone and the widest name', phone: true, name: 'Wmmmmmmmmm' },
+  { player: 'a Phoneless player', phone: false, name: 'Kasia' },
+  { player: 'a Phoneless player with the widest name', phone: false, name: 'Wmmmmmmmmm' },
 ]) {
   test(
     `the player tab of ${player} looks the same in the Turn and the Reveal at every screen size`,
@@ -731,30 +730,28 @@ for (const { player, phone } of [
           await showTurn(tv, withActiveName(selection, 'Kasia', phone), size);
           const turn = await tabContentOf(tv);
 
-          for (const name of ['Kasia', 'Wmmmmmmmmm']) {
-            for (const { outcome, outcomeText } of [
-              { outcome: 'right', outcomeText: 'dobre miejsce' },
-              { outcome: 'wrong', outcomeText: 'złe miejsce' },
-            ] as const) {
-              await showTurn(tv, withActiveName(revealOf({ outcome, answer: null }), name, phone), size);
-              await expect(tab.getByTestId('active-player')).toHaveText(name);
-              await expect(tab.getByText('Teraz gra')).toBeVisible();
-              await expect(tab.getByTestId('reveal-outcome')).toHaveText(outcomeText);
-              await expect(tv.getByTestId('host-step')).toHaveCount(0);
-              await tv.screenshot({
-                path: test.info().outputPath(`tab-${name}-${outcome}-${sizeName(size)}.png`),
-              });
-              const reveal = await tabContentOf(tv);
+          for (const { outcome, outcomeText } of [
+            { outcome: 'right', outcomeText: 'dobre miejsce' },
+            { outcome: 'wrong', outcomeText: 'złe miejsce' },
+          ] as const) {
+            await showTurn(tv, withActiveName(revealOf({ outcome, answer: null }), name, phone), size);
+            await expect(tab.getByTestId('active-player')).toHaveText(name);
+            await expect(tab.getByText('Teraz gra')).toBeVisible();
+            await expect(tab.getByTestId('reveal-outcome')).toHaveText(outcomeText);
+            await expect(tv.getByTestId('host-step')).toHaveCount(0);
+            await tv.screenshot({
+              path: test.info().outputPath(`tab-${name}-${outcome}-${sizeName(size)}.png`),
+            });
+            const reveal = await tabContentOf(tv);
 
-              expect(reveal.tab).toEqual(turn.tab);
-              expect(reveal.avatar).toEqual(turn.avatar);
-              expect(reveal.name?.fontSize).toBe(turn.name?.fontSize);
-              expect(reveal.name?.left).toBe(turn.name?.left);
-              expect(reveal.outcome?.left).toBe(reveal.name?.left);
-              expect(reveal.outcome?.top).toBeGreaterThanOrEqual(reveal.name?.bottom ?? Infinity);
-              expect(reveal.outcome?.bottom).toBeLessThan(reveal.tab?.bottom ?? 0);
-              expect(reveal.name?.right).toBeLessThan(reveal.tab?.right ?? 0);
-            }
+            expect(reveal.tab).toEqual(turn.tab);
+            expect(reveal.avatar).toEqual(turn.avatar);
+            expect(reveal.name?.fontSize).toBe(turn.name?.fontSize);
+            expect(reveal.name?.left).toBe(turn.name?.left);
+            expect(reveal.outcome?.left).toBe(reveal.name?.left);
+            expect(reveal.outcome?.top).toBeGreaterThanOrEqual(reveal.name?.bottom ?? Infinity);
+            expect(reveal.outcome?.bottom).toBeLessThan(reveal.tab?.bottom ?? 0);
+            expect(reveal.name?.right).toBeLessThan(reveal.tab?.right ?? 0);
           }
         });
       }
