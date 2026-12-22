@@ -23,6 +23,8 @@ const COLLECTIONS_DIR = path.resolve(__dirname, '../src/server/collections/fixtu
 const LINK_ONLY_COLLECTIONS_DIR = path.resolve(__dirname, 'collections/link-only');
 const MUSICBRAINZ_DELAY_MS = 100;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
+const MUSICBRAINZ_CALUJ_YEAR = 1988;
+const AI_CALUJ_YEAR = 1985;
 const KEEP_ALIVE_MS = 120_000;
 const OPEN_CLOCK_MS = 600_000;
 const PIXEL = Buffer.from(
@@ -88,12 +90,19 @@ const createTenant = (
         'Słodkiego miłego życia|Kombi': [
           { title: 'Słodkiego miłego życia', artist: 'Kombi', score: 100, year: MUSICBRAINZ_KOMBI_YEAR },
         ],
+        'Całuj mnie|Kombi': [{ title: 'Całuj mnie', artist: 'Kombi', score: 100, year: MUSICBRAINZ_CALUJ_YEAR }],
         'Autobiografia|Perfect': [{ title: 'Autobiografia', artist: 'Perfect', score: 100, year: 1982 }],
       },
       MUSICBRAINZ_DELAY_MS,
     ),
     yearAi: aiLimit
-      ? { client: createFakeAiYears({ 'Słodkiego miłego życia|Kombi': MUSICBRAINZ_KOMBI_YEAR }), limit: aiLimit }
+      ? {
+          client: createFakeAiYears({
+            'Słodkiego miłego życia|Kombi': MUSICBRAINZ_KOMBI_YEAR,
+            'Całuj mnie|Kombi': AI_CALUJ_YEAR,
+          }),
+          limit: aiLimit,
+        }
       : undefined,
   });
 
