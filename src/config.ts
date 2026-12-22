@@ -39,6 +39,22 @@ const wholeNumberOr = (name: string, defaultValue: number): number => {
   return defaultValue;
 };
 
+const hostKey = process.env.HOST_KEY || undefined;
+
+const anthropicApiKeyOrIgnored = (): string | undefined => {
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim() || undefined;
+
+  if (apiKey && !hostKey) {
+    console.warn(
+      '[music-party] ANTHROPIC_API_KEY is ignored: set HOST_KEY too, because each question to Claude costs money',
+    );
+
+    return undefined;
+  }
+
+  return apiKey;
+};
+
 export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   /** `PORT`; 3000 in Docker. */
@@ -50,7 +66,7 @@ export const config = {
   /** Origin of the Spotify redirect URI and of the login links (`MUSIC_PARTY_LOGIN_URL`). Default: `publicUrl`. */
   loginUrl: urlOrIgnored('MUSIC_PARTY_LOGIN_URL'),
   /** `HOST_KEY`: when set, `/admin` and `/api/host/*` need it. Empty means no key. */
-  hostKey: process.env.HOST_KEY || undefined,
+  hostKey,
   /** The Spotify app. Without both, the app uses a fake speaker. */
   spotifyClientId: process.env.SPOTIFY_CLIENT_ID || undefined,
   spotifyClientSecret: process.env.SPOTIFY_CLIENT_SECRET || undefined,
@@ -62,8 +78,11 @@ export const config = {
     process.env.COLLECTIONS_DIR || process.env.DECKS_DIR || process.env.DEV_COLLECTIONS_DIR || DEFAULT_COLLECTIONS_DIR,
   /** Contact in the User-Agent of MusicBrainz requests (`MUSICBRAINZ_CONTACT`). */
   musicBrainzContact: process.env.MUSICBRAINZ_CONTACT || undefined,
-  /** `ANTHROPIC_API_KEY`: when set, the Year check asks Claude for a second opinion. A secret: never log it. */
-  anthropicApiKey: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
+  /**
+   * `ANTHROPIC_API_KEY`: when set, the Year check asks Claude for a second opinion. Undefined without `hostKey`: only
+   * the host may spend the money. A secret: never log it.
+   */
+  anthropicApiKey: anthropicApiKeyOrIgnored(),
   /** The Claude model of the Year check (`YEAR_CHECK_AI_MODEL`). */
   yearAiModel: process.env.YEAR_CHECK_AI_MODEL?.trim() || DEFAULT_YEAR_AI_MODEL,
   /** How many songs one run of the Year check asks Claude about (`YEAR_CHECK_AI_LIMIT`). 0: none. */

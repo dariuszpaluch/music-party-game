@@ -194,6 +194,11 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(musicBrainz.asked.filter((asked) => asked.startsWith('Newer Song'))).toHaveLength(2);
   });
 
+  it('looks up a song once when the list names it twice', async () => {
+    expect((await runCheck(['NEWER', 'NEWER'])).job.run).toEqual({ done: 1, left: 0 });
+    expect(musicBrainz.asked).toEqual(['Newer Song|Newer']);
+  });
+
   it('never looks up a song with a Confirmed year, even when it is listed', async () => {
     await fix('UNKNOWN', 2008);
     await runCheck(['UNKNOWN']);

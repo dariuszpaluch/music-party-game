@@ -114,6 +114,15 @@ describe('createClaudeYears', () => {
     await expect(client.findYear(SONG)).resolves.toBe(expected);
   });
 
+  it.each([
+    ['title', { ...SONG, title: 'x'.repeat(201) }],
+    ['artist', { ...SONG, artist: 'x'.repeat(201) }],
+  ])('sends no question about a song with a %s of more than 200 characters', async (_, song) => {
+    const { client, bodies } = setup([message([text('1973')])]);
+    await expect(client.findYear(song)).resolves.toBe('unknown');
+    expect(bodies).toEqual([]);
+  });
+
   it('sends a paused answer back unchanged and reads the rest', async () => {
     const paused = [{ type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_search', input: { query: 'croce' } }];
     const { client, bodies } = setup([message(paused, 'pause_turn'), message([text('1973')])]);

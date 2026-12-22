@@ -330,7 +330,7 @@ export const createYearCheck = ({
     const idsInRun = findIdsInOpenRun();
     const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.spotifyId, song]));
     const waiting = [...checkable.values()].filter(isWaitingForCheck).map(({ spotifyId }) => spotifyId);
-    const wanted = chosenIds ?? waiting.filter((id) => filteredIds.has(id));
+    const wanted = chosenIds ? [...new Set(chosenIds)] : waiting.filter((id) => filteredIds.has(id));
     const queue = wanted
       .filter((id) => checkable.has(id) && !idsInRun.has(id))
       .map((id) => checkable.get(id)!)

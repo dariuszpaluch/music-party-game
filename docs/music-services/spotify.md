@@ -24,7 +24,7 @@ Read the [Developer Policy](https://developer.spotify.com/policy) and the [Devel
 - III.2: "Do not create a game, including trivia quizzes." ([Developer Policy, section III](https://developer.spotify.com/policy)). This app is a game. Spotify may switch off your client id at any time.
 - IV.3.1.1: no long-term storage of Spotify content. The app deletes the Spotify data after each game (see [What the app deletes](#what-the-app-deletes)).
 - II.4 and II.5: cover art and metadata need an attribution and a link back to Spotify. The Reveal shows "Okładka: Spotify" next to a cover. It links to the Song on Spotify. The app shows no Spotify logo.
-- III.9: sending data to other services. The app sends song titles and artists to MusicBrainz to look up the Original year. With `ANTHROPIC_API_KEY` it also sends them to Claude (Anthropic).
+- III.9: sending data to other services. The app sends song titles and artists to MusicBrainz to look up the Original year. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends them to Claude (Anthropic).
 
 This is not legal advice.
 

@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
+import { MAX_SONG_TEXT } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN, type AiAnswer } from '../../shared/years';
 import type { Log } from '../game/gameLog';
 
@@ -14,9 +15,10 @@ const SEARCH_OUTAGES = new Set<string>(['too_many_requests', 'unavailable']);
 type AskedSong = { title: string; artist: string };
 
 /**
- * Asks AI for the Original year of a song. `unknown`: AI gave no year from 1900 to 2100, or the API refused the request
- * of this song. Throws when the API does not answer or refuses every request (a bad key, no credits, a rate limit), and
- * when there is no year because the web search is down.
+ * Asks AI for the Original year of a song. `unknown`: AI gave no year from 1900 to 2100, the API refused the request
+ * of this song, or its title or artist is longer than `MAX_SONG_TEXT`: then there is no request. Throws when the API
+ * does not answer or refuses every request (a bad key, no credits, a rate limit), and when there is no year because the
+ * web search is down.
  */
 export type AiYearClient = { findYear: (song: AskedSong) => Promise<AiAnswer> };
 
@@ -139,6 +141,10 @@ export const createClaudeYears = ({ apiKey, model, log, fetch }: Options): AiYea
 
   return {
     findYear: async (song) => {
+      if (song.title.length > MAX_SONG_TEXT || song.artist.length > MAX_SONG_TEXT) {
+        return 'unknown';
+      }
+
       try {
         return await ask(song);
       } catch (error) {
