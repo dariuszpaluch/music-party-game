@@ -2,10 +2,10 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 
 import type { RevealView, TableView, TvPlayer } from '../../../shared/game';
-import { rowActionsOf } from './HostPlayPanel';
+import { rowActionsOf, type HostPlay } from './HostPlayPanel';
 import { RevealMain } from './RevealMain';
 
 const guest: TvPlayer = {
@@ -57,9 +57,35 @@ const table: TableView = {
 };
 
 describe('RevealMain', () => {
+  let host: HTMLElement;
+  let root: Root;
+
+  const show = (active: TvPlayer, reveal: Partial<RevealView> = {}, sent: HostPlay['act'] = jest.fn()): void =>
+    act(() =>
+      root.render(
+        <RevealMain
+          active={active}
+          players={[active, thief]}
+          table={table}
+          nextId="p2"
+          position={0}
+          reveal={{ ...RIGHT, ...reveal }}
+          spotifyId={null}
+          onJudge={() => undefined}
+          judging={false}
+          rowActions={(player) => rowActionsOf(player, { busy: false, act: sent })}
+        />,
+      ),
+    );
+
   beforeAll(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   });
+  beforeEach(() => {
+    host = document.createElement('div');
+    root = createRoot(host);
+  });
+  afterEach(() => act(() => root.unmount()));
 
   it.each<{ name: string; reveal: Partial<RevealView> }>([
     { name: 'right', reveal: {} },
@@ -74,29 +100,18 @@ describe('RevealMain', () => {
       reveal: { answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false } },
     },
   ])('lets the host trade for the active Phoneless player: $name', ({ reveal }) => {
-    const host = document.createElement('div');
-    const root = createRoot(host);
     const sent = jest.fn();
-    act(() =>
-      root.render(
-        <RevealMain
-          active={guest}
-          players={[guest, thief]}
-          table={table}
-          nextId="p2"
-          position={0}
-          reveal={{ ...RIGHT, ...reveal }}
-          spotifyId={null}
-          onJudge={() => undefined}
-          judging={false}
-          rowActions={(player) => rowActionsOf(player, { busy: false, act: sent })}
-        />,
-      ),
-    );
+    show(guest, reveal, sent);
 
     act(() => host.querySelector<HTMLElement>('[data-player-id="p1"] [data-testid="row-trade"]')?.click());
-    act(() => root.unmount());
 
     expect(sent.mock.calls).toEqual([[{ name: 'hostTrade', playerId: 'p1' }]]);
+  });
+
+  it('shows no Trade button on the row of a Phoneless player who cannot trade', () => {
+    show({ ...guest, canTrade: false });
+
+    expect(host.querySelector('[data-player-id="p1"]')).not.toBeNull();
+    expect(host.querySelector('[data-player-id="p1"] [data-testid="row-trade"]')).toBeNull();
   });
 });
