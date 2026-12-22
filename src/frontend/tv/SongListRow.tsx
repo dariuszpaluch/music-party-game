@@ -110,7 +110,7 @@ const checkLabel = (t: Dictionary, check: CheckState, song: SongRow): string => 
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
   const t = useTvText();
 
-  if (song.source === 'confirmed') {
+  if (song.source === 'confirmed' || song.source === 'auto-confirmed') {
     return null;
   }
 

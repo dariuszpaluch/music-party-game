@@ -117,7 +117,7 @@ test(
     await expect(row.getByTestId('song-source')).toHaveText('');
     await row.getByTestId('song-check').click();
     await expect(row.getByTestId('song-source')).toHaveText('auto confirm');
-    await expect(row.getByTestId('song-check')).toHaveText('Ponów');
+    await expect(row.getByTestId('song-check')).toHaveCount(0);
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
   },
 );

@@ -96,10 +96,10 @@ describe('SongListRow', () => {
     expect(button('song-check').disabled).toBe(true);
   });
 
-  it('shows an auto-confirmed song as checked, with no warning, and offers "Ponów"', () => {
+  it('shows an auto-confirmed song as checked, with no warning and no check button', () => {
     render({ source: 'auto-confirmed', isChecked: true });
     expect(source()).toBe('auto confirm');
-    expect(button('song-check').textContent).toBe('Ponów');
+    expect(button('song-check')).toBeNull();
   });
 
   it('names the year source once, in "Status roku", and has no check button for a Confirmed year', () => {
