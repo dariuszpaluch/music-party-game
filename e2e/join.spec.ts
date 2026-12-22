@@ -76,7 +76,7 @@ test(
     await page.goto('/');
     const option = (id: string) => page.locator(`[data-testid="avatar-option"][data-avatar="${id}"]`);
 
-    await expect(page.getByTestId('avatar-option')).toHaveCount(13);
+    await expect(page.getByTestId('avatar-option')).toHaveCount(31);
     await expect(option('avatar-1')).toBeDisabled();
     await expect(option('avatar-12')).toBeEnabled();
     await option('avatar-12').click();

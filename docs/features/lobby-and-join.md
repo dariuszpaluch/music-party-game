@@ -3,7 +3,7 @@
 ## What it does
 
 - The host opens `/admin` on the TV: the **Join link** (a QR code and the address), the players, the Collection tiles, the speaker and "Start gry".
-- A guest scans the code, types a name, chooses one of 13 avatars ("Wylosuj" chooses a free one) and joins. The phone then waits in the lobby. Limit: a game has 10 players at most, so 13 avatars are enough.
+- A guest scans the code, types a name, chooses one of 31 avatars ("Wylosuj" chooses a free one) and joins. The phone then waits in the lobby. Limit: a game has 10 players at most, so 31 avatars are enough.
 - Players choose PL / EN on the join and lobby screens (kept in localStorage). The TV has its own PL / EN switch in its settings window (`host-controls.md`).
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
 - An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start avatar that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a Phoneless player, an old client) the server gives the first free one.

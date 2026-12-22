@@ -31,4 +31,4 @@ The fonts are served by the app itself. The files and the full licence text are 
 ## Icons
 
 - Lucide icons (ISC licence), <https://lucide.dev>. The app uses `lucide-static` 1.55.0 to generate `src/frontend/shared/lucide.ts`. Copyright (c) 2026 Lucide Icons and Contributors. The ISC text is in the `lucide-static` package (`LICENSE`).
-- Player avatars in `src/public/avatars/` are from the DiceBear "Bears" style, <https://www.dicebear.com/styles/bears/>. `avatar-13` is from the "Dogs" style, <https://www.dicebear.com/styles/dogs/>, with sunglasses and a gold chain added for this app. The DiceBear pictures are released under CC0 1.0 (public domain): <https://creativecommons.org/publicdomain/zero/1.0/>.
+- Player avatars in `src/public/avatars/` are from the DiceBear styles "Bears" <https://www.dicebear.com/styles/bears/>, "Cats" <https://www.dicebear.com/styles/cats/> and "Dogs" <https://www.dicebear.com/styles/dogs/>. `avatar-13` has sunglasses and a gold chain added for this app. The DiceBear pictures are released under CC0 1.0 (public domain): <https://creativecommons.org/publicdomain/zero/1.0/>.
