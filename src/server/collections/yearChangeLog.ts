@@ -14,9 +14,18 @@ export type YearChange = {
   title: string;
 };
 
-const oneLine = (text: string): string => text.replace(/\s+/g, ' ');
+const FORMULA_START = /^[=+\-@]/;
 
-/** Adds one line for each change to the log in the Collections folder. Throws the file system error of a failed write. */
+const logField = (text: string): string =>
+  text
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim()
+    .replace(FORMULA_START, "'$&");
+
+/**
+ * Adds one line for each change to the log in the Collections folder. A field has no control characters, and a `'` before
+ * a text that a spreadsheet reads as a formula. Throws the file system error of a failed write.
+ */
 export const appendYearChanges = async (dir: string, changes: readonly YearChange[], at: Date): Promise<void> => {
   if (!changes.length) {
     return;
@@ -24,7 +33,7 @@ export const appendYearChanges = async (dir: string, changes: readonly YearChang
 
   const lines = changes.map(
     ({ author, file, oldYear, newYear, spotifyId, artist, title }) =>
-      `${[at.toISOString(), author, file, oldYear, String(newYear), spotifyId, artist, title].map(oneLine).join('\t')}\n`,
+      `${[at.toISOString(), author, file, oldYear, String(newYear), spotifyId, artist, title].map(logField).join('\t')}\n`,
   );
   await appendFile(path.join(dir, YEAR_CHANGE_LOG), lines.join(''), { flush: true });
 };

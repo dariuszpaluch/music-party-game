@@ -1,4 +1,14 @@
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import {
+  chmodSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'fs';
 import fsPromises from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
@@ -161,6 +171,19 @@ describe('writeConfirmedYear', () => {
     expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(csv.replace('1975', '1980'));
   });
 
+  it('writes the file that a link points to, and keeps the link', async () => {
+    const target = mkdtempSync(path.join(tmpdir(), 'linked-'));
+    writeFileSync(path.join(target, 'real.csv'), `year,spotify\n1980,${link('T1')}\n`);
+    symlinkSync(path.join(target, 'real.csv'), path.join(dir, 'a.csv'));
+
+    await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1975 });
+    expect(lstatSync(path.join(dir, 'a.csv')).isSymbolicLink()).toBe(true);
+    expect(readFileSync(path.join(target, 'real.csv'), 'utf8')).toContain(`1975,${link('T1')},confirmed`);
+    expect(readdirSync(target)).toEqual(['real.csv']);
+    expect(readFileSync(path.join(dir, 'year-changes.log'), 'utf8')).toContain('\ta.csv\t1980\t1975\t');
+    rmSync(target, { recursive: true });
+  });
+
   it('keeps the Proposed year of the Year check, in every row of the song', async () => {
     const head = 'year,spotify,status,proposed_musicbrainz\n';
     writeFileSync(path.join(dir, 'a.csv'), `${head}1980,${link('T1')},to-confirm,1975\n`);
@@ -195,6 +218,21 @@ describe('writeConfirmedYear', () => {
         'host\ta.csv\t1983\t1990\tT1\tKombi\tŻart',
         'host\tb.csv\t1983\t1990\tT1\t\t',
         'host\tc.csv\t1983\t1990\tT1\tKombi\tŻart',
+        '',
+      ]);
+    });
+
+    it('has no control characters, and a quote before a text that a spreadsheet reads as a formula', async () => {
+      writeFileSync(
+        path.join(dir, 'a.csv'),
+        `artist,title,year,spotify\n=1+1,\x1b[31m\x07@One,1985,${link('T1')}\n-A,\x07+Two,1985,${link('T2')}\n`,
+      );
+      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1970 });
+      await writeConfirmedYear({ dir, spotifyId: 'T2', year: 1970 });
+
+      expect(logLines()).toEqual([
+        "host\ta.csv\t1985\t1970\tT1\t'=1+1\t[31m @One",
+        "host\ta.csv\t1985\t1970\tT2\t'-A\t'+Two",
         '',
       ]);
     });

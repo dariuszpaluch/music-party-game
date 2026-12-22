@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises';
+import { readdir, readFile, realpath, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
 
 import { mergeRepeats, parseCollectionRows, type CollectionFileRow } from './parseCsv';
@@ -14,8 +14,8 @@ export const isReadOnlyError = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'code' in error && READ_ONLY_ERRORS.includes(String(error.code));
 
 type FileRows = { rows: CollectionFileRow[]; skippedConfirmed: string[] };
-type CollectionFile = FileRows & { name: string; bytes: Buffer };
-type SongFile = { file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
+type CollectionFile = FileRows & { name: string; file: string; bytes: Buffer };
+type SongFile = { name: string; file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
 type YearWrite = { author: YearChange['author']; songYears: ReadonlyMap<string, SongYear> };
 
 const rowsOf = (text: string): FileRows => {
@@ -34,8 +34,9 @@ const readFiles = async (dir: string): Promise<CollectionFile[]> => {
   const files: CollectionFile[] = [];
 
   for (const name of names) {
-    const bytes = await readFile(path.join(dir, name));
-    files.push({ name, bytes, ...rowsOf(bytes.toString('utf8')) });
+    const file = await realpath(path.join(dir, name));
+    const bytes = await readFile(file);
+    files.push({ name, file, bytes, ...rowsOf(bytes.toString('utf8')) });
   }
 
   return files;
@@ -46,12 +47,11 @@ const allRows = (files: CollectionFile[]): CollectionFileRow[] => files.flatMap(
 const allSkippedConfirmed = (files: CollectionFile[]): string[] =>
   files.flatMap(({ skippedConfirmed }) => skippedConfirmed);
 
-const toSongFile = (dir: string, { name, bytes, rows }: CollectionFile, { author, songYears }: YearWrite): SongFile => {
-  const file = path.join(dir, name);
+const toSongFile = ({ name, file, bytes, rows }: CollectionFile, { author, songYears }: YearWrite): SongFile => {
   const songs = mergeRepeats(rows).filter(({ spotifyId }) => songYears.has(spotifyId));
 
   if (!songs.length) {
-    return { file, temp: tempFileOf(file), bytes, next: bytes, yearChanges: [] };
+    return { name, file, temp: tempFileOf(file), bytes, next: bytes, yearChanges: [] };
   }
 
   const songYearsOfFile = new Map(songs.map(({ spotifyId }) => [spotifyId, songYears.get(spotifyId)!]));
@@ -65,7 +65,7 @@ const toSongFile = (dir: string, { name, bytes, rows }: CollectionFile, { author
       : [];
   });
 
-  return { file, temp: tempFileOf(file), bytes, next: Buffer.from(text, 'latin1'), yearChanges };
+  return { name, file, temp: tempFileOf(file), bytes, next: Buffer.from(text, 'latin1'), yearChanges };
 };
 
 const removeTempFiles = async (files: SongFile[]): Promise<void> => {
@@ -110,7 +110,7 @@ const restoreFiles = async (replaced: SongFile[]): Promise<SongFile[]> => {
       await rename(songFile.temp, songFile.file);
     } catch (error) {
       notRestored.push(songFile);
-      console.error(`[music-party] The save failed, but ${path.basename(songFile.file)} keeps the new year:`, error);
+      console.error(`[music-party] The save failed, but ${songFile.name} keeps the new year:`, error);
     }
   }
 
@@ -123,7 +123,7 @@ const logHostYears = (dir: string, replaced: SongFile[]): Promise<void> =>
   );
 
 const writeSongYears = async (dir: string, files: CollectionFile[], write: YearWrite): Promise<void> => {
-  const changed = files.map((file) => toSongFile(dir, file, write)).filter(({ bytes, next }) => !next.equals(bytes));
+  const changed = files.map((file) => toSongFile(file, write)).filter(({ bytes, next }) => !next.equals(bytes));
 
   try {
     for (const songFile of changed) {
@@ -165,9 +165,9 @@ const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
 
 /**
  * Writes the year and the status `confirmed` into every collection file that holds the song, except broken ones. The
- * Proposed years stay. Each file is written to a temp file in the same folder and renamed over the old one. Writes run
- * one at a time, in call order. Each file where the year changed gets a line in the change log. When the log write
- * fails, the year stays saved and only the server log has the error.
+ * Proposed years stay. Each file is written to a temp file in the same folder and renamed over the old one. A link
+ * keeps pointing to its file. Writes run one at a time, in call order. Each file where the year changed gets a line in
+ * the change log. When the log write fails, the year stays saved and only the server log has the error.
  *
  * Gives the number of files that hold the song. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file it
  * cannot read or write, or an error without a `code` that names a file it refuses (the write would damage other text);
