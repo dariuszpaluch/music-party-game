@@ -89,6 +89,7 @@ export const createYears = ({
   let stopped: YearCheckStop | null = null;
   const queue: QueuedSong[] = [];
   let current: QueuedSong | undefined;
+  let hasStopRequest = false;
   let askedInRun = 0;
 
   const waitsForAi = ({ yearStatus, proposedAi }: SongToCheck): boolean =>
@@ -207,11 +208,16 @@ export const createYears = ({
   const checkSong = async (song: QueuedSong): Promise<void> => {
     const { spotifyId, year, musicBrainzYear, proposedMusicBrainz } = song;
     const originalYear = musicBrainzYear === 'saved' ? proposedMusicBrainz : await lookUp(song);
+    const wasConfirmedByHost = current !== song;
+
+    if (wasConfirmedByHost) {
+      return;
+    }
 
     const saveYear = (aiAnswer?: AiAnswer): Promise<boolean> =>
       save(writeCheckedYear(dir, spotifyId, toCheckedYear(year, { originalYear, aiAnswer })));
 
-    if (!ai || originalYear === year) {
+    if (!ai || originalYear === year || hasStopRequest) {
       await saveYear();
 
       return;
@@ -228,6 +234,7 @@ export const createYears = ({
 
   const takeNext = (): QueuedSong | undefined => {
     current = queue.shift();
+    hasStopRequest = false;
 
     return current;
   };
@@ -298,17 +305,22 @@ export const createYears = ({
   });
   host.post('/years/stop', async (_req, res) => {
     queue.length = 0;
+    hasStopRequest = true;
     res.json(await status());
   });
 
   return {
     host,
-    /** Call after the host confirmed the year: takes the song out of the queue. */
+    /** Call after the host confirmed the year: takes the song out of the queue, or drops its check in progress. */
     forget: (spotifyId: string): void => {
       const waiting = queue.findIndex((song) => song.spotifyId === spotifyId);
 
       if (waiting >= 0) {
         queue.splice(waiting, 1);
+      }
+
+      if (current?.spotifyId === spotifyId) {
+        current = undefined;
       }
 
       dropCachedSongs();

@@ -306,6 +306,55 @@ describe('the AI second opinion of the Year check', () => {
     ]);
   });
 
+  const duringLookUp = (act: () => Promise<unknown>): void => {
+    const { searchRecordings } = musicBrainz;
+
+    musicBrainz.searchRecordings = async (title, artist) => {
+      if (title === 'A') {
+        await act();
+      }
+
+      return searchRecordings(title, artist);
+    };
+  };
+
+  it('asks nothing about a song that the host confirms while MusicBrainz answers, and goes on', async () => {
+    save(song('A', 2004) + song('B', 2004));
+    await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1973 } });
+    duringLookUp(() =>
+      fetch(url.replace('years', `songs/A/year`), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ year: 1999 }),
+      }),
+    );
+    expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
+    expect(ai.asked).toEqual([keyOf('B')]);
+    expect(read()).toBe(song('A', 1999, 'confirmed,,') + song('B', 2004, 'to-confirm,,unknown'));
+  });
+
+  it('asks nothing when the host presses stop while MusicBrainz answers; the next run asks', async () => {
+    save(song('A', 2004) + song('B', 2004));
+    await start({ musicBrainzYears: { A: 1973 } });
+    duringLookUp(() => post('stop'));
+    expect(await runCheck()).toMatchObject({ stopped: null, left: 2 });
+    expect(ai.asked).toEqual([]);
+    expect(read()).toBe(song('A', 2004, 'to-confirm,1973,') + song('B', 2004));
+    expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
+    expect(ai.asked).toEqual([keyOf('A'), keyOf('B')]);
+  });
+
+  it('asks about the songs that the host adds after stop, in the same run', async () => {
+    save(song('A', 2004) + song('B', 2004));
+    await start({});
+    duringLookUp(async () => {
+      await post('stop');
+      await post('check', { spotifyIds: ['B'] });
+    });
+    expect(await runCheck(['A'])).toMatchObject({ stopped: null });
+    expect(ai.asked).toEqual([keyOf('B')]);
+  });
+
   it('asks one question at a time', async () => {
     save(
       ids(3)
