@@ -19,9 +19,16 @@ export type SongYear = {
   proposedAi: AiAnswer | undefined;
 };
 
+/** The host or a Year check settled the year, or the host must decide it. */
+export const hasYearStatus = ({ yearStatus }: CollectionFileRow): boolean => yearStatus !== undefined;
+
 /** The host must decide the year. False for a row without a year: the file has none to keep. */
 export const isUnsureYear = ({ year, yearStatus }: CollectionFileRow): boolean =>
   year !== undefined && yearStatus === 'to-confirm';
+
+/** The file has the result of a Year check, and the host did not confirm the year since. */
+export const hasCheckResult = (row: CollectionFileRow): boolean =>
+  row.yearStatus === 'auto-confirmed' || isUnsureYear(row);
 
 const rankOf = (status: SongYearStatus | undefined): number =>
   status ? SONG_YEAR_STATUSES.indexOf(status) : SONG_YEAR_STATUSES.length;

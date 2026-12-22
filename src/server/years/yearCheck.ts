@@ -3,7 +3,7 @@ import type { AiAnswer, YearCheckStop, YearsCurrent, YearsStatus } from '../../s
 import { findFilteredCollections, type PickedCollections } from '../collections/collectionFilter';
 import { copySongYears, isReadOnlyError, writeCheckedYear, type CheckedYear } from '../collections/confirmedYear';
 import type { CollectionFileRow } from '../collections/parseCsv';
-import { isUnsureYear } from '../collections/songYear';
+import { hasYearStatus, isUnsureYear } from '../collections/songYear';
 import type { AiYearClient } from './claudeYears';
 import type { MusicBrainzClient } from './musicBrainz';
 import { findOriginalYear } from './originalYear';
@@ -21,8 +21,6 @@ const canCheck = ({ yearStatus }: SongToCheck): boolean => yearStatus !== 'confi
 
 const findFilteredIds = (list: SongList, filter: SongCollectionFilter): Set<string> =>
   new Set(findFilteredCollections(list, filter).flatMap(({ rows }) => rows.map(({ spotifyId }) => spotifyId)));
-
-const isChecked = ({ yearStatus }: SongToCheck): boolean => yearStatus !== undefined;
 
 /** `limit`: how many songs one run asks AI about. */
 export type YearAi = { client: AiYearClient; limit: number };
@@ -115,7 +113,7 @@ export const createYearCheck = ({
   const isWaitingForAi = ({ yearStatus, proposedAi }: SongToCheck): boolean =>
     ai !== undefined && yearStatus === 'to-confirm' && proposedAi === undefined;
 
-  const isWaitingForCheck = (song: SongToCheck): boolean => !isChecked(song) || isWaitingForAi(song);
+  const isWaitingForCheck = (song: SongToCheck): boolean => !hasYearStatus(song) || isWaitingForAi(song);
 
   let cached: { at: number; list: SongList } | undefined;
   let fileChanges = 0;
@@ -178,7 +176,7 @@ export const createYearCheck = ({
   const status = async (): Promise<YearsStatus> => {
     const { songs, unevenSongs } = await songList();
     const checkable = songs.filter(canCheck);
-    const checked = checkable.filter(isChecked);
+    const checked = checkable.filter(hasYearStatus);
     const waiting = checkable.filter(isWaitingForCheck).map(({ spotifyId }) => spotifyId);
     const { current } = run;
     const shownRun = nextRun ?? run;

@@ -17,7 +17,7 @@ import {
 } from '../collections/collectionFilter';
 import { isReadOnlyError } from '../collections/confirmedYear';
 import type { CollectionFileRow } from '../collections/parseCsv';
-import { isUnsureYear } from '../collections/songYear';
+import { hasCheckResult, isUnsureYear } from '../collections/songYear';
 import { HttpError, parseWith } from '../core';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
@@ -152,15 +152,14 @@ export const createSongRoutes = ({
           return void row.collections.push(code);
         }
 
-        const source = sourceOf(fileRow);
         bySpotifyId.set(spotifyId, {
           spotifyId,
           title,
           artist,
           year,
-          source,
+          source: sourceOf(fileRow),
           unsure: isUnsureYear(fileRow),
-          isChecked: source === 'auto-confirmed' || isUnsureYear(fileRow),
+          isChecked: hasCheckResult(fileRow),
           proposedMusicBrainz: fileRow.proposedMusicBrainz,
           proposedAi: fileRow.proposedAi,
           collections: [code],
