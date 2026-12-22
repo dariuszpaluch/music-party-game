@@ -1,19 +1,15 @@
 import fc from 'fast-check';
 import { mkdtemp, writeFile } from 'fs/promises';
-import type { Server } from 'http';
-import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 import { isDeepStrictEqual } from 'util';
 
-import { createApp, stopApp, whenDeckIdle } from '../server/app';
-import { KvStore } from '../server/core';
 import { nextDeadline } from '../server/game/clock';
 import type { ClockTimer } from '../server/game/clockTimer';
-import { createGameDocument } from '../server/game/gameStore';
 import type { GameState, Table } from '../server/game/state';
 import { createFakeMusic } from '../server/music/fakeMusic';
 import { MusicError, type MusicBackend } from '../server/music/musicPlayer';
+import { startTestParty } from '../server/testing/testParty';
 import type { CollectionCode } from '../shared/collections';
 import { MAX_TARGET, MIN_TARGET, type JoinedPlayer } from '../shared/game';
 
@@ -195,14 +191,9 @@ export const startSim = async (
   collectionsDir: string,
   invariants: readonly Invariant[],
 ): Promise<Sim> => {
-  const store = new KvStore(':memory:');
   let nowMs = START_MS;
   let clockTimer: ClockTimer | undefined;
-  const app = createApp({
-    store,
-    rootDir: path.join(__dirname, '../..'),
-    version: 'test',
-    pageAssets: () => ({ js: '/x.js', css: [] }),
+  const { url, game, join, loginToSpotify, whenDeckIdle, stop } = await startTestParty({
     music: { ...createFakeMusic(), track: createFakeSongData() },
     collectionsDir,
     random: seededRandom(setup.appSeed),
@@ -213,21 +204,10 @@ export const startSim = async (
       clockTimer = armed;
     },
   });
-  const server = await new Promise<Server>((resolve) => {
-    const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
-  });
-  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-
-  const stop = async (): Promise<void> => {
-    stopApp(app);
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-    store.close();
-  };
 
   const settle = async (): Promise<void> => {
     await waitOneTickForClockTimer();
-    await whenDeckIdle(app);
+    await whenDeckIdle();
   };
 
   const send = (
@@ -254,34 +234,27 @@ export const startSim = async (
     return body;
   };
 
-  const game = (): Promise<GameState> => createGameDocument(store).get();
-
-  const ok = async (res: Promise<Response>): Promise<string> => {
+  const ok = async (res: Promise<Response>): Promise<void> => {
     const done = await res;
     const body = await done.text();
 
     if (done.status >= HTTP_BAD_REQUEST) {
       throw new Error(`set-up failed: ${done.url} ${done.status} ${body}`);
     }
-
-    return body;
   };
 
   try {
     const joinedPlayers: JoinedPlayer[] = [];
 
     for (let i = 0; i < setup.players; i += 1) {
-      joinedPlayers.push(JSON.parse(await ok(send('/join', { name: `Gracz ${i + 1}` }))) as JoinedPlayer);
+      joinedPlayers.push(await join(`Gracz ${i + 1}`));
     }
 
     for (let i = 0; i < setup.phoneless; i += 1) {
       await ok(send('/host/players', { name: `Stół ${i + 1}` }));
     }
 
-    const login = await fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' });
-    await login.text();
-    const callback = new URL(login.headers.get('location') ?? '');
-    await ok(fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' }));
+    await loginToSpotify();
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
     await ok(send('/host/collections', { picked: setup.collections }));
     await ok(send('/host/game/target', { target: setup.target }));

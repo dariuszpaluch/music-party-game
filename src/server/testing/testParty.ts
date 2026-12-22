@@ -4,13 +4,14 @@ import path from 'path';
 
 import type { CollectionCode } from '../../shared/collections';
 import type { JoinedPlayer, PlayerView, TvView } from '../../shared/game';
-import { createApp, stopApp, type AppOptions } from '../app';
+import { createApp, stopApp, whenDeckIdle, type AppOptions } from '../app';
 import { KvStore } from '../core';
 import { createGameDocument } from '../game/gameStore';
 import type { GameState } from '../game/state';
 
 const HTTP_BAD_REQUEST = 400;
 const SPEAKER = 'sonos-salon';
+const LOGIN_DONE_PAGE = '/admin';
 const FIXTURE_COLLECTIONS: CollectionCode[] = ['fx-oldies', 'fx-mixed', 'fx-sunny'];
 
 type Sender = Pick<JoinedPlayer, 'playerKey'>;
@@ -24,15 +25,20 @@ type Guests = {
   collections?: CollectionCode[];
 };
 
+export type TestPartyOptions = Partial<Omit<AppOptions, 'store'>> & { store?: KvStore };
+
 export type TestParty = {
   url: string;
   store: KvStore;
   /** POST. With a sender it is a request of that phone, without one of the host. */
   send: (route: string, body?: unknown, sender?: Sender) => Promise<Response>;
+  /** PUT of the host. */
+  put: (route: string, body: unknown) => Promise<Response>;
   /** DELETE, with the same rule for the sender as `send`. */
   remove: (route: string, sender?: Sender) => Promise<Response>;
   /** Throws when the join is refused. To test a refusal, `send` the join. */
   join: (name: string) => Promise<JoinedPlayer>;
+  /** Throws when the login fails. To test a failed login, request its routes. */
   loginToSpotify: () => Promise<void>;
   /** Fills the Lobby up to the click on start: players, Spotify login, speaker, Collections. Returns `players` in the given order. */
   readyToStart: (guests: Guests) => Promise<JoinedPlayer[]>;
@@ -42,6 +48,8 @@ export type TestParty = {
   game: () => Promise<GameState>;
   tvView: () => Promise<TvView>;
   phoneView: (player: Sender) => Promise<PlayerView>;
+  /** Resolves when the look-ahead of a Collection with only Spotify links has nothing left to load. */
+  whenDeckIdle: () => Promise<void>;
   stop: () => Promise<void>;
 };
 
@@ -64,10 +72,11 @@ export const errorOf = async (res: Response): Promise<[number, string]> => [
 
 /**
  * Starts the whole app with an empty Lobby, a store in memory and the fixture Collections. `random` always gives 0.
- * `options` replace these defaults. The caller must `stop` the party.
+ * `options` replace these defaults. The caller must `stop` the party, and close a `store` it gave: that store can start
+ * the next party, as after a server restart.
  */
-export const startTestParty = async (options: Partial<Omit<AppOptions, 'store'>> = {}): Promise<TestParty> => {
-  const store = new KvStore(':memory:');
+export const startTestParty = async (options: TestPartyOptions = {}): Promise<TestParty> => {
+  const { store = new KvStore(':memory:') } = options;
   const app = createApp({
     rootDir: path.join(__dirname, '../..'),
     version: 'test',
@@ -82,13 +91,14 @@ export const startTestParty = async (options: Partial<Omit<AppOptions, 'store'>>
   });
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  const send: TestParty['send'] = (route, body = {}, sender) =>
+  const sendAs = (method: 'POST' | 'PUT', route: string, body: unknown, sender?: Sender): Promise<Response> =>
     fetch(`${url}${route}`, {
-      method: 'POST',
+      method,
       redirect: 'manual',
       headers: { ...keyHeader(sender), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+  const send: TestParty['send'] = (route, body = {}, sender) => sendAs('POST', route, body, sender);
 
   const join: TestParty['join'] = async (name) =>
     (await (await accepted(send('/api/join', { name }))).json()) as JoinedPlayer;
@@ -96,7 +106,12 @@ export const startTestParty = async (options: Partial<Omit<AppOptions, 'store'>>
   const loginToSpotify = async (): Promise<void> => {
     const toSpotify = await accepted(fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' }));
     const callback = new URL(toSpotify.headers.get('location')!);
-    await accepted(fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' }));
+    const backToTv = await accepted(fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' }));
+    const page = backToTv.headers.get('location');
+
+    if (page !== LOGIN_DONE_PAGE) {
+      throw new Error(`test party set-up failed: the Spotify login ended at ${page}`);
+    }
   };
 
   const readyToStart: TestParty['readyToStart'] = async ({
@@ -125,6 +140,7 @@ export const startTestParty = async (options: Partial<Omit<AppOptions, 'store'>>
     url,
     store,
     send,
+    put: (route, body) => sendAs('PUT', route, body),
     remove: (route, sender) => fetch(`${url}${route}`, { method: 'DELETE', headers: keyHeader(sender) }),
     join,
     loginToSpotify,
@@ -152,11 +168,15 @@ export const startTestParty = async (options: Partial<Omit<AppOptions, 'store'>>
     },
     phoneView: async (player) =>
       (await (await fetch(`${url}/api/player/view`, { headers: keyHeader(player) })).json()) as PlayerView,
+    whenDeckIdle: () => whenDeckIdle(app),
     stop: async () => {
       stopApp(app);
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
-      store.close();
+
+      if (!options.store) {
+        store.close();
+      }
     },
   };
 };

@@ -1,11 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
-import type { Server } from 'http';
-import type { AddressInfo } from 'net';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
 import type { Song } from '../../shared/collections';
-import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createChangeGame, createGameDocument, type GameDocument } from '../game/gameStore';
 import { newGame, type Card, type GameState } from '../game/state';
@@ -13,7 +10,8 @@ import { newTurn } from '../game/turn';
 import { createFakeMusic, fakeTrack } from '../music/fakeMusic';
 import { MusicError, type SpotifyTrack } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
-import { LINK_ONLY_IDS, startLinkOnlyApp } from '../testing/linkOnlyApp';
+import { LINK_ONLY_GUESTS, LINK_ONLY_IDS, startLinkOnlyApp } from '../testing/linkOnlyApp';
+import type { TestParty } from '../testing/testParty';
 import { shuffle } from './buildDeck';
 import { createDeckLoader, LOOK_AHEAD } from './deckLoader';
 
@@ -283,81 +281,39 @@ describe('deck loader', () => {
 });
 
 describe('a game with a deck of Spotify links only (routes)', () => {
-  const IDS = ['L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08'];
-  let store: KvStore;
-  let app: ReturnType<typeof createApp>;
-  let server: Server;
-  let url: string;
-  let dir: string;
+  let party: TestParty;
   let release: () => void;
 
   beforeEach(async () => {
-    dir = mkdtempSync(path.join(tmpdir(), 'link-only-'));
-    writeFileSync(
-      path.join(dir, 'links.csv'),
-      `spotify\n${IDS.map((id) => `https://open.spotify.com/track/${id}`).join('\n')}\n`,
-    );
-    store = new KvStore(':memory:');
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    app = createApp({
-      store,
-      rootDir: path.join(__dirname, '../..'),
-      version: 'test',
-      pageAssets: () => ({ js: '/x.js', css: [] }),
-      music: createFakeMusic({ trackGate: () => gate }),
-      collectionsDir: dir,
-      random: () => 0,
-      stealMs: 0,
-    });
-    server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
-    });
-    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    party = await startLinkOnlyApp({ music: createFakeMusic({ trackGate: () => gate }) });
   });
-  afterEach(async () => {
-    stopApp(app);
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-    store.close();
-    rmSync(dir, { recursive: true });
-  });
+  afterEach(() => party.stop());
 
-  const post = (route: string, body: unknown = {}, headers: Record<string, string> = {}) =>
-    fetch(`${url}/api${route}`, {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
   const loading = async () =>
-    ((await (await fetch(`${url}/api/host/game/loading`)).json()) as { progress: unknown }).progress;
-  const stored = () => createGameDocument(store).get();
+    ((await (await fetch(`${party.url}/api/host/game/loading`)).json()) as { progress: unknown }).progress;
 
   const untilDeckHas = async (cards: number): Promise<void> => {
-    for (let i = 0; i < 100 && (await stored()).table!.deck.length < cards; i += 1) {
+    for (let i = 0; i < 100 && (await party.game()).table!.deck.length < cards; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
   };
 
   it('loads the start cards behind a loading screen, keeps 2 ready, and keeps no year of them', async () => {
-    await post('/join', { name: 'Kasia' });
-    await post('/join', { name: 'Ola' });
-    const login = await fetch(`${url}/api/host/spotify/login`, { redirect: 'manual' });
-    const callback = new URL(login.headers.get('location')!);
-    await fetch(`${url}${callback.pathname}${callback.search}`, { redirect: 'manual' });
-    await post('/host/music/speaker', { deviceId: 'sonos-salon' });
+    await party.readyToStart(LINK_ONLY_GUESTS);
 
-    const started = post('/host/game/start');
+    const started = party.send('/api/host/game/start');
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(await loading()).toEqual({ done: 0, total: 5 });
-    expect((await post('/host/game/start')).status).toBe(400);
+    expect((await party.send('/api/host/game/start')).status).toBe(400);
     release();
     expect((await started).status).toBe(204);
     expect(await loading()).toBeNull();
 
-    const { players, table } = await stored();
-    const shuffled = shuffle(IDS, () => 0);
+    const { players, table } = await party.game();
+    const shuffled = shuffle(LINK_ONLY_IDS, () => 0);
     const dealt = [...players.flatMap(({ timeline }) => timeline), table!.turn.card, ...table!.deck];
     expect(dealt.map(({ spotifyId }) => spotifyId).sort()).toEqual(shuffled.slice(0, 5).sort());
     expect(
@@ -366,17 +322,17 @@ describe('a game with a deck of Spotify links only (routes)', () => {
     expect(table!.deck).toHaveLength(2);
     expect(table!.upcoming).toEqual(shuffled.slice(5));
 
-    const token = (await stored()).players.find((p) => p.id === table!.turn.playerId)!.playerKey;
-    expect((await post('/player/skip', {}, { 'X-Player-Key': token })).status).toBe(204);
+    const active = players.find((p) => p.id === table!.turn.playerId)!;
+    expect((await party.send('/api/player/skip', {}, active)).status).toBe(204);
     await untilDeckHas(2);
-    expect((await stored()).table!.deck.map(({ spotifyId }) => spotifyId)).toEqual([
+    expect((await party.game()).table!.deck.map(({ spotifyId }) => spotifyId)).toEqual([
       table!.deck[1].spotifyId,
       shuffled[5],
     ]);
 
-    expect(await store.get('years')).toBeNull();
-    expect((await post('/host/game/end-game')).status).toBe(204);
-    expect((await stored()).table).toBeNull();
+    expect(await party.store.get('years')).toBeNull();
+    expect((await party.send('/api/host/game/end-game')).status).toBe(204);
+    expect((await party.game()).table).toBeNull();
   });
 });
 
@@ -385,15 +341,16 @@ describe('a server start with a finished game', () => {
     const store = new KvStore(':memory:');
     await createGameDocument(store).set({ ...playing([], []), phase: 'ended', result: [] });
     await store.put('years', { dataVersion: 1, data: { L01: { status: 'unsure', year: 1990, reason: 'no-match' } } });
-    const app = await startLinkOnlyApp({ store });
+    const party = await startLinkOnlyApp({ store });
 
     for (let i = 0; i < 100 && (await store.get('years')); i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
 
     expect(await store.get('years')).toBeNull();
-    expect(await app.stored()).toMatchObject({ phase: 'lobby', table: null });
-    await app.stop();
+    expect(await party.game()).toMatchObject({ phase: 'lobby', table: null });
+    await party.stop();
+    store.close();
   });
 });
 
@@ -407,14 +364,15 @@ describe('a server start with a running game while Spotify is down', () => {
       throw new MusicError('failed');
     };
 
-    const app = await startLinkOnlyApp({ store, music });
+    const party = await startLinkOnlyApp({ store, music });
 
-    for (let i = 0; i < 100 && !(await app.stored()).table!.turn.clock; i += 1) {
+    for (let i = 0; i < 100 && !(await party.game()).table!.turn.clock; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
 
-    expect((await app.stored()).table!.turn.clock).toMatchObject({ name: 'selection' });
-    await app.stop();
+    expect((await party.game()).table!.turn.clock).toMatchObject({ name: 'selection' });
+    await party.stop();
+    store.close();
   });
 });
 
@@ -422,14 +380,15 @@ describe('the store file after a link-only game', () => {
   it('holds no Spotify song data once the game is over', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'store-file-'));
     const file = path.join(dir, 'store.sqlite');
-    const app = await startLinkOnlyApp({ store: new KvStore(file) });
-    await app.readyToStart();
-    await app.post('/host/game/start');
-    const { players, table } = await app.stored();
-    const token = players.find((player) => player.id === table!.turn.playerId)!.playerKey;
-    await app.post('/player/skip', {}, { 'X-Player-Key': token });
-    await app.post('/host/game/end-game');
-    await app.stop();
+    const store = new KvStore(file);
+    const party = await startLinkOnlyApp({ store });
+    await party.startGame(LINK_ONLY_GUESTS);
+    const { players, table } = await party.game();
+    const active = players.find((player) => player.id === table!.turn.playerId)!;
+    await party.send('/api/player/skip', {}, active);
+    await party.send('/api/host/game/end-game');
+    await party.stop();
+    store.close();
     const stored = readFileSync(file).toString('latin1');
 
     for (const id of LINK_ONLY_IDS) {
@@ -443,19 +402,18 @@ describe('the store file after a link-only game', () => {
 describe('the cover cache of a link-only game', () => {
   it('is cleared at the start, with End game (on the end screen or in a game), and at the server start', async () => {
     const clear = jest.fn();
-    const app = await startLinkOnlyApp({ covers: Object.assign(async () => null, { clear }) });
-    await app.readyToStart();
-    await app.post('/host/game/start');
+    const party = await startLinkOnlyApp({ covers: Object.assign(async () => null, { clear }) });
+    await party.startGame(LINK_ONLY_GUESTS);
     const afterStart = clear.mock.calls.length;
     expect(afterStart).toBeGreaterThan(0);
-    await app.post('/host/game/end-game');
+    await party.send('/api/host/game/end-game');
     expect(clear.mock.calls.length).toBeGreaterThan(afterStart);
-    await app.stop();
+    await party.stop();
   });
 });
 
 describe('"Start gry" while Spotify is down', () => {
-  let app: Awaited<ReturnType<typeof startLinkOnlyApp>>;
+  let party: TestParty;
   let down: boolean;
 
   beforeEach(async () => {
@@ -471,41 +429,41 @@ describe('"Start gry" while Spotify is down', () => {
       return songData(spotifyId);
     };
 
-    app = await startLinkOnlyApp({ music });
-    await app.readyToStart();
+    party = await startLinkOnlyApp({ music });
+    await party.readyToStart(LINK_ONLY_GUESTS);
   });
-  afterEach(() => app.stop());
+  afterEach(() => party.stop());
 
   it('refuses with spotify-failed, stays in the lobby and lets the host try again', async () => {
-    const res = await app.post('/host/game/start');
+    const res = await party.send('/api/host/game/start');
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'spotify-failed' });
-    expect(await (await fetch(`${app.url}/api/host/game/loading`)).json()).toEqual({ progress: null });
-    expect((await app.stored()).phase).toBe('lobby');
+    expect(await (await fetch(`${party.url}/api/host/game/loading`)).json()).toEqual({ progress: null });
+    expect((await party.game()).phase).toBe('lobby');
     down = false;
-    expect((await app.post('/host/game/start')).status).toBe(204);
+    expect((await party.send('/api/host/game/start')).status).toBe(204);
   });
 
   it('keeps the game going without a wait when the deck runs dry mid-game, and ends it at once on request', async () => {
     down = false;
-    expect((await app.post('/host/game/start')).status).toBe(204);
-    const { players, table } = await app.stored();
-    const token = players.find((p) => p.id === table!.turn.playerId)!.playerKey;
+    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    const { players, table } = await party.game();
+    const active = players.find((p) => p.id === table!.turn.playerId)!;
     down = true;
 
     for (let i = 0; i < 3; i += 1) {
-      await app.post('/player/skip', {}, { 'X-Player-Key': token });
+      await party.send('/api/player/skip', {}, active);
     }
 
     const started = Date.now();
-    expect((await app.post('/host/game/end-game')).status).toBe(204);
+    expect((await party.send('/api/host/game/end-game')).status).toBe(204);
     expect(Date.now() - started).toBeLessThan(1_000);
-    expect((await app.stored()).phase).toBe('lobby');
+    expect((await party.game()).phase).toBe('lobby');
   });
 });
 
 describe('"Start gry" with a deck of Spotify links only', () => {
-  let app: Awaited<ReturnType<typeof startLinkOnlyApp>>;
+  let party: TestParty;
   let release: () => void;
   let asked: string[];
 
@@ -523,10 +481,10 @@ describe('"Start gry" with a deck of Spotify links only', () => {
       return songData(spotifyId);
     };
 
-    app = await startLinkOnlyApp({ music });
-    await app.readyToStart();
+    party = await startLinkOnlyApp({ music });
+    await party.readyToStart(LINK_ONLY_GUESTS);
   });
-  afterEach(() => app.stop());
+  afterEach(() => party.stop());
 
   const loadingStarted = async (): Promise<void> => {
     for (let i = 0; i < 100 && !asked.length; i += 1) {
@@ -535,7 +493,7 @@ describe('"Start gry" with a deck of Spotify links only', () => {
   };
 
   it('does not fetch twice when "Start gry" is clicked twice at once', async () => {
-    const both = Promise.all([app.post('/host/game/start'), app.post('/host/game/start')]);
+    const both = Promise.all([party.send('/api/host/game/start'), party.send('/api/host/game/start')]);
     await loadingStarted();
     release();
     expect((await both).map(({ status }) => status).sort()).toEqual([204, 400]);
@@ -544,16 +502,16 @@ describe('"Start gry" with a deck of Spotify links only', () => {
   });
 
   it('gets more cards when players join during the loading screen, so the deck still covers them', async () => {
-    const started = app.post('/host/game/start');
+    const started = party.send('/api/host/game/start');
     await loadingStarted();
 
     for (const name of ['Ewa', 'Jan', 'Adam', 'Zofia']) {
-      await app.post('/join', { name });
+      await party.send('/api/join', { name });
     }
 
     release();
     expect((await started).status).toBe(204);
-    const { phase, players, table } = await app.stored();
+    const { phase, players, table } = await party.game();
     expect(phase).toBe('playing');
     expect(players).toHaveLength(6);
     expect(players.every(({ timeline }) => timeline.length === 1)).toBe(true);

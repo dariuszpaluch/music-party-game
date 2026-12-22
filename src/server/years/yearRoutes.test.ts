@@ -1,15 +1,13 @@
 import { appendFileSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import fsPromises from 'fs/promises';
-import type { Server } from 'http';
-import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 
 import type { SongsPage } from '../../shared/songs';
 import type { YearsStatus } from '../../shared/years';
-import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createSongEdits } from '../songs/songEdits';
+import { startTestParty, type TestParty } from '../testing/testParty';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
 import { createMusicBrainz, type MbRecording } from './musicBrainz';
 
@@ -40,36 +38,22 @@ const ALL_ASKED = [
 ];
 
 describe('year routes (fake MusicBrainz)', () => {
-  let app: ReturnType<typeof createApp>;
-  let server: Server;
-  let url: string;
+  let party: TestParty;
   let dir: string;
   let store: KvStore;
   let musicBrainz: ReturnType<typeof createFakeMusicBrainz>;
 
   const start = async (): Promise<void> => {
     musicBrainz = createFakeMusicBrainz(ANSWERS);
-    app = createApp({
-      store,
-      rootDir: path.join(__dirname, '../..'),
-      version: 'test',
-      pageAssets: () => ({ js: '/x.js', css: [] }),
-      collectionsDir: dir,
-      musicBrainz,
-    });
-    server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
-    });
-    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  };
-
-  const stop = async (): Promise<void> => {
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
+    party = await startTestParty({ store, collectionsDir: dir, musicBrainz });
   };
 
   const call = (method: string, route: string, body?: unknown, headers: Record<string, string> = HOST) =>
-    fetch(`${url}/api/host/${route}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    fetch(`${party.url}/api/host/${route}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   const years = async (): Promise<YearsStatus> => (await call('GET', 'years')).json() as Promise<YearsStatus>;
 
   const untilIdle = async (): Promise<YearsStatus> => {
@@ -110,8 +94,8 @@ describe('year routes (fake MusicBrainz)', () => {
     await start();
   });
   afterEach(async () => {
-    stopApp(app);
-    await stop();
+    await party.stop();
+    store.close();
     chmodSync(dir, 0o755);
     rmSync(dir, { recursive: true });
   });
@@ -122,7 +106,7 @@ describe('year routes (fake MusicBrainz)', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(musicBrainz.asked).toEqual([]);
     expect((await years()).job).toMatchObject({ running: false, done: 0, queued: [] });
-    await stop();
+    await party.stop();
     await start();
     await years();
     expect(musicBrainz.asked).toEqual([]);
@@ -255,7 +239,7 @@ describe('year routes (fake MusicBrainz)', () => {
     await fix('UNKNOWN', 2008);
     expect(await runCheck()).toMatchObject({ job: { done: 4, total: 4 } });
     expect(musicBrainz.asked).toEqual(ALL_ASKED);
-    await stop();
+    await party.stop();
     await start();
     expect((await years()).job).toMatchObject({ done: 4, total: 4, left: 0, unsure: 2 });
     const unsure = (await songs('?collection=all&tab=unsure')).items;
@@ -357,7 +341,7 @@ describe('year routes (fake MusicBrainz)', () => {
   });
 
   it('looks up the edited title and artist of a song with no Confirmed year', async () => {
-    await stop();
+    await party.stop();
     await createSongEdits({ store }).set('UNKNOWN', { title: 'Unknown Edited', artist: 'Somebody' });
     await start();
     await runCheck(['UNKNOWN']);
@@ -672,7 +656,7 @@ describe('year routes (fake MusicBrainz)', () => {
     };
 
     const startServerAgain = async (): Promise<void> => {
-      await stop();
+      await party.stop();
       await start();
     };
 
