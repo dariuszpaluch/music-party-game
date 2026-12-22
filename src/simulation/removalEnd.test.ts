@@ -146,7 +146,7 @@ describe('a removal of all the tied leaders', () => {
   });
 
   it('lets the player who stays play to the target', async () => {
-    await joining(false).run({}, sim);
+    await joining('phoneless').run({}, sim);
     const { table, players } = await sim.game();
     const tied = table?.tieBreak ?? [];
 
@@ -160,8 +160,8 @@ describe('a removal of all the tied leaders', () => {
   });
 
   it('starts a new round with no tie-break when two level players stay', async () => {
-    await joining(false).run({}, sim);
-    await joining(false).run({}, sim);
+    await joining('phoneless').run({}, sim);
+    await joining('phoneless').run({}, sim);
     const { table: before, players } = await sim.game();
     const staying = players.slice(3).map(({ id, timeline }) => [id, timeline.length]);
 

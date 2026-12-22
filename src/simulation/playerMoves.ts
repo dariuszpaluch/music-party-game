@@ -20,8 +20,11 @@ import {
   type PlayerRoute,
 } from './turnMoves';
 
-export const joining = (phone: boolean): SimCommand =>
-  move(`join(${phone ? 'phone' : 'phoneless'})`, async (sim, state) => {
+type JoinKind = 'phone' | 'phoneless';
+
+export const joining = (kind: JoinKind): SimCommand =>
+  move(`join(${kind})`, async (sim, state) => {
+    const phone = kind === 'phone';
     const songsForNextGameRunOut = state.players.length + 2 > sim.cards.size;
 
     if (songsForNextGameRunOut) {
@@ -37,7 +40,8 @@ export const joining = (phone: boolean): SimCommand =>
 
     return { res, expect: mayJoin(state) ? 'ok' : 'refused', changes: joinChange(phone) } satisfies Sent;
   });
-const joinMove = fc.boolean().map(joining);
+const joinKind = fc.boolean().map((isPhone): JoinKind => (isPhone ? 'phone' : 'phoneless'));
+const joinMove = joinKind.map(joining);
 
 export const removal = (label: string, whoOf: (state: GameState) => string): SimCommand =>
   move(label, async (sim, state) => {
@@ -197,7 +201,7 @@ const hostTrade: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
     if ((await sim.game()).players.every(({ phone }) => phone)) {
-      await joining(false).run(model, sim);
+      await joining('phoneless').run(model, sim);
     }
 
     for (let i = 0; i < MAX_TRADE_STEPS; i += 1) {
@@ -233,7 +237,7 @@ const hostTrade: SimCommand = {
 
 const MAX_ROUND_STEPS = 60;
 
-const turnSkipJoinRound = (phone: boolean): SimCommand => ({
+const turnSkipJoinRound = (kind: JoinKind): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
     const first = await sim.game();
@@ -243,7 +247,7 @@ const turnSkipJoinRound = (phone: boolean): SimCommand => ({
     }
 
     const { round } = first.table;
-    await joining(phone).run(model, sim);
+    await joining(kind).run(model, sim);
 
     for (let i = 0; i < MAX_ROUND_STEPS; i += 1) {
       const state = await sim.game();
@@ -255,7 +259,7 @@ const turnSkipJoinRound = (phone: boolean): SimCommand => ({
       await fairStep('none', true).run(model, sim);
     }
   },
-  toString: () => `turnSkipJoinRound(${phone ? 'phone' : 'phoneless'})`,
+  toString: () => `turnSkipJoinRound(${kind})`,
 });
 
 export const playerMoves: fc.Arbitrary<SimCommand>[] = [
@@ -275,6 +279,6 @@ export const playerMoves: fc.Arbitrary<SimCommand>[] = [
       weight: 2,
     },
     { arbitrary: fc.constant(everybodyLeaves), weight: 1 },
-    { arbitrary: fc.boolean().map(turnSkipJoinRound), weight: 1 },
+    { arbitrary: joinKind.map(turnSkipJoinRound), weight: 1 },
   ),
 ];
