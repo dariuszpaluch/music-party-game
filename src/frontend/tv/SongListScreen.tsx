@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SONG_TABS, SONGS_PAGE_SIZE, type SongCollectionFilter, type SongRow, type SongTab } from '../../shared/songs';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
+import { InfoHint } from '../ui/InfoHint';
 import { Input } from '../ui/Input';
 import { Segmented } from '../ui/Segmented';
 import { Select } from '../ui/Select';
@@ -77,6 +78,12 @@ export const SongListScreen = ({
     { value: 'all', name: t.songsCollectionAll },
   ];
   const filterName = filters.find(({ value }) => value === collection)?.name ?? collection;
+
+  const collectionCounts: Record<string, number | undefined> = {
+    picked: data?.picked.length,
+    all: data?.available.length,
+  };
+  const hasCollectionColumn = (collectionCounts[collection] ?? 1) > 1;
 
   const check = (songs: Parameters<typeof start>[0]): void => void start(songs).then(reload);
 
@@ -168,7 +175,7 @@ export const SongListScreen = ({
             </span>
           )}
           <span className={styles.spacer} />
-          {job?.running && <YearCheckProgress run={job.run} onStop={() => void stop()} />}
+          {job?.running && <YearCheckProgress job={job} onStop={() => void stop()} />}
         </>
       }
     >
@@ -206,6 +213,7 @@ export const SongListScreen = ({
             </option>
           ))}
         </Select>
+        <InfoHint label={t.yearsHintLabel}>{t.yearsHint}</InfoHint>
         {data && data.toCheck > 0 && loadedCollection === collection && (
           <Button
             icon="search"
@@ -280,7 +288,7 @@ export const SongListScreen = ({
       )}
 
       <section ref={listRef} aria-label={t.songsTitle} className={styles.list}>
-        <div className={`${styles.head} ${listStyles.cols}`}>
+        <div className={`${styles.head} ${hasCollectionColumn ? listStyles.colsWithCollection : listStyles.cols}`}>
           <Checkbox
             ref={allRef}
             checked={isAllSelected}
@@ -290,11 +298,11 @@ export const SongListScreen = ({
             onChange={() => setSelected(new Set(isAllSelected ? [] : items.map(({ spotifyId }) => spotifyId)))}
           />
           <span aria-hidden="true">{t.songsColumns.on}</span>
-          <span aria-hidden="true">{t.songsColumns.year}</span>
           <span aria-hidden="true">{t.songsColumns.title}</span>
           <span aria-hidden="true">{t.songsColumns.artist}</span>
-          <span aria-hidden="true">{t.songsColumns.collection}</span>
+          <span aria-hidden="true">{t.songsColumns.year}</span>
           <span aria-hidden="true">{t.songsColumns.source}</span>
+          {hasCollectionColumn && <span aria-hidden="true">{t.songsColumns.collection}</span>}
           <span aria-hidden="true" className={styles.lastHead}>
             {t.songsColumns.preview}
           </span>
@@ -304,7 +312,9 @@ export const SongListScreen = ({
             key={song.spotifyId}
             song={song}
             collectionName={
-              data?.available.find(({ code }) => code === song.collections[0])?.name ?? song.collections[0]
+              hasCollectionColumn
+                ? (data?.available.find(({ code }) => code === song.collections[0])?.name ?? song.collections[0])
+                : undefined
             }
             check={checkOf(song.spotifyId)}
             isSelected={selected.has(song.spotifyId)}

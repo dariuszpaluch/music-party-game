@@ -71,6 +71,10 @@ _PL_: karta na start
 The host's check of the **Collection year** of **Songs**. It looks up the **Original year** in MusicBrainz. With an API key it also asks AI when MusicBrainz does not confirm the **Collection year**. It saves a **Year status** for each checked **Song** in the CSV.
 _PL_: sprawdzanie lat
 
+**Year provider**:
+A service that a **Year check** asks for the **Original year**: MusicBrainz or AI.
+_PL_: provider
+
 **Collection year**:
 The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it.
 _PL_: rok z CSV

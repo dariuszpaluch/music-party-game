@@ -10,7 +10,7 @@ import {
 } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { SongSource, SongTab } from '../../shared/songs';
-import type { YearCheckStop } from '../../shared/years';
+import type { YearAiState, YearCheckStop, YearProvider } from '../../shared/years';
 import type { PositionBounds } from './timeline';
 
 export const LANGS = ['pl', 'en'] as const;
@@ -19,11 +19,13 @@ export type JoinProblem = JoinError | 'failed';
 export type GameProblem = GameError | 'failed';
 
 /** Who gives a year of a song: the collection file, or the Year check. */
-export type YearSource = 'csv' | 'musicBrainz' | 'ai';
+export type YearSource = 'csv' | YearProvider;
 
 const YEAR_SOURCE_NAMES: Record<YearSource, string> = { csv: 'CSV', musicBrainz: 'MusicBrainz', ai: 'AI' };
 
 const sourceNames = (sources: YearSource[]): string => sources.map((source) => YEAR_SOURCE_NAMES[source]).join(' + ');
+
+const inBrackets = (provider: YearProvider | null): string => (provider ? ` (${YEAR_SOURCE_NAMES[provider]})` : '');
 
 const LANG_KEY = 'music-party-lang';
 
@@ -154,6 +156,7 @@ const pl = {
   collectionsFailed: 'Nie udało się zapisać kolekcji. Spróbuj ponownie.',
   yearCheck: 'Sprawdź lata w MusicBrainz',
   yearCheckRunning: 'Sprawdzam…',
+  yearsHintLabel: 'Jak działa sprawdzanie lat',
   yearsHint:
     'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje ten sam rok, piosenka jest sprawdzona. Gdy podaje inny albo nie zna piosenki, gra pyta AI (jeśli serwer ma klucz API). Gdy AI podaje ten sam rok co MusicBrainz, piosenka dostaje ten rok. W innym razie ma ostrzeżenie do Twojej decyzji. Wynik zostaje w pliku.',
   yearsProgress: (done: number, total: number) =>
@@ -161,7 +164,17 @@ const pl = {
   yearsUnsureHeading: (unsure: number, checked: number) => `Niepewne · ${unsure} z ${checked}`,
   yearsShowUnsure: 'Pokaż na liście piosenek',
   yearsProgressLabel: 'Postęp sprawdzania lat',
-  yearCheckProgress: (done: number, left: number) => `Sprawdzam lata · gotowe: ${done} · zostało: ${left}`,
+  yearCheckProgress: (provider: YearProvider | null, done: number, left: number) =>
+    `Sprawdzam rok${inBrackets(provider)} · gotowe: ${done} · zostało: ${left}`,
+  yearProviders: 'Providery do sprawdzania roku',
+  yearProviderNames: YEAR_SOURCE_NAMES,
+  yearMusicBrainzOn: 'włączone · nie wymaga klucza',
+  yearAiStates: {
+    on: 'włączone · klucz API ustawiony',
+    'no-api-key': 'wyłączone · brak ANTHROPIC_API_KEY',
+    'no-host-key': 'wyłączone · ustaw HOST_KEY i ANTHROPIC_API_KEY',
+  } satisfies Record<YearAiState, string>,
+  yearProviderFailed: 'błąd w ostatnim sprawdzaniu',
   yearsStop: 'Zatrzymaj',
   yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
   yearsStopped: {
@@ -465,18 +478,20 @@ const pl = {
     title: 'Tytuł',
     artist: 'Wykonawca',
     collection: 'Kolekcja',
-    source: 'Skąd rok',
+    source: 'Status roku',
     preview: 'Odsłuch · sprawdź',
   },
   songsSources: {
-    csv: 'z CSV',
-    confirmed: 'z CSV · potwierdzony',
-    'auto-confirmed': 'z CSV · sprawdzony',
+    csv: '',
+    confirmed: 'potwierdzony',
+    'auto-confirmed': 'auto confirm',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
   songsYearChoice: (title: string) => `Wybór roku: ${title}`,
   songsNoMusicBrainzYear: 'MusicBrainz: brak',
   songsNoAiYear: 'AI: nie zna roku',
+  songsAiNotAsked: 'AI: nie pytano',
+  songsAiNone: 'AI: brak',
   songsKeepYear: (year: number, sources: YearSource[]) => `Zostaw ${year} · ${sourceNames(sources)}`,
   songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Wpisz rok',
@@ -493,7 +508,7 @@ const pl = {
     year: 'Rok',
     status: {
       confirmed: 'potwierdzony',
-      unsure: 'niepewny rok',
+      unsure: 'niepewny',
     },
     cancel: 'Anuluj',
     save: 'Zapisz',
@@ -782,13 +797,24 @@ const en: Dictionary = {
   collectionsFailed: 'Could not save the collections. Try again.',
   yearCheck: 'Check years in MusicBrainz',
   yearCheckRunning: 'Checking…',
+  yearsHintLabel: 'How the year check works',
   yearsHint:
     'Applies to songs with a year in the CSV file. When MusicBrainz gives the same year, the song is checked. When it gives another year or does not know the song, the game asks AI (if the server has an API key). When AI gives the same year as MusicBrainz, the song gets that year. If not, the song has a warning until you decide. The file keeps the result.',
   yearsProgress: (done: number, total: number) => `Checked ${done} of ${total} ${total === 1 ? 'song' : 'songs'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Unsure · ${unsure} of ${checked}`,
   yearsShowUnsure: 'Show on the song list',
   yearsProgressLabel: 'Year check progress',
-  yearCheckProgress: (done: number, left: number) => `Checking years · done: ${done} · left: ${left}`,
+  yearCheckProgress: (provider: YearProvider | null, done: number, left: number) =>
+    `Checking the year${inBrackets(provider)} · done: ${done} · left: ${left}`,
+  yearProviders: 'Year check providers',
+  yearProviderNames: YEAR_SOURCE_NAMES,
+  yearMusicBrainzOn: 'on · needs no key',
+  yearAiStates: {
+    on: 'on · API key is set',
+    'no-api-key': 'off · ANTHROPIC_API_KEY is missing',
+    'no-host-key': 'off · set HOST_KEY and ANTHROPIC_API_KEY',
+  },
+  yearProviderFailed: 'error in the last check',
   yearsStop: 'Stop',
   yearsLeft: (left: number) => `Still to check: ${left}`,
   yearsStopped: {
@@ -1091,18 +1117,20 @@ const en: Dictionary = {
     title: 'Title',
     artist: 'Artist',
     collection: 'Collection',
-    source: 'Year source',
+    source: 'Year status',
     preview: 'Preview · check',
   },
   songsSources: {
-    csv: 'from the CSV',
-    confirmed: 'from the CSV · confirmed',
-    'auto-confirmed': 'from the CSV · checked',
+    csv: '',
+    confirmed: 'confirmed',
+    'auto-confirmed': 'auto confirm',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
   songsYearChoice: (title: string) => `Year choice: ${title}`,
   songsNoMusicBrainzYear: 'MusicBrainz: none',
   songsNoAiYear: 'AI: does not know the year',
+  songsAiNotAsked: 'AI: not asked',
+  songsAiNone: 'AI: none',
   songsKeepYear: (year: number, sources: YearSource[]) => `Keep ${year} · ${sourceNames(sources)}`,
   songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Type a year',
@@ -1118,7 +1146,7 @@ const en: Dictionary = {
     year: 'Year',
     status: {
       confirmed: 'confirmed',
-      unsure: 'unsure year',
+      unsure: 'unsure',
     },
     cancel: 'Cancel',
     save: 'Save',

@@ -37,9 +37,9 @@ describe('the AI second opinion of the Year check', () => {
 
   const start = async (
     { musicBrainzYears = {}, aiYears = {} }: Found,
-    options: { hasKey?: boolean; limit?: number } = {},
+    options: { hasKey?: boolean; limit?: number; hostKey?: string } = {},
   ): Promise<void> => {
-    const { hasKey = true, limit = LIMIT } = options;
+    const { hasKey = true, limit = LIMIT, hostKey } = options;
     musicBrainz = createFakeMusicBrainz(
       Object.fromEntries(
         Object.entries(musicBrainzYears).map(([id, year]) => [
@@ -55,6 +55,7 @@ describe('the AI second opinion of the Year check', () => {
       version: 'test',
       pageAssets: () => ({ js: '/x.js', css: [] }),
       collectionsDir: dir,
+      hostKey,
       musicBrainz,
       yearAi: hasKey ? { client: ai, limit } : undefined,
     });
@@ -599,5 +600,48 @@ describe('the AI second opinion of the Year check', () => {
 
     expect(await runCheck()).toMatchObject({ stopped: null });
     expect(read()).toBe(song('A', 1999, 'confirmed,,'));
+  });
+
+  it('says which provider it asks', async () => {
+    save(song('A', 2004));
+    await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1973 } });
+    const seen: (string | null)[] = [];
+    const { searchRecordings } = musicBrainz;
+    const { findYear } = ai;
+
+    musicBrainz.searchRecordings = async (...args) => {
+      seen.push((await job()).provider);
+
+      return searchRecordings(...args);
+    };
+
+    ai.findYear = async (asked) => {
+      seen.push((await job()).provider);
+
+      return findYear(asked);
+    };
+
+    expect(await runCheck()).toMatchObject({ provider: null });
+    expect(seen).toEqual(['musicBrainz', 'ai']);
+  });
+
+  it.each([
+    ['musicBrainz', ',,'],
+    ['ai', 'to-confirm,1973,'],
+  ])('names the first provider in the answer to the start: %s', async (provider, cells) => {
+    save(song('A', 2004, cells));
+    await start({});
+    expect(((await (await post('check')).json()) as YearsStatus).job).toMatchObject({ running: true, provider });
+    await untilIdle();
+  });
+
+  it.each([
+    ['on', { hasKey: true, hostKey: 'secret' }],
+    ['no-api-key', { hasKey: false, hostKey: 'secret' }],
+    ['no-host-key', { hasKey: false }],
+  ])('says if AI is on: %s', async (state, options) => {
+    await start({}, options);
+    const res = await fetch(url, { headers: { Cookie: 'mp_host_key=secret' } });
+    expect(await res.json()).toMatchObject({ ai: state });
   });
 });

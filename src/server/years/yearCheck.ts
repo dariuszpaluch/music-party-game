@@ -1,5 +1,5 @@
 import type { SongCollectionFilter } from '../../shared/songs';
-import type { AiAnswer, YearCheckStop, YearsCurrent, YearsStatus } from '../../shared/years';
+import type { AiAnswer, YearCheckStatus, YearCheckStop, YearProvider, YearsCurrent } from '../../shared/years';
 import { findFilteredCollections, type PickedCollections } from '../collections/collectionFilter';
 import { copySongYears, isReadOnlyError, writeCheckedYear, type CheckedYear } from '../collections/confirmedYear';
 import type { CollectionFileRow } from '../collections/parseCsv';
@@ -31,16 +31,18 @@ type Run = {
   state: 'open' | 'stopping' | 'ended';
   queue: QueuedSong[];
   current: QueuedSong | undefined;
+  provider: YearProvider | null;
   copyOnlySongs: number;
   askedSongs: number;
   doneSongs: number;
   stopReason: YearCheckStop | null;
 };
 
-const createRun = (songs: Partial<Pick<Run, 'state' | 'queue' | 'copyOnlySongs'>> = {}): Run => ({
+const createRun = (songs: Partial<Pick<Run, 'state' | 'queue' | 'provider' | 'copyOnlySongs'>> = {}): Run => ({
   state: 'open',
   queue: [],
   current: undefined,
+  provider: null,
   copyOnlySongs: 0,
   askedSongs: 0,
   doneSongs: 0,
@@ -115,6 +117,9 @@ export const createYearCheck = ({
   const isWaitingForAi = ({ yearStatus, proposedAi }: SongToCheck): boolean =>
     ai !== undefined && yearStatus === 'to-confirm' && proposedAi === undefined;
 
+  const firstProviderOf = (song: SongToCheck, isChosen: boolean): YearProvider =>
+    !isChosen && isWaitingForAi(song) ? 'ai' : 'musicBrainz';
+
   const isWaitingForCheck = (song: SongToCheck): boolean => !hasYearStatus(song) || isWaitingForAi(song);
 
   let cached: { at: number; list: SongList } | undefined;
@@ -174,7 +179,7 @@ export const createYearCheck = ({
     return list;
   };
 
-  const status = async (): Promise<YearsStatus> => {
+  const status = async (): Promise<{ job: YearCheckStatus }> => {
     const { songs, unevenSongs } = await songList();
     const checkable = songs.filter(canCheck);
     const checked = checkable.filter(hasYearStatus);
@@ -191,6 +196,7 @@ export const createYearCheck = ({
         unsure: checked.filter(isUnsureYear).length,
         stopped: shownRun.stopReason,
         current: current ? { spotifyId: current.spotifyId, title: current.title, artist: current.artist } : null,
+        provider: run.provider,
         queued: shownRun.queue.map(({ spotifyId }) => spotifyId),
         run: { done: shownRun.doneSongs, left: shownRun.copyOnlySongs + songsOf(shownRun).length },
       },
@@ -224,6 +230,8 @@ export const createYearCheck = ({
   };
 
   const lookUp = async ({ title, artist }: SongToCheck): Promise<number | undefined> => {
+    run.provider = 'musicBrainz';
+
     try {
       return findOriginalYear({ title, artist }, await client.searchRecordings(title, artist));
     } catch (cause) {
@@ -232,6 +240,7 @@ export const createYearCheck = ({
   };
 
   const askAi = async ({ client: aiClient }: YearAi, { title, artist }: SongToCheck): Promise<AiAnswer> => {
+    run.provider = 'ai';
     run.askedSongs += 1;
 
     try {
@@ -251,7 +260,7 @@ export const createYearCheck = ({
 
   const checkSong = async (queued: QueuedSong, song: SongToCheck): Promise<void> => {
     const { spotifyId, year } = song;
-    const needsOnlyAi = !queued.isChosen && isWaitingForAi(song);
+    const needsOnlyAi = firstProviderOf(song, queued.isChosen) === 'ai';
     const originalYear = needsOnlyAi ? song.proposedMusicBrainz : await lookUp(song);
     const wasConfirmedByHost = run.current !== queued;
 
@@ -314,7 +323,7 @@ export const createYearCheck = ({
       logStop(error, run.stopReason);
     }
 
-    run = { ...run, state: 'ended', queue: [], current: undefined, copyOnlySongs: 0 };
+    run = { ...run, state: 'ended', queue: [], current: undefined, provider: null, copyOnlySongs: 0 };
 
     if (nextRun) {
       void work(nextRun);
@@ -346,7 +355,9 @@ export const createYearCheck = ({
     const queuedIds = new Set(queue.map(({ spotifyId }) => spotifyId));
     const copyOnlySongs = list.unevenSongs.filter((id) => takenIds.has(id) && !queuedIds.has(id)).length;
     const hasWork = queue.length > 0 || list.unevenSongs.some((id) => filteredIds.has(id));
-    const newRun = createRun({ queue, copyOnlySongs });
+    const firstSong = queue[0] && checkable.get(queue[0].spotifyId);
+    const provider = firstSong ? firstProviderOf(firstSong, chosenIds !== undefined) : null;
+    const newRun = createRun({ queue, provider, copyOnlySongs });
 
     if (run.state === 'stopping') {
       nextRun = hasWork ? newRun : undefined;

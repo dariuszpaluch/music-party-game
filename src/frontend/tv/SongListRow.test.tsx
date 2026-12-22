@@ -71,7 +71,7 @@ describe('SongListRow', () => {
 
   it('offers "Sprawdź" for an unchecked song and queues it on click', () => {
     render({});
-    expect(source()).toBe('z CSV');
+    expect(source()).toBe('');
     expect(button('song-check').textContent).toBe('Sprawdź');
     act(() => button('song-check').click());
     expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
@@ -79,10 +79,10 @@ describe('SongListRow', () => {
 
   it('offers "Ponów" for a checked song and for an unsure one', () => {
     render({ isChecked: true });
-    expect(source()).toBe('z CSV');
+    expect(source()).toBe('');
     expect(button('song-check').textContent).toBe('Ponów');
     render({ isChecked: true, unsure: true, proposedMusicBrainz: 2004 });
-    expect(source()).toBe('niepewny rok');
+    expect(source()).toBe('niepewny');
     expect(button('song-check').textContent).toBe('Ponów');
   });
 
@@ -98,12 +98,12 @@ describe('SongListRow', () => {
 
   it('shows an auto-confirmed song as checked, with no warning, and offers "Ponów"', () => {
     render({ source: 'auto-confirmed', isChecked: true });
-    expect(source()).toBe('z CSV · sprawdzony');
+    expect(source()).toBe('auto confirm');
     expect(button('song-check').textContent).toBe('Ponów');
   });
 
-  it('names the year source once, in "Skąd rok", and has no check button for a Confirmed year', () => {
-    const name = 'z CSV · potwierdzony';
+  it('names the year source once, in "Status roku", and has no check button for a Confirmed year', () => {
+    const name = 'potwierdzony';
     render({ source: 'confirmed' });
     expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
     expect(container.querySelector('[data-testid="song-source"]')?.textContent).toBe(name);
@@ -158,9 +158,29 @@ describe('SongListRow', () => {
     expect(text).toContain('AI: nie zna roku');
   });
 
+  it.each<[string, Partial<SongRow>, string | undefined]>([
+    ['MusicBrainz confirmed the year', { source: 'auto-confirmed' }, 'MusicBrainz 2006 · AI: nie pytano'],
+    ['AI agreed with MusicBrainz', { source: 'auto-confirmed', proposedAi: 2006 }, 'MusicBrainz 2006 · AI 2006'],
+    [
+      'the host chose the year',
+      { source: 'confirmed', proposedMusicBrainz: 2004, proposedAi: 2001 },
+      'MusicBrainz 2004 · AI 2001',
+    ],
+    [
+      'AI did not know the year',
+      { source: 'confirmed', proposedMusicBrainz: 2004, proposedAi: 'unknown' },
+      'MusicBrainz 2004 · AI: brak',
+    ],
+    ['not checked', {}, undefined],
+    ['an Unsure year, which has buttons', { unsure: true, proposedMusicBrainz: 2004 }, undefined],
+  ])('shows the years of MusicBrainz and AI: %s', (_, song, expected) => {
+    render(song);
+    expect(container.querySelector('[data-testid="song-found-years"]')?.textContent).toBe(expected);
+  });
+
   it('has no warning and no year choice for a Confirmed year, also when the file keeps the Proposed years', () => {
     render({ source: 'confirmed', proposedMusicBrainz: 2004, proposedAi: 2001 });
-    expect(source()).toBe('z CSV · potwierdzony');
+    expect(source()).toBe('potwierdzony');
     expect(container.querySelector('[data-testid="song-year-choice"]')).toBeNull();
   });
 });

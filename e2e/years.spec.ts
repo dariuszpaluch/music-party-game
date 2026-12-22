@@ -24,11 +24,14 @@ test(
 
     await tv.getByTestId('years-show-unsure').click();
     const songs = tv.getByTestId('songs');
+    await expect(songs.getByRole('tooltip')).toHaveCount(0);
+    await songs.getByRole('button', { name: 'Jak działa sprawdzanie lat' }).hover();
+    await expect(songs.getByRole('tooltip')).toContainText('MusicBrainz');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toBeChecked();
     const rows = songs.getByTestId('song-row');
     await expect(songs.getByTestId('songs-collection')).toHaveValue('all');
     await expect(rows).toHaveCount(12);
-    await expect(rows.getByTestId('song-source')).toHaveText(Array.from({ length: 12 }, () => 'niepewny rok'));
+    await expect(rows.getByTestId('song-source')).toHaveText(Array.from({ length: 12 }, () => 'niepewny'));
     await expect(
       rows.filter({ hasText: 'Słodkiego miłego życia' }).getByRole('button', { name: '1990 · MusicBrainz' }),
     ).toBeVisible();
@@ -55,22 +58,24 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await songs.getByTestId('songs-search').fill('kombi słodkiego');
   const row = songs.getByTestId('song-row');
   await expect(row).toHaveCount(1);
-  await expect(row.getByTestId('song-source')).toHaveText('z CSV');
+  await expect(row.getByTestId('song-source')).toHaveText('');
   await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
 
   await row.getByRole('button', { name: 'Sprawdź rok: Słodkiego miłego życia' }).click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
   await expect(row.getByTestId('song-check')).toBeDisabled();
-  await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata · gotowe: 0 · zostało: 1');
+  await expect(songs.getByTestId('year-check-progress')).toContainText(
+    'Sprawdzam rok (MusicBrainz) · gotowe: 0 · zostało: 1',
+  );
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
-  await expect(row.getByTestId('song-source')).toHaveText('niepewny rok');
+  await expect(row.getByTestId('song-source')).toHaveText('niepewny');
   await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
   await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('1');
   await expect(row.getByTestId('song-check')).toHaveText('Ponów');
   await row.getByTestId('song-check').click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
-  await expect(row.getByTestId('song-source')).toHaveText('niepewny rok');
+  await expect(row.getByTestId('song-source')).toHaveText('niepewny');
 });
 
 test(
@@ -92,9 +97,7 @@ test(
     await songs.getByTestId('songs-select-all').check();
     await expect(songs.getByTestId('songs-selected')).toHaveText('2 zaznaczone');
     await songs.getByTestId('songs-check-years').click();
-    await expect(rows.filter({ hasText: 'Słodkiego miłego życia' }).getByTestId('song-source')).toHaveText(
-      'niepewny rok',
-    );
+    await expect(rows.filter({ hasText: 'Słodkiego miłego życia' }).getByTestId('song-source')).toHaveText('niepewny');
     expect(checks).toHaveLength(1);
   },
 );
@@ -111,9 +114,9 @@ test(
     await songs.getByTestId('songs-search').fill('autobiografia');
     const row = songs.getByTestId('song-row');
     await expect(row).toHaveCount(1);
-    await expect(row.getByTestId('song-source')).toHaveText('z CSV');
+    await expect(row.getByTestId('song-source')).toHaveText('');
     await row.getByTestId('song-check').click();
-    await expect(row.getByTestId('song-source')).toHaveText('z CSV · sprawdzony');
+    await expect(row.getByTestId('song-source')).toHaveText('auto confirm');
     await expect(row.getByTestId('song-check')).toHaveText('Ponów');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
   },
@@ -135,11 +138,11 @@ test(
     await songs.getByTestId('songs-search').fill('autobiografia');
     const row = songs.getByTestId('song-row');
     await expect(row).toHaveCount(1);
-    await expect(row.getByTestId('song-source')).toHaveText('z CSV');
+    await expect(row.getByTestId('song-source')).toHaveText('');
 
     await check.click();
-    await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata');
-    await expect(row.getByTestId('song-source')).toHaveText('z CSV · sprawdzony');
+    await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam rok');
+    await expect(row.getByTestId('song-source')).toHaveText('auto confirm');
     await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
     await expect(check).toHaveCount(0);
 
@@ -167,7 +170,7 @@ test.describe('with an AI key', () => {
       await expect(row).toHaveCount(1);
       await expect(row).toContainText('1984');
       await row.getByTestId('song-check').click();
-      await expect(row.getByTestId('song-source')).toHaveText('z CSV · sprawdzony');
+      await expect(row.getByTestId('song-source')).toHaveText('auto confirm');
       await expect(row).toContainText('1990');
       await expect(row).not.toContainText('1984');
 
@@ -197,7 +200,7 @@ test.describe('with an AI key', () => {
 
       await openSong();
       await row.getByTestId('song-check').click();
-      await expect(row.getByTestId('song-source')).toHaveText('niepewny rok');
+      await expect(row.getByTestId('song-source')).toHaveText('niepewny');
       await songs.getByRole('radio', { name: /Niepewne/ }).click();
       await expect(row.getByTestId('song-year')).toHaveText('1986');
       await expect(row.getByTestId('song-year-choice').getByRole('button')).toHaveText([
@@ -214,7 +217,7 @@ test.describe('with an AI key', () => {
       await tv.reload();
       await openSong();
       await expect(row.getByTestId('song-year')).toHaveText('1985');
-      await expect(row.getByTestId('song-source')).toHaveText('z CSV · potwierdzony');
+      await expect(row.getByTestId('song-source')).toHaveText('potwierdzony');
       await expect(row.getByTestId('song-year-choice')).toHaveCount(0);
     },
   );

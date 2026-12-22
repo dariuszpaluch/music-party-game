@@ -15,7 +15,7 @@ import { YearChoices } from './YearChoices';
 
 export type YearChip = 'confirmed' | 'unsure';
 
-const YEAR_CHIP_TONE: { [C in YearChip]: ChipTone } = { confirmed: 'blue', unsure: 'orange' };
+const YEAR_CHIP_TONE: { [C in YearChip]: ChipTone } = { confirmed: 'blue', unsure: 'yellow' };
 
 export const yearChipOf = (song: SongRow, yearText: string): YearChip | null => {
   if (yearText !== String(song.year) || song.source === 'confirmed') {

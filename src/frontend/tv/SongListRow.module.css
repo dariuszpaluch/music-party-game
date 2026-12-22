@@ -1,10 +1,15 @@
 /* The grid is shared with the header row of the screen. */
-.cols {
+.cols,
+.colsWithCollection {
   display: grid;
-  grid-template-columns: 24px 92px 80px minmax(0, 1.3fr) minmax(0, 1fr) 110px 200px 212px;
+  grid-template-columns: 24px 92px minmax(0, 1.3fr) minmax(0, 1fr) 80px 200px 212px;
   gap: 14px;
   align-items: center;
   padding: 0 20px;
+}
+
+.colsWithCollection {
+  grid-template-columns: 24px 92px minmax(0, 1.3fr) minmax(0, 1fr) 80px 200px 110px 212px;
 }
 
 .row {
@@ -84,8 +89,9 @@
 
 .source {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
   font-size: 14px;
   color: var(--text-2);
@@ -95,6 +101,11 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.foundYears {
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 .working {
@@ -137,13 +148,16 @@
 
 /* A narrow window: the columns that are not needed to decide wrap away, the rest stays on one line */
 @media (width <= 900px) {
-  .cols {
-    grid-template-columns: 24px 92px 70px minmax(0, 1fr) auto;
+  .cols,
+  .colsWithCollection {
+    grid-template-columns: 24px 92px minmax(0, 1fr) 80px 212px;
   }
 
-  .cols > :nth-child(5),
+  .cols > :nth-child(4),
   .cols > :nth-child(6),
-  .cols > :nth-child(7) {
+  .colsWithCollection > :nth-child(4),
+  .colsWithCollection > :nth-child(6),
+  .colsWithCollection > :nth-child(7) {
     display: none;
   }
 }

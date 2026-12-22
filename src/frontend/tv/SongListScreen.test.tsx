@@ -37,6 +37,7 @@ const IDLE: YearCheckStatus = {
   unsure: 0,
   stopped: null,
   current: null,
+  provider: null,
   queued: [],
   run: { done: 0, left: 0 },
 };
@@ -194,10 +195,25 @@ describe('SongListScreen', () => {
     }
   });
 
-  it('shows the songs of the run, done and left, only while a check runs', async () => {
-    job = { ...IDLE, running: true, total: 90, done: 40, queued: ['T2'], run: { done: 1, left: 2 } };
+  it('shows the Collection column only when the filter covers more than one Collection', async () => {
     await open();
-    expect(byTestId('year-check-progress')[0].textContent).toContain('Sprawdzam lata · gotowe: 1 · zostało: 2');
+    expect(byTestId('song-collection')).toEqual([]);
+    act(() => root.unmount());
+    root = createRoot(container);
+    PAGE.picked.push('fx-sunny');
+
+    try {
+      await open();
+      expect(byTestId('song-collection').map(({ textContent }) => textContent)).toEqual(['Mixed', 'Mixed', 'Mixed']);
+    } finally {
+      PAGE.picked.pop();
+    }
+  });
+
+  it('shows the songs of the run, done and left, only while a check runs', async () => {
+    job = { ...IDLE, running: true, total: 90, done: 40, provider: 'ai', queued: ['T2'], run: { done: 1, left: 2 } };
+    await open();
+    expect(byTestId('year-check-progress')[0].textContent).toContain('Sprawdzam rok (AI) · gotowe: 1 · zostało: 2');
     expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('3');
     expect(byTestId('years-band')).toEqual([]);
   });

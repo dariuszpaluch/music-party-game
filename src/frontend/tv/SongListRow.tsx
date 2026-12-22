@@ -20,7 +20,8 @@ export const songRowInputId = (spotifyId: string): string => `song-select-${spot
 
 type SongListRowProps = {
   song: SongRow;
-  collectionName: string;
+  /** Without it, the row has no Collection column. */
+  collectionName?: string;
   check: CheckState;
   isSelected: boolean;
   canPreview: boolean;
@@ -57,7 +58,7 @@ const SourceCell = ({ song, check }: Pick<SongListRowProps, 'song' | 'check'>): 
 
   if (song.unsure) {
     return (
-      <Chip tone="orange" size="sm" icon="triangle-alert" data-testid="song-source">
+      <Chip tone="yellow" size="sm" icon="triangle-alert" data-testid="song-source">
         {t.songEdit.status.unsure}
       </Chip>
     );
@@ -69,6 +70,31 @@ const SourceCell = ({ song, check }: Pick<SongListRowProps, 'song' | 'check'>): 
         <Icon name="check" size={16} strokeWidth={2.6} />
       )}
       {t.songsSources[song.source]}
+    </span>
+  );
+};
+
+const aiStatus = (t: Dictionary, { proposedAi }: SongRow): string => {
+  if (proposedAi === undefined) {
+    return t.songsAiNotAsked;
+  }
+
+  return proposedAi === 'unknown' ? t.songsAiNone : `${t.yearProviderNames.ai} ${proposedAi}`;
+};
+
+const FoundYears = ({ song }: Pick<SongListRowProps, 'song'>): ReactNode => {
+  const t = useTvText();
+  // The file keeps no MusicBrainz year for an auto-confirmed song: it is the year of the song.
+  const musicBrainzYear = song.source === 'auto-confirmed' ? song.year : song.proposedMusicBrainz;
+
+  if (musicBrainzYear === undefined && song.proposedAi === undefined) {
+    return null;
+  }
+
+  return (
+    <span className={styles.foundYears} data-testid="song-found-years">
+      {musicBrainzYear !== undefined && `${t.yearProviderNames.musicBrainz} ${musicBrainzYear} · `}
+      {aiStatus(t, song)}
     </span>
   );
 };
@@ -121,7 +147,7 @@ export const SongListRow = ({
 
   return (
     <div
-      className={`${styles.row} ${styles.cols}`}
+      className={`${styles.row} ${collectionName === undefined ? styles.cols : styles.colsWithCollection}`}
       data-off={!song.switchedOn}
       data-check={check}
       data-selected={isSelected}
@@ -142,19 +168,22 @@ export const SongListRow = ({
         aria-label={t.songsSwitchName(song.title)}
         data-testid="song-switch"
       />
+      <span className={styles.title}>{song.title}</span>
+      <span className={styles.sub}>{song.artist}</span>
       <span className={styles.year} data-testid="song-year">
         <YearFill year={song.year} radius={8} className={styles.yearFill} />
         {song.year}
       </span>
-      <span className={styles.title}>{song.title}</span>
-      <span className={styles.sub}>{song.artist}</span>
-      <span className={styles.collection}>
-        {collectionName}
-        {song.collections.length > 1 && ` +${song.collections.length - 1}`}
-      </span>
       <span className={styles.source}>
         <SourceCell song={song} check={check} />
+        {check === 'idle' && !song.unsure && <FoundYears song={song} />}
       </span>
+      {collectionName !== undefined && (
+        <span className={styles.collection} data-testid="song-collection">
+          {collectionName}
+          {song.collections.length > 1 && ` +${song.collections.length - 1}`}
+        </span>
+      )}
       <div className={styles.actions}>
         <Button
           icon="play"

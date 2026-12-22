@@ -138,6 +138,7 @@ describe('year routes (fake MusicBrainz)', () => {
       unsure: 0,
       stopped: null,
       current: null,
+      provider: null,
       queued: [],
       run: { done: 0, left: 0 },
     });

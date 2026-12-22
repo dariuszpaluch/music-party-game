@@ -11,7 +11,7 @@ const openSong = async (tv: Page) => {
   const row = songs.getByTestId('song-row');
   await expect(row).toHaveCount(1);
   await row.getByTestId('song-check').click();
-  await expect(row.getByTestId('song-source')).toHaveText('niepewny rok');
+  await expect(row.getByTestId('song-source')).toHaveText('niepewny');
 
   return { songs, row, dialog: tv.getByTestId('song-edit-dialog') };
 };
@@ -36,7 +36,7 @@ test(
     const { songs, row } = await openSong(tv);
     await expect(row.getByRole('button', { name: '1990 · MusicBrainz' })).toBeVisible();
     await row.getByRole('button', { name: 'Zostaw 1984 · CSV' }).click();
-    await expect(row.getByTestId('song-source')).toHaveText('z CSV · potwierdzony');
+    await expect(row.getByTestId('song-source')).toHaveText('potwierdzony');
     await expect(row.getByTestId('song-year')).toHaveText('1984');
     await expect(row.getByTestId('song-check')).toHaveCount(0);
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).not.toContainText('1');
@@ -47,7 +47,7 @@ test('a typed year is saved with the new title, and the warning goes', { tag: '@
   const tv = await party.openTv();
   const { songs, row, dialog } = await openEditor(tv);
   await expect(dialog.getByRole('heading', { name: 'Edytuj piosenkę' })).toBeVisible();
-  await expect(dialog.getByTestId('song-edit-status')).toHaveText('niepewny rok');
+  await expect(dialog.getByTestId('song-edit-status')).toHaveText('niepewny');
   await expect(dialog.getByRole('button', { name: 'Zostaw 1984 · CSV' })).toBeVisible();
   await expect(dialog.getByLabel('Tytuł')).toHaveValue('Słodkiego miłego życia');
 
@@ -59,7 +59,7 @@ test('a typed year is saved with the new title, and the warning goes', { tag: '@
 
   await expect(dialog).toHaveCount(0);
   await expect(row.getByTestId('song-year')).toHaveText('1990');
-  await expect(row.getByTestId('song-source')).toHaveText('z CSV · potwierdzony');
+  await expect(row.getByTestId('song-source')).toHaveText('potwierdzony');
   await expect(row).toContainText('Słodkiego miłego życia (wersja)');
   await expect(songs.getByRole('radio', { name: /Niepewne/ })).not.toContainText('1');
 });
@@ -73,7 +73,7 @@ test(
     await dialog.getByTestId('song-edit-year').fill('1850');
     await dialog.getByTestId('song-edit-cancel').click();
     await expect(dialog).toHaveCount(0);
-    await expect(row.getByTestId('song-source')).toHaveText('niepewny rok');
+    await expect(row.getByTestId('song-source')).toHaveText('niepewny');
   },
 );
 
