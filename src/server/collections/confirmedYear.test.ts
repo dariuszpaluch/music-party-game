@@ -97,6 +97,20 @@ describe('setYearInCsv', () => {
     );
   });
 
+  it('finds a quoted first column after a BOM', () => {
+    const bom = '\xEF\xBB\xBF';
+
+    expect(setYearInCsv(`${bom}"spotify","year"\n${link('T1')},1980\n`, 'T1', 1975)?.text).toBe(
+      `${bom}"spotify","year",status\n${link('T1')},1975,confirmed\n`,
+    );
+    expect(setYearInCsv(`${bom}"year","spotify"\n1980,${link('T1')}\n`, 'T1', 1975)?.text).toBe(
+      `${bom}"year","spotify",status\n1975,${link('T1')},confirmed\n`,
+    );
+    expect(setYearInCsv(`${bom}"status","year","spotify"\n,1980,${link('T1')}\n`, 'T1', 1975)?.text).toBe(
+      `${bom}"status","year","spotify"\nconfirmed,1975,${link('T1')}\n`,
+    );
+  });
+
   it('gives null when the file has no row of the song', () => {
     expect(setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T9', 1980)).toBeNull();
   });

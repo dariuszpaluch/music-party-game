@@ -13,7 +13,6 @@ import { appendYearChanges, YEAR_CHANGE_LOG, type YearChange } from './yearChang
 
 const CONFIRMED: SongYearStatus = 'confirmed';
 const YEAR_COLUMN = 'year';
-const UTF8_BOM = '\xEF\xBB\xBF';
 
 type Cell = { start: number; end: number };
 type CsvRecord = { cells: Cell[]; end: number };
@@ -54,8 +53,9 @@ const scanRecords = (text: string): CsvRecord[] => {
   return records;
 };
 
+/** The cell as the reader sees it: decoded as UTF-8, where `trim` also removes a BOM in front of the quotes. */
 const cellText = (text: string, { start, end }: Cell): string => {
-  const raw = text.slice(start, end).trim();
+  const raw = Buffer.from(text.slice(start, end), 'latin1').toString('utf8').trim();
 
   return raw.startsWith('"') ? raw.slice(1, -1).replaceAll('""', '"') : raw;
 };
@@ -126,7 +126,7 @@ export const setYearInCsv = (
     return null;
   }
 
-  const names = header.cells.map((cell) => cellText(text, cell).replace(UTF8_BOM, '').toLowerCase());
+  const names = header.cells.map((cell) => cellText(text, cell).trim().toLowerCase());
   const linkCell = names.indexOf('spotify');
   const rows = records.filter(
     ({ cells }) => cells[linkCell] && spotifyIdOf(cellText(text, cells[linkCell])) === spotifyId,
