@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { isUnsureYear, type YearCheckResult, type YearsStatus } from '../../shared/years';
 import { loadCollections } from '../collections/loadCollections';
+import type { SongYearStatus } from '../collections/parseCsv';
 import { parseWith } from '../core';
 import { applyEdits, type SongEdits } from '../songs/songEdits';
 import { assessYear } from './assess';
@@ -19,10 +20,10 @@ type SongToCheck = {
   title: string;
   artist: string;
   collectionYear: number;
-  isYearConfirmed: boolean;
+  yearStatus: SongYearStatus | undefined;
 };
 
-const canCheck = ({ isYearConfirmed }: SongToCheck): boolean => !isYearConfirmed;
+const canCheck = ({ yearStatus }: SongToCheck): boolean => yearStatus !== 'confirmed';
 
 /** The Year check. Its results stay in memory only: a new server start has none. */
 export const createYears = ({
@@ -50,14 +51,14 @@ export const createYears = ({
     collections
       .filter((collection) => collection.available)
       .forEach(({ rows }) =>
-        rows.forEach(({ spotifyId, title, artist, year, isYearConfirmed }) => {
+        rows.forEach(({ spotifyId, title, artist, year, yearStatus }) => {
           const gameLooksItUp = !title || !artist || year === undefined;
 
           if (gameLooksItUp || byId.has(spotifyId)) {
             return;
           }
 
-          byId.set(spotifyId, { spotifyId, title, artist, collectionYear: year, isYearConfirmed });
+          byId.set(spotifyId, { spotifyId, title, artist, collectionYear: year, yearStatus });
         }),
       );
 
@@ -162,7 +163,7 @@ export const createYears = ({
   return {
     host,
     results: (): ReadonlyMap<string, YearCheckResult> => results,
-    /** Call after the host fixed the year: drops the result and the song from the queue. */
+    /** Call after the host confirmed the year: drops the result and the song from the queue. */
     forget: (spotifyId: string): void => {
       results.delete(spotifyId);
       const waiting = queue.findIndex((song) => song.spotifyId === spotifyId);

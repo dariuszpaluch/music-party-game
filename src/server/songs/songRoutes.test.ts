@@ -1,4 +1,5 @@
-import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { chmodSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import fsPromises from 'fs/promises';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
@@ -32,11 +33,11 @@ describe('listedRow', () => {
     title: '',
     artist: '',
     year: undefined,
-    isYearConfirmed: false,
+    yearStatus: undefined,
   });
   const fullRow = (spotifyId: string) => ({
     ...card(spotifyId),
-    isYearConfirmed: false,
+    yearStatus: undefined,
   });
   const game = (step: 'placing' | 'revealed'): GameState => ({
     ...newGame(),
@@ -78,7 +79,7 @@ describe('listedRow', () => {
       title: 'Song START',
       artist: 'Band',
       year: 1980,
-      isYearConfirmed: false,
+      yearStatus: undefined,
     });
     expect(listedRow(linkOnly('TURN'), game('revealed'))?.title).toBe('Song TURN');
   });
@@ -382,24 +383,24 @@ describe('song list routes (host)', () => {
       expect(after.turn.card.year).toBe(turn.card.year + 1);
       expect(after.deck[0]!.year).toBe(coming!.year + 2);
       expect(file('fx-sunny.csv')).toContain(
-        `,${turn.card.year + 1},https://open.spotify.com/track/${turn.card.spotifyId},yes`,
+        `,${turn.card.year + 1},https://open.spotify.com/track/${turn.card.spotifyId},confirmed`,
       );
     });
 
-    it('writes a new year into the CSV row with the mark; the same year writes nothing', async () => {
-      const before = file('fx-mixed.csv');
+    it('writes the year and `confirmed` into the CSV row, also when the year stays the same', async () => {
       expect((await put(KOMBI, { ...KOMBI_SONG, year: 1984 })).status).toBe(204);
-      expect(file('fx-mixed.csv')).toBe(before);
+      expect(file('fx-mixed.csv')).toContain(`,1984,https://open.spotify.com/track/${KOMBI},confirmed`);
+      expect(await kombi()).toMatchObject({ year: 1984, source: 'confirmed' });
       expect((await put(KOMBI, { ...KOMBI_SONG, year: 1983 })).status).toBe(204);
       expect(file('fx-mixed.csv')).toContain(
-        `Kombi,Słodkiego miłego życia,1983,https://open.spotify.com/track/${KOMBI},yes`,
+        `Kombi,Słodkiego miłego życia,1983,https://open.spotify.com/track/${KOMBI},confirmed`,
       );
       expect(await kombi()).toMatchObject({ year: 1983, source: 'confirmed' });
     });
 
-    it('"Zostaw" writes the mark with the year of the file', async () => {
+    it('"Zostaw" writes `confirmed` with the year of the file', async () => {
       expect((await send('PUT', `${KOMBI}/year`, { year: 1984 })).status).toBe(204);
-      expect(file('fx-mixed.csv')).toContain(`,1984,https://open.spotify.com/track/${KOMBI},yes`);
+      expect(file('fx-mixed.csv')).toContain(`,1984,https://open.spotify.com/track/${KOMBI},confirmed`);
       expect(await kombi()).toMatchObject({ year: 1984, source: 'confirmed' });
     });
 
@@ -410,8 +411,8 @@ describe('song list routes (host)', () => {
         `card,artist,title,year,year_source,spotify\n1,Jim Croce,Leroy Brown,1973,card,${link}\n`,
       );
       expect((await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', { year: 1974 })).status).toBe(204);
-      expect(file('fx-oldies.csv')).toContain(`,1974,card,${link},yes`);
-      expect(file('fx-sunny.csv')).toContain(`,1974,${link},yes`);
+      expect(file('fx-oldies.csv')).toContain(`,1974,card,${link},confirmed`);
+      expect(file('fx-sunny.csv')).toContain(`,1974,${link},confirmed`);
       const changed = (await list()).items.find(({ spotifyId }) => spotifyId === 'AAAAAAAAAAAAAAAAAAAAA1');
       expect(changed).toMatchObject({ year: 1974, source: 'confirmed' });
     });
@@ -453,6 +454,24 @@ describe('song list routes (host)', () => {
 
       expect(file('fx-mixed.csv')).toBe(before);
       expect(await kombi()).toMatchObject({ year: 1984, source: 'csv' });
+    });
+
+    it('shows the error when only some of the files got the year, and the next save repairs the rest', async () => {
+      const link = 'https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA1';
+      const names = readdirSync(dir).sort();
+      const locked = Object.assign(new Error('file is locked'), { code: 'EACCES' });
+      const { rename } = fsPromises;
+      jest.spyOn(fsPromises, 'rename').mockImplementationOnce(rename).mockRejectedValueOnce(locked);
+      const body = { year: 1974 };
+
+      const refused = await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', body);
+      expect([refused.status, await refused.json()]).toEqual([500, { error: 'Internal server error' }]);
+      expect(file('fx-oldies.csv')).toContain(`,1974,${link},confirmed`);
+      expect(file('fx-sunny.csv')).toContain(`,1973,${link}\n`);
+      expect(readdirSync(dir).sort()).toEqual(names);
+
+      expect((await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', body)).status).toBe(204);
+      expect(file('fx-sunny.csv')).toContain(`,1974,${link},confirmed`);
     });
 
     it('keeps the year when a text save fails after it, and a retry finishes the save', async () => {
@@ -497,7 +516,7 @@ describe('the song editor with a deck of Spotify links only', () => {
     const card = await shownCard();
     expect((await put(card, { year: card.year + 1 })).status).toBe(204);
     expect(await kept('songEdits')).toEqual({});
-    expect(links()).toContain(`https://open.spotify.com/track/${card.spotifyId},${card.year + 1},yes\n`);
+    expect(links()).toContain(`https://open.spotify.com/track/${card.spotifyId},${card.year + 1},confirmed\n`);
     expect(links()).not.toContain(card.title);
   });
 

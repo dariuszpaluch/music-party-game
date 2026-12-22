@@ -25,7 +25,7 @@ type SongListRowProps = {
   onPreview: (song: SongRow) => void;
   onCheck: (song: SongRow) => void;
   onEdit: (song: SongRow) => void;
-  /** Writes the year with the "checked" mark into the collection files. */
+  /** Writes the year as a Confirmed year into the collection files. */
   onConfirmYear: (song: SongRow, year: number) => void;
 };
 

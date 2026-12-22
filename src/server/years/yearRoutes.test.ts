@@ -8,6 +8,7 @@ import type { SongsPage } from '../../shared/songs';
 import type { YearsStatus } from '../../shared/years';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
+import { createSongEdits } from '../songs/songEdits';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
 import type { MbRecording } from './musicBrainz';
 
@@ -327,18 +328,12 @@ describe('year routes (fake MusicBrainz)', () => {
     expect((await call('PUT', 'songs/NOPE', { title: 'a', artist: 'b', year: 2000 })).status).toBe(404);
   });
 
-  it('looks up an edited title and artist, and says them in the "Sprawdzam" status', async () => {
-    musicBrainz.searchRecordings = async (title, artist) => {
-      musicBrainz.asked.push(`${title}|${artist}`);
-
-      return [];
-    };
-
-    await call('POST', 'years/check', { spotifyIds: ['UNKNOWN'] });
-    await untilIdle();
-    await call('PUT', 'songs/UNKNOWN', { title: 'Unknown Fixed', artist: 'Somebody', year: 2010 });
+  it('looks up the edited title and artist of a song with no Confirmed year', async () => {
+    await stop();
+    await createSongEdits({ store }).set('UNKNOWN', { title: 'Unknown Edited', artist: 'Somebody' });
+    await start();
     await runCheck(['UNKNOWN']);
-    expect(musicBrainz.asked).toEqual(['Unknown Song|Nobody', 'Unknown Fixed|Somebody']);
+    expect(musicBrainz.asked).toEqual(['Unknown Edited|Somebody']);
   });
 
   it('a host save takes the song out of the queue, and a look-up that was running does not overwrite it', async () => {
@@ -420,10 +415,10 @@ describe('year routes (fake MusicBrainz)', () => {
       expect(await row('UNKNOWN')).toMatchObject({ year: 2010, reason: 'no-match', unsure: false, isChecked: true });
     });
 
-    it('"Zostaw" writes the mark: the warning goes and the song is never checked again', async () => {
+    it('"Zostaw" writes `confirmed`: the warning goes and the song is never checked again', async () => {
       await runCheck();
       expect((await call('PUT', 'songs/NEWER/year', { year: 1990 })).status).toBe(204);
-      expect(csv()).toContain(`Newer,Newer Song,1990,${link('NEWER')},yes`);
+      expect(csv()).toContain(`Newer,Newer Song,1990,${link('NEWER')},confirmed`);
       expect(await row('NEWER')).toMatchObject({ year: 1990, source: 'confirmed', unsure: false, isChecked: false });
       expect((await years()).job).toMatchObject({ total: 3, unsure: 1 });
       musicBrainz.asked.length = 0;
@@ -431,26 +426,33 @@ describe('year routes (fake MusicBrainz)', () => {
       expect(musicBrainz.asked).toEqual([]);
     });
 
-    it('a typed year writes the year and the mark', async () => {
+    it('a typed year writes the year and `confirmed`', async () => {
       await runCheck();
       expect((await save('NEWER', { title: 'Newer Song', artist: 'Newer', year: 1995 })).status).toBe(204);
-      expect(csv()).toContain(`Newer,Newer Song,1995,${link('NEWER')},yes`);
+      expect(csv()).toContain(`Newer,Newer Song,1995,${link('NEWER')},confirmed`);
       expect(await row('NEWER')).toMatchObject({ year: 1995, source: 'confirmed', unsure: false });
     });
 
-    it('a mark in one file is enough: the song has that year, and no check looks it up', async () => {
+    it('`confirmed` in one file is enough: the song has that year, and no check looks it up', async () => {
       writeFileSync(
         path.join(dir, 'fx-oldies.csv'),
-        `artist,title,year,spotify,year_checked\nBoth,Shared Song,2005,${link('SHARED')},yes\n`,
+        `artist,title,year,spotify,status\nBoth,Shared Song,2005,${link('SHARED')},confirmed\n`,
       );
       await runCheck(['SHARED']);
       expect(musicBrainz.asked).toEqual([]);
       expect(await row('SHARED')).toMatchObject({ year: 2005, source: 'confirmed' });
     });
 
-    it('edits the text of a song that was never checked', async () => {
+    it('a save with the same year confirms the year of a song that was never checked', async () => {
       await save('CLEAR', { title: 'Clear Edited', artist: 'Jim Croce', year: 2004 });
-      expect(await row('CLEAR')).toMatchObject({ title: 'Clear Edited', year: 2004, source: 'csv', unsure: false });
+      expect(await row('CLEAR')).toMatchObject({
+        title: 'Clear Edited',
+        year: 2004,
+        source: 'confirmed',
+        unsure: false,
+      });
+      await runCheck(['CLEAR']);
+      expect(musicBrainz.asked).toEqual([]);
     });
 
     it('refuses bad input and unknown songs', async () => {

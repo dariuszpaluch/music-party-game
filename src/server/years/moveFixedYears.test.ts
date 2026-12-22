@@ -55,11 +55,11 @@ describe('moveFixedYears', () => {
     store.close();
   });
 
-  it('writes each Fixed year into its CSV row with the mark, and keeps only the Fixed years it did not write', async () => {
+  it('writes each Fixed year into its CSV row with `confirmed`, and keeps only the Fixed years it did not write', async () => {
     await moveFixedYears({ store, dir, log });
 
     expect(file()).toBe(
-      `artist,title,year,spotify,year_checked\nA,One,1978,${link('T1')},yes\nB,Two,1990,${link('T2')}\n`,
+      `artist,title,year,spotify,status\nA,One,1978,${link('T1')},confirmed\nB,Two,1990,${link('T2')}\n`,
     );
     expect(await savedYears()).toEqual(UNMATCHED);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('T9'));
@@ -70,7 +70,7 @@ describe('moveFixedYears', () => {
     await moveFixedYears({ store, dir, log });
 
     expect(readFileSync(path.join(dir, 'more.csv'), 'utf8')).toBe(
-      `year,spotify,year_checked\n2001,${link('T9')},yes\n`,
+      `year,spotify,status\n2001,${link('T9')},confirmed\n`,
     );
     expect(await store.get('years')).toBeNull();
   });
@@ -112,7 +112,7 @@ describe('moveFixedYears', () => {
     chmodSync(dir, 0o755);
     await moveFixedYears({ store, dir, log });
 
-    expect(file()).toContain(`A,One,1978,${link('T1')},yes`);
+    expect(file()).toContain(`A,One,1978,${link('T1')},confirmed`);
     expect(await savedYears()).toEqual(UNMATCHED);
   });
 

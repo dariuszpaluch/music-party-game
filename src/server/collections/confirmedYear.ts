@@ -2,9 +2,9 @@ import { randomUUID } from 'crypto';
 import { readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
 
-import { parseCollectionCsv, spotifyIdOf, YEAR_CHECKED_COLUMN } from './parseCsv';
+import { parseCollectionCsv, spotifyIdOf, STATUS_COLUMN, type SongYearStatus } from './parseCsv';
 
-const FIXED_MARK = 'yes';
+const CONFIRMED: SongYearStatus = 'confirmed';
 const YEAR_COLUMN = 'year';
 const UTF8_BOM = '\xEF\xBB\xBF';
 
@@ -92,7 +92,7 @@ const applyChangesInTextOrder = (text: string, changesInTextOrder: Change[]): st
     .reduce((current, { at, remove, insert }) => current.slice(0, at) + insert + current.slice(at + remove), text);
 
 /**
- * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year and the `year_checked` mark of
+ * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year and the status `confirmed` of
  * every row of the song, and adds a missing column at the end of the header. Gives null when no row holds the song.
  */
 export const setYearInCsv = (text: string, spotifyId: string, year: number): string | null => {
@@ -112,11 +112,11 @@ export const setYearInCsv = (text: string, spotifyId: string, year: number): str
     return null;
   }
 
-  const added = [YEAR_COLUMN, YEAR_CHECKED_COLUMN].filter((name) => !names.includes(name));
+  const added = [YEAR_COLUMN, STATUS_COLUMN].filter((name) => !names.includes(name));
   const columns = [...names, ...added];
   const values = new Map([
     [columns.indexOf(YEAR_COLUMN), String(year)],
-    [columns.indexOf(YEAR_CHECKED_COLUMN), FIXED_MARK],
+    [columns.indexOf(STATUS_COLUMN), CONFIRMED],
   ]);
   const headerChanges: Change[] = added.length
     ? [
@@ -139,11 +139,14 @@ const isWritable = (text: string, spotifyId: string): boolean => {
   }
 };
 
-type FileChange = { file: string; bytes: Buffer };
+type SongFile = { file: string; temp: string; bytes: Buffer; next: Buffer };
 
-const readChanges = async (dir: string, spotifyId: string, year: number): Promise<FileChange[]> => {
+const tempFileOf = (file: string): string =>
+  path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
+
+const readSongFiles = async (dir: string, spotifyId: string, year: number): Promise<SongFile[]> => {
   const files = (await readdir(dir)).filter((name) => name.endsWith('.csv')).sort();
-  const changes: FileChange[] = [];
+  const songFiles: SongFile[] = [];
 
   for (const name of files) {
     const file = path.join(dir, name);
@@ -152,52 +155,61 @@ const readChanges = async (dir: string, spotifyId: string, year: number): Promis
       isWritable(bytes.toString('utf8'), spotifyId) && setYearInCsv(bytes.toString('latin1'), spotifyId, year);
 
     if (next) {
-      changes.push({ file, bytes: Buffer.from(next, 'latin1') });
+      songFiles.push({ file, temp: tempFileOf(file), bytes, next: Buffer.from(next, 'latin1') });
     }
   }
 
-  return changes;
+  return songFiles;
 };
 
-const tempFileOf = (file: string): string =>
-  path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
+const removeTempFiles = async (files: SongFile[]): Promise<void> => {
+  await Promise.allSettled(files.map(({ temp }) => rm(temp, { force: true })));
+};
 
-type TempFile = { temp: string; file: string };
+const writeTempFiles = async (files: SongFile[]): Promise<void> => {
+  for (const { file, temp, next } of files) {
+    const { mode } = await stat(file);
+    await writeFile(temp, next, { mode, flush: true });
+  }
+};
 
-const writeTempFiles = async (changes: FileChange[]): Promise<TempFile[]> => {
-  const temps = changes.map(({ file }) => ({ temp: tempFileOf(file), file }));
+const replaceFiles = async (files: SongFile[]): Promise<void> => {
+  let replaced = 0;
 
   try {
-    for (const [index, { file, bytes }] of changes.entries()) {
-      const { mode } = await stat(file);
-      await writeFile(temps[index].temp, bytes, { mode, flush: true });
+    for (const { file, temp } of files) {
+      await rename(temp, file);
+      replaced += 1;
     }
   } catch (error) {
-    await Promise.all(temps.map(({ temp }) => rm(temp, { force: true })));
+    throw replaced ? new Error(`The year is only in ${replaced} of ${files.length} files`, { cause: error }) : error;
+  }
+};
+
+const writeInFiles = async (dir: string, spotifyId: string, year: number): Promise<number> => {
+  const songFiles = await readSongFiles(dir, spotifyId, year);
+  const changed = songFiles.filter(({ bytes, next }) => !next.equals(bytes));
+
+  try {
+    await writeTempFiles(changed);
+    await replaceFiles(changed);
+  } catch (error) {
+    await removeTempFiles(changed);
 
     throw error;
   }
 
-  return temps;
-};
-
-const writeInFiles = async (dir: string, spotifyId: string, year: number): Promise<number> => {
-  const temps = await writeTempFiles(await readChanges(dir, spotifyId, year));
-
-  for (const { temp, file } of temps) {
-    await rename(temp, file);
-  }
-
-  return temps.length;
+  return songFiles.length;
 };
 
 let writeQueue: Promise<unknown> = Promise.resolve();
 
 /**
- * Writes the Confirmed year into every collection file that holds the song, except broken ones. Each file is
- * written to a temp file in the same folder and renamed over the old one. Writes run one at a time, in call order.
- * Gives the number of files written. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file it cannot read or
- * write; then no file changes.
+ * Writes the year and the status `confirmed` into every collection file that holds the song, except broken ones. Each
+ * file is written to a temp file in the same folder and renamed over the old one. Writes run one at a time, in call
+ * order. Gives the number of files that hold the song. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file
+ * it cannot read or write; then no file changed. When some files changed before the error, it throws an error without a
+ * `code`, with the file system error as its cause: a new call writes the rest.
  */
 export const writeConfirmedYear = (dir: string, spotifyId: string, year: number): Promise<number> => {
   const write = writeQueue.then(() => writeInFiles(dir, spotifyId, year));

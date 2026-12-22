@@ -28,7 +28,7 @@ describe('parseCollectionCsv', () => {
         title: 'Song',
         artist: 'Band',
         year: 1999,
-        isYearConfirmed: false,
+        yearStatus: undefined,
       },
     ]);
   });
@@ -53,7 +53,7 @@ describe('parseCollectionCsv edge cases', () => {
           title: '',
           artist: '',
           year: undefined,
-          isYearConfirmed: false,
+          yearStatus: undefined,
         },
       ],
       skipped: 0,
@@ -68,14 +68,14 @@ describe('parseCollectionCsv edge cases', () => {
         title: 'Title',
         artist: '',
         year: 2000,
-        isYearConfirmed: false,
+        yearStatus: undefined,
       },
       {
         spotifyId: 'T2',
         title: '',
         artist: 'Artist',
         year: undefined,
-        isYearConfirmed: false,
+        yearStatus: undefined,
       },
     ]);
   });
@@ -243,10 +243,7 @@ describe('buildDeck', () => {
 
       try {
         [first, ...others].forEach((rows, index) =>
-          writeFileSync(
-            path.join(dir, `file-${index}.csv`),
-            `artist,title,year,spotify,year_checked,year_source\n${rows}`,
-          ),
+          writeFileSync(path.join(dir, `file-${index}.csv`), `artist,title,year,spotify,status,year_source\n${rows}`),
         );
         const { collections } = await loadCollections(dir);
 
@@ -261,15 +258,19 @@ describe('buildDeck', () => {
       expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')}\n`)).toBe(1984);
     });
 
-    it('takes a year with the mark of the host before an earlier year without it', async () => {
-      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')},yes\n`)).toBe(1990);
+    it('takes a confirmed year before an earlier year without a status', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')},confirmed\n`)).toBe(1990);
     });
 
-    it('takes the earliest of two years with the mark', async () => {
+    it('reads an unknown status as "not checked"', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')},yes\n`)).toBe(1984);
+    });
+
+    it('takes the earliest of two confirmed years', async () => {
       expect(
         await yearInDeckOfFirstFile(
-          `A,B,1995,${link('T1')},yes\n`,
-          `A,B,1990,${link('T1')},yes\n`,
+          `A,B,1995,${link('T1')},confirmed\n`,
+          `A,B,1990,${link('T1')},confirmed\n`,
           `A,B,1980,${link('T1')}\n`,
         ),
       ).toBe(1990);
@@ -277,11 +278,11 @@ describe('buildDeck', () => {
 
     it('follows the same rule for a song repeated in one file', async () => {
       expect(await yearInDeckOfFirstFile(`A,B,1990,${link('T1')}\nA,B,1984,${link('T1')}\n`)).toBe(1984);
-      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\nA,B,1990,${link('T1')},yes\n`)).toBe(1990);
+      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\nA,B,1990,${link('T1')},confirmed\n`)).toBe(1990);
     });
 
-    it('takes the year of another file when a row has none, also when that row has the mark', async () => {
-      expect(await yearInDeckOfFirstFile(`A,B,,${link('T1')},yes\n`, `A,B,1984,${link('T1')}\n`)).toBe(1984);
+    it('takes the year of another file when a row has none, also when that row is confirmed', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,,${link('T1')},confirmed\n`, `A,B,1984,${link('T1')}\n`)).toBe(1984);
     });
 
     it('ignores the year_source column', async () => {

@@ -53,8 +53,8 @@ type SongRouteOptions = {
   }>;
   yearResults: () => ReadonlyMap<string, YearCheckResult>;
   /**
-   * Writes the Confirmed year into the collection files and gives the number of files written. Throws the file system error
-   * of a read-only folder.
+   * Writes the Confirmed year into the collection files and gives the number of files that hold the song. Throws the
+   * file system error of a read-only folder.
    */
   confirmYear: (spotifyId: string, year: number) => Promise<number>;
   switchedOffSongs: SwitchedOffSongs;
@@ -98,7 +98,7 @@ export const listedRow = (
 };
 
 const sourceOf = (row: CollectionFileRow): SongSource => {
-  if (row.isYearConfirmed) {
+  if (row.yearStatus === 'confirmed') {
     return 'confirmed';
   }
 
@@ -244,7 +244,7 @@ export const createSongRoutes = ({
       throw new HttpError(HTTP_NOT_FOUND, 'song-unknown');
     }
 
-    return { text: listed ?? csv, year };
+    return { text: listed ?? csv, year, isYearInFile: csv.year !== undefined };
   };
 
   const saveConfirmedYear = async (spotifyId: string, year: number): Promise<void> => {
@@ -286,7 +286,7 @@ export const createSongRoutes = ({
     const { title, artist, year } = parseWith(editSchema, req.body);
     const song = await findSong(spotifyId);
 
-    if (year !== song.year) {
+    if (song.isYearInFile || year !== song.year) {
       await saveConfirmedYear(spotifyId, year);
     }
 

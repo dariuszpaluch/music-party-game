@@ -199,10 +199,10 @@ describe('kv data saved before the glossary sync', () => {
       await moveFixedYears({ store, dir, log });
 
       expect(readFileSync(path.join(dir, 'zz02.csv'), 'utf8')).toContain(
-        ',Zespol Online,Utwor 4,1984,spotify,https://open.spotify.com/track/ONLINE0000000000000004,yes',
+        ',Zespol Online,Utwor 4,1984,spotify,https://open.spotify.com/track/ONLINE0000000000000004,confirmed',
       );
       expect(readFileSync(path.join(dir, 'zz01.csv'), 'utf8')).toContain(
-        ',Piosenka 40,2000,card,https://open.spotify.com/track/PRINT00000000000000040,yes',
+        ',Piosenka 40,2000,card,https://open.spotify.com/track/PRINT00000000000000040,confirmed',
       );
       expect(log).not.toHaveBeenCalled();
       expect(await store.get('years')).toBeNull();

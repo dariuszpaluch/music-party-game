@@ -108,10 +108,10 @@ The app reads its variables in one place, `src/config.ts`.
 
 The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new Collection needs only new files in the folder, no code change. The repo has only a sample Collection for `pnpm dev` (`decks/sample/`). You make your own, or you convert a list you already have.
 
-- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year` and `year_checked` are optional, other columns are ignored. The app writes `year` and `year_checked` when you confirm or fix a year in the song list; it keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year` and `status` are optional, other columns are ignored. The app writes `year` and the status `confirmed` when you confirm or change a year in the song list; it keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
 - A row without title, artist or year gets them from Spotify when a game starts. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
-- A song has one year, also when it is in several files. A year with the `year_checked` mark comes first. Then the earliest year wins.
+- A song has one year, also when it is in several files. A year with the status `confirmed` comes first. Then the earliest year wins.
 
 The `.json` file with the same name as the CSV is optional. It describes how the Collection looks in the lobby:
 
