@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { TV_LANG_KEY } from '../src/frontend/tv/tvLang';
 import { AVATARS } from '../src/shared/avatars';
@@ -796,7 +796,6 @@ const placeOf = ({ left, top, right, bottom }: { left: number; top: number; righ
   bottom,
 });
 
-/** The boxes of the parts of the Player tab. A missing part is null. */
 const tabContentOf = (tv: Page) =>
   tv.getByTestId('player-tab').evaluate((tab) => {
     const partOf = (element: Element | null | undefined) => {
@@ -1111,3 +1110,50 @@ test(
     expect(await timelineLayoutOf(tv, 'reveal-timeline')).toEqual({ rows: 2, ...FITS });
   },
 );
+
+const partBoxOf = async (part: Locator) => (await part.boundingBox())!;
+
+for (const size of SIZES) {
+  for (const cardCount of [9, 18]) {
+    test(
+      `two host buttons of a row with ${cardCount} cards cover nothing at ${size.width}x${size.height}`,
+      { tag: '@desktop-only' },
+      async ({ party }) => {
+        const tv = await party.openTv();
+        const tvView = view({ steal: { ...stealOf([]), thief: null } });
+        const monika = {
+          name: 'Monika',
+          phone: false,
+          tokens: 5,
+          timeline: cards(cardCount),
+          canSteal: true,
+          canTrade: true,
+        };
+        await showTurn(
+          tv,
+          { ...tvView, players: tvView.players.map((player, i) => (i === 0 ? { ...player, ...monika } : player)) },
+          size,
+        );
+        const player = tv.getByTestId('tv-player').first();
+        const name = player.getByText('Monika', { exact: true }).last();
+        const lastToken = player.getByRole('img', { name: /żeton/ }).locator('span').last();
+        const steal = await partBoxOf(player.getByTestId('row-steal'));
+        const trade = await partBoxOf(player.getByTestId('row-trade'));
+        expect(trade.x).toBeCloseTo(steal.x, 0);
+        expect(trade.width).toBeCloseTo(steal.width, 0);
+        expect(trade.y - (steal.y + steal.height)).toBeCloseTo(6, 0);
+
+        for (const part of [name, lastToken]) {
+          const box = await partBoxOf(part);
+          expect(box.x + box.width, 'left of the buttons').toBeLessThanOrEqual(steal.x);
+        }
+
+        const count = await partBoxOf(player.getByTestId('tv-card-count'));
+        expect(count.x, 'right of the buttons').toBeGreaterThanOrEqual(steal.x + steal.width);
+
+        const isNameInFull = await name.evaluate((el) => el.scrollWidth <= el.clientWidth);
+        expect(isNameInFull, 'the name is in full').toBe(true);
+      },
+    );
+  }
+}

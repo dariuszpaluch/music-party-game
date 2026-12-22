@@ -38,7 +38,7 @@ Rules:
 - `SongCard` `glow` is on or off (it does not draw every glow in the card's own colour). The record's yellow tone is `gold`.
 - `PhoneHeader` has a `compact` mode only for the join screen. The language switch is 44 px high elsewhere.
 - `Logo` below 340 px of container width hides the sign (Monoton is too wide next to the switch).
-- `PlayerRow`: the steal button is lime (not gold).
+- `PlayerRow`: the steal button is lime (not gold). Two host buttons stand in a column, and such a row has smaller tokens, so nothing lies under the buttons.
 - The TV header in a game has no volume control. The volume is in the music bar ("Ciszej" / "Głośniej") and in the settings window.
 - `Icon` sets its SVG with `dangerouslySetInnerHTML` from the app's own icon tables only (`ALL_ICONS`), never from user text. `isIconName` checks a name from outside the code (a Collection's `.json`).
 - `NeonSign` waits for the Monoton font (`useNeonFont`): the fallback font has another width, so a sign drawn earlier would jump. A browser without the font API, or a failed load, counts as ready, so the sign is never lost. Only colour and shadow animate, so the width never changes.

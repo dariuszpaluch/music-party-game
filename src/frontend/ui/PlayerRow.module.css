@@ -141,20 +141,18 @@
   gap: 6px;
 }
 
-@media (width < 1440px) {
-  .row:has(.actions) {
-    gap: 8px;
-    padding-inline: 8px;
-  }
+.row:has(.actions > :nth-child(2)) {
+  gap: 8px;
+  padding-inline: 8px;
+}
 
-  .row:has(.actions) .tokens {
-    --size: 14px;
-    gap: 3px;
-  }
+.row:has(.actions > :nth-child(2)) .tokens {
+  --size: 14px;
+  gap: 3px;
+}
 
-  .actions button {
-    --btn-px: 8px;
-  }
+.actions:has(> :nth-child(2)) button {
+  --btn-px: 8px;
 }
 
 .count {
