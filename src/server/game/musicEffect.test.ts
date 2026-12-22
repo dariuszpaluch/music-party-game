@@ -1,5 +1,7 @@
 import { KvStore } from '../core';
 import { createFakeMusic, type FakeCall, type FakeMusic } from '../music/fakeMusic';
+import { createMusicSettings } from '../music/musicSettings';
+import { createSpeaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
 import { settleClock } from './clock';
 import { endGame, setTarget } from './ending';
@@ -212,7 +214,7 @@ describe('music effect of a change (fake speaker)', () => {
       game,
       changeGame,
       player: music.player,
-      speaker: async () => SALON,
+      speaker: { ...createSpeaker({ music, settings: createMusicSettings(store) }), device: async () => SALON },
       revealVolume: async () => REVEAL,
       quietVolume: async () => QUIET,
       cover: async () => null,

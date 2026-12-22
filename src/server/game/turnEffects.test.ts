@@ -1,6 +1,8 @@
 import { KvStore } from '../core';
 import { FAKE_UNAVAILABLE_TRACK, createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { MusicError } from '../music/musicPlayer';
+import { createMusicSettings } from '../music/musicSettings';
+import { createSpeaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
 import { endGame } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
@@ -38,7 +40,7 @@ describe('turn effects (fake speaker)', () => {
       game,
       changeGame: createChangeGame(game, createHub()),
       player: music.player,
-      speaker: () => speaker(),
+      speaker: { ...createSpeaker({ music, settings: createMusicSettings(store) }), device: () => speaker() },
       revealVolume: async () => 70,
       quietVolume: async () => 35,
       cover: async (spotifyId) => {
@@ -286,6 +288,15 @@ describe('turn effects (fake speaker)', () => {
     await effects.backgroundMusic.start();
 
     expect({ calls: music.calls, state: await game.get() }).toEqual({ calls: [], state: lobby });
+  });
+
+  it('plays no Background music song that was chosen before a preview took the speaker', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    await game.update(endGame);
+
+    await Promise.all([effects.backgroundMusic.start(), effects.backgroundMusic.hold(async () => null)]);
+
+    expect(music.calls).toEqual([]);
   });
 
   it('a Start while the speaker is asked for the Background music plays only the song of the turn', async () => {

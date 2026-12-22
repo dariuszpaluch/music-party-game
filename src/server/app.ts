@@ -22,6 +22,8 @@ import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
+import { createMusicSettings } from './music/musicSettings';
+import { createSpeaker } from './music/speaker';
 import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
@@ -202,9 +204,14 @@ export const createApp = ({
     covers.clear?.();
   };
 
+  const musicSettings = createMusicSettings(store);
+  const speaker = createSpeaker({ music, settings: musicSettings });
+  const playOverBackground = (trackUri: string): Promise<void> =>
+    speaker.playAtRevealVolume(trackUri, effects.backgroundMusic.hold);
   const musicRoutes = createMusicRoutes({
     music,
-    store,
+    settings: musicSettings,
+    speaker,
     publicUrl,
     loginOrigin,
     quietVolumePlays: async () => {
@@ -213,14 +220,14 @@ export const createApp = ({
       return phase === 'playing' ? table?.turn.step !== 'revealed' : !effects.backgroundMusic.isHeld();
     },
     afterSpeakerChoice: () => effects.backgroundMusic.start(),
-    holdSpeaker: (play) => effects.backgroundMusic.hold(play),
+    playOverBackground,
     now: () => now().getTime(),
   });
   const effects = createTurnEffects({
     game,
     changeGame: changeWith(true),
     player: music.player,
-    speaker: musicRoutes.speaker,
+    speaker,
     revealVolume: musicRoutes.revealVolume,
     quietVolume: musicRoutes.quietVolume,
     cover: covers,
@@ -286,19 +293,9 @@ export const createApp = ({
     switchedOffSongs,
     game,
     changeGame,
-    preview: async (spotifyId) => {
-      const device = await musicRoutes.speaker();
-
-      await effects.backgroundMusic.hold(async () => {
-        if (device.supportsVolume) {
-          await music.player.setVolume(await musicRoutes.revealVolume(), device.id);
-        }
-
-        return music.player.play(`spotify:track:${spotifyId}`, device.id);
-      });
-    },
+    preview: (spotifyId) => playOverBackground(`spotify:track:${spotifyId}`),
     stopPreview: async () => {
-      await music.player.pause((await musicRoutes.speaker()).id);
+      await speaker.pause();
       await effects.backgroundMusic.release();
     },
     songEdits,
