@@ -45,22 +45,8 @@
   color: var(--text-2);
 }
 
-.yearRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .year {
   width: 140px;
-}
-
-.yearsLine {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--text-3);
 }
 
 .error {

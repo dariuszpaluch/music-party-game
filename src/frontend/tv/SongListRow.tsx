@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { SongRow } from '../../shared/songs';
 import type { Dictionary } from '../shared/i18n';
@@ -11,6 +11,7 @@ import { Spinner } from '../ui/Spinner';
 import { Switch } from '../ui/Switch';
 import styles from './SongListRow.module.css';
 import { useTvText } from './tvLang';
+import { YearChoices } from './YearChoices';
 
 export type CheckState = 'idle' | 'checking' | 'queued';
 
@@ -29,9 +30,7 @@ type SongListRowProps = {
   onConfirmYear: (song: SongRow, year: number) => void;
 };
 
-type SourceCellProps = Pick<SongListRowProps, 'song' | 'check'> & { isChoosing: boolean; onChoose: () => void };
-
-const SourceCell = ({ song, check, isChoosing, onChoose }: SourceCellProps): ReactNode => {
+const SourceCell = ({ song, check }: Pick<SongListRowProps, 'song' | 'check'>): ReactNode => {
   const t = useTvText();
 
   if (check === 'checking') {
@@ -54,16 +53,8 @@ const SourceCell = ({ song, check, isChoosing, onChoose }: SourceCellProps): Rea
 
   if (song.unsure) {
     return (
-      <Chip
-        tone="orange"
-        size="sm"
-        icon="triangle-alert"
-        aria-label={t.songsUnsureYearChoose(song.year, song.proposedMusicBrainz)}
-        aria-expanded={isChoosing}
-        data-testid="song-source"
-        onClick={onChoose}
-      >
-        {t.songsUnsureYear(song.proposedMusicBrainz)}
+      <Chip tone="orange" size="sm" icon="triangle-alert" data-testid="song-source">
+        {t.songEdit.status.unsure}
       </Chip>
     );
   }
@@ -75,34 +66,6 @@ const SourceCell = ({ song, check, isChoosing, onChoose }: SourceCellProps): Rea
       )}
       {t.songsSources[song.source]}
     </span>
-  );
-};
-
-const YearChoice = ({
-  song,
-  onEdit,
-  onConfirmYear,
-}: Pick<SongListRowProps, 'song' | 'onEdit' | 'onConfirmYear'>): ReactNode => {
-  const t = useTvText();
-  const { proposedMusicBrainz } = song;
-
-  return (
-    <div className={styles.choice} role="group" aria-label={t.songsYearChoice} data-testid="song-year-choice">
-      <span className={styles.choiceText}>
-        {proposedMusicBrainz === undefined ? t.songsNoMatchChoice : t.songsOtherYearChoice}
-      </span>
-      <Button size="sm" data-testid="song-keep-year" onClick={() => onConfirmYear(song, song.year)}>
-        {t.songsKeepYear(song.year)}
-      </Button>
-      {proposedMusicBrainz !== undefined && (
-        <Button size="sm" data-testid="song-use-musicbrainz" onClick={() => onConfirmYear(song, proposedMusicBrainz)}>
-          {t.songsUseMusicBrainz(proposedMusicBrainz)}
-        </Button>
-      )}
-      <Button size="sm" variant="ghost" icon="pencil" data-testid="song-type-year" onClick={() => onEdit(song)}>
-        {t.songsTypeYear}
-      </Button>
-    </div>
   );
 };
 
@@ -150,7 +113,6 @@ export const SongListRow = ({
   onConfirmYear,
 }: SongListRowProps): ReactNode => {
   const t = useTvText();
-  const [isChoosing, setIsChoosing] = useState(false);
 
   return (
     <div
@@ -185,7 +147,7 @@ export const SongListRow = ({
         {song.collections.length > 1 && ` +${song.collections.length - 1}`}
       </span>
       <span className={styles.source}>
-        <SourceCell song={song} check={check} isChoosing={isChoosing} onChoose={() => setIsChoosing(!isChoosing)} />
+        <SourceCell song={song} check={check} />
       </span>
       <div className={styles.actions}>
         <Button
@@ -206,7 +168,15 @@ export const SongListRow = ({
           <CheckCell song={song} check={check} onCheck={onCheck} />
         </span>
       </div>
-      {isChoosing && song.unsure && <YearChoice song={song} onEdit={onEdit} onConfirmYear={onConfirmYear} />}
+      {song.unsure && (
+        <div className={styles.choice}>
+          <YearChoices song={song} onChoose={(year) => onConfirmYear(song, year)}>
+            <Button size="sm" variant="ghost" icon="pencil" data-testid="song-type-year" onClick={() => onEdit(song)}>
+              {t.songsTypeYear}
+            </Button>
+          </YearChoices>
+        </div>
+      )}
     </div>
   );
 };

@@ -18,6 +18,13 @@ export type Lang = (typeof LANGS)[number];
 export type JoinProblem = JoinError | 'failed';
 export type GameProblem = GameError | 'failed';
 
+/** Who gives a year of a song: the collection file, or the Year check. */
+export type YearSource = 'csv' | 'musicBrainz' | 'ai';
+
+const YEAR_SOURCE_NAMES: Record<YearSource, string> = { csv: 'CSV', musicBrainz: 'MusicBrainz', ai: 'AI' };
+
+const sourceNames = (sources: YearSource[]): string => sources.map((source) => YEAR_SOURCE_NAMES[source]).join(' + ');
+
 const LANG_KEY = 'music-party-lang';
 
 type PositionWords = {
@@ -167,8 +174,6 @@ const pl = {
     'year-not-written': 'Sprawdzanie przerwało się: nie udało się zapisać pliku w folderze z plikami CSV.',
   } satisfies Record<YearCheckStop, string>,
   yearsFailed: 'Nie udało się połączyć z serwerem. Spróbuj ponownie.',
-  yearsCollection: 'Kolekcja',
-  yearsMb: 'MusicBrainz',
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
   startGame: 'Start gry',
   starting: 'Zaczynam…',
@@ -475,14 +480,11 @@ const pl = {
     'auto-confirmed': 'z CSV · sprawdzony',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
-  songsUnsureYear: (proposedYear: number | undefined) => `MusicBrainz: ${proposedYear ?? 'brak'}`,
-  songsUnsureYearChoose: (year: number, proposedYear: number | undefined) =>
-    `Niepewny rok: CSV ${year}, MusicBrainz ${proposedYear ?? 'brak'}. Wybierz rok`,
-  songsYearChoice: 'Wybór roku',
-  songsOtherYearChoice: 'MusicBrainz podaje inny rok. Który zostawić?',
-  songsNoMatchChoice: 'MusicBrainz nie zna tej piosenki. Zostawić rok z CSV?',
-  songsKeepYear: (year: number) => `Zostaw ${year} · CSV`,
-  songsUseMusicBrainz: (proposedYear: number) => `${proposedYear} · MusicBrainz`,
+  songsYearChoice: (title: string) => `Wybór roku: ${title}`,
+  songsNoMusicBrainzYear: 'MusicBrainz: brak',
+  songsNoAiYear: 'AI: nie zna roku',
+  songsKeepYear: (year: number, sources: YearSource[]) => `Zostaw ${year} · ${sourceNames(sources)}`,
+  songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Wpisz rok',
   songsYearProblems: {
     'collections-read-only': 'Nie zapisano roku: folder z plikami CSV jest tylko do odczytu. Rok się nie zmienił.',
@@ -499,7 +501,6 @@ const pl = {
       confirmed: 'potwierdzony',
       unsure: 'niepewny rok',
     },
-    useMb: (year: number) => `Użyj roku ${year} (MusicBrainz)`,
     cancel: 'Anuluj',
     save: 'Zapisz',
     saving: 'Zapisuję…',
@@ -805,8 +806,6 @@ const en: Dictionary = {
     'year-not-written': 'The check stopped: a file in the CSV folder could not be written.',
   } satisfies Record<YearCheckStop, string>,
   yearsFailed: 'Could not reach the server. Try again.',
-  yearsCollection: 'Collection',
-  yearsMb: 'MusicBrainz',
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
   startGame: 'Start the game',
   starting: 'Starting…',
@@ -1112,14 +1111,11 @@ const en: Dictionary = {
     'auto-confirmed': 'from the CSV · checked',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
-  songsUnsureYear: (proposedYear: number | undefined) => `MusicBrainz: ${proposedYear ?? 'none'}`,
-  songsUnsureYearChoose: (year: number, proposedYear: number | undefined) =>
-    `Unsure year: CSV ${year}, MusicBrainz ${proposedYear ?? 'none'}. Choose the year`,
-  songsYearChoice: 'Year choice',
-  songsOtherYearChoice: 'MusicBrainz gives another year. Which one stays?',
-  songsNoMatchChoice: 'MusicBrainz does not know this song. Keep the year of the CSV?',
-  songsKeepYear: (year: number) => `Keep ${year} · CSV`,
-  songsUseMusicBrainz: (proposedYear: number) => `${proposedYear} · MusicBrainz`,
+  songsYearChoice: (title: string) => `Year choice: ${title}`,
+  songsNoMusicBrainzYear: 'MusicBrainz: none',
+  songsNoAiYear: 'AI: does not know the year',
+  songsKeepYear: (year: number, sources: YearSource[]) => `Keep ${year} · ${sourceNames(sources)}`,
+  songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Type a year',
   songsYearProblems: {
     'collections-read-only': 'The year was not saved: the CSV folder is read only. The year did not change.',
@@ -1135,7 +1131,6 @@ const en: Dictionary = {
       confirmed: 'confirmed',
       unsure: 'unsure year',
     },
-    useMb: (year: number) => `Use year ${year} (MusicBrainz)`,
     cancel: 'Cancel',
     save: 'Save',
     saving: 'Saving…',

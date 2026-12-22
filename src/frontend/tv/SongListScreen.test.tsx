@@ -176,7 +176,6 @@ describe('SongListScreen', () => {
 
     try {
       await open();
-      await click(byTestId('song-source')[0]);
       await click(byTestId('song-keep-year')[0]);
       expect(calls.filter(({ method }) => method === 'PUT')).toEqual([
         { url: '/api/host/songs/T1/year', method: 'PUT', body: { year: 2006 } },
@@ -203,9 +202,8 @@ describe('SongListScreen', () => {
 
     try {
       await open();
-      await click(byTestId('song-source')[0]);
       await click(byTestId('song-keep-year')[0]);
-      await click(byTestId('song-use-musicbrainz')[0]);
+      await click(byTestId('song-use-year')[0]);
       expect(puts()).toHaveLength(1);
 
       await act(async () => finish());

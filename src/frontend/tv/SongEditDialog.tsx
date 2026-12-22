@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 
 import { MAX_SONG_TEXT, type SongRow } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
-import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Chip, type ChipTone } from '../ui/Chip';
 import { Input } from '../ui/Input';
@@ -12,6 +11,7 @@ import { Modal } from './Modal';
 import styles from './SongEditDialog.module.css';
 import { useTvText } from './tvLang';
 import type { SaveProblem, SongEdit } from './useSongs';
+import { YearChoices } from './YearChoices';
 
 export type YearStatus = 'confirmed' | 'unsure';
 
@@ -24,10 +24,6 @@ export const yearStatusOf = (song: SongRow, yearText: string): YearStatus | null
 
   return song.unsure ? 'unsure' : null;
 };
-
-/** Empty for a song without an Unsure year. */
-export const yearsLineOf = (t: Dictionary, { unsure, year, proposedMusicBrainz }: SongRow): string =>
-  unsure ? `${t.yearsCollection}: ${year} · ${t.songsUnsureYear(proposedMusicBrainz)}` : '';
 
 type SongEditDialogProps = {
   song: SongRow;
@@ -52,15 +48,19 @@ export const SongEditDialog = ({
   const [title, setTitle] = useState(song.title);
   const [artist, setArtist] = useState(song.artist);
   const [yearText, setYearText] = useState(String(song.year));
+  const [hasChosenYear, setHasChosenYear] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const { proposedMusicBrainz } = song;
   const year = Number(yearText);
-  const usesProposedYear = proposedMusicBrainz !== undefined && yearText === String(proposedMusicBrainz);
-  const status = yearStatusOf(song, yearText);
-  const yearsLine = yearsLineOf(t, song);
+  const status = hasChosenYear ? 'confirmed' : yearStatusOf(song, yearText);
+  const chosenYear = status === 'confirmed' ? year : null;
+
+  const chooseYear = (choice: number): void => {
+    setYearText(String(choice));
+    setHasChosenYear(true);
+  };
 
   const close = (): void => {
     if (listening) {
@@ -140,37 +140,18 @@ export const SongEditDialog = ({
                 </Chip>
               )}
             </div>
-            <div className={styles.yearRow}>
-              <Input
-                id="song-edit-year"
-                tone="panel"
-                type="number"
-                min={CONFIRMED_YEAR_MIN}
-                max={CONFIRMED_YEAR_MAX}
-                value={yearText}
-                className={styles.year}
-                data-testid="song-edit-year"
-                onChange={(event) => setYearText(event.target.value)}
-              />
-              {song.unsure && proposedMusicBrainz !== undefined && (
-                <Button
-                  variant={usesProposedYear ? 'gold' : 'tonal'}
-                  pressed={usesProposedYear}
-                  badge={t.yearsMb}
-                  badgeTone="teal"
-                  aria-label={e.useMb(proposedMusicBrainz)}
-                  data-testid="song-edit-use-mb"
-                  onClick={() => setYearText(String(proposedMusicBrainz))}
-                >
-                  {proposedMusicBrainz}
-                </Button>
-              )}
-            </div>
-            {yearsLine && (
-              <p className={styles.yearsLine} data-testid="song-edit-years">
-                {yearsLine}
-              </p>
-            )}
+            <Input
+              id="song-edit-year"
+              tone="panel"
+              type="number"
+              min={CONFIRMED_YEAR_MIN}
+              max={CONFIRMED_YEAR_MAX}
+              value={yearText}
+              className={styles.year}
+              data-testid="song-edit-year"
+              onChange={(event) => setYearText(event.target.value)}
+            />
+            {song.unsure && <YearChoices song={song} chosenYear={chosenYear} onChoose={chooseYear} />}
           </div>
         </div>
       </div>

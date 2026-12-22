@@ -47,6 +47,11 @@ const button = (testId: string): HTMLButtonElement =>
   container.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!;
 const source = (): string =>
   button('song-source')?.textContent ?? container.querySelector('[data-testid="song-source"]')!.textContent!;
+const choiceButtons = (): HTMLButtonElement[] => [
+  ...container.querySelectorAll<HTMLButtonElement>('[data-testid="song-year-choice"] button'),
+];
+const choices = (): (string | null)[] => choiceButtons().map(({ textContent }) => textContent);
+const choice = (name: string): HTMLButtonElement => choiceButtons().find(({ textContent }) => textContent === name)!;
 
 describe('SongListRow', () => {
   beforeAll(() => {
@@ -76,7 +81,7 @@ describe('SongListRow', () => {
     expect(source()).toBe('z CSV');
     expect(button('song-check').textContent).toBe('Ponów');
     render({ isChecked: true, unsure: true, proposedMusicBrainz: 2004 });
-    expect(source()).toBe('MusicBrainz: 2004');
+    expect(source()).toBe('niepewny rok');
     expect(button('song-check').textContent).toBe('Ponów');
   });
 
@@ -111,31 +116,50 @@ describe('SongListRow', () => {
     expect(year?.firstElementChild?.className).toContain('yearFill');
   });
 
-  it('opens the year choice from the warning: "Zostaw", the MusicBrainz year or "Wpisz rok"', () => {
-    render({ isChecked: true, unsure: true, proposedMusicBrainz: 2004 });
-    expect(container.querySelector('[data-testid="song-year-choice"]')).toBeNull();
-    act(() => button('song-source').click());
-    expect(button('song-keep-year').textContent).toBe('Zostaw 2006 · CSV');
-    act(() => button('song-keep-year').click());
-    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
-    act(() => button('song-use-musicbrainz').click());
-    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2004);
-    act(() => button('song-type-year').click());
-    act(() => button('song-edit').click());
-    expect(onEdit).toHaveBeenCalledTimes(2);
+  it('shows the Collection year and each Proposed year with its source, and one click chooses the year', () => {
+    render({ isChecked: true, unsure: true, proposedMusicBrainz: 2004, proposedAi: 2001 });
+    expect(choices()).toEqual(['Zostaw 2006 · CSV', '2004 · MusicBrainz', '2001 · AI', 'Wpisz rok']);
+    act(() => choice('Zostaw 2006 · CSV').click());
+    act(() => choice('2004 · MusicBrainz').click());
+    act(() => choice('2001 · AI').click());
+    expect(onConfirmYear.mock.calls.map(([{ spotifyId }, year]) => [spotifyId, year])).toEqual([
+      ['T1', 2006],
+      ['T1', 2004],
+      ['T1', 2001],
+    ]);
+    act(() => choice('Wpisz rok').click());
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
-  it('warns about a song that MusicBrainz does not know: "Zostaw" or "Wpisz rok", and no other year', () => {
-    render({ isChecked: true, unsure: true });
-    expect(source()).toBe('MusicBrainz: brak');
-    act(() => button('song-source').click());
-    expect(container.querySelector('[data-testid="song-year-choice"]')?.textContent).toContain(
-      'MusicBrainz nie zna tej piosenki. Zostawić rok z CSV?',
-    );
-    expect(button('song-use-musicbrainz')).toBeNull();
-    act(() => button('song-keep-year').click());
-    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
-    act(() => button('song-type-year').click());
-    expect(onEdit).toHaveBeenCalledTimes(1);
+  it.each<[string, Partial<SongRow>, string[]]>([
+    [
+      'the same year from both',
+      { proposedMusicBrainz: 2004, proposedAi: 2004 },
+      ['Zostaw 2006 · CSV', '2004 · MusicBrainz + AI', 'Wpisz rok'],
+    ],
+    [
+      'an AI year that is the Collection year',
+      { proposedMusicBrainz: 2004, proposedAi: 2006 },
+      ['Zostaw 2006 · CSV + AI', '2004 · MusicBrainz', 'Wpisz rok'],
+    ],
+    ['no AI answer', { proposedMusicBrainz: 2004 }, ['Zostaw 2006 · CSV', '2004 · MusicBrainz', 'Wpisz rok']],
+  ])('has one button for each year: %s', (_, proposed, expected) => {
+    render({ isChecked: true, unsure: true, ...proposed });
+    expect(choices()).toEqual(expected);
+    expect(container.querySelector('[data-testid="song-year-choice"]')!.textContent).toBe(expected.join(''));
+  });
+
+  it('shows no match and an unknown AI answer as text, not as a button', () => {
+    render({ isChecked: true, unsure: true, proposedAi: 'unknown' });
+    expect(choices()).toEqual(['Zostaw 2006 · CSV', 'Wpisz rok']);
+    const text = container.querySelector('[data-testid="song-year-choice"]')!.textContent;
+    expect(text).toContain('MusicBrainz: brak');
+    expect(text).toContain('AI: nie zna roku');
+  });
+
+  it('has no warning and no year choice for a Confirmed year, also when the file keeps the Proposed years', () => {
+    render({ source: 'confirmed', proposedMusicBrainz: 2004, proposedAi: 2001 });
+    expect(source()).toBe('z CSV · potwierdzony');
+    expect(container.querySelector('[data-testid="song-year-choice"]')).toBeNull();
   });
 });
