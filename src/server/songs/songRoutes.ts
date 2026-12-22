@@ -165,6 +165,7 @@ export const createSongRoutes = ({
           unsure: isUnsureYear(fileRow),
           isChecked: source === 'auto-confirmed' || isUnsureYear(fileRow),
           proposedMusicBrainz: fileRow.proposedMusicBrainz,
+          proposedAi: fileRow.proposedAi,
           collections: [code],
           switchedOn: !off.has(spotifyId),
         });

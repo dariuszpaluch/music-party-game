@@ -30,5 +30,8 @@ export type YearCheckStatus = {
 
 export type YearsStatus = { job: YearCheckStatus };
 
+/** The answer of AI to the question for the Original year. `unknown`: AI gave no year. */
+export type AiAnswer = number | 'unknown';
+
 export const CONFIRMED_YEAR_MIN = 1900;
 export const CONFIRMED_YEAR_MAX = 2100;

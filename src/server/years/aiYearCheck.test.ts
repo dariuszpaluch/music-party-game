@@ -4,9 +4,9 @@ import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import type { YearCheckStatus, YearsStatus } from '../../shared/years';
+import type { SongRow, SongsPage } from '../../shared/songs';
+import type { AiAnswer, YearCheckStatus, YearsStatus } from '../../shared/years';
 import { createApp, stopApp } from '../app';
-import type { AiAnswer } from '../collections/songYear';
 import { KvStore } from '../core';
 import { createFakeAiYears } from './fakeAiYears';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
@@ -354,6 +354,54 @@ describe('the AI second opinion of the Year check', () => {
     });
     expect(await runCheck(['A'])).toMatchObject({ stopped: null });
     expect(ai.asked).toEqual([keyOf('B')]);
+  });
+
+  const unsureSongs = async (): Promise<SongRow[]> =>
+    ((await (await fetch(url.replace('years', 'songs?collection=all&tab=unsure'))).json()) as SongsPage).items;
+
+  it('gives the TV every `to-confirm` song with both proposals', async () => {
+    save(
+      song('A', 1990, 'to-confirm,1973,1980') +
+        song('B', 1991, 'to-confirm,,unknown') +
+        song('C', 1992, 'to-confirm,1985,') +
+        song('D', 1993, 'auto-confirmed,,1993') +
+        song('E', 1994, 'confirmed,1980,1981') +
+        song('F', 1995),
+    );
+    await start({});
+    expect(
+      (await unsureSongs()).map(({ spotifyId, proposedMusicBrainz, proposedAi }) => [
+        spotifyId,
+        proposedMusicBrainz,
+        proposedAi,
+      ]),
+    ).toEqual([
+      ['A', 1973, 1980],
+      ['B', undefined, 'unknown'],
+      ['C', 1985, undefined],
+    ]);
+  });
+
+  it('keeps the AI year that the host chose after a second start on the same folder', async () => {
+    save(song('A', 2004));
+    await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });
+    await runCheck();
+    expect((await unsureSongs()).map(({ spotifyId }) => spotifyId)).toEqual(['A']);
+    const chosen = await fetch(url.replace('years', 'songs/A/year'), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year: 1980 }),
+    });
+    expect(chosen.status).toBe(204);
+
+    await stop();
+    store = new KvStore(':memory:');
+    await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });
+    const all = (await (await fetch(url.replace('years', 'songs?collection=all'))).json()) as SongsPage;
+    expect(all).toMatchObject({ unsure: 0, items: [{ spotifyId: 'A', year: 1980, source: 'confirmed', unsure: false }] });
+    expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
+    expect(ai.asked).toEqual([]);
+    expect(read()).toBe(song('A', 1980, 'confirmed,1973,1980'));
   });
 
   it('asks one question at a time', async () => {

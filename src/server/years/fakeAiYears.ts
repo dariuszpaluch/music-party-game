@@ -1,4 +1,4 @@
-import type { AiAnswer } from '../collections/songYear';
+import type { AiAnswer } from '../../shared/years';
 import type { AiYearClient } from './claudeYears';
 
 /** `answers` are keyed `title|artist`, as asked. Any other song is `unknown`. */

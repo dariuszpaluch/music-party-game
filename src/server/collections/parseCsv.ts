@@ -1,6 +1,6 @@
 import { parse } from 'csv-parse/sync';
 
-import { SONG_YEAR_STATUSES, withStrongerYear, type AiAnswer, type SongYear, type SongYearStatus } from './songYear';
+import { SONG_YEAR_STATUSES, withStrongerYear, type SongYear, type SongYearStatus } from './songYear';
 
 /** An empty `title` or `artist`, or no `year`: the file does not have it. The other fields are as in `SongYear`. */
 export type CollectionFileRow = Omit<SongYear, 'year'> & {

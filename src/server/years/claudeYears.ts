@@ -1,7 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
-import type { AiAnswer } from '../collections/songYear';
 import type { Log } from '../game/gameLog';
 
 const MAX_SEARCHES = 2;

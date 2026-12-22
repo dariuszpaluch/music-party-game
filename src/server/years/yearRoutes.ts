@@ -1,11 +1,11 @@
 import express from 'express';
 import { z } from 'zod';
 
-import type { YearCheckStop, YearsStatus } from '../../shared/years';
+import type { AiAnswer, YearCheckStop, YearsStatus } from '../../shared/years';
 import { copySongYears, isReadOnlyError, writeCheckedYear, type CheckedYear } from '../collections/confirmedYear';
 import { loadCollections } from '../collections/loadCollections';
 import type { CollectionFileRow } from '../collections/parseCsv';
-import { isUnsureYear, type AiAnswer } from '../collections/songYear';
+import { isUnsureYear } from '../collections/songYear';
 import { parseWith } from '../core';
 import { applyEdits, type SongEdits } from '../songs/songEdits';
 import type { AiYearClient } from './claudeYears';

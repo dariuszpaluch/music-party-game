@@ -1,3 +1,4 @@
+import type { AiAnswer } from '../../shared/years';
 import type { CollectionFileRow } from './parseCsv';
 
 /**
@@ -6,9 +7,6 @@ import type { CollectionFileRow } from './parseCsv';
  */
 export const SONG_YEAR_STATUSES = ['confirmed', 'auto-confirmed', 'to-confirm'] as const;
 export type SongYearStatus = (typeof SONG_YEAR_STATUSES)[number];
-
-/** The answer of AI to the question for the Original year. `unknown`: AI gave no year. */
-export type AiAnswer = number | 'unknown';
 
 /**
  * What a Year check or the host writes into every row of a song. No `yearStatus`: the year is not checked. No
