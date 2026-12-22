@@ -1,9 +1,6 @@
 import { parse } from 'csv-parse/sync';
 
-import { withStrongerYear } from './songYear';
-
-/** The word in the `status` column. `confirmed`: the host chose the year. */
-export type SongYearStatus = 'confirmed';
+import { SONG_YEAR_STATUSES, withStrongerYear, type SongYearStatus } from './songYear';
 
 /** An empty `title` or `artist`, or no `year`: the file does not have it. No `yearStatus`: the year is not checked. */
 export type CollectionFileRow = {
@@ -32,39 +29,44 @@ export const readCsvCells = (text: string): { names: string[]; rows: string[][] 
   return { names: columnNames(header), rows };
 };
 
-const yearStatusOf = (text: string): SongYearStatus | undefined => (text === 'confirmed' ? text : undefined);
+/** Undefined for an empty or unknown word: the year is not checked. */
+export const yearStatusOf = (text: string): SongYearStatus | undefined =>
+  SONG_YEAR_STATUSES.find((status) => status === text);
 
 /**
- * Only the Spotify song link is required. A row without it, or with a year that is not four digits, is left out and
- * counted in `skipped`. The first row of a repeated song wins, with the strongest year of its rows.
- * Throws when the CSV is malformed.
+ * Every row of the file, with the repeats of a song. Only the Spotify song link is required. A row without it, or with a
+ * year that is not four digits, is left out and counted in `skipped`. Throws when the CSV is malformed.
  */
-export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; skipped: number } => {
+export const parseCollectionRows = (text: string): { rows: CollectionFileRow[]; skipped: number } => {
   const records = parse(text, {
     ...READER_OPTIONS,
     columns: columnNames,
   }) as Record<string, string | undefined>[];
-  const bySpotifyId = new Map<string, CollectionFileRow>();
-  let skipped = 0;
-  records.forEach(({ artist = '', title = '', year = '', spotify = '', [STATUS_COLUMN]: status = '' }) => {
+  const rows = records.flatMap(({ artist = '', title = '', year = '', spotify = '', [STATUS_COLUMN]: status = '' }) => {
     const spotifyId = spotifyIdOf(spotify);
 
-    if (!spotifyId || (year !== '' && !YEAR.test(year))) {
-      skipped += 1;
-
-      return;
-    }
-
-    const row = {
-      spotifyId,
-      title,
-      artist,
-      year: year === '' ? undefined : Number(year),
-      yearStatus: yearStatusOf(status),
-    };
-    const first = bySpotifyId.get(spotifyId);
-    bySpotifyId.set(spotifyId, first ? withStrongerYear(first, row) : row);
+    return spotifyId && (year === '' || YEAR.test(year))
+      ? [{ spotifyId, title, artist, year: year === '' ? undefined : Number(year), yearStatus: yearStatusOf(status) }]
+      : [];
   });
 
-  return { rows: [...bySpotifyId.values()], skipped };
+  return { rows, skipped: records.length - rows.length };
+};
+
+/** One row for each song: the first one, with the strongest year of its repeats. */
+export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFileRow[] => {
+  const bySpotifyId = new Map<string, CollectionFileRow>();
+  rows.forEach((row) => {
+    const first = bySpotifyId.get(row.spotifyId);
+    bySpotifyId.set(row.spotifyId, first ? withStrongerYear(first, row) : row);
+  });
+
+  return [...bySpotifyId.values()];
+};
+
+/** `parseCollectionRows` with one row for each song. Throws when the CSV is malformed. */
+export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; skipped: number } => {
+  const { rows, skipped } = parseCollectionRows(text);
+
+  return { rows: mergeRepeats(rows), skipped };
 };

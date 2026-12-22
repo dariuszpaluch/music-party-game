@@ -262,6 +262,16 @@ describe('buildDeck', () => {
       expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')},confirmed\n`)).toBe(1990);
     });
 
+    it.each([
+      ['confirmed', 'auto-confirmed'],
+      ['auto-confirmed', 'to-confirm'],
+      ['to-confirm', ''],
+    ])('takes a year with the status "%s" before an earlier year with the status "%s"', async (stronger, weaker) => {
+      expect(
+        await yearInDeckOfFirstFile(`A,B,1984,${link('T1')},${weaker}\n`, `A,B,1990,${link('T1')},${stronger}\n`),
+      ).toBe(1990);
+    });
+
     it('reads an unknown status as "not checked"', async () => {
       expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')},yes\n`)).toBe(1984);
     });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { isUnsureYear, type YearCheckResult, type YearsStatus } from '../../shared/years';
 import { loadCollections } from '../collections/loadCollections';
-import type { SongYearStatus } from '../collections/parseCsv';
+import type { SongYearStatus } from '../collections/songYear';
 import { parseWith } from '../core';
 import { applyEdits, type SongEdits } from '../songs/songEdits';
 import { assessYear } from './assess';

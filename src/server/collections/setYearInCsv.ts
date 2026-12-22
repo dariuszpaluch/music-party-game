@@ -1,4 +1,5 @@
-import { readCsvCells, spotifyIdOf, STATUS_COLUMN, type SongYearStatus } from './parseCsv';
+import { readCsvCells, spotifyIdOf, STATUS_COLUMN } from './parseCsv';
+import type { SongYearStatus } from './songYear';
 
 const CONFIRMED: SongYearStatus = 'confirmed';
 const YEAR_COLUMN = 'year';

@@ -2,8 +2,9 @@ import { randomUUID } from 'crypto';
 import { readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
 
-import { parseCollectionCsv, type CollectionFileRow, type SongYearStatus } from './parseCsv';
+import { parseCollectionCsv, type CollectionFileRow } from './parseCsv';
 import { setYearInFile } from './setYearInCsv';
+import type { SongYearStatus } from './songYear';
 import { appendYearChanges, YEAR_CHANGE_LOG, type YearChange } from './yearChangeLog';
 
 const CONFIRMED: SongYearStatus = 'confirmed';
