@@ -550,6 +550,20 @@ describe('year routes (fake MusicBrainz)', () => {
       expect(read('b.csv')).toBe(WITH_STATUS + shared(1985));
     });
 
+    it('stops when the change log cannot be written after a look-up, and no file changes', async () => {
+      useOnly({ 'a.csv': shared(1970) });
+
+      musicBrainz.searchRecordings = async () => {
+        save('b.csv', shared(1985));
+        mkdirSync(path.join(dir, 'year-changes.log'));
+
+        return ANSWERS['Shared Song|Both'];
+      };
+
+      expect((await runCheck()).job).toMatchObject({ stopped: 'year-not-written', done: 0, left: 1, current: null });
+      expect([read('a.csv'), read('b.csv')]).toEqual([WITH_STATUS + shared(1970), WITH_STATUS + shared(1985)]);
+    });
+
     it('never takes a song with a `confirmed` row whose year it cannot read, and logs the song once', async () => {
       const files = {
         'a.csv': shared(1970) + shared(1985),
