@@ -53,9 +53,12 @@ const scanRecords = (text: string): CsvRecord[] => {
   return records;
 };
 
-/** The cell as the reader sees it: decoded as UTF-8, where `trim` also removes a BOM in front of the quotes. */
-const cellText = (text: string, { start, end }: Cell): string => {
-  const raw = Buffer.from(text.slice(start, end), 'latin1').toString('utf8').trim();
+/** Decoded as UTF-8, where `trim` also removes a BOM in front of the quotes. */
+const quotedText = (text: string, { start, end }: Cell): string =>
+  Buffer.from(text.slice(start, end), 'latin1').toString('utf8').trim();
+
+const cellText = (text: string, cell: Cell): string => {
+  const raw = quotedText(text, cell);
 
   return raw.startsWith('"') ? raw.slice(1, -1).replaceAll('""', '"') : raw;
 };
@@ -120,7 +123,10 @@ export const setYearInCsv = (
   spotifyId: string,
   year: number,
 ): { text: string; oldYears: string[] } | null => {
-  const [header, ...records] = scanRecords(text);
+  // The reader skips blank lines, also before the header.
+  const [header, ...records] = scanRecords(text).filter(
+    ({ cells }) => cells.length > 1 || quotedText(text, cells[0]) !== '',
+  );
 
   if (!header) {
     return null;
@@ -178,7 +184,13 @@ const findRow = (text: string, spotifyId: string): CollectionFileRow | undefined
 
 const setYearInFile = (name: string, bytes: Buffer, spotifyId: string, year: number) => {
   try {
-    return setYearInCsv(bytes.toString('latin1'), spotifyId, year);
+    const next = setYearInCsv(bytes.toString('latin1'), spotifyId, year);
+
+    if (!next) {
+      throw new Error('The game reads the song from this file, but the writer does not find its row');
+    }
+
+    return next;
   } catch (error) {
     throw new Error(`${name} is not written: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -203,9 +215,9 @@ const readSongFiles = async (dir: string, spotifyId: string, year: number): Prom
     const file = path.join(dir, name);
     const bytes = await readFile(file);
     const row = findRow(bytes.toString('utf8'), spotifyId);
-    const next = row && setYearInFile(name, bytes, spotifyId, year);
 
-    if (next) {
+    if (row) {
+      const next = setYearInFile(name, bytes, spotifyId, year);
       const { artist, title } = row;
       const change = {
         author: 'host',

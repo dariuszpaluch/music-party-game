@@ -239,6 +239,30 @@ describe('writeConfirmedYear', () => {
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
   });
 
+  it.each([
+    ['an empty line', '\n'],
+    ['a line of spaces', '  \n'],
+    ['a BOM and an empty line', '\uFEFF\n'],
+  ])('writes a file that has %s before the header', async (_, start) => {
+    writeFileSync(path.join(dir, 'a.csv'), `${start}year,spotify\n1980,${link('T1')}\n`);
+
+    expect(await writeConfirmedYear(dir, 'T1', 1975)).toBe(1);
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
+      `${start}year,spotify,status\n1975,${link('T1')},confirmed\n`,
+    );
+  });
+
+  it('writes no file when the reader finds the song in a file and the writer does not', async () => {
+    const csv = `year,spotify\n1980,${link('T1')}\n`;
+    const strayLineBreak = `artist,title,year,spotify\nA,One\rTwo,1980,${link('T1')}\n`;
+    writeFileSync(path.join(dir, 'a.csv'), csv);
+    writeFileSync(path.join(dir, 'b.csv'), strayLineBreak);
+
+    await expect(writeConfirmedYear(dir, 'T1', 1975)).rejects.toThrow('b.csv');
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
+    expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(strayLineBreak);
+  });
+
   it('writes no file and leaves no temp file when the write of the second file fails', async () => {
     const csv = `year,spotify\n1980,${link('T1')}\n`;
     writeFileSync(path.join(dir, 'a.csv'), csv);
