@@ -112,10 +112,7 @@ const createTenant = ({
     ),
     yearAi: aiLimit
       ? {
-          client: createFakeAiYears({
-            'Słodkiego miłego życia|Kombi': MUSICBRAINZ_KOMBI_YEAR,
-            'Całuj mnie|Kombi': AI_CALUJ_YEAR,
-          }),
+          client: createFakeAiYears({ 'Całuj mnie|Kombi': AI_CALUJ_YEAR }),
           limit: aiLimit,
         }
       : undefined,

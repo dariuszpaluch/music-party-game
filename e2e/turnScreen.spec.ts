@@ -49,7 +49,6 @@ const players = (activeCards: number, activePhone = true): TvPlayer[] =>
 const view = ({
   activeCards = 3,
   confirmedSelection = null,
-  selection = null,
   steal = null,
   clock = null,
   ask = null,
@@ -58,7 +57,6 @@ const view = ({
 }: {
   activeCards?: number;
   confirmedSelection?: number | null;
-  selection?: number | null;
   steal?: StealWindow | null;
   clock?: ClockView | null;
   ask?: AskStep | null;
@@ -80,7 +78,7 @@ const view = ({
       step: steal ? 'stealing' : 'placing',
       position: steal ? 2 : null,
       confirmedSelection,
-      selection,
+      selection: null,
       steal,
       clock,
       ask,
@@ -120,14 +118,14 @@ const showTurn = async (tv: Page, tvView: TvView, size = { width: 1440, height: 
   await expect(tv.getByTestId('tv-game')).toBeVisible();
 };
 
-const stealOf = (confirmedSelections: StealWindow['confirmedSelections'], selecting = false): StealWindow => ({
+const STEAL_WINDOW: StealWindow = {
   remainingMs: 6_000,
   frozen: false,
   durationMs: 10_000,
-  confirmedSelections,
-  thief: { playerId: 'tomek', selecting },
+  confirmedSelections: [],
+  thief: { playerId: 'tomek', selecting: false },
   passed: [],
-});
+};
 
 const clockOf = (name: ClockView['name'], remaining: number, duration: number): ClockView => ({
   name,
@@ -248,7 +246,7 @@ test(
 
     for (const size of SIZES) {
       await test.step(sizeName(size), async () => {
-        await showTurn(tv, view({ activeCards: 19, activePhone: false, steal: stealOf([]) }), size);
+        await showTurn(tv, view({ activeCards: 19, activePhone: false, steal: STEAL_WINDOW }), size);
         await expect(tv.getByTestId('host-play')).toHaveAttribute('data-step', 'steal');
         await tv.screenshot({ path: test.info().outputPath(`long-steal-${sizeName(size)}.png`) });
         const { shown, pageScrolls, onScreen } = await timelineRowsOf(tv);
@@ -444,7 +442,7 @@ const TURN_STEPS = [
     countdown: 'answer-step-countdown',
     tvView: view({ confirmedSelection: 1, ask: 'yes', clock: clockOf('answerStep', 12_000, 20_000) }),
   },
-  { step: 'Steal window', countdown: 'steal-countdown', tvView: view({ steal: { ...stealOf([]), thief: null } }) },
+  { step: 'Steal window', countdown: 'steal-countdown', tvView: view({ steal: { ...STEAL_WINDOW, thief: null } }) },
   {
     step: 'Pause',
     countdown: 'selection-countdown',
@@ -995,7 +993,7 @@ test(
     for (const size of SIZES) {
       for (const cardCount of [9, 18]) {
         await test.step(`buttons with ${cardCount} cards at ${sizeName(size)}`, async () => {
-          const tvView = view({ steal: { ...stealOf([]), thief: null } });
+          const tvView = view({ steal: { ...STEAL_WINDOW, thief: null } });
           const monika = {
             name: 'Monika',
             phone: false,
