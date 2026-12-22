@@ -20,7 +20,7 @@ import { createSpotifyMusic } from './server/music/spotifyMusic';
 import type { PageAssets } from './server/web/pageAssets';
 import { createClaudeYears } from './server/years/claudeYears';
 import { createMusicBrainz } from './server/years/musicBrainz';
-import type { YearAi } from './server/years/yearRoutes';
+import type { YearAi } from './server/years/yearCheck';
 
 /** Spotify takes an `http` return address only on this IP, so locally the TV runs here too. */
 export const LOOPBACK_HOST = '127.0.0.1';

@@ -34,7 +34,8 @@ import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
-import { createYears, type YearAi } from './years/yearRoutes';
+import { createYearCheck, type YearAi } from './years/yearCheck';
+import { createYearRoutes } from './years/yearRoutes';
 
 export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
@@ -166,7 +167,7 @@ export const createApp = ({
     edits: songEdits.get,
     afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
   });
-  const years = createYears({
+  const yearCheck = createYearCheck({
     dir: collectionsDir,
     client: musicBrainz,
     ai: yearAi,
@@ -251,12 +252,12 @@ export const createApp = ({
   });
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
-    findSongsToCheck: years.findSongsToCheck,
+    findSongsToCheck: yearCheck.findSongsToCheck,
     confirmYear: async (spotifyId, year) => {
       const written = await writeConfirmedYear(collectionsDir, spotifyId, year);
 
       if (written) {
-        years.forget(spotifyId);
+        yearCheck.forget(spotifyId);
       }
 
       return written;
@@ -292,7 +293,7 @@ export const createApp = ({
     musicRoutes.host,
     collections.host,
     songRoutes.host,
-    years.host,
+    createYearRoutes(yearCheck).host,
     gameRoutes.host,
   );
   api.get('/spotify/callback', musicRoutes.callback);
