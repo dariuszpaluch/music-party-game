@@ -550,6 +550,21 @@ describe('year routes (fake MusicBrainz)', () => {
       expect(read('b.csv')).toBe(WITH_STATUS + shared(1985));
     });
 
+    it('never takes a song with a `confirmed` row whose year it cannot read, and logs the song once', async () => {
+      const files = {
+        'a.csv': shared(1970) + shared(1985),
+        'b.csv': `Both,Shared Song,1985?,${link('SHARED')},confirmed\n`,
+        'c.csv': `Newer,Newer Song,1990,${link('NEWER')},\n`,
+      };
+      useOnly(files);
+      expect((await years()).job).toMatchObject({ total: 1, left: 1 });
+      expect((await runCheck()).job).toMatchObject({ stopped: null, done: 1, total: 1, left: 0 });
+      await runCheck(['SHARED']);
+      expect(musicBrainz.asked).toEqual(['Newer Song|Newer']);
+      expect([read('a.csv'), read('b.csv')]).toEqual([WITH_STATUS + files['a.csv'], WITH_STATUS + files['b.csv']]);
+      expect(jest.mocked(console.error).mock.calls).toEqual([[expect.stringContaining('SHARED')]]);
+    });
+
     it('stops in a read-only folder, says so, and the song still waits for the check', async () => {
       useOnly({ 'a.csv': shared(1970) });
       chmodSync(dir, 0o555);

@@ -45,9 +45,17 @@ export const findSongYears = (rows: readonly CollectionFileRow[]): Map<string, S
   );
 };
 
-/** The songs that have a row with another year or status than their strongest row. `rows` holds every row, with repeats. */
-export const findUnevenSongs = (rows: readonly CollectionFileRow[]): Map<string, SongYear> => {
+/**
+ * The songs that have a row with another year or status than their strongest row. `rows` holds every row, with repeats.
+ * A song in `skippedConfirmed` is left out: the host confirmed a year that the game cannot read, so no row is the one to
+ * copy.
+ */
+export const findUnevenSongs = (
+  rows: readonly CollectionFileRow[],
+  skippedConfirmed: readonly string[],
+): Map<string, SongYear> => {
   const songYears = findSongYears(rows);
+  skippedConfirmed.forEach((spotifyId) => songYears.delete(spotifyId));
   const unevenRows = rows.filter(({ spotifyId, year, yearStatus }) => {
     const songYear = songYears.get(spotifyId);
 

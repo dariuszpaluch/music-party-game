@@ -13,16 +13,17 @@ const READ_ONLY_ERRORS = ['EACCES', 'EPERM', 'EROFS'];
 export const isReadOnlyError = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'code' in error && READ_ONLY_ERRORS.includes(String(error.code));
 
-type CollectionFile = { name: string; bytes: Buffer; rows: CollectionFileRow[] };
+type FileRows = { rows: CollectionFileRow[]; skippedConfirmed: string[] };
+type CollectionFile = FileRows & { name: string; bytes: Buffer };
 type SongFile = { file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
 type YearWrite = { author: YearChange['author']; songYears: ReadonlyMap<string, SongYear> };
 
 /** No rows for a broken file. */
-const rowsOf = (text: string): CollectionFileRow[] => {
+const rowsOf = (text: string): FileRows => {
   try {
-    return parseCollectionRows(text).rows;
+    return parseCollectionRows(text);
   } catch {
-    return [];
+    return { rows: [], skippedConfirmed: [] };
   }
 };
 
@@ -35,13 +36,16 @@ const readFiles = async (dir: string): Promise<CollectionFile[]> => {
 
   for (const name of names) {
     const bytes = await readFile(path.join(dir, name));
-    files.push({ name, bytes, rows: rowsOf(bytes.toString('utf8')) });
+    files.push({ name, bytes, ...rowsOf(bytes.toString('utf8')) });
   }
 
   return files;
 };
 
 const allRows = (files: CollectionFile[]): CollectionFileRow[] => files.flatMap(({ rows }) => rows);
+
+const allSkippedConfirmed = (files: CollectionFile[]): string[] =>
+  files.flatMap(({ skippedConfirmed }) => skippedConfirmed);
 
 const toSongFile = (dir: string, { name, bytes, rows }: CollectionFile, { author, songYears }: YearWrite): SongFile => {
   const file = path.join(dir, name);
@@ -201,15 +205,16 @@ export const writeConfirmedYear = (
  * Writes `year` and the status `auto-confirmed` to every row of the song, in the same queue as `writeConfirmedYear` and
  * with the same errors. A write that fails part-way is not undone: the next `copySongYears` finishes it. `year` is the
  * year that the Year check confirmed. Writes nothing and gives false when the files have another year for the song by
- * now, or a `confirmed` one. The change log gets its lines before a file changes: when the log write fails, it throws
+ * now, or a `confirmed` row, also one with a year that is not four digits. The change log gets its lines before a file changes: when the log write fails, it throws
  * and no file changed.
  */
 export const writeAutoConfirmedYear = (dir: string, spotifyId: string, year: number): Promise<boolean> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
     const songYear = findSongYears(allRows(files)).get(spotifyId);
+    const isConfirmed = songYear?.yearStatus === 'confirmed' || allSkippedConfirmed(files).includes(spotifyId);
 
-    if (songYear?.year !== year || songYear.yearStatus === 'confirmed') {
+    if (songYear?.year !== year || isConfirmed) {
       return false;
     }
 
@@ -220,11 +225,14 @@ export const writeAutoConfirmedYear = (dir: string, spotifyId: string, year: num
   });
 
 /**
- * Copies the year and the status of the strongest row of each song to its rows that differ, in all files. Writes each
- * file once. The queue, the errors and the change log are as in `writeAutoConfirmedYear`.
+ * Copies the year and the status of the strongest row of each song to its rows that differ, in all files. Leaves out a
+ * song with a `confirmed` row whose year is not four digits. Writes each file once. The queue, the errors and the change log are as in `writeAutoConfirmedYear`.
  */
 export const copySongYears = (dir: string): Promise<void> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
-    await writeSongYears(dir, files, { author: 'year-check', songYears: findUnevenSongs(allRows(files)) });
+    await writeSongYears(dir, files, {
+      author: 'year-check',
+      songYears: findUnevenSongs(allRows(files), allSkippedConfirmed(files)),
+    });
   });

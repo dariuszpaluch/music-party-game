@@ -53,6 +53,7 @@ export const createYears = ({
 }) => {
   const results = new Map<string, YearCheckResult>();
   const decidedDuringLookup = new Set<string>();
+  const loggedSongs = new Set<string>();
   let running: Promise<void> | undefined;
   let stopped: YearCheckStop | null = null;
   const queue: SongToCheck[] = [];
@@ -66,9 +67,21 @@ export const createYears = ({
     fileChanges += 1;
   };
 
+  const logOnce = (skippedConfirmed: string[]): void =>
+    skippedConfirmed
+      .filter((spotifyId) => !loggedSongs.has(spotifyId))
+      .forEach((spotifyId) => {
+        loggedSongs.add(spotifyId);
+        console.error(
+          `[music-party] The Year check leaves out the song ${spotifyId}: its \`confirmed\` row has a year that is not four digits. Correct the year in the CSV.`,
+        );
+      });
+
   const readSongs = async (): Promise<SongList> => {
     const loaded = await loadCollections(dir);
     const collections = applyEdits(loaded.collections, await edits());
+    const leftOut = new Set(loaded.skippedConfirmed);
+    logOnce(loaded.skippedConfirmed);
     const byId = new Map<string, SongToCheck>();
     collections
       .filter((collection) => collection.available)
@@ -76,7 +89,7 @@ export const createYears = ({
         rows.forEach(({ spotifyId, title, artist, year, yearStatus }) => {
           const gameLooksItUp = !title || !artist || year === undefined;
 
-          if (gameLooksItUp || byId.has(spotifyId)) {
+          if (gameLooksItUp || leftOut.has(spotifyId) || byId.has(spotifyId)) {
             return;
           }
 

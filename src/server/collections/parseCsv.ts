@@ -35,22 +35,34 @@ export const yearStatusOf = (text: string): SongYearStatus | undefined =>
 
 /**
  * Every row of the file, with the repeats of a song. Only the Spotify song link is required. A row without it, or with a
- * year that is not four digits, is left out and counted in `skipped`. Throws when the CSV is malformed.
+ * year that is not four digits, is left out and counted in `skipped`. `skippedConfirmed` has the Spotify id of each
+ * left out row with the status `confirmed`. Throws when the CSV is malformed.
  */
-export const parseCollectionRows = (text: string): { rows: CollectionFileRow[]; skipped: number } => {
+export const parseCollectionRows = (
+  text: string,
+): { rows: CollectionFileRow[]; skipped: number; skippedConfirmed: string[] } => {
   const records = parse(text, {
     ...READER_OPTIONS,
     columns: columnNames,
   }) as Record<string, string | undefined>[];
+  const skippedConfirmed: string[] = [];
   const rows = records.flatMap(({ artist = '', title = '', year = '', spotify = '', [STATUS_COLUMN]: status = '' }) => {
     const spotifyId = spotifyIdOf(spotify);
 
-    return spotifyId && (year === '' || YEAR.test(year))
-      ? [{ spotifyId, title, artist, year: year === '' ? undefined : Number(year), yearStatus: yearStatusOf(status) }]
-      : [];
+    const yearStatus = yearStatusOf(status);
+
+    if (spotifyId && (year === '' || YEAR.test(year))) {
+      return [{ spotifyId, title, artist, year: year === '' ? undefined : Number(year), yearStatus }];
+    }
+
+    if (spotifyId && yearStatus === 'confirmed') {
+      skippedConfirmed.push(spotifyId);
+    }
+
+    return [];
   });
 
-  return { rows, skipped: records.length - rows.length };
+  return { rows, skipped: records.length - rows.length, skippedConfirmed };
 };
 
 /** One row for each song: the first one, with the strongest year of its repeats. */

@@ -280,6 +280,10 @@ describe('the writes of the Year check', () => {
     it.each([
       ['the host confirmed a year meanwhile', `A,One,1970,${link('T1')},confirmed\n`],
       ['the file has another year meanwhile', `A,One,1971,${link('T1')},\n`],
+      [
+        'a row with a year that the game cannot read is `confirmed`',
+        `A,One,1970,${link('T1')},\nA,One,1985?,${link('T1')},confirmed\n`,
+      ],
       ['the song left the files', `B,Two,1980,${link('T2')},\n`],
     ])('writes nothing when %s', async (_, rows) => {
       save('a.csv', HEAD + rows);
@@ -322,6 +326,18 @@ describe('the writes of the Year check', () => {
       await copySongYears(dir);
 
       expect(read('a.csv')).toBe(`${HEAD}A,One,1984,${link('T1')},\nA,One,1984,${link('T1')},\n`);
+    });
+
+    it('leaves out a song with a `confirmed` row whose year the game cannot read, and copies the other songs', async () => {
+      const first = `${HEAD}A,One,1970,${link('T1')},auto-confirmed\nB,Two,1980,${link('T2')},auto-confirmed\n`;
+      save('a.csv', first);
+      save('b.csv', `${HEAD}A,One,1984,${link('T1')},\nB,Two,1999,${link('T2')},\n`);
+      save('c.csv', `${HEAD}A,One,1985?,${link('T1')},confirmed\n`);
+      await copySongYears(dir);
+
+      expect(read('a.csv')).toBe(first);
+      expect(read('b.csv')).toBe(`${HEAD}A,One,1984,${link('T1')},\nB,Two,1980,${link('T2')},auto-confirmed\n`);
+      expect(read('c.csv')).toBe(`${HEAD}A,One,1985?,${link('T1')},confirmed\n`);
     });
 
     it('writes nothing when the rows of every song agree, so a read-only folder is no error', async () => {
