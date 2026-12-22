@@ -2,6 +2,7 @@ import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'os';
 import path from 'path';
 
+import { writeConfirmedYear } from '../collections/confirmedYear';
 import { KvStore } from '../core';
 import { readSavedData, SAVED_RENAMES } from '../core/kv/savedData';
 import { moveFixedYears } from './moveFixedYears';
@@ -114,6 +115,39 @@ describe('moveFixedYears', () => {
 
     expect(file()).toContain(`A,One,1978,${link('T1')},confirmed`);
     expect(await savedYears()).toEqual(UNMATCHED);
+  });
+
+  it('keeps the newer year of the host when a move that failed on another song runs again', async () => {
+    const more = path.join(dir, 'more.csv');
+    writeFileSync(more, `year,spotify\n2000,${link('T9')},my note\n`);
+    await moveFixedYears({ store, dir, log });
+    expect(await store.get('years')).not.toBeNull();
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/more\.csv.*Line 2/));
+
+    await writeConfirmedYear(dir, 'T1', 1977);
+    writeFileSync(more, `year,spotify\n2000,${link('T9')}\n`);
+    await moveFixedYears({ store, dir, log });
+
+    expect(file()).toContain(`A,One,1977,${link('T1')},confirmed`);
+    expect(readFileSync(more, 'utf8')).toContain(`2001,${link('T9')},confirmed`);
+    expect(await store.get('years')).toBeNull();
+  });
+
+  it('keeps the year that the host saves while the move runs', async () => {
+    writeFileSync(path.join(dir, 'more.csv'), `year,spotify\n2000,${link('T9')}\n`);
+    const move = moveFixedYears({ store, dir, log });
+    await Promise.all([move, writeConfirmedYear(dir, 'T1', 1977), writeConfirmedYear(dir, 'T9', 1999)]);
+
+    expect(file()).toContain(`A,One,1977,${link('T1')},confirmed`);
+    expect(readFileSync(path.join(dir, 'more.csv'), 'utf8')).toContain(`1999,${link('T9')},confirmed`);
+    expect(await store.get('years')).toBeNull();
+  });
+
+  it('does not count a `confirmed` row without a year as a newer year', async () => {
+    writeFileSync(path.join(dir, 'songs.csv'), `year,status,spotify\n,confirmed,${link('T1')}\n`);
+    await moveFixedYears({ store, dir, log });
+
+    expect(file()).toBe(`year,status,spotify\n1978,confirmed,${link('T1')}\n`);
   });
 
   it('does nothing without the key', async () => {

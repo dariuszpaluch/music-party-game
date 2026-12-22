@@ -12,7 +12,8 @@ const savedYearsSchema = z.record(z.string(), z.object({ year: z.number().int(),
 const describeError = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
- * Moves each Fixed year of the old kv key `years` into its collection files, with the status `confirmed`. The key
+ * Moves each Fixed year of the old kv key `years` into its collection files, with the status `confirmed`. A song that
+ * already has a `confirmed` year keeps it: the host chose that year later. The key
  * then keeps only the Fixed years that no file took, and is deleted when none is left (its Original years go with it).
  * `log` gets each Fixed year that no file took. When the folder has no collection file or a write fails, the key
  * stays as it was and `log` gets the reason, so the next start tries again.
@@ -45,7 +46,7 @@ export const moveFixedYears = async ({
     }
 
     for (const [spotifyId, entry] of fixed) {
-      if (!(await writeConfirmedYear(dir, spotifyId, entry.year))) {
+      if (!(await writeConfirmedYear(dir, spotifyId, entry.year, { keepConfirmed: true }))) {
         log(
           `Fixed year ${entry.year} of ${spotifyId} has no row in a collection file: it stays in the kv key "${KEY}".`,
         );

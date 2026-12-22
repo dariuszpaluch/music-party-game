@@ -235,48 +235,41 @@ const setYearInFile = (name: string, bytes: Buffer, spotifyId: string, year: num
   }
 };
 
-type SongFile = {
-  file: string;
-  temp: string;
-  bytes: Buffer;
-  next: Buffer;
-  yearChanges: YearChange[];
-};
+type FoundFile = { name: string; bytes: Buffer; row: CollectionFileRow };
+type SongFile = { file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
 
 const tempFileOf = (file: string): string =>
   path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
 
-const readSongFiles = async (dir: string, spotifyId: string, year: number): Promise<SongFile[]> => {
-  const files = (await readdir(dir)).filter((name) => name.endsWith('.csv')).sort();
-  const songFiles: SongFile[] = [];
+const findFiles = async (dir: string, spotifyId: string): Promise<FoundFile[]> => {
+  const names = (await readdir(dir)).filter((name) => name.endsWith('.csv')).sort();
+  const found: FoundFile[] = [];
 
-  for (const name of files) {
-    const file = path.join(dir, name);
-    const bytes = await readFile(file);
+  for (const name of names) {
+    const bytes = await readFile(path.join(dir, name));
     const row = findRow(bytes.toString('utf8'), spotifyId);
 
     if (row) {
-      const next = setYearInFile(name, bytes, spotifyId, year);
-      const { artist, title } = row;
-      const change = {
-        author: 'host',
-        file: name,
-        newYear: year,
-        spotifyId,
-        artist,
-        title,
-      } as const;
-      songFiles.push({
-        file,
-        temp: tempFileOf(file),
-        bytes,
-        next: Buffer.from(next.text, 'latin1'),
-        yearChanges: next.oldYears.length ? [{ ...change, oldYear: next.oldYears.join(',') }] : [],
-      });
+      found.push({ name, bytes, row });
     }
   }
 
-  return songFiles;
+  return found;
+};
+
+const toSongFile = (dir: string, { name, bytes, row }: FoundFile, year: number): SongFile => {
+  const file = path.join(dir, name);
+  const { spotifyId, artist, title } = row;
+  const next = setYearInFile(name, bytes, spotifyId, year);
+  const change = { author: 'host', file: name, newYear: year, spotifyId, artist, title } as const;
+
+  return {
+    file,
+    temp: tempFileOf(file),
+    bytes,
+    next: Buffer.from(next.text, 'latin1'),
+    yearChanges: next.oldYears.length ? [{ ...change, oldYear: next.oldYears.join(',') }] : [],
+  };
 };
 
 const removeTempFiles = async (files: SongFile[]): Promise<void> => {
@@ -316,8 +309,24 @@ const replaceFiles = async (dir: string, files: SongFile[]): Promise<void> => {
   }
 };
 
-const writeInFiles = async (dir: string, spotifyId: string, year: number): Promise<number> => {
-  const songFiles = await readSongFiles(dir, spotifyId, year);
+type WriteOptions = {
+  /** Writes nothing when a row of the song already has a year with the status `confirmed`. */
+  keepConfirmed?: boolean;
+};
+
+const writeInFiles = async (
+  dir: string,
+  spotifyId: string,
+  year: number,
+  { keepConfirmed = false }: WriteOptions,
+): Promise<number> => {
+  const found = await findFiles(dir, spotifyId);
+
+  if (keepConfirmed && found.some(({ row }) => row.yearStatus === CONFIRMED && row.year !== undefined)) {
+    return found.length;
+  }
+
+  const songFiles = found.map((foundFile) => toSongFile(dir, foundFile, year));
   const changed = songFiles.filter(({ bytes, next }) => !next.equals(bytes));
 
   try {
@@ -341,11 +350,17 @@ let writeQueue: Promise<unknown> = Promise.resolve();
  * and only the server log has the error.
  *
  * Gives the number of files that hold the song. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file it
- * cannot read or write; then no file changed. When some files changed before the error, it throws an error without a
- * `code`, with the file system error as its cause: a new call writes the rest.
+ * cannot read or write, or an error without a `code` that names a file it refuses (the write would damage other text);
+ * then no file changed. When some files changed before the error, it throws an error without a `code`, with the file
+ * system error as its cause: a new call writes the rest.
  */
-export const writeConfirmedYear = (dir: string, spotifyId: string, year: number): Promise<number> => {
-  const write = writeQueue.then(() => writeInFiles(dir, spotifyId, year));
+export const writeConfirmedYear = (
+  dir: string,
+  spotifyId: string,
+  year: number,
+  options: WriteOptions = {},
+): Promise<number> => {
+  const write = writeQueue.then(() => writeInFiles(dir, spotifyId, year, options));
   writeQueue = write.catch(() => undefined);
 
   return write;
