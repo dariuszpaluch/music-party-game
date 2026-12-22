@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { giveAnswer, prepare } from './partyTable';
 import { expect, OPEN_STEAL_MS, startGame, test, type Party } from './support';
@@ -6,7 +6,7 @@ import { activePhones, setUpTable } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
 
-const startWithoutPhones = async (party: Party, names: string[]) => {
+const startWithoutPhones = async (party: Party, names: string[], extraCollections: string[] = []) => {
   const tv = await party.openTv();
   await tv.getByTestId('spotify-connect').click();
   await expect(tv.getByTestId('spotify-state')).toHaveText('Spotify');
@@ -15,6 +15,10 @@ const startWithoutPhones = async (party: Party, names: string[]) => {
   await picked;
   await tv.getByTestId('collection-fx-mixed').click();
   await expect(tv.getByTestId('collections-summary')).toHaveText('2 kolekcje · 4 piosenki');
+
+  for (const id of extraCollections) {
+    await tv.getByTestId(`collection-${id}`).click();
+  }
 
   for (const name of names) {
     await tv.getByTestId('quick-add-name').fill(name);
@@ -126,6 +130,49 @@ test('the host steals and trades for a player from the player list', { tag: '@de
   await expect(row(tv, active).getByTestId('tv-card-count')).toHaveText('3');
   await expect(row(tv, active).getByTestId('row-trade')).toHaveCount(0);
 });
+
+const boxOf = async (part: Locator) => (await part.boundingBox())!;
+
+test(
+  'two host buttons of a row stand in one column and leave the name in full',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    // Two Turns and a Trade need more songs than the two default collections have.
+    const { tv, active, other, card, right } = await startWithoutPhones(party, ['Monika', 'Dorota'], ['fx-sunny']);
+    await tv.getByTestId(`host-position-${right}`).click();
+    await tv.getByTestId('host-place-confirm').click();
+    await tv.getByTestId('host-title').fill(card.title);
+    await tv.getByTestId('host-artist').fill(card.artist);
+    await tv.getByTestId('host-next').click();
+    await tv.getByTestId('host-end-steal').click();
+    await tv.getByTestId('next-turn').click();
+    await expect(tv.getByTestId('active-player')).toHaveText(other);
+    await tv.getByTestId('host-position-0').click();
+    await tv.getByTestId('host-place-confirm').click();
+    await tv.getByTestId('host-title').fill('nie ta piosenka');
+    await tv.getByTestId('host-artist').fill('nikt');
+    await tv.getByTestId('host-next').click();
+
+    const player = row(tv, active);
+    const steal = await boxOf(player.getByTestId('row-steal'));
+    const trade = await boxOf(player.getByTestId('row-trade'));
+    expect(trade.x).toBeCloseTo(steal.x, 0);
+    expect(trade.width).toBeCloseTo(steal.width, 0);
+    expect(trade.y - (steal.y + steal.height)).toBeCloseTo(6, 0);
+
+    const name = player.getByText(active, { exact: true }).last();
+    expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the name is in full').toBe(true);
+    const tokens = await boxOf(player.getByRole('img', { name: /żeton/ }));
+    const nameBox = await boxOf(name);
+    const count = await boxOf(player.getByTestId('tv-card-count'));
+
+    for (const part of [nameBox, tokens]) {
+      expect(part.x + part.width).toBeLessThanOrEqual(steal.x);
+    }
+
+    expect(count.x).toBeGreaterThanOrEqual(steal.x + steal.width);
+  },
+);
 
 test(
   'on the turn of a player with a phone the host steals for a guest without one and selects the position on the TV',

@@ -134,6 +134,13 @@
   white-space: nowrap;
 }
 
+.actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .count {
   position: relative;
   display: flex;
