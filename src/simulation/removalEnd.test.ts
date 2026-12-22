@@ -158,4 +158,29 @@ describe('a removal of all the tied leaders', () => {
 
     expect(ended.players.map(({ id, timeline }) => [id, timeline.length])).toEqual([[players[3].id, MIN_TARGET]]);
   });
+
+  it('starts a new round with no tie-break when two level players stay', async () => {
+    await joining(false).run({}, sim);
+    await joining(false).run({}, sim);
+    const { table: before, players } = await sim.game();
+    const staying = players.slice(3).map(({ id, timeline }) => [id, timeline.length]);
+
+    for (const id of before?.tieBreak ?? []) {
+      await removal('remove(tied leader)', () => id).run({}, sim);
+    }
+
+    const { table, players: left } = await sim.game();
+
+    expect({
+      cards: left.map(({ id, timeline }) => [id, timeline.length]),
+      order: table?.order,
+      active: table?.turn.playerId,
+      tieBreak: table?.tieBreak,
+    }).toEqual({
+      cards: staying,
+      order: [players[3].id, players[4].id],
+      active: players[3].id,
+      tieBreak: null,
+    });
+  });
 });
