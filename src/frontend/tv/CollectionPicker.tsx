@@ -32,26 +32,28 @@ export const CollectionPicker = ({
 
   return (
     <div className={styles.collections} data-testid="collections">
-      <div className={styles.grid} role="group" aria-label={t.collectionsLabel}>
-        {shown.map((collection) => {
-          const { code, name, icon, color } = collection;
-          const on = status.picked.includes(code);
+      {shown.length > 0 && (
+        <div className={styles.grid} role="group" aria-label={t.collectionsLabel}>
+          {shown.map((collection) => {
+            const { code, name, icon, color } = collection;
+            const on = status.picked.includes(code);
 
-          return (
-            <CollectionTile
-              key={code}
-              name={name}
-              sub={collection.available ? t.collectionSongs(collection.cards) : t.collectionsFileBroken}
-              icon={isIconName(icon) ? icon : 'vinyl'}
-              color={color}
-              on={on}
-              data-testid={`collection-${code}`}
-              disabled={saving || !collection.available}
-              onClick={() => toggle(code, !on)}
-            />
-          );
-        })}
-      </div>
+            return (
+              <CollectionTile
+                key={code}
+                name={name}
+                sub={collection.available ? t.collectionSongs(collection.cards) : t.collectionsFileBroken}
+                icon={isIconName(icon) ? icon : 'vinyl'}
+                color={color}
+                on={on}
+                data-testid={`collection-${code}`}
+                disabled={saving || !collection.available}
+                onClick={() => toggle(code, !on)}
+              />
+            );
+          })}
+        </div>
+      )}
       {status.folderFound ? (
         <div className={styles.summaryRow}>
           <span className={styles.summary} data-testid="collections-summary">
