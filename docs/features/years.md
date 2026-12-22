@@ -24,7 +24,7 @@ Without an API key AI is not asked: `proposed_ai` stays empty, and another year 
 - Any write error stops the check, and the host sees the reason: the folder is read-only, or another write error. The saved Songs stay saved.
 - With an API key, a check of all Songs also takes the `to-confirm` Songs that AI did not see (an empty `proposed_ai`). It asks only AI and uses the Proposed year in the file. The number of Songs left counts them. A check of chosen Songs always does both look-ups again, so it can ask AI again.
 - One run asks AI about at most 100 Songs (`YEAR_CHECK_AI_LIMIT`). A run starts when the host starts the check, and ends when the queue is empty or the check stops. Songs that the host adds meanwhile belong to the same run. At the limit the check stops and says so. The Song that waited for AI gets `to-confirm` with an empty `proposed_ai`, so the next run asks about it.
-- When AI does not answer (a bad key, no credits, a rate limit, no network), the check stops and shows a message. The saved Songs stay saved. The failed Song keeps its old status.
+- When AI does not answer (a bad key, no credits, a rate limit, no network, no web search), the check stops and shows a message. The saved Songs stay saved. The failed Song keeps its old status.
 - The Song list shows a warning for an Unsure year: "MusicBrainz: 1990" with the Proposed year, or "MusicBrainz: brak" when there was no match. The warning stays until the host decides, also after a server restart.
 - On a warning the host chooses: "Zostaw" keeps the Collection year, the MusicBrainz button takes the Proposed year (no button without one), and "Wpisz rok" opens the song editor. Each choice writes the year and the status `confirmed` into every row of the Song, in every Collection file that has it: the year is now a Confirmed year. The Proposed year stays in the file. A Song with one `confirmed` row is never checked again. The host can also change the year of an `auto-confirmed` Song: the status becomes `confirmed`. A save in the song editor confirms the year too, also when the year stays the same. This is how the host confirms a Song that has no warning.
 - All Collections are of the same kind: a Year check checks the Songs of every Collection, and the host can change the year of every Song. The app ignores the `year_source` column of older files.
@@ -36,7 +36,7 @@ The Original year is the earliest `first-release-date` among the hits with a Mus
 
 ## AI answer rule
 
-Claude gets the title and the artist, and the question for the year of the first release of the recording: not a remaster, a compilation or a live version. It does not get the Collection year or the MusicBrainz year, so its answer is independent. It can search the web twice for one Song. The last line of the answer must be a year from 1900 to 2100. Any other answer, a refusal and a cut-off answer count as `unknown`.
+Claude gets the title and the artist, and the question for the year of the first release of the recording: not a remaster, a compilation or a live version. It does not get the Collection year or the MusicBrainz year, so its answer is independent. It can search the web twice for one Song. The last line of the answer must be a year from 1900 to 2100. Any other answer, a refusal and a cut-off answer count as `unknown`. When the web search was down during the question, `unknown` is not an answer: the check stops. A year that Claude gives without that search counts.
 
 ## Design
 
@@ -81,8 +81,10 @@ Design notes:
 - The look-up searches with the CSV title and artist, or with the host's edited text when there is one.
 - An empty cleaned query or a bad query (400) is "no match" for that song and the queue goes on. A timeout (15 s), a network error, any other 4xx or 5xx (429 and 503 only after the retries), or an answer without a list of recordings stops the queue. The check then writes nothing for that song: such an answer says nothing about its year.
 - The API key comes only from the env (`ANTHROPIC_API_KEY`). It is not in the logs and never goes to the browser. `YEAR_CHECK_AI_MODEL` changes the model.
-- The official SDK sends the requests and retries a rate limit, a server error and a network error. A 401, 403 or 429 after that stops the check.
+- The official SDK sends the requests and retries a rate limit, a server error and a network error. A 401, 403, 408, 409, 429 or 5xx after that stops the check.
 - Any other 4xx answer can be about one Song or about the account: no credits and a reached spend limit are also a 400. So the client then sends one very short request without the Song. When the API takes it, only the Song was refused and the answer is `unknown`. When the API refuses it too, the check stops. Without this step, an empty account would write `unknown` for every Song.
+- A failed web search comes in a normal answer (200) as an error code. Only `too_many_requests` and `unavailable` mean an outage. `max_uses_exceeded` is the limit of 2 searches.
+- One request to Claude, with its retries, may take 285 s. Then the check stops, and the question is not sent again, because Claude may already count it as paid. The limit is under 300 s on purpose: after 300 s without an answer Node ends the request itself, and the SDK then sends the question again.
 - The answer is the last line of a text and not structured output: the docs do not say that structured output works with the web search of Claude Opus 5.5, because web search always adds citations.
 - The web search runs without the code filter of newer tools (`allowed_callers: ['direct']`). With the filter, the limit of 2 searches starts again when a long answer pauses.
 - When the check stops, the server log has the message of the error and of its causes, but not the error itself: it can hold the headers of the request.

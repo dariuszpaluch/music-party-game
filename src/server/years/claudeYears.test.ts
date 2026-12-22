@@ -2,6 +2,7 @@ import { createClaudeYears } from './claudeYears';
 
 const SONG = { title: 'Bad Bad Leroy Brown - 2004 Remaster', artist: 'Jim Croce' };
 const KEY = 'sk-ant-test-key';
+const SENDS_WITH_RETRIES = 3;
 const USAGE = {
   input_tokens: 1200,
   output_tokens: 80,
@@ -17,6 +18,7 @@ const answer = (status: number, body: unknown): Response =>
   });
 const text = (value: string) => ({ type: 'text', text: value });
 const search = (content: unknown = []) => ({ type: 'web_search_tool_result', tool_use_id: 'srvtoolu_1', content });
+const failedSearch = (errorCode: string) => search({ type: 'web_search_tool_result_error', error_code: errorCode });
 const message = (content: unknown[], stopReason = 'end_turn'): Response =>
   answer(200, { id: 'msg_1', type: 'message', role: 'assistant', content, stop_reason: stopReason, usage: USAGE });
 const refused = (status: number, type = 'invalid_request_error'): Response =>
@@ -45,6 +47,10 @@ const setup = (answers: Response[]) => {
 };
 
 describe('createClaudeYears', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('asks the model for the first release of the recording, with at most 2 web searches', async () => {
     const { client, bodies } = setup([message([text('1973')])]);
     await expect(client.findYear(SONG)).resolves.toBe(1973);
@@ -87,6 +93,27 @@ describe('createClaudeYears', () => {
     },
   );
 
+  it.each([['too_many_requests'], ['unavailable']])(
+    'fails when a web search ended with %s and the answer has no year',
+    async (errorCode) => {
+      const { client } = setup([message([failedSearch(errorCode), text('unknown')])]);
+      await expect(client.findYear(SONG)).rejects.toThrow(errorCode);
+    },
+  );
+
+  it('fails when the web search failed in a paused part of the answer', async () => {
+    const { client } = setup([message([failedSearch('unavailable')], 'pause_turn'), message([text('unknown')])]);
+    await expect(client.findYear(SONG)).rejects.toThrow('unavailable');
+  });
+
+  it.each([
+    ['a year in spite of a failed search', 'unavailable', '1973', 1973],
+    ['`unknown` after too many searches', 'max_uses_exceeded', 'unknown', 'unknown'],
+  ])('takes %s', async (_, errorCode, lastLine, expected) => {
+    const { client } = setup([message([failedSearch(errorCode), text(lastLine)])]);
+    await expect(client.findYear(SONG)).resolves.toBe(expected);
+  });
+
   it('sends a paused answer back unchanged and reads the rest', async () => {
     const paused = [{ type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_search', input: { query: 'croce' } }];
     const { client, bodies } = setup([message(paused, 'pause_turn'), message([text('1973')])]);
@@ -125,13 +152,36 @@ describe('createClaudeYears', () => {
     expect(bodies).toHaveLength(1);
   });
 
-  it.each([
-    ['429', () => refused(429, 'rate_limit_error')],
-    ['500', () => refused(500, 'api_error')],
-  ])('fails on %s after the retries of the client', async (status, busy) => {
-    const { client, bodies } = setup(Array.from({ length: 9 }, busy));
-    await expect(client.findYear(SONG)).rejects.toMatchObject({ status: Number(status) });
-    expect(bodies.length).toBeGreaterThan(1);
+  it.each([[408], [409], [429], [500], [529]])(
+    'fails on %i after the retries, also when the API works again',
+    async (status) => {
+      const { client, bodies } = setup([
+        ...Array.from({ length: SENDS_WITH_RETRIES }, () => refused(status, 'api_error')),
+        message([], 'max_tokens'),
+      ]);
+      await expect(client.findYear(SONG)).rejects.toMatchObject({ status });
+      expect(bodies).toEqual(Array.from({ length: SENDS_WITH_RETRIES }, () => bodies[0]));
+    },
+  );
+
+  it('sends a question that gets no answer in time only once', async () => {
+    const timeLimit = AbortSignal.timeout(20);
+    jest.spyOn(AbortSignal, 'timeout').mockReturnValue(timeLimit);
+    let sent = 0;
+    const client = createClaudeYears({
+      apiKey: KEY,
+      model: 'claude-opus-5-5',
+      log: jest.fn(),
+      fetch: (_url, init) => {
+        sent += 1;
+
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        });
+      },
+    });
+    await expect(client.findYear(SONG)).rejects.toThrow('no answer');
+    expect(sent).toBe(1);
   });
 
   it('fails on a network error, and the error does not hold the key', async () => {
