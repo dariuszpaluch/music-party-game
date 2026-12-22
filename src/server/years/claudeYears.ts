@@ -32,7 +32,7 @@ const questionOf = ({ title, artist }: AskedSong): string =>
 Title: ${JSON.stringify(title)}
 Artist: ${JSON.stringify(artist)}
 
-Take the year of the first release of the recording, as a single or on an album. Do not take the year of a remaster, a compilation or a live version. The title can name a later edition, for example "2004 Remaster": give the year of the original recording. Search the web when you are not sure.
+Take the year of the first release of the recording, as a single or on an album. Do not take the year of a remaster, a compilation or a live version. The title can name a later release, for example "2004 Remaster": give the year of the original recording. Search the web when you are not sure.
 
 End your answer with one line that holds only the year in four digits, or only the word unknown when you cannot find the year.`;
 
