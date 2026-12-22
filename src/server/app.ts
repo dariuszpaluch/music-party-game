@@ -19,7 +19,7 @@ import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
-import { MusicError, type MusicBackend } from './music/musicPlayer';
+import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
@@ -37,8 +37,7 @@ export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_BAD_REQUEST = 400;
-/** A reload of the TV page closes its stream for a moment: the Background music waits this long before it stops (ms). */
-const NO_TV_GRACE_MS = 10_000;
+export const NO_TV_GRACE_MS = 10_000;
 
 const baseManifest = pwaManifest({
   name: 'Music Party',
@@ -123,42 +122,19 @@ export const createApp = ({
   });
   const game = createGameDocument(store);
   let noTvTimeout: ReturnType<typeof setTimeout> | undefined;
-  // `stopApp` runs before the server closes the TV streams: their close must not start a new timeout.
-  let isStopped = false;
-
-  // Only the Background music stops: a Turn song keeps playing when the TV drops for a moment.
-  const stopBackgroundMusicWithNoTv = async (): Promise<void> => {
-    if (hub.hasTv() || (await game.get()).phase === 'playing') {
-      return;
-    }
-
-    effects.backgroundMusic.stop();
-
-    try {
-      await music.player.pause((await musicRoutes.speaker()).id);
-    } catch (error) {
-      // A problem of the Background music is silent, as with no speaker or no Spotify login.
-      if (!(error instanceof MusicError)) {
-        throw error;
-      }
-    }
-  };
+  let isAppStopped = false;
 
   const hub = createHub({
     now: () => now().getTime(),
     log,
     awayAfterMs,
     onLastTvLeft: () => {
-      if (isStopped) {
+      if (isAppStopped) {
         return;
       }
 
       clearTimeout(noTvTimeout);
-      noTvTimeout = setTimeout(() => {
-        stopBackgroundMusicWithNoTv().catch((error: unknown) =>
-          console.error(`[${NAME}] background music stop failed:`, error instanceof Error ? error.message : error),
-        );
-      }, NO_TV_GRACE_MS).unref();
+      noTvTimeout = setTimeout(() => void effects.stopBackgroundMusic(), NO_TV_GRACE_MS).unref();
     },
   });
   const saveChange = createChangeGame(game, hub, log);
@@ -248,7 +224,7 @@ export const createApp = ({
 
   app.locals.stopTimers = (): void => {
     clockTimer.stop();
-    isStopped = true;
+    isAppStopped = true;
     clearTimeout(noTvTimeout);
     effects.backgroundMusic.stop();
   };

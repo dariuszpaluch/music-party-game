@@ -136,7 +136,6 @@ describe('song list routes (host)', () => {
     }
   };
 
-  /** The Background music plays only while a TV stream is open. The server closes it at the end of the test. */
   const openTv = async (): Promise<void> => {
     expect((await fetch(`${url}/api/host/events`, { headers: HOST })).status).toBe(200);
   };

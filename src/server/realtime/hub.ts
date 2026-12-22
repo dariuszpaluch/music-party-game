@@ -10,7 +10,6 @@ export type Viewer = { kind: 'tv' } | { kind: 'player'; playerId: string };
 export type Hub = {
   open: (req: Request, res: Response, viewer: Viewer, state: GameState) => void;
   publish: (state: GameState) => void;
-  /** True while at least one TV stream is open. */
   hasTv: () => boolean;
 };
 

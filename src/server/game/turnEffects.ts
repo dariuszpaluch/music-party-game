@@ -197,7 +197,7 @@ export const createTurnEffects = ({
   const isGameRunning = async (): Promise<boolean> => (await game.get()).phase === 'playing';
 
   const playBackgroundNow = async (spotifyId: string): Promise<BackgroundPlay> => {
-    if (await isGameRunning()) {
+    if (!canPlayBackground() || (await isGameRunning())) {
       return 'silent';
     }
 
@@ -222,13 +222,30 @@ export const createTurnEffects = ({
     }
   };
 
+  const backgroundMusic = createBackgroundMusic({
+    songs: backgroundSongs,
+    play: (spotifyId) => serial(() => playBackgroundNow(spotifyId)),
+    random,
+    canPlay: canPlayBackground,
+  });
+
+  const stopBackgroundNow = async (): Promise<void> => {
+    try {
+      if (canPlayBackground() || (await isGameRunning())) {
+        return;
+      }
+
+      backgroundMusic.stop();
+      await player.pause((await speaker()).id);
+    } catch (error) {
+      problemOf(error);
+    }
+  };
+
   return {
-    backgroundMusic: createBackgroundMusic({
-      songs: backgroundSongs,
-      play: (spotifyId) => serial(() => playBackgroundNow(spotifyId)),
-      random,
-      canPlay: canPlayBackground,
-    }),
+    backgroundMusic,
+    /** Stops the Background music and pauses the speaker, only while no TV is open and no game runs. Never throws. */
+    stopBackgroundMusic: () => serial(stopBackgroundNow),
     seekTurn: (deltaMs: number) => serial(() => seekNow(deltaMs)),
     playTurn: () => serial(() => playNow()),
     replaySong: () => serial(() => playNow(true)),
