@@ -11,9 +11,12 @@ import { Input } from '../ui/Input';
 import { useMediaQuery } from '../ui/useMediaQuery';
 import { addPlayer } from './addPlayer';
 import styles from './LobbyPlayers.module.css';
+import { lobbySizes, type LobbySizes } from './lobbySizes';
 import { useTvText } from './tvLang';
 
-const SHORT_TV = '(max-height: 900px)';
+const TALL_CARDS_MIN_HEIGHT_PX = 1079;
+const SHORT_TV = `(height < ${TALL_CARDS_MIN_HEIGHT_PX}px)`;
+const PLUS_SHARE = 0.4;
 
 const QuickAdd = (): ReactNode => {
   const t = useTvText();
@@ -64,36 +67,51 @@ const QuickAdd = (): ReactNode => {
   );
 };
 
-const PlayerCard = ({ player, compact }: { player: PublicPlayer; compact: boolean }): ReactNode => {
+const Device = ({ phone, look }: { phone: boolean; look: LobbySizes['device'] }): ReactNode => {
   const t = useTvText();
+  const title = phone ? t.devicePhoneTitle : t.devicePhonelessTitle;
 
   return (
-    <li
-      className={styles.card}
-      style={{ '--ring': player.color } as CSSProperties}
-      data-testid="player-chip"
-      data-player-id={player.id}
+    <Chip
+      role="img"
+      title={title}
+      aria-label={title}
+      className={styles.device}
+      tone={phone ? 'neutral' : 'yellow'}
+      size={look === 'icon' ? 'icon' : 'sm'}
+      icon={phone ? 'smartphone' : 'user-check'}
+      data-testid="player-device"
+      data-device={phone ? 'phone' : 'phoneless'}
     >
-      <Chip
-        className={styles.device}
-        tone={player.phone ? 'neutral' : 'yellow'}
-        size="sm"
-        icon={player.phone ? 'smartphone' : 'user-check'}
-        title={player.phone ? t.devicePhoneTitle : t.devicePhonelessTitle}
-        data-testid="player-device"
-        data-device={player.phone ? 'phone' : 'phoneless'}
-      >
-        {!player.phone && t.devicePhoneless}
-      </Chip>
-      <Avatar avatar={player.avatar} name={player.name} color={player.color} size={compact ? 64 : 104} />
-      <span className={styles.name}>{player.name}</span>
-    </li>
+      {look === 'chip' && !phone && t.devicePhoneless}
+    </Chip>
   );
 };
 
+const PlayerCard = ({ player, sizes }: { player: PublicPlayer; sizes: LobbySizes }): ReactNode => (
+  <li
+    className={styles.card}
+    style={{ '--ring': player.color } as CSSProperties}
+    data-testid="player-chip"
+    data-player-id={player.id}
+  >
+    <Device phone={player.phone} look={sizes.device} />
+    <Avatar avatar={player.avatar} name={player.name} color={player.color} size={sizes.avatarSize} />
+    <span className={styles.name}>{player.name}</span>
+  </li>
+);
+
 export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; onManage: () => void }): ReactNode => {
   const t = useTvText();
-  const compact = useMediaQuery(SHORT_TV);
+  const sizes = lobbySizes(players.length, useMediaQuery(SHORT_TV) ? 'short' : 'tall');
+  const cardVars = {
+    '--columns': sizes.columns,
+    '--avatar': `${sizes.avatarSize}px`,
+    '--card-top': `${sizes.paddingTop}px`,
+    '--card-bottom': `${sizes.paddingBottom}px`,
+    '--card-space': `${sizes.avatarNameSpace}px`,
+    '--name-size': `${sizes.nameFontSize}px`,
+  } as CSSProperties;
 
   return (
     <section className={styles.table} aria-labelledby="table-title">
@@ -115,13 +133,15 @@ export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; o
         </Button>
       </div>
       <QuickAdd />
-      <ul className={styles.cards}>
+      <ul className={`${styles.cards} ${styles[sizes.density]}`} style={cardVars}>
         {players.map((player) => (
-          <PlayerCard key={player.id} player={player} compact={compact} />
+          <PlayerCard key={player.id} player={player} sizes={sizes} />
         ))}
-        <li className={styles.waiting} data-testid="lobby-waiting">
-          <Icon name="plus" size={40} />
-          <span>{t.waiting}</span>
+        <li className={`${styles.card} ${styles.waiting}`} data-testid="lobby-waiting">
+          <span className={styles.freePlace}>
+            <Icon name="plus" size={sizes.avatarSize * PLUS_SHARE} />
+          </span>
+          <span className={styles.name}>{t.waiting}</span>
         </li>
       </ul>
     </section>

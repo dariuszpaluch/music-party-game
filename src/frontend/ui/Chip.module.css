@@ -30,6 +30,12 @@
   font-weight: 700;
 }
 
+.icon {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
 .yellow {
   --chip-label: var(--yellow-label);
   --chip-c: var(--yellow);

@@ -89,7 +89,7 @@ On the phone the end screen shows the player's own record in a neon card with a 
 
 ## A turn of a Phoneless player
 
-When the active player is a Phoneless player ("bez telefonu" in the players window), the TV shows a tile "Krok N z 4" next to the player's name (with the live clock of the step), a chip "host gra za <imię>" in the header, and buttons "Tutaj" between the cards. You act for the player:
+When the active player is a Phoneless player ("bez telefonu" in the players window), the TV shows a tile next to the player's name that says what to do now ("Wskaż miejsce", then "Zapytaj o tytuł", with the live clock of the step), a chip "host gra za <imię>" in the header, and buttons "Tutaj" between the cards. You act for the player:
 
 1. **Miejsce.** Click a Position on the timeline, then "Zatwierdź miejsce". The "Wybór miejsca" clock runs as for everyone.
 2. **Czas na odpowiedź.** Type the title and artist the player said and press "Dalej", or press "Na głos" (you judge after the reveal). You can still click another Position. The Answer step clock runs as for everyone.

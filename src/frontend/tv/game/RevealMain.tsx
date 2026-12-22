@@ -10,7 +10,6 @@ import type {
   TvPlayer,
 } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
-import { PlayerAvatar } from '../../shared/PlayerAvatar';
 import { yearColor } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
@@ -21,8 +20,7 @@ import { SongCard } from '../../ui/SongCard';
 import { Tokens } from '../../ui/Tokens';
 import { useTvText } from '../tvLang';
 import { CoverCredit } from './CoverCredit';
-import { StepTag } from './HostPlayPanel';
-import { PlayerBoard } from './PlayerBoard';
+import { PlayerBoard, PlayerTab } from './PlayerBoard';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import styles from './RevealMain.module.css';
 import turnStyles from './TurnMain.module.css';
@@ -78,26 +76,6 @@ const RevealTimeline = ({
       canCutRow
       data-testid="reveal-timeline"
     />
-  );
-};
-
-const RevealTab = ({ active, outcome }: { active: PublicPlayer; outcome: RevealView['outcome'] }): ReactNode => {
-  const t = useTvText();
-  const isCorrect = outcome === 'right';
-
-  return (
-    <div className={styles.resultRow}>
-      <PlayerAvatar avatar={active.avatar} className={styles.avatar} />
-      {!active.phone && <StepTag n={4} />}
-      <h1 className={styles.playerName} data-testid="active-player">
-        {active.name}
-      </h1>
-      <span className={styles.outcome}>
-        <Chip tone={isCorrect ? 'teal' : 'red'} icon={isCorrect ? 'check' : 'x'} data-testid="reveal-outcome">
-          {t.outcome[outcome]}
-        </Chip>
-      </span>
-    </div>
   );
 };
 
@@ -359,7 +337,7 @@ export const RevealMain = ({
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
       <section className={turnStyles.left}>
         <PlayerBoard
-          tab={<RevealTab active={active} outcome={outcome} />}
+          tab={<PlayerTab player={active} line={{ kind: 'outcome', outcome }} />}
           song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}
           timelineClassName={thief && styles.stolenBox}
         >

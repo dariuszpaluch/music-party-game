@@ -52,24 +52,23 @@ test(
   async ({ party }) => {
     const { tv, active, other, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
     const step = tv.getByTestId('host-step');
-    await expect(tv.getByTestId('turn-state')).toHaveText(`Host klika za ${active} · wskaż miejsce`);
     await expect(tv.getByTestId('host-plays-for')).toHaveText(`host gra za ${active}`);
 
-    await expect(step).toHaveText('Krok 1 z 4 · miejsce');
+    await expect(step).toHaveText('Wskaż miejsce');
     await expect(tv.getByTestId('host-place-confirm')).toBeDisabled();
     await tv.getByTestId(`host-position-${1 - right}`).click();
     await expect(tv.getByTestId('host-place-confirm')).toBeEnabled();
     await tv.getByTestId(`host-position-${right}`).click();
     await tv.getByTestId('host-place-confirm').click();
 
-    await expect(step).toHaveText('Krok 2 z 4 · czas na odpowiedź');
-    await expect(tv.getByTestId('turn-state')).toHaveText('Miejsce zapisane · zapytaj o tytuł');
+    await expect(step).toHaveText('Zapytaj o tytuł');
     await expectPanelOnScreen(tv);
     await tv.getByTestId('host-title').fill('nie ta piosenka');
     await tv.getByTestId('host-artist').fill('nikt');
     await tv.getByTestId('host-next').click();
 
-    await expect(tv.getByTestId('turn-state')).toHaveText('Krok 3 z 4 · kto kradnie?');
+    await expect(tv.getByTestId('turn-song').getByTestId('steal-countdown')).toBeVisible();
+    await expect(tv.getByTestId('turn-state')).toHaveCount(0);
     await tv.getByTestId('host-steal-for').filter({ hasText: other }).click();
     await expect(tv.getByTestId('host-play')).toContainText(`${other} kradnie`);
     await expectPanelOnScreen(tv);
@@ -84,7 +83,8 @@ test(
     await tv.getByTestId('host-end-steal').click();
 
     await expect(tv.getByTestId('reveal')).toBeVisible();
-    await expect(step).toHaveText('Krok 4 z 4');
+    await expect(step).toHaveCount(0);
+    await expect(tv.getByTestId('reveal-outcome')).toHaveText('dobre miejsce');
     await expect(tv.getByTestId('verdict-give')).toHaveText('Dobrze · +1 żeton');
     await expect(tv.getByTestId('verdict-no')).toHaveText('Źle');
     await tv.getByTestId('verdict-give').click();
@@ -98,7 +98,7 @@ test(
 
     await tv.getByTestId('next-turn').click();
     await expect(tv.getByTestId('active-player')).toHaveText(other);
-    await expect(step).toHaveText('Krok 1 z 4 · miejsce');
+    await expect(step).toHaveText('Wskaż miejsce');
   },
 );
 

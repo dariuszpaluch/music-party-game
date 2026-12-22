@@ -66,6 +66,34 @@ test('the rules open on the TV from the info icon, with the animation and back t
   await tv.getByTestId('intro-skip').click();
   await expect(rules).toBeVisible();
 
+  const tiles = rules.getByRole('listitem');
+  await expect(tiles.getByRole('heading')).toHaveText([
+    'Cel gry',
+    'Na start',
+    'Twoja tura',
+    'Pomiń piosenkę · 1 żeton',
+    'Tytuł · +1 żeton',
+    'Kradzież · 1 żeton',
+    'Odsłona',
+    'Wymiana',
+  ]);
+
+  for (const tile of await tiles.all()) {
+    await expect(tile, 'the whole rule is in view').toBeInViewport({ ratio: 1 });
+    const icon = await tile.locator('svg').boundingBox();
+    const title = await tile.getByRole('heading').boundingBox();
+
+    if (!icon || !title) {
+      throw new Error('the rule is not laid out');
+    }
+
+    expect(icon.x + icon.width, 'the icon is beside the title').toBeLessThan(title.x);
+    expect(icon.y + icon.height / 2).toBeGreaterThan(title.y);
+    expect(icon.y + icon.height / 2).toBeLessThan(title.y + title.height);
+  }
+
+  expect(await rules.evaluate((screen) => screen.scrollHeight - screen.clientHeight)).toBe(0);
+
   await tv.getByTestId('rules-close').click();
   await expect(rules).toBeHidden();
   await expect(tv.getByTestId('tv-game')).toBeVisible();

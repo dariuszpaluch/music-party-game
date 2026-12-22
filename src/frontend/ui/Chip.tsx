@@ -5,11 +5,18 @@ import { Icon, type IconName } from './Icon';
 
 export type ChipTone = 'neutral' | 'yellow' | 'steal' | 'red' | 'teal' | 'blue' | 'orange' | 'purple';
 
+const ICON_LOOK = {
+  sm: { size: 14, strokeWidth: 2.4 },
+  md: { size: 16, strokeWidth: 2.4 },
+  icon: { size: 18, strokeWidth: 2 },
+} as const;
+
 type ChipOwnProps = {
   children: ReactNode;
   tone?: ChipTone;
   solid?: boolean;
-  size?: 'sm' | 'md';
+  /** `icon`: the bare icon in the colour of the tone, with no pill. */
+  size?: keyof typeof ICON_LOOK;
   icon?: IconName;
   iconRight?: IconName;
 };
@@ -30,12 +37,11 @@ export const Chip = ({
   iconRight,
   ...native
 }: ChipProps): ReactNode => {
-  const iconSize = size === 'sm' ? 14 : 16;
   const content = (
     <>
-      {icon && <Icon name={icon} size={iconSize} strokeWidth={2.4} />}
+      {icon && <Icon name={icon} {...ICON_LOOK[size]} />}
       {children}
-      {iconRight && <Icon name={iconRight} size={iconSize} strokeWidth={2.4} />}
+      {iconRight && <Icon name={iconRight} {...ICON_LOOK[size]} />}
     </>
   );
   const classes = (extra?: string): string =>

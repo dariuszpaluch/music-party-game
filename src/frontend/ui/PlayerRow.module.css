@@ -134,6 +134,27 @@
   white-space: nowrap;
 }
 
+.actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row:has(.actions > :nth-child(2)) {
+  gap: 8px;
+  padding-inline: 8px;
+}
+
+.row:has(.actions > :nth-child(2)) .tokens {
+  --size: 14px;
+  gap: 3px;
+}
+
+.actions:has(> :nth-child(2)) button {
+  --btn-px: 8px;
+}
+
 .count {
   position: relative;
   display: flex;

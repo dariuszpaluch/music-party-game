@@ -87,12 +87,6 @@ export const TurnMain = ({
   const thief = steal?.thief;
   const hostSelectsForThief =
     step === 'steal' && thief?.selecting && players.find(({ id }) => id === thief.playerId)?.phone === false;
-  const hostStatus = {
-    place: t.hostStatus.place(active.name),
-    answerStep: t.hostStatus.answerStep,
-    steal: t.hostStatus.steal,
-  };
-  const turnState = turnStep ? hostStatus[turnStep] : askState;
   const shownPosition = position ?? confirmedSelection ?? (turnStep === 'place' ? hostSelection : null);
   const mysteryPosition = hostSelects ? null : (position ?? confirmedSelection);
   const pointed = position === null && mysteryPosition !== null;
@@ -182,7 +176,7 @@ export const TurnMain = ({
     <main className={styles.main}>
       <section className={styles.left} ref={left} data-host-panel={hasHostPanel}>
         <PlayerBoard
-          tab={<PlayerTab player={active} status={turnState} />}
+          tab={<PlayerTab player={active} line={askState === null ? null : { kind: 'status', text: askState }} />}
           song={
             <TurnSong
               hostStep={turnStep}

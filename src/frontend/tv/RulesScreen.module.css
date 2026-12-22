@@ -38,7 +38,7 @@
   flex: 1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
+  align-content: start;
   gap: 16px;
   margin: 0;
   padding: 0;
@@ -49,9 +49,16 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 22px;
+  padding: 20px 22px;
   border-radius: var(--radius-xl);
   background: var(--surface);
+}
+
+.ruleHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
 }
 
 .tile {
@@ -67,16 +74,15 @@
 }
 
 .ruleTitle {
-  margin-top: 4px;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 800;
   line-height: 1.1;
   color: var(--accent);
 }
 
 .ruleText {
-  font-size: 19px;
-  line-height: 1.38;
+  font-size: 18px;
+  line-height: 1.36;
   color: var(--text-2);
 }
