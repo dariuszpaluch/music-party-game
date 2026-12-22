@@ -36,6 +36,7 @@ const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
   collection: collectionFilterSchema.default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
+  edited: spotifyIdText.optional(),
   limit: z.coerce.number().int().min(1).max(MAX_SONGS_LIMIT).default(SONGS_PAGE_SIZE),
 });
 const switchSchema = z.object({
@@ -127,7 +128,7 @@ export const createSongRoutes = ({
   };
 
   host.get('/songs', async (req, res) => {
-    const { q, collection, tab, limit } = parseWith(querySchema, req.query);
+    const { q, collection, tab, edited, limit } = parseWith(querySchema, req.query);
     const loaded = await catalog();
     const { collections, picked } = loaded;
     const songsToCheck = await findSongsToCheck();
@@ -179,6 +180,7 @@ export const createSongRoutes = ({
       .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
     const body: SongsPage = {
       items: matching.slice(0, limit),
+      edited: edited === undefined ? undefined : bySpotifyId.get(edited),
       total: matching.length,
       scope: all.length,
       switchedOff: all.filter(({ switchedOn }) => !switchedOn).length,

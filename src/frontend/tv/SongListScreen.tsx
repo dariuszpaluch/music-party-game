@@ -64,8 +64,9 @@ export const SongListScreen = ({
     save,
     confirmYear,
     canConfirmYear,
-  } = useSongs({ q, collection, tab, limit, refreshKey });
+  } = useSongs({ q, collection, tab, limit, edited: editing?.spotifyId, refreshKey });
   const items = data?.items ?? [];
+  const loadedSongs = data?.edited ? [...items, data.edited] : items;
   const hasMore = data !== undefined && items.length === limit && data.total > limit;
   const selectedIds = items.map(({ spotifyId }) => spotifyId).filter((id) => selected.has(id));
   const isAllSelected = items.length > 0 && selectedIds.length === items.length;
@@ -350,7 +351,7 @@ export const SongListScreen = ({
       </footer>
       {editing && (
         <SongEditDialog
-          song={items.find((row) => row.spotifyId === editing.spotifyId) ?? editing}
+          song={loadedSongs.find((row) => row.spotifyId === editing.spotifyId) ?? editing}
           canPreview={canPreview}
           onSave={save}
           onPreview={preview}

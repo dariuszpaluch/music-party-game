@@ -106,6 +106,30 @@ describe('SongEditDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('follows a new year of the song until the host types or chooses one', async () => {
+    render({ year: 2004 });
+    type('song-edit-title', 'Nowy');
+    render({ year: 1973, unsure: false, source: 'auto-confirmed' });
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1973');
+    await act(async () => click('song-edit-save'));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ year: 1973 }), {
+      title: 'Nowy',
+      artist: 'Newer',
+      year: 1973,
+    });
+
+    type('song-edit-year', '1980');
+    render({ year: 1990 });
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1980');
+  });
+
+  it('keeps the year that the host chose with a button when the song gets another year', () => {
+    render();
+    act(() => choiceButtons()[0].click());
+    render({ year: 1973 });
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1997');
+  });
+
   it('"Zostaw" shows the Collection year as chosen, also after another choice', () => {
     render();
     act(() => choiceButtons()[1].click());

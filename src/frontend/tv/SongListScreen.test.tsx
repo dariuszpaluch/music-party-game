@@ -387,6 +387,16 @@ describe('SongListScreen', () => {
       );
     });
 
+    it('shows the new year in the open editor when the check settles the song and it leaves the tab', async () => {
+      page = pageOf([unsureSong('T1'), unsureSong('T2')]);
+      await open();
+      await click(byTestId('song-edit')[0]);
+      expect(calls.at(-1)!.url).toContain('edited=T1');
+      page = { ...pageOf([unsureSong('T2')]), edited: { ...song('T1', 'T1'), year: 1973, source: 'auto-confirmed' } };
+      await click(byTestId('song-switch')[1]);
+      expect(byTestId<HTMLInputElement>('song-edit-year')[0].value).toBe('1973');
+    });
+
     it('reads the list again after a check start that begins no run', async () => {
       await open();
       page = { ...page, toCheck: 0 };

@@ -47,18 +47,19 @@ export const SongEditDialog = ({
   const e = t.songEdit;
   const [title, setTitle] = useState(song.title);
   const [artist, setArtist] = useState(song.artist);
-  const [yearText, setYearText] = useState(String(song.year));
+  const [typedYear, setTypedYear] = useState<string>();
   const [hasChosenYear, setHasChosenYear] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const yearText = typedYear ?? String(song.year);
   const year = Number(yearText);
   const status = hasChosenYear ? 'confirmed' : yearStatusOf(song, yearText);
   const chosenYear = status === 'confirmed' ? year : null;
 
   const chooseYear = (choice: number): void => {
-    setYearText(String(choice));
+    setTypedYear(String(choice));
     setHasChosenYear(true);
   };
 
@@ -149,7 +150,7 @@ export const SongEditDialog = ({
               value={yearText}
               className={styles.year}
               data-testid="song-edit-year"
-              onChange={(event) => setYearText(event.target.value)}
+              onChange={(event) => setTypedYear(event.target.value)}
             />
             {song.unsure && <YearChoices song={song} chosenYear={chosenYear} onChoose={chooseYear} />}
           </div>

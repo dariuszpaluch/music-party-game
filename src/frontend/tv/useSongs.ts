@@ -15,6 +15,8 @@ export type SongsQuery = {
   tab: SongTab;
   /** How many of the first rows to load. */
   limit: number;
+  /** The Spotify id of the song in the editor: `data.edited` keeps it when it leaves the rows. */
+  edited?: string;
   /** A new value reads the page again, e.g. when the year check saved a result. */
   refreshKey?: string;
 };
@@ -40,7 +42,7 @@ const problemText = async (
   return year[code] ?? music[code] ?? game[code] ?? fallback;
 };
 
-export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) => {
+export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: SongsQuery) => {
   const t = useTvText();
   const [data, setData] = useState<SongsPage>();
   const [loadedCollection, setLoadedCollection] = useState<SongCollectionFilter>();
@@ -53,7 +55,7 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
 
   useEffect(() => {
     const abort = new AbortController();
-    const params = new URLSearchParams({ q, collection, tab, limit: String(limit) });
+    const params = new URLSearchParams({ q, collection, tab, limit: String(limit), ...(edited && { edited }) });
     fetch(`/api/host/songs?${params}`, { signal: abort.signal })
       .then((res) => (res.ok ? (res.json() as Promise<SongsPage>) : Promise.reject(new Error(String(res.status)))))
       .then((next) => {
@@ -77,7 +79,7 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
       });
 
     return () => abort.abort();
-  }, [q, collection, tab, limit, version, refreshKey]);
+  }, [q, collection, tab, limit, edited, version, refreshKey]);
 
   useEffect(() => {
     if (rowsMovedAt === undefined) {

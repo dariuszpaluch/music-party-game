@@ -215,6 +215,14 @@ describe('song list routes (host)', () => {
     expect((await fetch(`${url}/api/host/songs?limit=0`)).status).toBe(400);
   });
 
+  it('gives the edited song also when the search or the tab leaves it out', async () => {
+    const id = 'AAAAAAAAAAAAAAAAAAAAA1';
+    const page = await list(`?q=yes&tab=unsure&edited=${id}`);
+    expect(page.items).toEqual([]);
+    expect(page.edited).toMatchObject({ spotifyId: id, year: 1973 });
+    expect(await list()).not.toHaveProperty('edited');
+  });
+
   it('switches many songs off and on at once', async () => {
     const ids = ['AAAAAAAAAAAAAAAAAAAAA1', 'AAAAAAAAAAAAAAAAAAAAA2'];
     expect((await post('/songs/switch', { spotifyIds: ids, switchedOn: false })).status).toBe(204);

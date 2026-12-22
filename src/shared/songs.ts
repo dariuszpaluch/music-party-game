@@ -42,6 +42,8 @@ export type SongRow = {
 export type SongsPage = {
   /** The first rows of the sorted list, up to the `limit` of the request. */
   items: SongRow[];
+  /** The song that the request names as `edited`, also when the search, the tab or the `limit` leaves it out. */
+  edited?: SongRow;
   total: number;
   scope: number;
   switchedOff: number;
