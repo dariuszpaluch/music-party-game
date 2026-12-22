@@ -295,6 +295,12 @@ describe('a game with a deck of Spotify links only (routes)', () => {
   const loading = async () =>
     ((await (await fetch(`${party.url}/api/host/game/loading`)).json()) as { progress: unknown }).progress;
 
+  const untilLoading = async (): Promise<void> => {
+    for (let i = 0; i < 100 && !(await loading()); i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  };
+
   const untilDeckHas = async (cards: number): Promise<void> => {
     for (let i = 0; i < 100 && (await party.game()).table!.deck.length < cards; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 10));
@@ -305,7 +311,7 @@ describe('a game with a deck of Spotify links only (routes)', () => {
     await party.readyToStart(LINK_ONLY_GUESTS);
 
     const started = party.send('/api/host/game/start');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await untilLoading();
     expect(await loading()).toEqual({ done: 0, total: 5 });
     expect((await party.send('/api/host/game/start')).status).toBe(400);
     release();
