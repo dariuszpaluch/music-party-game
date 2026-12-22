@@ -77,10 +77,12 @@ test(
 
     for (const height of [810, 1080]) {
       await tv.setViewportSize({ width: 1440, height });
-      const card = await tv.getByTestId('player-chip').first().boundingBox();
-      const waiting = await tv.getByTestId('lobby-waiting').boundingBox();
-      expect(waiting?.width, `${height}`).toBeCloseTo(card?.width ?? 0, 0);
-      expect(waiting?.height, `${height}`).toBeCloseTo(card?.height ?? 0, 0);
+      await expect(async () => {
+        const card = await tv.getByTestId('player-chip').first().boundingBox();
+        const waiting = await tv.getByTestId('lobby-waiting').boundingBox();
+        expect(waiting?.width, `${height}`).toBeCloseTo(card?.width ?? 0, 0);
+        expect(waiting?.height, `${height}`).toBeCloseTo(card?.height ?? 0, 0);
+      }).toPass({ timeout: 5_000 });
     }
 
     const field = await tv.getByTestId('quick-add-name').boundingBox();
