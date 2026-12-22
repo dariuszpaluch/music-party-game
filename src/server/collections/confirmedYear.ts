@@ -1,6 +1,6 @@
-import { randomUUID } from "crypto";
-import { readdir, readFile, rename, rm, stat, writeFile } from "fs/promises";
-import path from "path";
+import { randomUUID } from 'crypto';
+import { readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises';
+import path from 'path';
 
 import {
   parseCollectionCsv,
@@ -8,16 +8,12 @@ import {
   STATUS_COLUMN,
   type CollectionFileRow,
   type SongYearStatus,
-} from "./parseCsv";
-import {
-  appendYearChanges,
-  YEAR_CHANGE_LOG,
-  type YearChange,
-} from "./yearChangeLog";
+} from './parseCsv';
+import { appendYearChanges, YEAR_CHANGE_LOG, type YearChange } from './yearChangeLog';
 
-const CONFIRMED: SongYearStatus = "confirmed";
-const YEAR_COLUMN = "year";
-const UTF8_BOM = "\xEF\xBB\xBF";
+const CONFIRMED: SongYearStatus = 'confirmed';
+const YEAR_COLUMN = 'year';
+const UTF8_BOM = '\xEF\xBB\xBF';
 
 type Cell = { start: number; end: number };
 type CsvRecord = { cells: Cell[]; end: number };
@@ -43,14 +39,14 @@ const scanRecords = (text: string): CsvRecord[] => {
 
     if (char === '"') {
       isQuoted = true;
-    } else if (char === ",") {
+    } else if (char === ',') {
       cells.push({ start, end: at });
       start = at + 1;
-    } else if (char === "\n" || char === "\r" || at === text.length) {
+    } else if (char === '\n' || char === '\r' || at === text.length) {
       cells.push({ start, end: at });
       records.push({ cells, end: at });
       cells = [];
-      at += char === "\r" && text[at + 1] === "\n" ? 1 : 0;
+      at += char === '\r' && text[at + 1] === '\n' ? 1 : 0;
       start = at + 1;
     }
   }
@@ -66,10 +62,7 @@ const cellText = (text: string, { start, end }: Cell): string => {
 
 type Change = { at: number; remove: number; insert: string };
 
-const rowChanges = (
-  record: CsvRecord,
-  values: ReadonlyMap<number, string>,
-): Change[] => {
+const rowChanges = (record: CsvRecord, values: ReadonlyMap<number, string>): Change[] => {
   const { cells } = record;
   const replaced = [...values]
     .filter(([column]) => column < cells.length)
@@ -86,7 +79,7 @@ const rowChanges = (
 
   const tail = Array.from(
     { length: lastColumn - cells.length + 1 },
-    (_, index) => values.get(cells.length + index) ?? "",
+    (_, index) => values.get(cells.length + index) ?? '',
   );
 
   return [
@@ -94,41 +87,25 @@ const rowChanges = (
     {
       at: record.end,
       remove: 0,
-      insert: tail.map((value) => `,${value}`).join(""),
+      insert: tail.map((value) => `,${value}`).join(''),
     },
   ];
 };
 
-const applyChangesInTextOrder = (
-  text: string,
-  changesInTextOrder: Change[],
-): string =>
+const applyChangesInTextOrder = (text: string, changesInTextOrder: Change[]): string =>
   [...changesInTextOrder]
     .reverse()
     .sort((a, b) => b.at - a.at)
-    .reduce(
-      (current, { at, remove, insert }) =>
-        current.slice(0, at) + insert + current.slice(at + remove),
-      text,
-    );
+    .reduce((current, { at, remove, insert }) => current.slice(0, at) + insert + current.slice(at + remove), text);
 
-const lineOf = (text: string, at: number): number =>
-  text.slice(0, at).split(/\r\n|\r|\n/).length;
+const lineOf = (text: string, at: number): number => text.slice(0, at).split(/\r\n|\r|\n/).length;
 
 /** A new column gives a meaning to the cells after the last column, and the write would replace them. */
-const refuseTextAfterLastColumn = (
-  text: string,
-  header: CsvRecord,
-  records: CsvRecord[],
-): void => {
-  const extra = records
-    .flatMap(({ cells }) => cells.slice(header.cells.length))
-    .find((cell) => cellText(text, cell));
+const refuseTextAfterLastColumn = (text: string, header: CsvRecord, records: CsvRecord[]): void => {
+  const extra = records.flatMap(({ cells }) => cells.slice(header.cells.length)).find((cell) => cellText(text, cell));
 
   if (extra) {
-    throw new Error(
-      `Line ${lineOf(text, extra.start)} has text after the last column, so no column can be added`,
-    );
+    throw new Error(`Line ${lineOf(text, extra.start)} has text after the last column, so no column can be added`);
   }
 };
 
@@ -149,23 +126,17 @@ export const setYearInCsv = (
     return null;
   }
 
-  const names = header.cells.map((cell) =>
-    cellText(text, cell).replace(UTF8_BOM, "").toLowerCase(),
-  );
-  const linkCell = names.indexOf("spotify");
+  const names = header.cells.map((cell) => cellText(text, cell).replace(UTF8_BOM, '').toLowerCase());
+  const linkCell = names.indexOf('spotify');
   const rows = records.filter(
-    ({ cells }) =>
-      cells[linkCell] &&
-      spotifyIdOf(cellText(text, cells[linkCell])) === spotifyId,
+    ({ cells }) => cells[linkCell] && spotifyIdOf(cellText(text, cells[linkCell])) === spotifyId,
   );
 
   if (linkCell < 0 || !rows.length) {
     return null;
   }
 
-  const added = [YEAR_COLUMN, STATUS_COLUMN].filter(
-    (name) => !names.includes(name),
-  );
+  const added = [YEAR_COLUMN, STATUS_COLUMN].filter((name) => !names.includes(name));
 
   if (added.length) {
     refuseTextAfterLastColumn(text, header, records);
@@ -181,50 +152,33 @@ export const setYearInCsv = (
         {
           at: header.end,
           remove: 0,
-          insert: added.map((name) => `,${name}`).join(""),
+          insert: added.map((name) => `,${name}`).join(''),
         },
       ]
     : [];
 
   const yearCell = names.indexOf(YEAR_COLUMN);
-  const years = rows.map(({ cells }) =>
-    cells[yearCell] ? cellText(text, cells[yearCell]) : "",
-  );
+  const years = rows.map(({ cells }) => (cells[yearCell] ? cellText(text, cells[yearCell]) : ''));
 
   return {
-    text: applyChangesInTextOrder(text, [
-      ...headerChanges,
-      ...rows.flatMap((row) => rowChanges(row, values)),
-    ]),
+    text: applyChangesInTextOrder(text, [...headerChanges, ...rows.flatMap((row) => rowChanges(row, values))]),
     oldYears: [...new Set(years)].filter((oldYear) => oldYear !== String(year)),
   };
 };
 
-const findRow = (
-  text: string,
-  spotifyId: string,
-): CollectionFileRow | undefined => {
+const findRow = (text: string, spotifyId: string): CollectionFileRow | undefined => {
   try {
-    return parseCollectionCsv(text).rows.find(
-      (row) => row.spotifyId === spotifyId,
-    );
+    return parseCollectionCsv(text).rows.find((row) => row.spotifyId === spotifyId);
   } catch {
     return undefined;
   }
 };
 
-const setYearInFile = (
-  name: string,
-  bytes: Buffer,
-  spotifyId: string,
-  year: number,
-) => {
+const setYearInFile = (name: string, bytes: Buffer, spotifyId: string, year: number) => {
   try {
-    return setYearInCsv(bytes.toString("latin1"), spotifyId, year);
+    return setYearInCsv(bytes.toString('latin1'), spotifyId, year);
   } catch (error) {
-    throw new Error(
-      `${name} is not written: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    throw new Error(`${name} is not written: ${error instanceof Error ? error.message : String(error)}`);
   }
 };
 
@@ -239,26 +193,20 @@ type SongFile = {
 const tempFileOf = (file: string): string =>
   path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
 
-const readSongFiles = async (
-  dir: string,
-  spotifyId: string,
-  year: number,
-): Promise<SongFile[]> => {
-  const files = (await readdir(dir))
-    .filter((name) => name.endsWith(".csv"))
-    .sort();
+const readSongFiles = async (dir: string, spotifyId: string, year: number): Promise<SongFile[]> => {
+  const files = (await readdir(dir)).filter((name) => name.endsWith('.csv')).sort();
   const songFiles: SongFile[] = [];
 
   for (const name of files) {
     const file = path.join(dir, name);
     const bytes = await readFile(file);
-    const row = findRow(bytes.toString("utf8"), spotifyId);
+    const row = findRow(bytes.toString('utf8'), spotifyId);
     const next = row && setYearInFile(name, bytes, spotifyId, year);
 
     if (next) {
       const { artist, title } = row;
       const change = {
-        author: "host",
+        author: 'host',
         file: name,
         newYear: year,
         spotifyId,
@@ -269,10 +217,8 @@ const readSongFiles = async (
         file,
         temp: tempFileOf(file),
         bytes,
-        next: Buffer.from(next.text, "latin1"),
-        yearChanges: next.oldYears.length
-          ? [{ ...change, oldYear: next.oldYears.join(",") }]
-          : [],
+        next: Buffer.from(next.text, 'latin1'),
+        yearChanges: next.oldYears.length ? [{ ...change, oldYear: next.oldYears.join(',') }] : [],
       });
     }
   }
@@ -297,10 +243,7 @@ const logChangedYears = (dir: string, replaced: SongFile[]): Promise<void> =>
     replaced.flatMap(({ yearChanges }) => yearChanges),
     new Date(),
   ).catch((error: unknown) =>
-    console.error(
-      `[music-party] The year is saved, but ${YEAR_CHANGE_LOG} has no line for it:`,
-      error,
-    ),
+    console.error(`[music-party] The year is saved, but ${YEAR_CHANGE_LOG} has no line for it:`, error),
   );
 
 const replaceFiles = async (dir: string, files: SongFile[]): Promise<void> => {
@@ -313,21 +256,14 @@ const replaceFiles = async (dir: string, files: SongFile[]): Promise<void> => {
     }
   } catch (error) {
     throw replaced.length
-      ? new Error(
-          `The year is only in ${replaced.length} of ${files.length} files`,
-          { cause: error },
-        )
+      ? new Error(`The year is only in ${replaced.length} of ${files.length} files`, { cause: error })
       : error;
   } finally {
     await logChangedYears(dir, replaced);
   }
 };
 
-const writeInFiles = async (
-  dir: string,
-  spotifyId: string,
-  year: number,
-): Promise<number> => {
+const writeInFiles = async (dir: string, spotifyId: string, year: number): Promise<number> => {
   const songFiles = await readSongFiles(dir, spotifyId, year);
   const changed = songFiles.filter(({ bytes, next }) => !next.equals(bytes));
 
@@ -355,11 +291,7 @@ let writeQueue: Promise<unknown> = Promise.resolve();
  * cannot read or write; then no file changed. When some files changed before the error, it throws an error without a
  * `code`, with the file system error as its cause: a new call writes the rest.
  */
-export const writeConfirmedYear = (
-  dir: string,
-  spotifyId: string,
-  year: number,
-): Promise<number> => {
+export const writeConfirmedYear = (dir: string, spotifyId: string, year: number): Promise<number> => {
   const write = writeQueue.then(() => writeInFiles(dir, spotifyId, year));
   writeQueue = write.catch(() => undefined);
 
