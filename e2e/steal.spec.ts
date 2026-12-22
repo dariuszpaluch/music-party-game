@@ -34,7 +34,7 @@ test(
 
     await giveAnswer(table.active, table.wrong);
 
-    await expect(table.tv.getByTestId('steal-countdown')).toBeVisible();
+    await expect(table.tv.getByTestId('steal-countdown')).toContainText('Kradnę!');
     await expect(table.tv.getByTestId('steal-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
     await expect(table.active.getByTestId('steal-others')).toBeVisible();
     await expect(table.thief.getByTestId('steal-button')).toBeEnabled();
@@ -51,7 +51,9 @@ test(
 
     await table.thief.getByTestId('steal-button').click();
     await expect(table.tv.getByTestId('thief-countdown')).toContainText('Czas stoi…');
-    await expect(table.tv.getByTestId('steal-stands')).toContainText('zegar kradzieży stoi');
+    await expect(table.tv.getByTestId('thief-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
+    await expect(table.tv.getByTestId('steal-stands')).toHaveText(/^zegar kradzieży stoi · zostało \d+ s$/);
+    await expect(table.tv.getByTestId('steal-position')).toHaveCount(0);
     await expect(
       table.tv.getByTestId('tv-player').filter({ hasText: table.thiefName }).getByTestId('tv-steal-tag'),
     ).toHaveText('kradnie · wybiera miejsce…');

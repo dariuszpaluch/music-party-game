@@ -34,7 +34,7 @@ const startWithoutPhones = async (party: Party, names: string[]) => {
   );
   const right = card.year >= startYear ? 1 : 0;
 
-  return { tv, active, other: names.find((name) => name !== active) ?? '', card, right };
+  return { tv, active, other: names.find((name) => name !== active) ?? '', card, startYear, right };
 };
 
 const expectPanelOnScreen = async (tv: Page): Promise<void> => {
@@ -50,30 +50,50 @@ test(
   'a full turn of Phoneless players: position, answer, steal, check',
   { tag: '@desktop-only' },
   async ({ party }) => {
-    const { tv, active, other, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
+    const { tv, active, other, startYear, right } = await startWithoutPhones(party, ['Babcia', 'Dziadek']);
     const step = tv.getByTestId('host-step');
+    const song = tv.getByTestId('turn-song');
     await expect(tv.getByTestId('host-plays-for')).toHaveText(`host gra za ${active}`);
 
     await expect(step).toHaveText('Wskaż miejsce');
+    await expect(song).toContainText('piosenka gra');
+    await expect(song).toContainText(/Wybór miejsca · \d+ s/);
+    await expect(tv.getByTestId('turn-state')).toHaveCount(0);
+    await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
+    await expect(tv.getByTestId('host-position-0')).toHaveText('Tutaj');
+    expect((await tv.getByTestId('host-position-0').boundingBox())?.width).toBe(68);
     await expect(tv.getByTestId('host-place-confirm')).toBeDisabled();
     await tv.getByTestId(`host-position-${1 - right}`).click();
+    await expect(tv.getByTestId(`host-position-${1 - right}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(tv.getByTestId(`host-position-${1 - right}`)).toContainText(active);
     await expect(tv.getByTestId('host-place-confirm')).toBeEnabled();
     await tv.getByTestId(`host-position-${right}`).click();
     await tv.getByTestId('host-place-confirm').click();
 
     await expect(step).toHaveText('Zapytaj o tytuł');
+    await expect(song).toContainText(/Tytuł i wykonawca · \d+ s/);
+    await expect(tv.getByTestId('turn-state')).toHaveCount(0);
+    await expect(tv.getByTestId(`host-position-${right}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(tv.getByTestId('host-play')).toContainText(/Po \d+ s miejsce zostanie wysłane bez odpowiedzi\./);
     await expectPanelOnScreen(tv);
     await tv.getByTestId('host-title').fill('nie ta piosenka');
     await tv.getByTestId('host-artist').fill('nikt');
     await tv.getByTestId('host-next').click();
 
-    await expect(tv.getByTestId('turn-song').getByTestId('steal-countdown')).toBeVisible();
+    await expect(song.getByTestId('steal-countdown')).toBeVisible();
     await expect(tv.getByTestId('turn-state')).toHaveCount(0);
     await tv.getByTestId('host-steal-for').filter({ hasText: other }).click();
     await expect(tv.getByTestId('host-play')).toContainText(`${other} kradnie`);
     await expectPanelOnScreen(tv);
     await tv.getByTestId(`host-position-${1 - right}`).click();
-    await expect(tv.getByTestId('steal-position')).toContainText(other);
+    const stealCard = tv.getByTestId('tv-timeline').getByTestId('steal-position');
+    await expect(stealCard).toContainText(other);
+    await expect(stealCard).toContainText('Kradzież');
+    await expect(stealCard).toContainText('−1 żeton');
+    await expect(tv.getByTestId('tv-steal-tag')).toHaveCount(1);
+    await expect(row(tv, other).getByTestId('tv-steal-tag')).toHaveText(
+      `kradnie ${right === 1 ? 'przed' : 'po'} ${startYear}`,
+    );
     await tv.getByTestId('undo').click();
     await tv.getByTestId('confirm-yes').click();
     await expect(tv.getByTestId('host-play')).toContainText(`${other} kradnie`);

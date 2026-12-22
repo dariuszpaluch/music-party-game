@@ -28,6 +28,7 @@ test(
     await expect(tv.getByTestId('round')).toHaveText('Runda 1');
     await expect(tv.getByTestId('tv-card-count')).toHaveText(['1', '1']);
     await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
+    await expect(tv.getByTestId('selection-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
     await expect(tv.getByTestId('turn-state')).toHaveCount(0);
     await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await expect(tv.getByTestId('next-turn')).toBeDisabled();
@@ -147,7 +148,8 @@ test(
     await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('position-1').click();
     await expect(active.getByTestId('position-1')).toHaveAttribute('aria-pressed', 'true');
-    await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
+    await expect(timeline.getByTestId('tv-card')).toHaveCount(1);
+    await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('confirm-selection').click();
     await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await knowTitle(active);
@@ -291,6 +293,8 @@ test(
     await expect(active.getByTestId('give-answer')).toHaveText('Wyślij');
     await active.getByTestId('answer-title').fill('abc');
     await expect(tv.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
+    await expect(tv.getByTestId('answer-step-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
+    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
     await expect(tv.getByTestId('active-player')).toHaveText(name);
     await expect(tv.getByTestId('selection-countdown')).toHaveCount(0);
     await expect(tv.getByTestId('turn-state')).toHaveText(`${name} wpisuje tytuł`);
