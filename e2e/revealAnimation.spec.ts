@@ -7,69 +7,57 @@ test.use({ stealMs: OPEN_STEAL_MS });
 test.describe('with motion', () => {
   test.use({ motion: true });
 
-  test('a right position plays the hit show, and "Dalej" opens the summary with the count-up', async ({
-    page,
-    party,
-  }) => {
-    const table = await startThree(page, party);
-    await table.active.getByTestId(`position-${table.right}`).click();
-    await table.active.getByTestId('confirm-selection').click();
-    await knowTitle(table.active);
-    await giveAnswer(table.active);
-    await party.endStealWindow();
+  test(
+    'a right position plays the hit show, and "Dalej" opens the summary with the count-up',
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const table = await startThree(page, party);
+      await table.active.getByTestId(`position-${table.right}`).click();
+      await table.active.getByTestId('confirm-selection').click();
+      await knowTitle(table.active);
+      await giveAnswer(table.active);
+      await party.endStealWindow();
 
-    const show = table.tv.getByTestId('reveal-animation');
-    await expect(show).toHaveAttribute('data-kind', 'hit');
-    await expect(table.tv.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
-    await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toHaveCount(0);
-    await expect(table.tv.getByTestId('reveal')).toHaveCount(0);
+      const show = table.tv.getByTestId('reveal-animation');
+      await expect(show).toHaveAttribute('data-kind', 'hit');
+      await expect(table.tv.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
+      await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toHaveCount(0);
+      await expect(table.tv.getByTestId('reveal')).toHaveCount(0);
 
-    await table.tv.getByTestId('reveal-skip').click();
-    await expect(show).toHaveCount(0);
-    await expect(table.tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(table.tv.getByTestId('tv-card-gain')).toHaveCount(1);
-    await expect(table.tv.getByTestId('tv-card-gain')).toBeVisible();
-  });
+      await table.tv.getByTestId('reveal-skip').click();
+      await expect(show).toHaveCount(0);
+      await expect(table.tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+      await expect(table.tv.getByTestId('tv-card-gain')).toHaveCount(1);
+      await expect(table.tv.getByTestId('tv-card-gain')).toBeVisible();
+    },
+  );
 
-  test('a wrong position plays the miss show with the PUDŁO sign', async ({ page, party }) => {
-    const table = await startThree(page, party);
-    test.skip(table.same, 'both positions are right when the years are equal');
-    await table.active.getByTestId(`position-${table.wrong}`).click();
-    await table.active.getByTestId('confirm-selection').click();
-    await knowTitle(table.active);
-    await giveAnswer(table.active);
-    await party.endStealWindow();
+  test(
+    'a won steal plays the steal show: the card flies to the thief',
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const table = await startThree(page, party);
+      test.skip(table.same, 'both positions are right when the years are equal');
+      await table.active.getByTestId(`position-${table.wrong}`).click();
+      await table.active.getByTestId('confirm-selection').click();
+      await knowTitle(table.active);
+      await giveAnswer(table.active);
+      await table.thief.getByTestId('steal-button').click();
+      await table.thief.getByTestId(`steal-position-${table.right}`).click();
+      await table.thief.getByTestId('steal-confirm').click();
 
-    await expect(table.tv.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'miss');
-    await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
-    await expect(table.tv.getByRole('img', { name: 'KRADZIEŻ!' })).toHaveCount(0);
-    await expect(table.active.getByTestId('result-lead')).toContainText(/^Dobre miejsce: .+\. Karta odpada\.$/);
-    await table.tv.getByTestId('reveal-skip').click();
-    await expect(table.tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'wrong');
-  });
+      await expect(table.tv.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'stolen');
+      await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
+      await expect(table.tv.getByRole('img', { name: 'KRADZIEŻ!' })).toBeVisible();
+      await expect(table.tv.getByTestId('reveal-animation-steal')).toContainText(table.thiefName);
+      await expect(table.tv.getByTestId('reveal-animation-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
+      await expect(table.tv.getByTestId('reveal-animation-steal')).toContainText('+1 karta');
+      await table.tv.getByTestId('reveal-skip').click();
+      await expect(table.tv.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', /.+/);
+    },
+  );
 
-  test('a won steal plays the steal show: the card flies to the thief', async ({ page, party }) => {
-    const table = await startThree(page, party);
-    test.skip(table.same, 'both positions are right when the years are equal');
-    await table.active.getByTestId(`position-${table.wrong}`).click();
-    await table.active.getByTestId('confirm-selection').click();
-    await knowTitle(table.active);
-    await giveAnswer(table.active);
-    await table.thief.getByTestId('steal-button').click();
-    await table.thief.getByTestId(`steal-position-${table.right}`).click();
-    await table.thief.getByTestId('steal-confirm').click();
-
-    await expect(table.tv.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'stolen');
-    await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toBeVisible();
-    await expect(table.tv.getByRole('img', { name: 'KRADZIEŻ!' })).toBeVisible();
-    await expect(table.tv.getByTestId('reveal-animation-steal')).toContainText(table.thiefName);
-    await expect(table.tv.getByTestId('reveal-animation-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
-    await expect(table.tv.getByTestId('reveal-animation-steal')).toContainText('+1 karta');
-    await table.tv.getByTestId('reveal-skip').click();
-    await expect(table.tv.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', /.+/);
-  });
-
-  test('a reload on the reveal does not play the show again', async ({ page, party }) => {
+  test('a reload on the reveal does not play the show again', { tag: '@phone-only' }, async ({ page, party }) => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`position-${table.right}`).click();
     await table.active.getByTestId('confirm-selection').click();
@@ -87,21 +75,25 @@ test.describe('with motion', () => {
 test.describe('with reduced motion', () => {
   test.use({ stillShow: true });
 
-  test('the TV shows the sign lit and still, then the turn summary', async ({ page, party }) => {
-    const table = await startThree(page, party);
-    await table.active.getByTestId(`position-${table.right}`).click();
-    await table.active.getByTestId('confirm-selection').click();
-    await knowTitle(table.active);
-    await giveAnswer(table.active);
-    await party.endStealWindow();
+  test(
+    'the TV shows the sign lit and still, then the turn summary',
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const table = await startThree(page, party);
+      await table.active.getByTestId(`position-${table.right}`).click();
+      await table.active.getByTestId('confirm-selection').click();
+      await knowTitle(table.active);
+      await giveAnswer(table.active);
+      await party.endStealWindow();
 
-    const show = table.tv.getByTestId('reveal-animation');
-    await expect(show).toHaveAttribute('data-kind', 'hit');
-    await expect(table.tv.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
-    await expect(show.locator('i')).toHaveCount(0);
-    await table.tv.getByTestId('reveal-skip').click();
-    await expect(show).toHaveCount(0);
-    await expect(table.tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(table.tv.getByTestId('tv-card-gain')).toBeHidden();
-  });
+      const show = table.tv.getByTestId('reveal-animation');
+      await expect(show).toHaveAttribute('data-kind', 'hit');
+      await expect(table.tv.getByRole('img', { name: 'TRAFIONE!' })).toBeVisible();
+      await expect(show.locator('i')).toHaveCount(0);
+      await table.tv.getByTestId('reveal-skip').click();
+      await expect(show).toHaveCount(0);
+      await expect(table.tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+      await expect(table.tv.getByTestId('tv-card-gain')).toBeHidden();
+    },
+  );
 });

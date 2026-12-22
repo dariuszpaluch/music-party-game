@@ -20,7 +20,7 @@ const awayMark = (tv: Page, name: string): Locator =>
 
 test(
   'the TV marks a player whose phone hides the game, and the phone shows the game of now when it comes back',
-  { tag: '@ios' },
+  { tag: ['@phone-only', '@ios'] },
   async ({ page, party }) => {
     const { tv, phones } = await setUpTable(party, page);
     await startGame(tv);
