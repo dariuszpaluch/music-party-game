@@ -2,7 +2,7 @@ import { expect, startGame, test } from './support';
 import { setUpTable } from './table';
 
 test(
-  'the host searches and filters the song list, and switches songs on and off',
+  'the host searches and filters the song list in a window that fills the screen, and switches one song or the ticked songs off and on',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
@@ -10,6 +10,10 @@ test(
     await tv.getByTestId('songs-open').click();
     const songs = tv.getByTestId('songs');
     const rows = songs.getByTestId('song-row');
+    const viewport = tv.viewportSize()!;
+    const box = (await songs.boundingBox())!;
+    expect(box.width).toBeGreaterThan(viewport.width - 48);
+    expect(box.height).toBeGreaterThan(viewport.height - 48);
 
     await expect(rows).toHaveCount(3);
     await expect(rows.first()).toContainText('Bad, Bad Leroy Brown');
@@ -26,7 +30,20 @@ test(
     await expect(rows).toHaveCount(13);
     await songs.getByTestId('songs-collection').selectOption('fx-sunny');
     await expect(rows).toHaveCount(10);
+
+    await rows.nth(0).getByTestId('song-select').check();
+    await rows.nth(2).getByTestId('song-select').check();
+    await expect(songs.getByTestId('songs-selected')).toHaveText('2 zaznaczone');
+    await songs.getByTestId('songs-switch-off').click();
+    await expect(songs.getByTestId('songs-count')).toHaveText('10 piosenek · 2 wyłączone');
+    await expect(rows.nth(0)).toHaveAttribute('data-off', 'true');
+    await expect(rows.nth(2)).toHaveAttribute('data-off', 'true');
+    await songs.getByTestId('songs-switch-on').click();
+    await expect(songs.getByTestId('songs-count')).toHaveText('10 piosenek · 0 wyłączonych');
+    await songs.getByTestId('songs-unselect').click();
+    await expect(songs.getByTestId('songs-selection')).toHaveCount(0);
     await songs.getByTestId('songs-collection').selectOption('picked');
+    await expect(rows).toHaveCount(3);
 
     await rows.first().getByTestId('song-switch').click();
     await expect(rows.first()).toHaveAttribute('data-off', 'true');
@@ -46,37 +63,6 @@ test(
     await expect(rows).toHaveCount(0);
     await songs.getByTestId('songs-close').click();
     await expect(tv.getByTestId('songs-open')).toContainText('0 wyłączonych');
-  },
-);
-
-test(
-  'the host switches the ticked songs off and on at once, in a window that fills the screen',
-  { tag: '@desktop-only' },
-  async ({ party }) => {
-    const tv = await party.openTv();
-    await tv.getByTestId('settings-open').click();
-    await tv.getByTestId('songs-open').click();
-    const songs = tv.getByTestId('songs');
-    const viewport = tv.viewportSize()!;
-    const box = (await songs.boundingBox())!;
-    expect(box.width).toBeGreaterThan(viewport.width - 48);
-    expect(box.height).toBeGreaterThan(viewport.height - 48);
-
-    await songs.getByTestId('songs-collection').selectOption('fx-sunny');
-    const rows = songs.getByTestId('song-row');
-    await expect(rows).toHaveCount(10);
-    await rows.nth(0).getByTestId('song-select').check();
-    await rows.nth(2).getByTestId('song-select').check();
-    await expect(songs.getByTestId('songs-selected')).toHaveText('2 zaznaczone');
-    await songs.getByTestId('songs-switch-off').click();
-    await expect(songs.getByTestId('songs-count')).toHaveText('10 piosenek · 2 wyłączone');
-    await expect(rows.nth(0)).toHaveAttribute('data-off', 'true');
-    await expect(rows.nth(2)).toHaveAttribute('data-off', 'true');
-    await songs.getByTestId('songs-switch-on').click();
-    await expect(songs.getByTestId('songs-count')).toHaveText('10 piosenek · 0 wyłączonych');
-
-    await songs.getByTestId('songs-unselect').click();
-    await expect(songs.getByTestId('songs-selection')).toHaveCount(0);
   },
 );
 

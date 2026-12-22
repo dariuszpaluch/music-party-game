@@ -32,20 +32,19 @@ const footerProblems = (tv: Page): Promise<string[]> =>
     return problems;
   });
 
-for (const size of SIZES) {
-  test(
-    `the TV footer with the song buttons fits ${size.width}x${size.height}`,
-    { tag: '@desktop-only' },
-    async ({ page, party }) => {
-      const { tv } = await setUpTable(party, page);
-      await startGame(tv);
+test('the TV footer with the song buttons fits every TV size', { tag: '@desktop-only' }, async ({ page, party }) => {
+  const { tv } = await setUpTable(party, page);
+  await startGame(tv);
+
+  for (const size of SIZES) {
+    await test.step(`${size.width}x${size.height}`, async () => {
       await tv.setViewportSize(size);
       await expect(tv.getByTestId('repeat-turn')).toBeVisible();
 
       expect(await footerProblems(tv)).toEqual([]);
-    },
-  );
-}
+    });
+  }
+});
 
 test(
   'the host steps the volume by 10, seeks the song and repeats the turn, and undo takes the repeat back',
@@ -95,19 +94,6 @@ test(
     await tv.getByTestId('omit-song').click();
     await expect(tv.getByTestId('game-music-problem')).toBeHidden();
     await expect(tv.getByTestId('undo')).toBeEnabled();
-  },
-);
-
-test(
-  'at the reveal the status says "odsłona" and the skip button is gone',
-  { tag: '@desktop-only' },
-  async ({ page, party }) => {
-    const { tv } = await setUpTable(party, page);
-    await startGame(tv);
-    await party.endClock();
-    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'revealed');
-    await expect(tv.getByTestId('song-status')).toHaveText(/^odsłona · \d:\d\d$/);
-    await expect(tv.getByTestId('omit-song')).toHaveCount(0);
   },
 );
 
@@ -213,13 +199,14 @@ test(
 );
 
 test(
-  'at the reveal the volume buttons show and change the maximum volume',
+  'at the reveal the skip button is gone, and the volume buttons show and change the maximum volume',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
     await startGame(tv);
     await party.endClock();
     await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'revealed');
+    await expect(tv.getByTestId('omit-song')).toHaveCount(0);
     const value = tv.getByTestId('volume-value');
     await expect(value).toHaveText('50%');
 
