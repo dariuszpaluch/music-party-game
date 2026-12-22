@@ -256,4 +256,142 @@ describe('SongListScreen', () => {
       PAGE.items[0] = song('T1', 'Baśka');
     }
   });
+
+  describe('when the list changes', () => {
+    const SETTLE_MS = 600;
+    const unsureSong = (spotifyId: string): SongRow => ({
+      ...song(spotifyId, spotifyId),
+      unsure: true,
+      isChecked: true,
+      proposedMusicBrainz: 1999,
+    });
+    const pageOf = (items: SongRow[], toCheck = 2): SongsPage => ({ ...PAGE, items, total: items.length, toCheck });
+    const filter = (): HTMLSelectElement => byTestId<HTMLSelectElement>('songs-collection')[0];
+    const puts = (): string[] => calls.filter(({ method }) => method === 'PUT').map(({ url }) => url);
+    const isLocked = (button: HTMLElement): boolean => button.getAttribute('aria-disabled') === 'true';
+    const settle = (): Promise<unknown> => act(() => new Promise((resolve) => setTimeout(resolve, SETTLE_MS)));
+
+    let page: SongsPage;
+    let answerPage: (url: string) => Promise<Response>;
+    let answerPut: () => Promise<Response>;
+
+    beforeEach(() => {
+      page = pageOf([unsureSong('T1'), unsureSong('T2'), unsureSong('T3')]);
+      answerPage = () => Promise.resolve(answer(page));
+      answerPut = () => Promise.resolve({ ok: true, status: 204 } as Response);
+      globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const recorded = fakeFetch(input, init);
+
+        if (init?.method === 'PUT') {
+          return recorded.then(answerPut);
+        }
+
+        return String(input).startsWith('/api/host/songs?') ? recorded.then(() => answerPage(String(input))) : recorded;
+      }) as typeof fetch;
+    });
+
+    const chooseFilter = (value: string): Promise<void> =>
+      act(async () => {
+        filter().value = value;
+        filter().dispatchEvent(new Event('change', { bubbles: true }));
+      });
+
+    it('takes no second click of a double-click on the row that moved under the mouse', async () => {
+      await open();
+
+      answerPut = () => {
+        page = pageOf([unsureSong('T2'), unsureSong('T3')]);
+
+        return Promise.resolve({ ok: true, status: 204 } as Response);
+      };
+
+      await click(byTestId('song-keep-year')[0]);
+      expect(byTestId('song-row')).toHaveLength(2);
+      expect([...byTestId('song-keep-year'), ...byTestId('song-use-year')].every(isLocked)).toBe(true);
+      await click(byTestId('song-keep-year')[0]);
+      expect(puts()).toEqual(['/api/host/songs/T1/year']);
+
+      await settle();
+      expect(byTestId('song-keep-year').some(isLocked)).toBe(false);
+      await click(byTestId('song-keep-year')[0]);
+      expect(puts()).toEqual(['/api/host/songs/T1/year', '/api/host/songs/T2/year']);
+    });
+
+    it('disables the year buttons for a moment when a row above gets its own year buttons', async () => {
+      page = pageOf([song('T1', 'T1'), unsureSong('T2')]);
+      await open();
+      page = pageOf([unsureSong('T1'), unsureSong('T2')]);
+      await click(byTestId('song-switch')[0]);
+      expect(byTestId('song-keep-year').map(isLocked)).toEqual([true, true]);
+      await settle();
+      expect(byTestId('song-keep-year').map(isLocked)).toEqual([false, false]);
+    });
+
+    it('disables the year buttons of every row during a save, and the clicked one keeps the focus', async () => {
+      let finish = (): void => undefined;
+      answerPut = () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ok: true, status: 204 } as Response);
+        });
+      await open();
+      byTestId('song-keep-year')[0].focus();
+      await click(byTestId('song-keep-year')[0]);
+      expect(byTestId('song-keep-year').map(isLocked)).toEqual([true, true, true]);
+      expect(document.activeElement).toBe(byTestId('song-keep-year')[0]);
+      await act(async () => finish());
+      expect(byTestId('song-keep-year').map(isLocked)).toEqual([false, false, false]);
+    });
+
+    it.each<[string, SongRow[], string]>([
+      ['the row, when it stays', [song('T1', 'T1'), unsureSong('T2')], 'T1'],
+      ['the next row, when the row leaves the tab', [unsureSong('T2')], 'T2'],
+    ])('moves the focus after a year choice to %s', async (_, items, focused) => {
+      page = pageOf([unsureSong('T1'), unsureSong('T2')]);
+      await open();
+      page = pageOf(items);
+      byTestId('song-keep-year')[0].focus();
+      await click(byTestId('song-keep-year')[0]);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(`Zaznacz: ${focused}`);
+    });
+
+    it('moves the focus to the filter after a year choice that empties the list, and after a check start', async () => {
+      page = pageOf([unsureSong('T1')]);
+      await open();
+      page = pageOf([]);
+      byTestId('song-keep-year')[0].focus();
+      await click(byTestId('song-keep-year')[0]);
+      expect(document.activeElement).toBe(filter());
+
+      page = pageOf([], 0);
+      byTestId('songs-check-collection')[0].focus();
+      await click(byTestId('songs-check-collection')[0]);
+      expect(byTestId('songs-check-collection')).toEqual([]);
+      expect(document.activeElement).toBe(filter());
+    });
+
+    it('shows the check button only when the loaded page is of the selected filter, and names the filter', async () => {
+      await open();
+      expect(byTestId('songs-check-collection')[0].getAttribute('aria-label')).toBe(
+        'Sprawdź lata (2): Wybrane kolekcje (1)',
+      );
+      let finish = (): void => undefined;
+      answerPage = () =>
+        new Promise((resolve) => {
+          finish = () => resolve(answer({ ...page, toCheck: 7 }));
+        });
+      await chooseFilter('all');
+      expect(byTestId('songs-check-collection')).toEqual([]);
+      await act(async () => finish());
+      expect(byTestId('songs-check-collection')[0].getAttribute('aria-label')).toBe(
+        'Sprawdź lata (7): Wszystkie kolekcje',
+      );
+    });
+
+    it('reads the list again after a check start that begins no run', async () => {
+      await open();
+      page = { ...page, toCheck: 0 };
+      await click(byTestId('songs-check-collection')[0]);
+      expect(byTestId('songs-check-collection')).toEqual([]);
+    });
+  });
 });

@@ -26,12 +26,20 @@ type YearChoicesProps = {
   /** Marks the button of this year as pressed. `null`: no year is chosen. Without it, a click is the final choice. */
   chosenYear?: number | null;
   onChoose: (year: number) => void;
+  /** The year buttons do nothing, but keep the keyboard focus. */
+  disabled?: boolean;
   /** More buttons, after the years. */
   children?: ReactNode;
 };
 
 /** The Collection year and the Proposed years of a song with an Unsure year: one button for each different year. */
-export const YearChoices = ({ song, chosenYear, onChoose, children }: YearChoicesProps): ReactNode => {
+export const YearChoices = ({
+  song,
+  chosenYear,
+  onChoose,
+  disabled = false,
+  children,
+}: YearChoicesProps): ReactNode => {
   const t = useTvText();
   const proposedYears = proposedYearsOf(song);
   const sameAsCollection = proposedYears.find(({ year }) => year === song.year);
@@ -41,6 +49,12 @@ export const YearChoices = ({ song, chosenYear, onChoose, children }: YearChoice
       ? {}
       : { pressed: chosenYear === year, variant: chosenYear === year ? ('gold' as const) : ('secondary' as const) };
 
+  const choose = (year: number): void => {
+    if (!disabled) {
+      onChoose(year);
+    }
+  };
+
   return (
     <div
       className={styles.choices}
@@ -48,11 +62,24 @@ export const YearChoices = ({ song, chosenYear, onChoose, children }: YearChoice
       aria-label={t.songsYearChoice(song.title)}
       data-testid="song-year-choice"
     >
-      <Button size="sm" {...look(song.year)} data-testid="song-keep-year" onClick={() => onChoose(song.year)}>
+      <Button
+        size="sm"
+        {...look(song.year)}
+        aria-disabled={disabled || undefined}
+        data-testid="song-keep-year"
+        onClick={() => choose(song.year)}
+      >
         {t.songsKeepYear(song.year, ['csv', ...(sameAsCollection?.sources ?? [])])}
       </Button>
       {otherYears.map(({ year, sources }) => (
-        <Button key={year} size="sm" {...look(year)} data-testid="song-use-year" onClick={() => onChoose(year)}>
+        <Button
+          key={year}
+          size="sm"
+          {...look(year)}
+          aria-disabled={disabled || undefined}
+          data-testid="song-use-year"
+          onClick={() => choose(year)}
+        >
           {t.songsUseYear(year, sources)}
         </Button>
       ))}

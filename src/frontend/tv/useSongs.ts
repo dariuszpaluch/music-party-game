@@ -19,6 +19,13 @@ export type SongsQuery = {
   refreshKey?: string;
 };
 
+/** Longer than a double-click: its second click must not reach the row that moved under the mouse. */
+const ROWS_SETTLE_MS = 500;
+
+/** Changes when the year buttons can move: an Unsure year adds a line under its row. */
+const layoutOf = ({ items }: SongsPage): string =>
+  items.map(({ spotifyId, unsure }) => `${spotifyId}:${unsure}`).join('|');
+
 const problemText = async (
   t: Dictionary,
   res: Response | undefined,
@@ -36,9 +43,13 @@ const problemText = async (
 export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) => {
   const t = useTvText();
   const [data, setData] = useState<SongsPage>();
+  const [loadedCollection, setLoadedCollection] = useState<SongCollectionFilter>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [isSavingYear, setIsSavingYear] = useState(false);
+  const [rowsMovedAt, setRowsMovedAt] = useState<number>();
+  const layoutRef = useRef<string>(undefined);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -46,7 +57,15 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
     fetch(`/api/host/songs?${params}`, { signal: abort.signal })
       .then((res) => (res.ok ? (res.json() as Promise<SongsPage>) : Promise.reject(new Error(String(res.status)))))
       .then((next) => {
+        const layout = layoutOf(next);
+
+        if (layoutRef.current !== undefined && layoutRef.current !== layout) {
+          setRowsMovedAt(Date.now());
+        }
+
+        layoutRef.current = layout;
         setData(next);
+        setLoadedCollection(collection);
         setLoadFailed(false);
       })
       .catch((error: unknown) => {
@@ -60,6 +79,18 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
     return () => abort.abort();
   }, [q, collection, tab, limit, version, refreshKey]);
 
+  useEffect(() => {
+    if (rowsMovedAt === undefined) {
+      return undefined;
+    }
+
+    const timeout = setTimeout(() => setRowsMovedAt(undefined), ROWS_SETTLE_MS);
+
+    return () => clearTimeout(timeout);
+  }, [rowsMovedAt]);
+
+  const reload = useCallback(() => setVersion((current) => current + 1), []);
+
   const switchSongs = useCallback(
     async (spotifyIds: string[], switchedOn: boolean): Promise<void> => {
       const res = await fetch('/api/host/songs/switch', {
@@ -68,9 +99,9 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
         body: JSON.stringify({ spotifyIds, switchedOn }),
       }).catch(() => undefined);
       setProblem(res?.ok ? null : t.songsSwitchFailed);
-      setVersion((current) => current + 1);
+      reload();
     },
-    [t],
+    [t, reload],
   );
   const toggle = useCallback(
     ({ spotifyId, switchedOn }: SongRow) => switchSongs([spotifyId], !switchedOn),
@@ -100,28 +131,37 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       }).catch(() => undefined);
-      setVersion((current) => current + 1);
+      reload();
 
       return res?.ok ? null : problemText(t, res, t.songEdit.failed);
     },
-    [t],
+    [t, reload],
   );
   const save = useCallback(({ spotifyId }: SongRow, edit: SongEdit) => send(spotifyId, edit), [send]);
-  const isConfirmingYear = useRef(false);
   const confirmYear = useCallback(
     async ({ spotifyId }: SongRow, year: number): Promise<void> => {
-      if (isConfirmingYear.current) {
-        return;
-      }
-
-      isConfirmingYear.current = true;
-      const text = await send(`${spotifyId}/year`, { year }).finally(() => {
-        isConfirmingYear.current = false;
-      });
+      setIsSavingYear(true);
+      const text = await send(`${spotifyId}/year`, { year });
+      setIsSavingYear(false);
       setProblem(text);
     },
     [send],
   );
 
-  return { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, confirmYear };
+  return {
+    data,
+    /** The Collection filter of `data`: not yet the selected one while a new page loads. */
+    loadedCollection,
+    loadFailed,
+    problem,
+    reload,
+    toggle,
+    switchSongs,
+    preview,
+    stopPreview,
+    save,
+    confirmYear,
+    /** False during a save and just after the rows moved: a click could then choose the year of a wrong song. */
+    canConfirmYear: !isSavingYear && rowsMovedAt === undefined,
+  };
 };

@@ -15,12 +15,16 @@ import { YearChoices } from './YearChoices';
 
 export type CheckState = 'idle' | 'checking' | 'queued';
 
+/** The id of the first control of a row. */
+export const songRowInputId = (spotifyId: string): string => `song-select-${spotifyId}`;
+
 type SongListRowProps = {
   song: SongRow;
   collectionName: string;
   check: CheckState;
   isSelected: boolean;
   canPreview: boolean;
+  canConfirmYear: boolean;
   onSelect: (song: SongRow) => void;
   onToggle: (song: SongRow) => void;
   onPreview: (song: SongRow) => void;
@@ -105,6 +109,7 @@ export const SongListRow = ({
   check,
   isSelected,
   canPreview,
+  canConfirmYear,
   onSelect,
   onToggle,
   onPreview,
@@ -123,6 +128,7 @@ export const SongListRow = ({
       data-testid="song-row"
     >
       <Checkbox
+        id={songRowInputId(song.spotifyId)}
         checked={isSelected}
         aria-label={t.songsSelect(song.title)}
         data-testid="song-select"
@@ -170,7 +176,7 @@ export const SongListRow = ({
       </div>
       {song.unsure && (
         <div className={styles.choice}>
-          <YearChoices song={song} onChoose={(year) => onConfirmYear(song, year)}>
+          <YearChoices song={song} disabled={!canConfirmYear} onChoose={(year) => onConfirmYear(song, year)}>
             <Button size="sm" variant="ghost" icon="pencil" data-testid="song-type-year" onClick={() => onEdit(song)}>
               {t.songsTypeYear}
             </Button>

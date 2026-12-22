@@ -9,7 +9,7 @@ import { Select } from '../ui/Select';
 import { Spinner } from '../ui/Spinner';
 import { Modal } from './Modal';
 import { SongEditDialog } from './SongEditDialog';
-import { SongListRow, type CheckState } from './SongListRow';
+import { SongListRow, songRowInputId, type CheckState } from './SongListRow';
 import listStyles from './SongListRow.module.css';
 import styles from './SongListScreen.module.css';
 import { useTvText } from './tvLang';
@@ -44,22 +44,41 @@ export const SongListScreen = ({
   const listRef = useRef<HTMLElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const allRef = useRef<HTMLInputElement>(null);
+  const filterRef = useRef<HTMLSelectElement>(null);
+  const chosenRef = useRef<{ spotifyId: string; index: number }>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
   const refreshKey = job
     ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}|${job.queued.length}`
     : undefined;
-  const { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, confirmYear } = useSongs({
-    q,
-    collection,
-    tab,
-    limit,
-    refreshKey,
-  });
+  const {
+    data,
+    loadedCollection,
+    loadFailed,
+    problem,
+    reload,
+    toggle,
+    switchSongs,
+    preview,
+    stopPreview,
+    save,
+    confirmYear,
+    canConfirmYear,
+  } = useSongs({ q, collection, tab, limit, refreshKey });
   const items = data?.items ?? [];
   const hasMore = data !== undefined && items.length === limit && data.total > limit;
   const selectedIds = items.map(({ spotifyId }) => spotifyId).filter((id) => selected.has(id));
   const isAllSelected = items.length > 0 && selectedIds.length === items.length;
+
+  const filters = [
+    { value: 'picked', name: t.songsCollectionPicked(data?.picked.length ?? 0) },
+    ...(data?.available ?? []).map(({ code, name }) => ({ value: code, name })),
+    { value: 'all', name: t.songsCollectionAll },
+  ];
+  const filterName = filters.find(({ value }) => value === collection)?.name ?? collection;
+
+  /** Reads the list again after the answer, also when no run started: the number on the button was then too old. */
+  const check = (songs: Parameters<typeof start>[0]): void => void start(songs).then(reload);
 
   const startOver = (): void => {
     setLimit(SONGS_PAGE_SIZE);
@@ -91,6 +110,27 @@ export const SongListScreen = ({
       allRef.current.indeterminate = selectedIds.length > 0 && !isAllSelected;
     }
   });
+
+  /** The clicked year button leaves the page with the warning, so the focus goes to its row or to the row in its place. */
+  useEffect(() => {
+    const chosen = chosenRef.current;
+    const rows = data?.items ?? [];
+    const row = rows.find(({ spotifyId }) => spotifyId === chosen?.spotifyId);
+
+    if (!chosen || row?.unsure) {
+      return;
+    }
+
+    chosenRef.current = null;
+
+    if (document.activeElement !== document.body) {
+      return;
+    }
+
+    const next = row ?? rows[chosen.index] ?? rows.at(-1);
+    const target = next ? document.getElementById(songRowInputId(next.spotifyId)) : filterRef.current;
+    target?.focus();
+  }, [data]);
 
   const toggleSelected = ({ spotifyId }: SongRow): void => {
     const next = new Set(selected);
@@ -147,6 +187,7 @@ export const SongListScreen = ({
           {t.songsCollectionLabel}
         </label>
         <Select
+          ref={filterRef}
           id="collection-filter"
           value={collection}
           data-testid="songs-collection"
@@ -155,16 +196,23 @@ export const SongListScreen = ({
             startOver();
           }}
         >
-          <option value="picked">{t.songsCollectionPicked(data?.picked.length ?? 0)}</option>
-          {(data?.available ?? []).map(({ code, name }) => (
-            <option key={code} value={code}>
+          {filters.map(({ value, name }) => (
+            <option key={value} value={value}>
               {name}
             </option>
           ))}
-          <option value="all">{t.songsCollectionAll}</option>
         </Select>
-        {data && data.toCheck > 0 && (
-          <Button icon="search" data-testid="songs-check-collection" onClick={() => void start({ collection })}>
+        {data && data.toCheck > 0 && loadedCollection === collection && (
+          <Button
+            icon="search"
+            aria-label={t.songsCheckCollectionAria(data.toCheck, filterName)}
+            data-testid="songs-check-collection"
+            onClick={() => {
+              // The button leaves the page when the check takes its songs.
+              filterRef.current?.focus();
+              check({ collection });
+            }}
+          >
             {t.songsCheckCollection(data.toCheck)}
           </Button>
         )}
@@ -211,7 +259,7 @@ export const SongListScreen = ({
             size="sm"
             icon="search"
             data-testid="songs-check-years"
-            onClick={() => void start({ spotifyIds: selectedIds })}
+            onClick={() => check({ spotifyIds: selectedIds })}
           >
             {t.songsCheckYears}
           </Button>
@@ -251,7 +299,7 @@ export const SongListScreen = ({
             {t.songsColumns.preview}
           </span>
         </div>
-        {items.map((song) => (
+        {items.map((song, index) => (
           <SongListRow
             key={song.spotifyId}
             song={song}
@@ -261,12 +309,16 @@ export const SongListScreen = ({
             check={checkOf(song.spotifyId)}
             isSelected={selected.has(song.spotifyId)}
             canPreview={canPreview}
+            canConfirmYear={canConfirmYear}
             onSelect={toggleSelected}
             onToggle={(row) => void toggle(row)}
             onPreview={(row) => void preview(row)}
-            onCheck={(row) => void start({ spotifyIds: [row.spotifyId] })}
+            onCheck={(row) => check({ spotifyIds: [row.spotifyId] })}
             onEdit={setEditing}
-            onConfirmYear={(row, year) => void confirmYear(row, year)}
+            onConfirmYear={(row, year) => {
+              chosenRef.current = { spotifyId: row.spotifyId, index };
+              void confirmYear(row, year);
+            }}
           />
         ))}
         {data && !items.length && <p className={styles.empty}>{t.songsEmpty}</p>}
