@@ -36,7 +36,8 @@ export type SongRow = {
 
 /**
  * `total`: rows that match the search and the tab. `scope`: songs of the collection filter. `switchedOff` and `unsure` count the
- * songs of `scope`.
+ * songs of `scope`. `toCheck`: the songs of the collection filter that a Year check of the filter would take now, without
+ * those that the current run has already.
  */
 export type SongsPage = {
   /** The first rows of the sorted list, up to the `limit` of the request. */
@@ -45,6 +46,7 @@ export type SongsPage = {
   scope: number;
   switchedOff: number;
   unsure: number;
+  toCheck: number;
   picked: CollectionCode[];
   available: { code: CollectionCode; name: string }[];
 };

@@ -153,12 +153,6 @@ export const createApp = ({
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
-  const years = createYears({
-    dir: collectionsDir,
-    client: musicBrainz,
-    ai: yearAi,
-    edits: songEdits.get,
-  });
   moveFixedYears({
     store,
     dir: collectionsDir,
@@ -171,6 +165,12 @@ export const createApp = ({
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
     afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
+  });
+  const years = createYears({
+    dir: collectionsDir,
+    client: musicBrainz,
+    ai: yearAi,
+    catalog: collections.catalog,
   });
   const deckLoader = createDeckLoader({
     game,
@@ -251,6 +251,7 @@ export const createApp = ({
   });
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
+    findSongsToCheck: years.findSongsToCheck,
     confirmYear: async (spotifyId, year) => {
       const written = await writeConfirmedYear(collectionsDir, spotifyId, year);
 

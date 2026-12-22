@@ -382,6 +382,21 @@ describe('the AI second opinion of the Year check', () => {
     ]);
   });
 
+  it.each([
+    ['with a key: also the ones that AI did not see', true, 2, [keyOf('A'), keyOf('C')], 1],
+    ['without a key: only the ones without a status', false, 1, [], 0],
+  ])('checks the songs of one Collection %s', async (_, hasKey, toCheck, askedAi, leftInAll) => {
+    save(song('A', 1990, 'to-confirm,1973,') + song('B', 1990, 'to-confirm,1973,unknown') + song('C', 1990));
+    save(song('D', 1990, 'to-confirm,1973,'), 'b.csv');
+    await start({}, { hasKey });
+    const page = (await (await fetch(url.replace('years', 'songs?collection=a'))).json()) as SongsPage;
+    expect(page.toCheck).toBe(toCheck);
+    await post('check', { collection: 'a' });
+    expect(await untilIdle()).toMatchObject({ stopped: null, left: leftInAll, run: { done: toCheck, left: 0 } });
+    expect(ai.asked).toEqual(askedAi);
+    expect(musicBrainz.asked).toEqual([keyOf('C')]);
+  });
+
   it('keeps the AI year that the host chose after a second start on the same folder', async () => {
     save(song('A', 2004));
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });

@@ -1,28 +1,38 @@
 import express from 'express';
 import { z } from 'zod';
 
+import type { SongCollectionFilter } from '../../shared/songs';
 import type { AiAnswer, YearCheckStop, YearsStatus } from '../../shared/years';
+import {
+  collectionFilterSchema,
+  findFilteredCollections,
+  type PickedCollections,
+} from '../collections/collectionFilter';
 import { copySongYears, isReadOnlyError, writeCheckedYear, type CheckedYear } from '../collections/confirmedYear';
-import { loadCollections } from '../collections/loadCollections';
 import type { CollectionFileRow } from '../collections/parseCsv';
 import { isUnsureYear } from '../collections/songYear';
 import { parseWith } from '../core';
-import { applyEdits, type SongEdits } from '../songs/songEdits';
 import type { AiYearClient } from './claudeYears';
 import type { MusicBrainzClient } from './musicBrainz';
 import { findOriginalYear } from './originalYear';
 
 const SONGS_TTL_MS = 60_000;
 
-const checkSchema = z.object({
-  spotifyIds: z.array(z.string().max(40)).max(5_000).optional(),
-});
+const checkSchema = z.union([
+  z.strictObject({ spotifyIds: z.array(z.string().max(40)).max(5_000) }),
+  z.strictObject({ collection: collectionFilterSchema.default('all') }),
+]);
+
+type SongChoice = z.infer<typeof checkSchema>;
 
 type SongToCheck = CollectionFileRow & { year: number };
 
-type SongList = { songs: SongToCheck[]; unevenSongs: string[] };
+type SongList = PickedCollections & { songs: SongToCheck[]; unevenSongs: string[] };
 
 const canCheck = ({ yearStatus }: SongToCheck): boolean => yearStatus !== 'confirmed';
+
+const findFilteredIds = (list: SongList, filter: SongCollectionFilter): Set<string> =>
+  new Set(findFilteredCollections(list, filter).flatMap(({ rows }) => rows.map(({ spotifyId }) => spotifyId)));
 
 const isChecked = ({ yearStatus }: SongToCheck): boolean => yearStatus !== undefined;
 
@@ -76,13 +86,14 @@ export const createYears = ({
   dir,
   client,
   ai,
-  edits,
+  catalog,
 }: {
   dir: string;
   client: MusicBrainzClient;
   /** None: the check uses MusicBrainz only. */
   ai?: YearAi;
-  edits: () => Promise<SongEdits>;
+  /** Reads the files of `dir` again at each call. */
+  catalog: () => Promise<PickedCollections & { unevenSongs: string[]; skippedConfirmed: string[] }>;
 }) => {
   const loggedSongs = new Set<string>();
   let running: Promise<void> | undefined;
@@ -91,6 +102,7 @@ export const createYears = ({
   let current: QueuedSong | undefined;
   let hasStopRequest = false;
   let askedInRun = 0;
+  let doneInRun = 0;
 
   const waitsForAi = ({ yearStatus, proposedAi }: SongToCheck): boolean =>
     ai !== undefined && yearStatus === 'to-confirm' && proposedAi === undefined;
@@ -116,10 +128,9 @@ export const createYears = ({
       });
 
   const readSongs = async (): Promise<SongList> => {
-    const loaded = await loadCollections(dir);
-    const collections = applyEdits(loaded.collections, await edits());
-    const leftOut = new Set(loaded.skippedConfirmed);
-    logOnce(loaded.skippedConfirmed);
+    const { collections, picked, unevenSongs, skippedConfirmed } = await catalog();
+    const leftOut = new Set(skippedConfirmed);
+    logOnce(skippedConfirmed);
     const byId = new Map<string, SongToCheck>();
     collections
       .filter((collection) => collection.available)
@@ -136,7 +147,7 @@ export const createYears = ({
         }),
       );
 
-    return { songs: [...byId.values()], unevenSongs: loaded.unevenSongs };
+    return { collections, picked, songs: [...byId.values()], unevenSongs };
   };
 
   /** Reads the files again when one changed during the read, so the list always agrees with the state of the run. */
@@ -173,8 +184,20 @@ export const createYears = ({
         stopped,
         current: current ? { spotifyId: current.spotifyId, title: current.title, artist: current.artist } : null,
         queued: queue.map(({ spotifyId }) => spotifyId),
+        run: { done: doneInRun, left: queue.length + (current ? 1 : 0) },
       },
     };
+  };
+
+  const findIdsInRun = (): Set<string> =>
+    new Set([...(current ? [current] : []), ...queue].map(({ spotifyId }) => spotifyId));
+
+  const findSongsToCheck = async (): Promise<ReadonlySet<string>> => {
+    const { songs, unevenSongs } = await songList();
+    const waiting = songs.filter(waitsForCheck).map(({ spotifyId }) => spotifyId);
+    const idsInRun = findIdsInRun();
+
+    return new Set([...waiting.filter((id) => !idsInRun.has(id)), ...(running ? [] : unevenSongs)]);
   };
 
   const save = async <T>(write: Promise<T>): Promise<T> => {
@@ -246,6 +269,7 @@ export const createYears = ({
 
       while (song) {
         await checkSong(song);
+        doneInRun += current === song ? 1 : 0;
         song = takeNext();
       }
     } catch (error) {
@@ -274,22 +298,27 @@ export const createYears = ({
     });
   };
 
-  const enqueue = async (ids: string[] | undefined): Promise<void> => {
+  const enqueue = async (choice: SongChoice): Promise<void> => {
     dropCachedSongs();
-    const { songs, unevenSongs } = await songList();
-    const checkable = songs.filter(canCheck);
+    const list = await songList();
+    const chosenIds = 'spotifyIds' in choice ? choice.spotifyIds : undefined;
+    const filteredIds = findFilteredIds(list, 'collection' in choice ? choice.collection : 'all');
+    const checkable = list.songs.filter(canCheck);
     const known = new Map(checkable.map((song) => [song.spotifyId, song]));
-    const wanted = ids ?? checkable.filter(waitsForCheck).map(({ spotifyId }) => spotifyId);
+    const waiting = checkable.filter(waitsForCheck).map(({ spotifyId }) => spotifyId);
+    const wanted = chosenIds ?? waiting.filter((id) => filteredIds.has(id));
+    const idsInRun = findIdsInRun();
     wanted
-      .filter((id) => known.has(id) && id !== current?.spotifyId && !queue.some(({ spotifyId }) => spotifyId === id))
+      .filter((id) => known.has(id) && !idsInRun.has(id))
       .map((id) => known.get(id)!)
-      .forEach((song) => queue.push({ ...song, musicBrainzYear: !ids && isChecked(song) ? 'saved' : 'look-up' }));
+      .forEach((song) => queue.push({ ...song, musicBrainzYear: !chosenIds && isChecked(song) ? 'saved' : 'look-up' }));
 
     if (!running) {
       askedInRun = 0;
+      doneInRun = 0;
     }
 
-    if (queue.length || unevenSongs.length) {
+    if (queue.length || list.unevenSongs.some((id) => filteredIds.has(id))) {
       start();
     } else if (!running) {
       stopped = null;
@@ -299,8 +328,7 @@ export const createYears = ({
   const host = express.Router();
   host.get('/years', async (_req, res) => void res.json(await status()));
   host.post('/years/check', async (req, res) => {
-    const { spotifyIds } = parseWith(checkSchema, req.body ?? {});
-    await enqueue(spotifyIds);
+    await enqueue(parseWith(checkSchema, req.body ?? {}));
     res.json(await status());
   });
   host.post('/years/stop', async (_req, res) => {
@@ -311,6 +339,8 @@ export const createYears = ({
 
   return {
     host,
+    /** The Spotify ids of the songs that a check of all Collections would take now, without those of the current run. */
+    findSongsToCheck,
     /** Call after the host confirmed the year: takes the song out of the queue, or drops its check in progress. */
     forget: (spotifyId: string): void => {
       const waiting = queue.findIndex((song) => song.spotifyId === spotifyId);

@@ -133,9 +133,10 @@ describe('year routes (fake MusicBrainz)', () => {
       stopped: null,
       current: null,
       queued: [],
+      run: { done: 0, left: 0 },
     });
     const after = await runCheck();
-    expect(after.job).toEqual({ ...before.job, done: 4, left: 0, unsure: 3 });
+    expect(after.job).toEqual({ ...before.job, done: 4, left: 0, unsure: 3, run: { done: 4, left: 0 } });
     const rows = (await songs()).items;
     expect(rows.filter(({ unsure }) => unsure).map(({ spotifyId }) => spotifyId)).toEqual([
       'NEWER',
@@ -411,6 +412,128 @@ describe('year routes (fake MusicBrainz)', () => {
     await untilIdle();
     expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce']);
     expect(await row('NEWER')).toMatchObject({ year: 1995, source: 'confirmed', unsure: false });
+  });
+
+  describe('the check of a Collection filter', () => {
+    const WITH_STATUS = 'artist,title,year,spotify,status\n';
+    const line = (id: string, status = '', year = 1990): string => `Band,${id},${year},${link(id)},${status}\n`;
+    const read = (name: string): string => readFileSync(path.join(dir, name), 'utf8');
+
+    const useOnly = (files: Record<string, string>): void => {
+      Object.keys(FILES).forEach((name) => rmSync(path.join(dir, name)));
+      Object.entries(files).forEach(([name, rows]) => writeFileSync(path.join(dir, name), WITH_STATUS + rows));
+    };
+
+    const chooseCollections = (...picked: string[]): Promise<Response> => call('POST', 'collections', { picked });
+    const toCheck = async (collection: string, query = ''): Promise<number> =>
+      (await songs(`?collection=${collection}${query}`)).toCheck;
+
+    const checkFilter = async (collection: string): Promise<YearsStatus> => {
+      expect((await call('POST', 'years/check', { collection })).status).toBe(200);
+
+      return untilIdle();
+    };
+
+    const holdLookUps = (): (() => void) => {
+      let release = (): void => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      musicBrainz.searchRecordings = async (title, artist) => {
+        musicBrainz.asked.push(`${title}|${artist}`);
+        await gate;
+
+        return [];
+      };
+
+      return () => release();
+    };
+
+    it.each([
+      ['the picked Collections', 'picked', ['B', 'C'], 1],
+      ['all Collections', 'all', ['A', 'B', 'C'], 0],
+      ['one Collection', 'a', ['A'], 2],
+    ])('takes only the songs without a status of %s', async (_, collection, expected, leftInAll) => {
+      useOnly({
+        'a.csv': line('A') + line('A2', 'to-confirm') + line('A3', 'confirmed'),
+        'b.csv': line('B') + line('B2', 'auto-confirmed'),
+        'c.csv': line('C') + line('B'),
+      });
+      await chooseCollections('b', 'c');
+      expect(await toCheck(collection)).toBe(expected.length);
+      expect((await checkFilter(collection)).job).toMatchObject({
+        left: leftInAll,
+        run: { done: expected.length, left: 0 },
+      });
+      expect(musicBrainz.asked).toEqual(expected.map((id) => `${id}|Band`));
+      expect(await toCheck(collection)).toBe(0);
+    });
+
+    it('counts the songs of the filter whatever the search, the tab and the loaded rows', async () => {
+      useOnly({ 'a.csv': line('A') + line('B') + line('C') });
+      expect(await toCheck('a', '&q=nothing&tab=off&limit=1')).toBe(3);
+    });
+
+    it('starts no run when the filter has nothing to check, also when another Collection has', async () => {
+      const files = {
+        'a.csv': line('A', 'confirmed'),
+        'b.csv': line('B') + line('C'),
+        'c.csv': line('C', 'confirmed'),
+      };
+      useOnly(files);
+      expect(await toCheck('a')).toBe(0);
+      expect(await toCheck('b')).toBe(2);
+      expect((await checkFilter('a')).job).toMatchObject({ left: 2, run: { done: 0, left: 0 } });
+      expect(await toCheck('unknown')).toBe(0);
+      await checkFilter('unknown');
+      expect(musicBrainz.asked).toEqual([]);
+      expect(read('b.csv')).toBe(WITH_STATUS + files['b.csv']);
+    });
+
+    it('starts a run for a filter that has only a song with rows that differ', async () => {
+      useOnly({ 'a.csv': line('A', '', 1980), 'b.csv': line('A', 'confirmed') });
+      expect(await toCheck('a')).toBe(1);
+      expect((await checkFilter('a')).job).toMatchObject({ left: 0, stopped: null });
+      expect(musicBrainz.asked).toEqual([]);
+      expect(read('a.csv')).toBe(WITH_STATUS + line('A', 'confirmed'));
+      expect(await toCheck('a')).toBe(0);
+    });
+
+    it('counts the songs of the run, and adds the songs of a second filter to it', async () => {
+      useOnly({ 'a.csv': line('A') + line('B'), 'b.csv': line('B') + line('C'), 'c.csv': line('D') });
+      const release = holdLookUps();
+      await call('POST', 'years/check', { collection: 'a' });
+      expect((await years()).job).toMatchObject({ left: 4, run: { done: 0, left: 2 } });
+      expect(await toCheck('a')).toBe(0);
+      expect(await toCheck('b')).toBe(1);
+
+      await call('POST', 'years/check', { collection: 'b' });
+      expect((await years()).job).toMatchObject({ queued: ['B', 'C'], run: { done: 0, left: 3 } });
+      await call('PUT', 'songs/B/year', { year: 1990 });
+      expect((await years()).job).toMatchObject({ queued: ['C'], run: { done: 0, left: 2 } });
+      release();
+      expect((await untilIdle()).job).toMatchObject({ left: 1, run: { done: 2, left: 0 } });
+      expect((await checkFilter('c')).job).toMatchObject({ left: 0, run: { done: 1, left: 0 } });
+    });
+
+    it('gives the songs back to the filter after a stop', async () => {
+      useOnly({ 'a.csv': line('A') + line('B') });
+      const release = holdLookUps();
+      await call('POST', 'years/check', { collection: 'a' });
+      expect(await toCheck('a')).toBe(0);
+      await call('POST', 'years/stop');
+      expect((await years()).job.run).toEqual({ done: 0, left: 1 });
+      release();
+      await untilIdle();
+      expect(await toCheck('a')).toBe(1);
+    });
+
+    it('refuses a request with both a filter and chosen songs, and a filter that is not a text', async () => {
+      expect((await call('POST', 'years/check', { collection: 'all', spotifyIds: ['CLEAR'] })).status).toBe(400);
+      expect((await call('POST', 'years/check', { collection: 1 })).status).toBe(400);
+      expect(musicBrainz.asked).toEqual([]);
+    });
   });
 
   describe('the host decides an Unsure year', () => {

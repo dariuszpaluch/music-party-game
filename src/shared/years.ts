@@ -15,7 +15,8 @@ export type YearCheckStop =
  * `total` counts the songs a Year check can check: those without a year that the host confirmed. `done` counts those
  * with a year status, `unsure` the Unsure years among them. `left` counts the
  * songs that a check of all songs still has to take, also a song whose rows differ, and with an AI key an Unsure year
- * that AI did not see. `stopped`: the reason that ended the last run early.
+ * that AI did not see. `stopped`: the reason that ended the last run early. `run` counts only the
+ * songs of the current run, or of the last one: `done` the finished ones, `left` the queue and the song in progress.
  */
 export type YearCheckStatus = {
   running: boolean;
@@ -26,6 +27,7 @@ export type YearCheckStatus = {
   stopped: YearCheckStop | null;
   current: YearsCurrent | null;
   queued: string[];
+  run: { done: number; left: number };
 };
 
 export type YearsStatus = { job: YearCheckStatus };

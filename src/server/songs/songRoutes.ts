@@ -1,7 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
-import type { CollectionCode } from '../../shared/collections';
 import {
   MAX_SONG_TEXT,
   SONG_TABS,
@@ -11,8 +10,12 @@ import {
   type SongsPage,
 } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
+import {
+  collectionFilterSchema,
+  findFilteredCollections,
+  type PickedCollections,
+} from '../collections/collectionFilter';
 import { isReadOnlyError } from '../collections/confirmedYear';
-import type { LoadedCollection } from '../collections/loadCollections';
 import type { CollectionFileRow } from '../collections/parseCsv';
 import { isUnsureYear } from '../collections/songYear';
 import { HttpError, parseWith } from '../core';
@@ -31,7 +34,7 @@ const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 const spotifyIdSchema = z.object({ spotifyId: spotifyIdText });
 const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
-  collection: z.string().max(100).default('picked'),
+  collection: collectionFilterSchema.default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
   limit: z.coerce.number().int().min(1).max(MAX_SONGS_LIMIT).default(SONGS_PAGE_SIZE),
 });
@@ -48,10 +51,9 @@ const editSchema = yearSchema.extend({
 });
 
 type SongRouteOptions = {
-  catalog: () => Promise<{
-    collections: LoadedCollection[];
-    picked: CollectionCode[];
-  }>;
+  catalog: () => Promise<PickedCollections>;
+  /** The Spotify ids of the songs that a Year check of all Collections would take now. */
+  findSongsToCheck: () => Promise<ReadonlySet<string>>;
   /**
    * Writes the Confirmed year into the collection files and gives the number of files that hold the song. Throws the
    * file system error of a read-only folder.
@@ -107,6 +109,7 @@ const sourceOf = (row: CollectionFileRow): SongSource => {
 
 export const createSongRoutes = ({
   catalog,
+  findSongsToCheck,
   confirmYear,
   switchedOffSongs,
   game,
@@ -125,20 +128,13 @@ export const createSongRoutes = ({
 
   host.get('/songs', async (req, res) => {
     const { q, collection, tab, limit } = parseWith(querySchema, req.query);
-    const { collections, picked } = await catalog();
+    const loaded = await catalog();
+    const { collections, picked } = loaded;
+    const songsToCheck = await findSongsToCheck();
     const off = new Set(await switchedOffSongs.list());
     const state = await game.get();
-    const inScope = collections.filter(({ code, available }) => {
-      if (collection === 'all') {
-        return available;
-      }
-
-      if (collection === 'picked') {
-        return picked.includes(code);
-      }
-
-      return code === collection;
-    });
+    const inScope = findFilteredCollections(loaded, collection);
+    const idsInScope = new Set(inScope.flatMap(({ rows }) => rows.map(({ spotifyId }) => spotifyId)));
     const bySpotifyId = new Map<string, SongRow>();
     inScope.forEach(({ code, rows }) =>
       rows.forEach((fileRow) => {
@@ -187,6 +183,7 @@ export const createSongRoutes = ({
       scope: all.length,
       switchedOff: all.filter(({ switchedOn }) => !switchedOn).length,
       unsure: all.filter(({ unsure }) => unsure).length,
+      toCheck: [...idsInScope].filter((spotifyId) => songsToCheck.has(spotifyId)).length,
       picked,
       available: collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
     };
