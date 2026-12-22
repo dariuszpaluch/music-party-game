@@ -218,6 +218,7 @@ describe('music effect of a change (fake speaker)', () => {
       cover: async () => null,
       backgroundSongs: async () => [BACKGROUND_SONG],
       random: () => 0,
+      canPlayBackground: () => true,
     });
     await game.set(before());
 

@@ -23,6 +23,7 @@ describe('turn effects (fake speaker)', () => {
   let music: FakeMusic;
   let speaker: () => Promise<typeof SALON>;
   let covers: string[];
+  let tvOpen: boolean;
 
   const setUp = async (cards: Card[]) => {
     const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', playerKey: 't1', joinedAt: AT });
@@ -47,6 +48,7 @@ describe('turn effects (fake speaker)', () => {
       },
       backgroundSongs: async () => ['background'],
       random: () => 0,
+      canPlayBackground: () => tvOpen,
     });
   };
 
@@ -59,6 +61,7 @@ describe('turn effects (fake speaker)', () => {
     await music.completeLogin('c', 'r');
     speaker = async () => SALON;
     covers = [];
+    tvOpen = true;
   });
   afterEach(() => store.close());
 
@@ -308,5 +311,98 @@ describe('turn effects (fake speaker)', () => {
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
       { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 },
     ]);
+  });
+
+  describe('stop of the Background music with no TV', () => {
+    let release: () => void;
+
+    const inLobbyWithSlowSpeaker = async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      const started = await game.get();
+      await game.update(endGame);
+      const gate = new Promise<void>((resolve) => (release = resolve));
+
+      speaker = async () => {
+        await gate;
+
+        return SALON;
+      };
+
+      return { effects, started };
+    };
+
+    const songQueued = () => new Promise(setImmediate);
+
+    it('pauses the speaker after a Background music song that still plays', async () => {
+      const { effects } = await inLobbyWithSlowSpeaker();
+      const background = effects.backgroundMusic.start();
+      await songQueued();
+
+      tvOpen = false;
+      const stopping = effects.stopBackgroundMusic();
+      release();
+      await Promise.all([background, stopping]);
+
+      expect(music.calls).toEqual([
+        { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+        { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:background', positionMs: 0 },
+        { action: 'pause', deviceId: 'sonos-salon' },
+      ]);
+    });
+
+    it('plays no song of a start that was still running when the stop came', async () => {
+      const { effects } = await inLobbyWithSlowSpeaker();
+      const background = effects.backgroundMusic.start();
+
+      tvOpen = false;
+      const stopping = effects.stopBackgroundMusic();
+      release();
+      await Promise.all([background, stopping]);
+
+      expect(music.calls).toEqual([{ action: 'pause', deviceId: 'sonos-salon' }]);
+    });
+
+    it('does not pause when a TV opens again while the stop waits', async () => {
+      const { effects } = await inLobbyWithSlowSpeaker();
+      const background = effects.backgroundMusic.start();
+      await songQueued();
+
+      tvOpen = false;
+      const stopping = effects.stopBackgroundMusic();
+      tvOpen = true;
+      release();
+      await Promise.all([background, stopping]);
+
+      expect(music.calls.map(({ action }) => action)).toEqual(['setVolume', 'play']);
+    });
+
+    it('does not pause the song of the Turn when a Start comes while the stop waits', async () => {
+      const { effects, started } = await inLobbyWithSlowSpeaker();
+      const background = effects.backgroundMusic.start();
+      await songQueued();
+
+      tvOpen = false;
+      const stopping = effects.stopBackgroundMusic();
+      await game.set(started);
+      const playing = effects.playTurn();
+      release();
+      await Promise.all([background, stopping, playing]);
+
+      expect(music.calls).toEqual([
+        { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+        { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 },
+      ]);
+    });
+
+    it('keeps a speaker problem silent', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      const lobby = await game.update(endGame);
+      tvOpen = false;
+      speaker = async () => Promise.reject(new MusicError('speaker-offline'));
+
+      await effects.stopBackgroundMusic();
+
+      expect({ calls: music.calls, state: await game.get() }).toEqual({ calls: [], state: lobby });
+    });
   });
 });

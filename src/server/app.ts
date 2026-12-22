@@ -37,6 +37,7 @@ export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_BAD_REQUEST = 400;
+export const NO_TV_GRACE_MS = 10_000;
 
 const baseManifest = pwaManifest({
   name: 'Music Party',
@@ -120,7 +121,22 @@ export const createApp = ({
     guards: requestGuards({ publicUrl, loginUrl: loginOrigin }),
   });
   const game = createGameDocument(store);
-  const hub = createHub({ now: () => now().getTime(), log, awayAfterMs });
+  let noTvTimeout: ReturnType<typeof setTimeout> | undefined;
+  let isAppStopped = false;
+
+  const hub = createHub({
+    now: () => now().getTime(),
+    log,
+    awayAfterMs,
+    onLastTvLeft: () => {
+      if (isAppStopped) {
+        return;
+      }
+
+      clearTimeout(noTvTimeout);
+      noTvTimeout = setTimeout(() => void effects.stopBackgroundMusic(), NO_TV_GRACE_MS).unref();
+    },
+  });
   const saveChange = createChangeGame(game, hub, log);
 
   const changeWith =
@@ -195,6 +211,7 @@ export const createApp = ({
     cover: covers,
     backgroundSongs: async () => (await collections.buildGameDeck()).cards.map(({ spotifyId }) => spotifyId),
     random: Math.random,
+    canPlayBackground: hub.hasTv,
   });
   const changeGame = withMusic(changeWith(true), effects);
   const endGameChange = withMusic(changeWith(false), effects);
@@ -207,6 +224,8 @@ export const createApp = ({
 
   app.locals.stopTimers = (): void => {
     clockTimer.stop();
+    isAppStopped = true;
+    clearTimeout(noTvTimeout);
     effects.backgroundMusic.stop();
   };
 
