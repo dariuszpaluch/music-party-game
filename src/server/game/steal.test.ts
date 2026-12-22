@@ -167,6 +167,16 @@ describe('the reveal with steals', () => {
     expect(playerOf(revealed, 'p3').timeline).toHaveLength(1);
   });
 
+  it('keeps the card for the active player when both positions are right, around a card of the same year', () => {
+    const sameYear = withPlayer(playing(), 'p2', { timeline: [card(7, 1990)] });
+    const revealed = end(steal(window(0, sameYear), 'p3', 1));
+
+    expect(turnOf(revealed)).toMatchObject({ outcome: 'right', stolenBy: null });
+    expect(playerOf(revealed, 'p2').timeline).toEqual([card(4, 1990), card(7, 1990)]);
+    expect(playerOf(revealed, 'p3').timeline).toEqual(playerOf(sameYear, 'p3').timeline);
+    expect(playerOf(revealed, 'p3').stats.steals).toBe(0);
+  });
+
   it('gives the card to a thief with a right position when the active player was wrong', () => {
     const revealed = end(steal(window(0), 'p3', 1));
 
