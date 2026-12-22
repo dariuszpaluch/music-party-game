@@ -43,7 +43,7 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   const playerWhoCanSteal = others.find(({ playerId }) => tokensOf(state, playerId) >= STEAL_COST);
   const thief = state.players.find(({ id }) => id === turn.thief?.playerId);
   const trader = actorsOf(sim, state).find(
-    ({ playerId }) => tokensOf(state, playerId) >= TRADE_COST && !(turn.step === 'stealing' && playerId === active),
+    ({ playerId }) => tokensOf(state, playerId) >= TRADE_COST && (playerId !== active || turn.step === 'revealed'),
   );
   const via = (playerId: string, route: PhoneKind, body: object = {}) =>
     canSendAs(sim, playerId, route) ? () => sendAs(sim, state, playerId, route, body) : false;

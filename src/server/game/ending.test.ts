@@ -123,14 +123,15 @@ describe('the end of the round', () => {
     expect(third.table?.round).toBe(2);
   });
 
-  it('counts cards that came outside the own turn (a trade) at the wrap', () => {
+  it('counts the card of a Trade after the Reveal at the wrap', () => {
     const second = next(play(started));
-    const traded = trade(score(second, 'p1', 4, 3), 'p1');
-    const wrong = reveal(giveAnswer(traded, 'p1', 0));
+    const wrong = reveal(giveAnswer(score(second, 'p1', 4, 3), 'p1', 0));
+    const traded = trade(wrong, 'p1');
 
     expect(wrong.table?.turn.outcome).toBe('wrong');
-    expect(wrong.players.find(({ id }) => id === 'p1')?.timeline).toHaveLength(5);
-    expect(next(wrong).phase).toBe('ended');
+    expect(next(wrong).phase).toBe('playing');
+    expect(traded.players.find(({ id }) => id === 'p1')?.timeline).toHaveLength(5);
+    expect(next(traded).phase).toBe('ended');
   });
 
   it('ends the game at "Next" when the deck is used up, even in the middle of a round', () => {

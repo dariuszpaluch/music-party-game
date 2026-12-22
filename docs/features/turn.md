@@ -28,7 +28,7 @@ Clocks (times: "Ustawienia" > "Czasy", 5-180 s; defaults in `settings.ts`):
 - Selection ends: the Selection becomes the Confirmed selection. With no Selection the card drops (outcome `timeout`, no token, no steal window).
 - Ask step ends as NIE. Answer step ends as an Answer with no title. Auto-advance ends as "Następny". Steal clocks: `steal.md`.
 - A clock reads its time when it starts and keeps it. A settings change applies from the next clock.
-- A new song (skip, "Powtórz turę", "Wyłącz piosenkę") starts the Selection clock again. So does a trade by the active player, which also clears the Position and the Selection.
+- A new song (skip, "Powtórz turę", "Wyłącz piosenkę") starts the Selection clock again.
 - An Answer after the deadline is refused (`time-over`). The `ClockTimer` fires a little after the deadline, and a Confirmed selection that comes too late must not win.
 - Pause freezes every clock. Resume sets a new deadline. A server restart keeps the saved deadline.
 - Auto-advance waits for the host's verdict, and does not run after the host stops it (pause icon next to "Następny"; not an undo step).

@@ -140,12 +140,12 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     expect((await state()).table!.turn.position).toBe(right);
   });
 
-  it('trades 3 tokens for a card for a Phoneless player, and undoes it', async () => {
+  it('trades 3 tokens for a card for a Phoneless player only after the Reveal of their Turn, and undoes it', async () => {
     const { activeId, card, right } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
     expect(await errorOf(await send('/api/host/game/host-play/trade', { playerId: activeId }))).toEqual([
       400,
-      'no-tokens',
+      'not-revealed',
     ]);
     const body = { turnId: id, position: right, title: card.title, artist: card.artist };
     await send('/api/host/game/host-play/answer', body);

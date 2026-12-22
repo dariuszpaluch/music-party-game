@@ -1,10 +1,11 @@
+import { answerAsk } from './ask';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { playMove } from './move';
 import { spendRefusal, spendsOf } from './spendRules';
 import { newGame, type Card, type GameState, type Player } from './state';
 import { claimSteal, passSteal } from './steal';
-import { reveal, select, start } from './turn';
+import { confirmSelection, reveal, select, start } from './turn';
 
 const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
@@ -62,12 +63,34 @@ describe('spendRefusal', () => {
     );
   });
 
-  it('lets any player trade, but not the Active player after the Answer', () => {
-    expect(spendRefusal(playing(), { spend: 'trade', playerId: 'p2' })).toBeNull();
-    expect(spendRefusal(playing(), { spend: 'trade', playerId: 'p1' })).toBeNull();
-    expect(spendRefusal(stealWindow(), { spend: 'trade', playerId: 'p1' })).toBeNull();
-    expect(spendRefusal(stealWindow(), { spend: 'trade', playerId: 'p2' })).toBe('answer-given');
-    expect(spendRefusal(reveal(stealWindow()), { spend: 'trade', playerId: 'p2' })).toBeNull();
+  describe.each([
+    { who: 'with a phone', phone: true },
+    { who: 'who is a Phoneless player', phone: false },
+  ])('the Trade in the Turn of a player $who', ({ phone }) => {
+    const placing = withPlayer(playing(), 'p2', { phone });
+    const confirmed = confirmSelection(placing, 'p2', 1);
+    const open = stealWindow(placing);
+    const beforeReveal: [string, GameState][] = [
+      ['no Selection yet', placing],
+      ['a Selection', select(placing, 'p2', 1)],
+      ['a Confirmed selection', confirmed],
+      ...(phone ? [['the Answer step after TAK', answerAsk(confirmed, 'p2', true, NOW)] as [string, GameState]] : []),
+      ['the Steal window', open],
+      ['a Thief who selects', claimSteal(open, 'p3', NOW + 1)],
+    ];
+
+    it.each(beforeReveal)('waits for the Reveal with %s, and the others can trade', (_step, state) => {
+      expect(spendRefusal(state, { spend: 'trade', playerId: 'p2' })).toBe('not-revealed');
+      expect(spendRefusal(state, { spend: 'trade', playerId: 'p1' })).toBeNull();
+    });
+
+    it('is allowed after the Reveal, also for the others', () => {
+      expect(spendRefusal(reveal(open), { spend: 'trade', playerId: 'p2' })).toBeNull();
+      expect(spendRefusal(reveal(open), { spend: 'trade', playerId: 'p1' })).toBeNull();
+    });
+  });
+
+  it('refuses a Trade with 2 tokens and of an unknown player', () => {
     expect(spendRefusal(withPlayer(playing(), 'p1', { tokens: 2 }), { spend: 'trade', playerId: 'p1' })).toBe(
       'no-tokens',
     );
@@ -102,15 +125,21 @@ describe('spendRefusal', () => {
 
 describe('spendsOf', () => {
   it('says what a player may spend tokens on now', () => {
-    expect(spendsOf(playing(), 'p2', NOW)).toEqual({ canSkipSong: true, canTrade: true, canSteal: false });
+    expect(spendsOf(playing(), 'p2', NOW)).toEqual({ canSkipSong: true, canTrade: false, canSteal: false });
     expect(spendsOf(stealWindow(), 'p2', NOW)).toEqual({ canSkipSong: false, canTrade: false, canSteal: false });
     expect(spendsOf(stealWindow(), 'p1', NOW)).toEqual({ canSkipSong: false, canTrade: true, canSteal: true });
+    expect(spendsOf(reveal(stealWindow()), 'p2', NOW)).toEqual({
+      canSkipSong: false,
+      canTrade: true,
+      canSteal: false,
+    });
     expect(spendsOf(newGame(), 'p1', NOW)).toEqual({ canSkipSong: false, canTrade: false, canSteal: false });
   });
 
   it('allows Skip and Trade while the Deck is empty but cards still wait to load', () => {
     const loading: GameState = { ...playing(), table: { ...playing().table!, deck: [], upcoming: ['song-9'] } };
 
-    expect(spendsOf(loading, 'p2', NOW)).toEqual({ canSkipSong: true, canTrade: true, canSteal: false });
+    expect(spendsOf(loading, 'p2', NOW)).toEqual({ canSkipSong: true, canTrade: false, canSteal: false });
+    expect(spendsOf(loading, 'p1', NOW)).toEqual({ canSkipSong: false, canTrade: true, canSteal: false });
   });
 });

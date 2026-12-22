@@ -261,7 +261,8 @@ describe('views', () => {
     const play = (state: GameState, move: Parameters<typeof playMove>[1]): GameState => playMove(state, move, NOW_MS);
     const turnId = rich.table!.turn.id;
 
-    const traded = play(rich, { kind: 'trade', playerId: active, by: 'player' });
+    const trader = rich.players.find(({ id }) => id !== active)!.id;
+    const traded = play(rich, { kind: 'trade', playerId: trader, by: 'player' });
     const skipped = play(rich, { kind: 'skip', playerId: active });
     const repeated = play(rich, { kind: 'repeat-turn', turnId });
     const omitted = play(rich, { kind: 'omit-song', turnId });

@@ -301,7 +301,7 @@ The most **Tokens** that one player can hold. A right **Answer** at the cap give
 _PL_: komplet żetonów
 
 **Trade**:
-A player pays three **Tokens**, and the top **Card** of the **Deck** goes into the right place on their **Timeline**, with no **Selection**.
+A player pays three **Tokens**, and the top **Card** of the **Deck** goes into the right place on their **Timeline**, with no **Selection**. The **Active player** can trade only after the **Reveal**.
 _Avoid_: exchange
 _PL_: wymiana
 

@@ -11,7 +11,7 @@
 - The window ends early (reveal at once) when nobody can steal any more: a thief has finished, or every other player has passed or has no token. A thief who is still selecting keeps the window open. When any other player is a Phoneless player, the window always runs its full time (the host steals for that player; the host has no pass button).
 - With nobody who can steal, the window does not open: the reveal comes at once.
 - Reveal: when the active Position is wrong, the card goes to the thief if the thief's Position is right (same-year rule). The card is inserted into the thief's timeline and counts as a steal. Otherwise it is a Dropped card.
-- The active player can change nothing in the window. A trade by them is refused (`answer-given`). Other players may trade.
+- The active player can change nothing in the window. A trade by them is refused until the reveal (`not-revealed`). Other players may trade.
 - Players with a Turn skip may steal. Phoneless players steal through the host (`phoneless-players.md`).
 - "Cofnij ruch" takes back "Kradnę!", the Confirmed selection, the timeout and a pass.
 - Removing the active player in the window drops the card and gives the tokens of the steals back. Removing a thief who is still selecting refunds that token.

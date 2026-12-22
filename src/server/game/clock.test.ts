@@ -4,7 +4,6 @@ import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { playMove } from './move';
 import { setSettings } from './settings';
-import { trade } from './spend';
 import { newGame, type Card, type GameState } from './state';
 import { judgeAnswer, giveAnswer, next, confirmSelection, select, start } from './turn';
 import { undoLast } from './undo';
@@ -263,16 +262,6 @@ describe('the Answer step clock', () => {
       step: 'placing',
       position: 1,
       clock: { name: 'answerStep', endsAt: TAP + 80_000 },
-    });
-  });
-
-  it('goes back to the Selection clock (with its full time) when the player trades: the position is no longer right', () => {
-    const rich = { ...typing(), players: typing().players.map((p) => ({ ...p, tokens: 3 })) };
-    const traded = settleClock(trade(rich, 'p2'), TAP + 5_000);
-
-    expect(turnOf(traded)).toMatchObject({
-      position: null,
-      clock: { name: 'selection', endsAt: TAP + 5_000 + SELECTION_MS },
     });
   });
 });

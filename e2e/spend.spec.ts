@@ -70,7 +70,7 @@ test(
 );
 
 test(
-  'a phone trades 3 tokens for a card on another turn, and the TV shows it',
+  'a phone trades 3 tokens for a card on another turn, or on its own turn only after the reveal, and the TV shows it',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { tv, phones } = await setUpTable(party, page, true);
@@ -115,6 +115,19 @@ test(
     await tv.getByTestId('confirm-yes').click();
     await expect(tv.getByTestId('trade-notice')).toBeHidden();
     await expectTokens(trader, 3);
+
+    await party.endClock();
+    await tv.getByTestId('next-turn').click();
+    await expect(trader.getByTestId('my-turn')).toBeVisible();
+    await expectTokens(trader, 3);
+    await expect(trader.getByTestId('trade')).toHaveCount(0);
+    await party.endClock();
+    await expect(trader.getByTestId('phone-result')).toBeVisible();
+    await trader.getByTestId('trade').click();
+    await trader.getByTestId('ask-yes').click();
+    await expectTokens(trader, 0);
+    await expect(trader.getByTestId('phone-result')).toBeVisible();
+    expect(await myTimelineYears(trader)).toHaveLength(cards + 1);
   },
 );
 

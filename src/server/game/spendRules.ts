@@ -30,8 +30,8 @@ const tradeRefusal = (table: Table, me: Player | undefined): GameError | null =>
     return 'no-player';
   }
 
-  if (table.turn.step === 'stealing' && table.turn.playerId === me.id) {
-    return 'answer-given';
+  if (table.turn.playerId === me.id && table.turn.step !== 'revealed') {
+    return 'not-revealed';
   }
 
   if (me.tokens < TRADE_COST) {

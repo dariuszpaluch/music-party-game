@@ -151,18 +151,21 @@ describe('trade', () => {
     expect(twice.table!.lastTrade).toEqual({ id: 2, playerId: 'p1', card: card(5, 1990) });
   });
 
-  it('drops the position the active player selection: the new card shifts the positions', () => {
+  it('is refused for the active player before the Reveal, and the Turn stays as it was', () => {
     const withSelection = select(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 1);
-    expect(trade(withSelection, 'p2').table!.turn).toMatchObject({ position: null, selection: null });
+    const before = structuredClone(withSelection);
+
+    expect(refusal(() => trade(withSelection, 'p2'))).toBe('not-revealed');
+    expect(withSelection).toEqual(before);
   });
 
-  it('works for the active player in the placing step, and after the reveal', () => {
-    const placing = trade(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2');
-    expect(playerOf(placing, 'p2').timeline).toHaveLength(2);
-    expect(placing.table!.turn.card).toEqual(card(3, 1992));
+  it('gives the active player the card at once after the Reveal, and the Turn stays revealed', () => {
+    const revealed = reveal(giveAnswer(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 0));
+    const after = trade(revealed, 'p2');
 
-    const revealed = trade(reveal(giveAnswer(withPlayer(playing(), 'p2', { tokens: 3 }), 'p2', 0)), 'p2');
-    expect(playerOf(revealed, 'p2').tokens).toBe(0);
+    expect(playerOf(revealed, 'p2').timeline).toEqual([card(1, 1977)]);
+    expect(playerOf(after, 'p2')).toMatchObject({ tokens: 0, timeline: [card(1, 1977), card(4, 2018)] });
+    expect(after.table!.turn).toEqual(revealed.table!.turn);
   });
 
   it('is refused with 2 tokens and costs nothing then', () => {

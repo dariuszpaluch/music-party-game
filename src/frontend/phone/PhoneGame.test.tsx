@@ -277,7 +277,7 @@ describe('PhoneGame frame', () => {
     expect(byId('their-turn')).not.toBeNull();
   });
 
-  it('shows trade wherever the view allows it, also on my own Selection, and asks before it', () => {
+  it('shows trade in the Steal window of another player, and not in mine', () => {
     show(gameView(STEAL_OPEN, TRADE));
 
     expect(byId('trade')).not.toBeNull();
@@ -285,11 +285,49 @@ describe('PhoneGame frame', () => {
     show(gameView({ ...STEAL_OPEN, playerId: 'Ola' }));
 
     expect(byId('trade')).toBeNull();
+  });
 
-    show(gameView({ ...SELECTING, playerId: 'Ola' }, TRADE));
-    act(() => byId('trade')?.click());
+  describe('the Trade after the reveal of my own Turn', () => {
+    const REVEAL: RevealView = {
+      turnId: 'turn-1',
+      card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
+      cover: null,
+      outcome: 'right',
+      answer: null,
+      steals: [],
+      stolenBy: null,
+    };
+    const openVerdict = {
+      answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
+    } as const;
 
-    expect(byId('ask')?.textContent).toContain(t.tradeAsk);
+    it.each<{ name: string; screen: string; reveal: Partial<RevealView>; phoneHost?: HostSheetView }>([
+      { name: 'right', screen: 'good', reveal: {} },
+      { name: 'wrong', screen: 'bad', reveal: { outcome: 'wrong' } },
+      {
+        name: 'stolen',
+        screen: 'bad',
+        reveal: { outcome: 'wrong', stolenBy: 'Kasia', steals: [{ playerId: 'Kasia', position: 0 }] },
+      },
+      { name: 'time over', screen: 'bad', reveal: { outcome: 'timeout' } },
+      { name: 'an open Verdict', screen: 'good', reveal: openVerdict },
+      { name: 'my open Verdict as the Phone host', screen: 'verdict', reveal: openVerdict, phoneHost: PHONE_HOST },
+    ])('shows trade under the result and asks before it: $name', ({ screen, reveal, phoneHost = null }) => {
+      const turn: TurnView = {
+        ...SELECTING,
+        playerId: 'Ola',
+        step: 'revealed',
+        position: 1,
+        clock: null,
+        reveal: { ...REVEAL, ...reveal },
+      };
+      show({ ...gameView(turn, TRADE), phoneHost });
+
+      expect(byId('phone-game')?.dataset.screen).toBe(screen);
+      act(() => byId('trade')?.click());
+
+      expect(byId('ask')?.textContent).toContain(t.tradeAsk);
+    });
   });
 
   it('a pause shows one screen under "me" with nothing to tap, and the trade question comes back after it', () => {
@@ -354,7 +392,7 @@ describe('PhoneGame frame', () => {
     });
   });
 
-  it('shows one result screen after the reveal and no trade under it', () => {
+  it('shows one result screen after the reveal of another player', () => {
     const reveal: RevealView = {
       turnId: 'x',
       card: { title: 'Baśka', artist: 'Wilki', year: 1992 },

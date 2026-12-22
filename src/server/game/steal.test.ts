@@ -152,7 +152,7 @@ describe('steal', () => {
     const open = window(1);
     const rich = withPlayer(withPlayer(open, 'p2', { tokens: 3 }), 'p3', { tokens: 3 });
 
-    expect(refusal(() => trade(rich, 'p2'))).toBe('answer-given');
+    expect(refusal(() => trade(rich, 'p2'))).toBe('not-revealed');
     expect(playerOf(trade(rich, 'p3'), 'p3').timeline).toHaveLength(2);
   });
 });
