@@ -297,6 +297,7 @@ describe('the AI second opinion of the Year check', () => {
 
     ai.findYear = async () => {
       const cause = Object.assign(new Error('getaddrinfo ENOTFOUND'), { headers: { 'x-api-key': 'secret' } });
+
       throw new Error('Connection failed', { cause: new TypeError('fetch failed', { cause }) });
     };
 
