@@ -345,7 +345,25 @@ describe('the AI second opinion of the Year check', () => {
     expect(ai.asked).toEqual([keyOf('A'), keyOf('B')]);
   });
 
-  it('asks about the songs that the host adds after stop, in the same run', async () => {
+  it('starts the limit again for a check that starts after a stop, while the last song is in progress', async () => {
+    save(song('A', 2004) + song('B', 2004) + song('C', 2004));
+    await start({}, { limit: 1 });
+    const { findYear } = ai;
+
+    ai.findYear = async (asked) => {
+      if (asked.title === 'A') {
+        await post('stop');
+        await post('check', { spotifyIds: ['B'] });
+      }
+
+      return findYear(asked);
+    };
+
+    expect(await runCheck(['A', 'C'])).toMatchObject({ stopped: null, run: { done: 1, left: 0 } });
+    expect(ai.asked).toEqual([keyOf('A'), keyOf('B')]);
+  });
+
+  it('asks about the songs of a check that starts after a stop, while the last song is in progress', async () => {
     save(song('A', 2004) + song('B', 2004));
     await start({});
     duringLookUp(async () => {

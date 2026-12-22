@@ -103,6 +103,10 @@ export const createYears = ({
   let hasStopRequest = false;
   let askedInRun = 0;
   let doneInRun = 0;
+  /** The songs of the run that need only the copy step. */
+  let copiesInRun = 0;
+  /** The song in progress of a stopped run. It is not a song of the run that the host started after the stop. */
+  let songOfStoppedRun: QueuedSong | undefined;
 
   const waitsForAi = ({ yearStatus, proposedAi }: SongToCheck): boolean =>
     ai !== undefined && yearStatus === 'to-confirm' && proposedAi === undefined;
@@ -184,7 +188,7 @@ export const createYears = ({
         stopped,
         current: current ? { spotifyId: current.spotifyId, title: current.title, artist: current.artist } : null,
         queued: queue.map(({ spotifyId }) => spotifyId),
-        run: { done: doneInRun, left: queue.length + (current ? 1 : 0) },
+        run: { done: doneInRun, left: copiesInRun + queue.length + (current && current !== songOfStoppedRun ? 1 : 0) },
       },
     };
   };
@@ -266,10 +270,12 @@ export const createYears = ({
     try {
       let song = takeNext();
       await save(copySongYears(dir));
+      doneInRun += copiesInRun;
+      copiesInRun = 0;
 
       while (song) {
         await checkSong(song);
-        doneInRun += current === song ? 1 : 0;
+        doneInRun += current === song && song !== songOfStoppedRun ? 1 : 0;
         song = takeNext();
       }
     } catch (error) {
@@ -280,6 +286,7 @@ export const createYears = ({
       console.error('[music-party] Year check stopped:', isWriteError ? cause : messagesOf(cause));
     } finally {
       current = undefined;
+      copiesInRun = 0;
     }
   };
 
@@ -313,9 +320,15 @@ export const createYears = ({
       .map((id) => known.get(id)!)
       .forEach((song) => queue.push({ ...song, musicBrainzYear: !chosenIds && isChecked(song) ? 'saved' : 'look-up' }));
 
-    if (!running) {
+    const startsAfterStop = hasStopRequest && queue.length > 0;
+
+    if (!running || startsAfterStop) {
+      const chosen = chosenIds ? new Set(chosenIds) : filteredIds;
+      const queued = new Set(queue.map(({ spotifyId }) => spotifyId));
       askedInRun = 0;
       doneInRun = 0;
+      songOfStoppedRun = current;
+      copiesInRun = running ? 0 : list.unevenSongs.filter((id) => chosen.has(id) && !queued.has(id)).length;
     }
 
     if (queue.length || list.unevenSongs.some((id) => filteredIds.has(id))) {

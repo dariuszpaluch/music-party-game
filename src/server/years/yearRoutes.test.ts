@@ -494,7 +494,7 @@ describe('year routes (fake MusicBrainz)', () => {
     it('starts a run for a filter that has only a song with rows that differ', async () => {
       useOnly({ 'a.csv': line('A', '', 1980), 'b.csv': line('A', 'confirmed') });
       expect(await toCheck('a')).toBe(1);
-      expect((await checkFilter('a')).job).toMatchObject({ left: 0, stopped: null });
+      expect((await checkFilter('a')).job).toMatchObject({ left: 0, stopped: null, run: { done: 1, left: 0 } });
       expect(musicBrainz.asked).toEqual([]);
       expect(read('a.csv')).toBe(WITH_STATUS + line('A', 'confirmed'));
       expect(await toCheck('a')).toBe(0);
@@ -515,6 +515,44 @@ describe('year routes (fake MusicBrainz)', () => {
       release();
       expect((await untilIdle()).job).toMatchObject({ left: 1, run: { done: 2, left: 0 } });
       expect((await checkFilter('c')).job).toMatchObject({ left: 0, run: { done: 1, left: 0 } });
+    });
+
+    it('counts the songs with rows that differ in the run, once each', async () => {
+      useOnly({
+        'a.csv': line('A', '', 1980) + line('B', '', 1980) + line('C'),
+        'b.csv': line('A', 'confirmed') + line('B'),
+        'c.csv': line('D', '', 1980) + line('D', 'confirmed'),
+      });
+      const release = holdLookUps();
+      expect(await toCheck('a')).toBe(3);
+      const started = (await (await call('POST', 'years/check', { collection: 'a' })).json()) as YearsStatus;
+      expect(started.job.run.done + started.job.run.left).toBe(3);
+      release();
+      expect((await untilIdle()).job.run).toEqual({ done: 3, left: 0 });
+    });
+
+    it('starts the counts again when the host starts a check after a stop, also while the last song is in progress', async () => {
+      useOnly({ 'a.csv': line('A') + line('B') + line('C'), 'b.csv': line('D') + line('E') });
+      const releaseFirst = holdLookUps();
+      await call('POST', 'years/check', { collection: 'a' });
+
+      for (let i = 0; i < 100 && !musicBrainz.asked.length; i += 1) {
+        await new Promise((r) => setTimeout(r, 5));
+      }
+
+      const releaseSecond = holdLookUps();
+      releaseFirst();
+
+      for (let i = 0; i < 100 && musicBrainz.asked.length < 2; i += 1) {
+        await new Promise((r) => setTimeout(r, 5));
+      }
+
+      expect((await years()).job.run).toEqual({ done: 1, left: 2 });
+      await call('POST', 'years/stop');
+      await call('POST', 'years/check', { collection: 'b' });
+      expect((await years()).job).toMatchObject({ current: { spotifyId: 'B' }, run: { done: 0, left: 2 } });
+      releaseSecond();
+      expect((await untilIdle()).job).toMatchObject({ left: 1, run: { done: 2, left: 0 } });
     });
 
     it('gives the songs back to the filter after a stop', async () => {
