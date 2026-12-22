@@ -31,7 +31,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       stealMs: WINDOW_MS,
     });
     server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, () => resolve(listening));
+      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
     });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });

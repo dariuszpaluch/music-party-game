@@ -122,7 +122,7 @@ describe('song list routes (host)', () => {
       stealMs: 0,
     });
     server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, () => resolve(listening));
+      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
     });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -154,8 +154,13 @@ describe('song list routes (host)', () => {
     }
   };
 
+  // Node closes the stream of a response that nothing holds, and then the server sees no TV
+  const tvStreams: Response[] = [];
+
   const openTv = async (): Promise<void> => {
-    expect((await fetch(`${url}/api/host/events`, { headers: HOST })).status).toBe(200);
+    const stream = await fetch(`${url}/api/host/events`, { headers: HOST });
+    tvStreams.push(stream);
+    expect(stream.status).toBe(200);
   };
 
   const login = async (): Promise<void> => {

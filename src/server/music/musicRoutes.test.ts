@@ -33,7 +33,7 @@ describe('music routes (host settings, fake speaker)', () => {
       log: (line) => onLog(line),
     });
     server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, () => resolve(listening));
+      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
     });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
@@ -51,8 +51,13 @@ describe('music routes (host settings, fake speaker)', () => {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
-  const openTv = async (): Promise<void> => {
-    expect((await fetch(`${url}/api/host/events`)).status).toBe(200);
+  // Node closes the stream of a response that nothing holds, and then the server sees no TV
+  const tvStreams: Response[] = [];
+
+  const openTv = async (signal?: AbortSignal): Promise<void> => {
+    const stream = await fetch(`${url}/api/host/events`, { signal });
+    tvStreams.push(stream);
+    expect(stream.status).toBe(200);
   };
 
   const status = async (): Promise<MusicStatus> => (await host('/api/host/music')).json() as Promise<MusicStatus>;
@@ -250,7 +255,7 @@ describe('music routes (host settings, fake speaker)', () => {
       expect(music.calls).toEqual([]);
 
       const tv = new AbortController();
-      expect((await fetch(`${url}/api/host/events`, { signal: tv.signal })).status).toBe(200);
+      await openTv(tv.signal);
 
       expect(await speakerCallsWhenCount(backgroundSong.length)).toEqual(backgroundSong);
       tv.abort();
@@ -262,7 +267,7 @@ describe('music routes (host settings, fake speaker)', () => {
 
       const openTvUntilAbort = async (): Promise<AbortController> => {
         const tv = new AbortController();
-        expect((await fetch(`${url}/api/host/events`, { signal: tv.signal })).status).toBe(200);
+        await openTv(tv.signal);
 
         return tv;
       };

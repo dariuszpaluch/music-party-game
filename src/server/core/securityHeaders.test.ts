@@ -45,7 +45,7 @@ describe('createAppServer security headers', () => {
   const start = async (options: Partial<AppServerOptions> = {}): Promise<string> => {
     const app = createAppServer({ name: 'test', rootDir, manifest: {}, sentryDsn: '', ...options });
     const port = await new Promise<number>((resolve) => {
-      server = app.listen(0, () => {
+      server = app.listen(0, '127.0.0.1', () => {
         const address = server?.address();
         resolve(typeof address === 'object' && address ? address.port : 0);
       });

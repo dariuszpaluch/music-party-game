@@ -32,7 +32,7 @@ describe('error tunnel', () => {
 
   const listen = async (app: express.Express): Promise<string> => {
     const server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, () => resolve(listening));
+      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
     });
     servers.push(server);
 

@@ -28,7 +28,7 @@ describe('sendCoreScript', () => {
     const app = express();
     app.get('/script.js', (_req, res) => sendCoreScript(res, file));
     const url = await new Promise<string>((resolve) => {
-      const listening = app.listen(0, () => {
+      const listening = app.listen(0, '127.0.0.1', () => {
         const address = listening.address();
         resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
       });
@@ -92,7 +92,7 @@ describe('createAppServer static files', () => {
     writeFileSync(path.join(tmp, 'public', 'plain.js'), '');
     const app = createAppServer({ name: 'test', rootDir: tmp, manifest: {}, sentryDsn: '' });
     const url = await new Promise<string>((resolve) => {
-      const listening = app.listen(0, () => {
+      const listening = app.listen(0, '127.0.0.1', () => {
         const address = listening.address();
         resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
       });
@@ -111,7 +111,7 @@ describe('createAppServer static files', () => {
     writeFileSync(path.join(tmp, 'public', 'big.js'), 'console.log(1);\n'.repeat(500));
     const app = createAppServer({ name: 'test', rootDir: tmp, manifest: {}, sentryDsn: '' });
     const url = await new Promise<string>((resolve) => {
-      const listening = app.listen(0, () => {
+      const listening = app.listen(0, '127.0.0.1', () => {
         const address = listening.address();
         resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
       });
