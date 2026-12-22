@@ -46,7 +46,7 @@ export const moveFixedYears = async ({
     }
 
     for (const [spotifyId, entry] of fixed) {
-      if (!(await writeConfirmedYear(dir, spotifyId, entry.year, { keepConfirmed: true }))) {
+      if (!(await writeConfirmedYear({ dir, spotifyId, year: entry.year, olderConfirmedYear: 'keep' }))) {
         log(
           `Fixed year ${entry.year} of ${spotifyId} has no row in a collection file: it stays in the kv key "${KEY}".`,
         );

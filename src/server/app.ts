@@ -254,7 +254,7 @@ export const createApp = ({
     catalog: collections.catalog,
     findSongsToCheck: yearCheck.findSongsToCheck,
     confirmYear: async (spotifyId, year) => {
-      const written = await writeConfirmedYear(collectionsDir, spotifyId, year);
+      const written = await writeConfirmedYear({ dir: collectionsDir, spotifyId, year });
 
       if (written) {
         yearCheck.forget(spotifyId);

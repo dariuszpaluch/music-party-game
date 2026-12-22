@@ -53,14 +53,23 @@ const copyOfCollections = (source: string): string => {
 
 const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
 
-const createTenant = (
+type TenantOptions = {
+  stealMs?: number;
+  seed?: number;
+  hasCovers?: boolean;
+  isLinkOnly?: boolean;
+  awayAfterMs?: number;
+  aiLimit?: number;
+};
+
+const createTenant = ({
   stealMs = 0,
   seed = 0,
-  covers = false,
-  linkOnly = false,
-  awayAfterMs?: number,
+  hasCovers = false,
+  isLinkOnly = false,
+  awayAfterMs,
   aiLimit = 0,
-): Tenant => {
+}: TenantOptions = {}): Tenant => {
   const store = new KvStore(':memory:');
   let releaseSongs = (): void => undefined;
   const songsReleased = new Promise<void>((resolve) => {
@@ -69,8 +78,8 @@ const createTenant = (
   const window = { ms: stealMs };
   const clock = { offset: 0 };
   const got: { clockTimer?: ClockTimer } = {};
-  const music = createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined });
-  const collectionsDir = copyOfCollections(linkOnly ? LINK_ONLY_COLLECTIONS_DIR : COLLECTIONS_DIR);
+  const music = createFakeMusic({ trackGate: isLinkOnly ? () => songsReleased : undefined });
+  const collectionsDir = copyOfCollections(isLinkOnly ? LINK_ONLY_COLLECTIONS_DIR : COLLECTIONS_DIR);
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
@@ -84,7 +93,7 @@ const createTenant = (
       got.clockTimer = armed;
     },
     random: seed ? seededRandom(seed) : undefined,
-    covers: covers ? async (spotifyId) => coverUrl(spotifyId) : undefined,
+    covers: hasCovers ? async (spotifyId) => coverUrl(spotifyId) : undefined,
     musicBrainz: createFakeMusicBrainz(
       {
         'Słodkiego miłego życia|Kombi': [
@@ -141,14 +150,14 @@ const main = (): void => {
     const id = randomUUID();
     tenants.set(
       id,
-      createTenant(
-        Number(req.query.stealMs) || 0,
-        Number(req.query.seed) || 0,
-        req.query.covers === '1',
-        req.query.collections === 'link-only',
-        Number(req.query.awayMs) || undefined,
-        Number(req.query.aiLimit) || undefined,
-      ),
+      createTenant({
+        stealMs: Number(req.query.stealMs) || 0,
+        seed: Number(req.query.seed) || 0,
+        hasCovers: req.query.covers === '1',
+        isLinkOnly: req.query.collections === 'link-only',
+        awayAfterMs: Number(req.query.awayMs) || undefined,
+        aiLimit: Number(req.query.aiLimit) || undefined,
+      }),
     );
     res.json({ id });
   });

@@ -124,7 +124,7 @@ describe('moveFixedYears', () => {
     expect(await store.get('years')).not.toBeNull();
     expect(log).toHaveBeenCalledWith(expect.stringMatching(/more\.csv.*Line 2/));
 
-    await writeConfirmedYear(dir, 'T1', 1977);
+    await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1977 });
     writeFileSync(more, `year,spotify\n2000,${link('T9')}\n`);
     await moveFixedYears({ store, dir, log });
 
@@ -136,7 +136,11 @@ describe('moveFixedYears', () => {
   it('keeps the year that the host saves while the move runs', async () => {
     writeFileSync(path.join(dir, 'more.csv'), `year,spotify\n2000,${link('T9')}\n`);
     const move = moveFixedYears({ store, dir, log });
-    await Promise.all([move, writeConfirmedYear(dir, 'T1', 1977), writeConfirmedYear(dir, 'T9', 1999)]);
+    await Promise.all([
+      move,
+      writeConfirmedYear({ dir, spotifyId: 'T1', year: 1977 }),
+      writeConfirmedYear({ dir, spotifyId: 'T9', year: 1999 }),
+    ]);
 
     expect(file()).toContain(`A,One,1977,${link('T1')},confirmed`);
     expect(readFileSync(path.join(dir, 'more.csv'), 'utf8')).toContain(`1999,${link('T9')},confirmed`);

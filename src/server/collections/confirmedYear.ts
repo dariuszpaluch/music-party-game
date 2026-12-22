@@ -157,11 +157,6 @@ const writeSongYears = async (dir: string, files: CollectionFile[], write: YearW
   }
 };
 
-type WriteOptions = {
-  /** Writes nothing when a row of the song already has a year with the status `confirmed`. */
-  keepConfirmed?: boolean;
-};
-
 let writeQueue: Promise<unknown> = Promise.resolve();
 
 const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
@@ -183,17 +178,23 @@ const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
  * server log names the files that keep the new year, and it throws an error without a `code`, with the file system error
  * as its cause: a new call writes the rest.
  */
-export const writeConfirmedYear = (
-  dir: string,
-  spotifyId: string,
-  year: number,
-  { keepConfirmed = false }: WriteOptions = {},
-): Promise<number> =>
+export const writeConfirmedYear = ({
+  dir,
+  spotifyId,
+  year,
+  olderConfirmedYear = 'replace',
+}: {
+  dir: string;
+  spotifyId: string;
+  year: number;
+  /** `keep`: writes nothing when a row of the song already has a year with the status `confirmed`. */
+  olderConfirmedYear?: 'replace' | 'keep';
+}): Promise<number> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
     const old = findSongYears(allRows(files)).get(spotifyId);
 
-    if (!keepConfirmed || old?.yearStatus !== 'confirmed') {
+    if (olderConfirmedYear === 'replace' || old?.yearStatus !== 'confirmed') {
       const songYear: SongYear = {
         year,
         yearStatus: 'confirmed',
