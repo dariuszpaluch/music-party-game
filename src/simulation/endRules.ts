@@ -124,7 +124,7 @@ const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): 
 /**
  * After each "Następny" (a click or the auto-advance) the game is `ended` exactly when the deck is used up, or the round
  * is over with someone at the target (or in a tie-break) and one player leads. Standings exist only in an ended game.
- * The removal of the active player ends the game by the same rule. A tie-break is over when its last tied leader goes.
+ * The removal of the active player ends the game by the same rule. A tie-break is over when its last tied leader is removed.
  * A new tie-break starts only when someone is at the target.
  */
 export const endsByTheRules: Invariant = async (state, sim, before) => {
