@@ -180,7 +180,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(musicBrainz.asked.filter((asked) => asked.startsWith('Newer Song'))).toHaveLength(2);
   });
 
-  it('never looks up a hand-fixed song, even when it is listed', async () => {
+  it('never looks up a song with a Confirmed year, even when it is listed', async () => {
     await fix('UNKNOWN', 2008);
     await runCheck(['UNKNOWN']);
     expect(musicBrainz.asked).toEqual([]);
@@ -229,7 +229,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(idle.job).toMatchObject({ done: 1, running: false, stopped: false, current: null });
   });
 
-  it('keeps the results only in memory: a new server start has none, but a Fixed year is never checked again', async () => {
+  it('keeps the results only in memory: a new server start has none, but a Confirmed year is never checked again', async () => {
     await runCheck();
     await fix('UNKNOWN', 2008);
     expect(musicBrainz.asked).toHaveLength(4);
@@ -268,7 +268,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(finished.job).toMatchObject({ done: 4, stopped: false });
   });
 
-  it('keeps a hand fix made while the request for that song runs', async () => {
+  it('keeps a host choice made while the request for that song runs', async () => {
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -291,7 +291,7 @@ describe('year routes (fake MusicBrainz)', () => {
     await untilIdle();
     expect((await songs()).items.find(({ spotifyId }) => spotifyId === 'CLEAR')).toMatchObject({
       year: 1999,
-      source: 'fixed',
+      source: 'confirmed',
     });
   });
 
@@ -371,8 +371,8 @@ describe('year routes (fake MusicBrainz)', () => {
       'Newer Song|Newer',
       'Shared Song|Both',
     ]);
-    expect(await row('CLEAR')).toMatchObject({ year: 2005, source: 'fixed' });
-    expect(await row('UNKNOWN')).toMatchObject({ year: 2011, source: 'fixed' });
+    expect(await row('CLEAR')).toMatchObject({ year: 2005, source: 'confirmed' });
+    expect(await row('UNKNOWN')).toMatchObject({ year: 2011, source: 'confirmed' });
   });
 
   it('a queued "Ponów" of a song whose MusicBrainz year the host chooses meanwhile is dropped', async () => {
@@ -401,7 +401,7 @@ describe('year routes (fake MusicBrainz)', () => {
     release();
     await untilIdle();
     expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce']);
-    expect(await row('NEWER')).toMatchObject({ year: 1995, source: 'fixed', unsure: false });
+    expect(await row('NEWER')).toMatchObject({ year: 1995, source: 'confirmed', unsure: false });
   });
 
   describe('the host decides an Unsure year', () => {
@@ -424,7 +424,7 @@ describe('year routes (fake MusicBrainz)', () => {
       await runCheck();
       expect((await call('PUT', 'songs/NEWER/year', { year: 1990 })).status).toBe(204);
       expect(csv()).toContain(`Newer,Newer Song,1990,${link('NEWER')},yes`);
-      expect(await row('NEWER')).toMatchObject({ year: 1990, source: 'fixed', unsure: false, isChecked: false });
+      expect(await row('NEWER')).toMatchObject({ year: 1990, source: 'confirmed', unsure: false, isChecked: false });
       expect((await years()).job).toMatchObject({ total: 3, unsure: 1 });
       musicBrainz.asked.length = 0;
       await runCheck(['NEWER']);
@@ -435,7 +435,7 @@ describe('year routes (fake MusicBrainz)', () => {
       await runCheck();
       expect((await save('NEWER', { title: 'Newer Song', artist: 'Newer', year: 1995 })).status).toBe(204);
       expect(csv()).toContain(`Newer,Newer Song,1995,${link('NEWER')},yes`);
-      expect(await row('NEWER')).toMatchObject({ year: 1995, source: 'fixed', unsure: false });
+      expect(await row('NEWER')).toMatchObject({ year: 1995, source: 'confirmed', unsure: false });
     });
 
     it('a mark in one file is enough: the song has that year, and no check looks it up', async () => {
@@ -445,7 +445,7 @@ describe('year routes (fake MusicBrainz)', () => {
       );
       await runCheck(['SHARED']);
       expect(musicBrainz.asked).toEqual([]);
-      expect(await row('SHARED')).toMatchObject({ year: 2005, source: 'fixed' });
+      expect(await row('SHARED')).toMatchObject({ year: 2005, source: 'confirmed' });
     });
 
     it('edits the text of a song that was never checked', async () => {

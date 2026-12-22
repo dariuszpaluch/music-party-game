@@ -9,8 +9,8 @@ const hasStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): bool
     return true;
   }
 
-  if (row.isYearFixed !== other.isYearFixed) {
-    return row.isYearFixed;
+  if (row.isYearConfirmed !== other.isYearConfirmed) {
+    return row.isYearConfirmed;
   }
 
   return row.year < other.year;
@@ -18,7 +18,7 @@ const hasStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): bool
 
 /** Gives `row` the year and the mark of `other` when they are stronger. A row without a year is the weakest. */
 export const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): CollectionFileRow =>
-  hasStrongerYear(other, row) ? { ...row, year: other.year, isYearFixed: other.isYearFixed } : row;
+  hasStrongerYear(other, row) ? { ...row, year: other.year, isYearConfirmed: other.isYearConfirmed } : row;
 
 /** Gives every row the one year of its song: the year of the strongest row in all `collections`. */
 export const withSongYears = <T extends { rows: CollectionFileRow[] }>(collections: readonly T[]): T[] => {

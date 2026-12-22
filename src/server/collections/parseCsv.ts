@@ -2,16 +2,16 @@ import { parse } from 'csv-parse/sync';
 
 import { withStrongerYear } from './songYear';
 
-/** An empty `title` or `artist`, or no `year`: the file does not have it. `isYearFixed`: the host set the year. */
+/** An empty `title` or `artist`, or no `year`: the file does not have it. `isYearConfirmed`: the host set the year. */
 export type CollectionFileRow = {
   spotifyId: string;
   title: string;
   artist: string;
   year: number | undefined;
-  isYearFixed: boolean;
+  isYearConfirmed: boolean;
 };
 
-/** The column of the mark the host sets with a Fixed year. Any value but an empty one is the mark. */
+/** The column of the mark the host sets with a Confirmed year. Any value but an empty one is the mark. */
 export const YEAR_CHECKED_COLUMN = 'year_checked';
 
 const TRACK_LINK = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]+)(?:[?#].*)?$/;
@@ -43,7 +43,13 @@ export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; s
       return;
     }
 
-    const row = { spotifyId, title, artist, year: year === '' ? undefined : Number(year), isYearFixed: mark !== '' };
+    const row = {
+      spotifyId,
+      title,
+      artist,
+      year: year === '' ? undefined : Number(year),
+      isYearConfirmed: mark !== '',
+    };
     const first = bySpotifyId.get(spotifyId);
     bySpotifyId.set(spotifyId, first ? withStrongerYear(first, row) : row);
   });

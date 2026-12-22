@@ -4,7 +4,7 @@ export type CollectionCode = string;
 export type CollectionInfo = { code: CollectionCode; name: string; color: string; icon: string };
 
 /**
- * `year` is the year of the strongest row of the song in all collection files: a Fixed year, then the earliest year.
+ * `year` is the year of the strongest row of the song in all collection files: a Confirmed year, then the earliest year.
  * An empty title or artist, or no year: the collection file does not have it, Spotify gives it in a game.
  */
 export type Song = {

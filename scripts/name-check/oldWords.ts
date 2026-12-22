@@ -142,6 +142,11 @@ export const OLD_WORDS = [
   { word: 'year printed', ticket: 'YS 01' },
   { word: 'collections printed', ticket: 'YS 01' },
   { word: "source 'printed'", ticket: 'YS 01', match: /\bsource\b\W{1,6}'printed'/ },
+
+  { word: 'fixedYear', ticket: 'YS 02', match: /[fF]ixedYear|FIXED_YEAR/ },
+  { word: 'isYearFixed', ticket: 'YS 02', match: /\bisYearFixed\b/ },
+  { word: 'fixYear', ticket: 'YS 02', match: /[fF]ixYear/ },
+  { word: "source 'fixed'", ticket: 'YS 02', match: /\bsource\b\W{1,6}'fixed'/ },
 ] as const satisfies readonly OldWord[];
 
 type Word = (typeof OLD_WORDS)[number]['word'];
@@ -303,4 +308,5 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['gap'], files: /\.(tsx|css)$/, text: /\b(ringGap|gapWidth)\b|--(ring-gap|gap-w)\b/g },
   { words: ['slot'], files: /^src\/server\/game\/turn\.ts$/, text: /`slotFits`/g },
   { words: ['slot'], files: /^src\/simulation\/(undoMoves|endMoves)\.ts$/, text: /\bslot\b/g },
+  { words: ['fixedYear'], text: /\bmoveFixedYears\b/g },
 ];

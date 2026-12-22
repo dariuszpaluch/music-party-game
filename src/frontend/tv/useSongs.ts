@@ -107,21 +107,21 @@ export const useSongs = ({ q, collection, tab, limit, refreshKey }: SongsQuery) 
     [t],
   );
   const save = useCallback(({ spotifyId }: SongRow, edit: SongEdit) => send(spotifyId, edit), [send]);
-  const isFixingYear = useRef(false);
-  const fixYear = useCallback(
+  const isConfirmingYear = useRef(false);
+  const confirmYear = useCallback(
     async ({ spotifyId }: SongRow, year: number): Promise<void> => {
-      if (isFixingYear.current) {
+      if (isConfirmingYear.current) {
         return;
       }
 
-      isFixingYear.current = true;
+      isConfirmingYear.current = true;
       const text = await send(`${spotifyId}/year`, { year }).finally(() => {
-        isFixingYear.current = false;
+        isConfirmingYear.current = false;
       });
       setProblem(text);
     },
     [send],
   );
 
-  return { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, fixYear };
+  return { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, confirmYear };
 };

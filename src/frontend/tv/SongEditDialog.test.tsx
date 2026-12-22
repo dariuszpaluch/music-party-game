@@ -52,10 +52,10 @@ const type = (testId: string, value: string): void =>
   });
 
 describe('year status and reason line', () => {
-  it('says a typed or confirmed year is set by hand, and warns about an Unsure year', () => {
+  it('says a typed or confirmed year is confirmed, and warns about an Unsure year', () => {
     expect(yearStatusOf(SONG, '1997')).toBe('unsure');
-    expect(yearStatusOf(SONG, '1995')).toBe('fixed');
-    expect(yearStatusOf({ ...SONG, unsure: false, source: 'fixed' }, '1997')).toBe('fixed');
+    expect(yearStatusOf(SONG, '1995')).toBe('confirmed');
+    expect(yearStatusOf({ ...SONG, unsure: false, source: 'confirmed' }, '1997')).toBe('confirmed');
     expect(yearStatusOf({ ...SONG, unsure: false }, '1997')).toBeNull();
   });
 
@@ -96,7 +96,7 @@ describe('SongEditDialog', () => {
     render();
     expect(el('song-edit-status')!.dataset.status).toBe('unsure');
     click('song-edit-use-mb');
-    expect(el('song-edit-status')!.dataset.status).toBe('fixed');
+    expect(el('song-edit-status')!.dataset.status).toBe('confirmed');
     await act(async () => click('song-edit-save'));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }), {
       title: 'Newer Song',

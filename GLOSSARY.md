@@ -72,7 +72,7 @@ The host's look-up of the **Original year** of **Songs** in MusicBrainz.
 _PL_: sprawdzanie lat
 
 **Collection year**:
-The year of a **Song** in the collection files (the CSV). A **Song** has one: a **Fixed year** comes first, then the earliest year in all files. The **Deck** uses it.
+The year of a **Song** in the collection files (the CSV). A **Song** has one: a **Confirmed year** comes first, then the earliest year in all files. The **Deck** uses it.
 _PL_: rok z CSV
 
 **Original year**:
@@ -83,9 +83,13 @@ _PL_: rok z MusicBrainz
 A **Song** whose **Original year** differs from its **Collection year**. The Song list warns until the host keeps the **Collection year** or types a year, or until the server restarts.
 _PL_: niepewny rok
 
-**Fixed year**:
-A **Collection year** that the host confirmed or typed. The app writes it into the CSV row with the `year_checked` mark. A **Year check** never checks it again.
-_PL_: rok ustawiony ręcznie
+**Year status**:
+The word in the `status` column of the CSV. It says who settled the **Collection year** of a **Song**. An empty or unknown value means "not checked".
+_PL_: status roku
+
+**Confirmed year**:
+A **Collection year** that the host chose (`confirmed`) or that the **Year check** confirmed (`auto-confirmed`). The **Year status** says it. A **Year check** does not check it again by itself.
+_PL_: rok potwierdzony
 
 ### Players
 

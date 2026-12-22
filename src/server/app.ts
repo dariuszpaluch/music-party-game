@@ -3,8 +3,8 @@ import path from 'path';
 
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
+import { writeConfirmedYear } from './collections/confirmedYear';
 import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
-import { writeFixedYear } from './collections/fixedYear';
 import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
@@ -159,7 +159,7 @@ export const createApp = ({
     store,
     dir: collectionsDir,
     log: (message) => console.error(`[${NAME}] ${message}`),
-  }).catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error));
+  }).catch((error: unknown) => console.error(`[${NAME}] moving the Confirmed years failed`, error));
   const switchedOffSongs = createSwitchedOffSongs({ store });
   const collections = createCollections({
     store,
@@ -248,8 +248,8 @@ export const createApp = ({
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
     yearResults: years.results,
-    fixYear: async (spotifyId, year) => {
-      const written = await writeFixedYear(collectionsDir, spotifyId, year);
+    confirmYear: async (spotifyId, year) => {
+      const written = await writeConfirmedYear(collectionsDir, spotifyId, year);
 
       if (written) {
         years.forget(spotifyId);

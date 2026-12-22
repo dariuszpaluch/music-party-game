@@ -3,7 +3,7 @@ import fsPromises from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import { setYearInCsv, writeFixedYear } from './fixedYear';
+import { setYearInCsv, writeConfirmedYear } from './confirmedYear';
 import { parseCollectionCsv } from './parseCsv';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
@@ -84,20 +84,20 @@ describe('setYearInCsv', () => {
         title: 'One',
         artist: 'A',
         year: 1977,
-        isYearFixed: true,
+        isYearConfirmed: true,
       },
       {
         spotifyId: 'T2',
         title: 'Two',
         artist: 'B',
         year: 1990,
-        isYearFixed: false,
+        isYearConfirmed: false,
       },
     ]);
   });
 });
 
-describe('writeFixedYear', () => {
+describe('writeConfirmedYear', () => {
   let dir: string;
 
   beforeEach(() => {
@@ -115,7 +115,7 @@ describe('writeFixedYear', () => {
     writeFileSync(path.join(dir, 'b.csv'), `year,year_source,spotify\n1985,card,${link('T1')}\n`);
     writeFileSync(path.join(dir, 'c.csv'), `year,spotify\n2000,${link('T2')}\n`);
 
-    expect(await writeFixedYear(dir, 'T1', 1983)).toBe(2);
+    expect(await writeConfirmedYear(dir, 'T1', 1983)).toBe(2);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
       `artist,title,year,spotify,year_checked\nKombi,Ż,1983,${link('T1')},yes\n`,
     );
@@ -129,7 +129,9 @@ describe('writeFixedYear', () => {
   it('keeps both years when two writes to one file run at the same time', async () => {
     writeFileSync(path.join(dir, 'a.csv'), `year,spotify\n1980,${link('T1')}\n1990,${link('T2')}\n`);
 
-    expect(await Promise.all([writeFixedYear(dir, 'T1', 1981), writeFixedYear(dir, 'T2', 1991)])).toEqual([1, 1]);
+    expect(await Promise.all([writeConfirmedYear(dir, 'T1', 1981), writeConfirmedYear(dir, 'T2', 1991)])).toEqual([
+      1, 1,
+    ]);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
       `year,spotify,year_checked\n1981,${link('T1')},yes\n1991,${link('T2')},yes\n`,
     );
@@ -140,7 +142,7 @@ describe('writeFixedYear', () => {
     writeFileSync(path.join(dir, 'a.csv'), csv);
     chmodSync(dir, 0o555);
 
-    await expect(writeFixedYear(dir, 'T1', 1981)).rejects.toMatchObject({
+    await expect(writeConfirmedYear(dir, 'T1', 1981)).rejects.toMatchObject({
       code: expect.stringMatching(/EACCES|EROFS|EPERM/),
     });
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
@@ -152,7 +154,7 @@ describe('writeFixedYear', () => {
     writeFileSync(path.join(dir, 'b.csv'), csv);
     chmodSync(path.join(dir, 'b.csv'), 0o000);
 
-    await expect(writeFixedYear(dir, 'T1', 1981)).rejects.toMatchObject({ code: 'EACCES' });
+    await expect(writeConfirmedYear(dir, 'T1', 1981)).rejects.toMatchObject({ code: 'EACCES' });
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
   });
@@ -165,7 +167,7 @@ describe('writeFixedYear', () => {
     const writeFile = fsPromises.writeFile;
     jest.spyOn(fsPromises, 'writeFile').mockImplementationOnce(writeFile).mockRejectedValueOnce(readOnly);
 
-    await expect(writeFixedYear(dir, 'T1', 1981)).rejects.toBe(readOnly);
+    await expect(writeConfirmedYear(dir, 'T1', 1981)).rejects.toBe(readOnly);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
   });

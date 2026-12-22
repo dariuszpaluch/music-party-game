@@ -28,7 +28,7 @@ describe('parseCollectionCsv', () => {
         title: 'Song',
         artist: 'Band',
         year: 1999,
-        isYearFixed: false,
+        isYearConfirmed: false,
       },
     ]);
   });
@@ -53,7 +53,7 @@ describe('parseCollectionCsv edge cases', () => {
           title: '',
           artist: '',
           year: undefined,
-          isYearFixed: false,
+          isYearConfirmed: false,
         },
       ],
       skipped: 0,
@@ -68,14 +68,14 @@ describe('parseCollectionCsv edge cases', () => {
         title: 'Title',
         artist: '',
         year: 2000,
-        isYearFixed: false,
+        isYearConfirmed: false,
       },
       {
         spotifyId: 'T2',
         title: '',
         artist: 'Artist',
         year: undefined,
-        isYearFixed: false,
+        isYearConfirmed: false,
       },
     ]);
   });

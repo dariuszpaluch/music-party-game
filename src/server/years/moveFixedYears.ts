@@ -1,7 +1,7 @@
 import { readdir } from 'fs/promises';
 import { z } from 'zod';
 
-import { writeFixedYear } from '../collections/fixedYear';
+import { writeConfirmedYear } from '../collections/confirmedYear';
 import type { Kv } from '../core';
 import { readSavedData, SAVED_RENAMES, toSavedData } from '../core/kv/savedData';
 
@@ -45,7 +45,7 @@ export const moveFixedYears = async ({
     }
 
     for (const [spotifyId, entry] of fixed) {
-      if (!(await writeFixedYear(dir, spotifyId, entry.year))) {
+      if (!(await writeConfirmedYear(dir, spotifyId, entry.year))) {
         log(
           `Fixed year ${entry.year} of ${spotifyId} has no row in a collection file: it stays in the kv key "${KEY}".`,
         );

@@ -2,7 +2,7 @@ import type { CollectionCode } from './collections';
 import type { UnsureReason } from './years';
 
 /** `csv`: the year of the collection file. `spotify`: the file has no year, the year is from the Card in the game. */
-export const SONG_SOURCES = ['csv', 'fixed', 'spotify'] as const;
+export const SONG_SOURCES = ['csv', 'confirmed', 'spotify'] as const;
 export type SongSource = (typeof SONG_SOURCES)[number];
 
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;

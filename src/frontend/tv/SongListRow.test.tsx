@@ -23,7 +23,7 @@ let container: HTMLDivElement;
 let root: Root;
 const onCheck = jest.fn();
 const onEdit = jest.fn();
-const onFixYear = jest.fn();
+const onConfirmYear = jest.fn();
 
 const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
   act(() =>
@@ -39,7 +39,7 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
         onPreview={jest.fn()}
         onCheck={onCheck}
         onEdit={onEdit}
-        onFixYear={onFixYear}
+        onConfirmYear={onConfirmYear}
       />,
     ),
   );
@@ -90,9 +90,9 @@ describe('SongListRow', () => {
     expect(button('song-check').disabled).toBe(true);
   });
 
-  it('names the year source once, in "Skąd rok", and has no check button for a hand-fixed year', () => {
+  it('names the year source once, in "Skąd rok", and has no check button for a Confirmed year', () => {
     const name = 'z CSV · potwierdzony';
-    render({ source: 'fixed' });
+    render({ source: 'confirmed' });
     expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
     expect(container.querySelector('[data-testid="song-source"]')?.textContent).toBe(name);
     expect(container.textContent?.split(name)).toHaveLength(2);
@@ -111,9 +111,9 @@ describe('SongListRow', () => {
     act(() => button('song-source').click());
     expect(button('song-keep-year').textContent).toBe('Zostaw 2006 · CSV');
     act(() => button('song-keep-year').click());
-    expect(onFixYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
+    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
     act(() => button('song-use-original-year').click());
-    expect(onFixYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2004);
+    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2004);
     act(() => button('song-type-year').click());
     act(() => button('song-edit').click());
     expect(onEdit).toHaveBeenCalledTimes(2);

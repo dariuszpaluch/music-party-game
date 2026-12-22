@@ -41,7 +41,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
   const refreshKey = job ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}` : undefined;
-  const { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, fixYear } = useSongs({
+  const { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, confirmYear } = useSongs({
     q,
     collection,
     tab,
@@ -248,7 +248,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
             onPreview={(row) => void preview(row)}
             onCheck={(row) => void start([row.spotifyId])}
             onEdit={setEditing}
-            onFixYear={(row, year) => void fixYear(row, year)}
+            onConfirmYear={(row, year) => void confirmYear(row, year)}
           />
         ))}
         {data && !items.length && <p className={styles.empty}>{t.songsEmpty}</p>}

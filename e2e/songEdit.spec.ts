@@ -55,7 +55,7 @@ test('a typed year is saved with the new title, and the warning goes', { tag: '@
 
   await dialog.getByLabel('Tytuł').fill('Słodkiego miłego życia (wersja)');
   await dialog.getByRole('button', { name: 'Użyj roku 1990 (MusicBrainz)' }).click();
-  await expect(dialog.getByTestId('song-edit-status')).toHaveText('ustawiony ręcznie');
+  await expect(dialog.getByTestId('song-edit-status')).toHaveText('potwierdzony');
   await expect(dialog.getByTestId('song-edit-year')).toHaveValue('1990');
   await dialog.getByTestId('song-edit-save').click();
 

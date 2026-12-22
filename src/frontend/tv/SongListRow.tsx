@@ -26,7 +26,7 @@ type SongListRowProps = {
   onCheck: (song: SongRow) => void;
   onEdit: (song: SongRow) => void;
   /** Writes the year with the "checked" mark into the collection files. */
-  onFixYear: (song: SongRow, year: number) => void;
+  onConfirmYear: (song: SongRow, year: number) => void;
 };
 
 type SourceCellProps = Pick<SongListRowProps, 'song' | 'check'> & { isChoosing: boolean; onChoose: () => void };
@@ -70,7 +70,7 @@ const SourceCell = ({ song, check, isChoosing, onChoose }: SourceCellProps): Rea
 
   return (
     <span className={styles[`source-${song.source}`]} data-testid="song-source">
-      {song.source === 'fixed' && <Icon name="check" size={16} strokeWidth={2.6} />}
+      {song.source === 'confirmed' && <Icon name="check" size={16} strokeWidth={2.6} />}
       {t.songsSources[song.source]}
     </span>
   );
@@ -80,17 +80,17 @@ const YearChoice = ({
   song,
   originalYear,
   onEdit,
-  onFixYear,
-}: Pick<SongListRowProps, 'song' | 'onEdit' | 'onFixYear'> & { originalYear: number }): ReactNode => {
+  onConfirmYear,
+}: Pick<SongListRowProps, 'song' | 'onEdit' | 'onConfirmYear'> & { originalYear: number }): ReactNode => {
   const t = useTvText();
 
   return (
     <div className={styles.choice} role="group" aria-label={t.songsYearChoice} data-testid="song-year-choice">
       <span className={styles.choiceText}>{t.songsYearChoice}</span>
-      <Button size="sm" data-testid="song-keep-year" onClick={() => onFixYear(song, song.year)}>
+      <Button size="sm" data-testid="song-keep-year" onClick={() => onConfirmYear(song, song.year)}>
         {t.songsKeepYear(song.year)}
       </Button>
-      <Button size="sm" data-testid="song-use-original-year" onClick={() => onFixYear(song, originalYear)}>
+      <Button size="sm" data-testid="song-use-original-year" onClick={() => onConfirmYear(song, originalYear)}>
         {t.songsUseOriginalYear(originalYear)}
       </Button>
       <Button size="sm" variant="ghost" icon="pencil" data-testid="song-type-year" onClick={() => onEdit(song)}>
@@ -111,7 +111,7 @@ const checkLabel = (t: Dictionary, check: CheckState, song: SongRow): string => 
 const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
   const t = useTvText();
 
-  if (song.source === 'fixed') {
+  if (song.source === 'confirmed') {
     return null;
   }
 
@@ -141,7 +141,7 @@ export const SongListRow = ({
   onPreview,
   onCheck,
   onEdit,
-  onFixYear,
+  onConfirmYear,
 }: SongListRowProps): ReactNode => {
   const t = useTvText();
   const [isChoosing, setIsChoosing] = useState(false);
@@ -201,7 +201,7 @@ export const SongListRow = ({
         </span>
       </div>
       {isChoosing && song.unsure && song.originalYear !== undefined && (
-        <YearChoice song={song} originalYear={song.originalYear} onEdit={onEdit} onFixYear={onFixYear} />
+        <YearChoice song={song} originalYear={song.originalYear} onEdit={onEdit} onConfirmYear={onConfirmYear} />
       )}
     </div>
   );

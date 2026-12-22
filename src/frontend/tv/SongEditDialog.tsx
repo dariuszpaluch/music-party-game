@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { MAX_SONG_TEXT, type SongRow } from '../../shared/songs';
-import { FIXED_YEAR_MAX, FIXED_YEAR_MIN } from '../../shared/years';
+import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Chip, type ChipTone } from '../ui/Chip';
@@ -13,13 +13,13 @@ import styles from './SongEditDialog.module.css';
 import { useTvText } from './tvLang';
 import type { SaveProblem, SongEdit } from './useSongs';
 
-export type YearStatus = 'fixed' | 'unsure';
+export type YearStatus = 'confirmed' | 'unsure';
 
-const STATUS_TONE: { [S in YearStatus]: ChipTone } = { fixed: 'blue', unsure: 'orange' };
+const STATUS_TONE: { [S in YearStatus]: ChipTone } = { confirmed: 'blue', unsure: 'orange' };
 
 export const yearStatusOf = (song: SongRow, yearText: string): YearStatus | null => {
-  if (yearText !== String(song.year) || song.source === 'fixed') {
-    return 'fixed';
+  if (yearText !== String(song.year) || song.source === 'confirmed') {
+    return 'confirmed';
   }
 
   return song.unsure ? 'unsure' : null;
@@ -92,7 +92,7 @@ export const SongEditDialog = ({
       return setError(e.needText);
     }
 
-    if (!Number.isInteger(year) || year < FIXED_YEAR_MIN || year > FIXED_YEAR_MAX) {
+    if (!Number.isInteger(year) || year < CONFIRMED_YEAR_MIN || year > CONFIRMED_YEAR_MAX) {
       return setError(e.badYear);
     }
 
@@ -153,8 +153,8 @@ export const SongEditDialog = ({
                 id="song-edit-year"
                 tone="panel"
                 type="number"
-                min={FIXED_YEAR_MIN}
-                max={FIXED_YEAR_MAX}
+                min={CONFIRMED_YEAR_MIN}
+                max={CONFIRMED_YEAR_MAX}
                 value={yearText}
                 className={styles.year}
                 data-testid="song-edit-year"

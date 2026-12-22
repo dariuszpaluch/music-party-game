@@ -469,7 +469,7 @@ const pl = {
   },
   songsSources: {
     csv: 'z CSV',
-    fixed: 'z CSV · potwierdzony',
+    confirmed: 'z CSV · potwierdzony',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
   songsOtherYear: (originalYear: number) => `MusicBrainz: ${originalYear}`,
@@ -491,7 +491,7 @@ const pl = {
     artist: 'Wykonawca',
     year: 'Rok',
     status: {
-      fixed: 'ustawiony ręcznie',
+      confirmed: 'potwierdzony',
       unsure: 'inny rok w MusicBrainz',
     },
     useMb: (year: number) => `Użyj roku ${year} (MusicBrainz)`,
@@ -1101,7 +1101,7 @@ const en: Dictionary = {
   },
   songsSources: {
     csv: 'from the CSV',
-    fixed: 'from the CSV · confirmed',
+    confirmed: 'from the CSV · confirmed',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
   songsOtherYear: (originalYear: number) => `MusicBrainz: ${originalYear}`,
@@ -1122,7 +1122,7 @@ const en: Dictionary = {
     artist: 'Artist',
     year: 'Year',
     status: {
-      fixed: 'set by hand',
+      confirmed: 'confirmed',
       unsure: 'another year in MusicBrainz',
     },
     useMb: (year: number) => `Use year ${year} (MusicBrainz)`,

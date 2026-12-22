@@ -10,7 +10,7 @@ import {
   type SongSource,
   type SongsPage,
 } from '../../shared/songs';
-import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, isUnsureYear, type YearCheckResult } from '../../shared/years';
+import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN, isUnsureYear, type YearCheckResult } from '../../shared/years';
 import type { LoadedCollection } from '../collections/loadCollections';
 import type { CollectionFileRow } from '../collections/parseCsv';
 import { HttpError, parseWith } from '../core';
@@ -38,7 +38,7 @@ const switchSchema = z.object({
   switchedOn: z.boolean(),
 });
 const yearSchema = z.object({
-  year: z.number().int().min(FIXED_YEAR_MIN).max(FIXED_YEAR_MAX),
+  year: z.number().int().min(CONFIRMED_YEAR_MIN).max(CONFIRMED_YEAR_MAX),
 });
 const editSchema = yearSchema.extend({
   title: z.string().trim().min(1).max(MAX_SONG_TEXT),
@@ -53,10 +53,10 @@ type SongRouteOptions = {
   }>;
   yearResults: () => ReadonlyMap<string, YearCheckResult>;
   /**
-   * Writes the Fixed year into the collection files and gives the number of files written. Throws the file system error
+   * Writes the Confirmed year into the collection files and gives the number of files written. Throws the file system error
    * of a read-only folder.
    */
-  fixYear: (spotifyId: string, year: number) => Promise<number>;
+  confirmYear: (spotifyId: string, year: number) => Promise<number>;
   switchedOffSongs: SwitchedOffSongs;
   game: GameDocument;
   changeGame: ChangeGame;
@@ -98,8 +98,8 @@ export const listedRow = (
 };
 
 const sourceOf = (row: CollectionFileRow): SongSource => {
-  if (row.isYearFixed) {
-    return 'fixed';
+  if (row.isYearConfirmed) {
+    return 'confirmed';
   }
 
   return row.year === undefined ? 'spotify' : 'csv';
@@ -111,7 +111,7 @@ const isReadOnly = (error: unknown): boolean =>
 export const createSongRoutes = ({
   catalog,
   yearResults,
-  fixYear,
+  confirmYear,
   switchedOffSongs,
   game,
   changeGame,
@@ -247,8 +247,8 @@ export const createSongRoutes = ({
     return { text: listed ?? csv, year };
   };
 
-  const saveFixedYear = async (spotifyId: string, year: number): Promise<void> => {
-    const written = await fixYear(spotifyId, year).catch((error: unknown) => {
+  const saveConfirmedYear = async (spotifyId: string, year: number): Promise<void> => {
+    const written = await confirmYear(spotifyId, year).catch((error: unknown) => {
       throw isReadOnly(error) ? new HttpError(HTTP_CONFLICT, 'collections-read-only') : error;
     });
 
@@ -287,7 +287,7 @@ export const createSongRoutes = ({
     const song = await findSong(spotifyId);
 
     if (year !== song.year) {
-      await saveFixedYear(spotifyId, year);
+      await saveConfirmedYear(spotifyId, year);
     }
 
     const edit = {
@@ -307,7 +307,7 @@ export const createSongRoutes = ({
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
     const { year } = parseWith(yearSchema, req.body);
     await findSong(spotifyId);
-    await saveFixedYear(spotifyId, year);
+    await saveConfirmedYear(spotifyId, year);
     await changeCards(spotifyId, { year });
     res.status(204).end();
   });
