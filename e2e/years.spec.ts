@@ -26,7 +26,7 @@ test(
     const songs = tv.getByTestId('songs');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toBeChecked();
     const rows = songs.getByTestId('song-row');
-    await songs.getByTestId('songs-collection').selectOption('all');
+    await expect(songs.getByTestId('songs-collection')).toHaveValue('all');
     await expect(rows).toHaveCount(12);
     await expect(rows.getByTestId('song-source')).toHaveText(Array.from({ length: 12 }, () => 'niepewny rok'));
     await expect(
@@ -208,6 +208,7 @@ test.describe('with an AI key', () => {
       ]);
       await row.getByRole('button', { name: '1985 · AI' }).click();
       await expect(row).toHaveCount(0);
+      await expect(songs.getByTestId('songs-collection')).toBeFocused();
       await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
 
       await tv.reload();
