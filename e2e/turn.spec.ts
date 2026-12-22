@@ -27,6 +27,7 @@ test(
     await expect(tv.getByTestId('tv-game')).toBeVisible();
     await expect(tv.getByTestId('round')).toHaveText('Runda 1');
     await expect(tv.getByTestId('tv-card-count')).toHaveText(['1', '1']);
+    await expect(tv.getByTestId('tv-podium')).toHaveCount(0);
     await expect(tv.getByTestId('selection-countdown')).toContainText('Wybiera miejsce');
     await expect(tv.getByTestId('selection-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
     await expect(tv.getByTestId('turn-state')).toHaveCount(0);
@@ -36,6 +37,8 @@ test(
     await expect(active.getByTestId('my-turn')).toContainText('Gdzie pasuje piosenka?');
     await expect(other.getByTestId('their-turn')).toContainText(`Teraz gra ${name}`);
     await expect(other.getByTestId('their-turn')).toContainText('Wybiera miejsce dla piosenki.');
+    // Safari paints the picture over the sides of a ring that is inside a filter.
+    await expectWholeRing(other.getByTestId('their-turn').locator('img').first());
     await expect(other.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(active.getByRole('radio', { name: 'EN', exact: true })).toHaveCount(0);
     await expect(other.getByTestId('rules-open')).toHaveCount(0);
@@ -113,6 +116,10 @@ test(
     await expect(tv.getByTestId('next-turn')).toContainText(`Następny: ${otherName}`);
     await tv.getByTestId('verdict-give').click();
     await expect(active.getByTestId('phone-token-won')).toHaveText('+1 żeton');
+    const podium = tv.getByTestId('tv-podium');
+    await expect(podium).toBeVisible();
+    await expect(podium.getByTestId('podium-leader')).toHaveText(name);
+    await expect(podium.getByRole('listitem').first()).toHaveAccessibleName(new RegExp(`^1\\. miejsce: ${name}, `));
 
     await tv.getByTestId('next-turn').click();
 
@@ -123,17 +130,6 @@ test(
       tv.getByTestId('tv-player').filter({ hasText: player }).getByTestId('tv-card-count');
     await expect(countOf(name)).toHaveText(outcome === 'right' ? '2' : '1');
     await expect(countOf(otherName)).toHaveText('1');
-  },
-);
-
-test(
-  'the ring of the active player on a watching phone is not inside a filter, or Safari paints the picture over its sides',
-  { tag: ['@phone-only', '@ios'] },
-  async ({ page, party }) => {
-    const { tv, phones } = await setUpTable(party, page);
-    await startGame(tv);
-    const { other } = await activePhones(tv, phones);
-    await expectWholeRing(other.getByTestId('their-turn').locator('img').first());
   },
 );
 
@@ -307,29 +303,5 @@ test(
     await expect(tv.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
     await expect(answerStep(active)).toHaveCount(0);
     await expect(active.getByTestId('phone-result')).toBeVisible();
-  },
-);
-
-test(
-  'the TV player list has no podium before the first point, and the podium with the leader after it',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const { tv, phones } = await setUpTable(party, page);
-    await startGame(tv);
-    const { name, active } = await activePhones(tv, phones);
-    await expect(tv.getByTestId('tv-player')).toHaveCount(2);
-    await expect(tv.getByTestId('tv-podium')).toHaveCount(0);
-
-    await active.getByTestId('position-0').click();
-    await active.getByTestId('confirm-selection').click();
-    await knowTitle(active);
-    await active.getByTestId('give-answer').click();
-    await expect(tv.getByTestId('reveal')).toBeVisible();
-    await tv.getByTestId('verdict-give').click();
-
-    const podium = tv.getByTestId('tv-podium');
-    await expect(podium).toBeVisible();
-    await expect(podium.getByTestId('podium-leader')).toHaveText(name);
-    await expect(podium.getByRole('listitem').first()).toHaveAccessibleName(new RegExp(`^1\\. miejsce: ${name}, `));
   },
 );
