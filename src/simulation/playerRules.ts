@@ -181,6 +181,11 @@ export const removeChange =
 
     const rest = table.order.filter((other) => other !== id);
     const waiting = table.turnSkip.filter((other) => other !== id);
+    const tiedLeft = (table.tieBreak ?? []).filter((other) => other !== id);
+
+    if (now.round === table.round && !isDeepStrictEqual(now.tieBreak, tiedLeft.length ? tiedLeft : null)) {
+      throw new Error(`the tie-break is ${JSON.stringify(now.tieBreak)} after the removal, not of ${tiedLeft}`);
+    }
 
     if (!wasActive) {
       if (
@@ -212,7 +217,7 @@ export const removeChange =
       throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.spotifyId}, not a new card to place`);
     }
 
-    if (!table.tieBreak && !now.tieBreak && now.turn.playerId !== first) {
+    if (!tiedLeft.length && !now.tieBreak && now.turn.playerId !== first) {
       throw new Error(`the next player is ${now.turn.playerId}, not ${first}`);
     }
 

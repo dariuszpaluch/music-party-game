@@ -86,10 +86,26 @@ describe('createMusicBrainz', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('finds nothing, without retries, when MusicBrainz refuses the query of one song (4xx)', async () => {
+  it('finds nothing, without retries, when MusicBrainz refuses the query of one song (400)', async () => {
     const { client, fetchMock } = setup([answer(400)]);
     await expect(client.searchRecordings('a', 'b')).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails at once when MusicBrainz refuses the app, not the query (403)', async () => {
+    const { client, fetchMock } = setup([answer(403)]);
+    await expect(client.searchRecordings('a', 'b')).rejects.toThrow('403');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails when a 200 answer has an error and no list of recordings', async () => {
+    const { client } = setup([answer(200, { error: 'The search server is busy' })]);
+    await expect(client.searchRecordings('a', 'b')).rejects.toThrow('no recordings');
+  });
+
+  it('finds nothing when the list of recordings is empty', async () => {
+    const { client } = setup([answer(200, { recordings: [] })]);
+    await expect(client.searchRecordings('a', 'b')).resolves.toEqual([]);
   });
 
   it('finds nothing, without a request, when the cleaned title or artist is empty', async () => {

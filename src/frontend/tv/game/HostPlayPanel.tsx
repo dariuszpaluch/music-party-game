@@ -28,12 +28,6 @@ export const hostStepOf = (confirmedSelection: number | null, steal: StealWindow
   return confirmedSelection === null ? 'place' : 'answerStep';
 };
 
-export const STEP_NUMBER: Record<HostStep, number> = {
-  place: 1,
-  answerStep: 2,
-  steal: 3,
-};
-
 const stealLeadOf = (
   t: Dictionary,
   thiefPlayer: PublicPlayer | undefined,
@@ -44,16 +38,6 @@ const stealLeadOf = (
   }
 
   return thief ? '' : t.hostStealLead;
-};
-
-export const StepTag = ({ n }: { n: number }): ReactNode => {
-  const t = useTvText();
-
-  return (
-    <Chip tone="yellow" solid size="sm" data-testid="host-step">
-      {t.hostStep(n)}
-    </Chip>
-  );
 };
 
 export const HostPlayPanel = ({

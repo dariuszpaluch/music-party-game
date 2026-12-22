@@ -18,7 +18,7 @@
       { "blankLine": "always", "prev": "block-like", "next": "*" },
       { "blankLine": "always", "prev": "*", "next": "block-like" }
     ],
-    "no-unused-vars": ["warn", { "fix": { "imports": "safe-fix" } }]
+    "no-unused-vars": ["warn", { "ignoreRestSiblings": true, "fix": { "imports": "safe-fix" } }]
   },
   "ignorePatterns": ["vendor/sentry-browser.min.js"]
 }

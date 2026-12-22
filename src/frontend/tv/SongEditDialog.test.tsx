@@ -5,16 +5,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import type { SongRow } from '../../shared/songs';
-import { DICTIONARY } from '../shared/i18n';
-import { reasonLineOf, SongEditDialog, yearStatusOf } from './SongEditDialog';
+import { SongEditDialog, yearChipOf } from './SongEditDialog';
 
 const SONG: SongRow = {
   spotifyId: 'T1',
   title: 'Newer Song',
   artist: 'Newer',
   year: 1997,
-  originalYear: 1995,
-  reason: 'later-than-collection',
+  proposedMusicBrainz: 1995,
   source: 'csv',
   unsure: true,
   isChecked: true,
@@ -44,6 +42,14 @@ const render = (song: Partial<SongRow> = {}): void =>
   );
 const el = (testId: string): HTMLElement | null => container.querySelector(`[data-testid="${testId}"]`);
 const click = (testId: string): void => act(() => el(testId)!.click());
+const choiceButtons = (): HTMLButtonElement[] => [
+  ...container.querySelectorAll<HTMLButtonElement>('[data-testid="song-year-choice"] button'),
+];
+const choices = (): (string | null)[] => choiceButtons().map(({ textContent }) => textContent);
+const pressed = (): (string | null)[] =>
+  choiceButtons()
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map(({ textContent }) => textContent);
 const type = (testId: string, value: string): void =>
   act(() => {
     const input = el(testId) as HTMLInputElement;
@@ -51,22 +57,12 @@ const type = (testId: string, value: string): void =>
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-describe('year status and reason line', () => {
-  it('says a typed or confirmed year is set by hand, and warns about an Unsure year', () => {
-    expect(yearStatusOf(SONG, '1997')).toBe('unsure');
-    expect(yearStatusOf(SONG, '1995')).toBe('fixed');
-    expect(yearStatusOf({ ...SONG, unsure: false, source: 'fixed' }, '1997')).toBe('fixed');
-    expect(yearStatusOf({ ...SONG, unsure: false }, '1997')).toBeNull();
-  });
-
-  it('gives both years and the reason for an unsure year only', () => {
-    expect(reasonLineOf(DICTIONARY.pl, SONG)).toBe(
-      'Kolekcja 1997, MusicBrainz 1995 · Rok z MusicBrainz jest późniejszy niż rok z kolekcji',
-    );
-    expect(reasonLineOf(DICTIONARY.pl, { ...SONG, originalYear: undefined, reason: 'no-match' })).toBe(
-      'Brak dopasowania w MusicBrainz',
-    );
-    expect(reasonLineOf(DICTIONARY.pl, { ...SONG, unsure: false })).toBe('');
+describe('year chip', () => {
+  it('says a typed or confirmed year is confirmed, and warns about an Unsure year', () => {
+    expect(yearChipOf(SONG, '1997')).toBe('unsure');
+    expect(yearChipOf(SONG, '1995')).toBe('confirmed');
+    expect(yearChipOf({ ...SONG, unsure: false, source: 'confirmed' }, '1997')).toBe('confirmed');
+    expect(yearChipOf({ ...SONG, unsure: false }, '1997')).toBeNull();
   });
 });
 
@@ -92,26 +88,63 @@ describe('SongEditDialog', () => {
     container.remove();
   });
 
-  it('offers the MusicBrainz year of an Unsure year and saves the year the host chose', async () => {
-    render();
+  it('offers the same years as the Song list, and saves the one that the host chose', async () => {
+    render({ proposedAi: 1993 });
+    expect(choices()).toEqual(['Zostaw 1997 · CSV', '1995 · MusicBrainz', '1993 · AI']);
+    expect(pressed()).toEqual([]);
     expect(el('song-edit-status')!.dataset.status).toBe('unsure');
-    click('song-edit-use-mb');
-    expect(el('song-edit-status')!.dataset.status).toBe('fixed');
+    act(() => choiceButtons()[2].click());
+    expect(pressed()).toEqual(['1993 · AI']);
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1993');
+    expect(el('song-edit-status')!.dataset.status).toBe('confirmed');
     await act(async () => click('song-edit-save'));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }), {
       title: 'Newer Song',
       artist: 'Newer',
-      year: 1995,
+      year: 1993,
     });
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('has no MusicBrainz year button for a song without an Unsure year, and locks a Printed year', () => {
+  it('follows a new year of the song until the host types or chooses one', async () => {
+    render({ year: 2004 });
+    type('song-edit-title', 'Nowy');
+    render({ year: 1973, unsure: false, source: 'auto-confirmed' });
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1973');
+    await act(async () => click('song-edit-save'));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ year: 1973 }), {
+      title: 'Nowy',
+      artist: 'Newer',
+      year: 1973,
+    });
+
+    type('song-edit-year', '1980');
+    render({ year: 1990 });
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1980');
+  });
+
+  it('keeps the year that the host chose with a button when the song gets another year', () => {
+    render();
+    act(() => choiceButtons()[0].click());
+    render({ year: 1973 });
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1997');
+  });
+
+  it('"Zostaw" shows the Collection year as chosen, also after another choice', () => {
+    render();
+    act(() => choiceButtons()[1].click());
+    act(() => choiceButtons()[0].click());
+    expect(pressed()).toEqual(['Zostaw 1997 · CSV']);
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1997');
+    expect(el('song-edit-status')!.dataset.status).toBe('confirmed');
+  });
+
+  it('shows an unknown AI answer as text, and no choices for a song without an Unsure year', () => {
+    render({ proposedAi: 'unknown' });
+    expect(choices()).toEqual(['Zostaw 1997 · CSV', '1995 · MusicBrainz']);
+    expect(el('song-year-choice')!.textContent).toContain('AI: nie zna roku');
     render({ unsure: false });
-    expect(el('song-edit-use-mb')).toBeNull();
-    expect((el('song-edit-year') as HTMLInputElement).disabled).toBe(false);
-    render({ unsure: false, source: 'printed' });
-    expect((el('song-edit-year') as HTMLInputElement).disabled).toBe(true);
+    expect(el('song-year-choice')).toBeNull();
   });
 
   it('shows the reason of a refused save and stays open', async () => {

@@ -40,10 +40,12 @@ export const RulesScreen = ({
       <ol className={styles.list}>
         {buildRules(t.lang, settings.times, target).map((rule) => (
           <li key={rule.title} className={styles.rule} style={{ '--accent': rule.color } as CSSProperties}>
-            <span className={styles.tile}>
-              <Icon name={rule.icon} size={26} />
-            </span>
-            <h2 className={styles.ruleTitle}>{rule.title}</h2>
+            <div className={styles.ruleHead}>
+              <span className={styles.tile}>
+                <Icon name={rule.icon} size={26} />
+              </span>
+              <h2 className={styles.ruleTitle}>{rule.title}</h2>
+            </div>
             <p className={styles.ruleText}>{rule.text}</p>
           </li>
         ))}

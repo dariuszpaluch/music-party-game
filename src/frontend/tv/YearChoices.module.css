@@ -1,0 +1,11 @@
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.noYear {
+  font-size: 15px;
+  color: var(--text-2);
+}

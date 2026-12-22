@@ -3,8 +3,8 @@ import path from 'path';
 
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
+import { writeConfirmedYear } from './collections/confirmedYear';
 import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
-import { writeFixedYear } from './collections/fixedYear';
 import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
@@ -34,7 +34,8 @@ import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
-import { createYears } from './years/yearRoutes';
+import { createYearCheck, type YearAi } from './years/yearCheck';
+import { createYearRoutes } from './years/yearRoutes';
 
 export const NAME = 'music-party';
 const HTTP_NOT_FOUND = 404;
@@ -70,6 +71,8 @@ export type AppOptions = {
   music?: MusicBackend;
   collectionsDir: string;
   musicBrainz?: MusicBrainzClient;
+  /** The AI second opinion of the Year check. Default: none, the check uses MusicBrainz only. */
+  yearAi?: YearAi;
   /** Fixed length of the Steal window in ms; 0 = no window. A function is read at each change. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
   /** Fixed length of every turn clock (the Selection, the Answer step) in ms. Default: the settings. */
@@ -107,6 +110,7 @@ export const createApp = ({
   music = createFakeMusic(),
   collectionsDir,
   musicBrainz = createFakeMusicBrainz(),
+  yearAi,
   stealMs,
   clockMs,
   awayAfterMs,
@@ -166,11 +170,6 @@ export const createApp = ({
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
-  const years = createYears({
-    dir: collectionsDir,
-    client: musicBrainz,
-    edits: songEdits.get,
-  });
   moveFixedYears({
     store,
     dir: collectionsDir,
@@ -183,6 +182,12 @@ export const createApp = ({
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
     afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
+  });
+  const yearCheck = createYearCheck({
+    dir: collectionsDir,
+    client: musicBrainz,
+    ai: yearAi,
+    catalog: collections.catalog,
   });
   const deckLoader = createDeckLoader({
     game,
@@ -266,12 +271,12 @@ export const createApp = ({
   });
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
-    yearResults: years.results,
-    fixYear: async (spotifyId, year) => {
-      const written = await writeFixedYear(collectionsDir, spotifyId, year);
+    findSongsToCheck: yearCheck.findSongsToCheck,
+    confirmYear: async (spotifyId, year) => {
+      const written = await writeConfirmedYear({ dir: collectionsDir, spotifyId, year });
 
       if (written) {
-        years.forget(spotifyId);
+        yearCheck.forget(spotifyId);
       }
 
       return written;
@@ -307,7 +312,7 @@ export const createApp = ({
     musicRoutes.host,
     collections.host,
     songRoutes.host,
-    years.host,
+    createYearRoutes(yearCheck).host,
     gameRoutes.host,
   );
   api.get('/spotify/callback', musicRoutes.callback);

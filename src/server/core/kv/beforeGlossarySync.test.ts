@@ -12,7 +12,6 @@ import { createSongEdits } from '../../songs/songEdits';
 import { createSwitchedOffSongs } from '../../songs/switchedOffSongs';
 import { moveFixedYears } from '../../years/moveFixedYears';
 import { KvStore } from './KvStore';
-import { readSavedData, SAVED_RENAMES } from './savedData';
 
 const FIXTURES = path.join(__dirname, 'fixtures/before-glossary-sync');
 const COLLECTIONS = path.join(FIXTURES, 'collections');
@@ -191,7 +190,7 @@ describe('kv data saved before the glossary sync', () => {
     expect(await createSwitchedOffSongs({ store }).list()).toEqual(fixture('disabledSongs'));
   });
 
-  it('moves the Fixed years saved under the old names into the collection files and keeps only the one of a printed song', async () => {
+  it('moves the Fixed years saved under the old names into the collection files', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'glossary-years-'));
     cpSync(COLLECTIONS, dir, { recursive: true });
     const log = jest.fn();
@@ -200,13 +199,13 @@ describe('kv data saved before the glossary sync', () => {
       await moveFixedYears({ store, dir, log });
 
       expect(readFileSync(path.join(dir, 'zz02.csv'), 'utf8')).toContain(
-        ',Zespol Online,Utwor 4,1984,spotify,https://open.spotify.com/track/ONLINE0000000000000004,yes',
+        ',Zespol Online,Utwor 4,1984,spotify,https://open.spotify.com/track/ONLINE0000000000000004,confirmed',
       );
-      expect(readFileSync(path.join(dir, 'zz01.csv'))).toEqual(readFileSync(path.join(COLLECTIONS, 'zz01.csv')));
-      expect(log).toHaveBeenCalledWith(expect.stringContaining('PRINT00000000000000040'));
-      expect(readSavedData((await store.get('years'))?.value, SAVED_RENAMES.years)).toEqual({
-        PRINT00000000000000040: { status: 'fixed', year: 2000 },
-      });
+      expect(readFileSync(path.join(dir, 'zz01.csv'), 'utf8')).toContain(
+        ',Piosenka 40,2000,card,https://open.spotify.com/track/PRINT00000000000000040,confirmed',
+      );
+      expect(log).not.toHaveBeenCalled();
+      expect(await store.get('years')).toBeNull();
     } finally {
       rmSync(dir, { recursive: true });
     }

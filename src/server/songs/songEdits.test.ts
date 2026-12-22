@@ -7,13 +7,28 @@ const collection: LoadedCollection = {
   name: 'Oldies',
   color: '#FFD23F',
   icon: 'vinyl',
-  printed: true,
   available: true,
   broken: false,
   skipped: 0,
   rows: [
-    { spotifyId: 'A', title: 'Old', artist: 'Band', year: 1990, isYearFixed: false },
-    { spotifyId: 'B', title: 'Other', artist: 'Group', year: 1991, isYearFixed: false },
+    {
+      spotifyId: 'A',
+      title: 'Old',
+      artist: 'Band',
+      year: 1990,
+      yearStatus: undefined,
+      proposedMusicBrainz: undefined,
+      proposedAi: undefined,
+    },
+    {
+      spotifyId: 'B',
+      title: 'Other',
+      artist: 'Group',
+      year: 1991,
+      yearStatus: undefined,
+      proposedMusicBrainz: undefined,
+      proposedAi: undefined,
+    },
   ],
 };
 
@@ -21,7 +36,15 @@ describe('song edits', () => {
   it('replaces title and artist of the edited song only', () => {
     const [result] = applyEdits([collection], { A: { title: 'New', artist: 'The Band' } });
     expect(result.rows).toEqual([
-      { spotifyId: 'A', title: 'New', artist: 'The Band', year: 1990, isYearFixed: false },
+      {
+        spotifyId: 'A',
+        title: 'New',
+        artist: 'The Band',
+        year: 1990,
+        yearStatus: undefined,
+        proposedMusicBrainz: undefined,
+        proposedAi: undefined,
+      },
       collection.rows[1],
     ]);
     expect(collection.rows[0].title).toBe('Old');

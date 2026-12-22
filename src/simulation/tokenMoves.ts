@@ -8,6 +8,7 @@ import { latestGame, move, queueIds, type Sent, type SimCommand } from './harnes
 import { revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
 import {
+  activeId,
   actorsOf,
   answerOf,
   positionChange,
@@ -143,36 +144,41 @@ export const tradeChange =
 
     const [turnWas, turn] = [before.table?.turn, after.table?.turn];
 
-    if (turnWas?.playerId === playerId && turnWas.step === 'placing') {
-      activeTradeCounts[turnWas.position === null ? 'placing' : 'answerStep'] += 1;
-
-      if (turn?.position !== null || turn?.clock?.name !== 'selection') {
-        throw new Error(
-          `the trade of the active player left the position ${turn?.position} and the clock ${turn?.clock?.name}`,
-        );
-      }
-    } else if (turn?.position !== turnWas?.position || turn?.step !== turnWas?.step) {
+    if (
+      turn?.step !== turnWas?.step ||
+      turn?.position !== turnWas?.position ||
+      turn?.selection !== turnWas?.selection ||
+      turn?.ask !== turnWas?.ask ||
+      turn?.clock?.name !== turnWas?.clock?.name
+    ) {
       throw new Error('a trade changed the turn');
     }
   };
 
-export const activeTradeCounts = { placing: 0, answerStep: 0 };
+/** Trades that the active player had the tokens for: refused in the first three steps, accepted in `revealed`. */
+export const activeTradeCounts = { selection: 0, answerStep: 0, stealWindow: 0, revealed: 0 };
 
 export const resetActiveTradeCounts = (): void => {
-  Object.assign(activeTradeCounts, { placing: 0, answerStep: 0 });
+  Object.assign(activeTradeCounts, { selection: 0, answerStep: 0, stealWindow: 0, revealed: 0 });
 };
 
-/** The active player may not trade after the Answer: the timeline must not change before the reveal. */
-export const mayTrade = (state: GameState, playerId: string): boolean => {
+const activeTradeStepOf = ({ table }: GameState): keyof typeof activeTradeCounts => {
+  if (table?.turn.step === 'stealing') {
+    return 'stealWindow';
+  }
+
+  return table?.turn.position === null ? 'selection' : 'answerStep';
+};
+
+const canPayForTrade = (state: GameState, playerId: string): boolean => {
   const table = runningTable(state);
 
-  return (
-    !!table &&
-    table.deck.length > 0 &&
-    tokensOf(state, playerId) >= TRADE_COST &&
-    !(table.turn.step === 'stealing' && table.turn.playerId === playerId)
-  );
+  return !!table && table.deck.length > 0 && tokensOf(state, playerId) >= TRADE_COST;
 };
+
+/** The active player may trade only after the reveal: their timeline must not change before it. */
+export const mayTrade = (state: GameState, playerId: string): boolean =>
+  canPayForTrade(state, playerId) && (activeId(state) !== playerId || state.table?.turn.step === 'revealed');
 
 const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) =>
   move(`trade(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
@@ -192,49 +198,67 @@ const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ pla
   }),
 );
 
+const refusedActiveTrade = move('trade(active, before the reveal)', async (sim, state) => {
+  const res = await sendAs(sim, state, activeId(state), 'trade');
+  const text = await res.clone().text();
+
+  if (res.ok || !text.includes('not-revealed')) {
+    throw new Error(`the trade of the active player before the reveal got ${res.status} ${text}`);
+  }
+
+  activeTradeCounts[activeTradeStepOf(state)] += 1;
+
+  return { res, expect: 'refused' } satisfies Sent;
+});
+
+const acceptedActiveTrade = move('trade(active)', async (sim, state) => {
+  const id = activeId(state);
+  const res = await sendAs(sim, state, id, 'trade');
+  activeTradeCounts.revealed += 1;
+
+  return { res, expect: 'ok', changes: tradeChange(id) } satisfies Sent;
+});
+
+const confirmActive = move('confirm(active)', async (sim, state) => {
+  const position = positionOf(state, 'right');
+  const res = await sendPosition(sim, state, 'confirm', { position });
+
+  return { res, expect: 'ok', changes: positionChange('confirm', position) } satisfies Sent;
+});
+
 const MAX_ACTIVE_TRADE_STEPS = 40;
 
 const activeTrade = (confirmed: boolean): SimCommand => ({
   check: () => true,
   run: async (model, sim) => {
+    let wasRefused = false;
+
     for (let i = 0; i < MAX_ACTIVE_TRADE_STEPS; i += 1) {
       const state = await latestGame(sim);
-      const id = state.table?.turn.playerId ?? '';
+      const turn = state.table?.turn;
 
-      if (state.table?.turn.step !== 'placing' || !mayTrade(state, id)) {
-        if (state.phase !== 'playing') {
-          return;
-        }
-
-        await fairStep('first', true).run(model, sim);
-        continue;
+      if (state.phase !== 'playing' || !turn) {
+        return;
       }
 
-      if (confirmed && state.table.turn.position === null) {
-        const position = positionOf(state, 'right');
+      const canPay = canPayForTrade(state, turn.playerId);
 
-        if (!mayChoosePosition(state, position)) {
-          return;
-        }
+      if (canPay && turn.step === 'revealed' && wasRefused) {
+        await acceptedActiveTrade.run(model, sim);
 
-        await move('confirm(active)', async (s, now) => {
-          const res = await sendPosition(s, now, 'confirm', { position });
-
-          return { res, expect: 'ok', changes: positionChange('confirm', position) } satisfies Sent;
-        }).run(model, sim);
+        return;
       }
 
-      await move('trade(active)', async (s, now) => {
-        if (!mayTrade(now, id)) {
-          return null;
+      if (canPay && turn.step !== 'revealed') {
+        if (confirmed && turn.step === 'placing' && turn.position === null) {
+          await confirmActive.run(model, sim);
         }
 
-        const res = await sendAs(s, now, id, 'trade');
+        await refusedActiveTrade.run(model, sim);
+        wasRefused = true;
+      }
 
-        return { res, expect: 'ok', changes: tradeChange(id) } satisfies Sent;
-      }).run(model, sim);
-
-      return;
+      await fairStep('first', true).run(model, sim);
     }
   },
   toString: () => `activeTrade(${confirmed ? 'answer step' : 'Selection'})`,

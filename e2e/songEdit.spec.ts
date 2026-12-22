@@ -11,7 +11,7 @@ const openSong = async (tv: Page) => {
   const row = songs.getByTestId('song-row');
   await expect(row).toHaveCount(1);
   await row.getByTestId('song-check').click();
-  await expect(row.getByTestId('song-source')).toHaveText('MusicBrainz: 1990');
+  await expect(row.getByTestId('song-source')).toHaveText('niepewny rok');
 
   return { songs, row, dialog: tv.getByTestId('song-edit-dialog') };
 };
@@ -20,7 +20,6 @@ const openEditor = async (tv: Page, from: 'warning' | 'pencil' = 'warning') => {
   const opened = await openSong(tv);
 
   if (from === 'warning') {
-    await opened.row.getByTestId('song-source').click();
     await opened.row.getByTestId('song-type-year').click();
   } else {
     await opened.row.getByTestId('song-edit').click();
@@ -35,8 +34,7 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
     const { songs, row } = await openSong(tv);
-    await row.getByTestId('song-source').click();
-    await expect(row.getByTestId('song-year-choice')).toContainText('MusicBrainz podaje inny rok. Który zostawić?');
+    await expect(row.getByRole('button', { name: '1990 · MusicBrainz' })).toBeVisible();
     await row.getByRole('button', { name: 'Zostaw 1984 · CSV' }).click();
     await expect(row.getByTestId('song-source')).toHaveText('z CSV · potwierdzony');
     await expect(row.getByTestId('song-year')).toHaveText('1984');
@@ -49,13 +47,13 @@ test('a typed year is saved with the new title, and the warning goes', { tag: '@
   const tv = await party.openTv();
   const { songs, row, dialog } = await openEditor(tv);
   await expect(dialog.getByRole('heading', { name: 'Edytuj piosenkę' })).toBeVisible();
-  await expect(dialog.getByTestId('song-edit-status')).toHaveText('inny rok w MusicBrainz');
-  await expect(dialog.getByTestId('song-edit-reason')).toContainText('Kolekcja 1984, MusicBrainz 1990');
+  await expect(dialog.getByTestId('song-edit-status')).toHaveText('niepewny rok');
+  await expect(dialog.getByRole('button', { name: 'Zostaw 1984 · CSV' })).toBeVisible();
   await expect(dialog.getByLabel('Tytuł')).toHaveValue('Słodkiego miłego życia');
 
   await dialog.getByLabel('Tytuł').fill('Słodkiego miłego życia (wersja)');
-  await dialog.getByRole('button', { name: 'Użyj roku 1990 (MusicBrainz)' }).click();
-  await expect(dialog.getByTestId('song-edit-status')).toHaveText('ustawiony ręcznie');
+  await dialog.getByRole('button', { name: '1990 · MusicBrainz' }).click();
+  await expect(dialog.getByTestId('song-edit-status')).toHaveText('potwierdzony');
   await expect(dialog.getByTestId('song-edit-year')).toHaveValue('1990');
   await dialog.getByTestId('song-edit-save').click();
 
@@ -75,7 +73,7 @@ test(
     await dialog.getByTestId('song-edit-year').fill('1850');
     await dialog.getByTestId('song-edit-cancel').click();
     await expect(dialog).toHaveCount(0);
-    await expect(row.getByTestId('song-source')).toHaveText('MusicBrainz: 1990');
+    await expect(row.getByTestId('song-source')).toHaveText('niepewny rok');
   },
 );
 

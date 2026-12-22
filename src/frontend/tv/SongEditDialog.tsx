@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { MAX_SONG_TEXT, type SongRow } from '../../shared/songs';
-import { FIXED_YEAR_MAX, FIXED_YEAR_MIN } from '../../shared/years';
-import type { Dictionary } from '../shared/i18n';
+import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
 import { Button } from '../ui/Button';
 import { Chip, type ChipTone } from '../ui/Chip';
 import { Input } from '../ui/Input';
@@ -12,29 +11,18 @@ import { Modal } from './Modal';
 import styles from './SongEditDialog.module.css';
 import { useTvText } from './tvLang';
 import type { SaveProblem, SongEdit } from './useSongs';
+import { YearChoices } from './YearChoices';
 
-export type YearStatus = 'fixed' | 'unsure';
+export type YearChip = 'confirmed' | 'unsure';
 
-const STATUS_TONE: { [S in YearStatus]: ChipTone } = { fixed: 'blue', unsure: 'orange' };
+const YEAR_CHIP_TONE: { [C in YearChip]: ChipTone } = { confirmed: 'blue', unsure: 'orange' };
 
-export const yearStatusOf = (song: SongRow, yearText: string): YearStatus | null => {
-  if (yearText !== String(song.year) || song.source === 'fixed') {
-    return 'fixed';
+export const yearChipOf = (song: SongRow, yearText: string): YearChip | null => {
+  if (yearText !== String(song.year) || song.source === 'confirmed') {
+    return 'confirmed';
   }
 
   return song.unsure ? 'unsure' : null;
-};
-
-export const reasonLineOf = (t: Dictionary, song: SongRow): string => {
-  if (!song.unsure) {
-    return '';
-  }
-
-  const years =
-    song.originalYear === undefined ? '' : `${t.yearsCollection} ${song.year}, ${t.yearsMb} ${song.originalYear}`;
-  const why = song.reason ? t.yearsReasons[song.reason] : '';
-
-  return [years, why && why.charAt(0).toUpperCase() + why.slice(1)].filter(Boolean).join(' · ');
 };
 
 type SongEditDialogProps = {
@@ -59,16 +47,21 @@ export const SongEditDialog = ({
   const e = t.songEdit;
   const [title, setTitle] = useState(song.title);
   const [artist, setArtist] = useState(song.artist);
-  const [yearText, setYearText] = useState(String(song.year));
+  const [typedYear, setTypedYear] = useState<string>();
+  const [hasChosenYear, setHasChosenYear] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const originalYear = song.originalYear;
+  const yearText = typedYear ?? String(song.year);
   const year = Number(yearText);
-  const usesOriginalYear = originalYear !== undefined && yearText === String(originalYear);
-  const status = yearStatusOf(song, yearText);
-  const reason = reasonLineOf(t, song);
+  const yearChip = hasChosenYear ? 'confirmed' : yearChipOf(song, yearText);
+  const chosenYear = yearChip === 'confirmed' ? year : null;
+
+  const chooseYear = (choice: number): void => {
+    setTypedYear(String(choice));
+    setHasChosenYear(true);
+  };
 
   const close = (): void => {
     if (listening) {
@@ -92,7 +85,7 @@ export const SongEditDialog = ({
       return setError(e.needText);
     }
 
-    if (!Number.isInteger(year) || year < FIXED_YEAR_MIN || year > FIXED_YEAR_MAX) {
+    if (!Number.isInteger(year) || year < CONFIRMED_YEAR_MIN || year > CONFIRMED_YEAR_MAX) {
       return setError(e.badYear);
     }
 
@@ -137,49 +130,29 @@ export const SongEditDialog = ({
               <label htmlFor="song-edit-year" className={styles.yearLabel}>
                 {e.year}
               </label>
-              {status && (
+              {yearChip && (
                 <Chip
-                  tone={STATUS_TONE[status]}
-                  icon={status === 'unsure' ? 'triangle-alert' : 'check'}
+                  tone={YEAR_CHIP_TONE[yearChip]}
+                  icon={yearChip === 'unsure' ? 'triangle-alert' : 'check'}
                   data-testid="song-edit-status"
-                  data-status={status}
+                  data-status={yearChip}
                 >
-                  {e.status[status]}
+                  {e.status[yearChip]}
                 </Chip>
               )}
             </div>
-            <div className={styles.yearRow}>
-              <Input
-                id="song-edit-year"
-                tone="panel"
-                type="number"
-                min={FIXED_YEAR_MIN}
-                max={FIXED_YEAR_MAX}
-                value={yearText}
-                disabled={song.source === 'printed'}
-                className={styles.year}
-                data-testid="song-edit-year"
-                onChange={(event) => setYearText(event.target.value)}
-              />
-              {song.unsure && originalYear !== undefined && (
-                <Button
-                  variant={usesOriginalYear ? 'gold' : 'tonal'}
-                  pressed={usesOriginalYear}
-                  badge={t.yearsMb}
-                  badgeTone="teal"
-                  aria-label={e.useMb(originalYear)}
-                  data-testid="song-edit-use-mb"
-                  onClick={() => setYearText(String(originalYear))}
-                >
-                  {originalYear}
-                </Button>
-              )}
-            </div>
-            {reason && (
-              <p className={styles.reason} data-testid="song-edit-reason">
-                {reason}
-              </p>
-            )}
+            <Input
+              id="song-edit-year"
+              tone="panel"
+              type="number"
+              min={CONFIRMED_YEAR_MIN}
+              max={CONFIRMED_YEAR_MAX}
+              value={yearText}
+              className={styles.year}
+              data-testid="song-edit-year"
+              onChange={(event) => setTypedYear(event.target.value)}
+            />
+            {song.unsure && <YearChoices song={song} chosenYear={chosenYear} onChoose={chooseYear} />}
           </div>
         </div>
       </div>

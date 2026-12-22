@@ -97,22 +97,6 @@
   background: var(--steal);
 }
 
-/* The result of the Turn in one row of the player tab: the Timeline shows where the card went */
-.resultRow {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.avatar {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 30%;
-}
-
 .resultName {
   min-width: 0;
   overflow: hidden;
@@ -120,23 +104,6 @@
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.playerName {
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 40px;
-  line-height: 1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.outcome {
-  display: flex;
-  flex: none;
-  margin-left: auto;
 }
 
 .answer {
@@ -366,7 +333,6 @@
   }
 }
 
-/* A small laptop: the tab row is 112 px, so the song card and the result row are flatter */
 @media (max-height: 780px) {
   .song {
     gap: 12px;
@@ -393,14 +359,5 @@
   .title {
     font-size: 16px;
     -webkit-line-clamp: 1;
-  }
-
-  .avatar {
-    width: 48px;
-    height: 48px;
-  }
-
-  .playerName {
-    font-size: 32px;
   }
 }

@@ -11,6 +11,7 @@ import { pauseCounts, resumeCounts } from './pauseRules';
 import { playerMoves } from './playerMoves';
 import { playerCounts, resetPlayerCounts } from './playerRules';
 import { revealCounts } from './reveals';
+import { DEFAULT_RUNS, DEFAULT_SEED, simSettings } from './settings';
 import { spendViewCounts } from './spendViews';
 import { passCounts, stealMoves } from './stealMoves';
 import { activeTradeCounts, rareTokenMoves, resetActiveTradeCounts, tokenMoves } from './tokenMoves';
@@ -19,8 +20,6 @@ import { clockCounts, hostPlayCounts, resetClockCounts, resetHostPlayCounts, tur
 import { undoMoves, withUndo } from './undoMoves';
 import { resetUndoCounts, undoCounts } from './undoRules';
 
-const DEFAULT_SEED = 540;
-const DEFAULT_RUNS = 36;
 const MAX_MOVES = 150;
 const UNDO_IN_10 = 2;
 const UNDO_IN_10_RARE = 6;
@@ -29,11 +28,11 @@ const SHRINK_SHARE = 0.8;
 const FAIR_RUNS_PER_KIND = 2;
 const FAIR_TIMEOUT_MS = 30_000;
 
-const seed = Number(process.env.SIM_SEED ?? DEFAULT_SEED);
-const runs = Number(process.env.SIM_RUNS ?? DEFAULT_RUNS);
+const { seed, runs } = simSettings(process.env);
 const path = process.env.SIM_PATH;
 const replayPath = process.env.SIM_REPLAY;
-const checksCoverage = path === undefined && replayPath === undefined && runs >= DEFAULT_RUNS;
+const isDefaultSeed = seed === DEFAULT_SEED;
+const checksCoverage = isDefaultSeed && path === undefined && replayPath === undefined && runs >= DEFAULT_RUNS;
 
 const games = { played: 0, ended: 0, deckRanOut: 0 };
 const BASIC_MOVES = ['select', 'confirm', 'askYes', 'askNo', 'answer', 'next', 'clockRunsOut'];
@@ -44,7 +43,7 @@ const END_GAME_MOVES = ['endGame', 'startNextGame'];
 const UNDO_KINDS = ['undo'];
 const PLAYER_MOVES = ['join', 'remove'];
 const REFUSED_MOVES = ['hostForPhone', 'removedPhone'];
-const HOST_MOVES = ['pause', 'pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'omitSong', 'stopAutoAdvance'];
+const HOST_MOVES = ['pauseLater', 'pauseBreak', 'timePasses', 'repeatTurn', 'omitSong', 'stopAutoAdvance'];
 
 const unseen = (counts: Record<string, number>): string[] =>
   Object.entries(counts)
@@ -185,11 +184,13 @@ describe('game simulator', () => {
         await fc.assert(fairGamesEndInKnownTurns(collectionsDir, games), { seed, numRuns: FAIR_RUNS_PER_KIND });
       }
 
-      expect(unseen(endCounts)).toEqual([]);
-      expect(capCounts.given).toBeGreaterThan(0);
-      expect(END_GAME_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted)).toEqual([]);
-      expect(undoCounts.cleared).toBeGreaterThan(0);
-      expect(undoCounts.endedAgain).toBeGreaterThan(0);
+      if (isDefaultSeed) {
+        expect(unseen(endCounts)).toEqual([]);
+        expect(capCounts.given).toBeGreaterThan(0);
+        expect(END_GAME_MOVES.filter((kind) => !moveCounts.get(kind)?.accepted)).toEqual([]);
+        expect(undoCounts.cleared).toBeGreaterThan(0);
+        expect(undoCounts.endedAgain).toBeGreaterThan(0);
+      }
     },
     FAIR_TIMEOUT_MS,
   );

@@ -37,6 +37,43 @@ describe('config URLs', () => {
   });
 });
 
+describe('config AI of the Year check', () => {
+  const NONE = { HOST_KEY: '', ANTHROPIC_API_KEY: '', YEAR_CHECK_AI_MODEL: '', YEAR_CHECK_AI_LIMIT: '' };
+
+  it('has no key, Claude Opus 5.5 and 100 songs by default', () => {
+    expect(load(NONE)).toMatchObject({
+      anthropicApiKey: undefined,
+      yearAiModel: 'claude-opus-5-5',
+      yearAiLimit: 100,
+    });
+  });
+
+  it('reads the key, the model and the limit', () => {
+    const env = {
+      HOST_KEY: 'host',
+      ANTHROPIC_API_KEY: 'test-key\n',
+      YEAR_CHECK_AI_MODEL: 'claude-other',
+      YEAR_CHECK_AI_LIMIT: '20',
+    };
+    expect(load(env)).toMatchObject({ anthropicApiKey: 'test-key', yearAiModel: 'claude-other', yearAiLimit: 20 });
+    expect(load({ ...NONE, YEAR_CHECK_AI_LIMIT: '0' }).yearAiLimit).toBe(0);
+  });
+
+  it('ignores the key without a HOST_KEY, with a warning that does not show the key', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warn.mockClear();
+    expect(load({ ...NONE, ANTHROPIC_API_KEY: 'test-key' }).anthropicApiKey).toBeUndefined();
+    expect(warn.mock.calls).toEqual([[expect.stringContaining('HOST_KEY')]]);
+    expect(warn.mock.calls.join()).not.toContain('test-key');
+  });
+
+  it.each([['many'], ['-1'], ['2.5']])('ignores the limit "%s", with a warning', (limit) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(load({ ...NONE, YEAR_CHECK_AI_LIMIT: limit }).yearAiLimit).toBe(100);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('YEAR_CHECK_AI_LIMIT'));
+  });
+});
+
 describe('config collections folder', () => {
   it('reads COLLECTIONS_DIR', () => {
     expect(load({ COLLECTIONS_DIR: '/new', DECKS_DIR: '/old' }).collectionsDir).toBe('/new');

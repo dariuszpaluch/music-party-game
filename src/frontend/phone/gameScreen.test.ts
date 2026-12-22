@@ -105,14 +105,8 @@ describe('gameScreen', () => {
     expect(gameScreen(view(ANSWER_STEP, TRADE, { paused: false }), 'trade')).toBe('trade');
   });
 
-  it('is trade while I ask to trade and the view allows it, on any turn and in any step', () => {
-    for (const turn of [
-      SELECTING,
-      STEALING,
-      REVEALED,
-      MY_TURN,
-      { ...MY_TURN, confirmedSelection: 1, ask: 'open' as const },
-    ]) {
+  it('is trade while I ask to trade and the view allows it, in the Turn of another player and after the reveal of my own', () => {
+    for (const turn of [SELECTING, STEALING, REVEALED, { ...REVEALED, playerId: 'Ola' }]) {
       expect(gameScreen(view(turn, TRADE), 'trade')).toBe('trade');
     }
   });

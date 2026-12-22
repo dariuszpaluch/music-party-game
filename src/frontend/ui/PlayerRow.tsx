@@ -151,32 +151,37 @@ export const PlayerRow = ({
           spend={spend}
           spendClassName={spendClassName}
           lang={lang}
+          className={styles.tokens}
         />
       </div>
-      {stealAction && (
-        <Button
-          variant="steal"
-          size="sm"
-          pressed={stealAction === 'on' || undefined}
-          iconRight={stealAction === 'on' ? 'check' : undefined}
-          disabled={stealAction === 'off' || busy}
-          data-testid="row-steal"
-          onClick={onSteal}
-        >
-          {stealAction === 'on' ? t.rowStealOn : t.rowSteal}
-        </Button>
-      )}
-      {onSwap && (
-        <Button
-          variant="gold"
-          size="sm"
-          title={t.rowTradeTitle}
-          disabled={busy}
-          data-testid="row-trade"
-          onClick={onSwap}
-        >
-          {t.rowTrade}
-        </Button>
+      {(stealAction || onSwap) && (
+        <div className={styles.actions}>
+          {stealAction && (
+            <Button
+              variant="steal"
+              size="sm"
+              pressed={stealAction === 'on' || undefined}
+              iconRight={stealAction === 'on' ? 'check' : undefined}
+              disabled={stealAction === 'off' || busy}
+              data-testid="row-steal"
+              onClick={onSteal}
+            >
+              {stealAction === 'on' ? t.rowStealOn : t.rowSteal}
+            </Button>
+          )}
+          {onSwap && (
+            <Button
+              variant="gold"
+              size="sm"
+              title={t.rowTradeTitle}
+              disabled={busy}
+              data-testid="row-trade"
+              onClick={onSwap}
+            >
+              {t.rowTrade}
+            </Button>
+          )}
+        </div>
       )}
       <span className={styles.count}>
         {gained && (

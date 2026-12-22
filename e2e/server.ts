@@ -10,6 +10,7 @@ import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../src/server/music/fakeMusic';
+import { createFakeAiYears } from '../src/server/years/fakeAiYears';
 import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
 import { TENANT_COOKIE } from './constants';
 import { seededRandom } from './seed';
@@ -23,8 +24,10 @@ const COLLECTION_DIRS: Record<string, string> = {
   'link-only': path.resolve(__dirname, 'collections/link-only'),
   sample: path.resolve(__dirname, '..', 'decks/sample'),
 };
-const MUSICBRAINZ_DELAY_MS = 400;
+const MUSICBRAINZ_DELAY_MS = 100;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
+const MUSICBRAINZ_CALUJ_YEAR = 1988;
+const AI_CALUJ_YEAR = 1985;
 const KEEP_ALIVE_MS = 120_000;
 const OPEN_CLOCK_MS = 600_000;
 const PIXEL = Buffer.from(
@@ -60,6 +63,7 @@ type TenantOptions = {
   collections?: string;
   clockMs?: number;
   awayAfterMs?: number;
+  aiLimit?: number;
 };
 
 const createTenant = ({
@@ -69,6 +73,7 @@ const createTenant = ({
   collections = 'fixtures',
   clockMs = OPEN_CLOCK_MS,
   awayAfterMs,
+  aiLimit = 0,
 }: TenantOptions = {}): Tenant => {
   const linkOnly = collections === 'link-only';
   const store = new KvStore(':memory:');
@@ -100,9 +105,20 @@ const createTenant = ({
         'Słodkiego miłego życia|Kombi': [
           { title: 'Słodkiego miłego życia', artist: 'Kombi', score: 100, year: MUSICBRAINZ_KOMBI_YEAR },
         ],
+        'Całuj mnie|Kombi': [{ title: 'Całuj mnie', artist: 'Kombi', score: 100, year: MUSICBRAINZ_CALUJ_YEAR }],
+        'Autobiografia|Perfect': [{ title: 'Autobiografia', artist: 'Perfect', score: 100, year: 1982 }],
       },
       MUSICBRAINZ_DELAY_MS,
     ),
+    yearAi: aiLimit
+      ? {
+          client: createFakeAiYears({
+            'Słodkiego miłego życia|Kombi': MUSICBRAINZ_KOMBI_YEAR,
+            'Całuj mnie|Kombi': AI_CALUJ_YEAR,
+          }),
+          limit: aiLimit,
+        }
+      : undefined,
   });
 
   if (!got.clockTimer) {
@@ -147,6 +163,7 @@ const main = (): void => {
         collections: String(req.query.collections),
         clockMs: Number(req.query.clockMs) || undefined,
         awayAfterMs: Number(req.query.awayMs) || undefined,
+        aiLimit: Number(req.query.aiLimit) || undefined,
       }),
     );
     res.json({ id });
