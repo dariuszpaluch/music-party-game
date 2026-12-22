@@ -21,6 +21,7 @@ import { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
+import { InfoHint } from '../ui/InfoHint';
 import { Input } from '../ui/Input';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Segmented } from '../ui/Segmented';
@@ -309,10 +310,13 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
               onChange={(value) => change({ name: 'target', target: value })}
             />
             <section className={styles.years} aria-labelledby="years-title">
-              <h3 id="years-title" className={styles.yearsTitle}>
-                <Icon name="search" size={18} />
-                {t.yearsTitle}
-              </h3>
+              <div className={styles.yearsHead}>
+                <h3 id="years-title" className={styles.yearsTitle}>
+                  <Icon name="search" size={18} />
+                  {t.yearsTitle}
+                </h3>
+                <InfoHint label={t.yearsHintLabel}>{t.yearsHint}</InfoHint>
+              </div>
               <YearsPanel refreshKey={songsTab} onShowUnsure={() => setSongsTab('unsure')} />
             </section>
           </div>

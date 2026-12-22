@@ -1,7 +1,7 @@
 import { createMusicBrainz, userAgentOf } from './musicBrainz';
 
-const answer = (status: number, body: unknown = {}): Response =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const answer = (status: number, body: unknown = {}, headers: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
 
 const HIT = {
   recordings: [
@@ -70,8 +70,22 @@ describe('createMusicBrainz', () => {
     await expect(ok.client.searchRecordings('a', 'b')).resolves.toHaveLength(2);
     expect(ok.fetchMock).toHaveBeenCalledTimes(3);
 
-    const bad = setup(Array.from({ length: 6 }, () => answer(503)));
+    const bad = setup(Array.from({ length: 21 }, () => answer(503)));
     await expect(bad.client.searchRecordings('a', 'b')).rejects.toThrow('503');
+    expect(bad.fetchMock).toHaveBeenCalledTimes(21);
+  });
+
+  it.each([
+    ['1', 1_100],
+    ['5', 5_000],
+    ['3600', 60_000],
+    ['Wed, 21 Oct 2026 07:28:00 GMT', 1_100],
+  ])('waits as long as MusicBrainz asks, from 1.1 s to a minute: %s', async (retryAfter, waited) => {
+    const { client, sleeps } = setup([answer(503, {}, { 'Retry-After': retryAfter }), answer(200, HIT)]);
+    const onRetry = jest.fn();
+    await client.searchRecordings('a', 'b', { onRetry });
+    expect(sleeps.reduce((sum, ms) => sum + ms, 0)).toBe(waited);
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('fails at once on 503 when the caller cannot wait (a game)', async () => {

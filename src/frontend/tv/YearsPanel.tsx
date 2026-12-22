@@ -4,6 +4,7 @@ import { Button } from '../ui/Button';
 import styles from './SettingsPanel.module.css';
 import { useTvText } from './tvLang';
 import { useYears } from './useYears';
+import { YearProviders } from './YearProviders';
 import { YearsBar } from './YearsBar';
 
 type YearsPanelProps = {
@@ -24,7 +25,7 @@ export const YearsPanel = ({ onShowUnsure, refreshKey }: YearsPanelProps): React
 
   return (
     <section className={styles.years} data-testid="years">
-      <p className={styles.summary}>{t.yearsHint}</p>
+      <YearProviders ai={status.ai} stopped={job.stopped} />
       <Button
         variant="gold"
         icon="refresh-cw"

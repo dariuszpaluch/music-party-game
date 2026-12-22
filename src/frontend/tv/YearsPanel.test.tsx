@@ -4,7 +4,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import type { YearCheckStatus } from '../../shared/years';
+import type { YearAiState, YearCheckStatus } from '../../shared/years';
 import { YearsPanel } from './YearsPanel';
 
 const JOB: YearCheckStatus = {
@@ -15,6 +15,8 @@ const JOB: YearCheckStatus = {
   unsure: 1,
   stopped: null,
   current: null,
+  provider: null,
+  isRetrying: false,
   queued: [],
   run: { done: 0, left: 0 },
 };
@@ -22,10 +24,10 @@ const JOB: YearCheckStatus = {
 let root: Root;
 let container: HTMLDivElement;
 
-const render = async (job: Partial<YearCheckStatus>): Promise<void> => {
+const render = async (job: Partial<YearCheckStatus>, ai: YearAiState = 'on'): Promise<void> => {
   globalThis.fetch = jest
     .fn()
-    .mockResolvedValue({ ok: true, json: () => Promise.resolve({ job: { ...JOB, ...job } }) }) as typeof fetch;
+    .mockResolvedValue({ ok: true, json: () => Promise.resolve({ job: { ...JOB, ...job }, ai }) }) as typeof fetch;
   await act(async () => root.render(<YearsPanel onShowUnsure={jest.fn()} />));
 };
 
@@ -52,6 +54,30 @@ describe('YearsPanel', () => {
     await render({ running: true, run: { done: 1, left: 2 } });
     expect(textOf('years-progress')).toBe('Sprawdzono 9 z 13 piosenek');
     expect(textOf('years-left')).toBe('Do sprawdzenia: 5');
+  });
+
+  const lightOf = (provider: string): string | null | undefined =>
+    container.querySelector(`[data-testid="year-provider-${provider}"]`)?.getAttribute('data-light');
+
+  it.each([
+    ['on', 'on', 'klucz API ustawiony'],
+    ['no-api-key', 'off', 'brak ANTHROPIC_API_KEY'],
+    ['no-host-key', 'off', 'ustaw HOST_KEY'],
+  ] as const)('shows if AI is on: %s', async (ai, light, text) => {
+    await render({}, ai);
+    expect(lightOf('musicBrainz')).toBe('on');
+    expect(lightOf('ai')).toBe(light);
+    expect(textOf('year-provider-ai')).toContain(text);
+  });
+
+  it.each([
+    ['look-up-failed', 'failed', 'on'],
+    ['ai-failed', 'on', 'failed'],
+    ['ai-limit-reached', 'on', 'on'],
+  ] as const)('shows which provider failed in the last check: %s', async (stopped, musicBrainzLight, aiLight) => {
+    await render({ stopped });
+    expect(lightOf('musicBrainz')).toBe(musicBrainzLight);
+    expect(lightOf('ai')).toBe(aiLight);
   });
 
   it('starts a check of all Collections', async () => {

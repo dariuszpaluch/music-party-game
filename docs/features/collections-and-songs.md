@@ -6,6 +6,7 @@
 - Until the host chooses, the first Collection by `order` is picked. The host may switch every Collection off. Then "Start gry" is disabled.
 - The Song list ("Lista piosenek", in the lobby settings and the game settings) lists all songs of the picked Collections, with search, filters and a preview. The preview plays on the speaker from 0 s and is refused in a running game.
 - The Song list window fills the screen. It has no pages: it loads 50 songs, and 50 more when the host scrolls near the end.
+- The columns are: the switch, title, artist, year, where the year is from, Collection, actions. The Collection column shows only when the Collection filter covers more than one Collection.
 - Every row has a checkbox. The header checkbox selects all loaded songs of the filters ("select all visible"). With a selection, "Wyłącz", "Włącz" and "Sprawdź rok" work on all selected songs, and "Odznacz" clears it. A new search, Collection filter or tab clears the selection.
 - A Switched-off song stays off for good (all later games). In a running game it leaves the cards still to come. The song in play stays until the turn ends. A song switched on in a game comes back from the next game.
 - "Edytuj piosenkę" changes title, artist and year (year rules: `years.md`). An edit also patches the Deck still to come and the card in play. Cards already on a timeline and Dropped cards keep the old text.

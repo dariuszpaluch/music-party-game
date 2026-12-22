@@ -60,7 +60,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
-| `SENTRY_DSN` | Error tracking (GlitchTip or Sentry). Empty: off |
+| `SENTRY_DSN` | Error tracking (GlitchTip or Sentry). It gets unexpected errors, and the reason, the error message and the Spotify id of a Song when a Year check fails. Empty: off |
 
 ## Security
 

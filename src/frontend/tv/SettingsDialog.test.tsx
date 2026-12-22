@@ -124,12 +124,14 @@ describe('SettingsDialog', () => {
       unsure: 1,
       stopped: null,
       current: null,
+      provider: null,
+      isRetrying: false,
       queued: [],
       run: { done: 0, left: 0 },
     };
     fetchMock.mockImplementation((url) =>
       url === '/api/host/years'
-        ? Promise.resolve({ ok: true, json: async () => ({ job }) })
+        ? Promise.resolve({ ok: true, json: async () => ({ job, ai: 'on' }) })
         : new Promise(() => undefined),
     );
     await act(async () =>

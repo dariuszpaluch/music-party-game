@@ -189,6 +189,8 @@ export const createApp = ({
     ai: yearAi,
     catalog: collections.catalog,
   });
+  const missingKey = hostKey ? 'no-api-key' : 'no-host-key';
+  const yearAiState = yearAi ? 'on' : missingKey;
   const deckLoader = createDeckLoader({
     game,
     saveChange,
@@ -312,7 +314,7 @@ export const createApp = ({
     musicRoutes.host,
     collections.host,
     songRoutes.host,
-    createYearRoutes(yearCheck).host,
+    createYearRoutes(yearCheck, yearAiState).host,
     gameRoutes.host,
   );
   api.get('/spotify/callback', musicRoutes.callback);

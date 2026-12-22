@@ -9,13 +9,14 @@ import { Record } from '../ui/Record';
 import { YearFill } from '../ui/SongCard';
 import { Modal } from './Modal';
 import styles from './SongEditDialog.module.css';
+import { CheckCell, FoundYears, type CheckState } from './SongListRow';
 import { useTvText } from './tvLang';
 import type { SaveProblem, SongEdit } from './useSongs';
 import { YearChoices } from './YearChoices';
 
 export type YearChip = 'confirmed' | 'unsure';
 
-const YEAR_CHIP_TONE: { [C in YearChip]: ChipTone } = { confirmed: 'blue', unsure: 'orange' };
+const YEAR_CHIP_TONE: { [C in YearChip]: ChipTone } = { confirmed: 'blue', unsure: 'yellow' };
 
 export const yearChipOf = (song: SongRow, yearText: string): YearChip | null => {
   if (yearText !== String(song.year) || song.source === 'confirmed') {
@@ -28,6 +29,10 @@ export const yearChipOf = (song: SongRow, yearText: string): YearChip | null => 
 type SongEditDialogProps = {
   song: SongRow;
   canPreview: boolean;
+  check: CheckState;
+  /** Why the last Year check stopped. The dialog shows it only after a check that the host started here. */
+  checkProblem?: string;
+  onCheck: (song: SongRow) => void;
   /** Saves the edit. Resolves to a text for a failure, null when saved. */
   onSave: (song: SongRow, edit: SongEdit) => Promise<SaveProblem>;
   onPreview: (song: SongRow) => Promise<string | null>;
@@ -38,6 +43,9 @@ type SongEditDialogProps = {
 export const SongEditDialog = ({
   song,
   canPreview,
+  check,
+  checkProblem,
+  onCheck,
   onSave,
   onPreview,
   onStopPreview,
@@ -49,6 +57,7 @@ export const SongEditDialog = ({
   const [artist, setArtist] = useState(song.artist);
   const [typedYear, setTypedYear] = useState<string>();
   const [hasChosenYear, setHasChosenYear] = useState(false);
+  const [hasStartedCheck, setHasStartedCheck] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -61,6 +70,11 @@ export const SongEditDialog = ({
   const chooseYear = (choice: number): void => {
     setTypedYear(String(choice));
     setHasChosenYear(true);
+  };
+
+  const startCheck = (): void => {
+    setHasStartedCheck(true);
+    onCheck(song);
   };
 
   const close = (): void => {
@@ -141,18 +155,32 @@ export const SongEditDialog = ({
                 </Chip>
               )}
             </div>
-            <Input
-              id="song-edit-year"
-              tone="panel"
-              type="number"
-              min={CONFIRMED_YEAR_MIN}
-              max={CONFIRMED_YEAR_MAX}
-              value={yearText}
-              className={styles.year}
-              data-testid="song-edit-year"
-              onChange={(event) => setTypedYear(event.target.value)}
-            />
-            {song.unsure && <YearChoices song={song} chosenYear={chosenYear} onChoose={chooseYear} />}
+            <div className={styles.yearRow}>
+              <Input
+                id="song-edit-year"
+                tone="panel"
+                type="number"
+                min={CONFIRMED_YEAR_MIN}
+                max={CONFIRMED_YEAR_MAX}
+                value={yearText}
+                className={styles.year}
+                data-testid="song-edit-year"
+                onChange={(event) => setTypedYear(event.target.value)}
+              />
+              <span className={styles.check}>
+                <CheckCell song={song} check={check} onCheck={startCheck} />
+              </span>
+            </div>
+            {song.unsure ? (
+              <YearChoices song={song} chosenYear={chosenYear} onChoose={chooseYear} />
+            ) : (
+              <FoundYears song={song} />
+            )}
+            {hasStartedCheck && checkProblem && (
+              <p className={styles.error} role="alert" data-testid="song-edit-check-problem">
+                {checkProblem}
+              </p>
+            )}
           </div>
         </div>
       </div>

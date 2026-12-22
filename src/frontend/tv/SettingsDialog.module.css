@@ -87,6 +87,12 @@
   background: var(--raised);
 }
 
+.yearsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .yearsTitle {
   display: flex;
   align-items: center;

@@ -6,6 +6,7 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import type { SongRow } from '../../shared/songs';
 import { SongEditDialog, yearChipOf } from './SongEditDialog';
+import type { CheckState } from './SongListRow';
 
 const SONG: SongRow = {
   spotifyId: 'T1',
@@ -22,17 +23,21 @@ const SONG: SongRow = {
 
 let container: HTMLDivElement;
 let root: Root;
+const onCheck = jest.fn();
 const onSave = jest.fn();
 const onPreview = jest.fn();
 const onStopPreview = jest.fn();
 const onClose = jest.fn();
 
-const render = (song: Partial<SongRow> = {}): void =>
+const render = (song: Partial<SongRow> = {}, check: CheckState = 'idle', checkProblem?: string): void =>
   act(() =>
     root.render(
       <SongEditDialog
         song={{ ...SONG, ...song }}
         canPreview
+        check={check}
+        checkProblem={checkProblem}
+        onCheck={onCheck}
         onSave={onSave}
         onPreview={onPreview}
         onStopPreview={onStopPreview}
@@ -145,6 +150,26 @@ describe('SongEditDialog', () => {
     expect(el('song-year-choice')!.textContent).toContain('AI: nie zna roku');
     render({ unsure: false });
     expect(el('song-year-choice')).toBeNull();
+  });
+
+  it('checks the year of the song, and then shows the years that came back', () => {
+    render({ unsure: false, isChecked: false, proposedMusicBrainz: undefined });
+    expect(el('song-found-years')).toBeNull();
+    click('song-check');
+    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
+    render({ unsure: false, isChecked: false, proposedMusicBrainz: undefined }, 'checking');
+    expect((el('song-check') as HTMLButtonElement).disabled).toBe(true);
+    render({ unsure: false, source: 'auto-confirmed', year: 1995, proposedAi: 1995 });
+    expect(el('song-check')).toBeNull();
+    expect(el('song-found-years')!.textContent).toBe('MusicBrainz 1995 · AI 1995');
+    expect((el('song-edit-year') as HTMLInputElement).value).toBe('1995');
+  });
+
+  it('says why the check stopped, but only for a check that started here', () => {
+    render({}, 'idle', 'AI nie odpowiada');
+    expect(el('song-edit-check-problem')).toBeNull();
+    click('song-check');
+    expect(el('song-edit-check-problem')!.textContent).toBe('AI nie odpowiada');
   });
 
   it('shows the reason of a refused save and stays open', async () => {
