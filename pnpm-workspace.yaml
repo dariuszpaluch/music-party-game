@@ -7,3 +7,11 @@ allowBuilds:
 # Refuse package versions published less than 3 days ago - a hijacked release
 # usually gets caught and pulled within that time (supply-chain protection)
 minimumReleaseAge: 4320
+
+# Security fixes that the parent package's version range does not allow yet.
+# Remove an entry when its parent accepts the fixed version.
+overrides:
+  # jsdom 20 (from jest-environment-jsdom 29) asks for parse5 7
+  parse5@7: ^8.1.1
+  # nodemon asks for minimatch 10
+  nodemon>minimatch: ^11.0.10
