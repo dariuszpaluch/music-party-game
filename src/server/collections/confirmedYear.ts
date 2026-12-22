@@ -134,12 +134,14 @@ export const setYearInCsv = (
   }
 
   const names = header.cells.map((cell) => cellText(text, cell).trim().toLowerCase());
+
   // Of two columns with the same name, the reader takes the last one that the row has.
   const valueOf = ({ cells }: CsvRecord, name: string): string => {
     const cell = cells.filter((_, column) => names[column] === name).at(-1);
 
     return cell ? cellText(text, cell) : '';
   };
+
   const rows = records.filter((record) => spotifyIdOf(valueOf(record, 'spotify')) === spotifyId);
 
   if (!rows.length) {
@@ -196,6 +198,7 @@ const isOnlyYearChanged = (before: string, after: string, spotifyId: string, yea
     [names.lastIndexOf(YEAR_COLUMN), String(year)],
     [names.lastIndexOf(STATUS_COLUMN), CONFIRMED],
   ]);
+
   const expectedRow = (row: string[]): string[] => {
     const link = row.filter((_, column) => names[column] === 'spotify').at(-1) ?? '';
 
