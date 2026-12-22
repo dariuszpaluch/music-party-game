@@ -565,7 +565,7 @@ const pl = {
   answerModes: { type: 'Wpisywany', voice: 'Na głos' } satisfies Record<AnswerMode, string>,
   answerModeHint: (seconds: number) => `Tak podają tytuł wszyscy gracze. Na tytuł i wykonawcę mają ${seconds} s.`,
   playingTo: 'Gramy do',
-  yearsTitle: 'Lata ze Spotify',
+  yearsTitle: 'Lata piosenek',
   replaySong: 'Zagraj od nowa',
   endGame: 'Zakończ grę',
   confirmEndGame: 'Zakończyć grę?',
@@ -1198,7 +1198,7 @@ const en: Dictionary = {
   answerModeHint: (seconds: number) =>
     `Every player gives the title this way. They have ${seconds} s for the title and the artist.`,
   playingTo: 'Playing to',
-  yearsTitle: 'Years from Spotify',
+  yearsTitle: 'Song years',
   replaySong: 'Replay song',
   endGame: 'End game',
   confirmEndGame: 'End the game?',

@@ -13,7 +13,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 - Full screen: a button in the header of the TV and of the phones. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
 
 **Settings window** ("Ustawienia", lobby and game)
-- The same window in both. The target, the two volume sliders and the year check ("Lata ze Spotify") are lobby only, because the Collections and the target make the Deck.
+- The same window in both. The target, the two volume sliders and the year check ("Lata piosenek") are lobby only, because the Collections and the target make the Deck.
 - Game only: the speaker picker and volumes (no "Test", it would stop the song), "Zagraj od nowa" (Replay song: plays the song again from the Song start, also on a new speaker) and "Zakończ grę" (End game: asks first, pauses the speaker, back to the lobby; the score is lost).
 - Language: a PL / EN switch in the window header, the same as on the phone. The choice is kept in this browser (localStorage `music-party-tv-lang`, Polish by default) and changes every TV screen at once. The phones keep their own language.
 - A typed time is saved 400 ms after the last key or on blur. An invalid value goes back to the saved one. A time change applies from the next clock (`turn.md`).
