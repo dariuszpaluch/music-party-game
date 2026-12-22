@@ -11,7 +11,7 @@ import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
 import { createSongEdits } from '../songs/songEdits';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
-import type { MbRecording } from './musicBrainz';
+import { createMusicBrainz, type MbRecording } from './musicBrainz';
 
 const HOST = { 'Content-Type': 'application/json' };
 const HEAD = 'artist,title,year,spotify\n';
@@ -570,6 +570,15 @@ describe('year routes (fake MusicBrainz)', () => {
         expect(read('a.csv')).toBe(WITH_PROPOSAL + newer(',to-confirm,1995'));
         await runCheck(['NEWER']);
         expect(read('a.csv')).toBe(WITH_PROPOSAL + newer(`,${cells}`));
+      });
+
+      it('stops and changes no file when MusicBrainz refuses the app (403)', async () => {
+        useOnly({});
+        writeFileSync(path.join(dir, 'a.csv'), WITH_PROPOSAL + newer(',to-confirm,1970'));
+        const refused = async (): Promise<Response> => new Response('{}', { status: 403 });
+        musicBrainz.searchRecordings = createMusicBrainz({ contact: undefined, fetch: refused }).searchRecordings;
+        expect((await runCheck(['NEWER'])).job).toMatchObject({ stopped: 'look-up-failed', queued: [], current: null });
+        expect(read('a.csv')).toBe(WITH_PROPOSAL + newer(',to-confirm,1970'));
       });
 
       it('adds the missing column at the end of the header, and writes every file of the song', async () => {
