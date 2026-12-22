@@ -70,7 +70,9 @@ const SourceCell = ({ song, check, isChoosing, onChoose }: SourceCellProps): Rea
 
   return (
     <span className={styles[`source-${song.source}`]} data-testid="song-source">
-      {song.source === 'confirmed' && <Icon name="check" size={16} strokeWidth={2.6} />}
+      {(song.source === 'confirmed' || song.source === 'auto-confirmed') && (
+        <Icon name="check" size={16} strokeWidth={2.6} />
+      )}
       {t.songsSources[song.source]}
     </span>
   );

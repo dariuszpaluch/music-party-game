@@ -3,8 +3,8 @@ import path from 'path';
 import { z } from 'zod';
 
 import type { CollectionCode, CollectionInfo } from '../../shared/collections';
-import { parseCollectionCsv, type CollectionFileRow } from './parseCsv';
-import { withSongYears } from './songYear';
+import { mergeRepeats, parseCollectionRows, type CollectionFileRow } from './parseCsv';
+import { findUnevenSongs, withSongYears } from './songYear';
 
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';
@@ -47,24 +47,26 @@ const readInfo = async (dir: string, file: string): Promise<z.infer<typeof infoS
   }
 };
 
-type CollectionRows = Pick<LoadedCollection, 'available' | 'broken' | 'rows' | 'skipped'>;
+type FileRows = Pick<LoadedCollection, 'available' | 'broken' | 'skipped'> & { fileRows: CollectionFileRow[] };
 
-const readRows = async (dir: string, file: string): Promise<CollectionRows> => {
+const readRows = async (dir: string, file: string): Promise<FileRows> => {
   const text = await readFile(path.join(dir, file), 'utf8').catch(() => '');
 
   if (text === '') {
-    return { available: false, broken: false, rows: [], skipped: 0 };
+    return { available: false, broken: false, fileRows: [], skipped: 0 };
   }
 
   try {
-    return { available: true, broken: false, ...parseCollectionCsv(text) };
+    const { rows: fileRows, skipped } = parseCollectionRows(text);
+
+    return { available: true, broken: false, fileRows, skipped };
   } catch (error) {
     console.error(
       `[music-party] Collection file ${file} cannot be read:`,
       error instanceof Error ? error.message : error,
     );
 
-    return { available: false, broken: true, rows: [], skipped: 0 };
+    return { available: false, broken: true, fileRows: [], skipped: 0 };
   }
 };
 
@@ -79,28 +81,33 @@ export const savedCodes = (
         : collections.find((collection) => collection.code.startsWith(`${code}-`))?.code) ?? code,
   );
 
-/** Every row has the one year of its song: the strongest year in all files, whatever Collections are picked. */
+/**
+ * Every row has the one year of its song: the strongest year in all files, whatever Collections are picked.
+ * `unevenSongs` holds the Spotify ids of the songs whose rows in the files have different years or statuses.
+ */
 export const loadCollections = async (
   dir: string,
-): Promise<{ folderFound: boolean; collections: LoadedCollection[] }> => {
+): Promise<{ folderFound: boolean; collections: LoadedCollection[]; unevenSongs: string[] }> => {
   const files = await readdir(dir).catch(() => undefined);
   const csvFiles = (files ?? []).filter((name) => name.endsWith('.csv')).sort();
   const loaded = await Promise.all(
     csvFiles.map(async (file) => {
       const base = file.slice(0, -'.csv'.length);
-      const [info, rows] = await Promise.all([readInfo(dir, `${base}.json`), readRows(dir, file)]);
+      const [info, { fileRows, ...state }] = await Promise.all([readInfo(dir, `${base}.json`), readRows(dir, file)]);
       const collection: LoadedCollection = {
         code: base,
         name: info.name ?? base,
         color: info.color ?? DEFAULT_COLOR,
         icon: info.icon ?? DEFAULT_ICON,
-        ...rows,
+        ...state,
+        rows: mergeRepeats(fileRows),
       };
 
-      return { order: info.order ?? ORDER_WHEN_MISSING, collection };
+      return { order: info.order ?? ORDER_WHEN_MISSING, collection, fileRows };
     }),
   );
   const collections = withSongYears(loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection));
+  const unevenSongs = [...findUnevenSongs(loaded.flatMap(({ fileRows }) => fileRows)).keys()];
 
-  return { folderFound: files !== undefined, collections };
+  return { folderFound: files !== undefined, collections, unevenSongs };
 };

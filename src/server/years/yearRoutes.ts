@@ -1,7 +1,8 @@
 import express from 'express';
 import { z } from 'zod';
 
-import { isUnsureYear, type YearCheckResult, type YearsStatus } from '../../shared/years';
+import { isUnsureYear, type YearCheckResult, type YearCheckStop, type YearsStatus } from '../../shared/years';
+import { copySongYears, isReadOnlyError, writeAutoConfirmedYear } from '../collections/confirmedYear';
 import { loadCollections } from '../collections/loadCollections';
 import type { SongYearStatus } from '../collections/songYear';
 import { parseWith } from '../core';
@@ -23,9 +24,24 @@ type SongToCheck = {
   yearStatus: SongYearStatus | undefined;
 };
 
+type SongList = { songs: SongToCheck[]; unevenSongs: string[] };
+
 const canCheck = ({ yearStatus }: SongToCheck): boolean => yearStatus !== 'confirmed';
 
-/** The Year check. Its results stay in memory only: a new server start has none. */
+class YearNotSaved extends Error {}
+
+const stopReasonOf = (error: unknown): YearCheckStop => {
+  if (!(error instanceof YearNotSaved)) {
+    return 'look-up-failed';
+  }
+
+  return isReadOnlyError(error.cause) ? 'collections-read-only' : 'year-not-written';
+};
+
+/**
+ * The Year check. It writes `auto-confirmed` into the collection files when MusicBrainz confirms the year. The other
+ * results stay in memory only: a new server start has none.
+ */
 export const createYears = ({
   dir,
   client,
@@ -38,13 +54,19 @@ export const createYears = ({
   const results = new Map<string, YearCheckResult>();
   const decidedDuringLookup = new Set<string>();
   let running: Promise<void> | undefined;
-  let stopped = false;
+  let stopped: YearCheckStop | null = null;
   const queue: SongToCheck[] = [];
   let current: SongToCheck | undefined;
 
-  let cached: { at: number; songs: SongToCheck[] } | undefined;
+  let cached: { at: number; list: SongList } | undefined;
+  let fileChanges = 0;
 
-  const readSongs = async (): Promise<SongToCheck[]> => {
+  const dropCachedSongs = (): void => {
+    cached = undefined;
+    fileChanges += 1;
+  };
+
+  const readSongs = async (): Promise<SongList> => {
     const loaded = await loadCollections(dir);
     const collections = applyEdits(loaded.collections, await edits());
     const byId = new Map<string, SongToCheck>();
@@ -62,29 +84,39 @@ export const createYears = ({
         }),
       );
 
-    return [...byId.values()];
+    return { songs: [...byId.values()], unevenSongs: loaded.unevenSongs };
   };
 
-  const songs = async (fresh = false): Promise<SongToCheck[]> => {
+  const songList = async (fresh = false): Promise<SongList> => {
     if (!fresh && cached && Date.now() - cached.at < SONGS_TTL_MS) {
-      return cached.songs;
+      return cached.list;
     }
 
+    const changesBeforeRead = fileChanges;
     const list = await readSongs();
-    cached = { at: Date.now(), songs: list };
+
+    if (changesBeforeRead === fileChanges) {
+      cached = { at: Date.now(), list };
+    }
 
     return list;
   };
 
+  const isChecked = ({ spotifyId, yearStatus }: SongToCheck): boolean =>
+    yearStatus !== undefined || results.has(spotifyId);
+
   const status = async (): Promise<YearsStatus> => {
-    const checkable = (await songs()).filter(canCheck);
-    const checked = checkable.filter(({ spotifyId }) => results.has(spotifyId));
+    const { songs, unevenSongs } = await songList();
+    const checkable = songs.filter(canCheck);
+    const checked = checkable.filter(isChecked);
+    const notChecked = checkable.filter((song) => !isChecked(song)).map(({ spotifyId }) => spotifyId);
 
     return {
       job: {
         running: running !== undefined,
         done: checked.length,
         total: checkable.length,
+        left: new Set([...notChecked, ...unevenSongs]).size,
         unsure: checked.filter(({ spotifyId, collectionYear }) => isUnsureYear(results.get(spotifyId), collectionYear))
           .length,
         stopped,
@@ -94,25 +126,52 @@ export const createYears = ({
     };
   };
 
+  const save = async <T>(write: Promise<T>): Promise<T> => {
+    try {
+      return await write;
+    } catch (cause) {
+      throw new YearNotSaved(cause instanceof Error ? cause.message : String(cause), { cause });
+    } finally {
+      dropCachedSongs();
+    }
+  };
+
+  const checkSong = async ({ spotifyId, title, artist, collectionYear }: SongToCheck): Promise<void> => {
+    const recordings = await client.searchRecordings(title, artist);
+    const { originalYear, reason } = assessYear({ title, artist }, collectionYear, recordings);
+
+    if (decidedDuringLookup.delete(spotifyId)) {
+      return;
+    }
+
+    const isResultCurrent =
+      originalYear !== collectionYear || (await save(writeAutoConfirmedYear(dir, spotifyId, collectionYear)));
+
+    if (isResultCurrent) {
+      results.set(spotifyId, { originalYear, reason });
+    }
+  };
+
+  const takeNext = (): SongToCheck | undefined => {
+    current = queue.shift();
+
+    return current;
+  };
+
   const drain = async (): Promise<void> => {
     try {
-      for (let song = queue.shift(); song; song = queue.shift()) {
-        current = song;
-        const { spotifyId, title, artist, collectionYear } = song;
-        const { originalYear, reason } = assessYear(
-          { title, artist },
-          collectionYear,
-          await client.searchRecordings(title, artist),
-        );
+      let song = takeNext();
+      await save(copySongYears(dir));
 
-        if (!decidedDuringLookup.delete(spotifyId)) {
-          results.set(spotifyId, { originalYear, reason });
-        }
+      while (song) {
+        await checkSong(song);
+        song = takeNext();
       }
     } catch (error) {
-      stopped = true;
+      stopped = stopReasonOf(error);
       queue.length = 0;
-      console.error('[music-party] MusicBrainz check stopped:', error instanceof Error ? error.message : error);
+      const { cause } = error instanceof YearNotSaved ? error : { cause: undefined };
+      console.error('[music-party] Year check stopped:', cause ?? (error instanceof Error ? error.message : error));
     } finally {
       current = undefined;
       decidedDuringLookup.clear();
@@ -124,7 +183,7 @@ export const createYears = ({
       return;
     }
 
-    stopped = false;
+    stopped = null;
     running = drain().finally(() => {
       running = undefined;
 
@@ -135,15 +194,15 @@ export const createYears = ({
   };
 
   const enqueue = async (ids: string[] | undefined): Promise<void> => {
-    const checkable = (await songs(true)).filter(canCheck);
+    const { songs, unevenSongs } = await songList(true);
+    const checkable = songs.filter(canCheck);
     const known = new Map(checkable.map((song) => [song.spotifyId, song]));
-    const wanted =
-      ids ?? checkable.filter(({ spotifyId }) => !results.has(spotifyId)).map(({ spotifyId }) => spotifyId);
+    const wanted = ids ?? checkable.filter((song) => !isChecked(song)).map(({ spotifyId }) => spotifyId);
     wanted
       .filter((id) => known.has(id) && id !== current?.spotifyId && !queue.some(({ spotifyId }) => spotifyId === id))
       .forEach((id) => queue.push(known.get(id)!));
 
-    if (queue.length) {
+    if (queue.length || unevenSongs.length) {
       start();
     }
   };
@@ -176,7 +235,7 @@ export const createYears = ({
         decidedDuringLookup.add(spotifyId);
       }
 
-      cached = undefined;
+      dropCachedSongs();
     },
     whenIdle: async (): Promise<void> => running,
   };

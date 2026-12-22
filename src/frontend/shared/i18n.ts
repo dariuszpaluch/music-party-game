@@ -10,7 +10,7 @@ import {
 } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { SongSource, SongTab } from '../../shared/songs';
-import type { UnsureReason } from '../../shared/years';
+import type { UnsureReason, YearCheckStop } from '../../shared/years';
 import type { PositionBounds } from './timeline';
 
 export const LANGS = ['pl', 'en'] as const;
@@ -148,7 +148,7 @@ const pl = {
   yearCheck: 'Sprawdź lata w MusicBrainz',
   yearCheckRunning: 'Sprawdzam…',
   yearsHint:
-    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje inny rok, piosenka ma ostrzeżenie do Twojej decyzji albo do restartu serwera.',
+    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje ten sam rok, wynik zostaje w pliku. Gdy podaje inny, piosenka ma ostrzeżenie do Twojej decyzji albo do restartu serwera.',
   yearsProgress: (done: number, total: number) =>
     `Sprawdzono ${done} z ${total} ${total === 1 ? 'piosenki' : 'piosenek'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Niepewne · ${unsure} z ${checked}`,
@@ -156,7 +156,12 @@ const pl = {
   yearsProgressLabel: 'Postęp sprawdzania lat',
   yearCheckProgress: (done: number, total: number) => `Sprawdzam lata · ${done} z ${total}`,
   yearsStop: 'Zatrzymaj',
-  yearsStopped: 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
+  yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
+  yearsStopped: {
+    'look-up-failed': 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
+    'collections-read-only': 'Sprawdzanie przerwało się: folder z plikami CSV jest tylko do odczytu.',
+    'year-not-written': 'Sprawdzanie przerwało się: nie udało się zapisać pliku w folderze z plikami CSV.',
+  } satisfies Record<YearCheckStop, string>,
   yearsFailed: 'Nie udało się połączyć z serwerem. Spróbuj ponownie.',
   yearsCollection: 'Kolekcja',
   yearsMb: 'MusicBrainz',
@@ -470,6 +475,7 @@ const pl = {
   songsSources: {
     csv: 'z CSV',
     confirmed: 'z CSV · potwierdzony',
+    'auto-confirmed': 'z CSV · sprawdzony',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
   songsOtherYear: (originalYear: number) => `MusicBrainz: ${originalYear}`,
@@ -782,14 +788,19 @@ const en: Dictionary = {
   yearCheck: 'Check years in MusicBrainz',
   yearCheckRunning: 'Checking…',
   yearsHint:
-    'Applies to songs with a year in the CSV file. When MusicBrainz gives another year, the song has a warning until you decide or the server restarts.',
+    'Applies to songs with a year in the CSV file. When MusicBrainz gives the same year, the file keeps the result. When it gives another year, the song has a warning until you decide or the server restarts.',
   yearsProgress: (done: number, total: number) => `Checked ${done} of ${total} ${total === 1 ? 'song' : 'songs'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Unsure · ${unsure} of ${checked}`,
   yearsShowUnsure: 'Show on the song list',
   yearsProgressLabel: 'Year check progress',
   yearCheckProgress: (done: number, total: number) => `Checking years · ${done} of ${total}`,
   yearsStop: 'Stop',
-  yearsStopped: 'The check stopped. Start it again - it continues where it stopped.',
+  yearsLeft: (left: number) => `Still to check: ${left}`,
+  yearsStopped: {
+    'look-up-failed': 'The check stopped. Start it again - it continues where it stopped.',
+    'collections-read-only': 'The check stopped: the CSV folder is read only.',
+    'year-not-written': 'The check stopped: a file in the CSV folder could not be written.',
+  } satisfies Record<YearCheckStop, string>,
   yearsFailed: 'Could not reach the server. Try again.',
   yearsCollection: 'Collection',
   yearsMb: 'MusicBrainz',
@@ -1102,6 +1113,7 @@ const en: Dictionary = {
   songsSources: {
     csv: 'from the CSV',
     confirmed: 'from the CSV · confirmed',
+    'auto-confirmed': 'from the CSV · checked',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
   songsOtherYear: (originalYear: number) => `MusicBrainz: ${originalYear}`,

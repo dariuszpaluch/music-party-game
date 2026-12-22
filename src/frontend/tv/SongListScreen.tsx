@@ -204,7 +204,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
       )}
       {job?.stopped && !job.running && (
         <p className={styles.problem} role="alert" data-testid="years-stopped">
-          {t.yearsStopped}
+          {t.yearsStopped[job.stopped]}
         </p>
       )}
       {failed && (

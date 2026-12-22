@@ -105,7 +105,8 @@
   color: var(--text-3);
 }
 
-.source-confirmed {
+.source-confirmed,
+.source-auto-confirmed {
   color: var(--periwinkle);
 }
 

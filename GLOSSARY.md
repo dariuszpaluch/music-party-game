@@ -72,7 +72,7 @@ The host's look-up of the **Original year** of **Songs** in MusicBrainz.
 _PL_: sprawdzanie lat
 
 **Collection year**:
-The year of a **Song** in the collection files (the CSV). A **Song** has one: a **Confirmed year** comes first, then the earliest year in all files. The **Deck** uses it.
+The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it.
 _PL_: rok z CSV
 
 **Original year**:

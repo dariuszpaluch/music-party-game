@@ -35,10 +35,13 @@ export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): Reac
           <strong data-testid="years-percent">{job.total ? Math.round((job.done / job.total) * 100) : 0}%</strong>
         </div>
         <YearsBar done={job.done} total={job.total} />
+        <p className={styles.summary} data-testid="years-left">
+          {t.yearsLeft(job.left)}
+        </p>
       </div>
       {job.stopped && !job.running && (
         <p className={styles.problem} role="alert" data-testid="years-stopped">
-          {t.yearsStopped}
+          {t.yearsStopped[job.stopped]}
         </p>
       )}
       {failed && (

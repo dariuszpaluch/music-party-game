@@ -7,6 +7,12 @@ import { setYearInFile } from './setYearInCsv';
 import { findSongYears, findUnevenSongs, type SongYear } from './songYear';
 import { appendYearChanges, YEAR_CHANGE_LOG, type YearChange } from './yearChangeLog';
 
+const READ_ONLY_ERRORS = ['EACCES', 'EPERM', 'EROFS'];
+
+/** For an error of the writes in this module. */
+export const isReadOnlyError = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && 'code' in error && READ_ONLY_ERRORS.includes(String(error.code));
+
 type CollectionFile = { name: string; bytes: Buffer; rows: CollectionFileRow[] };
 type SongFile = { file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
 type YearWrite = { author: YearChange['author']; songYears: ReadonlyMap<string, SongYear> };

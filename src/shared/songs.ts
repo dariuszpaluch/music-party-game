@@ -1,8 +1,8 @@
 import type { CollectionCode } from './collections';
 import type { UnsureReason } from './years';
 
-/** `csv`: the year of the collection file. `spotify`: the file has no year, the year is from the Card in the game. */
-export const SONG_SOURCES = ['csv', 'confirmed', 'spotify'] as const;
+/** `csv`: the year of the collection file. `confirmed` and `auto-confirmed`: the same, and the host or the Year check confirmed it. `spotify`: the file has no year, the year is from the Card in the game. */
+export const SONG_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'spotify'] as const;
 export type SongSource = (typeof SONG_SOURCES)[number];
 
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
@@ -24,7 +24,7 @@ export type SongRow = {
   year: number;
   source: SongSource;
   unsure: boolean;
-  /** A Year check has a result for the song since the server started. */
+  /** The file has the result of a Year check, or the server has one since it started. */
   isChecked: boolean;
   originalYear?: number;
   reason?: UnsureReason;

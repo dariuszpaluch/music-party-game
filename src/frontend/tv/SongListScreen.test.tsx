@@ -32,8 +32,9 @@ const IDLE: YearCheckStatus = {
   running: false,
   done: 0,
   total: 3,
+  left: 3,
   unsure: 0,
-  stopped: false,
+  stopped: null,
   current: null,
   queued: [],
 };

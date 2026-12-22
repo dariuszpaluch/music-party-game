@@ -37,7 +37,7 @@ Design notes:
 
 ## Decisions and limits
 
-- Storage (kv keys): `collections` (the chosen Collections, `null` = first Collection), `switchedOffSongs`, `songEdits`. The app writes the CSV files only for a Confirmed year (`years.md`). A list of Switched-off songs saved under the old key `disabledSongs` still loads; the next save writes it under `switchedOffSongs`. A choice saved under the old key `decks` still loads; the next save writes it under `collections`.
+- Storage (kv keys): `collections` (the chosen Collections, `null` = first Collection), `switchedOffSongs`, `songEdits`. The app writes the CSV files only for the year and the Year status of a Song (`years.md`). A list of Switched-off songs saved under the old key `disabledSongs` still loads; the next save writes it under `switchedOffSongs`. A choice saved under the old key `decks` still loads; the next save writes it under `collections`.
 - The Collection code is the file name without `.csv`, so two files never share a code. The choice is saved by code (kv key `collections`). Do not rename a file: the saved choice loses it. A choice saved when the code was the file name up to the first `-` still works: an unknown code is read as the first Collection whose file name starts with `<code>-`. A running game stores the names of the picked Collections (`table.collections`), not the codes. A game saved under the old key `table.editions` still loads. Song keys (`switchedOffSongs`, `songEdits`) use the Spotify id and do not hold a code.
 - The Deck is built on each read, not saved. The game start copies the cards it needs.
 - A song that Spotify cannot play, and that the game swapped for the next card, is not put back by an undo.

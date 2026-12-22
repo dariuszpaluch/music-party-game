@@ -11,6 +11,7 @@ import {
   type SongsPage,
 } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN, isUnsureYear, type YearCheckResult } from '../../shared/years';
+import { isReadOnlyError } from '../collections/confirmedYear';
 import type { LoadedCollection } from '../collections/loadCollections';
 import type { CollectionFileRow } from '../collections/parseCsv';
 import { HttpError, parseWith } from '../core';
@@ -44,7 +45,6 @@ const editSchema = yearSchema.extend({
   title: z.string().trim().min(1).max(MAX_SONG_TEXT),
   artist: z.string().trim().min(1).max(MAX_SONG_TEXT),
 });
-const READ_ONLY_ERRORS = ['EACCES', 'EPERM', 'EROFS'];
 
 type SongRouteOptions = {
   catalog: () => Promise<{
@@ -98,15 +98,12 @@ export const listedRow = (
 };
 
 const sourceOf = (row: CollectionFileRow): SongSource => {
-  if (row.yearStatus === 'confirmed') {
-    return 'confirmed';
+  if (row.yearStatus === 'confirmed' || row.yearStatus === 'auto-confirmed') {
+    return row.yearStatus;
   }
 
   return row.year === undefined ? 'spotify' : 'csv';
 };
-
-const isReadOnly = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && READ_ONLY_ERRORS.includes(String(error.code));
 
 export const createSongRoutes = ({
   catalog,
@@ -168,8 +165,8 @@ export const createSongRoutes = ({
           artist,
           year,
           source,
-          unsure: source === 'csv' && isUnsureYear(result, year),
-          isChecked: result !== undefined,
+          unsure: source !== 'confirmed' && isUnsureYear(result, year),
+          isChecked: result !== undefined || source === 'auto-confirmed',
           originalYear: result?.originalYear,
           reason: result?.reason,
           collections: [code],
@@ -249,7 +246,7 @@ export const createSongRoutes = ({
 
   const saveConfirmedYear = async (spotifyId: string, year: number): Promise<void> => {
     const written = await confirmYear(spotifyId, year).catch((error: unknown) => {
-      throw isReadOnly(error) ? new HttpError(HTTP_CONFLICT, 'collections-read-only') : error;
+      throw isReadOnlyError(error) ? new HttpError(HTTP_CONFLICT, 'collections-read-only') : error;
     });
 
     if (!written) {
