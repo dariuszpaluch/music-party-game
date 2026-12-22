@@ -1,4 +1,11 @@
-import { readCsvCells, spotifyIdOf, STATUS_COLUMN, yearStatusOf } from './parseCsv';
+import {
+  PROPOSED_MUSICBRAINZ_COLUMN,
+  proposedYearOf,
+  readCsvCells,
+  spotifyIdOf,
+  STATUS_COLUMN,
+  yearStatusOf,
+} from './parseCsv';
 import type { SongYear } from './songYear';
 
 const YEAR_COLUMN = 'year';
@@ -102,18 +109,33 @@ const refuseTextAfterLastColumn = (text: string, header: CsvRecord, records: Csv
   }
 };
 
-const newCells = (columns: string[], { year, yearStatus }: SongYear, oldStatus: string): Map<number, string> => {
-  const yearCell = [columns.lastIndexOf(YEAR_COLUMN), String(year)] as const;
-  const replacesStatus = yearStatus !== undefined || yearStatusOf(oldStatus) !== undefined;
+const songYearCells = ({ year, yearStatus, proposedMusicBrainz }: SongYear) => [
+  { column: YEAR_COLUMN, value: year, isOwnText: () => true },
+  { column: STATUS_COLUMN, value: yearStatus, isOwnText: (text: string) => yearStatusOf(text) !== undefined },
+  {
+    column: PROPOSED_MUSICBRAINZ_COLUMN,
+    value: proposedMusicBrainz,
+    isOwnText: (text: string) => proposedYearOf(text) !== undefined,
+  },
+];
 
-  return new Map(replacesStatus ? [yearCell, [columns.lastIndexOf(STATUS_COLUMN), yearStatus ?? '']] : [yearCell]);
-};
+const neededColumns = (songYear: SongYear): string[] =>
+  songYearCells(songYear)
+    .filter(({ value }) => value !== undefined)
+    .map(({ column }) => column);
+
+const newCells = (columns: string[], songYear: SongYear, oldTextOf: (column: string) => string): Map<number, string> =>
+  new Map(
+    songYearCells(songYear)
+      .filter(({ column, value, isOwnText }) => value !== undefined || isOwnText(oldTextOf(column)))
+      .map(({ column, value }) => [columns.lastIndexOf(column), String(value ?? '')]),
+  );
 
 /**
- * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year and the status of every row of the
- * song, and adds a missing column at the end of the header. Without a `yearStatus` it adds no status column, empties a
- * status that the game knows and keeps an unknown word. `oldYears` are the different years
- * it replaced, empty when no year changed. Gives null when no row holds the song. Throws when a column is missing and a
+ * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year, the status and the Proposed year of
+ * every row of the song, and adds a missing column at the end of the header. Without a `yearStatus` it adds no status
+ * column, empties a status that the game knows and keeps an unknown word. The same holds for a Proposed year. `oldYears`
+ * are the different years it replaced, empty when no year changed. Gives null when no row holds the song. Throws when a column is missing and a
  * row of any song has text after the last column.
  */
 export const setYearInCsv = (
@@ -145,8 +167,7 @@ export const setYearInCsv = (
     return null;
   }
 
-  const needed = songYear.yearStatus ? [YEAR_COLUMN, STATUS_COLUMN] : [YEAR_COLUMN];
-  const added = needed.filter((name) => !names.includes(name));
+  const added = neededColumns(songYear).filter((name) => !names.includes(name));
 
   if (added.length) {
     refuseTextAfterLastColumn(text, header, records);
@@ -163,7 +184,12 @@ export const setYearInCsv = (
       ]
     : [];
 
-  const changes = rows.flatMap((row) => rowChanges(row, newCells(columns, songYear, valueOf(row, STATUS_COLUMN))));
+  const changes = rows.flatMap((row) =>
+    rowChanges(
+      row,
+      newCells(columns, songYear, (column) => valueOf(row, column)),
+    ),
+  );
   const years = rows.map((row) => valueOf(row, YEAR_COLUMN));
 
   return {
@@ -192,7 +218,7 @@ const isOnlyYearChanged = (before: string, after: string, { spotifyId, songYear 
       return row;
     }
 
-    const written = newCells(names, songYear, lastCellOf(row, STATUS_COLUMN));
+    const written = newCells(names, songYear, (column) => lastCellOf(row, column));
 
     return Array.from(
       { length: Math.max(names.length, row.length) },
@@ -201,8 +227,7 @@ const isOnlyYearChanged = (before: string, after: string, { spotifyId, songYear 
   };
 
   return (
-    names.includes(YEAR_COLUMN) &&
-    (!songYear.yearStatus || names.includes(STATUS_COLUMN)) &&
+    neededColumns(songYear).every((column) => names.includes(column)) &&
     hasSameCells(names.slice(0, old.names.length), old.names) &&
     rows.length === old.rows.length &&
     rows.every((row, index) => hasSameCells(row, expectedRow(old.rows[index])))
@@ -221,7 +246,7 @@ export const setYearInFile = (file: { name: string; text: string }, spotifyId: s
     }
 
     if (!isOnlyYearChanged(asUtf8(text), asUtf8(next.text), { spotifyId, songYear })) {
-      throw new Error('The write would change more than the year and the status of the song');
+      throw new Error('The write would change more than the year, the status and the Proposed year of the song');
     }
 
     return next;

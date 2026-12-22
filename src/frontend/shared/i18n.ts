@@ -10,7 +10,7 @@ import {
 } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { SongSource, SongTab } from '../../shared/songs';
-import type { UnsureReason, YearCheckStop } from '../../shared/years';
+import type { YearCheckStop } from '../../shared/years';
 import type { PositionBounds } from './timeline';
 
 export const LANGS = ['pl', 'en'] as const;
@@ -148,7 +148,7 @@ const pl = {
   yearCheck: 'Sprawdź lata w MusicBrainz',
   yearCheckRunning: 'Sprawdzam…',
   yearsHint:
-    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje ten sam rok, wynik zostaje w pliku. Gdy podaje inny, piosenka ma ostrzeżenie do Twojej decyzji albo do restartu serwera.',
+    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje ten sam rok, piosenka jest sprawdzona. Gdy podaje inny albo nie zna piosenki, piosenka ma ostrzeżenie do Twojej decyzji. Wynik zostaje w pliku.',
   yearsProgress: (done: number, total: number) =>
     `Sprawdzono ${done} z ${total} ${total === 1 ? 'piosenki' : 'piosenek'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Niepewne · ${unsure} z ${checked}`,
@@ -165,13 +165,6 @@ const pl = {
   yearsFailed: 'Nie udało się połączyć z serwerem. Spróbuj ponownie.',
   yearsCollection: 'Kolekcja',
   yearsMb: 'MusicBrainz',
-  yearsReasons: {
-    'no-match': 'brak dopasowania w MusicBrainz',
-    'later-than-collection': 'rok z MusicBrainz jest późniejszy niż rok z kolekcji',
-    'candidates-disagree': 'wyniki się różnią i są daleko od roku z kolekcji',
-    'single-hit-far': 'tylko jeden wynik, daleko od roku z kolekcji',
-    'no-clear-earliest': 'wyniki się różnią i brak jasnego najstarszego',
-  } satisfies Record<UnsureReason, string>,
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
   startGame: 'Start gry',
   starting: 'Zaczynam…',
@@ -478,12 +471,14 @@ const pl = {
     'auto-confirmed': 'z CSV · sprawdzony',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
-  songsOtherYear: (originalYear: number) => `MusicBrainz: ${originalYear}`,
-  songsOtherYearChoose: (year: number, originalYear: number) =>
-    `Rok się różni: CSV ${year}, MusicBrainz ${originalYear}. Wybierz rok`,
-  songsYearChoice: 'MusicBrainz podaje inny rok. Który zostawić?',
+  songsUnsureYear: (proposedYear: number | undefined) => `MusicBrainz: ${proposedYear ?? 'brak'}`,
+  songsUnsureYearChoose: (year: number, proposedYear: number | undefined) =>
+    `Niepewny rok: CSV ${year}, MusicBrainz ${proposedYear ?? 'brak'}. Wybierz rok`,
+  songsYearChoice: 'Wybór roku',
+  songsOtherYearChoice: 'MusicBrainz podaje inny rok. Który zostawić?',
+  songsNoMatchChoice: 'MusicBrainz nie zna tej piosenki. Zostawić rok z CSV?',
   songsKeepYear: (year: number) => `Zostaw ${year} · CSV`,
-  songsUseOriginalYear: (originalYear: number) => `${originalYear} · MusicBrainz`,
+  songsUseMusicBrainz: (proposedYear: number) => `${proposedYear} · MusicBrainz`,
   songsTypeYear: 'Wpisz rok',
   songsYearProblems: {
     'collections-read-only': 'Nie zapisano roku: folder z plikami CSV jest tylko do odczytu. Rok się nie zmienił.',
@@ -498,7 +493,7 @@ const pl = {
     year: 'Rok',
     status: {
       confirmed: 'potwierdzony',
-      unsure: 'inny rok w MusicBrainz',
+      unsure: 'niepewny rok',
     },
     useMb: (year: number) => `Użyj roku ${year} (MusicBrainz)`,
     cancel: 'Anuluj',
@@ -788,7 +783,7 @@ const en: Dictionary = {
   yearCheck: 'Check years in MusicBrainz',
   yearCheckRunning: 'Checking…',
   yearsHint:
-    'Applies to songs with a year in the CSV file. When MusicBrainz gives the same year, the file keeps the result. When it gives another year, the song has a warning until you decide or the server restarts.',
+    'Applies to songs with a year in the CSV file. When MusicBrainz gives the same year, the song is checked. When it gives another year or does not know the song, the song has a warning until you decide. The file keeps the result.',
   yearsProgress: (done: number, total: number) => `Checked ${done} of ${total} ${total === 1 ? 'song' : 'songs'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Unsure · ${unsure} of ${checked}`,
   yearsShowUnsure: 'Show on the song list',
@@ -804,13 +799,6 @@ const en: Dictionary = {
   yearsFailed: 'Could not reach the server. Try again.',
   yearsCollection: 'Collection',
   yearsMb: 'MusicBrainz',
-  yearsReasons: {
-    'no-match': 'no match in MusicBrainz',
-    'later-than-collection': 'the original year is later than the year in the collection',
-    'candidates-disagree': 'results disagree and are far from the collection year',
-    'single-hit-far': 'only one result, far from the collection year',
-    'no-clear-earliest': 'results disagree and none is clearly the earliest',
-  },
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
   startGame: 'Start the game',
   starting: 'Starting…',
@@ -1116,12 +1104,14 @@ const en: Dictionary = {
     'auto-confirmed': 'from the CSV · checked',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
-  songsOtherYear: (originalYear: number) => `MusicBrainz: ${originalYear}`,
-  songsOtherYearChoose: (year: number, originalYear: number) =>
-    `The years differ: CSV ${year}, MusicBrainz ${originalYear}. Choose the year`,
-  songsYearChoice: 'MusicBrainz gives another year. Which one stays?',
+  songsUnsureYear: (proposedYear: number | undefined) => `MusicBrainz: ${proposedYear ?? 'none'}`,
+  songsUnsureYearChoose: (year: number, proposedYear: number | undefined) =>
+    `Unsure year: CSV ${year}, MusicBrainz ${proposedYear ?? 'none'}. Choose the year`,
+  songsYearChoice: 'Year choice',
+  songsOtherYearChoice: 'MusicBrainz gives another year. Which one stays?',
+  songsNoMatchChoice: 'MusicBrainz does not know this song. Keep the year of the CSV?',
   songsKeepYear: (year: number) => `Keep ${year} · CSV`,
-  songsUseOriginalYear: (originalYear: number) => `${originalYear} · MusicBrainz`,
+  songsUseMusicBrainz: (proposedYear: number) => `${proposedYear} · MusicBrainz`,
   songsTypeYear: 'Type a year',
   songsYearProblems: {
     'collections-read-only': 'The year was not saved: the CSV folder is read only. The year did not change.',
@@ -1135,7 +1125,7 @@ const en: Dictionary = {
     year: 'Year',
     status: {
       confirmed: 'confirmed',
-      unsure: 'another year in MusicBrainz',
+      unsure: 'unsure year',
     },
     useMb: (year: number) => `Use year ${year} (MusicBrainz)`,
     cancel: 'Cancel',

@@ -3,8 +3,13 @@ import { setYearInCsv } from './setYearInCsv';
 import type { SongYear } from './songYear';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
-const confirmed = (year: number): SongYear => ({ year, yearStatus: 'confirmed' });
-const notChecked = (year: number): SongYear => ({ year, yearStatus: undefined });
+const songYear = (year: number, yearStatus?: SongYear['yearStatus'], proposedMusicBrainz?: number): SongYear => ({
+  year,
+  yearStatus,
+  proposedMusicBrainz,
+});
+const confirmed = (year: number): SongYear => songYear(year, 'confirmed');
+const notChecked = (year: number): SongYear => songYear(year);
 
 describe('setYearInCsv', () => {
   it('changes only the year cell of the row and adds the status column', () => {
@@ -156,9 +161,10 @@ describe('setYearInCsv', () => {
   });
 
   it('writes the status `auto-confirmed`', () => {
-    expect(
-      setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T1', { year: 1980, yearStatus: 'auto-confirmed' }),
-    ).toEqual({ text: `year,spotify,status\n1980,${link('T1')},auto-confirmed\n`, oldYears: [] });
+    expect(setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T1', songYear(1980, 'auto-confirmed'))).toEqual({
+      text: `year,spotify,status\n1980,${link('T1')},auto-confirmed\n`,
+      oldYears: [],
+    });
   });
 
   it('adds no status column for a year that is not checked, so text after the last column is no problem', () => {
@@ -173,5 +179,33 @@ describe('setYearInCsv', () => {
       setYearInCsv(`year,spotify,status\n,${link('T1')},confirmed\n1980,${link('T1')},maybe\n`, 'T1', notChecked(1975))
         ?.text,
     ).toBe(`year,spotify,status\n1975,${link('T1')},\n1975,${link('T1')},maybe\n`);
+  });
+  it('writes the Proposed year of MusicBrainz and adds its column at the end of the header', () => {
+    expect(
+      setYearInCsv(`year,spotify\n1980,${link('T1')}\n1990,${link('T2')}\n`, 'T1', songYear(1980, 'to-confirm', 1975)),
+    ).toEqual({
+      text: `year,spotify,status,proposed_musicbrainz\n1980,${link('T1')},to-confirm,1975\n1990,${link('T2')}\n`,
+      oldYears: [],
+    });
+  });
+
+  it('adds no Proposed year column when there is no Proposed year', () => {
+    expect(setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T1', songYear(1980, 'to-confirm'))?.text).toBe(
+      `year,spotify,status\n1980,${link('T1')},to-confirm\n`,
+    );
+  });
+
+  it('removes an old Proposed year when there is none now, and keeps a text there that is not a year', () => {
+    const csv = `year,proposed_musicbrainz,spotify,status\n1980,1975,${link('T1')},\n1980,maybe,${link('T1')},\n`;
+
+    expect(setYearInCsv(csv, 'T1', songYear(1980, 'auto-confirmed'))?.text).toBe(
+      `year,proposed_musicbrainz,spotify,status\n1980,,${link('T1')},auto-confirmed\n1980,maybe,${link('T1')},auto-confirmed\n`,
+    );
+  });
+
+  it('refuses to add the Proposed year column when a row has text after the last column', () => {
+    const csv = `year,spotify,status\n1980,${link('T1')},\n1990,${link('T2')},,my note\n`;
+
+    expect(() => setYearInCsv(csv, 'T1', songYear(1980, 'to-confirm', 1975))).toThrow('Line 3');
   });
 });

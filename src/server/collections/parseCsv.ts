@@ -1,17 +1,17 @@
 import { parse } from 'csv-parse/sync';
 
-import { SONG_YEAR_STATUSES, withStrongerYear, type SongYearStatus } from './songYear';
+import { SONG_YEAR_STATUSES, withStrongerYear, type SongYear, type SongYearStatus } from './songYear';
 
-/** An empty `title` or `artist`, or no `year`: the file does not have it. No `yearStatus`: the year is not checked. */
-export type CollectionFileRow = {
+/** An empty `title` or `artist`, or no `year`: the file does not have it. The other fields are as in `SongYear`. */
+export type CollectionFileRow = Omit<SongYear, 'year'> & {
   spotifyId: string;
   title: string;
   artist: string;
   year: number | undefined;
-  yearStatus: SongYearStatus | undefined;
 };
 
 export const STATUS_COLUMN = 'status';
+export const PROPOSED_MUSICBRAINZ_COLUMN = 'proposed_musicbrainz';
 
 const TRACK_LINK = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]+)(?:[?#].*)?$/;
 const YEAR = /^\d{4}$/;
@@ -33,6 +33,9 @@ export const readCsvCells = (text: string): { names: string[]; rows: string[][] 
 export const yearStatusOf = (text: string): SongYearStatus | undefined =>
   SONG_YEAR_STATUSES.find((status) => status === text);
 
+/** Undefined for an empty cell or a text that is not four digits: there is no Proposed year. */
+export const proposedYearOf = (text: string): number | undefined => (YEAR.test(text) ? Number(text) : undefined);
+
 /**
  * Every row of the file, with the repeats of a song. Only the Spotify song link is required. A row without it, or with a
  * year that is not four digits, is left out and counted in `skipped`. `skippedConfirmed` has the Spotify id of each
@@ -46,13 +49,23 @@ export const parseCollectionRows = (
     columns: columnNames,
   }) as Record<string, string | undefined>[];
   const skippedConfirmed: string[] = [];
-  const rows = records.flatMap(({ artist = '', title = '', year = '', spotify = '', [STATUS_COLUMN]: status = '' }) => {
+  const rows = records.flatMap((record) => {
+    const { artist = '', title = '', year = '', spotify = '' } = record;
     const spotifyId = spotifyIdOf(spotify);
-
-    const yearStatus = yearStatusOf(status);
+    const yearStatus = yearStatusOf(record[STATUS_COLUMN] ?? '');
+    const proposedMusicBrainz = proposedYearOf(record[PROPOSED_MUSICBRAINZ_COLUMN] ?? '');
 
     if (spotifyId && (year === '' || YEAR.test(year))) {
-      return [{ spotifyId, title, artist, year: year === '' ? undefined : Number(year), yearStatus }];
+      return [
+        {
+          spotifyId,
+          title,
+          artist,
+          year: year === '' ? undefined : Number(year),
+          yearStatus,
+          proposedMusicBrainz,
+        },
+      ];
     }
 
     if (spotifyId && yearStatus === 'confirmed') {

@@ -4,7 +4,7 @@ import path from 'path';
 
 import { mergeRepeats, parseCollectionRows, type CollectionFileRow } from './parseCsv';
 import { setYearInFile } from './setYearInCsv';
-import { findSongYears, findUnevenSongs, type SongYear } from './songYear';
+import { findSongYears, findUnevenSongs, type SongYear, type SongYearStatus } from './songYear';
 import { appendYearChanges, YEAR_CHANGE_LOG, type YearChange } from './yearChangeLog';
 
 const READ_ONLY_ERRORS = ['EACCES', 'EPERM', 'EROFS'];
@@ -172,10 +172,10 @@ const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
 };
 
 /**
- * Writes the year and the status `confirmed` into every collection file that holds the song, except broken ones. Each
- * file is written to a temp file in the same folder and renamed over the old one. Writes run one at a time, in call
- * order. Each file where the year changed gets a line in the change log. When the log write fails, the year stays saved
- * and only the server log has the error.
+ * Writes the year and the status `confirmed` into every collection file that holds the song, except broken ones. The
+ * Proposed year stays. Each file is written to a temp file in the same folder and renamed over the old one. Writes run
+ * one at a time, in call order. Each file where the year changed gets a line in the change log. When the log write
+ * fails, the year stays saved and only the server log has the error.
  *
  * Gives the number of files that hold the song. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file it
  * cannot read or write, or an error without a `code` that names a file it refuses (the write would damage other text);
@@ -191,42 +191,49 @@ export const writeConfirmedYear = (
 ): Promise<number> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
-    const isConfirmed = findSongYears(allRows(files)).get(spotifyId)?.yearStatus === 'confirmed';
+    const old = findSongYears(allRows(files)).get(spotifyId);
 
-    if (!keepConfirmed || !isConfirmed) {
-      const songYears = new Map([[spotifyId, { year, yearStatus: 'confirmed' as const }]]);
-      await writeSongYears(dir, files, { author: 'host', songYears });
+    if (!keepConfirmed || old?.yearStatus !== 'confirmed') {
+      const songYear: SongYear = {
+        year,
+        yearStatus: 'confirmed',
+        proposedMusicBrainz: old?.proposedMusicBrainz,
+      };
+      await writeSongYears(dir, files, { author: 'host', songYears: new Map([[spotifyId, songYear]]) });
     }
 
     return files.filter(({ rows }) => rows.some((row) => row.spotifyId === spotifyId)).length;
   });
 
+/** The result of a Year check. `year` is the year of the song that the check looked up. */
+export type CheckedYear = SongYear & { yearStatus: Exclude<SongYearStatus, 'confirmed'> };
+
 /**
- * Writes `year` and the status `auto-confirmed` to every row of the song, in the same queue as `writeConfirmedYear` and
- * with the same errors. A write that fails part-way is not undone: the next `copySongYears` finishes it. `year` is the
- * year that the Year check confirmed. Writes nothing and gives false when the files have another year for the song by
- * now, or a `confirmed` row, also one with a year that is not four digits. The change log gets its lines before a file changes: when the log write fails, it throws
- * and no file changed.
+ * Writes the result of a Year check to every row of the song, in the same queue as `writeConfirmedYear` and with the
+ * same errors. It replaces an older status and Proposed year. A write that fails part-way is not undone: the next
+ * `copySongYears` makes the rows equal. Writes nothing and gives false when the files have another year for the song by
+ * now, or a `confirmed` row, also one with a year that is not four digits. The change log gets its lines before a file
+ * changes: when the log write fails, it throws and no file changed.
  */
-export const writeAutoConfirmedYear = (dir: string, spotifyId: string, year: number): Promise<boolean> =>
+export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: CheckedYear): Promise<boolean> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
     const songYear = findSongYears(allRows(files)).get(spotifyId);
     const isConfirmed = songYear?.yearStatus === 'confirmed' || allSkippedConfirmed(files).includes(spotifyId);
 
-    if (songYear?.year !== year || isConfirmed) {
+    if (songYear?.year !== checkedYear.year || isConfirmed) {
       return false;
     }
 
-    const songYears = new Map([[spotifyId, { year, yearStatus: 'auto-confirmed' as const }]]);
-    await writeSongYears(dir, files, { author: 'year-check', songYears });
+    await writeSongYears(dir, files, { author: 'year-check', songYears: new Map([[spotifyId, checkedYear]]) });
 
     return true;
   });
 
 /**
- * Copies the year and the status of the strongest row of each song to its rows that differ, in all files. Leaves out a
- * song with a `confirmed` row whose year is not four digits. Writes each file once. The queue, the errors and the change log are as in `writeAutoConfirmedYear`.
+ * Copies the year, the status and the Proposed year of the strongest row of each song to its rows that differ, in all
+ * files. Leaves out a song with a `confirmed` row whose year is not four digits. Writes each file once. The queue, the
+ * errors and the change log are as in `writeCheckedYear`.
  */
 export const copySongYears = (dir: string): Promise<void> =>
   inWriteQueue(async () => {

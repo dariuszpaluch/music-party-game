@@ -6,15 +6,14 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import type { SongRow } from '../../shared/songs';
 import { DICTIONARY } from '../shared/i18n';
-import { reasonLineOf, SongEditDialog, yearStatusOf } from './SongEditDialog';
+import { SongEditDialog, yearsLineOf, yearStatusOf } from './SongEditDialog';
 
 const SONG: SongRow = {
   spotifyId: 'T1',
   title: 'Newer Song',
   artist: 'Newer',
   year: 1997,
-  originalYear: 1995,
-  reason: 'later-than-collection',
+  proposedMusicBrainz: 1995,
   source: 'csv',
   unsure: true,
   isChecked: true,
@@ -51,7 +50,7 @@ const type = (testId: string, value: string): void =>
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-describe('year status and reason line', () => {
+describe('year status and years line', () => {
   it('says a typed or confirmed year is confirmed, and warns about an Unsure year', () => {
     expect(yearStatusOf(SONG, '1997')).toBe('unsure');
     expect(yearStatusOf(SONG, '1995')).toBe('confirmed');
@@ -59,14 +58,12 @@ describe('year status and reason line', () => {
     expect(yearStatusOf({ ...SONG, unsure: false }, '1997')).toBeNull();
   });
 
-  it('gives both years and the reason for an unsure year only', () => {
-    expect(reasonLineOf(DICTIONARY.pl, SONG)).toBe(
-      'Kolekcja 1997, MusicBrainz 1995 · Rok z MusicBrainz jest późniejszy niż rok z kolekcji',
+  it('gives the Collection year and the Proposed year for an Unsure year only', () => {
+    expect(yearsLineOf(DICTIONARY.pl, SONG)).toBe('Kolekcja: 1997 · MusicBrainz: 1995');
+    expect(yearsLineOf(DICTIONARY.pl, { ...SONG, proposedMusicBrainz: undefined })).toBe(
+      'Kolekcja: 1997 · MusicBrainz: brak',
     );
-    expect(reasonLineOf(DICTIONARY.pl, { ...SONG, originalYear: undefined, reason: 'no-match' })).toBe(
-      'Brak dopasowania w MusicBrainz',
-    );
-    expect(reasonLineOf(DICTIONARY.pl, { ...SONG, unsure: false })).toBe('');
+    expect(yearsLineOf(DICTIONARY.pl, { ...SONG, unsure: false })).toBe('');
   });
 });
 
@@ -106,9 +103,12 @@ describe('SongEditDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('has no MusicBrainz year button for a song without an Unsure year', () => {
+  it('has no MusicBrainz year button for a song without an Unsure year, or without a Proposed year', () => {
     render({ unsure: false });
     expect(el('song-edit-use-mb')).toBeNull();
+    render({ proposedMusicBrainz: undefined });
+    expect(el('song-edit-use-mb')).toBeNull();
+    expect(el('song-edit-status')!.textContent).toBe('niepewny rok');
   });
 
   it('shows the reason of a refused save and stays open', async () => {

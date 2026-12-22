@@ -25,17 +25,9 @@ export const yearStatusOf = (song: SongRow, yearText: string): YearStatus | null
   return song.unsure ? 'unsure' : null;
 };
 
-export const reasonLineOf = (t: Dictionary, song: SongRow): string => {
-  if (!song.unsure) {
-    return '';
-  }
-
-  const years =
-    song.originalYear === undefined ? '' : `${t.yearsCollection} ${song.year}, ${t.yearsMb} ${song.originalYear}`;
-  const why = song.reason ? t.yearsReasons[song.reason] : '';
-
-  return [years, why && why.charAt(0).toUpperCase() + why.slice(1)].filter(Boolean).join(' · ');
-};
+/** Empty for a song without an Unsure year. */
+export const yearsLineOf = (t: Dictionary, { unsure, year, proposedMusicBrainz }: SongRow): string =>
+  unsure ? `${t.yearsCollection}: ${year} · ${t.songsUnsureYear(proposedMusicBrainz)}` : '';
 
 type SongEditDialogProps = {
   song: SongRow;
@@ -64,11 +56,11 @@ export const SongEditDialog = ({
   const [listening, setListening] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const originalYear = song.originalYear;
+  const { proposedMusicBrainz } = song;
   const year = Number(yearText);
-  const usesOriginalYear = originalYear !== undefined && yearText === String(originalYear);
+  const usesProposedYear = proposedMusicBrainz !== undefined && yearText === String(proposedMusicBrainz);
   const status = yearStatusOf(song, yearText);
-  const reason = reasonLineOf(t, song);
+  const yearsLine = yearsLineOf(t, song);
 
   const close = (): void => {
     if (listening) {
@@ -160,23 +152,23 @@ export const SongEditDialog = ({
                 data-testid="song-edit-year"
                 onChange={(event) => setYearText(event.target.value)}
               />
-              {song.unsure && originalYear !== undefined && (
+              {song.unsure && proposedMusicBrainz !== undefined && (
                 <Button
-                  variant={usesOriginalYear ? 'gold' : 'tonal'}
-                  pressed={usesOriginalYear}
+                  variant={usesProposedYear ? 'gold' : 'tonal'}
+                  pressed={usesProposedYear}
                   badge={t.yearsMb}
                   badgeTone="teal"
-                  aria-label={e.useMb(originalYear)}
+                  aria-label={e.useMb(proposedMusicBrainz)}
                   data-testid="song-edit-use-mb"
-                  onClick={() => setYearText(String(originalYear))}
+                  onClick={() => setYearText(String(proposedMusicBrainz))}
                 >
-                  {originalYear}
+                  {proposedMusicBrainz}
                 </Button>
               )}
             </div>
-            {reason && (
-              <p className={styles.reason} data-testid="song-edit-reason">
-                {reason}
+            {yearsLine && (
+              <p className={styles.yearsLine} data-testid="song-edit-years">
+                {yearsLine}
               </p>
             )}
           </div>

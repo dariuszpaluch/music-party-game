@@ -52,18 +52,18 @@ const SourceCell = ({ song, check, isChoosing, onChoose }: SourceCellProps): Rea
     );
   }
 
-  if (song.unsure && song.originalYear !== undefined) {
+  if (song.unsure) {
     return (
       <Chip
         tone="orange"
         size="sm"
         icon="triangle-alert"
-        aria-label={t.songsOtherYearChoose(song.year, song.originalYear)}
+        aria-label={t.songsUnsureYearChoose(song.year, song.proposedMusicBrainz)}
         aria-expanded={isChoosing}
         data-testid="song-source"
         onClick={onChoose}
       >
-        {t.songsOtherYear(song.originalYear)}
+        {t.songsUnsureYear(song.proposedMusicBrainz)}
       </Chip>
     );
   }
@@ -80,21 +80,25 @@ const SourceCell = ({ song, check, isChoosing, onChoose }: SourceCellProps): Rea
 
 const YearChoice = ({
   song,
-  originalYear,
   onEdit,
   onConfirmYear,
-}: Pick<SongListRowProps, 'song' | 'onEdit' | 'onConfirmYear'> & { originalYear: number }): ReactNode => {
+}: Pick<SongListRowProps, 'song' | 'onEdit' | 'onConfirmYear'>): ReactNode => {
   const t = useTvText();
+  const { proposedMusicBrainz } = song;
 
   return (
     <div className={styles.choice} role="group" aria-label={t.songsYearChoice} data-testid="song-year-choice">
-      <span className={styles.choiceText}>{t.songsYearChoice}</span>
+      <span className={styles.choiceText}>
+        {proposedMusicBrainz === undefined ? t.songsNoMatchChoice : t.songsOtherYearChoice}
+      </span>
       <Button size="sm" data-testid="song-keep-year" onClick={() => onConfirmYear(song, song.year)}>
         {t.songsKeepYear(song.year)}
       </Button>
-      <Button size="sm" data-testid="song-use-original-year" onClick={() => onConfirmYear(song, originalYear)}>
-        {t.songsUseOriginalYear(originalYear)}
-      </Button>
+      {proposedMusicBrainz !== undefined && (
+        <Button size="sm" data-testid="song-use-musicbrainz" onClick={() => onConfirmYear(song, proposedMusicBrainz)}>
+          {t.songsUseMusicBrainz(proposedMusicBrainz)}
+        </Button>
+      )}
       <Button size="sm" variant="ghost" icon="pencil" data-testid="song-type-year" onClick={() => onEdit(song)}>
         {t.songsTypeYear}
       </Button>
@@ -202,9 +206,7 @@ export const SongListRow = ({
           <CheckCell song={song} check={check} onCheck={onCheck} />
         </span>
       </div>
-      {isChoosing && song.unsure && song.originalYear !== undefined && (
-        <YearChoice song={song} originalYear={song.originalYear} onEdit={onEdit} onConfirmYear={onConfirmYear} />
-      )}
+      {isChoosing && song.unsure && <YearChoice song={song} onEdit={onEdit} onConfirmYear={onConfirmYear} />}
     </div>
   );
 };

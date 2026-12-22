@@ -85,8 +85,10 @@ export const savedCodes = (
   );
 
 /**
- * Every row has the one year of its song: the strongest year in all files, whatever Collections are picked.
- * `unevenSongs` holds the Spotify ids of the songs whose rows in the files have different years or statuses.
+ * Every row has the one year of its song, with its status and Proposed year: the strongest in all files, whatever
+ * Collections are picked.
+ * `unevenSongs` holds the Spotify ids of the songs whose rows in the files have different years, statuses or Proposed
+ * years.
  * `skippedConfirmed` holds the songs with a `confirmed` row that the game cannot read: the Year check must not write them.
  */
 export const loadCollections = async (

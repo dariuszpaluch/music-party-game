@@ -76,11 +76,15 @@ The year of a **Song** in the collection files (the CSV). A **Song** has one: th
 _PL_: rok z CSV
 
 **Original year**:
-The year of the first release of a **Song**, found by a **Year check**. The server keeps it only in memory, and it never changes the year of a **Card**.
+The year of the first release of a **Song**, found by a **Year check**. It never changes the year of a **Card**.
 _PL_: rok z MusicBrainz
 
+**Proposed year**:
+The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it.
+_PL_: proponowany rok
+
 **Unsure year**:
-A **Song** whose **Original year** differs from its **Collection year**. The Song list warns until the host keeps the **Collection year** or types a year, or until the server restarts.
+The **Collection year** of a **Song** with the **Year status** `to-confirm`: the **Year check** found another year or no match. The Song list warns until the host chooses a year.
 _PL_: niepewny rok
 
 **Year status**:

@@ -160,7 +160,7 @@ describe('SongListScreen', () => {
   });
 
   it('"Zostaw" writes the year, and says so in the list when the CSV folder is read only', async () => {
-    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, originalYear: 1999 };
+    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, proposedMusicBrainz: 1999 };
     globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
       init?.method === 'PUT'
         ? fakeFetch(input, init).then(
@@ -187,7 +187,7 @@ describe('SongListScreen', () => {
     }
   });
   it('sends one year write at a time: a second click while the first write runs sends nothing', async () => {
-    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, originalYear: 1999 };
+    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, proposedMusicBrainz: 1999 };
     let finish = (): void => undefined;
     globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
       init?.method === 'PUT'
@@ -205,7 +205,7 @@ describe('SongListScreen', () => {
       await open();
       await click(byTestId('song-source')[0]);
       await click(byTestId('song-keep-year')[0]);
-      await click(byTestId('song-use-original-year')[0]);
+      await click(byTestId('song-use-musicbrainz')[0]);
       expect(puts()).toHaveLength(1);
 
       await act(async () => finish());

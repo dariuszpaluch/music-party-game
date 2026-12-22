@@ -49,8 +49,8 @@ test('a typed year is saved with the new title, and the warning goes', { tag: '@
   const tv = await party.openTv();
   const { songs, row, dialog } = await openEditor(tv);
   await expect(dialog.getByRole('heading', { name: 'Edytuj piosenkę' })).toBeVisible();
-  await expect(dialog.getByTestId('song-edit-status')).toHaveText('inny rok w MusicBrainz');
-  await expect(dialog.getByTestId('song-edit-reason')).toContainText('Kolekcja 1984, MusicBrainz 1990');
+  await expect(dialog.getByTestId('song-edit-status')).toHaveText('niepewny rok');
+  await expect(dialog.getByTestId('song-edit-years')).toHaveText('Kolekcja: 1984 · MusicBrainz: 1990');
   await expect(dialog.getByLabel('Tytuł')).toHaveValue('Słodkiego miłego życia');
 
   await dialog.getByLabel('Tytuł').fill('Słodkiego miłego życia (wersja)');

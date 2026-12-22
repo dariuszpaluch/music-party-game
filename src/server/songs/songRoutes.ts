@@ -10,10 +10,11 @@ import {
   type SongSource,
   type SongsPage,
 } from '../../shared/songs';
-import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN, isUnsureYear, type YearCheckResult } from '../../shared/years';
+import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
 import { isReadOnlyError } from '../collections/confirmedYear';
 import type { LoadedCollection } from '../collections/loadCollections';
 import type { CollectionFileRow } from '../collections/parseCsv';
+import { isUnsureYear } from '../collections/songYear';
 import { HttpError, parseWith } from '../core';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
@@ -51,7 +52,6 @@ type SongRouteOptions = {
     collections: LoadedCollection[];
     picked: CollectionCode[];
   }>;
-  yearResults: () => ReadonlyMap<string, YearCheckResult>;
   /**
    * Writes the Confirmed year into the collection files and gives the number of files that hold the song. Throws the
    * file system error of a read-only folder.
@@ -107,7 +107,6 @@ const sourceOf = (row: CollectionFileRow): SongSource => {
 
 export const createSongRoutes = ({
   catalog,
-  yearResults,
   confirmYear,
   switchedOffSongs,
   game,
@@ -128,7 +127,6 @@ export const createSongRoutes = ({
     const { q, collection, tab, limit } = parseWith(querySchema, req.query);
     const { collections, picked } = await catalog();
     const off = new Set(await switchedOffSongs.list());
-    const results = yearResults();
     const state = await game.get();
     const inScope = collections.filter(({ code, available }) => {
       if (collection === 'all') {
@@ -158,17 +156,15 @@ export const createSongRoutes = ({
         }
 
         const source = sourceOf(fileRow);
-        const result = results.get(spotifyId);
         bySpotifyId.set(spotifyId, {
           spotifyId,
           title,
           artist,
           year,
           source,
-          unsure: source !== 'confirmed' && isUnsureYear(result, year),
-          isChecked: result !== undefined || source === 'auto-confirmed',
-          originalYear: result?.originalYear,
-          reason: result?.reason,
+          unsure: isUnsureYear(fileRow),
+          isChecked: source === 'auto-confirmed' || isUnsureYear(fileRow),
+          proposedMusicBrainz: fileRow.proposedMusicBrainz,
           collections: [code],
           switchedOn: !off.has(spotifyId),
         });

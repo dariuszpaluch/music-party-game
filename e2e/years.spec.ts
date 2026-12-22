@@ -19,7 +19,7 @@ test(
     await expect(tv.getByTestId('years-left')).toHaveText('Do sprawdzenia: 0');
     await expect(tv.getByTestId('years-percent')).toHaveText('100%');
     await expect(tv.getByTestId('year-check')).toBeEnabled();
-    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 1 z 13');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 12 z 13');
     await expect(tv.getByTestId('unsure-list')).toHaveCount(0);
 
     await tv.getByTestId('years-show-unsure').click();
@@ -27,9 +27,11 @@ test(
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toBeChecked();
     const rows = songs.getByTestId('song-row');
     await songs.getByTestId('songs-collection').selectOption('all');
-    await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText('Słodkiego miłego życia');
-    await expect(rows.first().getByTestId('song-source')).toHaveText('MusicBrainz: 1990');
+    await expect(rows).toHaveCount(12);
+    await expect(rows.filter({ hasText: 'Słodkiego miłego życia' }).getByTestId('song-source')).toHaveText(
+      'MusicBrainz: 1990',
+    );
+    await expect(rows.first().getByTestId('song-source')).toHaveText('MusicBrainz: brak');
     await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
 
     await songs.getByTestId('songs-close').click();
@@ -39,7 +41,7 @@ test(
     await tv.reload();
     await tv.getByTestId('settings-open').click();
     await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 12 z 12 piosenek');
-    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 12');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 11 z 12');
   },
 );
 

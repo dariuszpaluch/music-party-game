@@ -75,7 +75,7 @@ describe('SongListRow', () => {
     render({ isChecked: true });
     expect(source()).toBe('z CSV');
     expect(button('song-check').textContent).toBe('Ponów');
-    render({ isChecked: true, unsure: true, originalYear: 2004 });
+    render({ isChecked: true, unsure: true, proposedMusicBrainz: 2004 });
     expect(source()).toBe('MusicBrainz: 2004');
     expect(button('song-check').textContent).toBe('Ponów');
   });
@@ -112,16 +112,30 @@ describe('SongListRow', () => {
   });
 
   it('opens the year choice from the warning: "Zostaw", the MusicBrainz year or "Wpisz rok"', () => {
-    render({ isChecked: true, unsure: true, originalYear: 2004 });
+    render({ isChecked: true, unsure: true, proposedMusicBrainz: 2004 });
     expect(container.querySelector('[data-testid="song-year-choice"]')).toBeNull();
     act(() => button('song-source').click());
     expect(button('song-keep-year').textContent).toBe('Zostaw 2006 · CSV');
     act(() => button('song-keep-year').click());
     expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
-    act(() => button('song-use-original-year').click());
+    act(() => button('song-use-musicbrainz').click());
     expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2004);
     act(() => button('song-type-year').click());
     act(() => button('song-edit').click());
     expect(onEdit).toHaveBeenCalledTimes(2);
+  });
+
+  it('warns about a song that MusicBrainz does not know: "Zostaw" or "Wpisz rok", and no other year', () => {
+    render({ isChecked: true, unsure: true });
+    expect(source()).toBe('MusicBrainz: brak');
+    act(() => button('song-source').click());
+    expect(container.querySelector('[data-testid="song-year-choice"]')?.textContent).toContain(
+      'MusicBrainz nie zna tej piosenki. Zostawić rok z CSV?',
+    );
+    expect(button('song-use-musicbrainz')).toBeNull();
+    act(() => button('song-keep-year').click());
+    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
+    act(() => button('song-type-year').click());
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 });

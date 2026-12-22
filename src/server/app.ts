@@ -247,7 +247,6 @@ export const createApp = ({
   });
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
-    yearResults: years.results,
     confirmYear: async (spotifyId, year) => {
       const written = await writeConfirmedYear(collectionsDir, spotifyId, year);
 

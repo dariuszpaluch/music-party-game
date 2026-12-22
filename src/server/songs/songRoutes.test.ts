@@ -34,10 +34,12 @@ describe('listedRow', () => {
     artist: '',
     year: undefined,
     yearStatus: undefined,
+    proposedMusicBrainz: undefined,
   });
   const fullRow = (spotifyId: string) => ({
     ...card(spotifyId),
     yearStatus: undefined,
+    proposedMusicBrainz: undefined,
   });
   const game = (step: 'placing' | 'revealed'): GameState => ({
     ...newGame(),
@@ -80,6 +82,7 @@ describe('listedRow', () => {
       artist: 'Band',
       year: 1980,
       yearStatus: undefined,
+      proposedMusicBrainz: undefined,
     });
     expect(listedRow(linkOnly('TURN'), game('revealed'))?.title).toBe('Song TURN');
   });
