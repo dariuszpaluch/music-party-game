@@ -10,6 +10,8 @@ export type Viewer = { kind: 'tv' } | { kind: 'player'; playerId: string };
 export type Hub = {
   open: (req: Request, res: Response, viewer: Viewer, state: GameState) => void;
   publish: (state: GameState) => void;
+  /** True while at least one TV stream is open. */
+  hasTv: () => boolean;
 };
 
 export type HubOptions = {
@@ -19,6 +21,8 @@ export type HubOptions = {
   maxStreams?: number;
   /** How long a phone may hold no stream before its player is an Away player, in ms. */
   awayAfterMs?: number;
+  /** Runs when the last open TV stream closes. */
+  onLastTvLeft?: () => void;
 };
 
 // A browser drops an event with no data, and a comment line never reaches the page.
@@ -32,6 +36,7 @@ export const createHub = ({
   log = () => undefined,
   maxStreams = MAX_OPEN_STREAMS,
   awayAfterMs = AWAY_AFTER_MS,
+  onLastTvLeft = () => undefined,
 }: HubOptions = {}): Hub => {
   const clients = new Map<Response, Viewer>();
   /** The phone players with no stream who are not Away players yet, each with the timeout that makes it one. */
@@ -61,6 +66,8 @@ export const createHub = ({
         send(res, viewer, state);
       }
     });
+
+  const hasTv = (): boolean => [...clients.values()].some(({ kind }) => kind === 'tv');
 
   const hasStream = (playerId: string): boolean =>
     [...clients.values()].some((viewer) => viewer.kind === 'player' && viewer.playerId === playerId);
@@ -135,11 +142,16 @@ export const createHub = ({
         if (latest) {
           followPlayers(latest);
         }
+
+        if (viewer.kind === 'tv' && !hasTv()) {
+          onLastTvLeft();
+        }
       });
     },
     publish: (state) => {
       followPlayers(state);
       clients.forEach((viewer, res) => send(res, viewer, state));
     },
+    hasTv,
   };
 };

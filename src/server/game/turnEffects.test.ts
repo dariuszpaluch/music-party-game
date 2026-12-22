@@ -47,6 +47,7 @@ describe('turn effects (fake speaker)', () => {
       },
       backgroundSongs: async () => ['background'],
       random: () => 0,
+      canPlayBackground: () => true,
     });
   };
 

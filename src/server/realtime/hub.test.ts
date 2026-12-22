@@ -214,4 +214,18 @@ describe('hub', () => {
       expect(awayOn(tv)).toEqual(['ania', 'bartek']);
     });
   });
+
+  it('says when the last TV leaves, not when a phone or one of two TVs leaves', () => {
+    let lastTvLeft = 0;
+    const hub = createHub({ onLastTvLeft: () => lastTvLeft++ });
+    const firstTv = openStream(hub, { kind: 'tv' }, gameOf(player('ania')));
+    const secondTv = openStream(hub, { kind: 'tv' }, gameOf(player('ania')));
+    openStream(hub, phoneOf('ania'), gameOf(player('ania'))).sent.closed();
+
+    firstTv.sent.closed();
+    expect([lastTvLeft, hub.hasTv()]).toEqual([0, true]);
+
+    secondTv.sent.closed();
+    expect([lastTvLeft, hub.hasTv()]).toEqual([1, false]);
+  });
 });

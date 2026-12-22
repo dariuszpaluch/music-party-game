@@ -20,6 +20,8 @@ type TurnEffectsOptions = {
   /** The Spotify ids of the Background music. */
   backgroundSongs: () => Promise<readonly string[]>;
   random: () => number;
+  /** False: no new Background music song starts (no TV is open). */
+  canPlayBackground: () => boolean;
 };
 
 const problemOf = (error: unknown): MusicProblem => {
@@ -43,6 +45,7 @@ export const createTurnEffects = ({
   cover,
   backgroundSongs,
   random,
+  canPlayBackground,
 }: TurnEffectsOptions) => {
   let tail: Promise<unknown> = Promise.resolve();
 
@@ -224,6 +227,7 @@ export const createTurnEffects = ({
       songs: backgroundSongs,
       play: (spotifyId) => serial(() => playBackgroundNow(spotifyId)),
       random,
+      canPlay: canPlayBackground,
     }),
     seekTurn: (deltaMs: number) => serial(() => seekNow(deltaMs)),
     playTurn: () => serial(() => playNow()),
