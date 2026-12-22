@@ -81,11 +81,9 @@ _PL_: rok z MusicBrainz
 
 **Proposed year**:
 The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too.
-_PL_: proponowany rok
 
 **AI answer**:
 What AI says about the **Original year** of a **Song** in a **Year check**: a year or `unknown` (the `proposed_ai` column of the CSV). An empty cell means that AI was not asked.
-_PL_: odpowiedź AI
 
 **Unsure year**:
 The **Collection year** of a **Song** with the **Year status** `to-confirm`: the **Year check** found another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
@@ -93,7 +91,6 @@ _PL_: niepewny rok
 
 **Year status**:
 The word in the `status` column of the CSV. It says who settled the **Collection year** of a **Song**. `confirmed`: the host chose it. `auto-confirmed`: the **Year check** confirmed it. `to-confirm`: the host must decide. An empty or unknown value means "not checked".
-_PL_: status roku
 
 **Confirmed year**:
 A **Collection year** that the host chose (`confirmed`) or that the **Year check** confirmed (`auto-confirmed`). The **Year status** says it. A **Year check** does not check it again by itself.
