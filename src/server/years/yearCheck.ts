@@ -181,9 +181,8 @@ export const createYearCheck = ({
 
   const status = async (): Promise<{ job: YearCheckStatus }> => {
     const { songs, unevenSongs } = await songList();
-    const checkable = songs.filter(canCheck);
-    const checked = checkable.filter(hasYearStatus);
-    const waiting = checkable.filter(isWaitingForCheck).map(({ spotifyId }) => spotifyId);
+    const checked = songs.filter(hasYearStatus);
+    const waiting = songs.filter(isWaitingForCheck).map(({ spotifyId }) => spotifyId);
     const { current } = run;
     const shownRun = nextRun ?? run;
 
@@ -191,7 +190,7 @@ export const createYearCheck = ({
       job: {
         running: run.state !== 'ended',
         done: checked.length,
-        total: checkable.length,
+        total: songs.length,
         left: new Set([...waiting, ...unevenSongs]).size,
         unsure: checked.filter(isUnsureYear).length,
         stopped: shownRun.stopReason,

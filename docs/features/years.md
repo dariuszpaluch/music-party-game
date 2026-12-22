@@ -55,7 +55,7 @@ Design notes:
 - A Proposed year stays in the file after the host confirms the year. The file then still shows what MusicBrainz and AI said. The Song list shows it under the status.
 - The game does not read the `year_checked` column, the mark of an older check. The `status` column replaces it. A Song with only the old mark is not checked.
 - A new check of an `auto-confirmed` Song can find another year or no match. The Song then gets `to-confirm`: the host asked for the new check.
-- The Song list has no year band. A small progress sits in its top right corner, only while a check runs. Its numbers count the Songs of the run: done and left. A chosen Song with rows that differ counts too, also when it needs only the copy step. The year block in the settings counts all Collections.
+- The Song list has no year band. A small progress sits in its top right corner, only while a check runs. Its numbers count the Songs of the run: done and left. A chosen Song with rows that differ counts too, also when it needs only the copy step. The year block in the settings counts all Collections, and a Song with any Year status, also `confirmed`, counts as checked.
 - The progress has a stop button, which the design does not show: a check of many songs takes minutes, and the host needs a way out.
 - The settings window keeps its own year block next to the list.
 - An info icon in the Song list and in the year block explains how the check works. The text shows on hover and on focus, so a TV remote opens it too.

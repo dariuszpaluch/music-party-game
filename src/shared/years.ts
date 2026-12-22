@@ -18,7 +18,7 @@ export type YearCheckStop =
   | 'year-not-written';
 
 /**
- * `total` counts the songs a Year check can check: those without a year that the host confirmed. `done` counts those
+ * `total` counts the songs with a year in the files, also those with a year that the host confirmed. `done` counts those
  * with a year status, `unsure` the Unsure years among them. `left` counts the
  * songs that a check of all songs still has to take, also a song whose rows differ, and with an AI key an Unsure year
  * that AI did not see. `stopped`: the reason that ended the last run early. `run` counts only the

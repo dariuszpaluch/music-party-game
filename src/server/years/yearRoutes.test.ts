@@ -252,11 +252,11 @@ describe('year routes (fake MusicBrainz)', () => {
   it('keeps every result and warning after a server restart, and checks nothing again by itself', async () => {
     await runCheck();
     await fix('UNKNOWN', 2008);
-    expect(await runCheck()).toMatchObject({ job: { done: 3, total: 3 } });
+    expect(await runCheck()).toMatchObject({ job: { done: 4, total: 4 } });
     expect(musicBrainz.asked).toEqual(ALL_ASKED);
     await stop();
     await start();
-    expect((await years()).job).toMatchObject({ done: 3, total: 3, left: 0, unsure: 2 });
+    expect((await years()).job).toMatchObject({ done: 4, total: 4, left: 0, unsure: 2 });
     const unsure = (await songs('?collection=all&tab=unsure')).items;
     expect(unsure.map(({ spotifyId, proposedMusicBrainz }) => [spotifyId, proposedMusicBrainz])).toEqual([
       ['NEWER', 1995],
@@ -614,7 +614,7 @@ describe('year routes (fake MusicBrainz)', () => {
       expect((await call('PUT', 'songs/NEWER/year', { year: 1990 })).status).toBe(204);
       expect(csv()).toContain(`Newer,Newer Song,1990,${link('NEWER')},confirmed,1995`);
       expect(await row('NEWER')).toMatchObject({ year: 1990, source: 'confirmed', unsure: false, isChecked: false });
-      expect((await years()).job).toMatchObject({ total: 3, unsure: 2 });
+      expect((await years()).job).toMatchObject({ done: 4, total: 4, unsure: 2 });
       musicBrainz.asked.length = 0;
       await runCheck(['NEWER']);
       expect(musicBrainz.asked).toEqual([]);
@@ -878,8 +878,8 @@ describe('year routes (fake MusicBrainz)', () => {
         'c.csv': `Newer,Newer Song,1990,${link('NEWER')},\n`,
       };
       useOnly(files);
-      expect((await years()).job).toMatchObject({ total: 1, left: 1 });
-      expect((await runCheck()).job).toMatchObject({ stopped: null, done: 1, total: 1, left: 0 });
+      expect((await years()).job).toMatchObject({ done: 1, total: 2, left: 1 });
+      expect((await runCheck()).job).toMatchObject({ stopped: null, done: 2, total: 2, left: 0 });
       await runCheck(['SHARED']);
       expect([read('a.csv'), read('b.csv')]).toEqual([WITH_STATUS + files['a.csv'], WITH_STATUS + files['b.csv']]);
       expect(jest.mocked(console.error).mock.calls).toEqual([[expect.stringContaining('SHARED')]]);
@@ -924,7 +924,7 @@ describe('year routes (fake MusicBrainz)', () => {
 
       await fix('SHARED', 1970);
       release();
-      expect((await untilIdle()).job).toMatchObject({ stopped: null, total: 0, left: 0 });
+      expect((await untilIdle()).job).toMatchObject({ stopped: null, done: 1, total: 1, left: 0 });
       expect(read('a.csv')).toBe(WITH_STATUS + shared(1970, 'confirmed'));
     });
 

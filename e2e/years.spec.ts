@@ -44,8 +44,8 @@ test(
     expect((await tv.request.put(`/api/host/songs/${KOMBI}`, { data: fixed })).status()).toBe(204);
     await tv.reload();
     await tv.getByTestId('settings-open').click();
-    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 12 z 12 piosenek');
-    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 11 z 12');
+    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 13 z 13 piosenek');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 11 z 13');
   },
 );
 
