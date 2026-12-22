@@ -12,7 +12,7 @@ services:
     environment:
       NODE_ENV: production
       COLLECTIONS_DIR: /decks
-      # Spotify login without an https domain: set MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007 in .env (README "Run with Docker")
+      # Spotify login without an https domain: set MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007 in .env (docs/setup.md, "The two addresses")
     volumes:
       - music-party-game-data:/data
       # Folder with the CSV song lists. The app writes the results of a year check and the years of the host into them.

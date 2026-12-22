@@ -14,6 +14,7 @@
     "dev": "nodemon",
     "test": "jest",
     "test:e2e": "playwright test",
+    "docs:screenshots": "playwright test -c scripts/screenshots.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm typecheck:tests",
     "typecheck:tests": "tsc -p tsconfig.node-test.json && tsc -p tsconfig.test.json && tsc -p tsconfig.dev.json && tsc -p e2e/tsconfig.json",
     "lint": "oxlint",

@@ -158,6 +158,10 @@ _PL_: telefon
 The device that plays the music of the game.
 _PL_: głośnik
 
+**Music service**:
+The service that plays the **Songs** on the **Speaker**. Today it is only Spotify. The code calls it `MusicBackend`.
+_PL_: serwis muzyczny
+
 **Quiet volume**:
 The volume of the **Speaker** while the players choose, so that people can talk.
 _Avoid_: guess volume

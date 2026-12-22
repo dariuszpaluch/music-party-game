@@ -3,8 +3,9 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { MusicStatus } from '../../shared/music';
-import { createApp, stopApp } from '../app';
+import { NO_TV_GRACE_MS, createApp, stopApp } from '../app';
 import { KvStore } from '../core';
+import { SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
 import { MusicError } from './musicPlayer';
 
@@ -17,6 +18,7 @@ describe('music routes (host settings, fake speaker)', () => {
   let url: string;
   let music: FakeMusic;
   let clock: number;
+  let onLog: (line: string) => void = () => undefined;
 
   const start = async (options: { publicUrl?: string; loginOrigin?: string } = {}): Promise<void> => {
     app = createApp({
@@ -28,6 +30,7 @@ describe('music routes (host settings, fake speaker)', () => {
       music,
       now: () => new Date(clock),
       collectionsDir: path.join(__dirname, '../collections/fixtures'),
+      log: (line) => onLog(line),
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
@@ -47,6 +50,11 @@ describe('music routes (host settings, fake speaker)', () => {
       headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+
+  const openTv = async (): Promise<void> => {
+    expect((await fetch(`${url}/api/host/events`)).status).toBe(200);
+  };
+
   const status = async (): Promise<MusicStatus> => (await host('/api/host/music')).json() as Promise<MusicStatus>;
 
   const login = async (): Promise<void> => {
@@ -65,6 +73,7 @@ describe('music routes (host settings, fake speaker)', () => {
     await start();
   });
   afterEach(async () => {
+    jest.useRealTimers();
     stopApp(app);
     await stop();
     store.close();
@@ -204,6 +213,7 @@ describe('music routes (host settings, fake speaker)', () => {
   });
 
   it('plays the Background music at the Quiet volume when the host picks a speaker in the Lobby', async () => {
+    await openTv();
     await login();
 
     await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
@@ -246,7 +256,80 @@ describe('music routes (host settings, fake speaker)', () => {
       tv.abort();
     });
 
+    describe('with no TV', () => {
+      const pause = { action: 'pause', deviceId: 'sonos-salon' };
+      const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+      const openTvUntilAbort = async (): Promise<AbortController> => {
+        const tv = new AbortController();
+        expect((await fetch(`${url}/api/host/events`, { signal: tv.signal })).status).toBe(200);
+
+        return tv;
+      };
+
+      const tvClosed = (tv: AbortController): Promise<void> =>
+        new Promise((resolve) => {
+          onLog = (line) => {
+            if (line.startsWith('TV left')) {
+              resolve();
+            }
+          };
+
+          tv.abort();
+        });
+
+      const afterFakeMs = async (ms: number): Promise<void> => {
+        await jest.advanceTimersByTimeAsync(ms);
+        await tick();
+      };
+
+      const useFakeTimers = () => jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+
+      it('stops and pauses the speaker a while after the last TV closes, not at a reload', async () => {
+        await login();
+        await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+        expect(music.calls).toEqual([]);
+        const firstTv = await openTvUntilAbort();
+        expect(await speakerCallsWhenCount(backgroundSong.length)).toEqual(backgroundSong);
+        useFakeTimers();
+
+        await tvClosed(firstTv);
+        await afterFakeMs(NO_TV_GRACE_MS - 1);
+        const reloadedTv = await openTvUntilAbort();
+        await afterFakeMs(SONG_LENGTH_FALLBACK_MS - NO_TV_GRACE_MS);
+        expect(music.calls).toEqual(backgroundSong);
+
+        await tvClosed(reloadedTv);
+        await afterFakeMs(NO_TV_GRACE_MS);
+        expect(music.calls).toEqual([...backgroundSong, pause]);
+
+        await afterFakeMs(SONG_LENGTH_FALLBACK_MS * 2);
+        expect(music.calls).toEqual([...backgroundSong, pause]);
+      });
+
+      it('keeps the song of the Turn playing', async () => {
+        const tv = await openTvUntilAbort();
+        await login();
+        await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+
+        for (const name of ['Kasia', 'Ola']) {
+          await host('/api/join', 'POST', { name });
+        }
+
+        await host('/api/host/collections', 'POST', { picked: ['fx-oldies', 'fx-mixed'] });
+        expect((await host('/api/host/game/start', 'POST')).status).toBe(204);
+        const atStart = music.calls.length;
+        useFakeTimers();
+
+        await tvClosed(tv);
+        await afterFakeMs(NO_TV_GRACE_MS);
+
+        expect(music.calls.slice(atStart)).toEqual([]);
+      });
+    });
+
     it('starts when the host chooses Collections after the speaker, and only once', async () => {
+      await openTv();
       await login();
       await host('/api/host/collections', 'POST', { picked: [] });
       await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });

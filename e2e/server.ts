@@ -19,8 +19,11 @@ const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
-const COLLECTIONS_DIR = path.resolve(__dirname, '../src/server/collections/fixtures');
-const LINK_ONLY_COLLECTIONS_DIR = path.resolve(__dirname, 'collections/link-only');
+const COLLECTION_DIRS: Record<string, string> = {
+  fixtures: path.resolve(__dirname, '../src/server/collections/fixtures'),
+  'link-only': path.resolve(__dirname, 'collections/link-only'),
+  sample: path.resolve(__dirname, '..', 'decks/sample'),
+};
 const MUSICBRAINZ_DELAY_MS = 100;
 const MUSICBRAINZ_KOMBI_YEAR = 1990;
 const MUSICBRAINZ_CALUJ_YEAR = 1988;
@@ -56,8 +59,9 @@ const coverUrl = (spotifyId: string): string => `/__e2e/cover/${spotifyId}.jpg`;
 type TenantOptions = {
   stealMs?: number;
   seed?: number;
-  hasCovers?: boolean;
-  isLinkOnly?: boolean;
+  covers?: boolean;
+  collections?: string;
+  clockMs?: number;
   awayAfterMs?: number;
   aiLimit?: number;
 };
@@ -65,11 +69,13 @@ type TenantOptions = {
 const createTenant = ({
   stealMs = 0,
   seed = 0,
-  hasCovers = false,
-  isLinkOnly = false,
+  covers = false,
+  collections = 'fixtures',
+  clockMs = OPEN_CLOCK_MS,
   awayAfterMs,
   aiLimit = 0,
 }: TenantOptions = {}): Tenant => {
+  const linkOnly = collections === 'link-only';
   const store = new KvStore(':memory:');
   let releaseSongs = (): void => undefined;
   const songsReleased = new Promise<void>((resolve) => {
@@ -78,22 +84,22 @@ const createTenant = ({
   const window = { ms: stealMs };
   const clock = { offset: 0 };
   const got: { clockTimer?: ClockTimer } = {};
-  const music = createFakeMusic({ trackGate: isLinkOnly ? () => songsReleased : undefined });
-  const collectionsDir = copyOfCollections(isLinkOnly ? LINK_ONLY_COLLECTIONS_DIR : COLLECTIONS_DIR);
+  const music = createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined });
+  const collectionsDir = copyOfCollections(COLLECTION_DIRS[collections] ?? COLLECTION_DIRS.fixtures);
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
     collectionsDir,
     music,
     stealMs: () => window.ms,
-    clockMs: OPEN_CLOCK_MS,
+    clockMs,
     awayAfterMs,
     now: () => new Date(Date.now() + clock.offset),
     onClockTimer: (armed) => {
       got.clockTimer = armed;
     },
     random: seed ? seededRandom(seed) : undefined,
-    covers: hasCovers ? async (spotifyId) => coverUrl(spotifyId) : undefined,
+    covers: covers ? async (spotifyId) => coverUrl(spotifyId) : undefined,
     musicBrainz: createFakeMusicBrainz(
       {
         'Słodkiego miłego życia|Kombi': [
@@ -151,10 +157,11 @@ const main = (): void => {
     tenants.set(
       id,
       createTenant({
-        stealMs: Number(req.query.stealMs) || 0,
-        seed: Number(req.query.seed) || 0,
-        hasCovers: req.query.covers === '1',
-        isLinkOnly: req.query.collections === 'link-only',
+        stealMs: Number(req.query.stealMs) || undefined,
+        seed: Number(req.query.seed) || undefined,
+        covers: req.query.covers === '1',
+        collections: String(req.query.collections),
+        clockMs: Number(req.query.clockMs) || undefined,
         awayAfterMs: Number(req.query.awayMs) || undefined,
         aiLimit: Number(req.query.aiLimit) || undefined,
       }),
@@ -257,6 +264,7 @@ const main = (): void => {
       cover: spotifyId && coverUrl(spotifyId),
       order: state.table?.order.map((id) => byId.get(id)),
       timelines: state.players.flatMap((player) => player.timeline),
+      clock: state.table?.turn.clock ?? null,
     });
   });
   server.get('/__e2e/speaker-calls', (req, res) => {
