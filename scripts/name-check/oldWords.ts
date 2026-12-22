@@ -136,6 +136,12 @@ export const OLD_WORDS = [
   { word: 'host viewport', ticket: 'GS 12' },
   { word: 'hostEnded', ticket: 'GS 12', match: /\bhostEnded\b/ },
   { word: 'host page', ticket: 'GS 12' },
+
+  { word: 'printed year', ticket: 'YS 01' },
+  { word: 'is printed', ticket: 'YS 01' },
+  { word: 'year printed', ticket: 'YS 01' },
+  { word: 'collections printed', ticket: 'YS 01' },
+  { word: "source 'printed'", ticket: 'YS 01', match: /\bsource\b\W{1,6}'printed'/ },
 ] as const satisfies readonly OldWord[];
 
 type Word = (typeof OLD_WORDS)[number]['word'];

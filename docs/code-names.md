@@ -1,6 +1,6 @@
 # Code names
 
-The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12), or the ticket of the architecture cleanup (AC 08).
+The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12), the ticket of the architecture cleanup (AC 08), or a ticket of the year status feature (YS).
 
 - Use the new word in all new code, tests and docs.
 - Code names are camelCase. Routes, test ids, error codes and move names are kebab-case.
@@ -19,7 +19,7 @@ The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This lis
 | `trackId` (`revealedTrackId`, `/songs/:trackId`, `trackIds` of `POST /years/check`) | `spotifyId` (`revealedSpotifyId`, `/songs/:spotifyId`, `spotifyIds`) | GS 04 | The kv `game` document saves it in each Card: the old-data reader maps it (step 8 of `game`, see Song keys). The Spotify adapter (`spotifyMusic.ts`) also says `spotifyId`. |
 | `track` for a Song (`track-unavailable`, `track-unknown`, `releaseTracks` of the e2e helpers) | `song` (`song-unavailable`, `song-unknown`, `releaseSongs`) | GS 04 | The kv `game` document saves the music problem in `table.turn.problem`: the old-data reader maps `track-unavailable` (step 8 of `game`). |
 | `disabled` / `enabled` for a Song (`disabledSongs`, `DisabledSongs`, `disabledCount`, `/songs/disabled-count`, `SongRow.enabled`, `SongsPage.disabled`, the body `enabled` of `POST /songs/:spotifyId`) | `switchedOff` / `switchedOn` (`switchedOffSongs`, `SwitchedOffSongs`, `switchedOffCount`, `/songs/switched-off-count`, `SongRow.switchedOn`, `SongsPage.switchedOff`, the body `switchedOn`) | GS 04 | The kv document `switchedOffSongs` reads the old key `disabledSongs` (`formerKey`). |
-| song source `card` in the code (`SONG_SOURCES`, `source: 'card'`) | `printed` | GS 04 | The collection CSV files do not change: see Exceptions. |
+| song source `card` in the code (`SONG_SOURCES`, `source: 'card'`) | - | GS 04 | GS 04 renamed it to `printed`. YS 01 removed that source. |
 | year source `manual` (also `YearStatus` of `SongEditDialog.tsx`) | `fixed` | GS 04 | `SONG_SOURCES` of `src/shared/songs.ts` and `YearStatus` of `SongEditDialog.tsx` say `fixed`. |
 | `mbYear` (`picksMb`) | `originalYear` (`usesOriginalYear`) | GS 04 | The kv `years` document saves it: the old-data reader maps it (step 1 of `years`). |
 | `csvYear`, `later-than-csv` | `collectionYear`, `later-than-collection` | GS 04 | The year in the collection file. The kv `years` document saves both: the old-data reader maps them (step 1 of `years`). |
@@ -69,6 +69,7 @@ The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This lis
 | `exchange` | `trade` | GS 11 | The only one left was the OAuth "code exchange" in a test title. It is not a Trade, so the title now says it in other words. |
 | `host` for the TV screen (`src/frontend/host/`, `HostScreen`, `HostLobby`, `HostGame`, `HostEnd`, `HostGate`, `HostView`, `hostView`, the view stream, `Viewer` kind `'host'` and the log line "host screen connected" in `hub.ts`, `isHost` in `app.ts`, click log screen `'host'` in `app.ts` and `clickLog.ts`, `LIMITS.host` in `turnLayout.ts`, i18n `hostJoinTitle`, `hostJoinLead`, the view `host` of `simulation/leaks.ts`, test ids `host-game`, `host-end`, `host-lobby`, e2e `openHost`, `HOST_VIEWPORT`, `hostEnded` and the page `host`, "host screen", "host page" and "host view" in docs, comments and test names) | `tv` (`src/frontend/tv/`, `TvScreen`, `TvLobby`, `TvGame`, `TvEnd`, `TvGate`, `TvView`, `tvView`, `Viewer` kind `'tv'`, "TV connected", `isTv`, screen `'tv'`, `LIMITS.tv`, `tvJoinTitle`, `tvJoinLead`, view `tv`, test ids `tv-game`, `tv-end`, `tv-lobby`, `openTv`, `TV_VIEWPORT`, `tvEnded`, page `tv`, "TV", "TV page", "TV view") | GS 12 | `host` stays for the person: the `/api/host/*` routes (also the stream `/api/host/events`, which needs the host key), `host-play`, `hostKey`, the host's play panel (`HostPlayPanel`, `HostStep`, `hostTurn`, `data-host-panel`), the test ids of the host's actions (`host-step`, `host-next`, `host-play`, `host-end-steal`), the folder `src/server/host/` and `'host'` as the name in the action log. The page address `/admin` stays. The Polish "ekran hosta" is "telewizor". |
 | phone screens `exch`, `osteal`, `sdone`, `swin`, `sbad`, `ownsteal` | `trade`, `otherThief`, `stealDone`, `stealWon`, `stealLost`, `ownSteal` | AC 08 | Also in the `data-screen` attribute of the phone. The phone screen choice now returns the screen with its data. The old `watchStage` is merged into it. |
+| Printed year (`printedYears`, `printedYear`, `isPrinted`, the error `year-printed`, `source: 'printed'`, i18n `collectionsPrintedTitle`, `collectionsPrintedGroup`, `collectionsPrintedSource`) | - | YS 01 | The game has no Printed year: every Song has a Collection year. |
 
 ## Exceptions
 
@@ -87,7 +88,8 @@ These keep the old word:
 - `slotFits`: the name of the Needledrop function that `placementIsRight` is ported from.
 - `slot` for an entry of the weighted move list of the simulator (`undoMoves.ts`, `endMoves.ts`).
 - `gap` for the space between an avatar and its ring (`ringGap`, `gapWidth`, `--ring-gap`, `--gap-w` of `Avatar`).
-- The collection CSV files: the `card` column (the card number of a printed Collection) and the value `year_source=card`. The parser keeps reading them, so the files on the NAS and the test fixtures do not change.
+- Older collection CSV files: the `card` column and the `year_source` column. The parser ignores them. A few tests use them.
+- The bare word `printed`: only the compound names of the Printed year are old. The fixtures of old saved data use it.
 - The `decks/` folder in the repo and on the NAS, and the `/decks` path in the container. The name check allows these paths (also the line `decks` of `.dockerignore`).
 - `DECKS_DIR`: the old name of the setting, still read when `COLLECTIONS_DIR` is not set.
 - The old kv keys `decks`, `table.editions`, `table.pending`, `table.discard` and `gap` of `table.turn` and `table.turn.steals`, and the old saved names `guessing`, `titleVoice`, `titleType`, `guessVolume`, `autoNext`, `autoNextStopped` and the moves `disable` and `repeat`, the `trackId` of a Card, the music problem `track-unavailable`, the kv key `disabledSongs`, and `csvYear`, `mbYear` and `later-than-csv` of `years`, the clock and setting `gapPick`, the move `lock-in` and the stray key `pickedGap` of a very old turn, the key `picking` of `table.turn.thief` and the clock and setting `thiefPick`: the old-data reader still reads them (`savedData.ts`, its tests, the old-data tests of `state.test.ts`, `beforeGlossarySync.test.ts` and `switchedOffSongs.test.ts`, and "the old key" in the docs).
