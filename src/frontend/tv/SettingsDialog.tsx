@@ -350,7 +350,14 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
         </Button>
       </div>
 
-      {songsTab && <SongListScreen canPreview={lobby} initialTab={songsTab} onClose={() => setSongsTab(null)} />}
+      {songsTab && (
+        <SongListScreen
+          canPreview={lobby}
+          initialTab={songsTab}
+          initialCollection={songsTab === 'unsure' ? 'all' : undefined}
+          onClose={() => setSongsTab(null)}
+        />
+      )}
       {managing && <PlayersDialog players={props.players} table={props.table} onClose={() => setManaging(false)} />}
       {confirming && (
         <ConfirmDialog

@@ -24,13 +24,19 @@ type SongListScreenProps = {
   canPreview: boolean;
   onClose: () => void;
   initialTab?: SongTab;
+  initialCollection?: SongCollectionFilter;
 };
 
-export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: SongListScreenProps): ReactNode => {
+export const SongListScreen = ({
+  canPreview,
+  onClose,
+  initialTab = 'all',
+  initialCollection = 'picked',
+}: SongListScreenProps): ReactNode => {
   const t = useTvText();
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
-  const [collection, setCollection] = useState<SongCollectionFilter>('picked');
+  const [collection, setCollection] = useState<SongCollectionFilter>(initialCollection);
   const [tab, setTab] = useState<SongTab>(initialTab);
   const [limit, setLimit] = useState(SONGS_PAGE_SIZE);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
