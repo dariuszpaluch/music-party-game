@@ -398,7 +398,10 @@ describe('the AI second opinion of the Year check', () => {
     store = new KvStore(':memory:');
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });
     const all = (await (await fetch(url.replace('years', 'songs?collection=all'))).json()) as SongsPage;
-    expect(all).toMatchObject({ unsure: 0, items: [{ spotifyId: 'A', year: 1980, source: 'confirmed', unsure: false }] });
+    expect(all).toMatchObject({
+      unsure: 0,
+      items: [{ spotifyId: 'A', year: 1980, source: 'confirmed', unsure: false }],
+    });
     expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
     expect(ai.asked).toEqual([]);
     expect(read()).toBe(song('A', 1980, 'confirmed,1973,1980'));
