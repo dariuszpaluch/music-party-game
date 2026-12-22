@@ -2,7 +2,7 @@
 
 ## What it does
 
-- The host chooses one or more Collections in the lobby. At the game start the app builds one Deck from them: songs are unique by Spotify id (the first Collection wins) and shuffled.
+- The host chooses one or more Collections in the lobby. At the game start the app builds one Deck from them: songs are unique by Spotify id (the first Collection gives the title and the artist, `years.md` has the rule for the year) and shuffled.
 - Until the host chooses, the first Collection by `order` is picked. The host may switch every Collection off. Then "Start gry" is disabled.
 - The Song list ("Lista piosenek", in the lobby settings and the game settings) lists all songs of the picked Collections, with search, filters and a preview. The preview plays on the speaker from 0 s and is refused in a running game.
 - The Song list window fills the screen. It has no pages: it loads 50 songs, and 50 more when the host scrolls near the end.

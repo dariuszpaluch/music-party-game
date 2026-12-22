@@ -106,12 +106,9 @@ describe('SongEditDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('has no MusicBrainz year button for a song without an Unsure year, and locks a Printed year', () => {
+  it('has no MusicBrainz year button for a song without an Unsure year', () => {
     render({ unsure: false });
     expect(el('song-edit-use-mb')).toBeNull();
-    expect((el('song-edit-year') as HTMLInputElement).disabled).toBe(false);
-    render({ unsure: false, source: 'printed' });
-    expect((el('song-edit-year') as HTMLInputElement).disabled).toBe(true);
   });
 
   it('shows the reason of a refused save and stays open', async () => {

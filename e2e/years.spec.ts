@@ -8,16 +8,16 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
     await tv.getByTestId('settings-open').click();
-    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 1 piosenki');
+    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 13 piosenek');
     await expect(tv.getByTestId('years-percent')).toHaveText('0%');
     await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
 
     await tv.getByTestId('year-check').click();
     await expect(tv.getByTestId('year-check')).toBeDisabled();
-    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 1 z 1 piosenki');
+    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 13 z 13 piosenek');
     await expect(tv.getByTestId('years-percent')).toHaveText('100%');
     await expect(tv.getByTestId('year-check')).toBeEnabled();
-    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 1 z 1');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 1 z 13');
     await expect(tv.getByTestId('unsure-list')).toHaveCount(0);
 
     await tv.getByTestId('years-show-unsure').click();
@@ -36,8 +36,8 @@ test(
     expect((await tv.request.put(`/api/host/songs/${KOMBI}`, { data: fixed })).status()).toBe(204);
     await tv.reload();
     await tv.getByTestId('settings-open').click();
-    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 0 piosenek');
-    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
+    await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 12 z 12 piosenek');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 12');
   },
 );
 
@@ -56,7 +56,7 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await row.getByRole('button', { name: 'Sprawdź rok: Słodkiego miłego życia' }).click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
   await expect(row.getByTestId('song-check')).toBeDisabled();
-  await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata · 0 z 1');
+  await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata · 0 z 13');
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
   await expect(row.getByTestId('song-source')).toHaveText('MusicBrainz: 1990');

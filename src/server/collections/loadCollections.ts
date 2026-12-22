@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import type { CollectionCode, CollectionInfo } from '../../shared/collections';
 import { parseCollectionCsv, type CollectionFileRow } from './parseCsv';
+import { withSongYears } from './songYear';
 
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';
@@ -46,13 +47,13 @@ const readInfo = async (dir: string, file: string): Promise<z.infer<typeof infoS
   }
 };
 
-type CollectionRows = Pick<LoadedCollection, 'available' | 'broken' | 'rows' | 'skipped' | 'printed'>;
+type CollectionRows = Pick<LoadedCollection, 'available' | 'broken' | 'rows' | 'skipped'>;
 
 const readRows = async (dir: string, file: string): Promise<CollectionRows> => {
   const text = await readFile(path.join(dir, file), 'utf8').catch(() => '');
 
   if (text === '') {
-    return { available: false, broken: false, rows: [], skipped: 0, printed: false };
+    return { available: false, broken: false, rows: [], skipped: 0 };
   }
 
   try {
@@ -63,7 +64,7 @@ const readRows = async (dir: string, file: string): Promise<CollectionRows> => {
       error instanceof Error ? error.message : error,
     );
 
-    return { available: false, broken: true, rows: [], skipped: 0, printed: false };
+    return { available: false, broken: true, rows: [], skipped: 0 };
   }
 };
 
@@ -78,6 +79,7 @@ export const savedCodes = (
         : collections.find((collection) => collection.code.startsWith(`${code}-`))?.code) ?? code,
   );
 
+/** Every row has the one year of its song: the strongest year in all files, whatever Collections are picked. */
 export const loadCollections = async (
   dir: string,
 ): Promise<{ folderFound: boolean; collections: LoadedCollection[] }> => {
@@ -98,7 +100,7 @@ export const loadCollections = async (
       return { order: info.order ?? ORDER_WHEN_MISSING, collection };
     }),
   );
-  const collections = loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection);
+  const collections = withSongYears(loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection));
 
   return { folderFound: files !== undefined, collections };
 };

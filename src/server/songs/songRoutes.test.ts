@@ -173,14 +173,14 @@ describe('song list routes (host)', () => {
       picked: ['fx-oldies'],
     });
     expect(page.items.map(({ title, year, source, switchedOn }) => [title, year, source, switchedOn])).toEqual([
-      ['Bad, Bad Leroy Brown', 1973, 'printed', true],
-      ['Say "Yes" Tonight', 1980, 'printed', true],
-      ['The Whole of the Moon - 2004 Remaster', 1985, 'printed', true],
+      ['Bad, Bad Leroy Brown', 1973, 'csv', true],
+      ['Say "Yes" Tonight', 1980, 'csv', true],
+      ['The Whole of the Moon - 2004 Remaster', 1985, 'csv', true],
     ]);
     const both = await list('?collection=fx-mixed');
     expect(both.items.find(({ spotifyId }) => spotifyId === 'AAAAAAAAAAAAAAAAAAAAA2')).toMatchObject({
       year: 1985,
-      source: 'printed',
+      source: 'csv',
     });
     expect(both.items.find(({ spotifyId }) => spotifyId === 'BBBBBBBBBBBBBBBBBBBBB1')).toMatchObject({
       year: 1984,
@@ -352,7 +352,6 @@ describe('song list routes (host)', () => {
     const kombi = async () => (await list('?collection=all')).items.find(({ spotifyId }) => spotifyId === KOMBI);
 
     const startGame = async (): Promise<void> => {
-      writeFileSync(path.join(dir, 'fx-sunny.csv'), file('fx-sunny.csv').replaceAll(',card,', ',spotify,'));
       await join(['Kasia', 'Ola']);
       await login();
       await post('/music/speaker', { deviceId: 'sonos-salon' });
@@ -383,7 +382,7 @@ describe('song list routes (host)', () => {
       expect(after.turn.card.year).toBe(turn.card.year + 1);
       expect(after.deck[0]!.year).toBe(coming!.year + 2);
       expect(file('fx-sunny.csv')).toContain(
-        `,${turn.card.year + 1},spotify,https://open.spotify.com/track/${turn.card.spotifyId},yes`,
+        `,${turn.card.year + 1},https://open.spotify.com/track/${turn.card.spotifyId},yes`,
       );
     });
 
@@ -393,22 +392,31 @@ describe('song list routes (host)', () => {
       expect(file('fx-mixed.csv')).toBe(before);
       expect((await put(KOMBI, { ...KOMBI_SONG, year: 1983 })).status).toBe(204);
       expect(file('fx-mixed.csv')).toContain(
-        `2,Kombi,Słodkiego miłego życia,1983,card,https://open.spotify.com/track/${KOMBI},yes`,
+        `Kombi,Słodkiego miłego życia,1983,https://open.spotify.com/track/${KOMBI},yes`,
       );
       expect(await kombi()).toMatchObject({ year: 1983, source: 'fixed' });
     });
 
     it('"Zostaw" writes the mark with the year of the file', async () => {
       expect((await send('PUT', `${KOMBI}/year`, { year: 1984 })).status).toBe(204);
-      expect(file('fx-mixed.csv')).toContain(`,1984,card,https://open.spotify.com/track/${KOMBI},yes`);
+      expect(file('fx-mixed.csv')).toContain(`,1984,https://open.spotify.com/track/${KOMBI},yes`);
       expect(await kombi()).toMatchObject({ year: 1984, source: 'fixed' });
     });
 
-    it('refuses to change a Printed year, and a bad year or an unknown song', async () => {
-      const printed = await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', {
-        year: 1974,
-      });
-      expect([printed.status, await printed.json()]).toEqual([409, { error: 'year-printed' }]);
+    it('changes the year in every file of the song, also in a file with the old year_source column', async () => {
+      const link = 'https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA1';
+      writeFileSync(
+        path.join(dir, 'fx-oldies.csv'),
+        `card,artist,title,year,year_source,spotify\n1,Jim Croce,Leroy Brown,1973,card,${link}\n`,
+      );
+      expect((await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', { year: 1974 })).status).toBe(204);
+      expect(file('fx-oldies.csv')).toContain(`,1974,card,${link},yes`);
+      expect(file('fx-sunny.csv')).toContain(`,1974,${link},yes`);
+      const changed = (await list()).items.find(({ spotifyId }) => spotifyId === 'AAAAAAAAAAAAAAAAAAAAA1');
+      expect(changed).toMatchObject({ year: 1974, source: 'fixed' });
+    });
+
+    it('refuses a bad year and an unknown song', async () => {
       expect((await send('PUT', `${KOMBI}/year`, { year: 1899 })).status).toBe(400);
       expect((await send('PUT', 'NOPE/year', { year: 2000 })).status).toBe(404);
     });

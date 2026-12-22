@@ -109,17 +109,20 @@ describe('writeFixedYear', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('writes every not printed collection file that holds the song, and leaves no temp file', async () => {
+  it('writes every collection file that holds the song, and leaves no temp file', async () => {
     const polish = `artist,title,year,spotify\nKombi,Ż,1984,${link('T1')}\n`;
     writeFileSync(path.join(dir, 'a.csv'), polish);
     writeFileSync(path.join(dir, 'b.csv'), `year,year_source,spotify\n1985,card,${link('T1')}\n`);
     writeFileSync(path.join(dir, 'c.csv'), `year,spotify\n2000,${link('T2')}\n`);
 
-    expect(await writeFixedYear(dir, 'T1', 1983)).toBe(1);
+    expect(await writeFixedYear(dir, 'T1', 1983)).toBe(2);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
       `artist,title,year,spotify,year_checked\nKombi,Ż,1983,${link('T1')},yes\n`,
     );
-    expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(`year,year_source,spotify\n1985,card,${link('T1')}\n`);
+    expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(
+      `year,year_source,spotify,year_checked\n1983,card,${link('T1')},yes\n`,
+    );
+    expect(readFileSync(path.join(dir, 'c.csv'), 'utf8')).toBe(`year,spotify\n2000,${link('T2')}\n`);
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv', 'c.csv']);
   });
 

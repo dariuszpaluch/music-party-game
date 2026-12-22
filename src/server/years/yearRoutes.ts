@@ -19,11 +19,10 @@ type SongToCheck = {
   title: string;
   artist: string;
   collectionYear: number;
-  printed: boolean;
   isYearFixed: boolean;
 };
 
-const canCheck = ({ printed, isYearFixed }: SongToCheck): boolean => !printed && !isYearFixed;
+const canCheck = ({ isYearFixed }: SongToCheck): boolean => !isYearFixed;
 
 /** The Year check. Its results stay in memory only: a new server start has none. */
 export const createYears = ({
@@ -50,29 +49,15 @@ export const createYears = ({
     const byId = new Map<string, SongToCheck>();
     collections
       .filter((collection) => collection.available)
-      .forEach(({ rows, printed }) =>
+      .forEach(({ rows }) =>
         rows.forEach(({ spotifyId, title, artist, year, isYearFixed }) => {
           const gameLooksItUp = !title || !artist || year === undefined;
 
-          if (gameLooksItUp) {
+          if (gameLooksItUp || byId.has(spotifyId)) {
             return;
           }
 
-          const known = byId.get(spotifyId);
-
-          if (known) {
-            known.printed ||= printed;
-            known.isYearFixed ||= isYearFixed;
-          } else {
-            byId.set(spotifyId, {
-              spotifyId,
-              title,
-              artist,
-              collectionYear: year,
-              printed,
-              isYearFixed,
-            });
-          }
+          byId.set(spotifyId, { spotifyId, title, artist, collectionYear: year, isYearFixed });
         }),
       );
 

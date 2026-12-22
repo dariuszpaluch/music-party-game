@@ -133,9 +133,7 @@ export const setYearInCsv = (text: string, spotifyId: string, year: number): str
 
 const isWritable = (text: string, spotifyId: string): boolean => {
   try {
-    const { rows, printed } = parseCollectionCsv(text);
-
-    return !printed && rows.some((row) => row.spotifyId === spotifyId);
+    return parseCollectionCsv(text).rows.some((row) => row.spotifyId === spotifyId);
   } catch {
     return false;
   }
@@ -196,7 +194,7 @@ const writeInFiles = async (dir: string, spotifyId: string, year: number): Promi
 let writeQueue: Promise<unknown> = Promise.resolve();
 
 /**
- * Writes the Fixed year into every collection file that holds the song, except printed and broken ones. Each file is
+ * Writes the Fixed year into every collection file that holds the song, except broken ones. Each file is
  * written to a temp file in the same folder and renamed over the old one. Writes run one at a time, in call order.
  * Gives the number of files written. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file it cannot read or
  * write; then no file changes.

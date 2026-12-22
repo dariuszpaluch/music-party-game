@@ -143,11 +143,7 @@ const pl = {
   } satisfies Record<MusicProblem, string>,
   collectionsFolderMissing: 'Nie widzę folderu z kolekcjami. Sprawdź, czy folder jest dostępny dla serwera.',
   collectionsFileBroken: 'plik uszkodzony',
-  collectionsPrintedTitle: 'Rok z pliku',
-  collectionsOtherTitle: 'Rok ze Spotify',
-  collectionsPrintedSource: 'Tytuł i wykonawca: Spotify. Rok: z pliku CSV kolekcji.',
-  collectionsOtherSource:
-    'Tytuł, wykonawca i rok: Spotify. Rok bywa rokiem remastera albo składanki - popraw go na liście piosenek.',
+  collectionsLabel: 'Kolekcje',
   collectionsFailed: 'Nie udało się zapisać kolekcji. Spróbuj ponownie.',
   yearCheck: 'Sprawdź lata w MusicBrainz',
   yearCheckRunning: 'Sprawdzam…',
@@ -185,8 +181,6 @@ const pl = {
   spotifyAlertLead: 'Bez tego piosenki nie zagrają.',
   spotifyAlertButton: 'Połącz',
   spotifyAlertAgain: 'Zaloguj',
-  collectionsPrintedGroup: 'Rok z pliku',
-  collectionsOtherGroup: 'Rok ze Spotify',
   collectionSongs: (n: number) => `${n} ${plPlural(n, ['piosenka', 'piosenki', 'piosenek'])}`,
   collectionsPicked: (collections: number, songs: number) =>
     `${collections} ${plPlural(collections, ['kolekcja', 'kolekcje', 'kolekcji'])} · ${songs} ${plPlural(songs, ['piosenka', 'piosenki', 'piosenek'])}`,
@@ -474,7 +468,6 @@ const pl = {
     preview: 'Odsłuch · sprawdź',
   },
   songsSources: {
-    printed: 'z karty',
     csv: 'z CSV',
     fixed: 'z CSV · potwierdzony',
     spotify: 'Spotify',
@@ -488,7 +481,6 @@ const pl = {
   songsTypeYear: 'Wpisz rok',
   songsYearProblems: {
     'collections-read-only': 'Nie zapisano roku: folder z plikami CSV jest tylko do odczytu. Rok się nie zmienił.',
-    'year-printed': 'Rok z karty nie zmienia się w aplikacji.',
     'year-not-written':
       'Nie zapisano roku: żaden plik CSV, do którego można pisać, nie ma tej piosenki. Rok się nie zmienił.',
   },
@@ -785,11 +777,7 @@ const en: Dictionary = {
   },
   collectionsFolderMissing: 'Cannot see the collections folder. Check that the folder is available to the server.',
   collectionsFileBroken: 'file damaged',
-  collectionsPrintedTitle: 'Year from the file',
-  collectionsOtherTitle: 'Year from Spotify',
-  collectionsPrintedSource: 'Title and artist: Spotify. Year: from the collection CSV file.',
-  collectionsOtherSource:
-    'Title, artist and year: Spotify. The year can be a remaster or compilation year - fix it on the song list.',
+  collectionsLabel: 'Collections',
   collectionsFailed: 'Could not save the collections. Try again.',
   yearCheck: 'Check years in MusicBrainz',
   yearCheckRunning: 'Checking…',
@@ -826,8 +814,6 @@ const en: Dictionary = {
   spotifyAlertLead: 'Without it no song will play.',
   spotifyAlertButton: 'Connect',
   spotifyAlertAgain: 'Log in',
-  collectionsPrintedGroup: 'Year from the file',
-  collectionsOtherGroup: 'Year from Spotify',
   collectionSongs: (n: number) => `${n} ${n === 1 ? 'song' : 'songs'}`,
   collectionsPicked: (collections: number, songs: number) =>
     `${collections} ${collections === 1 ? 'collection' : 'collections'} · ${songs} ${songs === 1 ? 'song' : 'songs'}`,
@@ -1114,7 +1100,6 @@ const en: Dictionary = {
     preview: 'Preview · check',
   },
   songsSources: {
-    printed: 'printed',
     csv: 'from the CSV',
     fixed: 'from the CSV · confirmed',
     spotify: 'Spotify',
@@ -1128,7 +1113,6 @@ const en: Dictionary = {
   songsTypeYear: 'Type a year',
   songsYearProblems: {
     'collections-read-only': 'The year was not saved: the CSV folder is read only. The year did not change.',
-    'year-printed': 'A printed year does not change in the app.',
     'year-not-written': 'The year was not saved: no writable CSV file holds this song. The year did not change.',
   },
   songsEdit: (title: string) => `Edit: ${title}`,

@@ -1,5 +1,7 @@
 import { parse } from 'csv-parse/sync';
 
+import { withStrongerYear } from './songYear';
+
 /** An empty `title` or `artist`, or no `year`: the file does not have it. `isYearFixed`: the host set the year. */
 export type CollectionFileRow = {
   spotifyId: string;
@@ -19,9 +21,10 @@ export const spotifyIdOf = (link: string): string | undefined => TRACK_LINK.exec
 
 /**
  * Only the Spotify song link is required. A row without it, or with a year that is not four digits, is left out and
- * counted in `skipped`. The first row of a repeated song wins. Throws when the CSV is malformed.
+ * counted in `skipped`. The first row of a repeated song wins, with the strongest year of its rows.
+ * Throws when the CSV is malformed.
  */
-export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; skipped: number; printed: boolean } => {
+export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; skipped: number } => {
   const records = parse(text, {
     columns: (names: string[]) => names.map((name) => name.trim().toLowerCase()),
     skip_empty_lines: true,
@@ -29,35 +32,21 @@ export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; s
     bom: true,
     relax_column_count: true,
   }) as Record<string, string | undefined>[];
-  const rows: CollectionFileRow[] = [];
-  const seen = new Set<string>();
-  let repeated = 0;
+  const bySpotifyId = new Map<string, CollectionFileRow>();
+  let skipped = 0;
   records.forEach(({ artist = '', title = '', year = '', spotify = '', [YEAR_CHECKED_COLUMN]: mark = '' }) => {
     const spotifyId = spotifyIdOf(spotify);
 
     if (!spotifyId || (year !== '' && !YEAR.test(year))) {
-      return;
-    }
-
-    if (seen.has(spotifyId)) {
-      repeated += 1;
+      skipped += 1;
 
       return;
     }
 
-    seen.add(spotifyId);
-    rows.push({
-      spotifyId,
-      title,
-      artist,
-      year: year === '' ? undefined : Number(year),
-      isYearFixed: mark !== '',
-    });
+    const row = { spotifyId, title, artist, year: year === '' ? undefined : Number(year), isYearFixed: mark !== '' };
+    const first = bySpotifyId.get(spotifyId);
+    bySpotifyId.set(spotifyId, first ? withStrongerYear(first, row) : row);
   });
 
-  return {
-    rows,
-    skipped: records.length - rows.length - repeated,
-    printed: records.length > 0 && records.every(({ year_source }) => year_source === 'card'),
-  };
+  return { rows: [...bySpotifyId.values()], skipped };
 };

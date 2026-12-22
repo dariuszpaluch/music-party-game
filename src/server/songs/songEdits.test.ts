@@ -7,7 +7,6 @@ const collection: LoadedCollection = {
   name: 'Oldies',
   color: '#FFD23F',
   icon: 'vinyl',
-  printed: true,
   available: true,
   broken: false,
   skipped: 0,

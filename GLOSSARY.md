@@ -67,16 +67,12 @@ _PL_: karta na start
 
 ### Years
 
-**Printed year**:
-The year printed on the card of a **Song** in a printed **Collection**. It is never checked.
-_PL_: rok z karty
-
 **Year check**:
 The host's look-up of the **Original year** of **Songs** in MusicBrainz.
 _PL_: sprawdzanie lat
 
 **Collection year**:
-The year of a **Song** in its collection file (the CSV). The **Deck** uses it, unless the **Song** has a **Printed year**.
+The year of a **Song** in the collection files (the CSV). A **Song** has one: a **Fixed year** comes first, then the earliest year in all files. The **Deck** uses it.
 _PL_: rok z CSV
 
 **Original year**:

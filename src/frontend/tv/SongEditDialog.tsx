@@ -156,7 +156,6 @@ export const SongEditDialog = ({
                 min={FIXED_YEAR_MIN}
                 max={FIXED_YEAR_MAX}
                 value={yearText}
-                disabled={song.source === 'printed'}
                 className={styles.year}
                 data-testid="song-edit-year"
                 onChange={(event) => setYearText(event.target.value)}

@@ -17,7 +17,7 @@ export const isUnsureYear = (result: YearCheckResult | undefined, collectionYear
 export type YearsCurrent = { spotifyId: string; title: string; artist: string };
 
 /**
- * `total` counts the songs a Year check can check: not printed and without a Fixed year. `done` counts those with a
+ * `total` counts the songs a Year check can check: those without a Fixed year. `done` counts those with a
  * result since the server started, `unsure` the Unsure years among them. `stopped`: the last run ended on an error.
  */
 export type YearCheckStatus = {

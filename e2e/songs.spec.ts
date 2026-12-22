@@ -14,7 +14,7 @@ test(
     await expect(rows).toHaveCount(3);
     await expect(rows.first()).toContainText('Bad, Bad Leroy Brown');
     await expect(rows.first().getByTestId('song-year')).toHaveText('1973');
-    await expect(rows.first().getByTestId('song-source')).toHaveText('z karty');
+    await expect(rows.first().getByTestId('song-source')).toHaveText('z CSV');
     await expect(songs.getByTestId('songs-count')).toHaveText('3 piosenki · 0 wyłączonych');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
 
@@ -90,7 +90,7 @@ test(
       title: `Song ${index + 1}`,
       artist: 'Many',
       year: 1960 + (index % 60),
-      source: 'printed',
+      source: 'csv',
       unsure: false,
       isChecked: false,
       collections: ['fx-sunny'],

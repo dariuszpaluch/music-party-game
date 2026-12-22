@@ -90,16 +90,12 @@ describe('SongListRow', () => {
     expect(button('song-check').disabled).toBe(true);
   });
 
-  it('names the year source once, in "Skąd rok", and has no check button for a printed or hand-fixed year', () => {
-    for (const [source, name] of [
-      ['printed', 'z karty'],
-      ['fixed', 'z CSV · potwierdzony'],
-    ] as const) {
-      render({ source });
-      expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
-      expect(container.querySelector('[data-testid="song-source"]')?.textContent).toBe(name);
-      expect(container.textContent?.split(name)).toHaveLength(2);
-    }
+  it('names the year source once, in "Skąd rok", and has no check button for a hand-fixed year', () => {
+    const name = 'z CSV · potwierdzony';
+    render({ source: 'fixed' });
+    expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
+    expect(container.querySelector('[data-testid="song-source"]')?.textContent).toBe(name);
+    expect(container.textContent?.split(name)).toHaveLength(2);
   });
 
   it('shows the year inside its pill, over the year colour', () => {
