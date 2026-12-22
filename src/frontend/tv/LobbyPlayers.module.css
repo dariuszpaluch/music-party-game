@@ -43,7 +43,6 @@
   min-width: 0;
 }
 
-/* The lengths come from lobbySizes.ts */
 .cards {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));

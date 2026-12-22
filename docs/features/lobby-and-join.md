@@ -11,7 +11,7 @@
 - The TV shows a card for each player and then a "czekamy…" tile. The tile has the size of a player card, also alone in a row. The "Dodaj" button has the height of its field (56 px).
 - The player cards get smaller when more players join, so everybody stays in view. The device chip never covers the avatar. From 15 players the chip is only its icon.
 
-  | Players | Cards per row | Avatar, screen higher than 900 px | Avatar, screen up to 900 px |
+  | Players | Cards per row | Avatar, screen higher than 1065 px | Avatar, screen up to 1065 px |
   | --- | --- | --- | --- |
   | 1-3 | 4 | 136 px | 80 px |
   | 4-7 | 4 | 96 px | 56 px |

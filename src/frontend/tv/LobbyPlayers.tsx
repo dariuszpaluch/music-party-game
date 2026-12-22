@@ -14,7 +14,8 @@ import styles from './LobbyPlayers.module.css';
 import { lobbySizes, type LobbySizes } from './lobbySizes';
 import { useTvText } from './tvLang';
 
-const SHORT_TV = '(max-height: 900px)';
+const TALL_CARDS_FIT_9_PLAYERS_FROM_PX = 1066;
+const SHORT_TV = `(height < ${TALL_CARDS_FIT_9_PLAYERS_FROM_PX}px)`;
 const BARE_ICON_PX = 18;
 const PLUS_SHARE = 0.4;
 
