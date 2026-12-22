@@ -82,7 +82,8 @@ const aiStatus = (t: Dictionary, { proposedAi }: SongRow): string => {
   return proposedAi === 'unknown' ? t.songsAiNone : `${t.yearProviderNames.ai} ${proposedAi}`;
 };
 
-const FoundYears = ({ song }: Pick<SongListRowProps, 'song'>): ReactNode => {
+/** The years that MusicBrainz and AI gave. Nothing when the file has none. */
+export const FoundYears = ({ song }: Pick<SongListRowProps, 'song'>): ReactNode => {
   const t = useTvText();
   // The file keeps no MusicBrainz year for an auto-confirmed song: it is the year of the song.
   const musicBrainzYear = song.source === 'auto-confirmed' ? song.year : song.proposedMusicBrainz;
@@ -107,7 +108,12 @@ const checkLabel = (t: Dictionary, check: CheckState, song: SongRow): string => 
   return song.isChecked ? t.songsRecheck : t.songsCheck;
 };
 
-const CheckCell = ({ song, check, onCheck }: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
+/** The button that checks the year. Nothing when the year is confirmed. */
+export const CheckCell = ({
+  song,
+  check,
+  onCheck,
+}: Pick<SongListRowProps, 'song' | 'check' | 'onCheck'>): ReactNode => {
   const t = useTvText();
 
   if (song.source === 'confirmed' || song.source === 'auto-confirmed') {

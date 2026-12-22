@@ -221,4 +221,23 @@ test.describe('with an AI key', () => {
       await expect(row.getByTestId('song-year-choice')).toHaveCount(0);
     },
   );
+
+  test(
+    'the host checks the year in the song editor, and takes a year that came back',
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await tv.getByTestId('settings-open').click();
+      await tv.getByTestId('songs-open').click();
+      const songs = tv.getByTestId('songs');
+      await songs.getByTestId('songs-collection').selectOption('all');
+      await songs.getByTestId('song-row').filter({ hasText: 'Całuj mnie' }).getByTestId('song-edit').click();
+      const dialog = tv.getByTestId('song-edit-dialog');
+      await dialog.getByTestId('song-check').click();
+      await expect(dialog.getByTestId('song-edit-status')).toHaveText('niepewny');
+      await expect(dialog.getByRole('button', { name: '1988 · MusicBrainz' })).toBeVisible();
+      await dialog.getByRole('button', { name: '1985 · AI' }).click();
+      await expect(dialog.getByTestId('song-edit-year')).toHaveValue('1985');
+    },
+  );
 });

@@ -85,6 +85,8 @@ export const SongListScreen = ({
   };
   const hasCollectionColumn = (collectionCounts[collection] ?? 1) > 1;
 
+  const stoppedText = job?.stopped && !job.running ? t.yearsStopped[job.stopped] : undefined;
+
   const check = (songs: Parameters<typeof start>[0]): void => void start(songs).then(reload);
 
   const checkFilter = (): void => {
@@ -276,9 +278,9 @@ export const SongListScreen = ({
           </Button>
         </div>
       )}
-      {job?.stopped && !job.running && (
+      {stoppedText && (
         <p className={styles.problem} role="alert" data-testid="years-stopped">
-          {t.yearsStopped[job.stopped]}
+          {stoppedText}
         </p>
       )}
       {failed && (
@@ -362,6 +364,9 @@ export const SongListScreen = ({
         <SongEditDialog
           song={loadedSongs.find((row) => row.spotifyId === editing.spotifyId) ?? editing}
           canPreview={canPreview}
+          check={checkOf(editing.spotifyId)}
+          checkProblem={failed ? t.yearsFailed : stoppedText}
+          onCheck={({ spotifyId }) => check({ spotifyIds: [spotifyId] })}
           onSave={save}
           onPreview={preview}
           onStopPreview={stopPreview}

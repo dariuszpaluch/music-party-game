@@ -45,8 +45,18 @@
   color: var(--text-2);
 }
 
+.yearRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .year {
   width: 140px;
+}
+
+.check {
+  width: 110px;
 }
 
 .error {
