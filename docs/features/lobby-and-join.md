@@ -9,17 +9,7 @@
 - An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start avatar that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a Phoneless player, an old client) the server gives the first free one.
 - The host can add a **Phoneless player** ("Dodaj gracza bez telefonu") and remove any player (with a confirmation).
 - The TV shows a card for each player and then a "czekamy…" tile. The tile has the size of a player card, also alone in a row. The "Dodaj" button has the height of its field (56 px).
-- The player cards get smaller when more players join, so everybody stays in view. The device chip never covers the avatar. From 15 players the chip is only its icon.
-
-  | Players | Cards per row | Avatar, screen higher than 1065 px | Avatar, screen up to 1065 px |
-  | --- | --- | --- | --- |
-  | 1-3 | 4 | 136 px | 80 px |
-  | 4-7 | 4 | 96 px | 56 px |
-  | 8-9 | 5 | 80 px | 52 px |
-  | 10-14 | 5 | 60 px | 44 px |
-  | 15 or more | 6 | 48 px | 40 px |
-
-  Up to 23 players fit a 1440x1080 TV without a scroll, and up to 9 players fit a 1440x810 TV. With more players the list of cards can scroll.
+- The player cards get smaller when more players join, so everybody stays in view. On a screen up to 1078 px high they are smaller for the same number of players. The device chip never covers the avatar. From 15 players the chip is only its icon. Up to 23 players fit a 1440x1080 TV without a scroll, and up to 9 players fit a 1440x810 TV. With more players the list of cards can scroll.
 - A phone keeps its **Player key** (with the player id) in localStorage (`music-party-player-key`). A reload or a lost Wi-Fi gives the same player: the phone asks the server to set the stream cookie again from the stored key, then opens the stream. Too many joins in a minute are refused with a readable message (`too-many-joins`). A phone that lost its Player key cannot take the old name: the host removes the old player first.
 - A guest who joins during a running game gets a **Turn skip**: one starting card, 2 tokens, and a place at the end of the order from the next round. With no card left in the deck the join is refused (`no-cards`).
 - A **Removed player**'s phone gets "Zostałeś usunięty z gry" and "Dołącz ponownie" (forgets the Player key). The server keeps the removed players in `game.removed` until the game document is replaced.

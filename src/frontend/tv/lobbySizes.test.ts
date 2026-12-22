@@ -12,14 +12,14 @@ describe('lobbySizes', () => {
     [14, 60, 5],
     [15, 48, 6],
     [40, 48, 6],
-  ])('on a tall screen %i players get an avatar of %i px, %i cards per row', (players, avatar, columns) => {
-    expect(lobbySizes(players, 'tall')).toMatchObject({ avatar, columns });
+  ])('on a tall screen %i players get an avatar of %i px, %i cards per row', (players, avatarSize, columns) => {
+    expect(lobbySizes(players, 'tall')).toMatchObject({ avatarSize, columns });
   });
 
   it.each([3, 7, 9, 14, 15])('on a short screen %i players get a smaller avatar, as many cards per row', (players) => {
     const tall = lobbySizes(players, 'tall');
     const short = lobbySizes(players, 'short');
-    expect(short.avatar).toBeLessThan(tall.avatar);
+    expect(short.avatarSize).toBeLessThan(tall.avatarSize);
     expect(short.columns).toBe(tall.columns);
   });
 
@@ -29,7 +29,7 @@ describe('lobbySizes', () => {
     [9, 10],
     [14, 15],
   ])('on a short screen the avatar gets smaller from %i to %i players', (before, after) => {
-    expect(lobbySizes(after, 'short').avatar).toBeLessThan(lobbySizes(before, 'short').avatar);
+    expect(lobbySizes(after, 'short').avatarSize).toBeLessThan(lobbySizes(before, 'short').avatarSize);
   });
 
   it.each(['tall', 'short'] as const)('on a %s screen the device is a bare icon from 15 players', (screen) => {

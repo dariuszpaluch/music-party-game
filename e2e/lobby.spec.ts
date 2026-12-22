@@ -32,7 +32,6 @@ const lobbyView = (count: number): TvView => ({
   next: null,
 });
 
-/** Shows more players than the server lets in. */
 const showLobby = async (tv: Page, count: number): Promise<void> => {
   await tv.unroute('**/api/host/events');
   await tv.route('**/api/host/events', (route) =>
@@ -113,13 +112,7 @@ test('Dodaj has the height of its field', { tag: '@desktop-only' }, async ({ par
   expect(add?.height).toBe(field?.height);
 });
 
-for (const [count, tallAvatar] of [
-  [3, 136],
-  [7, 96],
-  [9, 80],
-  [14, 60],
-  [15, 48],
-]) {
+for (const count of [3, 7, 9, 14, 15]) {
   test(
     `with ${count} players the device chip leaves the avatar free, and the waiting tile has the size of a player card`,
     { tag: '@desktop-only' },
@@ -137,10 +130,6 @@ for (const [count, tallAvatar] of [
         expect(waiting.width, `${height}`).toBeCloseTo(card.width, 0);
         expect(waiting.height, `${height}`).toBeCloseTo(card.height, 0);
         expect(device.y + device.height <= avatar.y || device.x >= avatar.x + avatar.width, `${height}`).toBe(true);
-
-        if (height === 1080) {
-          expect(avatar.width).toBe(tallAvatar);
-        }
       }
     },
   );
@@ -163,6 +152,7 @@ for (const [count, width, height] of [
   [23, 1920, 1080],
   [23, 1440, 1080],
   [14, 1440, 1080],
+  [10, 1440, 1078],
   [9, 1920, 950],
   [7, 1920, 950],
   [9, 1440, 810],

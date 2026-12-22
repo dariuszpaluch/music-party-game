@@ -85,15 +85,6 @@
   right: var(--corner);
 }
 
-.bareIcon {
-  display: flex;
-  color: var(--text-2);
-}
-
-.bareIcon[data-device='phoneless'] {
-  color: var(--yellow);
-}
-
 .name {
   max-width: 100%;
   overflow: hidden;

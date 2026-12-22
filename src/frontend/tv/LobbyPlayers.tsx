@@ -14,9 +14,8 @@ import styles from './LobbyPlayers.module.css';
 import { lobbySizes, type LobbySizes } from './lobbySizes';
 import { useTvText } from './tvLang';
 
-const TALL_CARDS_FIT_9_PLAYERS_FROM_PX = 1066;
-const SHORT_TV = `(height < ${TALL_CARDS_FIT_9_PLAYERS_FROM_PX}px)`;
-const BARE_ICON_PX = 18;
+const TALL_CARDS_MIN_HEIGHT_PX = 1079;
+const SHORT_TV = `(height < ${TALL_CARDS_MIN_HEIGHT_PX}px)`;
 const PLUS_SHARE = 0.4;
 
 const QuickAdd = (): ReactNode => {
@@ -71,22 +70,20 @@ const QuickAdd = (): ReactNode => {
 const Device = ({ phone, look }: { phone: boolean; look: LobbySizes['device'] }): ReactNode => {
   const t = useTvText();
   const title = phone ? t.devicePhoneTitle : t.devicePhonelessTitle;
-  const icon = phone ? 'smartphone' : 'user-check';
-  const native = {
-    role: 'img',
-    title,
-    'aria-label': title,
-    'data-testid': 'player-device',
-    'data-device': phone ? 'phone' : 'phoneless',
-  };
 
-  return look === 'icon' ? (
-    <span {...native} className={`${styles.device} ${styles.bareIcon}`}>
-      <Icon name={icon} size={BARE_ICON_PX} />
-    </span>
-  ) : (
-    <Chip {...native} className={styles.device} tone={phone ? 'neutral' : 'yellow'} size="sm" icon={icon}>
-      {!phone && t.devicePhoneless}
+  return (
+    <Chip
+      role="img"
+      title={title}
+      aria-label={title}
+      className={styles.device}
+      tone={phone ? 'neutral' : 'yellow'}
+      size={look === 'icon' ? 'icon' : 'sm'}
+      icon={phone ? 'smartphone' : 'user-check'}
+      data-testid="player-device"
+      data-device={phone ? 'phone' : 'phoneless'}
+    >
+      {look === 'chip' && !phone && t.devicePhoneless}
     </Chip>
   );
 };
@@ -99,7 +96,7 @@ const PlayerCard = ({ player, sizes }: { player: PublicPlayer; sizes: LobbySizes
     data-player-id={player.id}
   >
     <Device phone={player.phone} look={sizes.device} />
-    <Avatar avatar={player.avatar} name={player.name} color={player.color} size={sizes.avatar} />
+    <Avatar avatar={player.avatar} name={player.name} color={player.color} size={sizes.avatarSize} />
     <span className={styles.name}>{player.name}</span>
   </li>
 );
@@ -109,11 +106,11 @@ export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; o
   const sizes = lobbySizes(players.length, useMediaQuery(SHORT_TV) ? 'short' : 'tall');
   const cardVars = {
     '--columns': sizes.columns,
-    '--avatar': `${sizes.avatar}px`,
-    '--card-top': `${sizes.top}px`,
-    '--card-bottom': `${sizes.bottom}px`,
-    '--card-space': `${sizes.space}px`,
-    '--name-size': `${sizes.name}px`,
+    '--avatar': `${sizes.avatarSize}px`,
+    '--card-top': `${sizes.paddingTop}px`,
+    '--card-bottom': `${sizes.paddingBottom}px`,
+    '--card-space': `${sizes.avatarNameSpace}px`,
+    '--name-size': `${sizes.nameFontSize}px`,
   } as CSSProperties;
 
   return (
@@ -142,7 +139,7 @@ export const LobbyPlayers = ({ players, onManage }: { players: PublicPlayer[]; o
         ))}
         <li className={`${styles.card} ${styles.waiting}`} data-testid="lobby-waiting">
           <span className={styles.freePlace}>
-            <Icon name="plus" size={sizes.avatar * PLUS_SHARE} />
+            <Icon name="plus" size={sizes.avatarSize * PLUS_SHARE} />
           </span>
           <span className={styles.name}>{t.waiting}</span>
         </li>
