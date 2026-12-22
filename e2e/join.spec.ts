@@ -33,43 +33,39 @@ test(
   },
 );
 
-test('an empty or taken name is refused with a clear message', { tag: '@phone-only' }, async ({ page, party }) => {
-  await party.joinByApi('Łukasz');
-  await page.goto('/');
-
-  await joinAs(page, '   ');
-  await expect(page.getByRole('alert')).toHaveText('Wpisz swoje imię.');
-  await joinAs(page, 'lukasz');
-  await expect(page.getByRole('alert')).toHaveText(
-    'To imię jest już zajęte. Dodaj na przykład pierwszą literę nazwiska.',
-  );
-  await page.getByRole('radio', { name: 'EN', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText(
-    'This name is taken. Add, for example, the first letter of your surname.',
-  );
-
-  await joinAs(page, 'Łukasz K');
-  await expect(page.getByTestId('my-name')).toHaveText('Łukasz K');
-});
-
 test(
-  'the name gets a capital letter and stops at 10 characters, with a counter',
+  'the name gets a capital letter and stops at 10 characters, and an empty or taken name is refused',
   { tag: '@phone-only' },
-  async ({ page, party: _game }) => {
+  async ({ page, party }) => {
+    await party.joinByApi('Łukasz');
     await page.goto('/');
-    const input = page.getByTestId('name-input');
 
+    const input = page.getByTestId('name-input');
     await input.fill('tomek');
     await expect(input).toHaveValue('Tomek');
     await expect(page.getByText('5 / 10')).toBeVisible();
     await input.fill('wmmmmmmmmmmmm');
     await expect(input).toHaveValue('Wmmmmmmmmm');
     await expect(page.getByText('10 / 10')).toBeVisible();
+
+    await joinAs(page, '   ');
+    await expect(page.getByRole('alert')).toHaveText('Wpisz swoje imię.');
+    await joinAs(page, 'lukasz');
+    await expect(page.getByRole('alert')).toHaveText(
+      'To imię jest już zajęte. Dodaj na przykład pierwszą literę nazwiska.',
+    );
+    await page.getByRole('radio', { name: 'EN', exact: true }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'This name is taken. Add, for example, the first letter of your surname.',
+    );
+
+    await joinAs(page, 'Łukasz K');
+    await expect(page.getByTestId('my-name')).toHaveText('Łukasz K');
   },
 );
 
 test(
-  'a guest chooses an avatar, the taken ones are greyed out, and the avatar stays after a reload',
+  'a guest chooses an avatar that is not taken, and a reloaded phone and TV keep the Player and the avatar',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     await party.joinByApi('Kasia');
@@ -86,33 +82,20 @@ test(
     await option('avatar-9').click();
     await joinAs(page, 'Tomek');
 
-    const mine = page.getByTestId('phone-lobby').locator('img').first();
-    await expect(mine).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
-    await page.reload();
-    await expect(mine).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
-    const tv = await party.openTv();
-    await expect(tv.getByTestId('player-chip').nth(1).locator('img')).toHaveAttribute(
-      'src',
-      '/public/avatars/avatar-9.svg',
-    );
-  },
-);
-
-test(
-  'a reloaded phone gets its Player back and a reloaded TV keeps the lobby',
-  { tag: '@phone-only' },
-  async ({ page, party }) => {
-    const tv = await party.openTv();
-    await page.goto('/');
-    await joinAs(page, 'Tomek');
     const lobby = page.getByTestId('phone-lobby');
+    const mine = lobby.locator('img').first();
+    await expect(mine).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
     const joinedPlayer = await lobby.getAttribute('data-player-id');
-
+    expect(joinedPlayer).toBeTruthy();
     await page.reload();
-    await expect(lobby).toHaveAttribute('data-player-id', joinedPlayer ?? '');
+    await expect(lobby).toHaveAttribute('data-player-id', joinedPlayer!);
     await expect(page.getByTestId('name-input')).toHaveCount(0);
+    await expect(mine).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
+
+    const tv = await party.openTv();
     await tv.reload();
-    await expect(chips(tv)).toHaveText(['Tomek']);
+    await expect(chips(tv)).toHaveText(['Kasia', 'Tomek']);
+    await expect(chips(tv).nth(1).locator('img')).toHaveAttribute('src', '/public/avatars/avatar-9.svg');
   },
 );
 

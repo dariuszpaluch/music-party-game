@@ -1,7 +1,7 @@
 import { expect, test } from './support';
 
 test(
-  'the host sets the times, the song start, the answer mode and the target in the lobby settings, and they stay after a reload',
+  'the host sets the times, the song start, the answer mode and the target in the lobby settings, they stay after a reload, and "Gracze" opens the players window',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
@@ -41,18 +41,9 @@ test(
     await expect(dialog.getByRole('radio', { name: 'Na głos' })).toBeChecked();
     await expect(dialog.getByTestId('target-value')).toHaveText('7 kart');
     await expect(dialog.getByTestId('song-start-value')).toHaveText('0 s');
-  },
-);
 
-test(
-  'the settings window has "Gracze" with the number at the table, and it opens the players window',
-  { tag: '@desktop-only' },
-  async ({ party }) => {
-    const tv = await party.openTv();
     await party.joinByApi('Kasia');
     await party.joinByApi('Ola');
-    await tv.getByTestId('settings-open').click();
-    const dialog = tv.getByTestId('lobby-settings');
     await expect(dialog.getByTestId('settings-players')).toHaveText('Gracze2 przy stole');
     await dialog.getByTestId('settings-players').click();
     await expect(tv.getByTestId('players-dialog').getByTestId('dialog-player')).toHaveCount(2);
