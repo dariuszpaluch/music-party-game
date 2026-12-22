@@ -25,6 +25,7 @@ const PAGE: SongsPage = {
   scope: 3,
   switchedOff: 0,
   unsure: 0,
+  toCheck: 2,
   picked: ['fx-mixed'],
   available: [{ code: 'fx-mixed', name: 'Mixed' }],
 };
@@ -37,6 +38,7 @@ const IDLE: YearCheckStatus = {
   stopped: null,
   current: null,
   queued: [],
+  run: { done: 0, left: 0 },
 };
 
 const SEARCH_WAIT_MS = 300;
@@ -152,10 +154,51 @@ describe('SongListScreen', () => {
     expect(byTestId('songs-selection')).toEqual([]);
   });
 
-  it('shows a small Year check progress only while a check runs', async () => {
-    job = { ...IDLE, running: true, done: 1, queued: ['T2'] };
+  it('starts the Year check of the Collection filter, whatever the tab', async () => {
     await open();
-    expect(byTestId('year-check-progress')[0].textContent).toContain('Sprawdzam lata · 1 z 3');
+    expect(byTestId('songs-check-collection')[0].textContent).toBe('Sprawdź lata (2)');
+    await click(byTestId('songs-check-collection')[0]);
+    await click(
+      [...container.querySelectorAll<HTMLElement>('[role="radio"]')].find(
+        ({ textContent }) => textContent === 'Wyłączone',
+      )!,
+    );
+    const filter = byTestId<HTMLSelectElement>('songs-collection')[0];
+
+    for (const value of ['fx-mixed', 'all']) {
+      await act(async () => {
+        filter.value = value;
+        filter.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await click(byTestId('songs-check-collection')[0]);
+    }
+
+    expect(posts()).toEqual(
+      ['picked', 'fx-mixed', 'all'].map((collection) => ({
+        url: '/api/host/years/check',
+        method: 'POST',
+        body: { collection },
+      })),
+    );
+  });
+
+  it('has no button for the Collection filter when the check has nothing to take there', async () => {
+    PAGE.toCheck = 0;
+
+    try {
+      await open();
+      expect(byTestId('song-row')).toHaveLength(3);
+      expect(byTestId('songs-check-collection')).toEqual([]);
+    } finally {
+      PAGE.toCheck = 2;
+    }
+  });
+
+  it('shows the songs of the run, done and left, only while a check runs', async () => {
+    job = { ...IDLE, running: true, total: 90, done: 40, queued: ['T2'], run: { done: 1, left: 2 } };
+    await open();
+    expect(byTestId('year-check-progress')[0].textContent).toContain('Sprawdzam lata · gotowe: 1 · zostało: 2');
+    expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('3');
     expect(byTestId('years-band')).toEqual([]);
   });
 

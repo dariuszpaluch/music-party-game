@@ -16,6 +16,7 @@ const JOB: YearCheckStatus = {
   stopped: null,
   current: null,
   queued: [],
+  run: { done: 0, left: 0 },
 };
 
 let root: Root;
@@ -45,6 +46,21 @@ describe('YearsPanel', () => {
     await render({});
     expect(textOf('years-left')).toBe('Do sprawdzenia: 5');
     expect(textOf('years-stopped')).toBeUndefined();
+  });
+
+  it('keeps the numbers of all Collections while a check of one Collection runs', async () => {
+    await render({ running: true, run: { done: 1, left: 2 } });
+    expect(textOf('years-progress')).toBe('Sprawdzono 9 z 13 piosenek');
+    expect(textOf('years-left')).toBe('Do sprawdzenia: 5');
+  });
+
+  it('starts a check of all Collections', async () => {
+    await render({});
+    await act(async () => container.querySelector<HTMLElement>('[data-testid="year-check"]')?.click());
+    expect(jest.mocked(globalThis.fetch).mock.calls.at(-1)).toEqual([
+      '/api/host/years/check',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ collection: 'all' }) }),
+    ]);
   });
 
   it.each([

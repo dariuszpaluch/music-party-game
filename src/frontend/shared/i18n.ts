@@ -161,7 +161,7 @@ const pl = {
   yearsUnsureHeading: (unsure: number, checked: number) => `Niepewne · ${unsure} z ${checked}`,
   yearsShowUnsure: 'Pokaż na liście piosenek',
   yearsProgressLabel: 'Postęp sprawdzania lat',
-  yearCheckProgress: (done: number, total: number) => `Sprawdzam lata · ${done} z ${total}`,
+  yearCheckProgress: (done: number, left: number) => `Sprawdzam lata · gotowe: ${done} · zostało: ${left}`,
   yearsStop: 'Zatrzymaj',
   yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
   yearsStopped: {
@@ -533,6 +533,7 @@ const pl = {
   songsSwitchOff: 'Wyłącz',
   songsSwitchOn: 'Włącz',
   songsCheckYears: 'Sprawdź rok',
+  songsCheckCollection: (n: number) => `Sprawdź lata (${n})`,
   songsUnselect: 'Odznacz',
   lobbySettingsClose: 'Gotowe',
   timesTitle: 'Czasy',
@@ -793,7 +794,7 @@ const en: Dictionary = {
   yearsUnsureHeading: (unsure: number, checked: number) => `Unsure · ${unsure} of ${checked}`,
   yearsShowUnsure: 'Show on the song list',
   yearsProgressLabel: 'Year check progress',
-  yearCheckProgress: (done: number, total: number) => `Checking years · ${done} of ${total}`,
+  yearCheckProgress: (done: number, left: number) => `Checking years · done: ${done} · left: ${left}`,
   yearsStop: 'Stop',
   yearsLeft: (left: number) => `Still to check: ${left}`,
   yearsStopped: {
@@ -1163,6 +1164,7 @@ const en: Dictionary = {
   songsSwitchOff: 'Switch off',
   songsSwitchOn: 'Switch on',
   songsCheckYears: 'Check year',
+  songsCheckCollection: (n: number) => `Check years (${n})`,
   songsUnselect: 'Clear selection',
   lobbySettingsClose: 'Done',
   timesTitle: 'Times',

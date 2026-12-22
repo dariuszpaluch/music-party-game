@@ -313,7 +313,7 @@ export const SettingsDialog = (props: SettingsDialogProps): ReactNode => {
                 <Icon name="search" size={18} />
                 {t.yearsTitle}
               </h3>
-              <YearsPanel onShowUnsure={() => setSongsTab('unsure')} />
+              <YearsPanel refreshKey={songsTab} onShowUnsure={() => setSongsTab('unsure')} />
             </section>
           </div>
         )}

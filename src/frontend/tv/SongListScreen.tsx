@@ -40,7 +40,9 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
   const allRef = useRef<HTMLInputElement>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
-  const refreshKey = job ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}` : undefined;
+  const refreshKey = job
+    ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}|${job.queued.length}`
+    : undefined;
   const { data, loadFailed, problem, toggle, switchSongs, preview, stopPreview, save, confirmYear } = useSongs({
     q,
     collection,
@@ -116,7 +118,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
             </span>
           )}
           <span className={styles.spacer} />
-          {job?.running && <YearCheckProgress job={job} onStop={() => void stop()} />}
+          {job?.running && <YearCheckProgress run={job.run} onStop={() => void stop()} />}
         </>
       }
     >
@@ -155,6 +157,11 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
           ))}
           <option value="all">{t.songsCollectionAll}</option>
         </Select>
+        {data && data.toCheck > 0 && (
+          <Button icon="search" data-testid="songs-check-collection" onClick={() => void start({ collection })}>
+            {t.songsCheckCollection(data.toCheck)}
+          </Button>
+        )}
         <Segmented
           aria-label={t.songsShow}
           tone="accent"
@@ -194,7 +201,12 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
           >
             {t.songsSwitchOn}
           </Button>
-          <Button size="sm" icon="search" data-testid="songs-check-years" onClick={() => void start(selectedIds)}>
+          <Button
+            size="sm"
+            icon="search"
+            data-testid="songs-check-years"
+            onClick={() => void start({ spotifyIds: selectedIds })}
+          >
             {t.songsCheckYears}
           </Button>
           <Button size="sm" variant="ghost" data-testid="songs-unselect" onClick={() => setSelected(new Set())}>
@@ -246,7 +258,7 @@ export const SongListScreen = ({ canPreview, onClose, initialTab = 'all' }: Song
             onSelect={toggleSelected}
             onToggle={(row) => void toggle(row)}
             onPreview={(row) => void preview(row)}
-            onCheck={(row) => void start([row.spotifyId])}
+            onCheck={(row) => void start({ spotifyIds: [row.spotifyId] })}
             onEdit={setEditing}
             onConfirmYear={(row, year) => void confirmYear(row, year)}
           />

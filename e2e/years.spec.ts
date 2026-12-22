@@ -61,7 +61,7 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await row.getByRole('button', { name: 'Sprawdź rok: Słodkiego miłego życia' }).click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
   await expect(row.getByTestId('song-check')).toBeDisabled();
-  await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata · 0 z 13');
+  await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata · gotowe: 0 · zostało: 1');
   await expect(songs.getByTestId('years-stop')).toBeVisible();
 
   await expect(row.getByTestId('song-source')).toHaveText('niepewny rok');
@@ -116,6 +116,37 @@ test(
     await expect(row.getByTestId('song-source')).toHaveText('z CSV · sprawdzony');
     await expect(row.getByTestId('song-check')).toHaveText('Ponów');
     await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
+  },
+);
+
+test(
+  'the host checks one Collection from the song list, and the check takes only its songs',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('songs-open').click();
+    const songs = tv.getByTestId('songs');
+    const check = songs.getByTestId('songs-check-collection');
+    await songs.getByTestId('songs-collection').selectOption('all');
+    await expect(check).toHaveText('Sprawdź lata (13)');
+    await songs.getByTestId('songs-collection').selectOption('fx-sunny');
+    await expect(check).toHaveText('Sprawdź lata (10)');
+    await songs.getByTestId('songs-search').fill('autobiografia');
+    const row = songs.getByTestId('song-row');
+    await expect(row).toHaveCount(1);
+    await expect(row.getByTestId('song-source')).toHaveText('z CSV');
+
+    await check.click();
+    await expect(songs.getByTestId('year-check-progress')).toContainText('Sprawdzam lata');
+    await expect(row.getByTestId('song-source')).toHaveText('z CSV · sprawdzony');
+    await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
+    await expect(check).toHaveCount(0);
+
+    await songs.getByTestId('songs-collection').selectOption('all');
+    await expect(check).toHaveText('Sprawdź lata (3)');
+    await songs.getByTestId('songs-close').click();
+    await expect(tv.getByTestId('years-left')).toHaveText('Do sprawdzenia: 3');
   },
 );
 

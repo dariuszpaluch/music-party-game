@@ -6,9 +6,15 @@ import { useTvText } from './tvLang';
 import { useYears } from './useYears';
 import { YearsBar } from './YearsBar';
 
-export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): ReactNode => {
+type YearsPanelProps = {
+  onShowUnsure: () => void;
+  /** A new value reads the numbers again. */
+  refreshKey?: string | null;
+};
+
+export const YearsPanel = ({ onShowUnsure, refreshKey }: YearsPanelProps): ReactNode => {
   const t = useTvText();
-  const { status, failed, start } = useYears();
+  const { status, failed, start } = useYears({ refreshKey });
 
   if (!status) {
     return failed ? <p className={styles.problem}>{t.yearsFailed}</p> : null;
