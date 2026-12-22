@@ -6,8 +6,7 @@ const RETRY_WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000];
 const RETRYABLE = new Set([429, 503]);
 const SEARCH_LIMIT = 25;
 const REQUEST_TIMEOUT_MS = 15_000;
-const HTTP_CLIENT_ERROR_MIN = 400;
-const HTTP_CLIENT_ERROR_MAX = 499;
+const HTTP_BAD_REQUEST = 400;
 
 /** `year` is undefined when the hit has no `first-release-date`. */
 export type MbRecording = { title: string; artist: string; score: number; year: number | undefined };
@@ -49,8 +48,8 @@ type Options = {
 };
 
 /**
- * One request at a time, at least 1.1 s apart. A 429 or 503 waits and retries. A refused query (empty text, other
- * 4xx) gives no hits; a timeout, a network failure or a 5xx throws.
+ * One request at a time, at least 1.1 s apart. A 429 or 503 waits and retries. A bad query (empty text, 400) gives no
+ * hits. Any other error status, an answer without a list of recordings, a timeout or a network failure throws.
  */
 export const createMusicBrainz = ({
   contact,
@@ -74,15 +73,18 @@ export const createMusicBrainz = ({
       lastRequest = now();
       const res = await doFetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
 
-      const queryRefusedForGood =
-        res.status >= HTTP_CLIENT_ERROR_MIN && res.status <= HTTP_CLIENT_ERROR_MAX && !RETRYABLE.has(res.status);
-
-      if (queryRefusedForGood) {
+      if (res.status === HTTP_BAD_REQUEST) {
         return [];
       }
 
       if (res.ok) {
-        return ((await res.json()) as { recordings?: RawRecording[] }).recordings ?? [];
+        const body = (await res.json()) as { recordings?: RawRecording[] } | null;
+
+        if (!Array.isArray(body?.recordings)) {
+          throw new Error(`MusicBrainz answered ${res.status} with no recordings list`);
+        }
+
+        return body.recordings;
       }
 
       if (!retry || !RETRYABLE.has(res.status) || attempt >= RETRY_WAITS_MS.length) {

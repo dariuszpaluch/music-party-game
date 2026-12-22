@@ -1,41 +1,41 @@
-artist,title,year,year_source,spotify
-The Beach Boys,Surfin' U.S.A.,1963,card,https://open.spotify.com/track/SAMPLE0000000000000032
-Roy Orbison,"Oh, Pretty Woman",1964,card,https://open.spotify.com/track/SAMPLE0000000000000001
-Mary Wells,My Guy,1964,card,https://open.spotify.com/track/SAMPLE0000000000000002
-Trubadurzy,Krajobrazy,1968,card,https://open.spotify.com/track/SAMPLE0000000000000003
-Dusty Springfield,Son Of A Preacher Man,1968,card,https://open.spotify.com/track/SAMPLE0000000000000004
-Small Faces,Lazy Sunday - 2012 Remaster,1968,card,https://open.spotify.com/track/SAMPLE0000000000000005
-Creedence Clearwater Revival,Up Around The Bend,1970,card,https://open.spotify.com/track/SAMPLE0000000000000006
-The Blues Brothers,Everybody Needs Somebody to Love,1980,card,https://open.spotify.com/track/SAMPLE0000000000000007
-Perfect,Nie Płacz Ewka,1981,card,https://open.spotify.com/track/SAMPLE0000000000000033
-Queen,Thank God It's Christmas,1984,card,https://open.spotify.com/track/SAMPLE0000000000000018
-The Waterboys,The Whole of the Moon - 2004 Remaster,1985,card,https://open.spotify.com/track/SAMPLE0000000000000008
-Inner City,Big Fun,1988,card,https://open.spotify.com/track/SAMPLE0000000000000009
-New Order,World in Motion,1990,card,https://open.spotify.com/track/SAMPLE0000000000000010
-MC Hammer,U Can't Touch This,1990,card,https://open.spotify.com/track/SAMPLE0000000000000011
-Angelo Badalamenti,Twin Peaks Theme - Instrumental,1990,card,https://open.spotify.com/track/SAMPLE0000000000000012
-Bryan Adams,(Everything I Do) I Do It For You,1991,card,https://open.spotify.com/track/SAMPLE0000000000000013
-Michael Nyman,The Heart Asks Pleasure First,1993,card,https://open.spotify.com/track/SAMPLE0000000000000014
-O.N.A.,Kiedy powiem sobie dość,1996,card,https://open.spotify.com/track/SAMPLE0000000000000015
-Justyna Steczkowska,Dziewczyna Szamana,1996,card,https://open.spotify.com/track/SAMPLE0000000000000021
-The Verve,Bitter Sweet Symphony - Remastered 2016,1997,card,https://open.spotify.com/track/SAMPLE0000000000000016
-Skaner,Lato w Kołobrzegu,1998,card,https://open.spotify.com/track/SAMPLE0000000000000017
-Szwagierkolaska,Rum Helka,2000,card,https://open.spotify.com/track/SAMPLE0000000000000019
-Paktofonika,Chwile Ulotne,2000,card,https://open.spotify.com/track/SAMPLE0000000000000020
-Christina Aguilera,Beautiful,2002,card,https://open.spotify.com/track/SAMPLE0000000000000022
-50 Cent,In Da Club,2003,card,https://open.spotify.com/track/SAMPLE0000000000000023
-Kelly Clarkson,Since U Been Gone,2004,card,https://open.spotify.com/track/SAMPLE0000000000000024
-Virgin,Dzaga,2004,card,https://open.spotify.com/track/SAMPLE0000000000000025
-Jerzy Połomski,Cała sala śpiewa z nami,2006,card,https://open.spotify.com/track/SAMPLE0000000000000026
-Pink Martini,We Three Kings,2010,card,https://open.spotify.com/track/SAMPLE0000000000000027
-Video,Środa Czwartek,2011,card,https://open.spotify.com/track/SAMPLE0000000000000028
-Coma,Los cebula i krokodyle łzy,2011,card,https://open.spotify.com/track/SAMPLE0000000000000029
-"Taio Cruz, Flo Rida",Hangover,2011,card,https://open.spotify.com/track/SAMPLE0000000000000030
-Luxtorpeda,HYMN,2012,card,https://open.spotify.com/track/SAMPLE0000000000000031
-Meghan Trainor,All About That Bass,2014,card,https://open.spotify.com/track/SAMPLE0000000000000034
-DNCE,Cake By The Ocean,2015,card,https://open.spotify.com/track/SAMPLE0000000000000035
-Calvin Harris,My Way,2016,card,https://open.spotify.com/track/SAMPLE0000000000000036
-Agnieszka Chylińska,Królowa łez,2016,card,https://open.spotify.com/track/SAMPLE0000000000000037
-Dawid Kwiatkowski,Świąteczna,2019,card,https://open.spotify.com/track/SAMPLE0000000000000038
-Luka Rosi,Ta dziewczyna to żart,2020,card,https://open.spotify.com/track/SAMPLE0000000000000039
-Chorus,Angelina,2020,card,https://open.spotify.com/track/SAMPLE0000000000000040
+artist,title,year,spotify,status
+The Beach Boys,Surfin' U.S.A.,1963,https://open.spotify.com/track/SAMPLE0000000000000032,confirmed
+Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/SAMPLE0000000000000001,confirmed
+Mary Wells,My Guy,1964,https://open.spotify.com/track/SAMPLE0000000000000002,confirmed
+Trubadurzy,Krajobrazy,1968,https://open.spotify.com/track/SAMPLE0000000000000003,confirmed
+Dusty Springfield,Son Of A Preacher Man,1968,https://open.spotify.com/track/SAMPLE0000000000000004,confirmed
+Small Faces,Lazy Sunday - 2012 Remaster,1968,https://open.spotify.com/track/SAMPLE0000000000000005,confirmed
+Creedence Clearwater Revival,Up Around The Bend,1970,https://open.spotify.com/track/SAMPLE0000000000000006,confirmed
+The Blues Brothers,Everybody Needs Somebody to Love,1980,https://open.spotify.com/track/SAMPLE0000000000000007,confirmed
+Perfect,Nie Płacz Ewka,1981,https://open.spotify.com/track/SAMPLE0000000000000033,confirmed
+Queen,Thank God It's Christmas,1984,https://open.spotify.com/track/SAMPLE0000000000000018,confirmed
+The Waterboys,The Whole of the Moon - 2004 Remaster,1985,https://open.spotify.com/track/SAMPLE0000000000000008,confirmed
+Inner City,Big Fun,1988,https://open.spotify.com/track/SAMPLE0000000000000009,confirmed
+New Order,World in Motion,1990,https://open.spotify.com/track/SAMPLE0000000000000010,confirmed
+MC Hammer,U Can't Touch This,1990,https://open.spotify.com/track/SAMPLE0000000000000011,confirmed
+Angelo Badalamenti,Twin Peaks Theme - Instrumental,1990,https://open.spotify.com/track/SAMPLE0000000000000012,confirmed
+Bryan Adams,(Everything I Do) I Do It For You,1991,https://open.spotify.com/track/SAMPLE0000000000000013,confirmed
+Michael Nyman,The Heart Asks Pleasure First,1993,https://open.spotify.com/track/SAMPLE0000000000000014,confirmed
+O.N.A.,Kiedy powiem sobie dość,1996,https://open.spotify.com/track/SAMPLE0000000000000015,confirmed
+Justyna Steczkowska,Dziewczyna Szamana,1996,https://open.spotify.com/track/SAMPLE0000000000000021,confirmed
+The Verve,Bitter Sweet Symphony - Remastered 2016,1997,https://open.spotify.com/track/SAMPLE0000000000000016,confirmed
+Skaner,Lato w Kołobrzegu,1998,https://open.spotify.com/track/SAMPLE0000000000000017,confirmed
+Szwagierkolaska,Rum Helka,2000,https://open.spotify.com/track/SAMPLE0000000000000019,confirmed
+Paktofonika,Chwile Ulotne,2000,https://open.spotify.com/track/SAMPLE0000000000000020,confirmed
+Christina Aguilera,Beautiful,2002,https://open.spotify.com/track/SAMPLE0000000000000022,confirmed
+50 Cent,In Da Club,2003,https://open.spotify.com/track/SAMPLE0000000000000023,confirmed
+Kelly Clarkson,Since U Been Gone,2004,https://open.spotify.com/track/SAMPLE0000000000000024,confirmed
+Virgin,Dzaga,2004,https://open.spotify.com/track/SAMPLE0000000000000025,confirmed
+Jerzy Połomski,Cała sala śpiewa z nami,2006,https://open.spotify.com/track/SAMPLE0000000000000026,confirmed
+Pink Martini,We Three Kings,2010,https://open.spotify.com/track/SAMPLE0000000000000027,confirmed
+Video,Środa Czwartek,2011,https://open.spotify.com/track/SAMPLE0000000000000028,confirmed
+Coma,Los cebula i krokodyle łzy,2011,https://open.spotify.com/track/SAMPLE0000000000000029,confirmed
+"Taio Cruz, Flo Rida",Hangover,2011,https://open.spotify.com/track/SAMPLE0000000000000030,confirmed
+Luxtorpeda,HYMN,2012,https://open.spotify.com/track/SAMPLE0000000000000031,confirmed
+Meghan Trainor,All About That Bass,2014,https://open.spotify.com/track/SAMPLE0000000000000034,confirmed
+DNCE,Cake By The Ocean,2015,https://open.spotify.com/track/SAMPLE0000000000000035,confirmed
+Calvin Harris,My Way,2016,https://open.spotify.com/track/SAMPLE0000000000000036,confirmed
+Agnieszka Chylińska,Królowa łez,2016,https://open.spotify.com/track/SAMPLE0000000000000037,confirmed
+Dawid Kwiatkowski,Świąteczna,2019,https://open.spotify.com/track/SAMPLE0000000000000038,confirmed
+Luka Rosi,Ta dziewczyna to żart,2020,https://open.spotify.com/track/SAMPLE0000000000000039,confirmed
+Chorus,Angelina,2020,https://open.spotify.com/track/SAMPLE0000000000000040,confirmed

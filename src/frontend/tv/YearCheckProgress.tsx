@@ -7,15 +7,15 @@ import { useTvText } from './tvLang';
 import styles from './YearCheckProgress.module.css';
 import { YearsBar } from './YearsBar';
 
-export const YearCheckProgress = ({ job, onStop }: { job: YearCheckStatus; onStop: () => void }): ReactNode => {
+export const YearCheckProgress = ({ run, onStop }: { run: YearCheckStatus['run']; onStop: () => void }): ReactNode => {
   const t = useTvText();
 
   return (
     <output className={styles.pill} data-testid="year-check-progress">
       <Spinner size={16} />
-      {t.yearCheckProgress(job.done, job.total)}
+      {t.yearCheckProgress(run.done, run.left)}
       <span className={styles.bar}>
-        <YearsBar done={job.done} total={job.total} />
+        <YearsBar done={run.done} total={run.done + run.left} />
       </span>
       <Button
         variant="ghost"

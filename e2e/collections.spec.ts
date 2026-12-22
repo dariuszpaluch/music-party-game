@@ -10,13 +10,9 @@ test(
     await expect(tv.getByTestId('collection-fx-oldies')).toContainText('Oldies3 piosenki');
     await expect(tv.getByTestId('collection-fx-oldies')).toHaveAttribute('aria-pressed', 'true');
     await expect(
-      collections.getByRole('group', { name: 'Rok z pliku' }).getByTestId('collection-fx-sunny'),
-    ).toBeVisible();
-    await expect(
-      collections.getByRole('group', { name: 'Rok ze Spotify' }).getByTestId('collection-fx-mixed'),
-    ).toBeVisible();
-    await expect(tv.getByTestId('collection-info-printed')).toHaveAttribute('title', /z pliku CSV/);
-    await expect(tv.getByTestId('collection-info-other')).toHaveAttribute('title', /rok: Spotify/i);
+      collections.getByRole('group', { name: 'Kolekcje' }).locator('button[data-testid^="collection-fx-"]'),
+    ).toHaveText([/^Oldies/, /^Mixed/, /^Sunny Days/]);
+    await expect(collections.getByRole('group')).toHaveCount(1);
     await expect(tv.getByTestId('collection-sim-big-1')).toHaveCount(0);
     await expect(tv.getByTestId('collections-summary')).toHaveText('1 kolekcja · 3 piosenki');
 

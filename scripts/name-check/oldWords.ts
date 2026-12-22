@@ -136,6 +136,17 @@ export const OLD_WORDS = [
   { word: 'host viewport', ticket: 'GS 12' },
   { word: 'hostEnded', ticket: 'GS 12', match: /\bhostEnded\b/ },
   { word: 'host page', ticket: 'GS 12' },
+
+  { word: 'printed year', ticket: 'YS 01' },
+  { word: 'isPrinted', ticket: 'YS 01', match: /\bisPrinted\b/ },
+  { word: 'year printed', ticket: 'YS 01' },
+  { word: 'collections printed', ticket: 'YS 01' },
+  { word: "source 'printed'", ticket: 'YS 01', match: /\bsource\b\W{1,6}'printed'/ },
+
+  { word: 'fixedYear', ticket: 'YS 02', match: /[fF]ixedYear|FIXED_YEAR/ },
+  { word: 'isYearFixed', ticket: 'YS 02', match: /\bisYearFixed\b/ },
+  { word: 'fixYear', ticket: 'YS 02', match: /[fF]ixYear/ },
+  { word: "source 'fixed'", ticket: 'YS 02', match: /\bsource\b\W{1,6}'fixed'/ },
 ] as const satisfies readonly OldWord[];
 
 type Word = (typeof OLD_WORDS)[number]['word'];
@@ -218,8 +229,8 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pick'], files: /^src\/server\/collections\/collectionRoutes\.ts$/, text: /\bpickSchema\b/g },
   {
     words: ['pick'],
-    files: /^src\/frontend\/tv\/(useCollections\.ts|CollectionPicker\.tsx)$/,
-    text: /\bconst pick = useCallback\b|\bsaving, pick\b|\bvoid pick\(/g,
+    files: /^src\/frontend\/tv\/(useCollections\.ts|CollectionPicker(\.test)?\.tsx)$/,
+    text: /\bconst pick = useCallback\b|\bsaving, pick\b|\bvoid pick\(|\bpick: jest\.fn\(/g,
   },
   { words: ['pending'], text: /'pending'|\bverdict\W+pending\b|\bpending verdict\b/gi },
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
@@ -296,13 +307,9 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     files: /^src\/server\/(core\/kv\/savedData|game\/state\.test)\.ts$/,
     text: /'table\.turn\.(steals\.\*\.)?gap'|\bold key `gap`|'gap'|\bgap: \d\b/g,
   },
-  {
-    words: ['gap'],
-    files: /^src\/server\/years\/assess(\.test)?\.ts$/,
-    text: /\bMAX_PLAIN_GAP\b|\ba big gap\b|\bthe gap is over\b/g,
-  },
   { words: ['gap'], files: /^src\/server\/years\/musicBrainz\.ts$/, text: /\bMIN_GAP_MS\b/g },
   { words: ['gap'], files: /\.(tsx|css)$/, text: /\b(ringGap|gapWidth)\b|--(ring-gap|gap-w)\b/g },
   { words: ['slot'], files: /^src\/server\/game\/turn\.ts$/, text: /`slotFits`/g },
   { words: ['slot'], files: /^src\/simulation\/(undoMoves|endMoves)\.ts$/, text: /\bslot\b/g },
+  { words: ['fixedYear'], text: /\bmoveFixedYears\b/g },
 ];

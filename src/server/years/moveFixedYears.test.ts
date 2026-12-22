@@ -2,6 +2,7 @@ import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'os';
 import path from 'path';
 
+import { writeConfirmedYear } from '../collections/confirmedYear';
 import { KvStore } from '../core';
 import { readSavedData, SAVED_RENAMES } from '../core/kv/savedData';
 import { moveFixedYears } from './moveFixedYears';
@@ -55,11 +56,11 @@ describe('moveFixedYears', () => {
     store.close();
   });
 
-  it('writes each Fixed year into its CSV row with the mark, and keeps only the Fixed years it did not write', async () => {
+  it('writes each Fixed year into its CSV row with `confirmed`, and keeps only the Fixed years it did not write', async () => {
     await moveFixedYears({ store, dir, log });
 
     expect(file()).toBe(
-      `artist,title,year,spotify,year_checked\nA,One,1978,${link('T1')},yes\nB,Two,1990,${link('T2')}\n`,
+      `artist,title,year,spotify,status\nA,One,1978,${link('T1')},confirmed\nB,Two,1990,${link('T2')}\n`,
     );
     expect(await savedYears()).toEqual(UNMATCHED);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('T9'));
@@ -70,7 +71,7 @@ describe('moveFixedYears', () => {
     await moveFixedYears({ store, dir, log });
 
     expect(readFileSync(path.join(dir, 'more.csv'), 'utf8')).toBe(
-      `year,spotify,year_checked\n2001,${link('T9')},yes\n`,
+      `year,spotify,status\n2001,${link('T9')},confirmed\n`,
     );
     expect(await store.get('years')).toBeNull();
   });
@@ -112,8 +113,45 @@ describe('moveFixedYears', () => {
     chmodSync(dir, 0o755);
     await moveFixedYears({ store, dir, log });
 
-    expect(file()).toContain(`A,One,1978,${link('T1')},yes`);
+    expect(file()).toContain(`A,One,1978,${link('T1')},confirmed`);
     expect(await savedYears()).toEqual(UNMATCHED);
+  });
+
+  it('keeps the newer year of the host when a move that failed on another song runs again', async () => {
+    const more = path.join(dir, 'more.csv');
+    writeFileSync(more, `year,spotify\n2000,${link('T9')},my note\n`);
+    await moveFixedYears({ store, dir, log });
+    expect(await store.get('years')).not.toBeNull();
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/more\.csv.*Line 2/));
+
+    await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1977 });
+    writeFileSync(more, `year,spotify\n2000,${link('T9')}\n`);
+    await moveFixedYears({ store, dir, log });
+
+    expect(file()).toContain(`A,One,1977,${link('T1')},confirmed`);
+    expect(readFileSync(more, 'utf8')).toContain(`2001,${link('T9')},confirmed`);
+    expect(await store.get('years')).toBeNull();
+  });
+
+  it('keeps the year that the host saves while the move runs', async () => {
+    writeFileSync(path.join(dir, 'more.csv'), `year,spotify\n2000,${link('T9')}\n`);
+    const move = moveFixedYears({ store, dir, log });
+    await Promise.all([
+      move,
+      writeConfirmedYear({ dir, spotifyId: 'T1', year: 1977 }),
+      writeConfirmedYear({ dir, spotifyId: 'T9', year: 1999 }),
+    ]);
+
+    expect(file()).toContain(`A,One,1977,${link('T1')},confirmed`);
+    expect(readFileSync(path.join(dir, 'more.csv'), 'utf8')).toContain(`1999,${link('T9')},confirmed`);
+    expect(await store.get('years')).toBeNull();
+  });
+
+  it('does not count a `confirmed` row without a year as a newer year', async () => {
+    writeFileSync(path.join(dir, 'songs.csv'), `year,status,spotify\n,confirmed,${link('T1')}\n`);
+    await moveFixedYears({ store, dir, log });
+
+    expect(file()).toBe(`year,status,spotify\n1978,confirmed,${link('T1')}\n`);
   });
 
   it('does nothing without the key', async () => {

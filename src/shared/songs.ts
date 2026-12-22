@@ -1,8 +1,8 @@
 import type { CollectionCode } from './collections';
-import type { UnsureReason } from './years';
+import type { AiAnswer } from './years';
 
-/** `csv`: the year of the collection file. `spotify`: the file has no year, the year is from the Card in the game. */
-export const SONG_SOURCES = ['printed', 'csv', 'fixed', 'spotify'] as const;
+/** `csv`: the year of the collection file. `confirmed` and `auto-confirmed`: the same, and the host or the Year check confirmed it. `spotify`: the file has no year, the year is from the Card in the game. */
+export const SONG_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'spotify'] as const;
 export type SongSource = (typeof SONG_SOURCES)[number];
 
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
@@ -24,25 +24,31 @@ export type SongRow = {
   year: number;
   source: SongSource;
   unsure: boolean;
-  /** A Year check has a result for the song since the server started. */
+  /** The file has the result of a Year check, and the host did not confirm the year since. */
   isChecked: boolean;
-  originalYear?: number;
-  reason?: UnsureReason;
+  /** The other year that MusicBrainz gave. Without it, an Unsure year has no match in MusicBrainz. */
+  proposedMusicBrainz?: number;
+  /** Without it, AI was not asked. */
+  proposedAi?: AiAnswer;
   collections: CollectionCode[];
   switchedOn: boolean;
 };
 
 /**
  * `total`: rows that match the search and the tab. `scope`: songs of the collection filter. `switchedOff` and `unsure` count the
- * songs of `scope`.
+ * songs of `scope`. `toCheck`: the songs of the collection filter that a Year check of the filter would take now, without
+ * those that the current run has already.
  */
 export type SongsPage = {
   /** The first rows of the sorted list, up to the `limit` of the request. */
   items: SongRow[];
+  /** The song that the request names as `edited`, also when the search, the tab or the `limit` leaves it out. */
+  edited?: SongRow;
   total: number;
   scope: number;
   switchedOff: number;
   unsure: number;
+  toCheck: number;
   picked: CollectionCode[];
   available: { code: CollectionCode; name: string }[];
 };

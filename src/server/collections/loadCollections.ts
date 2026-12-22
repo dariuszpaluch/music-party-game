@@ -3,7 +3,8 @@ import path from 'path';
 import { z } from 'zod';
 
 import type { CollectionCode, CollectionInfo } from '../../shared/collections';
-import { parseCollectionCsv, type CollectionFileRow } from './parseCsv';
+import { mergeRepeats, parseCollectionRows, type CollectionFileRow } from './parseCsv';
+import { findDisputedSongs, findUnevenSongs, withSongYears } from './songYear';
 
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';
@@ -46,24 +47,29 @@ const readInfo = async (dir: string, file: string): Promise<z.infer<typeof infoS
   }
 };
 
-type CollectionRows = Pick<LoadedCollection, 'available' | 'broken' | 'rows' | 'skipped' | 'printed'>;
+type FileRows = Pick<LoadedCollection, 'available' | 'broken' | 'skipped'> & {
+  fileRows: CollectionFileRow[];
+  skippedConfirmed: string[];
+};
 
-const readRows = async (dir: string, file: string): Promise<CollectionRows> => {
+const readRows = async (dir: string, file: string): Promise<FileRows> => {
   const text = await readFile(path.join(dir, file), 'utf8').catch(() => '');
 
   if (text === '') {
-    return { available: false, broken: false, rows: [], skipped: 0, printed: false };
+    return { available: false, broken: false, fileRows: [], skipped: 0, skippedConfirmed: [] };
   }
 
   try {
-    return { available: true, broken: false, ...parseCollectionCsv(text) };
+    const { rows: fileRows, ...counts } = parseCollectionRows(text);
+
+    return { available: true, broken: false, fileRows, ...counts };
   } catch (error) {
     console.error(
       `[music-party] Collection file ${file} cannot be read:`,
       error instanceof Error ? error.message : error,
     );
 
-    return { available: false, broken: true, rows: [], skipped: 0, printed: false };
+    return { available: false, broken: true, fileRows: [], skipped: 0, skippedConfirmed: [] };
   }
 };
 
@@ -78,27 +84,53 @@ export const savedCodes = (
         : collections.find((collection) => collection.code.startsWith(`${code}-`))?.code) ?? code,
   );
 
+/**
+ * Every row has the one year of its song, with its status and Proposed year: the strongest in all files, whatever
+ * Collections are picked.
+ * `unevenSongs` holds the Spotify ids of the songs whose rows in the files have different years, statuses or Proposed
+ * years.
+ * `skippedConfirmed` holds the songs with a `confirmed` row that the game cannot read: the Year check must not write them.
+ * `disputedSongs` holds the songs with `confirmed` rows of different years. They are not in `unevenSongs`.
+ */
 export const loadCollections = async (
   dir: string,
-): Promise<{ folderFound: boolean; collections: LoadedCollection[] }> => {
+): Promise<{
+  folderFound: boolean;
+  collections: LoadedCollection[];
+  unevenSongs: string[];
+  skippedConfirmed: string[];
+  disputedSongs: string[];
+}> => {
   const files = await readdir(dir).catch(() => undefined);
   const csvFiles = (files ?? []).filter((name) => name.endsWith('.csv')).sort();
   const loaded = await Promise.all(
     csvFiles.map(async (file) => {
       const base = file.slice(0, -'.csv'.length);
-      const [info, rows] = await Promise.all([readInfo(dir, `${base}.json`), readRows(dir, file)]);
+      const [info, { fileRows, skippedConfirmed, ...state }] = await Promise.all([
+        readInfo(dir, `${base}.json`),
+        readRows(dir, file),
+      ]);
       const collection: LoadedCollection = {
         code: base,
         name: info.name ?? base,
         color: info.color ?? DEFAULT_COLOR,
         icon: info.icon ?? DEFAULT_ICON,
-        ...rows,
+        ...state,
+        rows: mergeRepeats(fileRows),
       };
 
-      return { order: info.order ?? ORDER_WHEN_MISSING, collection };
+      return { order: info.order ?? ORDER_WHEN_MISSING, collection, fileRows, skippedConfirmed };
     }),
   );
-  const collections = loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection);
+  const collections = withSongYears(loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection));
+  const skippedConfirmed = loaded.flatMap((file) => file.skippedConfirmed);
+  const allRows = loaded.flatMap(({ fileRows }) => fileRows);
 
-  return { folderFound: files !== undefined, collections };
+  return {
+    folderFound: files !== undefined,
+    collections,
+    unevenSongs: [...findUnevenSongs(allRows, skippedConfirmed).keys()],
+    skippedConfirmed,
+    disputedSongs: findDisputedSongs(allRows),
+  };
 };

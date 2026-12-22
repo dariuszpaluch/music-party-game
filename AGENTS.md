@@ -1,5 +1,18 @@
 # Music Party - rules for contributors and coding agents
 
+## This repository is public
+
+Anyone can read the code, the docs, every commit (also one that a later commit changes), the pull requests and the CI logs. A pushed secret stays public: replace it, do not only delete it.
+
+- Do not commit or write in a pull request: keys, tokens, `.env` values, private IP addresses or host names, home paths, private notes, or a link to them. In examples use made-up values, such as `192.168.1.10` and `<laptop-ip>`.
+- Do not commit real Collections. Tests and docs use the fixtures and `decks/sample/` with made-up Spotify ids.
+- Do not add ids of private tickets. Only the old-word lists (`docs/code-names.md`, `scripts/name-check/oldWords.ts`) have them.
+- Strangers run this app. Docs must work without knowledge of the author's network. A new env var goes to `.env.example` and `docs/setup.md`.
+- A guest on the network can call the host API when `HOST_KEY` is empty. Think of this guest, and of a CSV from a stranger, when you add a route, a paid API call or a file write.
+- Say in `docs/setup.md` which data the app sends to another service.
+- Do not describe an open security hole in an issue, a pull request or a commit. See [SECURITY.md](SECURITY.md).
+- Check the licence of a new dependency. Copied code or assets go to [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Docs
 
 - Docs live in `docs/features/<feature>.md` (index: `docs/features/README.md`). `docs/architecture.md` is the map of the code. `docs/party.md` is a how-to for the host at a party.

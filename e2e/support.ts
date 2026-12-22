@@ -92,6 +92,8 @@ export const test = base.extend<{
   clockMs: number;
   /** How long a phone may hold no stream before its player is an Away player, in ms. 0 = the minute of the app. */
   awayMs: number;
+  /** The Year check asks a fake AI about at most this many songs in one run. 0 = no AI key. */
+  aiLimit: number;
 }>({
   stealMs: [0, { option: true }],
   seed: [0, { option: true }],
@@ -101,14 +103,15 @@ export const test = base.extend<{
   collections: ['fixtures', { option: true }],
   clockMs: [0, { option: true }],
   awayMs: [0, { option: true }],
+  aiLimit: [0, { option: true }],
   party: async (
-    { page, browser, baseURL, stealMs, seed, covers, motion, stillShow, collections, clockMs, awayMs },
+    { page, browser, baseURL, stealMs, seed, covers, motion, stillShow, collections, clockMs, awayMs, aiLimit },
     use,
     testInfo,
   ) => {
     const url = baseURL ?? '';
     const created = await page.request.post(
-      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&collections=${collections}&clockMs=${clockMs}&awayMs=${awayMs}`,
+      `/__e2e/tenants?stealMs=${stealMs}&seed=${seed}&covers=${covers ? 1 : 0}&collections=${collections}&clockMs=${clockMs}&awayMs=${awayMs}&aiLimit=${aiLimit}`,
     );
     const { id } = (await created.json()) as { id: string };
     const cookie = { name: TENANT_COOKIE, value: id, url };
