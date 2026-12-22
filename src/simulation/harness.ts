@@ -117,14 +117,14 @@ export const writeTestCollections = async (): Promise<string> => {
         const year = yearOf(n);
         const id = String(n).padStart(4, '0');
 
-        return `${n},Artist-${id},Song-${id},${year},card,${linkOf(n)}`;
+        return `Artist-${id},Song-${id},${year},${linkOf(n)}`;
       });
 
       return writeFile(
         path.join(dir, `${code}.csv`),
         linkOnly
           ? ['spotify', ...Array.from({ length: to - from }, (_, i) => linkOf(from + i))].join('\n')
-          : ['card,artist,title,year,year_source,spotify', ...rows].join('\n'),
+          : ['artist,title,year,spotify', ...rows].join('\n'),
       );
     }),
   );
