@@ -211,9 +211,10 @@ export type CheckedYear = SongYear & { yearStatus: Exclude<SongYearStatus, 'conf
 /**
  * Writes the result of a Year check to every row of the song, in the same queue as `writeConfirmedYear` and with the
  * same errors. It replaces an older status and Proposed year. A write that fails part-way is not undone: the next
- * `copySongYears` makes the rows equal. Writes nothing and gives false when the files have another year for the song by
- * now, or a `confirmed` row, also one with a year that is not four digits. The change log gets its lines before a file
- * changes: when the log write fails, it throws and no file changed.
+ * `copySongYears` makes the rows equal. An older, stronger result can then come back: repeat the check. Writes nothing
+ * and gives false when the files have another year for the song by now, or a `confirmed` row, also one with a year that
+ * is not four digits. The change log gets its lines before a file changes: when the log write fails, it throws and no
+ * file changed.
  */
 export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: CheckedYear): Promise<boolean> =>
   inWriteQueue(async () => {
