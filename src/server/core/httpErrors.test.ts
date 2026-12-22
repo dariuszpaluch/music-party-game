@@ -86,7 +86,7 @@ describe('jsonErrorHandler', () => {
     app.post('/json', (_req, res) => res.end());
     app.use(jsonErrorHandler);
     server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, () => resolve(listening));
+      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
     });
     url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   });

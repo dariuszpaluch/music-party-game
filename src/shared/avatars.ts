@@ -1,17 +1,29 @@
-/** The pictures are `src/public/avatars/<id>.svg`. */
+/** The pictures are `src/public/avatars/<id>.svg`. A missing number is a removed avatar: do not use it again, old saved games can hold it. */
 export const AVATARS = [
   'avatar-1',
   'avatar-2',
   'avatar-3',
   'avatar-4',
   'avatar-5',
-  'avatar-6',
-  'avatar-7',
   'avatar-8',
   'avatar-9',
-  'avatar-10',
   'avatar-11',
   'avatar-12',
+  'avatar-13',
+  'avatar-15',
+  'avatar-17',
+  'avatar-18',
+  'avatar-20',
+  'avatar-21',
+  'avatar-22',
+  'avatar-23',
+  'avatar-24',
+  'avatar-25',
+  'avatar-26',
+  'avatar-27',
+  'avatar-28',
+  'avatar-30',
+  'avatar-31',
 ] as const;
 
 export type AvatarId = (typeof AVATARS)[number];

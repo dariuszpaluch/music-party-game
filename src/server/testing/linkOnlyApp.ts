@@ -44,7 +44,7 @@ export const startLinkOnlyApp = async ({
     covers,
   });
   const server = await new Promise<Server>((resolve) => {
-    const listening = app.listen(0, () => resolve(listening));
+    const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
   });
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const send = (method: string, route: string, body: unknown = {}, headers: Record<string, string> = {}) =>

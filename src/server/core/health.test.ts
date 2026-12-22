@@ -31,7 +31,7 @@ describe('/healthz backup age', () => {
 
     const app = createAppServer({ name: 'test', rootDir: os.tmpdir(), manifest: {}, sentryDsn: '', backupDir });
     const port = await new Promise<number>((resolve) => {
-      server = app.listen(0, () => {
+      server = app.listen(0, '127.0.0.1', () => {
         const address = server?.address();
         resolve(typeof address === 'object' && address ? address.port : 0);
       });
