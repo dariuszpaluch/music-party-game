@@ -223,7 +223,7 @@
 
 /* Lit: mouse over (only where a mouse can hover, so a tap does not stick) */
 @media (hover: hover) {
-  .button:enabled:not([aria-busy='true']):hover {
+  .button:enabled:not([aria-disabled='true']):hover {
     border-color: var(--btn-c);
     background: var(--btn-lit-bg);
     color: var(--btn-lit-fg);
@@ -245,8 +245,8 @@
 }
 
 /* Filled with light: being pressed, or a toggle that is on (a white toggle stays matte) */
-.button:enabled:not([aria-busy='true']):active,
-.button:enabled:not([aria-busy='true'], .inverse)[aria-pressed='true'] {
+.button:enabled:not([aria-disabled='true']):active,
+.button:enabled:not([aria-disabled='true'], .inverse)[aria-pressed='true'] {
   border-color: var(--btn-c);
   background: var(--btn-fill-bg);
   color: var(--btn-fill-fg);
@@ -254,12 +254,12 @@
   box-shadow: var(--btn-fill);
 }
 
-.button:enabled:not([aria-busy='true']):active {
+.button:enabled:not([aria-disabled='true']):active {
   transform: scale(0.97);
 }
 
-.button:enabled:not([aria-busy='true']):active:focus-visible,
-.button:enabled:not([aria-busy='true'], .inverse)[aria-pressed='true']:focus-visible {
+.button:enabled:not([aria-disabled='true']):active:focus-visible,
+.button:enabled:not([aria-disabled='true'], .inverse)[aria-pressed='true']:focus-visible {
   box-shadow:
     0 0 0 3px var(--bg),
     0 0 0 5px var(--btn-c),
@@ -300,6 +300,11 @@
 .dashed:disabled {
   --btn-fg: var(--text-3);
   --btn-bw: 2px;
+}
+
+.button[aria-disabled='true']:not([aria-busy='true']) {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .text {

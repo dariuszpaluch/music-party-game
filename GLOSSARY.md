@@ -67,29 +67,34 @@ _PL_: karta na start
 
 ### Years
 
-**Printed year**:
-The year printed on the card of a **Song** in a printed **Collection**. It is never checked.
-_PL_: rok z karty
-
 **Year check**:
-The host's look-up of the **Original year** of **Songs** in MusicBrainz.
+The host's check of the **Collection year** of **Songs**. It looks up the **Original year** in MusicBrainz. With an API key it also asks AI when MusicBrainz does not confirm the **Collection year**. It saves a **Year status** for each checked **Song** in the CSV.
 _PL_: sprawdzanie lat
 
 **Collection year**:
-The year of a **Song** in its collection file (the CSV). The **Deck** uses it, unless the **Song** has a **Printed year**.
+The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it.
 _PL_: rok z CSV
 
 **Original year**:
-The year of the first release of a **Song**, found by a **Year check**. The server keeps it only in memory, and it never changes the year of a **Card**.
+The year of the first release of a **Song**. A **Year check** looks it up in MusicBrainz, and AI can give a second opinion. When both give the same year, it becomes the **Collection year**. A **Year check** never changes the year of a **Card**.
 _PL_: rok z MusicBrainz
 
+**Proposed year**:
+The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too.
+
+**AI answer**:
+What AI says about the **Original year** of a **Song** in a **Year check**: a year or `unknown` (the `proposed_ai` column of the CSV). An empty cell means that AI was not asked.
+
 **Unsure year**:
-A **Song** whose **Original year** differs from its **Collection year**. The Song list warns until the host keeps the **Collection year** or types a year, or until the server restarts.
+The **Collection year** of a **Song** with the **Year status** `to-confirm`: the **Year check** found another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
 _PL_: niepewny rok
 
-**Fixed year**:
-A **Collection year** that the host confirmed or typed. The app writes it into the CSV row with the `year_checked` mark. A **Year check** never checks it again.
-_PL_: rok ustawiony ręcznie
+**Year status**:
+The word in the `status` column of the CSV. It says who settled the **Collection year** of a **Song**. `confirmed`: the host chose it. `auto-confirmed`: the **Year check** confirmed it. `to-confirm`: the host must decide. An empty or unknown value means "not checked".
+
+**Confirmed year**:
+A **Collection year** that the host chose (`confirmed`) or that the **Year check** confirmed (`auto-confirmed`). The **Year status** says it. A **Year check** does not check it again by itself.
+_PL_: rok potwierdzony
 
 ### Players
 

@@ -6,9 +6,15 @@ import { useTvText } from './tvLang';
 import { useYears } from './useYears';
 import { YearsBar } from './YearsBar';
 
-export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): ReactNode => {
+type YearsPanelProps = {
+  onShowUnsure: () => void;
+  /** A new value reads the numbers again. */
+  refreshKey?: string | null;
+};
+
+export const YearsPanel = ({ onShowUnsure, refreshKey }: YearsPanelProps): ReactNode => {
   const t = useTvText();
-  const { status, failed, start } = useYears();
+  const { status, failed, start } = useYears({ refreshKey });
 
   if (!status) {
     return failed ? <p className={styles.problem}>{t.yearsFailed}</p> : null;
@@ -35,10 +41,13 @@ export const YearsPanel = ({ onShowUnsure }: { onShowUnsure: () => void }): Reac
           <strong data-testid="years-percent">{job.total ? Math.round((job.done / job.total) * 100) : 0}%</strong>
         </div>
         <YearsBar done={job.done} total={job.total} />
+        <p className={styles.summary} data-testid="years-left">
+          {t.yearsLeft(job.left)}
+        </p>
       </div>
       {job.stopped && !job.running && (
         <p className={styles.problem} role="alert" data-testid="years-stopped">
-          {t.yearsStopped}
+          {t.yearsStopped[job.stopped]}
         </p>
       )}
       {failed && (

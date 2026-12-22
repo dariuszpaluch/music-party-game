@@ -25,6 +25,7 @@ const PAGE: SongsPage = {
   scope: 3,
   switchedOff: 0,
   unsure: 0,
+  toCheck: 2,
   picked: ['fx-mixed'],
   available: [{ code: 'fx-mixed', name: 'Mixed' }],
 };
@@ -32,10 +33,12 @@ const IDLE: YearCheckStatus = {
   running: false,
   done: 0,
   total: 3,
+  left: 3,
   unsure: 0,
-  stopped: false,
+  stopped: null,
   current: null,
   queued: [],
+  run: { done: 0, left: 0 },
 };
 
 const SEARCH_WAIT_MS = 300;
@@ -151,15 +154,56 @@ describe('SongListScreen', () => {
     expect(byTestId('songs-selection')).toEqual([]);
   });
 
-  it('shows a small Year check progress only while a check runs', async () => {
-    job = { ...IDLE, running: true, done: 1, queued: ['T2'] };
+  it('starts the Year check of the Collection filter, whatever the tab', async () => {
     await open();
-    expect(byTestId('year-check-progress')[0].textContent).toContain('Sprawdzam lata · 1 z 3');
+    expect(byTestId('songs-check-collection')[0].textContent).toBe('Sprawdź lata (2)');
+    await click(byTestId('songs-check-collection')[0]);
+    await click(
+      [...container.querySelectorAll<HTMLElement>('[role="radio"]')].find(
+        ({ textContent }) => textContent === 'Wyłączone',
+      )!,
+    );
+    const filter = byTestId<HTMLSelectElement>('songs-collection')[0];
+
+    for (const value of ['fx-mixed', 'all']) {
+      await act(async () => {
+        filter.value = value;
+        filter.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await click(byTestId('songs-check-collection')[0]);
+    }
+
+    expect(posts()).toEqual(
+      ['picked', 'fx-mixed', 'all'].map((collection) => ({
+        url: '/api/host/years/check',
+        method: 'POST',
+        body: { collection },
+      })),
+    );
+  });
+
+  it('has no button for the Collection filter when the check has nothing to take there', async () => {
+    PAGE.toCheck = 0;
+
+    try {
+      await open();
+      expect(byTestId('song-row')).toHaveLength(3);
+      expect(byTestId('songs-check-collection')).toEqual([]);
+    } finally {
+      PAGE.toCheck = 2;
+    }
+  });
+
+  it('shows the songs of the run, done and left, only while a check runs', async () => {
+    job = { ...IDLE, running: true, total: 90, done: 40, queued: ['T2'], run: { done: 1, left: 2 } };
+    await open();
+    expect(byTestId('year-check-progress')[0].textContent).toContain('Sprawdzam lata · gotowe: 1 · zostało: 2');
+    expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('3');
     expect(byTestId('years-band')).toEqual([]);
   });
 
   it('"Zostaw" writes the year, and says so in the list when the CSV folder is read only', async () => {
-    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, originalYear: 1999 };
+    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, proposedMusicBrainz: 1999 };
     globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
       init?.method === 'PUT'
         ? fakeFetch(input, init).then(
@@ -175,7 +219,6 @@ describe('SongListScreen', () => {
 
     try {
       await open();
-      await click(byTestId('song-source')[0]);
       await click(byTestId('song-keep-year')[0]);
       expect(calls.filter(({ method }) => method === 'PUT')).toEqual([
         { url: '/api/host/songs/T1/year', method: 'PUT', body: { year: 2006 } },
@@ -186,7 +229,7 @@ describe('SongListScreen', () => {
     }
   });
   it('sends one year write at a time: a second click while the first write runs sends nothing', async () => {
-    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, originalYear: 1999 };
+    PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, proposedMusicBrainz: 1999 };
     let finish = (): void => undefined;
     globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
       init?.method === 'PUT'
@@ -202,9 +245,8 @@ describe('SongListScreen', () => {
 
     try {
       await open();
-      await click(byTestId('song-source')[0]);
       await click(byTestId('song-keep-year')[0]);
-      await click(byTestId('song-use-original-year')[0]);
+      await click(byTestId('song-use-year')[0]);
       expect(puts()).toHaveLength(1);
 
       await act(async () => finish());
@@ -213,5 +255,153 @@ describe('SongListScreen', () => {
     } finally {
       PAGE.items[0] = song('T1', 'Baśka');
     }
+  });
+
+  describe('when the list changes', () => {
+    const SETTLE_MS = 600;
+    const unsureSong = (spotifyId: string): SongRow => ({
+      ...song(spotifyId, spotifyId),
+      unsure: true,
+      isChecked: true,
+      proposedMusicBrainz: 1999,
+    });
+    const pageOf = (items: SongRow[], toCheck = 2): SongsPage => ({ ...PAGE, items, total: items.length, toCheck });
+    const filter = (): HTMLSelectElement => byTestId<HTMLSelectElement>('songs-collection')[0];
+    const puts = (): string[] => calls.filter(({ method }) => method === 'PUT').map(({ url }) => url);
+    const isLocked = (button: HTMLElement): boolean => button.getAttribute('aria-disabled') === 'true';
+    const settle = (): Promise<unknown> => act(() => new Promise((resolve) => setTimeout(resolve, SETTLE_MS)));
+
+    let page: SongsPage;
+    let answerPage: (url: string) => Promise<Response>;
+    let answerPut: () => Promise<Response>;
+
+    beforeEach(() => {
+      page = pageOf([unsureSong('T1'), unsureSong('T2'), unsureSong('T3')]);
+      answerPage = () => Promise.resolve(answer(page));
+      answerPut = () => Promise.resolve({ ok: true, status: 204 } as Response);
+      globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const recorded = fakeFetch(input, init);
+
+        if (init?.method === 'PUT') {
+          return recorded.then(answerPut);
+        }
+
+        return String(input).startsWith('/api/host/songs?') ? recorded.then(() => answerPage(String(input))) : recorded;
+      }) as typeof fetch;
+    });
+
+    const chooseFilter = (value: string): Promise<void> =>
+      act(async () => {
+        filter().value = value;
+        filter().dispatchEvent(new Event('change', { bubbles: true }));
+      });
+
+    it('takes no second click of a double-click on the row that moved under the mouse', async () => {
+      await open();
+
+      answerPut = () => {
+        page = pageOf([unsureSong('T2'), unsureSong('T3')]);
+
+        return Promise.resolve({ ok: true, status: 204 } as Response);
+      };
+
+      await click(byTestId('song-keep-year')[0]);
+      expect(byTestId('song-row')).toHaveLength(2);
+      expect([...byTestId('song-keep-year'), ...byTestId('song-use-year')].every(isLocked)).toBe(true);
+      await click(byTestId('song-keep-year')[0]);
+      expect(puts()).toEqual(['/api/host/songs/T1/year']);
+
+      await settle();
+      expect(byTestId('song-keep-year').some(isLocked)).toBe(false);
+      await click(byTestId('song-keep-year')[0]);
+      expect(puts()).toEqual(['/api/host/songs/T1/year', '/api/host/songs/T2/year']);
+    });
+
+    it('disables the year buttons for a moment when a row above gets its own year buttons', async () => {
+      page = pageOf([song('T1', 'T1'), unsureSong('T2')]);
+      await open();
+      page = pageOf([unsureSong('T1'), unsureSong('T2')]);
+      await click(byTestId('song-switch')[0]);
+      expect(byTestId('song-keep-year').map(isLocked)).toEqual([true, true]);
+      await settle();
+      expect(byTestId('song-keep-year').map(isLocked)).toEqual([false, false]);
+    });
+
+    it('disables the year buttons of every row during a save, and the clicked one keeps the focus', async () => {
+      let finish = (): void => undefined;
+      answerPut = () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ok: true, status: 204 } as Response);
+        });
+      await open();
+      byTestId('song-keep-year')[0].focus();
+      await click(byTestId('song-keep-year')[0]);
+      expect(byTestId('song-keep-year').map(isLocked)).toEqual([true, true, true]);
+      expect(document.activeElement).toBe(byTestId('song-keep-year')[0]);
+      await act(async () => finish());
+      expect(byTestId('song-keep-year').map(isLocked)).toEqual([false, false, false]);
+    });
+
+    it.each<[string, SongRow[], string]>([
+      ['the row, when it stays', [song('T1', 'T1'), unsureSong('T2')], 'T1'],
+      ['the next row, when the row leaves the tab', [unsureSong('T2')], 'T2'],
+    ])('moves the focus after a year choice to %s', async (_, items, focused) => {
+      page = pageOf([unsureSong('T1'), unsureSong('T2')]);
+      await open();
+      page = pageOf(items);
+      byTestId('song-keep-year')[0].focus();
+      await click(byTestId('song-keep-year')[0]);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(`Zaznacz: ${focused}`);
+    });
+
+    it('moves the focus to the filter after a year choice that empties the list, and after a check start', async () => {
+      page = pageOf([unsureSong('T1')]);
+      await open();
+      page = pageOf([]);
+      byTestId('song-keep-year')[0].focus();
+      await click(byTestId('song-keep-year')[0]);
+      expect(document.activeElement).toBe(filter());
+
+      page = pageOf([], 0);
+      byTestId('songs-check-collection')[0].focus();
+      await click(byTestId('songs-check-collection')[0]);
+      expect(byTestId('songs-check-collection')).toEqual([]);
+      expect(document.activeElement).toBe(filter());
+    });
+
+    it('shows the check button only when the loaded page is of the selected filter, and names the filter', async () => {
+      await open();
+      expect(byTestId('songs-check-collection')[0].getAttribute('aria-label')).toBe(
+        'Sprawdź lata (2): Wybrane kolekcje (1)',
+      );
+      let finish = (): void => undefined;
+      answerPage = () =>
+        new Promise((resolve) => {
+          finish = () => resolve(answer({ ...page, toCheck: 7 }));
+        });
+      await chooseFilter('all');
+      expect(byTestId('songs-check-collection')).toEqual([]);
+      await act(async () => finish());
+      expect(byTestId('songs-check-collection')[0].getAttribute('aria-label')).toBe(
+        'Sprawdź lata (7): Wszystkie kolekcje',
+      );
+    });
+
+    it('shows the new year in the open editor when the check settles the song and it leaves the tab', async () => {
+      page = pageOf([unsureSong('T1'), unsureSong('T2')]);
+      await open();
+      await click(byTestId('song-edit')[0]);
+      expect(calls.at(-1)!.url).toContain('edited=T1');
+      page = { ...pageOf([unsureSong('T2')]), edited: { ...song('T1', 'T1'), year: 1973, source: 'auto-confirmed' } };
+      await click(byTestId('song-switch')[1]);
+      expect(byTestId<HTMLInputElement>('song-edit-year')[0].value).toBe('1973');
+    });
+
+    it('reads the list again after a check start that begins no run', async () => {
+      await open();
+      page = { ...page, toCheck: 0 };
+      await click(byTestId('songs-check-collection')[0]);
+      expect(byTestId('songs-check-collection')).toEqual([]);
+    });
   });
 });

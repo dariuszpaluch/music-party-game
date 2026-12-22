@@ -18,7 +18,9 @@ import { createFakeMusic } from './server/music/fakeMusic';
 import type { MusicBackend } from './server/music/musicPlayer';
 import { createSpotifyMusic } from './server/music/spotifyMusic';
 import type { PageAssets } from './server/web/pageAssets';
+import { createClaudeYears } from './server/years/claudeYears';
 import { createMusicBrainz } from './server/years/musicBrainz';
+import type { YearAi } from './server/years/yearCheck';
 
 /** Spotify takes an `http` return address only on this IP, so locally the TV runs here too. */
 export const LOOPBACK_HOST = '127.0.0.1';
@@ -48,6 +50,12 @@ const musicFromEnv = (store: Kv): MusicBackend => {
 
 export const logLine = (line: string): void => console.info(`${new Date().toISOString()} [${NAME}] ${line}`);
 
+const yearAiFromEnv = (log: Log): YearAi | undefined => {
+  const { anthropicApiKey: apiKey, yearAiModel: model, yearAiLimit: limit } = config;
+
+  return apiKey ? { client: createClaudeYears({ apiKey, model, log }), limit } : undefined;
+};
+
 export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLine) => {
   const version = buildVersion(path.join(config.rootDir, 'public'));
   initErrorTracking({ appName: NAME, release: version });
@@ -65,6 +73,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
     music: musicFromEnv(store),
     collectionsDir: config.collectionsDir,
     musicBrainz: createMusicBrainz({ contact: config.musicBrainzContact }),
+    yearAi: yearAiFromEnv(log),
     covers: createCoverLookup(),
     version,
     pageAssets,

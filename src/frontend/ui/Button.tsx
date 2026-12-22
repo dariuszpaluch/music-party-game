@@ -99,7 +99,7 @@ export const Button = ({
       className={classes}
       aria-pressed={pressed}
       aria-busy={loading || undefined}
-      aria-disabled={loading || undefined}
+      aria-disabled={loading || rest['aria-disabled']}
       onClick={(event) => {
         if (loading) {
           return event.preventDefault();

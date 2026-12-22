@@ -1,11 +1,10 @@
 /** The CSV file name without `.csv` (`rock-classics.csv` -> `rock-classics`). */
 export type CollectionCode = string;
 
-/** `printed`: every CSV row has `year_source` `card`, so the year is the one printed on the card. */
-export type CollectionInfo = { code: CollectionCode; name: string; color: string; icon: string; printed: boolean };
+export type CollectionInfo = { code: CollectionCode; name: string; color: string; icon: string };
 
 /**
- * `year` is the Fixed year, the Printed year, the `ok` Original year or the collection year, in that order.
+ * `year` is the year of the strongest row of the song in all collection files: a Confirmed year, then the earliest year.
  * An empty title or artist, or no year: the collection file does not have it, Spotify gives it in a game.
  */
 export type Song = {

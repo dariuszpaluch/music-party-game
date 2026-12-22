@@ -10,13 +10,20 @@ import {
 } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
 import type { SongSource, SongTab } from '../../shared/songs';
-import type { UnsureReason } from '../../shared/years';
+import type { YearCheckStop } from '../../shared/years';
 import type { PositionBounds } from './timeline';
 
 export const LANGS = ['pl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 export type JoinProblem = JoinError | 'failed';
 export type GameProblem = GameError | 'failed';
+
+/** Who gives a year of a song: the collection file, or the Year check. */
+export type YearSource = 'csv' | 'musicBrainz' | 'ai';
+
+const YEAR_SOURCE_NAMES: Record<YearSource, string> = { csv: 'CSV', musicBrainz: 'MusicBrainz', ai: 'AI' };
+
+const sourceNames = (sources: YearSource[]): string => sources.map((source) => YEAR_SOURCE_NAMES[source]).join(' + ');
 
 const LANG_KEY = 'music-party-lang';
 
@@ -143,34 +150,30 @@ const pl = {
   } satisfies Record<MusicProblem, string>,
   collectionsFolderMissing: 'Nie widzę folderu z kolekcjami. Sprawdź, czy folder jest dostępny dla serwera.',
   collectionsFileBroken: 'plik uszkodzony',
-  collectionsPrintedTitle: 'Rok z pliku',
-  collectionsOtherTitle: 'Rok ze Spotify',
-  collectionsPrintedSource: 'Tytuł i wykonawca: Spotify. Rok: z pliku CSV kolekcji.',
-  collectionsOtherSource:
-    'Tytuł, wykonawca i rok: Spotify. Rok bywa rokiem remastera albo składanki - popraw go na liście piosenek.',
+  collectionsLabel: 'Kolekcje',
   collectionsFailed: 'Nie udało się zapisać kolekcji. Spróbuj ponownie.',
   yearCheck: 'Sprawdź lata w MusicBrainz',
   yearCheckRunning: 'Sprawdzam…',
   yearsHint:
-    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje inny rok, piosenka ma ostrzeżenie do Twojej decyzji albo do restartu serwera.',
+    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje ten sam rok, piosenka jest sprawdzona. Gdy podaje inny albo nie zna piosenki, gra pyta AI (jeśli serwer ma klucz API). Gdy AI podaje ten sam rok co MusicBrainz, piosenka dostaje ten rok. W innym razie ma ostrzeżenie do Twojej decyzji. Wynik zostaje w pliku.',
   yearsProgress: (done: number, total: number) =>
     `Sprawdzono ${done} z ${total} ${total === 1 ? 'piosenki' : 'piosenek'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Niepewne · ${unsure} z ${checked}`,
   yearsShowUnsure: 'Pokaż na liście piosenek',
   yearsProgressLabel: 'Postęp sprawdzania lat',
-  yearCheckProgress: (done: number, total: number) => `Sprawdzam lata · ${done} z ${total}`,
+  yearCheckProgress: (done: number, left: number) => `Sprawdzam lata · gotowe: ${done} · zostało: ${left}`,
   yearsStop: 'Zatrzymaj',
-  yearsStopped: 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
+  yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
+  yearsStopped: {
+    'look-up-failed': 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
+    'ai-failed':
+      'Sprawdzanie przerwało się: AI nie odpowiada. Sprawdź klucz API i środki na koncie. Powód jest w logu serwera.',
+    'ai-limit-reached':
+      'Sprawdzanie stanęło: to już limit pytań do AI na jedno uruchomienie. Uruchom je jeszcze raz, aby sprawdzić resztę.',
+    'collections-read-only': 'Sprawdzanie przerwało się: folder z plikami CSV jest tylko do odczytu.',
+    'year-not-written': 'Sprawdzanie przerwało się: nie udało się zapisać pliku w folderze z plikami CSV.',
+  } satisfies Record<YearCheckStop, string>,
   yearsFailed: 'Nie udało się połączyć z serwerem. Spróbuj ponownie.',
-  yearsCollection: 'Kolekcja',
-  yearsMb: 'MusicBrainz',
-  yearsReasons: {
-    'no-match': 'brak dopasowania w MusicBrainz',
-    'later-than-collection': 'rok z MusicBrainz jest późniejszy niż rok z kolekcji',
-    'candidates-disagree': 'wyniki się różnią i są daleko od roku z kolekcji',
-    'single-hit-far': 'tylko jeden wynik, daleko od roku z kolekcji',
-    'no-clear-earliest': 'wyniki się różnią i brak jasnego najstarszego',
-  } satisfies Record<UnsureReason, string>,
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
   startGame: 'Start gry',
   starting: 'Zaczynam…',
@@ -185,8 +188,6 @@ const pl = {
   spotifyAlertLead: 'Bez tego piosenki nie zagrają.',
   spotifyAlertButton: 'Połącz',
   spotifyAlertAgain: 'Zaloguj',
-  collectionsPrintedGroup: 'Rok z pliku',
-  collectionsOtherGroup: 'Rok ze Spotify',
   collectionSongs: (n: number) => `${n} ${plPlural(n, ['piosenka', 'piosenki', 'piosenek'])}`,
   collectionsPicked: (collections: number, songs: number) =>
     `${collections} ${plPlural(collections, ['kolekcja', 'kolekcje', 'kolekcji'])} · ${songs} ${plPlural(songs, ['piosenka', 'piosenki', 'piosenek'])}`,
@@ -473,21 +474,19 @@ const pl = {
     preview: 'Odsłuch · sprawdź',
   },
   songsSources: {
-    printed: 'z karty',
     csv: 'z CSV',
-    fixed: 'z CSV · potwierdzony',
+    confirmed: 'z CSV · potwierdzony',
+    'auto-confirmed': 'z CSV · sprawdzony',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
-  songsOtherYear: (originalYear: number) => `MusicBrainz: ${originalYear}`,
-  songsOtherYearChoose: (year: number, originalYear: number) =>
-    `Rok się różni: CSV ${year}, MusicBrainz ${originalYear}. Wybierz rok`,
-  songsYearChoice: 'MusicBrainz podaje inny rok. Który zostawić?',
-  songsKeepYear: (year: number) => `Zostaw ${year} · CSV`,
-  songsUseOriginalYear: (originalYear: number) => `${originalYear} · MusicBrainz`,
+  songsYearChoice: (title: string) => `Wybór roku: ${title}`,
+  songsNoMusicBrainzYear: 'MusicBrainz: brak',
+  songsNoAiYear: 'AI: nie zna roku',
+  songsKeepYear: (year: number, sources: YearSource[]) => `Zostaw ${year} · ${sourceNames(sources)}`,
+  songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Wpisz rok',
   songsYearProblems: {
     'collections-read-only': 'Nie zapisano roku: folder z plikami CSV jest tylko do odczytu. Rok się nie zmienił.',
-    'year-printed': 'Rok z karty nie zmienia się w aplikacji.',
     'year-not-written':
       'Nie zapisano roku: żaden plik CSV, do którego można pisać, nie ma tej piosenki. Rok się nie zmienił.',
   },
@@ -498,10 +497,9 @@ const pl = {
     artist: 'Wykonawca',
     year: 'Rok',
     status: {
-      fixed: 'ustawiony ręcznie',
-      unsure: 'inny rok w MusicBrainz',
+      confirmed: 'potwierdzony',
+      unsure: 'niepewny rok',
     },
-    useMb: (year: number) => `Użyj roku ${year} (MusicBrainz)`,
     cancel: 'Anuluj',
     save: 'Zapisz',
     saving: 'Zapisuję…',
@@ -534,6 +532,8 @@ const pl = {
   songsSwitchOff: 'Wyłącz',
   songsSwitchOn: 'Włącz',
   songsCheckYears: 'Sprawdź rok',
+  songsCheckCollection: (n: number) => `Sprawdź lata (${n})`,
+  songsCheckCollectionAria: (n: number, filter: string) => `Sprawdź lata (${n}): ${filter}`,
   songsUnselect: 'Odznacz',
   lobbySettingsClose: 'Gotowe',
   timesTitle: 'Czasy',
@@ -564,7 +564,7 @@ const pl = {
   answerModes: { type: 'Wpisywany', voice: 'Na głos' } satisfies Record<AnswerMode, string>,
   answerModeHint: (seconds: number) => `Tak podają tytuł wszyscy gracze. Na tytuł i wykonawcę mają ${seconds} s.`,
   playingTo: 'Gramy do',
-  yearsTitle: 'Lata ze Spotify',
+  yearsTitle: 'Lata piosenek',
   replaySong: 'Zagraj od nowa',
   endGame: 'Zakończ grę',
   confirmEndGame: 'Zakończyć grę?',
@@ -784,33 +784,29 @@ const en: Dictionary = {
   },
   collectionsFolderMissing: 'Cannot see the collections folder. Check that the folder is available to the server.',
   collectionsFileBroken: 'file damaged',
-  collectionsPrintedTitle: 'Year from the file',
-  collectionsOtherTitle: 'Year from Spotify',
-  collectionsPrintedSource: 'Title and artist: Spotify. Year: from the collection CSV file.',
-  collectionsOtherSource:
-    'Title, artist and year: Spotify. The year can be a remaster or compilation year - fix it on the song list.',
+  collectionsLabel: 'Collections',
   collectionsFailed: 'Could not save the collections. Try again.',
   yearCheck: 'Check years in MusicBrainz',
   yearCheckRunning: 'Checking…',
   yearsHint:
-    'Applies to songs with a year in the CSV file. When MusicBrainz gives another year, the song has a warning until you decide or the server restarts.',
+    'Applies to songs with a year in the CSV file. When MusicBrainz gives the same year, the song is checked. When it gives another year or does not know the song, the game asks AI (if the server has an API key). When AI gives the same year as MusicBrainz, the song gets that year. If not, the song has a warning until you decide. The file keeps the result.',
   yearsProgress: (done: number, total: number) => `Checked ${done} of ${total} ${total === 1 ? 'song' : 'songs'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Unsure · ${unsure} of ${checked}`,
   yearsShowUnsure: 'Show on the song list',
   yearsProgressLabel: 'Year check progress',
-  yearCheckProgress: (done: number, total: number) => `Checking years · ${done} of ${total}`,
+  yearCheckProgress: (done: number, left: number) => `Checking years · done: ${done} · left: ${left}`,
   yearsStop: 'Stop',
-  yearsStopped: 'The check stopped. Start it again - it continues where it stopped.',
+  yearsLeft: (left: number) => `Still to check: ${left}`,
+  yearsStopped: {
+    'look-up-failed': 'The check stopped. Start it again - it continues where it stopped.',
+    'ai-failed':
+      'The check stopped: AI does not answer. Check the API key and the credits of the account. The server log has the reason.',
+    'ai-limit-reached':
+      'The check stopped: it reached the limit of AI questions for one run. Start it again to check the rest.',
+    'collections-read-only': 'The check stopped: the CSV folder is read only.',
+    'year-not-written': 'The check stopped: a file in the CSV folder could not be written.',
+  } satisfies Record<YearCheckStop, string>,
   yearsFailed: 'Could not reach the server. Try again.',
-  yearsCollection: 'Collection',
-  yearsMb: 'MusicBrainz',
-  yearsReasons: {
-    'no-match': 'no match in MusicBrainz',
-    'later-than-collection': 'the original year is later than the year in the collection',
-    'candidates-disagree': 'results disagree and are far from the collection year',
-    'single-hit-far': 'only one result, far from the collection year',
-    'no-clear-earliest': 'results disagree and none is clearly the earliest',
-  },
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
   startGame: 'Start the game',
   starting: 'Starting…',
@@ -825,8 +821,6 @@ const en: Dictionary = {
   spotifyAlertLead: 'Without it no song will play.',
   spotifyAlertButton: 'Connect',
   spotifyAlertAgain: 'Log in',
-  collectionsPrintedGroup: 'Year from the file',
-  collectionsOtherGroup: 'Year from Spotify',
   collectionSongs: (n: number) => `${n} ${n === 1 ? 'song' : 'songs'}`,
   collectionsPicked: (collections: number, songs: number) =>
     `${collections} ${collections === 1 ? 'collection' : 'collections'} · ${songs} ${songs === 1 ? 'song' : 'songs'}`,
@@ -1112,21 +1106,19 @@ const en: Dictionary = {
     preview: 'Preview · check',
   },
   songsSources: {
-    printed: 'printed',
     csv: 'from the CSV',
-    fixed: 'from the CSV · confirmed',
+    confirmed: 'from the CSV · confirmed',
+    'auto-confirmed': 'from the CSV · checked',
     spotify: 'Spotify',
   } satisfies Record<SongSource, string>,
-  songsOtherYear: (originalYear: number) => `MusicBrainz: ${originalYear}`,
-  songsOtherYearChoose: (year: number, originalYear: number) =>
-    `The years differ: CSV ${year}, MusicBrainz ${originalYear}. Choose the year`,
-  songsYearChoice: 'MusicBrainz gives another year. Which one stays?',
-  songsKeepYear: (year: number) => `Keep ${year} · CSV`,
-  songsUseOriginalYear: (originalYear: number) => `${originalYear} · MusicBrainz`,
+  songsYearChoice: (title: string) => `Year choice: ${title}`,
+  songsNoMusicBrainzYear: 'MusicBrainz: none',
+  songsNoAiYear: 'AI: does not know the year',
+  songsKeepYear: (year: number, sources: YearSource[]) => `Keep ${year} · ${sourceNames(sources)}`,
+  songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Type a year',
   songsYearProblems: {
     'collections-read-only': 'The year was not saved: the CSV folder is read only. The year did not change.',
-    'year-printed': 'A printed year does not change in the app.',
     'year-not-written': 'The year was not saved: no writable CSV file holds this song. The year did not change.',
   },
   songsEdit: (title: string) => `Edit: ${title}`,
@@ -1136,10 +1128,9 @@ const en: Dictionary = {
     artist: 'Artist',
     year: 'Year',
     status: {
-      fixed: 'set by hand',
-      unsure: 'another year in MusicBrainz',
+      confirmed: 'confirmed',
+      unsure: 'unsure year',
     },
-    useMb: (year: number) => `Use year ${year} (MusicBrainz)`,
     cancel: 'Cancel',
     save: 'Save',
     saving: 'Saving…',
@@ -1172,6 +1163,8 @@ const en: Dictionary = {
   songsSwitchOff: 'Switch off',
   songsSwitchOn: 'Switch on',
   songsCheckYears: 'Check year',
+  songsCheckCollection: (n: number) => `Check years (${n})`,
+  songsCheckCollectionAria: (n: number, filter: string) => `Check years (${n}): ${filter}`,
   songsUnselect: 'Clear selection',
   lobbySettingsClose: 'Done',
   timesTitle: 'Times',
@@ -1203,7 +1196,7 @@ const en: Dictionary = {
   answerModeHint: (seconds: number) =>
     `Every player gives the title this way. They have ${seconds} s for the title and the artist.`,
   playingTo: 'Playing to',
-  yearsTitle: 'Years from Spotify',
+  yearsTitle: 'Song years',
   replaySong: 'Replay song',
   endGame: 'End game',
   confirmEndGame: 'End the game?',

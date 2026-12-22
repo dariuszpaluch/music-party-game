@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import type { SongCollectionFilter } from '../../shared/songs';
 import type { YearsStatus } from '../../shared/years';
 
 const POLL_MS = 1500;
+
+type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
 
 const request = async (path: string, post: boolean, body?: unknown): Promise<YearsStatus> => {
   const res = await fetch(`/api/host/years${path}`, {
@@ -18,8 +21,11 @@ const request = async (path: string, post: boolean, body?: unknown): Promise<Yea
   return (await res.json()) as YearsStatus;
 };
 
-/** The TV polls instead of using the game stream: the check is a host tool, outside the game state. */
-export const useYears = () => {
+/**
+ * The TV polls instead of using the game stream: the check is a host tool, outside the game state. A new `refreshKey`
+ * reads the status again.
+ */
+export const useYears = ({ refreshKey }: { refreshKey?: string | null } = {}) => {
   const [status, setStatus] = useState<YearsStatus>();
   const [failed, setFailed] = useState(false);
   const running = status?.job.running ?? false;
@@ -33,7 +39,7 @@ export const useYears = () => {
       .catch(() => setFailed(true));
   }, []);
 
-  useEffect(() => void run(request('', false)), [run]);
+  useEffect(() => void run(request('', false)), [run, refreshKey]);
   useEffect(() => {
     if (!running) {
       return undefined;
@@ -44,7 +50,7 @@ export const useYears = () => {
     return () => clearInterval(timer);
   }, [running, run]);
 
-  const start = useCallback((spotifyIds?: string[]) => run(request('/check', true, { spotifyIds })), [run]);
+  const start = useCallback((songs: SongChoice = { collection: 'all' }) => run(request('/check', true, songs)), [run]);
   const stop = useCallback(() => run(request('/stop', true)), [run]);
 
   return { status, failed, start, stop };
