@@ -4,6 +4,7 @@ import path from 'path';
 
 import {
   parseCollectionCsv,
+  readCsvCells,
   spotifyIdOf,
   STATUS_COLUMN,
   type CollectionFileRow,
@@ -182,12 +183,50 @@ const findRow = (text: string, spotifyId: string): CollectionFileRow | undefined
   }
 };
 
+const hasSameCells = (row: string[], other: string[]): boolean =>
+  Array.from({ length: Math.max(row.length, other.length) }).every(
+    (_, column) => (row[column] ?? '') === (other[column] ?? ''),
+  );
+
+/** There is no backup of the files, so the reader checks the new text before it replaces the old one. */
+const isOnlyYearChanged = (before: string, after: string, spotifyId: string, year: number): boolean => {
+  const old = readCsvCells(before);
+  const { names, rows } = readCsvCells(after);
+  const written = new Map([
+    [names.lastIndexOf(YEAR_COLUMN), String(year)],
+    [names.lastIndexOf(STATUS_COLUMN), CONFIRMED],
+  ]);
+  const expectedRow = (row: string[]): string[] => {
+    const link = row.filter((_, column) => names[column] === 'spotify').at(-1) ?? '';
+
+    return spotifyIdOf(link) === spotifyId
+      ? Array.from(
+          { length: Math.max(names.length, row.length) },
+          (_, column) => written.get(column) ?? row[column] ?? '',
+        )
+      : row;
+  };
+
+  return (
+    !written.has(-1) &&
+    hasSameCells(names.slice(0, old.names.length), old.names) &&
+    rows.length === old.rows.length &&
+    rows.every((row, index) => hasSameCells(row, expectedRow(old.rows[index])))
+  );
+};
+
 const setYearInFile = (name: string, bytes: Buffer, spotifyId: string, year: number) => {
   try {
     const next = setYearInCsv(bytes.toString('latin1'), spotifyId, year);
 
     if (!next) {
       throw new Error('The game reads the song from this file, but the writer does not find its row');
+    }
+
+    const written = Buffer.from(next.text, 'latin1').toString('utf8');
+
+    if (!isOnlyYearChanged(bytes.toString('utf8'), written, spotifyId, year)) {
+      throw new Error('The write would change more than the year and the status of the song');
     }
 
     return next;

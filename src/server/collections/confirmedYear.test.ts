@@ -263,6 +263,15 @@ describe('writeConfirmedYear', () => {
     expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(strayLineBreak);
   });
 
+  it('writes no file when the write would damage another cell', async () => {
+    const csv = `spotify,title,year\n${link('T1')},One\rTwo,1980\n`;
+    writeFileSync(path.join(dir, 'a.csv'), csv);
+
+    await expect(writeConfirmedYear(dir, 'T1', 1975)).rejects.toThrow('a.csv');
+    expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
+    expect(readdirSync(dir)).toEqual(['a.csv']);
+  });
+
   it('writes no file and leaves no temp file when the write of the second file fails', async () => {
     const csv = `year,spotify\n1980,${link('T1')}\n`;
     writeFileSync(path.join(dir, 'a.csv'), csv);

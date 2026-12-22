@@ -21,6 +21,17 @@ const YEAR = /^\d{4}$/;
 
 export const spotifyIdOf = (link: string): string | undefined => TRACK_LINK.exec(link)?.[1];
 
+const READER_OPTIONS = { skip_empty_lines: true, trim: true, bom: true, relax_column_count: true } as const;
+
+const columnNames = (header: string[]): string[] => header.map((name) => name.trim().toLowerCase());
+
+/** The cells of every row as the game reads them, with the header apart. Throws when the CSV is malformed. */
+export const readCsvCells = (text: string): { names: string[]; rows: string[][] } => {
+  const [header = [], ...rows] = parse(text, READER_OPTIONS) as string[][];
+
+  return { names: columnNames(header), rows };
+};
+
 const yearStatusOf = (text: string): SongYearStatus | undefined => (text === 'confirmed' ? text : undefined);
 
 /**
@@ -30,11 +41,8 @@ const yearStatusOf = (text: string): SongYearStatus | undefined => (text === 'co
  */
 export const parseCollectionCsv = (text: string): { rows: CollectionFileRow[]; skipped: number } => {
   const records = parse(text, {
-    columns: (names: string[]) => names.map((name) => name.trim().toLowerCase()),
-    skip_empty_lines: true,
-    trim: true,
-    bom: true,
-    relax_column_count: true,
+    ...READER_OPTIONS,
+    columns: columnNames,
   }) as Record<string, string | undefined>[];
   const bySpotifyId = new Map<string, CollectionFileRow>();
   let skipped = 0;
