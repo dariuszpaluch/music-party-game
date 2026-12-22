@@ -4,34 +4,55 @@ import { buildIntroScenes, buildRules } from './rules';
 const { times } = DEFAULT_SETTINGS;
 
 describe('buildRules', () => {
-  it('has the 8 rules, in Polish', () => {
+  it.each([
+    [
+      'pl' as const,
+      [
+        'Cel gry',
+        'Na start',
+        'Twoja tura',
+        'Pomiń piosenkę · 1 żeton',
+        'Tytuł · +1 żeton',
+        'Kradzież · 1 żeton',
+        'Odsłona',
+        'Wymiana',
+      ],
+    ],
+    [
+      'en' as const,
+      [
+        'Goal',
+        'Start',
+        'Your turn',
+        'Skip the song · 1 token',
+        'Title · +1 token',
+        'Steal · 1 token',
+        'Reveal',
+        'Trade',
+      ],
+    ],
+  ])('has the 8 rules in the order of the game, in %s', (lang, titles) => {
+    expect(buildRules(lang, times, 10).map(({ title }) => title)).toEqual(titles);
+  });
+
+  it('reads the default times and the target', () => {
     const rules = buildRules('pl', times, 10);
-    expect(rules.map(({ title }) => title)).toEqual([
-      'Cel gry',
-      'Na start',
-      'Twoja tura',
-      'Tytuł · +1 żeton',
-      'Kradzież · 1 żeton',
-      'Odsłona',
-      'Wymiana',
-      'Pomiń piosenkę · 1 żeton',
-    ]);
     expect(rules[0].text).toContain('Zbierz 10 kart');
     expect(rules[2].text).toContain('60 s');
-    expect(rules[3].text).toContain('20 s');
-    expect(rules[5].text).toContain('po 20 s');
+    expect(rules[4].text).toContain('20 s');
+    expect(rules[6].text).toContain('po 20 s');
   });
 
   it('tells about the Ask step before the Answer step: TAK gives the Answer step time, NIE or no answer goes on to the steal', () => {
-    const [pl, en] = [buildRules('pl', times, 10)[3].text, buildRules('en', times, 10)[3].text];
+    const [pl, en] = [buildRules('pl', times, 10)[4].text, buildRules('en', times, 10)[4].text];
     expect(pl).toContain('„Znasz tytuł i wykonawcę?” (10 s)');
     expect(pl).toContain('NIE albo brak odpowiedzi');
     expect(en).toContain('"Do you know the title and the artist?" (10 s)');
   });
 
   it('tells about "Nie kradnę" and the early reveal in the steal rule', () => {
-    expect(buildRules('pl', times, 10)[4].text).toContain('„Nie kradnę”');
-    expect(buildRules('en', times, 10)[4].text).toContain('"I do not steal"');
+    expect(buildRules('pl', times, 10)[5].text).toContain('„Nie kradnę”');
+    expect(buildRules('en', times, 10)[5].text).toContain('"I do not steal"');
   });
 
   it('reads the times and the target from the settings', () => {
@@ -42,10 +63,10 @@ describe('buildRules', () => {
     );
     expect(rules[0].text).toContain('Zbierz 7 kart');
     expect(rules[2].text).toContain('45 s');
-    expect(rules[3].text).toContain('15 s');
-    expect(rules[4].text).toContain('8 s');
-    expect(rules[4].text).toContain('12 s');
-    expect(rules[5].text).toContain('po 30 s');
+    expect(rules[4].text).toContain('15 s');
+    expect(rules[5].text).toContain('8 s');
+    expect(rules[5].text).toContain('12 s');
+    expect(rules[6].text).toContain('po 30 s');
   });
 
   it('is available in English with the same rules', () => {

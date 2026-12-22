@@ -33,6 +33,12 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           text: `Leci piosenka. Masz ${times.selection} s na wskazanie miejsca, w którym pasuje jej rok. Gdy czas minie, karta odpada, bez żetonu.`,
         },
         {
+          icon: 'skip-forward',
+          color: 'var(--purple)',
+          title: 'Pomiń piosenkę · 1 żeton',
+          text: 'Nie znasz piosenki? Zapłać żeton i dostań inną. Ta piosenka zostaje w grze. Host może pominąć piosenkę na stałe.',
+        },
+        {
           icon: 'mic',
           color: 'var(--yellow)',
           title: 'Tytuł · +1 żeton',
@@ -56,12 +62,6 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           title: 'Wymiana',
           text: `${TRADE_COST} żetony możesz w każdej chwili wymienić na kartę.`,
         },
-        {
-          icon: 'skip-forward',
-          color: 'var(--purple)',
-          title: 'Pomiń piosenkę · 1 żeton',
-          text: 'Nie znasz piosenki? Zapłać żeton i dostań inną. Ta piosenka zostaje w grze. Host może pominąć piosenkę na stałe.',
-        },
       ]
     : [
         {
@@ -81,6 +81,12 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           color: 'var(--blue)',
           title: 'Your turn',
           text: `A song plays. You have ${times.selection} s to select the position where its year fits. When time runs out, the card drops and you get no token.`,
+        },
+        {
+          icon: 'skip-forward',
+          color: 'var(--purple)',
+          title: 'Skip the song · 1 token',
+          text: 'Do not know the song? Pay a token and get another one. The song stays in the game. The host can omit a song for good.',
         },
         {
           icon: 'mic',
@@ -105,12 +111,6 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           color: 'var(--orange)',
           title: 'Trade',
           text: `You can trade ${TRADE_COST} tokens for a card at any time.`,
-        },
-        {
-          icon: 'skip-forward',
-          color: 'var(--purple)',
-          title: 'Skip the song · 1 token',
-          text: 'Do not know the song? Pay a token and get another one. The song stays in the game. The host can omit a song for good.',
         },
       ];
 

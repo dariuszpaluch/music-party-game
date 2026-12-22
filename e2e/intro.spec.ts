@@ -66,6 +66,26 @@ test('the rules open on the TV from the info icon, with the animation and back t
   await tv.getByTestId('intro-skip').click();
   await expect(rules).toBeVisible();
 
+  // All eight rules fit on the 1440x810 TV (Polish), each icon beside its title.
+  const tiles = rules.getByRole('listitem');
+  await expect(tiles).toHaveCount(8);
+
+  for (const tile of await tiles.all()) {
+    await expect(tile).toBeInViewport({ ratio: 1 });
+    const icon = await tile.locator('svg').boundingBox();
+    const title = await tile.getByRole('heading').boundingBox();
+
+    if (!icon || !title) {
+      throw new Error('the rule is not laid out');
+    }
+
+    expect(icon.x + icon.width).toBeLessThan(title.x);
+    expect(icon.y + icon.height / 2).toBeGreaterThan(title.y);
+    expect(icon.y + icon.height / 2).toBeLessThan(title.y + title.height);
+  }
+
+  expect(await rules.evaluate((screen) => screen.scrollHeight - screen.clientHeight)).toBe(0);
+
   await tv.getByTestId('rules-close').click();
   await expect(rules).toBeHidden();
   await expect(tv.getByTestId('tv-game')).toBeVisible();
