@@ -68,7 +68,7 @@ _PL_: karta na start
 ### Years
 
 **Year check**:
-The host's look-up of the **Original year** of **Songs** in MusicBrainz.
+The host's look-up of the **Original year** of **Songs** in MusicBrainz. With an API key it also asks AI when MusicBrainz does not confirm the **Collection year**.
 _PL_: sprawdzanie lat
 
 **Collection year**:
@@ -80,11 +80,15 @@ The year of the first release of a **Song**, found by a **Year check**. It never
 _PL_: rok z MusicBrainz
 
 **Proposed year**:
-The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it.
+The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too.
 _PL_: proponowany rok
 
+**AI answer**:
+What AI says about the **Original year** of a **Song** in a **Year check**: a year or `unknown` (the `proposed_ai` column of the CSV). An empty cell means that AI was not asked.
+_PL_: odpowiedź AI
+
 **Unsure year**:
-The **Collection year** of a **Song** with the **Year status** `to-confirm`: the **Year check** found another year or no match. The Song list warns until the host chooses a year.
+The **Collection year** of a **Song** with the **Year status** `to-confirm`: the **Year check** found another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
 _PL_: niepewny rok
 
 **Year status**:

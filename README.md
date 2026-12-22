@@ -37,7 +37,7 @@ Read the [Developer Policy](https://developer.spotify.com/policy) and the [Devel
 - III.2: "Do not create a game, including trivia quizzes." ([Developer Policy, section III](https://developer.spotify.com/policy)). This app is a game. Spotify may switch off your client id at any time.
 - IV.3.1.1: no long-term storage of Spotify content. The app deletes the Spotify data after each game (see [Data](#data)).
 - II.4 and II.5: cover art and metadata need an attribution and a link back to Spotify. The reveal screen shows "Okładka: Spotify" next to a cover. It links to the song on Spotify. The app shows no Spotify logo.
-- III.9: sending data to other services. The app sends song titles and artists to MusicBrainz to look up the original year.
+- III.9: sending data to other services. The app sends song titles and artists to MusicBrainz to look up the original year. With `ANTHROPIC_API_KEY` it also sends them to Claude (Anthropic).
 
 This is not legal advice.
 
@@ -99,6 +99,9 @@ The app reads its variables in one place, `src/config.ts`.
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app. Register the redirect URI `<login address>/api/spotify/callback` there (see Run with Docker). Required in production. Empty elsewhere: a fake speaker |
 | `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
+| `ANTHROPIC_API_KEY` | Optional. Claude API key. With it, the year check asks Claude about each song that MusicBrainz did not confirm. Each question costs money. Empty: MusicBrainz only |
+| `YEAR_CHECK_AI_MODEL` | Claude model of the year check. Default `claude-opus-5-5` |
+| `YEAR_CHECK_AI_LIMIT` | How many songs one run of the year check asks Claude about. Default `100` |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
@@ -108,7 +111,7 @@ The app reads its variables in one place, `src/config.ts`.
 
 The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new Collection needs only new files in the folder, no code change. The repo has only a sample Collection for `pnpm dev` (`decks/sample/`). You make your own, or you convert a list you already have.
 
-- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year`, `status` and `proposed_musicbrainz` are optional, other columns are ignored. The app writes `year` and the status `confirmed` when you confirm or change a year in the song list. A year check writes the status `auto-confirmed` or `to-confirm`, and the other year from MusicBrainz in `proposed_musicbrainz`. The app keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year`, `status`, `proposed_musicbrainz` and `proposed_ai` are optional, other columns are ignored. The app writes `year` and the status `confirmed` when you confirm or change a year in the song list. A year check writes the status `auto-confirmed` or `to-confirm`, the other year from MusicBrainz in `proposed_musicbrainz` and the answer of Claude in `proposed_ai`. When both give the same other year, it also changes `year`. The app keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
 - A row without title, artist or year gets them from Spotify when a game starts. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
 - Each year the app changes in a CSV file adds a line to `year-changes.log` in the same folder, with the old and the new year. The app never reads this file.
