@@ -127,12 +127,15 @@ export const setYearInCsv = (
   }
 
   const names = header.cells.map((cell) => cellText(text, cell).trim().toLowerCase());
-  const linkCell = names.indexOf('spotify');
-  const rows = records.filter(
-    ({ cells }) => cells[linkCell] && spotifyIdOf(cellText(text, cells[linkCell])) === spotifyId,
-  );
+  // Of two columns with the same name, the reader takes the last one that the row has.
+  const valueOf = ({ cells }: CsvRecord, name: string): string => {
+    const cell = cells.filter((_, column) => names[column] === name).at(-1);
 
-  if (linkCell < 0 || !rows.length) {
+    return cell ? cellText(text, cell) : '';
+  };
+  const rows = records.filter((record) => spotifyIdOf(valueOf(record, 'spotify')) === spotifyId);
+
+  if (!rows.length) {
     return null;
   }
 
@@ -144,8 +147,8 @@ export const setYearInCsv = (
 
   const columns = [...names, ...added];
   const values = new Map([
-    [columns.indexOf(YEAR_COLUMN), String(year)],
-    [columns.indexOf(STATUS_COLUMN), CONFIRMED],
+    [columns.lastIndexOf(YEAR_COLUMN), String(year)],
+    [columns.lastIndexOf(STATUS_COLUMN), CONFIRMED],
   ]);
   const headerChanges: Change[] = added.length
     ? [
@@ -157,8 +160,7 @@ export const setYearInCsv = (
       ]
     : [];
 
-  const yearCell = names.indexOf(YEAR_COLUMN);
-  const years = rows.map(({ cells }) => (cells[yearCell] ? cellText(text, cells[yearCell]) : ''));
+  const years = rows.map((row) => valueOf(row, YEAR_COLUMN));
 
   return {
     text: applyChangesInTextOrder(text, [...headerChanges, ...rows.flatMap((row) => rowChanges(row, values))]),

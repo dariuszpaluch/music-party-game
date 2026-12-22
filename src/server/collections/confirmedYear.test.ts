@@ -111,6 +111,24 @@ describe('setYearInCsv', () => {
     );
   });
 
+  it('uses the last of two columns with the same name, as the reader does', () => {
+    const header = 'spotify,year,status,spotify,year,status';
+    const csv = `${header}\n${link('T2')},1980,,${link('T1')},1981,\n`;
+
+    expect(setYearInCsv(csv, 'T1', 1975)).toEqual({
+      text: `${header}\n${link('T2')},1980,,${link('T1')},1975,confirmed\n`,
+      oldYears: ['1981'],
+    });
+    expect(setYearInCsv(csv, 'T2', 1975)).toBeNull();
+  });
+
+  it('reads the first of two columns when a short row does not reach the last one, as the reader does', () => {
+    expect(setYearInCsv(`year,spotify,year,spotify\n1980,${link('T1')}\n`, 'T1', 1975)).toEqual({
+      text: `year,spotify,year,spotify,status\n1980,${link('T1')},1975,,confirmed\n`,
+      oldYears: ['1980'],
+    });
+  });
+
   it('gives null when the file has no row of the song', () => {
     expect(setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T9', 1980)).toBeNull();
   });
