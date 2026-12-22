@@ -274,6 +274,7 @@ describe('music routes (host settings, fake speaker)', () => {
               resolve();
             }
           };
+
           tv.abort();
         });
 
