@@ -977,7 +977,7 @@ test(
 const partBoxOf = async (part: Locator) => (await part.boundingBox())!;
 
 test(
-  'the player list scrolls to the active player, and two host buttons of a row cover nothing at every screen size',
+  'the player list of 9 players can scroll, and two host buttons of a row cover nothing at every screen size',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();

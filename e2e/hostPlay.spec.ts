@@ -74,7 +74,7 @@ test(
     await expect(song).toContainText(/Tytuł i wykonawca · \d+ s/);
     await expect(tv.getByTestId('turn-state')).toHaveCount(0);
     await expect(tv.getByTestId(`host-position-${right}`)).toHaveAttribute('aria-pressed', 'true');
-    await expect(tv.getByTestId('host-play')).toContainText(/Po \d+ s miejsce zostanie wysłane bez odpowiedzi\./);
+    await expect(tv.getByTestId('host-play')).toContainText('Po 600 s miejsce zostanie wysłane bez odpowiedzi.');
     await expectPanelOnScreen(tv);
     await tv.getByTestId('host-title').fill('nie ta piosenka');
     await tv.getByTestId('host-artist').fill('nikt');

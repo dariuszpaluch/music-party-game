@@ -200,6 +200,9 @@ test('the lobby with 8 players and Spotify connected fits the TV', { tag: '@desk
   ]) {
     await test.step(`8 players at ${width}x${height}`, async () => {
       await tv.setViewportSize({ width, height });
+      await tv.reload();
+      await expect(tv.getByTestId('player-chip')).toHaveCount(8);
+      await expect(tv.getByTestId('spotify-state')).toBeVisible();
       expect(await overflow(tv)).toEqual({ page: 0, startInView: true });
       await tv.screenshot({ path: test.info().outputPath(`lobby-${width}x${height}.png`) });
     });
