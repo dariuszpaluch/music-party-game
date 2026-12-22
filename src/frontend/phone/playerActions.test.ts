@@ -1,3 +1,4 @@
+import type { PLAYER_MOVE_ADDRESSES } from '../../shared/moves';
 import { sendPlayerAction, type PlayerAction } from './playerActions';
 
 let fetchMock: jest.Mock;
@@ -40,5 +41,18 @@ describe('sendPlayerAction', () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'no-tokens' }) });
 
     await expect(sendPlayerAction('key-1', { name: 'skip' })).resolves.toBe('no-tokens');
+  });
+
+  it('has a type that rejects a wrong name, field or address of a Move', () => {
+    // @ts-expect-error a wrong name
+    const wrongName: PlayerAction = { name: 'selct', position: 1 };
+    // @ts-expect-error a wrong field
+    const wrongField: PlayerAction = { name: 'select', positon: 1 };
+    // @ts-expect-error a field of another Move
+    const extraField: PlayerAction = { name: 'skip', position: 1 };
+    // @ts-expect-error a wrong address
+    const wrongAddress: (typeof PLAYER_MOVE_ADDRESSES)['select'] = '/player/selct';
+
+    expect([wrongName, wrongField, extraField, wrongAddress]).toHaveLength(4);
   });
 });

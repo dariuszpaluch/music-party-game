@@ -2,18 +2,18 @@ import express from 'express';
 import { z } from 'zod';
 
 import type { Song } from '../../shared/collections';
-import { ANSWER_MAX_LENGTH, ANSWER_MODES, MAX_TARGET, MIN_TARGET, MOVES } from '../../shared/game';
+import { ANSWER_MODES, MAX_TARGET, MIN_TARGET, MOVES } from '../../shared/game';
 import { SEEK_STEP_MS } from '../../shared/music';
 import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import type { HostActionRoutes } from '../player/hostActionRoutes';
-import { requirePlayer, playerKeyOf } from '../player/playerRoutes';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import { endGame, setTarget } from './ending';
 import type { ChangeGame, GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
+import { answerFields, createPlayerMoveRoutes, positionField } from './moveIntake';
 import type { MusicChangeGame } from './musicEffect';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
@@ -22,15 +22,6 @@ import { start, tableOf } from './turn';
 import type { TurnEffects } from './turnEffects';
 import { undoLast } from './undo';
 
-const typed = z.string().trim().max(ANSWER_MAX_LENGTH).default('');
-const givenAnswerSchema = z.object({
-  position: z.number().int().min(0),
-  title: typed,
-  artist: typed,
-  mode: z.enum(ANSWER_MODES).default('type'),
-});
-const positionSchema = z.object({ position: z.number().int().min(0) });
-const askSchema = z.object({ knows: z.boolean() });
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
 const settingsSchema = z.object({
   times: z
@@ -52,10 +43,10 @@ const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict(
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 const turnSchema = z.object({ turnId: z.string() });
 const optionalTurnSchema = turnSchema.partial();
-const hostPositionSchema = turnSchema.extend({ position: z.number().int().min(0) });
-const hostGivenAnswerSchema = turnSchema.extend(givenAnswerSchema.shape);
+const hostPositionSchema = turnSchema.extend({ position: positionField });
+const hostGivenAnswerSchema = turnSchema.extend(answerFields);
 const hostThiefSchema = turnSchema.extend({ playerId: z.string() });
-const hostStealSchema = hostThiefSchema.extend({ position: z.number().int().min(0) });
+const hostStealSchema = hostThiefSchema.extend({ position: positionField });
 const tradeSchema = z.object({ playerId: z.string() });
 const verdictSchema = z.object({ accepted: z.boolean(), turnId: z.string() });
 
@@ -94,7 +85,6 @@ export const createGameRoutes = ({
   hostActions,
 }: GameRouteOptions) => {
   const host = express.Router();
-  const player = express.Router();
 
   let starting = false;
   host.post('/game/start', async (_req, res) => {
@@ -271,58 +261,5 @@ export const createGameRoutes = ({
     res.status(204).end();
   });
 
-  player.post('/player/select', async (req, res) => {
-    const { position } = parseWith(positionSchema, req.body);
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => playMove(state, { kind: 'select', playerId: id, position }, now()));
-    res.status(204).end();
-  });
-  player.post('/player/confirm', async (req, res) => {
-    const { position } = parseWith(positionSchema, req.body);
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => playMove(state, { kind: 'confirm', playerId: id, position, by: 'player' }, now()));
-    res.status(204).end();
-  });
-  player.post('/player/ask', async (req, res) => {
-    const { knows } = parseWith(askSchema, req.body);
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => playMove(state, { kind: 'ask', playerId: id, knows }, now()));
-    res.status(204).end();
-  });
-  player.post('/player/answer', async (req, res) => {
-    const { position, title, artist, mode } = parseWith(givenAnswerSchema, req.body);
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) =>
-      playMove(state, { kind: 'answer', playerId: id, position, answer: { title, artist, mode }, by: 'player' }, now()),
-    );
-    res.status(204).end();
-  });
-  player.post('/player/steal/claim', async (req, res) => {
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => playMove(state, { kind: 'claim-steal', playerId: id, by: 'player' }, now()));
-    res.status(204).end();
-  });
-  player.post('/player/steal/pass', async (req, res) => {
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => playMove(state, { kind: 'pass', playerId: id }, now()));
-    res.status(204).end();
-  });
-  player.post('/player/steal', async (req, res) => {
-    const { position } = parseWith(positionSchema, req.body);
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => playMove(state, { kind: 'steal', playerId: id, position, by: 'player' }, now()));
-    res.status(204).end();
-  });
-  player.post('/player/skip', async (req, res) => {
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => playMove(state, { kind: 'skip', playerId: id }, now()));
-    res.status(204).end();
-  });
-  player.post('/player/trade', async (req, res) => {
-    const { id } = requirePlayer(await game.get(), playerKeyOf(req));
-    await changeGame((state) => playMove(state, { kind: 'trade', playerId: id, by: 'player' }, now()));
-    res.status(204).end();
-  });
-
-  return { host, player };
+  return { host, player: createPlayerMoveRoutes({ game, changeGame, now }) };
 };

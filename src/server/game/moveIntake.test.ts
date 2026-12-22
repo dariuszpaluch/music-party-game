@@ -63,6 +63,7 @@ describe('the Moves of a Phone', () => {
     ['skip', {}, 'not-your-turn'],
     ['trade', {}, 'no-tokens'],
   ])('refuses %s of a player who names the Active player in the body', async (address, data, refusal) => {
+    await party.send('/api/player/confirm', { position: 0 }, active);
     const before = await party.game();
     const sender = { playerId: active.playerId, by: 'host', turnId: turnOf(before).id };
 
