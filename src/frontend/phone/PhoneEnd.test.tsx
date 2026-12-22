@@ -37,21 +37,30 @@ const notes = (host: HTMLElement): string | null | undefined =>
 
 describe('PhoneEnd', () => {
   it.each([
-    ['P1', 'Złota płyta', '18'],
-    ['P2', 'Srebrna płyta', '11'],
-    ['P3', 'Brązowa płyta', '6'],
-    ['P5', 'Twoja płyta', undefined],
-  ])('%s gets the tag %s and %s notes', (me, award, count) => {
-    const host = render(me, [1, 2, 3, 4, 5]);
-    expect(tag(host)).toBe(award);
-    expect(notes(host)).toBe(count);
-  });
+    ['P1', 'gold', 'Złota płyta', 'Wygrywasz!', 'Koniec gry · 1.\u00a0miejsce', '18'],
+    ['P2', 'silver', 'Srebrna płyta', '2.\u00a0miejsce', 'Koniec gry · jesteś w top 3', '11'],
+    ['P3', 'bronze', 'Brązowa płyta', '3.\u00a0miejsce', 'Koniec gry · jesteś w top 3', '6'],
+    ['P5', 'none', 'Twoja płyta', '5.\u00a0miejsce', 'Koniec gry · Twój wynik', undefined],
+    ['P8', 'none', 'Twoja płyta', '8.\u00a0miejsce', 'Koniec gry · Twój wynik', undefined],
+  ])(
+    '%s gets the medal %s, the tag %s, the title %s, the line "%s" and %s notes',
+    (me, medal, award, title, line, count) => {
+      const host = render(me, [1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(host.querySelector('[data-testid="phone-end-hero"]')?.getAttribute('data-medal')).toBe(medal);
+      expect(tag(host)).toBe(award);
+      expect(host.querySelector('[data-testid="phone-end-title"]')?.textContent).toBe(title);
+      expect(host.querySelector('.heroSub')?.textContent).toBe(line);
+      expect(notes(host)).toBe(count);
+    },
+  );
 
   it('gives tied players the same record', () => {
     const host = render('P2', [1, 1, 3]);
     expect(tag(host)).toBe('Złota płyta');
     expect(host.querySelector('[data-testid="phone-end-title"]')?.textContent).toContain('Wygrywasz!');
     expect(notes(host)).toBe('18');
+    const rows = [...host.querySelectorAll('[data-testid="phone-end-list"] li')];
+    expect(rows.map((row) => row.getAttribute('data-place'))).toEqual(['1', '1', '3']);
   });
 
   it('lists every player with the card count and its Polish unit', () => {
