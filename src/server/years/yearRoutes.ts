@@ -25,10 +25,13 @@ const canCheck = ({ yearStatus }: SongToCheck): boolean => yearStatus !== 'confi
 
 const isChecked = ({ yearStatus }: SongToCheck): boolean => yearStatus !== undefined;
 
-const toCheckedYear = (year: number, originalYear: number | undefined): CheckedYear =>
-  originalYear === year
-    ? { year, yearStatus: 'auto-confirmed', proposedMusicBrainz: undefined }
-    : { year, yearStatus: 'to-confirm', proposedMusicBrainz: originalYear };
+const toCheckedYear = (year: number, originalYear: number | undefined): CheckedYear => ({
+  lookedUpYear: year,
+  year,
+  yearStatus: originalYear === year ? 'auto-confirmed' : 'to-confirm',
+  proposedMusicBrainz: originalYear === year ? undefined : originalYear,
+  proposedAi: undefined,
+});
 
 class YearNotSaved extends Error {}
 

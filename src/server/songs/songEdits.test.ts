@@ -11,7 +11,15 @@ const collection: LoadedCollection = {
   broken: false,
   skipped: 0,
   rows: [
-    { spotifyId: 'A', title: 'Old', artist: 'Band', year: 1990, yearStatus: undefined, proposedMusicBrainz: undefined },
+    {
+      spotifyId: 'A',
+      title: 'Old',
+      artist: 'Band',
+      year: 1990,
+      yearStatus: undefined,
+      proposedMusicBrainz: undefined,
+      proposedAi: undefined,
+    },
     {
       spotifyId: 'B',
       title: 'Other',
@@ -19,6 +27,7 @@ const collection: LoadedCollection = {
       year: 1991,
       yearStatus: undefined,
       proposedMusicBrainz: undefined,
+      proposedAi: undefined,
     },
   ],
 };
@@ -34,6 +43,7 @@ describe('song edits', () => {
         year: 1990,
         yearStatus: undefined,
         proposedMusicBrainz: undefined,
+        proposedAi: undefined,
       },
       collection.rows[1],
     ]);

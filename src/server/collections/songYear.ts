@@ -7,14 +7,18 @@ import type { CollectionFileRow } from './parseCsv';
 export const SONG_YEAR_STATUSES = ['confirmed', 'auto-confirmed', 'to-confirm'] as const;
 export type SongYearStatus = (typeof SONG_YEAR_STATUSES)[number];
 
+/** The answer of AI to the question for the Original year. `unknown`: AI gave no year. */
+export type AiAnswer = number | 'unknown';
+
 /**
  * What a Year check or the host writes into every row of a song. No `yearStatus`: the year is not checked. No
- * `proposedMusicBrainz`: MusicBrainz has no other year for the song, or no match.
+ * `proposedMusicBrainz`: MusicBrainz has no other year for the song, or no match. No `proposedAi`: AI was not asked.
  */
 export type SongYear = {
   year: number;
   yearStatus: SongYearStatus | undefined;
   proposedMusicBrainz: number | undefined;
+  proposedAi: AiAnswer | undefined;
 };
 
 /** The host must decide the year. False for a row without a year: the file has none to keep. */
@@ -23,6 +27,14 @@ export const isUnsureYear = ({ year, yearStatus }: CollectionFileRow): boolean =
 
 const rankOf = (status: SongYearStatus | undefined): number =>
   status ? SONG_YEAR_STATUSES.indexOf(status) : SONG_YEAR_STATUSES.length;
+
+const orderOf = (proposed: AiAnswer | undefined): number => {
+  if (proposed === undefined) {
+    return Infinity;
+  }
+
+  return proposed === 'unknown' ? Number.MAX_SAFE_INTEGER : proposed;
+};
 
 const hasStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): boolean => {
   if (row.year === undefined) {
@@ -41,13 +53,17 @@ const hasStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): bool
     return row.year < other.year;
   }
 
-  return (row.proposedMusicBrainz ?? Infinity) < (other.proposedMusicBrainz ?? Infinity);
+  if (row.proposedMusicBrainz !== other.proposedMusicBrainz) {
+    return orderOf(row.proposedMusicBrainz) < orderOf(other.proposedMusicBrainz);
+  }
+
+  return orderOf(row.proposedAi) < orderOf(other.proposedAi);
 };
 
 /**
- * Gives `row` the year, the status and the Proposed year of `other` when they are stronger. A row without a year is the
- * weakest. Of two rows with the same year and status, the one with a Proposed year is stronger, then the earliest
- * Proposed year.
+ * Gives `row` the year, the status and the Proposed years of `other` when they are stronger. A row without a year is the
+ * weakest. Of two rows with the same year and status, the one with a Proposed year of MusicBrainz is stronger, then the
+ * earliest one. Then the same for AI, where `unknown` comes after every year.
  */
 export const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): CollectionFileRow =>
   hasStrongerYear(other, row)
@@ -56,16 +72,18 @@ export const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRo
         year: other.year,
         yearStatus: other.yearStatus,
         proposedMusicBrainz: other.proposedMusicBrainz,
+        proposedAi: other.proposedAi,
       }
     : row;
 
 const hasSongYear = (row: CollectionFileRow, songYear: SongYear): boolean =>
   row.year === songYear.year &&
   row.yearStatus === songYear.yearStatus &&
-  row.proposedMusicBrainz === songYear.proposedMusicBrainz;
+  row.proposedMusicBrainz === songYear.proposedMusicBrainz &&
+  row.proposedAi === songYear.proposedAi;
 
 /**
- * The year, the status and the Proposed year of the strongest row of each song, by Spotify id. A song without a year is
+ * The year, the status and the Proposed years of the strongest row of each song, by Spotify id. A song without a year is
  * left out.
  */
 export const findSongYears = (rows: readonly CollectionFileRow[]): Map<string, SongYear> => {
@@ -73,8 +91,8 @@ export const findSongYears = (rows: readonly CollectionFileRow[]): Map<string, S
   rows.forEach((row) => strongest.set(row.spotifyId, withStrongerYear(strongest.get(row.spotifyId) ?? row, row)));
 
   return new Map(
-    [...strongest].flatMap(([spotifyId, { year, yearStatus, proposedMusicBrainz }]) =>
-      year === undefined ? [] : [[spotifyId, { year, yearStatus, proposedMusicBrainz }] as const],
+    [...strongest].flatMap(([spotifyId, { year, yearStatus, proposedMusicBrainz, proposedAi }]) =>
+      year === undefined ? [] : [[spotifyId, { year, yearStatus, proposedMusicBrainz, proposedAi }] as const],
     ),
   );
 };

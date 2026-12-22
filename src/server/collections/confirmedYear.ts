@@ -173,7 +173,7 @@ const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
 
 /**
  * Writes the year and the status `confirmed` into every collection file that holds the song, except broken ones. The
- * Proposed year stays. Each file is written to a temp file in the same folder and renamed over the old one. Writes run
+ * Proposed years stay. Each file is written to a temp file in the same folder and renamed over the old one. Writes run
  * one at a time, in call order. Each file where the year changed gets a line in the change log. When the log write
  * fails, the year stays saved and only the server log has the error.
  *
@@ -198,6 +198,7 @@ export const writeConfirmedYear = (
         year,
         yearStatus: 'confirmed',
         proposedMusicBrainz: old?.proposedMusicBrainz,
+        proposedAi: old?.proposedAi,
       };
       await writeSongYears(dir, files, { author: 'host', songYears: new Map([[spotifyId, songYear]]) });
     }
@@ -205,14 +206,14 @@ export const writeConfirmedYear = (
     return files.filter(({ rows }) => rows.some((row) => row.spotifyId === spotifyId)).length;
   });
 
-/** The result of a Year check. `year` is the year of the song that the check looked up. */
-export type CheckedYear = SongYear & { yearStatus: Exclude<SongYearStatus, 'confirmed'> };
+/** The result of a Year check. `lookedUpYear` is the year of the song before the check, `year` the one it has now. */
+export type CheckedYear = SongYear & { yearStatus: Exclude<SongYearStatus, 'confirmed'>; lookedUpYear: number };
 
 /**
  * Writes the result of a Year check to every row of the song, in the same queue as `writeConfirmedYear` and with the
- * same errors. It replaces an older status and Proposed year. A write that fails part-way is not undone: the next
+ * same errors. It replaces an older status and older Proposed years. A write that fails part-way is not undone: the next
  * `copySongYears` makes the rows equal. An older, stronger result can then come back: repeat the check. Writes nothing
- * and gives false when the files have another year for the song by now, or a `confirmed` row, also one with a year that
+ * and gives false when the files have another year than `lookedUpYear` by now, or a `confirmed` row, also one with a year that
  * is not four digits. The change log gets its lines before a file changes: when the log write fails, it throws and no
  * file changed.
  */
@@ -222,7 +223,7 @@ export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: Ch
     const songYear = findSongYears(allRows(files)).get(spotifyId);
     const isConfirmed = songYear?.yearStatus === 'confirmed' || allSkippedConfirmed(files).includes(spotifyId);
 
-    if (songYear?.year !== checkedYear.year || isConfirmed) {
+    if (songYear?.year !== checkedYear.lookedUpYear || isConfirmed) {
       return false;
     }
 
@@ -232,7 +233,7 @@ export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: Ch
   });
 
 /**
- * Copies the year, the status and the Proposed year of the strongest row of each song to its rows that differ, in all
+ * Copies the year, the status and the Proposed years of the strongest row of each song to its rows that differ, in all
  * files. Leaves out a song with a `confirmed` row whose year is not four digits. Writes each file once. The queue, the
  * errors and the change log are as in `writeCheckedYear`.
  */

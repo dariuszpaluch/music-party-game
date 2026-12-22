@@ -3,10 +3,16 @@ import { setYearInCsv } from './setYearInCsv';
 import type { SongYear } from './songYear';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
-const songYear = (year: number, yearStatus?: SongYear['yearStatus'], proposedMusicBrainz?: number): SongYear => ({
+const songYear = (
+  year: number,
+  yearStatus?: SongYear['yearStatus'],
+  proposedMusicBrainz?: number,
+  proposedAi?: SongYear['proposedAi'],
+): SongYear => ({
   year,
   yearStatus,
   proposedMusicBrainz,
+  proposedAi,
 });
 const confirmed = (year: number): SongYear => songYear(year, 'confirmed');
 const notChecked = (year: number): SongYear => songYear(year);
@@ -202,6 +208,34 @@ describe('setYearInCsv', () => {
     expect(setYearInCsv(csv, 'T1', songYear(1980, 'auto-confirmed'))?.text).toBe(
       `year,proposed_musicbrainz,spotify,status\n1980,,${link('T1')},auto-confirmed\n1980,maybe,${link('T1')},auto-confirmed\n`,
     );
+  });
+
+  it.each([
+    ['a year', 1975],
+    ['`unknown`', 'unknown'],
+  ] as const)('writes the AI answer and adds its column at the end of the header: %s', (_, proposedAi) => {
+    expect(
+      setYearInCsv(
+        `year,spotify,status\n1980,${link('T1')},\n1990,${link('T2')},\n`,
+        'T1',
+        songYear(1980, 'to-confirm', undefined, proposedAi),
+      )?.text,
+    ).toBe(`year,spotify,status,proposed_ai\n1980,${link('T1')},to-confirm,${proposedAi}\n1990,${link('T2')},\n`);
+  });
+
+  it('removes an old AI answer when AI was not asked now, and keeps a text there that is not an answer', () => {
+    const rows = (...cells: string[]): string =>
+      `proposed_ai,year,spotify,status\n${cells.map((cell) => `${cell},1980,${link('T1')},to-confirm\n`).join('')}`;
+
+    expect(setYearInCsv(rows('1975', 'unknown', 'maybe'), 'T1', songYear(1980, 'to-confirm'))?.text).toBe(
+      rows('', '', 'maybe'),
+    );
+  });
+
+  it('refuses to add the AI column when a row has text after the last column', () => {
+    const csv = `year,spotify,status\n1980,${link('T1')},\n1990,${link('T2')},,my note\n`;
+
+    expect(() => setYearInCsv(csv, 'T1', songYear(1980, 'to-confirm', undefined, 'unknown'))).toThrow('Line 3');
   });
 
   it('refuses to add the Proposed year column when a row has text after the last column', () => {

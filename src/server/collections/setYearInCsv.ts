@@ -1,4 +1,6 @@
 import {
+  aiAnswerOf,
+  PROPOSED_AI_COLUMN,
   PROPOSED_MUSICBRAINZ_COLUMN,
   proposedYearOf,
   readCsvCells,
@@ -109,7 +111,7 @@ const refuseTextAfterLastColumn = (text: string, header: CsvRecord, records: Csv
   }
 };
 
-const songYearCells = ({ year, yearStatus, proposedMusicBrainz }: SongYear) => [
+const songYearCells = ({ year, yearStatus, proposedMusicBrainz, proposedAi }: SongYear) => [
   { column: YEAR_COLUMN, value: year, isOwnText: () => true },
   { column: STATUS_COLUMN, value: yearStatus, isOwnText: (text: string) => yearStatusOf(text) !== undefined },
   {
@@ -117,6 +119,7 @@ const songYearCells = ({ year, yearStatus, proposedMusicBrainz }: SongYear) => [
     value: proposedMusicBrainz,
     isOwnText: (text: string) => proposedYearOf(text) !== undefined,
   },
+  { column: PROPOSED_AI_COLUMN, value: proposedAi, isOwnText: (text: string) => aiAnswerOf(text) !== undefined },
 ];
 
 const neededColumns = (songYear: SongYear): string[] =>
@@ -132,9 +135,9 @@ const newCells = (columns: string[], songYear: SongYear, oldTextOf: (column: str
   );
 
 /**
- * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year, the status and the Proposed year of
- * every row of the song, and adds a missing column at the end of the header. Without a `yearStatus` it adds no status
- * column, empties a status that the game knows and keeps an unknown word. The same holds for a Proposed year. `oldYears`
+ * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year, the status and the Proposed years
+ * of every row of the song, and adds a missing column at the end of the header. Without a `yearStatus` it adds no status
+ * column, empties a status that the game knows and keeps an unknown word. The same holds for the Proposed years. `oldYears`
  * are the different years it replaced, empty when no year changed. Gives null when no row holds the song. Throws when a column is missing and a
  * row of any song has text after the last column.
  */
@@ -246,7 +249,7 @@ export const setYearInFile = (file: { name: string; text: string }, spotifyId: s
     }
 
     if (!isOnlyYearChanged(asUtf8(text), asUtf8(next.text), { spotifyId, songYear })) {
-      throw new Error('The write would change more than the year, the status and the Proposed year of the song');
+      throw new Error('The write would change more than the year, the status and the Proposed years of the song');
     }
 
     return next;

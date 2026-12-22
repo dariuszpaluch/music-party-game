@@ -260,13 +260,16 @@ describe('the writes of the Year check', () => {
 
   const HEAD = 'artist,title,year,spotify,status\n';
   const WITH_PROPOSAL = 'artist,title,year,spotify,status,proposed_musicbrainz\n';
+  const WITH_AI = 'artist,title,year,spotify,status,proposed_musicbrainz,proposed_ai\n';
   const autoConfirmed = (year: number): CheckedYear => ({
+    lookedUpYear: year,
     year,
     yearStatus: 'auto-confirmed',
     proposedMusicBrainz: undefined,
+    proposedAi: undefined,
   });
   const toConfirm = (year: number, proposedMusicBrainz?: number): CheckedYear => ({
-    year,
+    ...autoConfirmed(year),
     yearStatus: 'to-confirm',
     proposedMusicBrainz,
   });
@@ -326,6 +329,28 @@ describe('the writes of the Year check', () => {
       expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
     });
 
+    it('writes a new year with the AI answer to every row of the song, and logs the old year', async () => {
+      save('a.csv', `${WITH_PROPOSAL}A,One,1999,${link('T1')},to-confirm,1970\nB,Two,1980,${link('T2')},,\n`);
+      save('b.csv', `${WITH_AI}A,One,1999,${link('T1')},to-confirm,1970,\n`);
+
+      expect(await writeCheckedYear(dir, 'T1', { ...autoConfirmed(1970), lookedUpYear: 1999, proposedAi: 1970 })).toBe(
+        true,
+      );
+      expect(read('a.csv')).toBe(
+        `${WITH_AI}A,One,1970,${link('T1')},auto-confirmed,,1970\nB,Two,1980,${link('T2')},,\n`,
+      );
+      expect(read('b.csv')).toBe(`${WITH_AI}A,One,1970,${link('T1')},auto-confirmed,,1970\n`);
+      expect(logLines()).toEqual(['year-check|a.csv|1999|1970|T1|A|One', 'year-check|b.csv|1999|1970|T1|A|One', '']);
+    });
+
+    it('writes no new year when the file has another year than the one it looked up', async () => {
+      const text = `${HEAD}A,One,1970,${link('T1')},\n`;
+      save('a.csv', text);
+
+      expect(await writeCheckedYear(dir, 'T1', { ...autoConfirmed(1970), lookedUpYear: 1999 })).toBe(false);
+      expect(read('a.csv')).toBe(text);
+    });
+
     it('never replaces `confirmed` with `to-confirm`', async () => {
       const rows = `A,One,1970,${link('T1')},confirmed\n`;
       save('a.csv', HEAD + rows);
@@ -379,6 +404,24 @@ describe('the writes of the Year check', () => {
 
       expect([read('a.csv'), read('b.csv'), read('c.csv')]).toEqual(Array(3).fill(file(strong)));
     });
+
+    it.each([
+      ['an AI answer', '1950', ''],
+      ['the answer `unknown`', 'unknown', ''],
+      ['a year from AI, not `unknown`', '1950', 'unknown'],
+      ['the earliest year from AI', '1950', '1955'],
+    ])(
+      'of two rows that agree on the rest, copies the one with %s, whatever file comes first',
+      async (_, strong, weak) => {
+        const file = (answer: string): string => `${WITH_AI}A,One,1970,${link('T1')},to-confirm,1960,${answer}\n`;
+        save('a.csv', file(weak));
+        save('b.csv', file(strong));
+        save('c.csv', file(weak));
+        await copySongYears(dir);
+
+        expect([read('a.csv'), read('b.csv'), read('c.csv')]).toEqual(Array(3).fill(file(strong)));
+      },
+    );
 
     it('does not make a year `confirmed` because the row without a year has that status', async () => {
       save('a.csv', `${HEAD}A,One,,${link('T1')},confirmed\nA,One,1984,${link('T1')},\n`);
