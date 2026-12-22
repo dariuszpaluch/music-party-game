@@ -56,10 +56,10 @@ describe('buildRules', () => {
   });
 
   it('says that the active player trades only after the reveal', () => {
-    expect(buildRules('pl', times, 10)[6].text).toBe(
+    expect(buildRules('pl', times, 10)[7].text).toBe(
       '3 żetony możesz wymienić na kartę. W swojej turze dopiero po odsłonie.',
     );
-    expect(buildRules('en', times, 10)[6].text).toBe(
+    expect(buildRules('en', times, 10)[7].text).toBe(
       'You can trade 3 tokens for a card. In your own turn only after the reveal.',
     );
   });
