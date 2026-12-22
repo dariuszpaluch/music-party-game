@@ -175,6 +175,8 @@ const pl = {
     'no-host-key': 'wyłączone · ustaw HOST_KEY i ANTHROPIC_API_KEY',
   } satisfies Record<YearAiState, string>,
   yearProviderFailed: 'błąd w ostatnim sprawdzaniu',
+  yearCheckRetrying: (done: number, left: number) =>
+    `MusicBrainz jest zajęty, ponawiam · gotowe: ${done} · zostało: ${left}`,
   yearsStop: 'Zatrzymaj',
   yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
   yearsStopped: {
@@ -815,6 +817,8 @@ const en: Dictionary = {
     'no-host-key': 'off · set HOST_KEY and ANTHROPIC_API_KEY',
   },
   yearProviderFailed: 'error in the last check',
+  yearCheckRetrying: (done: number, left: number) =>
+    `MusicBrainz is busy, trying again · done: ${done} · left: ${left}`,
   yearsStop: 'Stop',
   yearsLeft: (left: number) => `Still to check: ${left}`,
   yearsStopped: {

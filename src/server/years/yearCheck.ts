@@ -4,6 +4,7 @@ import { findFilteredCollections, type PickedCollections } from '../collections/
 import { copySongYears, isReadOnlyError, writeCheckedYear, type CheckedYear } from '../collections/confirmedYear';
 import type { CollectionFileRow } from '../collections/parseCsv';
 import { hasYearStatus, isUnsureYear } from '../collections/songYear';
+import { captureError } from '../core/errorTracking';
 import type { AiYearClient } from './claudeYears';
 import type { MusicBrainzClient } from './musicBrainz';
 import { findOriginalYear } from './originalYear';
@@ -32,6 +33,7 @@ type Run = {
   queue: QueuedSong[];
   current: QueuedSong | undefined;
   provider: YearProvider | null;
+  isRetrying: boolean;
   copyOnlySongs: number;
   askedSongs: number;
   doneSongs: number;
@@ -43,6 +45,7 @@ const createRun = (songs: Partial<Pick<Run, 'state' | 'queue' | 'provider' | 'co
   queue: [],
   current: undefined,
   provider: null,
+  isRetrying: false,
   copyOnlySongs: 0,
   askedSongs: 0,
   doneSongs: 0,
@@ -196,6 +199,7 @@ export const createYearCheck = ({
         stopped: shownRun.stopReason,
         current: current ? { spotifyId: current.spotifyId, title: current.title, artist: current.artist } : null,
         provider: run.provider,
+        isRetrying: run.isRetrying,
         queued: shownRun.queue.map(({ spotifyId }) => spotifyId),
         run: { done: shownRun.doneSongs, left: shownRun.copyOnlySongs + songsOf(shownRun).length },
       },
@@ -232,9 +236,17 @@ export const createYearCheck = ({
     run.provider = 'musicBrainz';
 
     try {
-      return findOriginalYear({ title, artist }, await client.searchRecordings(title, artist));
+      const recordings = await client.searchRecordings(title, artist, {
+        onRetry: () => {
+          run.isRetrying = true;
+        },
+      });
+
+      return findOriginalYear({ title, artist }, recordings);
     } catch (cause) {
       throw new CheckStopped('look-up-failed', cause);
+    } finally {
+      run.isRetrying = false;
     }
   };
 
@@ -295,6 +307,14 @@ export const createYearCheck = ({
     const isWriteError = reason === 'collections-read-only' || reason === 'year-not-written';
     const cause = error instanceof CheckStopped ? error.cause : error;
     console.error('[music-party] Year check stopped:', isWriteError ? cause : messagesOf(cause));
+
+    if (reason === 'ai-limit-reached') {
+      return;
+    }
+
+    // The error of the AI client can hold the headers of the request, so only its messages go out.
+    const report = error instanceof CheckStopped ? new Error(`Year check stopped: ${reason}`) : error;
+    captureError(report, { reason, cause: messagesOf(cause), spotifyId: run.current?.spotifyId });
   };
 
   const work = async (newRun: Run): Promise<void> => {

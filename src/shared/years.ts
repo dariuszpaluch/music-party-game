@@ -24,6 +24,7 @@ export type YearCheckStop =
  * that AI did not see. `stopped`: the reason that ended the last run early. `run` counts only the
  * songs of the current run, or of the last one: `done` the finished ones, `left` the queue and the song in progress.
  * `provider`: the Year provider that the run asks now, or asks first. `null`: no check runs, or the run has no song to look up.
+ * `isRetrying`: MusicBrainz is busy, and the check asks it again.
  */
 export type YearCheckStatus = {
   running: boolean;
@@ -34,6 +35,7 @@ export type YearCheckStatus = {
   stopped: YearCheckStop | null;
   current: YearsCurrent | null;
   provider: YearProvider | null;
+  isRetrying: boolean;
   queued: string[];
   run: { done: number; left: number };
 };

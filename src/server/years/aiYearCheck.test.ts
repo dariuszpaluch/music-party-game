@@ -8,8 +8,14 @@ import type { SongRow, SongsPage } from '../../shared/songs';
 import type { AiAnswer, YearCheckStatus, YearsStatus } from '../../shared/years';
 import { createApp, stopApp } from '../app';
 import { KvStore } from '../core';
+import { captureError } from '../core/errorTracking';
 import { createFakeAiYears } from './fakeAiYears';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
+
+jest.mock('../core/errorTracking', () => ({
+  ...jest.requireActual<object>('../core/errorTracking'),
+  captureError: jest.fn(),
+}));
 
 const HEAD = 'artist,title,year,spotify,status,proposed_musicbrainz,proposed_ai\n';
 const LIMIT = 100;
@@ -101,6 +107,7 @@ describe('the AI second opinion of the Year check', () => {
     dir = mkdtempSync(path.join(tmpdir(), 'ai-years-'));
     store = new KvStore(':memory:');
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.mocked(captureError).mockClear();
   });
   afterEach(async () => {
     await stop();
@@ -600,6 +607,40 @@ describe('the AI second opinion of the Year check', () => {
 
     expect(await runCheck()).toMatchObject({ stopped: null });
     expect(read()).toBe(song('A', 1999, 'confirmed,,'));
+  });
+
+  it('reports a failed check to error tracking, with the messages of the error only', async () => {
+    save(song('A', 2004));
+    await start({ musicBrainzYears: { A: 1973 } });
+    const failure = Object.assign(new Error('401 bad key'), { headers: { 'x-api-key': 'secret' } });
+    ai.findYear = () => Promise.reject(failure);
+    await runCheck();
+    expect(jest.mocked(captureError).mock.calls).toEqual([
+      [new Error('Year check stopped: ai-failed'), { reason: 'ai-failed', cause: '401 bad key', spotifyId: 'A' }],
+    ]);
+  });
+
+  it('does not report the limit of AI questions', async () => {
+    save(song('A', 2004));
+    await start({ musicBrainzYears: { A: 1973 } }, { limit: 0 });
+    expect(await runCheck()).toMatchObject({ stopped: 'ai-limit-reached' });
+    expect(captureError).not.toHaveBeenCalled();
+  });
+
+  it('says that MusicBrainz is busy until the look-up ends', async () => {
+    save(song('A', 2004));
+    await start({});
+    const seen: boolean[] = [];
+
+    musicBrainz.searchRecordings = async (_title, _artist, options) => {
+      options?.onRetry?.();
+      seen.push((await job()).isRetrying);
+
+      return [];
+    };
+
+    expect(await runCheck()).toMatchObject({ isRetrying: false });
+    expect(seen).toEqual([true]);
   });
 
   it('says which provider it asks', async () => {

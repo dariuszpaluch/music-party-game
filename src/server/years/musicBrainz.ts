@@ -2,7 +2,11 @@ import { normalizeTitle, primaryArtistWords } from '../text/normalize';
 
 const API = 'https://musicbrainz.org/ws/2/recording';
 const MIN_GAP_MS = 1100;
-const RETRY_WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000];
+// A busy MusicBrainz refuses many requests in a row, and asks for a new one after 1 s.
+const FIRST_RETRY_WAITS_MS = [1_000, 1_000, 1_000, 2_000, 4_000, 8_000];
+const NEXT_RETRY_WAIT_MS = 10_000;
+const MAX_RETRY_AFTER_MS = 60_000;
+const MAX_RETRIES = 20;
 const RETRYABLE = new Set([429, 503]);
 const SEARCH_LIMIT = 25;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -11,10 +15,12 @@ const HTTP_BAD_REQUEST = 400;
 /** `year` is undefined when the hit has no `first-release-date`. */
 export type MbRecording = { title: string; artist: string; score: number; year: number | undefined };
 
-/** `retry: false`: a 429 or 503 fails at once. */
+/** `retry: false`: a 429 or 503 fails at once. `onRetry` runs before each wait for a new try. */
 export type MusicBrainzClient = {
-  searchRecordings: (title: string, artist: string, options?: { retry?: boolean }) => Promise<MbRecording[]>;
+  searchRecordings: (title: string, artist: string, options?: SearchOptions) => Promise<MbRecording[]>;
 };
+
+type SearchOptions = { retry?: boolean; onRetry?: () => void };
 
 type RawRecording = {
   title?: string;
@@ -39,6 +45,12 @@ const toRecording = (raw: RawRecording): MbRecording => {
   };
 };
 
+const retryWaitOf = (res: Response, attempt: number): number => {
+  const askedMs = Number(res.headers.get('Retry-After')) * 1000 || 0;
+
+  return Math.max(FIRST_RETRY_WAITS_MS[attempt] ?? NEXT_RETRY_WAIT_MS, Math.min(askedMs, MAX_RETRY_AFTER_MS));
+};
+
 type Options = {
   contact: string | undefined;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
@@ -48,7 +60,8 @@ type Options = {
 };
 
 /**
- * One request at a time, at least 1.1 s apart. A 429 or 503 waits and retries. A bad query (empty text, 400) gives no
+ * One request at a time, at least 1.1 s apart. A 429 or 503 waits as long as
+ * MusicBrainz asks (at most a minute), and retries 20 times. A bad query (empty text, 400) gives no
  * hits. Any other error status, an answer without a list of recordings, a timeout or a network failure throws.
  */
 export const createMusicBrainz = ({
@@ -62,7 +75,7 @@ export const createMusicBrainz = ({
   let lastRequest = Number.NEGATIVE_INFINITY;
   let queue: Promise<unknown> = Promise.resolve();
 
-  const request = async (url: string, retry: boolean): Promise<RawRecording[]> => {
+  const request = async (url: string, { retry = true, onRetry }: SearchOptions): Promise<RawRecording[]> => {
     for (let attempt = 0; ; attempt += 1) {
       const wait = lastRequest + MIN_GAP_MS - now();
 
@@ -87,17 +100,17 @@ export const createMusicBrainz = ({
         return body.recordings;
       }
 
-      if (!retry || !RETRYABLE.has(res.status) || attempt >= RETRY_WAITS_MS.length) {
+      if (!retry || !RETRYABLE.has(res.status) || attempt >= MAX_RETRIES) {
         throw new Error(`MusicBrainz answered ${res.status}`);
       }
 
-      await sleep(RETRY_WAITS_MS[attempt]);
-      lastRequest = now();
+      onRetry?.();
+      await sleep(retryWaitOf(res, attempt));
     }
   };
 
   return {
-    searchRecordings: (title, artist, { retry = true } = {}) => {
+    searchRecordings: (title, artist, options = {}) => {
       const [cleanTitle, cleanArtist] = [normalizeTitle(title), primaryArtistWords(artist)];
       const emptyPhraseIsABadQuery = !cleanTitle || !cleanArtist;
 
@@ -107,7 +120,7 @@ export const createMusicBrainz = ({
 
       const query = `recording:"${cleanTitle}" AND artist:"${cleanArtist}"`;
       const url = `${API}?${new URLSearchParams({ query, fmt: 'json', limit: String(SEARCH_LIMIT) })}`;
-      const result = queue.then(() => request(url, retry));
+      const result = queue.then(() => request(url, options));
       queue = result.catch(() => undefined);
 
       return result.then((recordings) => recordings.map(toRecording));
