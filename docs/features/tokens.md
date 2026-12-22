@@ -6,12 +6,12 @@
 - Ways to get a token: a right typed answer, or a host verdict "+1 żeton" (see `turn.md`).
 - Ways to spend tokens (costs: `SKIP_COST`, `TRADE_COST`, `STEAL_COST`):
   - Skip ("Pomiń piosenkę", 1): only the active player, in the Selection. The card of the turn is a Dropped card, the same player gets the next card, no Position, no answer. The new song plays from the start position at the Quiet volume.
-  - Trade ("Wymień", 3): any player, any time of a running game (not paused). The top card of the Deck goes into the right Position on the timeline. No Position to choose and no answer.
+  - Trade ("Wymień", 3): any player of a running game (not paused). The active player can trade only after the reveal of their Turn, the others in every step. The top card of the Deck goes into the right Position on the timeline. No Position to choose and no answer.
   - Steal (1): other players, in the steal window (`steal.md`).
 - A refused action costs nothing.
 - A trade shows a notice on the TV for 7 s.
-- A skip clears the Selection and the typed answer. A trade during the Selection clears the Position, because the timeline changed.
-- A trade by the active player after the Answer is refused (`answer-given`): it would shift the Position of the Answer. Other players may trade in the steal window.
+- A skip clears the Selection and the typed answer.
+- A trade by the active player before the reveal is refused (`not-revealed`): the new card would shift the Position on their timeline. A trade never changes the Turn.
 - A trade that reaches the target counts at the end of the round (see `game-end.md`).
 - The player's own skip does not touch the Switched-off songs. The host's "Wyłącz piosenkę" (Omit song) does (see `host-controls.md`).
 
@@ -30,6 +30,6 @@ On the phone, Skip and "Zatwierdź" share one row: Skip takes 30% on the left, "
 ## Decisions and limits
 
 - Phoneless players trade and steal through the host (see `phoneless-players.md`).
-- The phone shows "Wymień" whenever the view says `canTrade`, also to the active player in the Selection, the Ask step and the Answer step.
+- The phone shows "Wymień" whenever the view says `canTrade`. The active player sees it under the result of their Turn, also while the Answer waits for a Verdict.
 - With an empty Deck the view allows no Skip and no Trade. A card that still loads (`upcoming`) counts as a card of the Deck: the app loads it before the Skip or Trade (`deckIsEmpty`).
 - The last trade is saved as `table.lastTrade` (a face-up card carries no Spotify id).

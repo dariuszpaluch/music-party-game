@@ -60,7 +60,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'arrow-left-right',
           color: 'var(--orange)',
           title: 'Wymiana',
-          text: `${TRADE_COST} żetony możesz w każdej chwili wymienić na kartę.`,
+          text: `${TRADE_COST} żetony możesz wymienić na kartę. W swojej turze dopiero po odsłonie.`,
         },
       ]
     : [
@@ -110,7 +110,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'arrow-left-right',
           color: 'var(--orange)',
           title: 'Trade',
-          text: `You can trade ${TRADE_COST} tokens for a card at any time.`,
+          text: `You can trade ${TRADE_COST} tokens for a card. In your own turn only after the reveal.`,
         },
       ];
 

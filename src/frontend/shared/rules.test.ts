@@ -55,6 +55,15 @@ describe('buildRules', () => {
     expect(buildRules('en', times, 10)[5].text).toContain('"I do not steal"');
   });
 
+  it('says that the active player trades only after the reveal', () => {
+    expect(buildRules('pl', times, 10)[6].text).toBe(
+      '3 żetony możesz wymienić na kartę. W swojej turze dopiero po odsłonie.',
+    );
+    expect(buildRules('en', times, 10)[6].text).toBe(
+      'You can trade 3 tokens for a card. In your own turn only after the reveal.',
+    );
+  });
+
   it('reads the times and the target from the settings', () => {
     const rules = buildRules(
       'pl',

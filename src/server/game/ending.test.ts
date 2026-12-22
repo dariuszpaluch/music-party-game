@@ -1,8 +1,11 @@
 import { finishGame, rankPlayers, endGame, setTarget, targetReached } from './ending';
+import { removePlayer } from './hostActions';
 import { joinLobby } from './lobby';
+import { playMove } from './move';
 import { Refusal } from './refusal';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
+import { claimSteal } from './steal';
 import { giveAnswer, next, reveal, start } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView } from './views';
@@ -120,14 +123,15 @@ describe('the end of the round', () => {
     expect(third.table?.round).toBe(2);
   });
 
-  it('counts cards that came outside the own turn (a trade) at the wrap', () => {
+  it('counts the card of a Trade after the Reveal at the wrap', () => {
     const second = next(play(started));
-    const traded = trade(score(second, 'p1', 4, 3), 'p1');
-    const wrong = reveal(giveAnswer(traded, 'p1', 0));
+    const wrong = reveal(giveAnswer(score(second, 'p1', 4, 3), 'p1', 0));
+    const traded = trade(wrong, 'p1');
 
     expect(wrong.table?.turn.outcome).toBe('wrong');
-    expect(wrong.players.find(({ id }) => id === 'p1')?.timeline).toHaveLength(5);
-    expect(next(wrong).phase).toBe('ended');
+    expect(next(wrong).phase).toBe('playing');
+    expect(traded.players.find(({ id }) => id === 'p1')?.timeline).toEqual(DECK.slice(0, 5));
+    expect(next(traded).phase).toBe('ended');
   });
 
   it('ends the game at "Next" when the deck is used up, even in the middle of a round', () => {
@@ -236,6 +240,66 @@ describe('the tie-break', () => {
 
     expect(tvView(lastTurn).next).toEqual({ kind: 'turn', playerId: 'p1' });
     expect(next(lastTurn).table).toMatchObject({ tieBreak: ['p1', 'p2'], turn: { playerId: 'p1' } });
+  });
+
+  describe('when players are removed during it', () => {
+    const remove = (state: GameState, ...ids: string[]): GameState => ids.reduce(removePlayer, state);
+
+    const stealByTomek = (state: GameState): GameState => {
+      const answer = { title: '', artist: '' };
+      const open = playMove(state, { kind: 'answer', playerId: 'p2', position: 0, answer, by: 'player' }, 0);
+
+      return claimSteal(open, 'p3', 0);
+    };
+
+    it('goes on with the tied leader who stays', () => {
+      const after = remove(finishRound(tied()), 'p2');
+
+      expect(after.table).toMatchObject({ tieBreak: ['p1'], turn: { playerId: 'p1', step: 'placing' } });
+    });
+
+    it('ends the tie-break when all players are removed, and Next waits for a player', () => {
+      const empty = remove(finishRound(tied()), 'p3', 'p1', 'p2');
+
+      expect(tvView(empty)).toMatchObject({ phase: 'playing', table: { tieBreak: null }, next: { kind: 'nobody' } });
+      expect(refusal(() => next(empty))).toBe('no-players');
+    });
+
+    it('gives Turns to a player who is added after all players are removed', () => {
+      const empty = remove(finishRound(tied()), 'p3', 'p1', 'p2');
+      const joined = joinLobby(empty, { name: 'Ala', id: 'p4', playerKey: 't4', joinedAt: AT });
+
+      if (!joined.ok) {
+        throw new Error(joined.error);
+      }
+
+      const first = next(joined.state);
+      expect(first).toMatchObject({ phase: 'playing', table: { turn: { playerId: 'p4', step: 'placing' } } });
+
+      const second = next(play(first));
+      expect(second).toMatchObject({ phase: 'playing', table: { turn: { playerId: 'p4', step: 'placing' } } });
+    });
+
+    it.each([
+      ['the placing step', (state: GameState) => state],
+      ['the Steal window', stealByTomek],
+      ['the Reveal', play],
+    ])('plays on to the target with the others when the last tied leader is removed in %s', (_step, toStep) => {
+      const oneLeader = remove(finishRound(tied()), 'p1');
+      let current = remove(toStep(oneLeader), 'p2');
+
+      expect(tvView(current).table).toMatchObject({ tieBreak: null, lastRound: false });
+
+      const cardsAtTurn: number[] = [];
+
+      while (current.phase === 'playing') {
+        cardsAtTurn.push(current.players[0].timeline.length);
+        current = next(play(current));
+      }
+
+      expect(cardsAtTurn).toEqual([2, 3, 4]);
+      expect(current.result).toEqual([{ playerId: 'p3', place: 1 }]);
+    });
   });
 
   it('keeps a shared place below 1st with no extra turns', () => {

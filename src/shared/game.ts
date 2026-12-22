@@ -307,7 +307,6 @@ export const GAME_ERRORS = [
   'already-passed',
   'steal-taken',
   'not-thief',
-  'answer-given',
   'nothing-to-undo',
   'stale-undo',
   'time-over',

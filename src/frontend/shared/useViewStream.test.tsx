@@ -56,20 +56,23 @@ const showPage = (visible: boolean): void => {
 
 const roots: Root[] = [];
 
-const mount = (options?: ViewStreamOptions): (() => View | undefined) => {
+type Mounted = (() => View | undefined) & { show: (url: string | null) => void };
+
+const mount = (options?: ViewStreamOptions): Mounted => {
   let view: View | undefined;
   const root = createRoot(document.createElement('div'));
   roots.push(root);
 
-  const Probe = () => {
-    view = useViewStream<View>('/events', options);
+  const Probe = ({ url }: { url: string | null }) => {
+    view = useViewStream<View>(url, options);
 
     return null;
   };
 
-  act(() => root.render(<Probe />));
+  const show = (url: string | null): void => act(() => root.render(<Probe url={url} />));
+  show('/events');
 
-  return () => view;
+  return Object.assign(() => view, { show });
 };
 
 beforeAll(() => Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, EventSource: FakeSource }));
@@ -95,6 +98,20 @@ describe('useViewStream', () => {
 
     expect(view()).toEqual({ round: 2 });
     expect(FakeSource.opened.map(({ url }) => url)).toEqual(['/events']);
+  });
+
+  it('clears the view of the old stream when the address changes or goes away', () => {
+    const view = mount();
+    lastStream().emit('view', '{"round":1}');
+
+    view.show('/other');
+    expect(view()).toBeUndefined();
+    expect(openStreams().map(({ url }) => url)).toEqual(['/other']);
+
+    lastStream().emit('view', '{"round":2}');
+    view.show(null);
+    expect(view()).toBeUndefined();
+    expect(openStreams()).toEqual([]);
   });
 
   it('opens a new stream when nothing came for 10 s, and keeps the view', () => {

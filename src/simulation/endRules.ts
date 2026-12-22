@@ -34,7 +34,7 @@ const sharedPlacesOf = (players: readonly Player[], offset = 0): Record<string, 
   Object.fromEntries(players.map((player) => [player.id, offset + 1 + players.filter((o) => ahead(o, player)).length]));
 
 const playersLeftInRound = ({ order, turnIndex, tieBreak }: Table): string[] =>
-  order.slice(turnIndex + 1).filter((id) => !tieBreak?.length || tieBreak.includes(id));
+  order.slice(turnIndex + 1).filter((id) => !tieBreak || tieBreak.includes(id));
 
 const gameEndsAfter = (players: readonly Player[], table: Table): boolean => {
   if (!table.deck.length) {
@@ -82,6 +82,14 @@ const expectRanking = async (state: GameState, sim: Sim, table: Table): Promise<
   }
 };
 
+const expectTieBreakMayStart = ({ table, players }: GameState, tiedBefore: readonly string[]): void => {
+  const isNew = !tiedBefore.length && !!table?.tieBreak;
+
+  if (isNew && !players.some(({ timeline }) => timeline.length >= table.target)) {
+    throw new Error(`a tie-break of ${table.tieBreak} started, but nobody has ${table.target} cards`);
+  }
+};
+
 const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): Promise<void> => {
   const table = before.phase === 'playing' ? before.table : null;
   const gone = before.players.find(({ id }) => !state.players.some((player) => player.id === id));
@@ -91,12 +99,15 @@ const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): 
   }
 
   const without = (ids: readonly string[]): string[] => ids.filter((id) => id !== gone.id);
+  const tiedLeft = without(table.tieBreak ?? []);
   const rest: Table = {
     ...table,
     order: without(table.order),
-    tieBreak: table.tieBreak && without(table.tieBreak),
+    tieBreak: tiedLeft.length ? tiedLeft : null,
     turnIndex: table.turnIndex - 1,
   };
+  expectTieBreakMayStart(state, tiedLeft);
+
   const ends = table.turn.playerId === gone.id && state.players.length > 0 && gameEndsAfter(state.players, rest);
 
   if (ends !== (state.phase === 'ended')) {
@@ -113,7 +124,8 @@ const endsAfterRemoval = async (before: GameState, state: GameState, sim: Sim): 
 /**
  * After each "Następny" (a click or the auto-advance) the game is `ended` exactly when the deck is used up, or the round
  * is over with someone at the target (or in a tie-break) and one player leads. Standings exist only in an ended game.
- * The removal of the active player ends the game by the same rule.
+ * The removal of the active player ends the game by the same rule. A tie-break is over when its last tied leader is removed.
+ * A new tie-break starts only when someone is at the target.
  */
 export const endsByTheRules: Invariant = async (state, sim, before) => {
   if ((state.phase === 'ended') !== (state.result !== null)) {
@@ -129,6 +141,8 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
   if (sim.lastMove === 'undo' || !before || !was || state.phase === 'lobby') {
     return;
   }
+
+  expectTieBreakMayStart(state, was.tieBreak ?? []);
 
   if (!was.tieBreak && state.table?.tieBreak) {
     endCounts.tieBreakStarted += 1;

@@ -70,7 +70,7 @@ test(
 );
 
 test(
-  'a phone trades 3 tokens for a card on another turn, and the TV shows it',
+  'a phone trades 3 tokens for a card on another turn, or on its own turn only after the reveal, and the TV shows it',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { tv, phones } = await setUpTable(party, page, true);
@@ -115,6 +115,23 @@ test(
     await tv.getByTestId('confirm-yes').click();
     await expect(tv.getByTestId('trade-notice')).toBeHidden();
     await expectTokens(trader, 3);
+
+    await party.endClock();
+    await tv.getByTestId('next-turn').click();
+    await expect(trader.getByTestId('my-turn')).toBeVisible();
+    await expectTokens(trader, 3);
+    await expect(trader.getByTestId('trade')).toHaveCount(0);
+    await party.endClock();
+    await expect(trader.getByTestId('phone-result')).toBeVisible();
+    const oldYears = await myTimelineYears(trader);
+    await trader.getByTestId('trade').click();
+    await trader.getByTestId('ask-yes').click();
+    await expectTokens(trader, 0);
+    await expect(trader.getByTestId('phone-result')).toBeVisible();
+    const notice = tv.getByTestId('trade-notice');
+    await expect(notice).toContainText(`${first.name} wymienia 3 żetony na kartę: `);
+    const newYear = Number((await notice.textContent())?.match(/(\d{4}) ·/)?.[1]);
+    expect(await myTimelineYears(trader)).toEqual([...oldYears, newYear].sort((a, b) => a - b));
   },
 );
 
