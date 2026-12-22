@@ -151,6 +151,7 @@ export const PlayerRow = ({
           spend={spend}
           spendClassName={spendClassName}
           lang={lang}
+          className={styles.tokens}
         />
       </div>
       {(stealAction || onSwap) && (

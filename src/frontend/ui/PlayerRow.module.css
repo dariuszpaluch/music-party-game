@@ -141,6 +141,22 @@
   gap: 6px;
 }
 
+@media (width < 1440px) {
+  .row:has(.actions) {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+
+  .row:has(.actions) .tokens {
+    --size: 14px;
+    gap: 3px;
+  }
+
+  .actions button {
+    --btn-px: 8px;
+  }
+}
+
 .count {
   position: relative;
   display: flex;

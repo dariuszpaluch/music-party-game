@@ -137,8 +137,12 @@ test(
   'two host buttons of a row stand in one column and leave the name in full',
   { tag: '@desktop-only' },
   async ({ party }) => {
-    // Two Turns and a Trade need more songs than the two default collections have.
-    const { tv, active, other, card, right } = await startWithoutPhones(party, ['Monika', 'Dorota'], ['fx-sunny']);
+    const songsForTwoTurnsAndTrade = ['fx-sunny'];
+    const { tv, active, other, card, right } = await startWithoutPhones(
+      party,
+      ['Monika', 'Dorota'],
+      songsForTwoTurnsAndTrade,
+    );
     await tv.getByTestId(`host-position-${right}`).click();
     await tv.getByTestId('host-place-confirm').click();
     await tv.getByTestId('host-title').fill(card.title);
@@ -154,23 +158,32 @@ test(
     await tv.getByTestId('host-next').click();
 
     const player = row(tv, active);
-    const steal = await boxOf(player.getByTestId('row-steal'));
-    const trade = await boxOf(player.getByTestId('row-trade'));
-    expect(trade.x).toBeCloseTo(steal.x, 0);
-    expect(trade.width).toBeCloseTo(steal.width, 0);
-    expect(trade.y - (steal.y + steal.height)).toBeCloseTo(6, 0);
-
     const name = player.getByText(active, { exact: true }).last();
-    expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the name is in full').toBe(true);
-    const tokens = await boxOf(player.getByRole('img', { name: /żeton/ }));
-    const nameBox = await boxOf(name);
-    const count = await boxOf(player.getByTestId('tv-card-count'));
+    const lastToken = player.getByRole('img', { name: /żeton/ }).locator('span').last();
 
-    for (const part of [nameBox, tokens]) {
-      expect(part.x + part.width).toBeLessThanOrEqual(steal.x);
+    for (const [width, height] of [
+      [1280, 720],
+      [1440, 810],
+    ]) {
+      const screen = `${width}x${height}`;
+      await tv.setViewportSize({ width, height });
+      const steal = await boxOf(player.getByTestId('row-steal'));
+      const trade = await boxOf(player.getByTestId('row-trade'));
+      expect(trade.x, screen).toBeCloseTo(steal.x, 0);
+      expect(trade.width, screen).toBeCloseTo(steal.width, 0);
+      expect(trade.y - (steal.y + steal.height), screen).toBeCloseTo(6, 0);
+
+      const isNameInFull = await name.evaluate((el) => el.scrollWidth <= el.clientWidth);
+      expect(isNameInFull, `${screen}: the name is in full`).toBe(true);
+
+      for (const part of [name, lastToken]) {
+        const box = await boxOf(part);
+        expect(box.x + box.width, `${screen}: left of the buttons`).toBeLessThanOrEqual(steal.x);
+      }
+
+      const count = await boxOf(player.getByTestId('tv-card-count'));
+      expect(count.x, `${screen}: right of the buttons`).toBeGreaterThanOrEqual(steal.x + steal.width);
     }
-
-    expect(count.x).toBeGreaterThanOrEqual(steal.x + steal.width);
   },
 );
 
