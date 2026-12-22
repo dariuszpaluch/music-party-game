@@ -21,5 +21,8 @@ decks/*
 !decks/README.md
 !decks/sample*
 
+# The record of every changed year, written by the app into the Collections folder
+year-changes.log
+
 # Personal Claude Code settings
 .claude/settings.local.json

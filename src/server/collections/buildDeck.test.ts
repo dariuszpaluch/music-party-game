@@ -4,14 +4,14 @@ import path from 'path';
 
 import { buildDeck, shuffle } from './buildDeck';
 import { loadCollections, savedCodes } from './loadCollections';
-import { parseCollectionCsv } from './parseCsv';
+import { mergeRepeats, parseCollectionRows } from './parseCsv';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 const noShuffle = () => 0.999999;
 
-describe('parseCollectionCsv', () => {
+describe('parseCollectionRows', () => {
   it('reads quoted commas and doubled quotes, strips the query of a link, counts bad rows', () => {
-    const { rows, skipped } = parseCollectionCsv(readFileSync(path.join(FIXTURES, 'fx-oldies.csv'), 'utf8'));
+    const { rows, skipped } = parseCollectionRows(readFileSync(path.join(FIXTURES, 'fx-oldies.csv'), 'utf8'));
     expect(rows.map((row) => [row.spotifyId, row.title, row.year])).toEqual([
       ['AAAAAAAAAAAAAAAAAAAAA1', 'Bad, Bad Leroy Brown', 1973],
       ['AAAAAAAAAAAAAAAAAAAAA2', 'The Whole of the Moon - 2004 Remaster', 1985],
@@ -22,83 +22,75 @@ describe('parseCollectionCsv', () => {
 
   it('reads the column names in any case', () => {
     const csv = 'Artist,TITLE,Year,Spotify\nBand,Song,1999,https://open.spotify.com/track/T1\n';
-    expect(parseCollectionCsv(csv).rows).toEqual([
+    expect(parseCollectionRows(csv).rows).toEqual([
       {
         spotifyId: 'T1',
         title: 'Song',
         artist: 'Band',
         year: 1999,
-        isYearFixed: false,
+        yearStatus: undefined,
       },
     ]);
   });
 
   it('skips a link that is not a Spotify song link and a year that is not a number', () => {
     const csv =
-      'card,artist,title,year,year_source,spotify\n1,A,B,abc,x,https://open.spotify.com/track/T1\n2,A,B,2000,x,https://example.com/x\n';
-    expect(parseCollectionCsv(csv)).toEqual({ rows: [], skipped: 2, printed: false });
-  });
-
-  it('marks a file as printed only when every row has the year from the card', () => {
-    const head = 'card,artist,title,year,year_source,spotify\n';
-    const row = (source: string) => `1,A,B,2000,${source},https://open.spotify.com/track/T1\n`;
-    expect(parseCollectionCsv(head + row('card') + row('card')).printed).toBe(true);
-    expect(parseCollectionCsv(head + row('card') + row('spotify')).printed).toBe(false);
+      'artist,title,year,spotify\nA,B,abc,https://open.spotify.com/track/T1\nA,B,2000,https://example.com/x\n';
+    expect(parseCollectionRows(csv)).toEqual({ rows: [], skipped: 2, skippedConfirmed: [] });
   });
 });
 
-describe('parseCollectionCsv edge cases', () => {
-  const HEAD = 'card,artist,title,year,year_source,spotify\n';
+describe('parseCollectionRows edge cases', () => {
+  const HEAD = 'artist,title,year,spotify\n';
   const link = (id: string) => `https://open.spotify.com/track/${id}`;
 
   it('keeps a row with only the Spotify link: title, artist and year are optional', () => {
     const csv = `spotify\n${link('T1')}\n`;
-    expect(parseCollectionCsv(csv)).toEqual({
+    expect(parseCollectionRows(csv)).toEqual({
       rows: [
         {
           spotifyId: 'T1',
           title: '',
           artist: '',
           year: undefined,
-          isYearFixed: false,
+          yearStatus: undefined,
         },
       ],
       skipped: 0,
-      printed: false,
+      skippedConfirmed: [],
     });
   });
 
   it('keeps a row with an empty title, artist or year and ignores other columns', () => {
-    const csv = `${HEAD.trim()},notes\n1,,Title,2000,x,${link('T1')},a\n2,Artist,,,x,${link('T2')},b\n`;
-    expect(parseCollectionCsv(csv).rows).toEqual([
+    const csv = `${HEAD.trim()},notes\n,Title,2000,${link('T1')},a\nArtist,,,${link('T2')},b\n`;
+    expect(parseCollectionRows(csv).rows).toEqual([
       {
         spotifyId: 'T1',
         title: 'Title',
         artist: '',
         year: 2000,
-        isYearFixed: false,
+        yearStatus: undefined,
       },
       {
         spotifyId: 'T2',
         title: '',
         artist: 'Artist',
         year: undefined,
-        isYearFixed: false,
+        yearStatus: undefined,
       },
     ]);
   });
 
   it('skips and counts a row without a Spotify link', () => {
-    const csv = `${HEAD}1,A,B,2000,x,\n2,A,B,2000,x,${link('T2')}\n`;
-    expect(parseCollectionCsv(csv)).toMatchObject({ rows: [{ spotifyId: 'T2' }], skipped: 1 });
+    const csv = `${HEAD}A,B,2000,\nA,B,2000,${link('T2')}\n`;
+    expect(parseCollectionRows(csv)).toMatchObject({ rows: [{ spotifyId: 'T2' }], skipped: 1 });
   });
 
   it('counts a song repeated in one file once', () => {
-    const csv = `${HEAD}1,A,B,2000,x,${link('T1')}\n2,A,B,2000,x,${link('T1')}\n`;
-    expect(parseCollectionCsv(csv)).toMatchObject({
-      rows: [{ spotifyId: 'T1', title: 'B', artist: 'A', year: 2000 }],
-      skipped: 0,
-    });
+    const csv = `${HEAD}A,B,2000,${link('T1')}\nA,B,2000,${link('T1')}\n`;
+    expect(mergeRepeats(parseCollectionRows(csv).rows)).toMatchObject([
+      { spotifyId: 'T1', title: 'B', artist: 'A', year: 2000 },
+    ]);
   });
 });
 
@@ -108,7 +100,7 @@ describe('loadCollections', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {
-      writeFileSync(path.join(dir, 'fx-oldies.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B,2000,x,y\n');
+      writeFileSync(path.join(dir, 'fx-oldies.csv'), 'artist,title,year,spotify\n"A,B,2000,y\n');
       writeFileSync(path.join(dir, 'fx-mixed.csv'), readFileSync(path.join(FIXTURES, 'fx-mixed.csv')));
       const { collections } = await loadCollections(dir);
       expect(collections.find((e) => e.code === 'fx-oldies')).toMatchObject({
@@ -127,10 +119,10 @@ describe('loadCollections', () => {
   it('reads every CSV of the folder with the name, colour, icon and order of its .json', async () => {
     const { folderFound, collections } = await loadCollections(FIXTURES);
     expect(folderFound).toBe(true);
-    expect(collections.map((e) => [e.code, e.name, e.color, e.icon, e.printed, e.rows.length, e.skipped])).toEqual([
-      ['fx-oldies', 'Oldies', '#FFD23F', 'vinyl', true, 3, 2],
-      ['fx-mixed', 'Mixed', '#DBC8A6', 'vinyl', false, 2, 2],
-      ['fx-sunny', 'Sunny Days', '#FFA43A', 'sun', true, 10, 0],
+    expect(collections.map((e) => [e.code, e.name, e.color, e.icon, e.rows.length, e.skipped])).toEqual([
+      ['fx-oldies', 'Oldies', '#FFD23F', 'vinyl', 3, 2],
+      ['fx-mixed', 'Mixed', '#DBC8A6', 'vinyl', 2, 2],
+      ['fx-sunny', 'Sunny Days', '#FFA43A', 'sun', 10, 0],
     ]);
   });
 
@@ -244,11 +236,69 @@ describe('buildDeck', () => {
       expect(cards.find((c) => c.spotifyId === 'BBBBBBBBBBBBBBBBBBBBB1')?.year).toBe(1984);
     });
 
-    it('keeps the printed year of a song that a Spotify collection lists first', async () => {
-      const { collections } = await loadCollections(FIXTURES);
-      const { cards } = buildDeck(collections, ['fx-mixed'], noShuffle);
+    const link = (id: string): string => `https://open.spotify.com/track/${id}`;
 
-      expect(cards.find((c) => c.spotifyId === 'AAAAAAAAAAAAAAAAAAAAA2')?.year).toBe(1985);
+    const yearInDeckOfFirstFile = async (first: string, ...others: string[]): Promise<number | undefined> => {
+      const dir = mkdtempSync(path.join(tmpdir(), 'song-years-'));
+
+      try {
+        [first, ...others].forEach((rows, index) =>
+          writeFileSync(path.join(dir, `file-${index}.csv`), `artist,title,year,spotify,status,year_source\n${rows}`),
+        );
+        const { collections } = await loadCollections(dir);
+
+        return buildDeck(collections, ['file-0'], noShuffle).cards[0]?.year;
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    };
+
+    it('takes the earliest year of a song in all files, also in the files that are not picked', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,1990,${link('T1')}\n`, `A,B,1984,${link('T1')}\n`)).toBe(1984);
+      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')}\n`)).toBe(1984);
+    });
+
+    it('takes a confirmed year before an earlier year without a status', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')},confirmed\n`)).toBe(1990);
+    });
+
+    it.each([
+      ['confirmed', 'auto-confirmed'],
+      ['auto-confirmed', 'to-confirm'],
+      ['to-confirm', ''],
+    ])('takes a year with the status "%s" before an earlier year with the status "%s"', async (stronger, weaker) => {
+      expect(
+        await yearInDeckOfFirstFile(`A,B,1984,${link('T1')},${weaker}\n`, `A,B,1990,${link('T1')},${stronger}\n`),
+      ).toBe(1990);
+    });
+
+    it('reads an unknown status as "not checked"', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\n`, `A,B,1990,${link('T1')},yes\n`)).toBe(1984);
+    });
+
+    it('takes the earliest of two confirmed years', async () => {
+      expect(
+        await yearInDeckOfFirstFile(
+          `A,B,1995,${link('T1')},confirmed\n`,
+          `A,B,1990,${link('T1')},confirmed\n`,
+          `A,B,1980,${link('T1')}\n`,
+        ),
+      ).toBe(1990);
+    });
+
+    it('follows the same rule for a song repeated in one file', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,1990,${link('T1')}\nA,B,1984,${link('T1')}\n`)).toBe(1984);
+      expect(await yearInDeckOfFirstFile(`A,B,1984,${link('T1')}\nA,B,1990,${link('T1')},confirmed\n`)).toBe(1990);
+    });
+
+    it('takes the year of another file when a row has none, also when that row is confirmed', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,,${link('T1')},confirmed\n`, `A,B,1984,${link('T1')}\n`)).toBe(1984);
+    });
+
+    it('ignores the year_source column', async () => {
+      expect(await yearInDeckOfFirstFile(`A,B,1990,${link('T1')},,card\n`, `A,B,1984,${link('T1')},,spotify\n`)).toBe(
+        1984,
+      );
     });
   });
 

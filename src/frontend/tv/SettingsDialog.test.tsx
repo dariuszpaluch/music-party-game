@@ -114,4 +114,40 @@ describe('SettingsDialog', () => {
       { phoneHost: null },
     ]);
   });
+
+  it('opens the Unsure years of all Collections, the ones that it counts', async () => {
+    const job = {
+      running: false,
+      done: 9,
+      total: 13,
+      left: 5,
+      unsure: 1,
+      stopped: null,
+      current: null,
+      queued: [],
+      run: { done: 0, left: 0 },
+    };
+    fetchMock.mockImplementation((url) =>
+      url === '/api/host/years'
+        ? Promise.resolve({ ok: true, json: async () => ({ job }) })
+        : new Promise(() => undefined),
+    );
+    await act(async () =>
+      root.render(
+        <SettingsDialog
+          variant="lobby"
+          target={10}
+          settings={DEFAULT_SETTINGS}
+          music={music}
+          players={[]}
+          table={null}
+          onClose={() => undefined}
+        />,
+      ),
+    );
+    await act(async () => host.querySelector<HTMLElement>('[data-testid="years-show-unsure"]')!.click());
+
+    const lists = fetchMock.mock.calls.map(([url]) => url).filter((url) => url.startsWith('/api/host/songs?'));
+    expect([...new Set(lists)]).toEqual(['/api/host/songs?q=&collection=all&tab=unsure&limit=50']);
+  });
 });

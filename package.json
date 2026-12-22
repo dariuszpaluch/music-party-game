@@ -27,6 +27,7 @@
     "icons": "node scripts/generate-icons.cjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
     "@sentry/node": "11.12.0",
     "compression": "^1.8.2",
     "csv-parse": "^7.0.2",

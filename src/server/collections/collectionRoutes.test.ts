@@ -48,17 +48,16 @@ describe('collection routes (host settings, fixture collections)', () => {
     expect(status.folderFound).toBe(true);
     expect(status.collections).toEqual(
       [
-        { code: 'fx-oldies', name: 'Oldies', color: '#FFD23F', icon: 'vinyl', printed: true, cards: 3, skipped: 2 },
+        { code: 'fx-oldies', name: 'Oldies', color: '#FFD23F', icon: 'vinyl', cards: 3, skipped: 2 },
         {
           code: 'fx-mixed',
           name: 'Mixed',
           color: '#DBC8A6',
           icon: 'vinyl',
-          printed: false,
           cards: 2,
           skipped: 2,
         },
-        { code: 'fx-sunny', name: 'Sunny Days', color: '#FFA43A', icon: 'sun', printed: true, cards: 10, skipped: 0 },
+        { code: 'fx-sunny', name: 'Sunny Days', color: '#FFA43A', icon: 'sun', cards: 10, skipped: 0 },
       ].map((collection) => ({ ...collection, available: true, broken: false })),
     );
     expect(status).toMatchObject({ picked: ['fx-oldies'], deckSize: 3, skipped: 2 });
@@ -91,7 +90,7 @@ describe('collection routes (host settings, fixture collections)', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {
-      writeFileSync(path.join(dir, 'fx-oldies.csv'), 'card,artist,title,year,year_source,spotify\n1,"A,B\n');
+      writeFileSync(path.join(dir, 'fx-oldies.csv'), 'artist,title,year,spotify\n"A,B\n');
       await start(dir);
       const res = await host('GET');
       expect(res.status).toBe(200);

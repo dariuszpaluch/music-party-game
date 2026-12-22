@@ -1,7 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
-import type { CollectionCode } from '../../shared/collections';
 import {
   MAX_SONG_TEXT,
   SONG_TABS,
@@ -10,10 +9,15 @@ import {
   type SongSource,
   type SongsPage,
 } from '../../shared/songs';
-import { FIXED_YEAR_MAX, FIXED_YEAR_MIN, isUnsureYear, type YearCheckResult } from '../../shared/years';
-import { printedYears } from '../collections/buildDeck';
-import type { LoadedCollection } from '../collections/loadCollections';
+import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
+import {
+  collectionFilterSchema,
+  findFilteredCollections,
+  type PickedCollections,
+} from '../collections/collectionFilter';
+import { isReadOnlyError } from '../collections/confirmedYear';
 import type { CollectionFileRow } from '../collections/parseCsv';
+import { hasCheckResult, isUnsureYear } from '../collections/songYear';
 import { HttpError, parseWith } from '../core';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
@@ -30,8 +34,9 @@ const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 const spotifyIdSchema = z.object({ spotifyId: spotifyIdText });
 const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
-  collection: z.string().max(100).default('picked'),
+  collection: collectionFilterSchema.default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
+  edited: spotifyIdText.optional(),
   limit: z.coerce.number().int().min(1).max(MAX_SONGS_LIMIT).default(SONGS_PAGE_SIZE),
 });
 const switchSchema = z.object({
@@ -39,25 +44,22 @@ const switchSchema = z.object({
   switchedOn: z.boolean(),
 });
 const yearSchema = z.object({
-  year: z.number().int().min(FIXED_YEAR_MIN).max(FIXED_YEAR_MAX),
+  year: z.number().int().min(CONFIRMED_YEAR_MIN).max(CONFIRMED_YEAR_MAX),
 });
 const editSchema = yearSchema.extend({
   title: z.string().trim().min(1).max(MAX_SONG_TEXT),
   artist: z.string().trim().min(1).max(MAX_SONG_TEXT),
 });
-const READ_ONLY_ERRORS = ['EACCES', 'EPERM', 'EROFS'];
 
 type SongRouteOptions = {
-  catalog: () => Promise<{
-    collections: LoadedCollection[];
-    picked: CollectionCode[];
-  }>;
-  yearResults: () => ReadonlyMap<string, YearCheckResult>;
+  catalog: () => Promise<PickedCollections>;
+  /** The Spotify ids of the songs that a Year check of all Collections would take now. */
+  findSongsToCheck: () => Promise<ReadonlySet<string>>;
   /**
-   * Writes the Fixed year into the collection files and gives the number of files written. Throws the file system error
-   * of a read-only folder.
+   * Writes the Confirmed year into the collection files and gives the number of files that hold the song. Throws the
+   * file system error of a read-only folder.
    */
-  fixYear: (spotifyId: string, year: number) => Promise<number>;
+  confirmYear: (spotifyId: string, year: number) => Promise<number>;
   switchedOffSongs: SwitchedOffSongs;
   game: GameDocument;
   changeGame: ChangeGame;
@@ -98,25 +100,18 @@ export const listedRow = (
   );
 };
 
-const sourceOf = (row: CollectionFileRow, printedYear: number | undefined): SongSource => {
-  if (printedYear !== undefined) {
-    return 'printed';
-  }
-
-  if (row.isYearFixed) {
-    return 'fixed';
+const sourceOf = (row: CollectionFileRow): SongSource => {
+  if (row.yearStatus === 'confirmed' || row.yearStatus === 'auto-confirmed') {
+    return row.yearStatus;
   }
 
   return row.year === undefined ? 'spotify' : 'csv';
 };
 
-const isReadOnly = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && READ_ONLY_ERRORS.includes(String(error.code));
-
 export const createSongRoutes = ({
   catalog,
-  yearResults,
-  fixYear,
+  findSongsToCheck,
+  confirmYear,
   switchedOffSongs,
   game,
   changeGame,
@@ -133,23 +128,14 @@ export const createSongRoutes = ({
   };
 
   host.get('/songs', async (req, res) => {
-    const { q, collection, tab, limit } = parseWith(querySchema, req.query);
-    const { collections, picked } = await catalog();
+    const { q, collection, tab, edited, limit } = parseWith(querySchema, req.query);
+    const loaded = await catalog();
+    const { collections, picked } = loaded;
+    const songsToCheck = await findSongsToCheck();
     const off = new Set(await switchedOffSongs.list());
-    const printed = printedYears(collections);
-    const results = yearResults();
     const state = await game.get();
-    const inScope = collections.filter(({ code, available }) => {
-      if (collection === 'all') {
-        return available;
-      }
-
-      if (collection === 'picked') {
-        return picked.includes(code);
-      }
-
-      return code === collection;
-    });
+    const inScope = findFilteredCollections(loaded, collection);
+    const idsInScope = new Set(inScope.flatMap(({ rows }) => rows.map(({ spotifyId }) => spotifyId)));
     const bySpotifyId = new Map<string, SongRow>();
     inScope.forEach(({ code, rows }) =>
       rows.forEach((fileRow) => {
@@ -159,27 +145,23 @@ export const createSongRoutes = ({
           return;
         }
 
-        const { spotifyId, title, artist } = listed;
+        const { spotifyId, title, artist, year } = listed;
         const row = bySpotifyId.get(spotifyId);
 
         if (row) {
           return void row.collections.push(code);
         }
 
-        const printedYear = printed.get(spotifyId);
-        const source = sourceOf(fileRow, printedYear);
-        const year = printedYear ?? listed.year;
-        const result = results.get(spotifyId);
         bySpotifyId.set(spotifyId, {
           spotifyId,
           title,
           artist,
           year,
-          source,
-          unsure: source === 'csv' && isUnsureYear(result, year),
-          isChecked: result !== undefined,
-          originalYear: result?.originalYear,
-          reason: result?.reason,
+          source: sourceOf(fileRow),
+          unsure: isUnsureYear(fileRow),
+          isChecked: hasCheckResult(fileRow),
+          proposedMusicBrainz: fileRow.proposedMusicBrainz,
+          proposedAi: fileRow.proposedAi,
           collections: [code],
           switchedOn: !off.has(spotifyId),
         });
@@ -197,10 +179,12 @@ export const createSongRoutes = ({
       .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
     const body: SongsPage = {
       items: matching.slice(0, limit),
+      edited: edited === undefined ? undefined : bySpotifyId.get(edited),
       total: matching.length,
       scope: all.length,
       switchedOff: all.filter(({ switchedOn }) => !switchedOn).length,
       unsure: all.filter(({ unsure }) => unsure).length,
+      toCheck: [...idsInScope].filter((spotifyId) => songsToCheck.has(spotifyId)).length,
       picked,
       available: collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
     };
@@ -246,26 +230,18 @@ export const createSongRoutes = ({
     const { collections } = await catalog();
     const csv = collections.flatMap(({ rows }) => rows).find((row) => row.spotifyId === spotifyId);
     const listed = csv && listedRow(csv, await game.get());
-    const printedYear = printedYears(collections).get(spotifyId);
-    const year = printedYear ?? csv?.year ?? listed?.year;
+    const year = csv?.year ?? listed?.year;
 
     if (!csv || year === undefined) {
       throw new HttpError(HTTP_NOT_FOUND, 'song-unknown');
     }
 
-    return { spotifyId, text: listed ?? csv, year, isPrinted: printedYear !== undefined };
+    return { text: listed ?? csv, year, isYearInFile: csv.year !== undefined };
   };
 
-  const saveFixedYear = async (
-    { spotifyId, isPrinted }: Awaited<ReturnType<typeof findSong>>,
-    year: number,
-  ): Promise<void> => {
-    if (isPrinted) {
-      throw new HttpError(HTTP_CONFLICT, 'year-printed');
-    }
-
-    const written = await fixYear(spotifyId, year).catch((error: unknown) => {
-      throw isReadOnly(error) ? new HttpError(HTTP_CONFLICT, 'collections-read-only') : error;
+  const saveConfirmedYear = async (spotifyId: string, year: number): Promise<void> => {
+    const written = await confirmYear(spotifyId, year).catch((error: unknown) => {
+      throw isReadOnlyError(error) ? new HttpError(HTTP_CONFLICT, 'collections-read-only') : error;
     });
 
     if (!written) {
@@ -302,8 +278,8 @@ export const createSongRoutes = ({
     const { title, artist, year } = parseWith(editSchema, req.body);
     const song = await findSong(spotifyId);
 
-    if (year !== song.year) {
-      await saveFixedYear(song, year);
+    if (song.isYearInFile || year !== song.year) {
+      await saveConfirmedYear(spotifyId, year);
     }
 
     const edit = {
@@ -322,7 +298,8 @@ export const createSongRoutes = ({
   host.put('/songs/:spotifyId/year', async (req, res) => {
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
     const { year } = parseWith(yearSchema, req.body);
-    await saveFixedYear(await findSong(spotifyId), year);
+    await findSong(spotifyId);
+    await saveConfirmedYear(spotifyId, year);
     await changeCards(spotifyId, { year });
     res.status(204).end();
   });

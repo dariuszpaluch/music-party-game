@@ -10,7 +10,7 @@ cp .env.example .env     # then set the Spotify client id and secret and the two
 docker compose up -d --build
 ```
 
-This builds the image from the source and serves the app on port 3007. The data goes to the volume `music-party-game-data`. `./decks` is mounted at `/decks`. The app writes a year you confirm or fix into the CSV file, so the folder must be writable.
+This builds the image from the source and serves the app on port 3007. The data goes to the volume `music-party-game-data`. `./decks` is mounted at `/decks`. The app writes the results of a Year check and the years you confirm into the CSV files, so the folder must be writable.
 
 A built image is also published as `ghcr.io/dariuszpaluch/music-party-game` (see [CI and releases](../CONTRIBUTING.md#ci-and-releases)). To use it, replace `build: .` with `image: ghcr.io/dariuszpaluch/music-party-game:<version>` in `docker-compose.yml`.
 
@@ -54,6 +54,9 @@ The app reads its variables in one place, `src/config.ts`.
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app (see [the two addresses](#the-two-addresses)). Required in production. Empty elsewhere: a fake speaker |
 | `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
+| `ANTHROPIC_API_KEY` | Optional. Claude API key. It works only with `HOST_KEY`: without it the app ignores the key and says so in the log. With both, the Year check asks Claude about each Song that MusicBrainz did not confirm. Each question costs money, so set a spend limit in the Claude Console. Empty: MusicBrainz only |
+| `YEAR_CHECK_AI_MODEL` | Claude model of the Year check. Default `claude-opus-5-5` |
+| `YEAR_CHECK_AI_LIMIT` | How many Songs one run of the Year check asks Claude about. Default `100`. With `0` the check stops at the first Song that needs Claude |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
@@ -62,7 +65,7 @@ The app reads its variables in one place, `src/config.ts`.
 ## Security
 
 - Run the app only on your home network. Never put it on the internet.
-- The TV (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API.
+- The TV (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API. A Year check asks Claude only when `HOST_KEY` is set, because each question costs money.
 - The Spotify tokens are stored as plain text in `store.sqlite` (`DATA_DIR`). Keep that folder private.
 - The server answers only to an IP address, `localhost` or the host of `MUSIC_PARTY_PUBLIC_URL` or `MUSIC_PARTY_LOGIN_URL`. With a host name behind a proxy, set one of them, or requests get a 403.
 - Please set `MUSICBRAINZ_CONTACT` (an e-mail or a project URL). MusicBrainz asks for a contact in the User-Agent.
@@ -71,7 +74,9 @@ To report a security problem, see [SECURITY.md](../SECURITY.md).
 
 ## Data and backups
 
-The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), and the Switched-off songs. The years from MusicBrainz stay only in memory. Your year fixes go into the CSV files: the app writes a CSV file only to save a year you confirmed or fixed.
+The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), and the Switched-off songs. The app writes a CSV file only to save the result of a Year check or a year you confirmed.
+
+A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the title and the artist of each Song that MusicBrainz did not confirm to Anthropic.
 
 The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`.
 

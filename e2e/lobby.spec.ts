@@ -123,13 +123,15 @@ for (const count of [3, 7, 9, 14, 15]) {
         await tv.setViewportSize({ width: 1440, height });
         await showLobby(tv, count);
         const phoneless = tv.getByTestId('player-chip').nth(1);
-        const card = (await phoneless.boundingBox())!;
-        const waiting = (await tv.getByTestId('lobby-waiting').boundingBox())!;
-        const avatar = (await phoneless.locator('img').boundingBox())!;
-        const device = (await phoneless.getByTestId('player-device').boundingBox())!;
-        expect(waiting.width, `${height}`).toBeCloseTo(card.width, 0);
-        expect(waiting.height, `${height}`).toBeCloseTo(card.height, 0);
-        expect(device.y + device.height <= avatar.y || device.x >= avatar.x + avatar.width, `${height}`).toBe(true);
+        await expect(async () => {
+          const card = (await phoneless.boundingBox())!;
+          const waiting = (await tv.getByTestId('lobby-waiting').boundingBox())!;
+          const avatar = (await phoneless.locator('img').boundingBox())!;
+          const device = (await phoneless.getByTestId('player-device').boundingBox())!;
+          expect(waiting.width, `${height}`).toBeCloseTo(card.width, 0);
+          expect(waiting.height, `${height}`).toBeCloseTo(card.height, 0);
+          expect(device.y + device.height <= avatar.y || device.x >= avatar.x + avatar.width, `${height}`).toBe(true);
+        }).toPass({ timeout: 5_000 });
       }
     },
   );
