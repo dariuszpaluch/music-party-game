@@ -2,7 +2,14 @@ import { randomUUID } from 'crypto';
 import { readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
 
-import { parseCollectionCsv, spotifyIdOf, STATUS_COLUMN, type SongYearStatus } from './parseCsv';
+import {
+  parseCollectionCsv,
+  spotifyIdOf,
+  STATUS_COLUMN,
+  type CollectionFileRow,
+  type SongYearStatus,
+} from './parseCsv';
+import { appendYearChanges, YEAR_CHANGE_LOG, type YearChange } from './yearChangeLog';
 
 const CONFIRMED: SongYearStatus = 'confirmed';
 const YEAR_COLUMN = 'year';
@@ -93,9 +100,14 @@ const applyChangesInTextOrder = (text: string, changesInTextOrder: Change[]): st
 
 /**
  * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year and the status `confirmed` of
- * every row of the song, and adds a missing column at the end of the header. Gives null when no row holds the song.
+ * every row of the song, and adds a missing column at the end of the header. `oldYears` are the different years
+ * it replaced, empty when no year changed. Gives null when no row holds the song.
  */
-export const setYearInCsv = (text: string, spotifyId: string, year: number): string | null => {
+export const setYearInCsv = (
+  text: string,
+  spotifyId: string,
+  year: number,
+): { text: string; oldYears: string[] } | null => {
   const [header, ...records] = scanRecords(text);
 
   if (!header) {
@@ -128,18 +140,24 @@ export const setYearInCsv = (text: string, spotifyId: string, year: number): str
       ]
     : [];
 
-  return applyChangesInTextOrder(text, [...headerChanges, ...rows.flatMap((row) => rowChanges(row, values))]);
+  const yearCell = names.indexOf(YEAR_COLUMN);
+  const years = rows.map(({ cells }) => (cells[yearCell] ? cellText(text, cells[yearCell]) : ''));
+
+  return {
+    text: applyChangesInTextOrder(text, [...headerChanges, ...rows.flatMap((row) => rowChanges(row, values))]),
+    oldYears: [...new Set(years)].filter((oldYear) => oldYear !== String(year)),
+  };
 };
 
-const isWritable = (text: string, spotifyId: string): boolean => {
+const findRow = (text: string, spotifyId: string): CollectionFileRow | undefined => {
   try {
-    return parseCollectionCsv(text).rows.some((row) => row.spotifyId === spotifyId);
+    return parseCollectionCsv(text).rows.find((row) => row.spotifyId === spotifyId);
   } catch {
-    return false;
+    return undefined;
   }
 };
 
-type SongFile = { file: string; temp: string; bytes: Buffer; next: Buffer };
+type SongFile = { file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
 
 const tempFileOf = (file: string): string =>
   path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
@@ -151,11 +169,19 @@ const readSongFiles = async (dir: string, spotifyId: string, year: number): Prom
   for (const name of files) {
     const file = path.join(dir, name);
     const bytes = await readFile(file);
-    const next =
-      isWritable(bytes.toString('utf8'), spotifyId) && setYearInCsv(bytes.toString('latin1'), spotifyId, year);
+    const row = findRow(bytes.toString('utf8'), spotifyId);
+    const next = row && setYearInCsv(bytes.toString('latin1'), spotifyId, year);
 
     if (next) {
-      songFiles.push({ file, temp: tempFileOf(file), bytes, next: Buffer.from(next, 'latin1') });
+      const { artist, title } = row;
+      const change = { author: 'host', file: name, newYear: year, spotifyId, artist, title } as const;
+      songFiles.push({
+        file,
+        temp: tempFileOf(file),
+        bytes,
+        next: Buffer.from(next.text, 'latin1'),
+        yearChanges: next.oldYears.length ? [{ ...change, oldYear: next.oldYears.join(',') }] : [],
+      });
     }
   }
 
@@ -173,16 +199,29 @@ const writeTempFiles = async (files: SongFile[]): Promise<void> => {
   }
 };
 
-const replaceFiles = async (files: SongFile[]): Promise<void> => {
-  let replaced = 0;
+const logChangedYears = (dir: string, replaced: SongFile[]): Promise<void> =>
+  appendYearChanges(
+    dir,
+    replaced.flatMap(({ yearChanges }) => yearChanges),
+    new Date(),
+  ).catch((error: unknown) =>
+    console.error(`[music-party] The year is saved, but ${YEAR_CHANGE_LOG} has no line for it:`, error),
+  );
+
+const replaceFiles = async (dir: string, files: SongFile[]): Promise<void> => {
+  const replaced: SongFile[] = [];
 
   try {
-    for (const { file, temp } of files) {
-      await rename(temp, file);
-      replaced += 1;
+    for (const songFile of files) {
+      await rename(songFile.temp, songFile.file);
+      replaced.push(songFile);
     }
   } catch (error) {
-    throw replaced ? new Error(`The year is only in ${replaced} of ${files.length} files`, { cause: error }) : error;
+    throw replaced.length
+      ? new Error(`The year is only in ${replaced.length} of ${files.length} files`, { cause: error })
+      : error;
+  } finally {
+    await logChangedYears(dir, replaced);
   }
 };
 
@@ -192,7 +231,7 @@ const writeInFiles = async (dir: string, spotifyId: string, year: number): Promi
 
   try {
     await writeTempFiles(changed);
-    await replaceFiles(changed);
+    await replaceFiles(dir, changed);
   } catch (error) {
     await removeTempFiles(changed);
 
@@ -207,8 +246,11 @@ let writeQueue: Promise<unknown> = Promise.resolve();
 /**
  * Writes the year and the status `confirmed` into every collection file that holds the song, except broken ones. Each
  * file is written to a temp file in the same folder and renamed over the old one. Writes run one at a time, in call
- * order. Gives the number of files that hold the song. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file
- * it cannot read or write; then no file changed. When some files changed before the error, it throws an error without a
+ * order. Each file where the year changed gets a line in the change log. When the log write fails, the year stays saved
+ * and only the server log has the error.
+ *
+ * Gives the number of files that hold the song. Throws the file system error (e.g. `EACCES`, `EROFS`) of a file it
+ * cannot read or write; then no file changed. When some files changed before the error, it throws an error without a
  * `code`, with the file system error as its cause: a new call writes the rest.
  */
 export const writeConfirmedYear = (dir: string, spotifyId: string, year: number): Promise<number> => {

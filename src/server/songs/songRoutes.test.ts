@@ -468,7 +468,7 @@ describe('song list routes (host)', () => {
       expect([refused.status, await refused.json()]).toEqual([500, { error: 'Internal server error' }]);
       expect(file('fx-oldies.csv')).toContain(`,1974,${link},confirmed`);
       expect(file('fx-sunny.csv')).toContain(`,1973,${link}\n`);
-      expect(readdirSync(dir).sort()).toEqual(names);
+      expect(readdirSync(dir).sort()).toEqual([...names, 'year-changes.log']);
 
       expect((await send('PUT', 'AAAAAAAAAAAAAAAAAAAAA1/year', body)).status).toBe(204);
       expect(file('fx-sunny.csv')).toContain(`,1974,${link},confirmed`);

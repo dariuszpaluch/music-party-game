@@ -111,6 +111,7 @@ The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection. A new C
 - The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the song) is required. `artist`, `title`, `year` and `status` are optional, other columns are ignored. The app writes `year` and the status `confirmed` when you confirm or change a year in the song list; it keeps the rest of the file as it is. A row without a Spotify link is skipped, and so is a year that is not four digits.
 - A row without title, artist or year gets them from Spotify when a game starts. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
+- Each year the app changes in a CSV file adds a line to `year-changes.log` in the same folder, with the old and the new year. The app never reads this file.
 - A song has one year, also when it is in several files. A year with the status `confirmed` comes first. Then the earliest year wins.
 
 The `.json` file with the same name as the CSV is optional. It describes how the Collection looks in the lobby:
