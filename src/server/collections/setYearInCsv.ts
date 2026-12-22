@@ -1,7 +1,6 @@
-import { readCsvCells, spotifyIdOf, STATUS_COLUMN } from './parseCsv';
-import type { SongYearStatus } from './songYear';
+import { readCsvCells, spotifyIdOf, STATUS_COLUMN, yearStatusOf } from './parseCsv';
+import type { SongYear } from './songYear';
 
-const CONFIRMED: SongYearStatus = 'confirmed';
 const YEAR_COLUMN = 'year';
 
 type Cell = { start: number; end: number };
@@ -43,9 +42,10 @@ const scanRecords = (text: string): CsvRecord[] => {
   return records;
 };
 
+const asUtf8 = (latin1Text: string): string => Buffer.from(latin1Text, 'latin1').toString('utf8');
+
 /** Decoded as UTF-8, where `trim` also removes a BOM in front of the quotes. */
-const quotedText = (text: string, { start, end }: Cell): string =>
-  Buffer.from(text.slice(start, end), 'latin1').toString('utf8').trim();
+const quotedText = (text: string, { start, end }: Cell): string => asUtf8(text.slice(start, end)).trim();
 
 const cellText = (text: string, cell: Cell): string => {
   const raw = quotedText(text, cell);
@@ -102,16 +102,24 @@ const refuseTextAfterLastColumn = (text: string, header: CsvRecord, records: Csv
   }
 };
 
+const newCells = (columns: string[], { year, yearStatus }: SongYear, oldStatus: string): Map<number, string> => {
+  const yearCell = [columns.lastIndexOf(YEAR_COLUMN), String(year)] as const;
+  const replacesStatus = yearStatus !== undefined || yearStatusOf(oldStatus) !== undefined;
+
+  return new Map(replacesStatus ? [yearCell, [columns.lastIndexOf(STATUS_COLUMN), yearStatus ?? '']] : [yearCell]);
+};
+
 /**
- * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year and the status `confirmed` of
- * every row of the song, and adds a missing column at the end of the header. `oldYears` are the different years
+ * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year and the status of every row of the
+ * song, and adds a missing column at the end of the header. Without a `yearStatus` it adds no status column, empties a
+ * status that the game knows and keeps an unknown word. `oldYears` are the different years
  * it replaced, empty when no year changed. Gives null when no row holds the song. Throws when a column is missing and a
  * row of any song has text after the last column.
  */
 export const setYearInCsv = (
   text: string,
   spotifyId: string,
-  year: number,
+  songYear: SongYear,
 ): { text: string; oldYears: string[] } | null => {
   // The reader skips blank lines, also before the header.
   const [header, ...records] = scanRecords(text).filter(
@@ -137,17 +145,14 @@ export const setYearInCsv = (
     return null;
   }
 
-  const added = [YEAR_COLUMN, STATUS_COLUMN].filter((name) => !names.includes(name));
+  const needed = songYear.yearStatus ? [YEAR_COLUMN, STATUS_COLUMN] : [YEAR_COLUMN];
+  const added = needed.filter((name) => !names.includes(name));
 
   if (added.length) {
     refuseTextAfterLastColumn(text, header, records);
   }
 
   const columns = [...names, ...added];
-  const values = new Map([
-    [columns.lastIndexOf(YEAR_COLUMN), String(year)],
-    [columns.lastIndexOf(STATUS_COLUMN), CONFIRMED],
-  ]);
   const headerChanges: Change[] = added.length
     ? [
         {
@@ -158,11 +163,12 @@ export const setYearInCsv = (
       ]
     : [];
 
+  const changes = rows.flatMap((row) => rowChanges(row, newCells(columns, songYear, valueOf(row, STATUS_COLUMN))));
   const years = rows.map((row) => valueOf(row, YEAR_COLUMN));
 
   return {
-    text: applyChangesInTextOrder(text, [...headerChanges, ...rows.flatMap((row) => rowChanges(row, values))]),
-    oldYears: [...new Set(years)].filter((oldYear) => oldYear !== String(year)),
+    text: applyChangesInTextOrder(text, [...headerChanges, ...changes]),
+    oldYears: [...new Set(years)].filter((oldYear) => oldYear !== String(songYear.year)),
   };
 };
 
@@ -171,46 +177,50 @@ const hasSameCells = (row: string[], other: string[]): boolean =>
     (_, column) => (row[column] ?? '') === (other[column] ?? ''),
   );
 
+type SongWrite = { spotifyId: string; songYear: SongYear };
+
 /** There is no backup of the files, so the reader checks the new text before it replaces the old one. */
-const isOnlyYearChanged = (before: string, after: string, spotifyId: string, year: number): boolean => {
+const isOnlyYearChanged = (before: string, after: string, { spotifyId, songYear }: SongWrite): boolean => {
   const old = readCsvCells(before);
   const { names, rows } = readCsvCells(after);
-  const written = new Map([
-    [names.lastIndexOf(YEAR_COLUMN), String(year)],
-    [names.lastIndexOf(STATUS_COLUMN), CONFIRMED],
-  ]);
+
+  const lastCellOf = (row: string[], name: string): string =>
+    row.filter((_, column) => names[column] === name).at(-1) ?? '';
 
   const expectedRow = (row: string[]): string[] => {
-    const link = row.filter((_, column) => names[column] === 'spotify').at(-1) ?? '';
+    if (spotifyIdOf(lastCellOf(row, 'spotify')) !== spotifyId) {
+      return row;
+    }
 
-    return spotifyIdOf(link) === spotifyId
-      ? Array.from(
-          { length: Math.max(names.length, row.length) },
-          (_, column) => written.get(column) ?? row[column] ?? '',
-        )
-      : row;
+    const written = newCells(names, songYear, lastCellOf(row, STATUS_COLUMN));
+
+    return Array.from(
+      { length: Math.max(names.length, row.length) },
+      (_, column) => written.get(column) ?? row[column] ?? '',
+    );
   };
 
   return (
-    !written.has(-1) &&
+    names.includes(YEAR_COLUMN) &&
+    (!songYear.yearStatus || names.includes(STATUS_COLUMN)) &&
     hasSameCells(names.slice(0, old.names.length), old.names) &&
     rows.length === old.rows.length &&
     rows.every((row, index) => hasSameCells(row, expectedRow(old.rows[index])))
   );
 };
 
-/** `setYearInCsv` for the bytes of the file `name`. Throws an error that names the file when it refuses the write. */
-export const setYearInFile = (name: string, bytes: Buffer, spotifyId: string, year: number) => {
+/** `text` is as in `setYearInCsv`. Throws an error that names the file when it refuses the write. */
+export const setYearInFile = (file: { name: string; text: string }, spotifyId: string, songYear: SongYear) => {
+  const { name, text } = file;
+
   try {
-    const next = setYearInCsv(bytes.toString('latin1'), spotifyId, year);
+    const next = setYearInCsv(text, spotifyId, songYear);
 
     if (!next) {
       throw new Error('The game reads the song from this file, but the writer does not find its row');
     }
 
-    const written = Buffer.from(next.text, 'latin1').toString('utf8');
-
-    if (!isOnlyYearChanged(bytes.toString('utf8'), written, spotifyId, year)) {
+    if (!isOnlyYearChanged(asUtf8(text), asUtf8(next.text), { spotifyId, songYear })) {
       throw new Error('The write would change more than the year and the status of the song');
     }
 

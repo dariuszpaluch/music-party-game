@@ -3,7 +3,7 @@ import fsPromises from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import { writeConfirmedYear } from './confirmedYear';
+import { copySongYears, writeAutoConfirmedYear, writeConfirmedYear } from './confirmedYear';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
 
@@ -203,6 +203,129 @@ describe('writeConfirmedYear', () => {
         expect.objectContaining({ code: 'EISDIR' }),
       );
       serverLog.mockRestore();
+    });
+  });
+});
+
+describe('the writes of the Year check', () => {
+  let dir: string;
+
+  const HEAD = 'artist,title,year,spotify,status\n';
+  const save = (name: string, text: string): void => writeFileSync(path.join(dir, name), text);
+  const read = (name: string): string => readFileSync(path.join(dir, name), 'utf8');
+  const logLines = (): string[] =>
+    read('year-changes.log')
+      .split('\n')
+      .map((line) => line.split('\t').slice(1).join('|'));
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'checked-year-'));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    chmodSync(dir, 0o755);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  describe('writeAutoConfirmedYear', () => {
+    it('writes the year and `auto-confirmed` to every row of the song, and logs the years that changed', async () => {
+      save('a.csv', `artist,title,year,spotify\nA,One,1970,${link('T1')}\n`);
+      save('b.csv', `artist,title,year,spotify\nA,One,1999,${link('T1')}\nB,Two,1980,${link('T2')}\n`);
+
+      expect(await writeAutoConfirmedYear(dir, 'T1', 1970)).toBe(true);
+      expect(read('a.csv')).toBe(`${HEAD}A,One,1970,${link('T1')},auto-confirmed\n`);
+      expect(read('b.csv')).toBe(`${HEAD}A,One,1970,${link('T1')},auto-confirmed\nB,Two,1980,${link('T2')}\n`);
+      expect(logLines()).toEqual(['year-check|b.csv|1999|1970|T1|A|One', '']);
+    });
+
+    it.each([
+      ['the host confirmed a year meanwhile', `A,One,1970,${link('T1')},confirmed\n`],
+      ['the file has another year meanwhile', `A,One,1971,${link('T1')},\n`],
+      ['the song left the files', `B,Two,1980,${link('T2')},\n`],
+    ])('writes nothing when %s', async (_, rows) => {
+      save('a.csv', HEAD + rows);
+
+      expect(await writeAutoConfirmedYear(dir, 'T1', 1970)).toBe(false);
+      expect(read('a.csv')).toBe(HEAD + rows);
+      expect(readdirSync(dir)).toEqual(['a.csv']);
+    });
+
+    it('changes no file and leaves no temp file when the log cannot be written', async () => {
+      const rows = `A,One,1970,${link('T1')},\nA,One,1999,${link('T1')},\n`;
+      save('a.csv', HEAD + rows);
+      mkdirSync(path.join(dir, 'year-changes.log'));
+
+      await expect(writeAutoConfirmedYear(dir, 'T1', 1970)).rejects.toMatchObject({ code: 'EISDIR' });
+      expect(read('a.csv')).toBe(HEAD + rows);
+      expect(readdirSync(dir).sort()).toEqual(['a.csv', 'year-changes.log']);
+    });
+  });
+
+  describe('copySongYears', () => {
+    it('copies the year and the status of the strongest row to the rows that differ, with a log line for each file', async () => {
+      save(
+        'a.csv',
+        `${HEAD}A,One,1990,${link('T1')},confirmed\nB,Two,1980,${link('T2')},auto-confirmed\nC,Three,1975,${link('T3')},\n`,
+      );
+      save('b.csv', `artist,title,year,spotify\nA,One,1984,${link('T1')}\nB,Two,1980,${link('T2')}\n`);
+      save('c.csv', `year,spotify\n1977,${link('T3')}\n,${link('T3')}\n`);
+      await copySongYears(dir);
+
+      expect(read('b.csv')).toBe(
+        `${HEAD}A,One,1990,${link('T1')},confirmed\nB,Two,1980,${link('T2')},auto-confirmed\n`,
+      );
+      expect(read('c.csv')).toBe(`year,spotify\n1975,${link('T3')}\n1975,${link('T3')}\n`);
+      expect(logLines()).toEqual(['year-check|b.csv|1984|1990|T1|A|One', 'year-check|c.csv|1977,|1975|T3||', '']);
+    });
+
+    it('does not make a year `confirmed` because the row without a year has that status', async () => {
+      save('a.csv', `${HEAD}A,One,,${link('T1')},confirmed\nA,One,1984,${link('T1')},\n`);
+      await copySongYears(dir);
+
+      expect(read('a.csv')).toBe(`${HEAD}A,One,1984,${link('T1')},\nA,One,1984,${link('T1')},\n`);
+    });
+
+    it('writes nothing when the rows of every song agree, so a read-only folder is no error', async () => {
+      const text = `${HEAD}A,One,"1984",${link('T1')},maybe\nA,One,1984,${link('T1')},\nB,Two,,${link('T2')},\n`;
+      save('a.csv', text);
+      chmodSync(dir, 0o555);
+      await copySongYears(dir);
+
+      expect(read('a.csv')).toBe(text);
+    });
+
+    it('writes each file once, however many songs differ', async () => {
+      const ids = Array.from({ length: 30 }, (_, index) => `T${index}`);
+      save('a.csv', HEAD + ids.map((id) => `A,${id},1970,${link(id)},\n`).join(''));
+      save('b.csv', HEAD + ids.map((id) => `A,${id},1980,${link(id)},\n`).join(''));
+      const rename = jest.spyOn(fsPromises, 'rename');
+      await copySongYears(dir);
+
+      expect(read('b.csv')).toBe(read('a.csv'));
+      expect(rename.mock.calls.map(([, file]) => path.basename(String(file)))).toEqual(['b.csv']);
+    });
+
+    it('changes no year when the log cannot be written', async () => {
+      save('a.csv', `year,spotify\n1970,${link('T1')}\n`);
+      save('b.csv', `year,spotify\n1980,${link('T1')}\n`);
+      mkdirSync(path.join(dir, 'year-changes.log'));
+
+      await expect(copySongYears(dir)).rejects.toMatchObject({ code: 'EISDIR' });
+      expect(read('b.csv')).toBe(`year,spotify\n1980,${link('T1')}\n`);
+    });
+
+    it('finishes a write that failed between two files', async () => {
+      save('a.csv', `year,spotify\n1980,${link('T1')}\n`);
+      save('b.csv', `year,spotify\n1980,${link('T1')}\n`);
+      const { rename } = fsPromises;
+      jest.spyOn(fsPromises, 'rename').mockImplementationOnce(rename).mockRejectedValueOnce(new Error('busy'));
+      await expect(writeAutoConfirmedYear(dir, 'T1', 1980)).rejects.toThrow('1 of 2 files');
+      expect(read('b.csv')).not.toContain('auto-confirmed');
+      await copySongYears(dir);
+
+      expect(read('b.csv')).toBe(read('a.csv'));
+      expect(read('b.csv')).toContain('auto-confirmed');
     });
   });
 });

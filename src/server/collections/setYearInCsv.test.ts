@@ -1,13 +1,16 @@
 import { parseCollectionCsv } from './parseCsv';
 import { setYearInCsv } from './setYearInCsv';
+import type { SongYear } from './songYear';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
+const confirmed = (year: number): SongYear => ({ year, yearStatus: 'confirmed' });
+const notChecked = (year: number): SongYear => ({ year, yearStatus: undefined });
 
 describe('setYearInCsv', () => {
   it('changes only the year cell of the row and adds the status column', () => {
     const csv = `card,artist,title,year,spotify\n1,A,"One, two",1980,${link('T1')}\n2,B,Two,1990,${link('T2')}\n`;
 
-    expect(setYearInCsv(csv, 'T2', 1991)?.text).toBe(
+    expect(setYearInCsv(csv, 'T2', confirmed(1991))?.text).toBe(
       `card,artist,title,year,spotify,status\n1,A,"One, two",1980,${link('T1')}\n2,B,Two,1991,${link('T2')},confirmed\n`,
     );
   });
@@ -16,7 +19,7 @@ describe('setYearInCsv', () => {
     const bom = '\xEF\xBB\xBF';
     const csv = `${bom}Artist,Title,Year,Spotify,status\r\n"Q ""x""",T,"1980","${link('T1')}",\r\nB,U,1990,${link('T2')},`;
 
-    expect(setYearInCsv(csv, 'T1', 1981)?.text).toBe(
+    expect(setYearInCsv(csv, 'T1', confirmed(1981))?.text).toBe(
       `${bom}Artist,Title,Year,Spotify,status\r\n"Q ""x""",T,1981,"${link('T1')}",confirmed\r\nB,U,1990,${link('T2')},`,
     );
   });
@@ -24,70 +27,72 @@ describe('setYearInCsv', () => {
   it('fills a short row up to the status column, and adds a year column when there is none', () => {
     const csv = `spotify,note\n${link('T1')}\n`;
 
-    expect(setYearInCsv(csv, 'T1', 1975)?.text).toBe(`spotify,note,year,status\n${link('T1')},,1975,confirmed\n`);
+    expect(setYearInCsv(csv, 'T1', confirmed(1975))?.text).toBe(
+      `spotify,note,year,status\n${link('T1')},,1975,confirmed\n`,
+    );
   });
 
   it('writes every row of a repeated song, and keeps a quoted line break in another row', () => {
     const csv = `title,year,spotify\n"Line\none",1980,${link('T1')}\nAgain,1980,${link('T1')}?si=x\n`;
 
-    expect(setYearInCsv(csv, 'T1', 1979)?.text).toBe(
+    expect(setYearInCsv(csv, 'T1', confirmed(1979))?.text).toBe(
       `title,year,spotify,status\n"Line\none",1979,${link('T1')},confirmed\nAgain,1979,${link('T1')}?si=x,confirmed\n`,
     );
   });
 
   it('writes the year into an empty last year cell, before a new status column', () => {
-    expect(setYearInCsv(`title,artist,spotify,year\nT,A,${link('T1')},\n`, 'T1', 1999)?.text).toBe(
+    expect(setYearInCsv(`title,artist,spotify,year\nT,A,${link('T1')},\n`, 'T1', confirmed(1999))?.text).toBe(
       `title,artist,spotify,year,status\nT,A,${link('T1')},1999,confirmed\n`,
     );
-    expect(setYearInCsv(`title,artist,spotify,year\r\nT,A,${link('T1')},\r\n`, 'T1', 1999)?.text).toBe(
+    expect(setYearInCsv(`title,artist,spotify,year\r\nT,A,${link('T1')},\r\n`, 'T1', confirmed(1999))?.text).toBe(
       `title,artist,spotify,year,status\r\nT,A,${link('T1')},1999,confirmed\r\n`,
     );
-    expect(setYearInCsv(`title,artist,spotify,year\nT,A,${link('T1')},`, 'T1', 1999)?.text).toBe(
+    expect(setYearInCsv(`title,artist,spotify,year\nT,A,${link('T1')},`, 'T1', confirmed(1999))?.text).toBe(
       `title,artist,spotify,year,status\nT,A,${link('T1')},1999,confirmed`,
     );
   });
 
   it('writes the year into an empty last year cell when the status column is there', () => {
-    expect(setYearInCsv(`spotify,year,status\n${link('T1')},\n`, 'T1', 1999)?.text).toBe(
+    expect(setYearInCsv(`spotify,year,status\n${link('T1')},\n`, 'T1', confirmed(1999))?.text).toBe(
       `spotify,year,status\n${link('T1')},1999,confirmed\n`,
     );
-    expect(setYearInCsv(`spotify,year,status\r\n${link('T1')},,\r\n`, 'T1', 1999)?.text).toBe(
+    expect(setYearInCsv(`spotify,year,status\r\n${link('T1')},,\r\n`, 'T1', confirmed(1999))?.text).toBe(
       `spotify,year,status\r\n${link('T1')},1999,confirmed\r\n`,
     );
   });
 
   it('writes the year into a short row that ends in an empty year cell', () => {
-    expect(setYearInCsv(`spotify,year,note,status\n${link('T1')},\n`, 'T1', 1999)?.text).toBe(
+    expect(setYearInCsv(`spotify,year,note,status\n${link('T1')},\n`, 'T1', confirmed(1999))?.text).toBe(
       `spotify,year,note,status\n${link('T1')},1999,,confirmed\n`,
     );
-    expect(setYearInCsv(`spotify,year,note\r\n${link('T1')},\r\n`, 'T1', 1999)?.text).toBe(
+    expect(setYearInCsv(`spotify,year,note\r\n${link('T1')},\r\n`, 'T1', confirmed(1999))?.text).toBe(
       `spotify,year,note,status\r\n${link('T1')},1999,,confirmed\r\n`,
     );
   });
 
   it('finds the status column wherever it is, replaces an unknown status and leaves the old year_checked column', () => {
-    expect(setYearInCsv(`Status,spotify,year_checked,year\nmaybe,${link('T1')},yes,1980\n`, 'T1', 1980)?.text).toBe(
-      `Status,spotify,year_checked,year\nconfirmed,${link('T1')},yes,1980\n`,
-    );
+    expect(
+      setYearInCsv(`Status,spotify,year_checked,year\nmaybe,${link('T1')},yes,1980\n`, 'T1', confirmed(1980))?.text,
+    ).toBe(`Status,spotify,year_checked,year\nconfirmed,${link('T1')},yes,1980\n`);
   });
 
   it.each([
     ['of the song', `A,One,1980,${link('T1')},my note\nB,Two,1990,${link('T2')}\n`, 'Line 2'],
     ['of another song', `A,"One\n1",1980,${link('T1')}\nB,Two,1990,${link('T2')},,my note\n`, 'Line 4'],
   ])('refuses to add a column when a row %s has text after the last column', (_, rows, line) => {
-    expect(() => setYearInCsv(`artist,title,year,spotify\n${rows}`, 'T1', 1975)).toThrow(line);
+    expect(() => setYearInCsv(`artist,title,year,spotify\n${rows}`, 'T1', confirmed(1975))).toThrow(line);
   });
 
   it('takes an empty cell after the last column as the empty cell of the new column', () => {
     const csv = `artist,title,year,spotify\nA,One,1980,${link('T1')},,\nB,Two,1990,${link('T2')},""\n`;
 
-    expect(setYearInCsv(csv, 'T1', 1975)?.text).toBe(
+    expect(setYearInCsv(csv, 'T1', confirmed(1975))?.text).toBe(
       `artist,title,year,spotify,status\nA,One,1975,${link('T1')},confirmed,\nB,Two,1990,${link('T2')},""\n`,
     );
   });
 
   it('keeps the text after the last column when the file has both columns', () => {
-    expect(setYearInCsv(`year,status,spotify\n1980,,${link('T1')},my note\n`, 'T1', 1975)?.text).toBe(
+    expect(setYearInCsv(`year,status,spotify\n1980,,${link('T1')},my note\n`, 'T1', confirmed(1975))?.text).toBe(
       `year,status,spotify\n1975,confirmed,${link('T1')},my note\n`,
     );
   });
@@ -95,13 +100,13 @@ describe('setYearInCsv', () => {
   it('finds a quoted first column after a BOM', () => {
     const bom = '\xEF\xBB\xBF';
 
-    expect(setYearInCsv(`${bom}"spotify","year"\n${link('T1')},1980\n`, 'T1', 1975)?.text).toBe(
+    expect(setYearInCsv(`${bom}"spotify","year"\n${link('T1')},1980\n`, 'T1', confirmed(1975))?.text).toBe(
       `${bom}"spotify","year",status\n${link('T1')},1975,confirmed\n`,
     );
-    expect(setYearInCsv(`${bom}"year","spotify"\n1980,${link('T1')}\n`, 'T1', 1975)?.text).toBe(
+    expect(setYearInCsv(`${bom}"year","spotify"\n1980,${link('T1')}\n`, 'T1', confirmed(1975))?.text).toBe(
       `${bom}"year","spotify",status\n1975,${link('T1')},confirmed\n`,
     );
-    expect(setYearInCsv(`${bom}"status","year","spotify"\n,1980,${link('T1')}\n`, 'T1', 1975)?.text).toBe(
+    expect(setYearInCsv(`${bom}"status","year","spotify"\n,1980,${link('T1')}\n`, 'T1', confirmed(1975))?.text).toBe(
       `${bom}"status","year","spotify"\nconfirmed,1975,${link('T1')}\n`,
     );
   });
@@ -110,27 +115,27 @@ describe('setYearInCsv', () => {
     const header = 'spotify,year,status,spotify,year,status';
     const csv = `${header}\n${link('T2')},1980,,${link('T1')},1981,\n`;
 
-    expect(setYearInCsv(csv, 'T1', 1975)).toEqual({
+    expect(setYearInCsv(csv, 'T1', confirmed(1975))).toEqual({
       text: `${header}\n${link('T2')},1980,,${link('T1')},1975,confirmed\n`,
       oldYears: ['1981'],
     });
-    expect(setYearInCsv(csv, 'T2', 1975)).toBeNull();
+    expect(setYearInCsv(csv, 'T2', confirmed(1975))).toBeNull();
   });
 
   it('reads the first of two columns when a short row does not reach the last one, as the reader does', () => {
-    expect(setYearInCsv(`year,spotify,year,spotify\n1980,${link('T1')}\n`, 'T1', 1975)).toEqual({
+    expect(setYearInCsv(`year,spotify,year,spotify\n1980,${link('T1')}\n`, 'T1', confirmed(1975))).toEqual({
       text: `year,spotify,year,spotify,status\n1980,${link('T1')},1975,,confirmed\n`,
       oldYears: ['1980'],
     });
   });
 
   it('gives null when the file has no row of the song', () => {
-    expect(setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T9', 1980)).toBeNull();
+    expect(setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T9', confirmed(1980))).toBeNull();
   });
 
   it('writes a file that the reader takes back with the new year and `confirmed`', () => {
     const csv = `artist,title,year,spotify\nA,One,1980,${link('T1')}\nB,Two,1990,${link('T2')}\n`;
-    const { rows } = parseCollectionCsv(setYearInCsv(csv, 'T1', 1977)?.text ?? '');
+    const { rows } = parseCollectionCsv(setYearInCsv(csv, 'T1', confirmed(1977))?.text ?? '');
 
     expect(rows).toEqual([
       {
@@ -148,5 +153,25 @@ describe('setYearInCsv', () => {
         yearStatus: undefined,
       },
     ]);
+  });
+
+  it('writes the status `auto-confirmed`', () => {
+    expect(
+      setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T1', { year: 1980, yearStatus: 'auto-confirmed' }),
+    ).toEqual({ text: `year,spotify,status\n1980,${link('T1')},auto-confirmed\n`, oldYears: [] });
+  });
+
+  it('adds no status column for a year that is not checked, so text after the last column is no problem', () => {
+    expect(setYearInCsv(`year,spotify\n1980,${link('T1')},my note\n`, 'T1', notChecked(1975))).toEqual({
+      text: `year,spotify\n1975,${link('T1')},my note\n`,
+      oldYears: ['1980'],
+    });
+  });
+
+  it('for a year that is not checked, removes a year status and keeps an unknown word', () => {
+    expect(
+      setYearInCsv(`year,spotify,status\n,${link('T1')},confirmed\n1980,${link('T1')},maybe\n`, 'T1', notChecked(1975))
+        ?.text,
+    ).toBe(`year,spotify,status\n1975,${link('T1')},\n1975,${link('T1')},maybe\n`);
   });
 });
