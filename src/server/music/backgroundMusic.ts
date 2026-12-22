@@ -37,11 +37,16 @@ export const createBackgroundMusic = ({ songs, play, random, canPlay }: Backgrou
   };
 
   const playRandomSong = async (): Promise<void> => {
-    if (isHeld || !canPlay()) {
+    if (isHeld) {
       return;
     }
 
     cancelNextSong();
+
+    if (!canPlay()) {
+      return;
+    }
+
     runningStarts++;
 
     try {

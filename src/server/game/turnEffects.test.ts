@@ -394,15 +394,17 @@ describe('turn effects (fake speaker)', () => {
       ]);
     });
 
-    it('keeps a speaker problem silent', async () => {
+    it('only logs a speaker problem, with its code', async () => {
       const effects = await setUp([card('start', 1980), card('song', 1990)]);
       const lobby = await game.update(endGame);
       tvOpen = false;
       speaker = async () => Promise.reject(new MusicError('speaker-offline'));
+      const logError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      await effects.stopBackgroundMusic();
+      await expect(effects.stopBackgroundMusic()).resolves.toBeUndefined();
 
       expect({ calls: music.calls, state: await game.get() }).toEqual({ calls: [], state: lobby });
+      expect(logError).toHaveBeenCalledWith(expect.any(String), 'speaker-offline');
     });
   });
 });

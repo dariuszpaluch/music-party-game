@@ -18,6 +18,7 @@ describe('music routes (host settings, fake speaker)', () => {
   let url: string;
   let music: FakeMusic;
   let clock: number;
+  let onLog: (line: string) => void = () => undefined;
 
   const start = async (options: { publicUrl?: string; loginOrigin?: string } = {}): Promise<void> => {
     app = createApp({
@@ -29,6 +30,7 @@ describe('music routes (host settings, fake speaker)', () => {
       music,
       now: () => new Date(clock),
       collectionsDir: path.join(__dirname, '../collections/fixtures'),
+      log: (line) => onLog(line),
     });
     server = await new Promise<Server>((resolve) => {
       const listening = app.listen(0, () => resolve(listening));
@@ -265,11 +267,16 @@ describe('music routes (host settings, fake speaker)', () => {
         return tv;
       };
 
-      const tvClosed = async (tv: AbortController): Promise<void> => {
-        tv.abort();
-        await tick();
-        await tick();
-      };
+      const tvClosed = (tv: AbortController): Promise<void> =>
+        new Promise((resolve) => {
+          onLog = (line) => {
+            if (line.startsWith('TV left')) {
+              resolve();
+            }
+          };
+
+          tv.abort();
+        });
 
       const afterFakeMs = async (ms: number): Promise<void> => {
         await jest.advanceTimersByTimeAsync(ms);
