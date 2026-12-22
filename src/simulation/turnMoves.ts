@@ -290,25 +290,19 @@ export const nextChange = (before: GameState, after: GameState): void => {
   }
 };
 
-const nextMove = fc.constant(
-  move('next', async (sim, state) => {
-    const revealed = state.phase === 'playing' && !state.table?.paused && state.table?.turn.step === 'revealed';
-    const { table } = state;
-    const nobody = !!table && !table.order.length && !table.turnSkip.length;
+export const pressNext = move('next', async (sim, state) => {
+  const revealed = state.phase === 'playing' && !state.table?.paused && state.table?.turn.step === 'revealed';
+  const { table } = state;
+  const nobody = !!table && !table.order.length && !table.turnSkip.length;
+  const waits = nobody && table.deck.length > 0;
 
-    if (revealed && nobody && table.tieBreak) {
-      return null;
-    }
-
-    const waits = nobody && table.deck.length > 0;
-
-    return {
-      res: await sim.send('/host/game/next'),
-      expect: revealed && !waits ? 'ok' : 'refused',
-      changes: nextChange,
-    };
-  }),
-);
+  return {
+    res: await sim.send('/host/game/next'),
+    expect: revealed && !waits ? 'ok' : 'refused',
+    changes: nextChange,
+  };
+});
+const nextMove = fc.constant(pressNext);
 
 const stepOf = ({ phase, table }: GameState): string =>
   `${phase}/${table?.turn.card.spotifyId}/${table?.turn.step}/${table?.turn.clock?.name}`;

@@ -13,13 +13,14 @@ import {
   positionChange,
   positionOf,
   mayChoosePosition,
+  pressNext,
   sendAs,
   sendByHost,
   sendPosition,
   type PlayerRoute,
 } from './turnMoves';
 
-const joining = (phone: boolean): SimCommand =>
+export const joining = (phone: boolean): SimCommand =>
   move(`join(${phone ? 'phone' : 'phoneless'})`, async (sim, state) => {
     const songsForNextGameRunOut = state.players.length + 2 > sim.cards.size;
 
@@ -134,7 +135,7 @@ export const windowRemoval = (who: 'active' | 'thief', selection: 'none' | 'wron
   toString: () => `removeInWindow(${who}${selection === 'none' ? '' : ', confirmed'})`,
 });
 
-const everybodyLeaves: SimCommand = {
+export const everybodyLeaves: SimCommand = {
   check: () => true,
   run: async (model, sim) => {
     const first = await sim.game();
@@ -154,6 +155,7 @@ const everybodyLeaves: SimCommand = {
       return;
     }
 
+    await pressNext.run(model, sim);
     await fairStep('none').run(model, sim);
     await fairStep('none').run(model, sim);
     const now = await sim.game();
