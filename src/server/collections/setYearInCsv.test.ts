@@ -180,6 +180,7 @@ describe('setYearInCsv', () => {
         ?.text,
     ).toBe(`year,spotify,status\n1975,${link('T1')},\n1975,${link('T1')},maybe\n`);
   });
+
   it('writes the Proposed year of MusicBrainz and adds its column at the end of the header', () => {
     expect(
       setYearInCsv(`year,spotify\n1980,${link('T1')}\n1990,${link('T2')}\n`, 'T1', songYear(1980, 'to-confirm', 1975)),
