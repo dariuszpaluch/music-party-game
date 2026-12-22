@@ -1,5 +1,5 @@
 import { parseCollectionRows } from './parseCsv';
-import { setYearInCsv } from './setYearInCsv';
+import { setYearsInCsv } from './setYearInCsv';
 import type { SongYear } from './songYear';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
@@ -16,8 +16,31 @@ const songYear = (
 });
 const confirmed = (year: number): SongYear => songYear(year, 'confirmed');
 const notChecked = (year: number): SongYear => songYear(year);
+const setYearInCsv = (text: string, spotifyId: string, year: SongYear) => {
+  const next = setYearsInCsv(text, new Map([[spotifyId, year]]));
+  const oldYears = next.oldYears.get(spotifyId);
 
-describe('setYearInCsv', () => {
+  return oldYears ? { text: next.text, oldYears } : null;
+};
+
+describe('setYearsInCsv', () => {
+  it('writes several songs at once, each with its own cells, and adds each missing column once', () => {
+    const csv = `year,spotify\n1980,${link('T1')}\n1990,${link('T2')}\n1985,${link('T1')}\n2000,${link('T3')}\n`;
+    const songYears = new Map([
+      ['T1', songYear(1970, 'to-confirm', undefined, 'unknown')],
+      ['T2', songYear(1990, 'to-confirm', 1975)],
+      ['T9', confirmed(1960)],
+    ]);
+
+    expect(setYearsInCsv(csv, songYears)).toEqual({
+      text: `year,spotify,status,proposed_musicbrainz,proposed_ai\n1970,${link('T1')},to-confirm,,unknown\n1990,${link('T2')},to-confirm,1975\n1970,${link('T1')},to-confirm,,unknown\n2000,${link('T3')}\n`,
+      oldYears: new Map([
+        ['T1', ['1980', '1985']],
+        ['T2', []],
+      ]),
+    });
+  });
+
   it('changes only the year cell of the row and adds the status column', () => {
     const csv = `card,artist,title,year,spotify\n1,A,"One, two",1980,${link('T1')}\n2,B,Two,1990,${link('T2')}\n`;
 

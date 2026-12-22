@@ -471,6 +471,16 @@ describe('the writes of the Year check', () => {
       expect(rename.mock.calls.map(([, file]) => path.basename(String(file)))).toEqual(['b.csv']);
     });
 
+    it('copies thousands of songs in one step', async () => {
+      const ids = Array.from({ length: 3000 }, (_, index) => `T${index}`);
+      save('a.csv', HEAD + ids.map((id) => `A,${id},1970,${link(id)},\n`).join(''));
+      save('b.csv', HEAD + ids.map((id) => `A,${id},1980,${link(id)},\n`).join(''));
+      await copySongYears(dir);
+
+      expect(read('b.csv')).toBe(read('a.csv'));
+      expect(logLines()).toHaveLength(ids.length + 1);
+    });
+
     it('changes no year when the log cannot be written', async () => {
       save('a.csv', `year,spotify\n1970,${link('T1')}\n`);
       save('b.csv', `year,spotify\n1980,${link('T1')}\n`);

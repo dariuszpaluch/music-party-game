@@ -3,7 +3,7 @@ import { readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
 
 import { mergeRepeats, parseCollectionRows, type CollectionFileRow } from './parseCsv';
-import { setYearInFile } from './setYearInCsv';
+import { setYearsInFile } from './setYearInCsv';
 import { findSongYears, findUnevenSongs, type SongYear, type SongYearStatus } from './songYear';
 import { appendYearChanges, YEAR_CHANGE_LOG, type YearChange } from './yearChangeLog';
 
@@ -48,24 +48,22 @@ const allSkippedConfirmed = (files: CollectionFile[]): string[] =>
 
 const toSongFile = (dir: string, { name, bytes, rows }: CollectionFile, { author, songYears }: YearWrite): SongFile => {
   const file = path.join(dir, name);
-  const yearChanges: YearChange[] = [];
-  let text = bytes.toString('latin1');
+  const songs = mergeRepeats(rows).filter(({ spotifyId }) => songYears.has(spotifyId));
 
-  for (const { spotifyId, artist, title } of mergeRepeats(rows)) {
-    const songYear = songYears.get(spotifyId);
-
-    if (!songYear) {
-      continue;
-    }
-
-    const next = setYearInFile({ name, text }, spotifyId, songYear);
-    text = next.text;
-
-    if (next.oldYears.length) {
-      const oldYear = next.oldYears.join(',');
-      yearChanges.push({ author, file: name, oldYear, newYear: songYear.year, spotifyId, artist, title });
-    }
+  if (!songs.length) {
+    return { file, temp: tempFileOf(file), bytes, next: bytes, yearChanges: [] };
   }
+
+  const songYearsOfFile = new Map(songs.map(({ spotifyId }) => [spotifyId, songYears.get(spotifyId)!]));
+  const { text, oldYears } = setYearsInFile({ name, text: bytes.toString('latin1') }, songYearsOfFile);
+  const yearChanges = songs.flatMap(({ spotifyId, artist, title }): YearChange[] => {
+    const oldYear = oldYears.get(spotifyId)!;
+    const newYear = songYearsOfFile.get(spotifyId)!.year;
+
+    return oldYear.length
+      ? [{ author, file: name, oldYear: oldYear.join(','), newYear, spotifyId, artist, title }]
+      : [];
+  });
 
   return { file, temp: tempFileOf(file), bytes, next: Buffer.from(text, 'latin1'), yearChanges };
 };
