@@ -12,6 +12,7 @@ export const AVATARS = [
   'avatar-10',
   'avatar-11',
   'avatar-12',
+  'avatar-13',
 ] as const;
 
 export type AvatarId = (typeof AVATARS)[number];
