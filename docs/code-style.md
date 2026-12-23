@@ -13,6 +13,7 @@ These rules apply to all code in this repo. The formatter and the linter check t
 
 ## Names
 
+- A name is a full word, also in a callback: `index` and `player`, not `i` and `p`. The wider the scope, the more exact the name. `t`, the texts of the UI, is the one exception.
 - A name says what the value is, or what the function gives - not where it was first used. TypeScript: `elapsedDays`, `retryDelayMs`, not `data`, `result`, `info`.
 - A word has one meaning. TypeScript: `isCorrect`, not `isRight` (right is also a side).
 - A local name looks different from the fields around it. TypeScript: `guest` next to `session.user` when they are two different users.
