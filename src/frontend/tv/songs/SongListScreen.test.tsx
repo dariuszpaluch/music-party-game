@@ -66,6 +66,13 @@ const fakeFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Respon
   return Promise.resolve(method === 'GET' ? answer(PAGE) : ({ ok: true, status: 204 } as Response));
 };
 
+/** Like the real fetch: an aborted request fails, also when its answer comes later. */
+const untilAbort = (response: Promise<Response>, signal?: AbortSignal | null): Promise<Response> =>
+  new Promise((resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    response.then(resolve, reject);
+  });
+
 const allByTestId = <T extends HTMLElement>(testId: string): T[] => [
   ...screen.container.querySelectorAll<T>(`[data-testid="${testId}"]`),
 ];
@@ -321,7 +328,9 @@ describe('SongListScreen', () => {
           return recorded.then(answerPut);
         }
 
-        return String(input).startsWith('/api/host/songs?') ? recorded.then(() => answerPage(String(input))) : recorded;
+        return String(input).startsWith('/api/host/songs?')
+          ? recorded.then(() => untilAbort(answerPage(String(input)), init?.signal))
+          : recorded;
       }) as typeof fetch;
     });
 
@@ -330,6 +339,116 @@ describe('SongListScreen', () => {
         filter().value = value;
         filter().dispatchEvent(new Event('change', { bubbles: true }));
       });
+
+    describe('while it waits for the songs', () => {
+      const LOAD_FAILED = 'Nie udało się wczytać listy. Spróbuj ponownie.';
+      const EMPTY = 'Brak piosenek dla tych filtrów.';
+      const shown = () => ({
+        songs: allByTestId('song-select').map((checkbox) => checkbox.getAttribute('aria-label')?.slice(-2)),
+        count: allByTestId('songs-count')[0]?.textContent,
+        range: allByTestId('songs-range')[0].textContent,
+        filters: [...filter().options].map(({ textContent }) => textContent),
+        unsureTab: [...screen.container.querySelectorAll('[role="radio"]')].at(-1)!.textContent,
+        canCheck: allByTestId('songs-check-collection').length > 0,
+        canSelectAll: !allByTestId<HTMLInputElement>('songs-select-all')[0].disabled,
+        isEmptyTextShown: screen.container.textContent!.includes(EMPTY),
+        problem: allByTestId('songs-problem')[0]?.textContent,
+      });
+      const BEFORE_FIRST_LOAD = {
+        songs: [],
+        count: undefined,
+        range: '',
+        filters: ['Wybrane kolekcje (0)', 'Wszystkie kolekcje'],
+        unsureTab: 'Niepewne',
+        canCheck: false,
+        canSelectAll: false,
+        isEmptyTextShown: false,
+        problem: undefined,
+      };
+      const LOADED = {
+        songs: ['T1', 'T2', 'T3'],
+        count: '3 piosenki · 0 wyłączonych',
+        range: 'Pokazano 1–3 z 3',
+        filters: ['Wybrane kolekcje (1)', 'Mixed', 'Wszystkie kolekcje'],
+        unsureTab: 'Niepewne0',
+        canCheck: true,
+        canSelectAll: true,
+        isEmptyTextShown: false,
+        problem: undefined,
+      };
+
+      it('shows the frame with no songs before the first answer, and also when that answer fails', async () => {
+        let fail = (): void => undefined;
+        answerPage = () =>
+          new Promise((_, reject) => {
+            fail = () => reject(new Error('offline'));
+          });
+        await open();
+        expect(shown()).toEqual(BEFORE_FIRST_LOAD);
+        await act(async () => fail());
+        expect(shown()).toEqual({ ...BEFORE_FIRST_LOAD, problem: LOAD_FAILED });
+      });
+
+      it('keeps the songs when a later load fails, and drops the problem after the next good one', async () => {
+        await open();
+        expect(shown()).toEqual(LOADED);
+        answerPage = () => Promise.reject(new Error('offline'));
+        await click(allByTestId('song-switch')[0]);
+        expect(shown()).toEqual({ ...LOADED, problem: LOAD_FAILED });
+        answerPage = () => Promise.resolve(answer(page));
+        await click(allByTestId('song-switch')[0]);
+        expect(shown()).toEqual(LOADED);
+      });
+
+      it('says that no song fits the filters', async () => {
+        page = pageOf([]);
+        await open();
+        expect(shown()).toEqual({ ...LOADED, songs: [], range: '', canSelectAll: false, isEmptyTextShown: true });
+      });
+
+      it('keeps the old songs in the same list until the answer to the last filter change', async () => {
+        await open();
+        const list = screen.container.querySelector('section');
+        const finish: Record<string, (items: SongRow[]) => void> = {};
+        answerPage = (url) =>
+          new Promise((resolve) => {
+            const collection = new URL(url, 'http://tv.test').searchParams.get('collection')!;
+            finish[collection] = (items) => resolve(answer(pageOf(items)));
+          });
+        await chooseFilter('fx-mixed');
+        await chooseFilter('all');
+        expect(shown()).toEqual({ ...LOADED, canCheck: false });
+        await act(async () => finish.all([song('T8', 'T8')]));
+        await act(async () => finish['fx-mixed']([song('T9', 'T9')]));
+        expect(shown().songs).toEqual(['T8']);
+        expect(screen.container.querySelector('section')).toBe(list);
+      });
+
+      it('keeps the focus and the text of the search when the songs come', async () => {
+        let finish = (): void => undefined;
+        answerPage = () =>
+          new Promise((resolve) => {
+            finish = () => resolve(answer(page));
+          });
+        await open();
+        const search = allByTestId<HTMLInputElement>('songs-search')[0];
+        search.focus();
+        typeInto(search, 'T');
+        await act(async () => finish());
+        expect(shown().songs).toEqual(['T1', 'T2', 'T3']);
+        expect(document.activeElement).toBe(search);
+        expect(allByTestId<HTMLInputElement>('songs-search')[0].value).toBe('T');
+      });
+
+      it('sends no search when the window closes before the wait ends', async () => {
+        await open();
+        typeInto(allByTestId<HTMLInputElement>('songs-search')[0], 'T');
+        calls = [];
+        screen.unmount();
+        await act(() => new Promise((resolve) => setTimeout(resolve, SEARCH_WAIT_MS)));
+        expect(calls).toEqual([]);
+      });
+    });
 
     describe('with more songs than one page', () => {
       const allSongs = Array.from({ length: 120 }, (_, index) => song(`T${index + 1}`, `Song ${index + 1}`));
