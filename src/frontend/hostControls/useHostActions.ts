@@ -6,6 +6,7 @@ import {
   type HostActionData,
   type HostActionName,
   type HostActionNameOf,
+  type HostActionRow,
   type HostSender,
 } from '../../shared/hostActions';
 import type { GameProblem, JoinProblem } from '../shared/i18n';
@@ -58,6 +59,7 @@ const isPossibleNow = (name: HostActionName, game: HostedGame | null): boolean =
 
   switch (name) {
     case 'next':
+    case 'retry':
       return game.next.kind !== 'nobody';
     case 'omitSong':
     case 'repeatTurn':
@@ -78,24 +80,25 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
   const join = useAction<JoinProblem>();
   const headers: Record<string, string> =
     controls.sender === 'phoneHost' ? { [PLAYER_KEY_HEADER]: controls.playerKey } : {};
-  const urlOf = (name: HostActionName): string =>
-    `/api${HOST_SENDER_PATHS[controls.sender]}${HOST_ACTIONS[name].address}`;
-  const post = (name: HostActionName, data?: object): Promise<GameProblem | null> =>
-    postAction(urlOf(name), { ...data, ...turnOf(name, controls.game) }, headers);
+  const urlOf = (address: string): string => `/api${HOST_SENDER_PATHS[controls.sender]}${address}`;
+
+  const send = (name: HostActionName, data: Record<string, unknown> = {}): Promise<GameProblem | null> => {
+    const { method, address }: HostActionRow = HOST_ACTIONS[name];
+    const url = urlOf(address.replace(/:(\w+)/g, (_, field: string) => encodeURIComponent(String(data[field]))));
+
+    return method === 'delete'
+      ? sendRequest(url, { method: 'DELETE', headers }, GAME_ERRORS)
+      : postAction(url, { ...data, ...turnOf(name, controls.game) }, headers);
+  };
 
   const actions = {
-    ...Object.fromEntries(ACTION_NAMES.map((name) => [name, (data?: object) => game.run(() => post(name, data))])),
-    changeSettings: (data) => game.runAlways(() => post('changeSettings', data)),
-    changeTarget: (data) => game.runAlways(() => post('changeTarget', data)),
-    addPlayer: (data) => join.run(() => sendRequest(urlOf('addPlayer'), jsonPost(data, headers), JOIN_ERRORS)),
-    removePlayer: ({ playerId }) =>
-      game.run(() =>
-        sendRequest(
-          urlOf('removePlayer').replace(':playerId', encodeURIComponent(playerId)),
-          { method: 'DELETE', headers },
-          GAME_ERRORS,
-        ),
-      ),
+    ...Object.fromEntries(
+      ACTION_NAMES.map((name) => [name, (data?: Record<string, unknown>) => game.run(() => send(name, data))]),
+    ),
+    changeSettings: (data) => game.runAlways(() => send('changeSettings', data)),
+    changeTarget: (data) => game.runAlways(() => send('changeTarget', data)),
+    addPlayer: (data) =>
+      join.run(() => sendRequest(urlOf(HOST_ACTIONS.addPlayer.address), jsonPost(data, headers), JOIN_ERRORS)),
   } as HostActions<'tv'>;
 
   const can = Object.fromEntries(ACTION_NAMES.map((name) => [name, isPossibleNow(name, controls.game)])) as Record<

@@ -263,7 +263,7 @@ describe('what is possible now', () => {
       ],
     ],
     ['no Card left to draw', { canChangeSong: false }, ['omitSong', 'repeatTurn']],
-    ['nobody left to play', { next: { kind: 'nobody' } }, ['next']],
+    ['nobody left to play', { next: { kind: 'nobody' } }, ['next', 'retry']],
     ['a Next that ends the game', { next: { kind: 'end' } }, []],
   ])('blocks the right actions: %s', (_name, now, blocked) => {
     expect(blockedOf(mountTv({ ...TV, game: { ...IN_GAME, ...now } })())).toEqual(blocked);
