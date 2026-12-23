@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { ANSWER_MAX_LENGTH, type PlayerWithSpends, type PublicPlayer, type StealWindow } from '../../../shared/game';
+import type { HostAction } from '../../hostControls/hostActions';
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { Avatar } from '../../ui/Avatar';
@@ -8,7 +9,6 @@ import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Input } from '../../ui/Input';
 import { Tokens } from '../../ui/Tokens';
-import type { HostAction } from '../hostActions';
 import { useTvText } from '../tvLang';
 import styles from './HostPlayPanel.module.css';
 import type { RowActionProps } from './PlayerList';

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { GameSettings, TvView, JoinLink, PublicPlayer } from '../../shared/game';
+import { PlayersDialog } from '../hostControls/PlayersDialog';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { Button } from '../ui/Button';
@@ -10,7 +11,6 @@ import { TvGame } from './game/TvGame';
 import { Intro } from './Intro';
 import { LobbyPanel } from './LobbyPanel';
 import { LobbyPlayers } from './LobbyPlayers';
-import { PlayersDialog } from './PlayersDialog';
 import { RulesScreen } from './RulesScreen';
 import { useTvText } from './tvLang';
 import styles from './TvScreen.module.css';

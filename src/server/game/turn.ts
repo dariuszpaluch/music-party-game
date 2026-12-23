@@ -27,6 +27,8 @@ export const insertSorted = <T extends { year: number }>(timeline: readonly T[],
 
 type StartInput = {
   cards: readonly Card[];
+  /** Spotify ids of the Songs that still load. They join the Deck after `cards`. */
+  upcoming?: string[];
   collections: Table['collections'];
   random: () => number;
 };
@@ -53,7 +55,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   clock: null,
 });
 
-export const start = (state: GameState, { cards, collections, random }: StartInput): GameState => {
+export const start = (state: GameState, { cards, upcoming = [], collections, random }: StartInput): GameState => {
   if (state.phase !== 'lobby') {
     return refuse('already-started');
   }
@@ -83,7 +85,7 @@ export const start = (state: GameState, { cards, collections, random }: StartInp
       turnSkip: [],
       collections,
       deck: cards.slice(order.length + 1),
-      upcoming: [],
+      upcoming,
       droppedCards: [],
       order,
       turnIndex: 0,
@@ -104,6 +106,10 @@ const insertAt = (timeline: readonly Card[], index: number, card: Card): Card[] 
 
 export const tableOf = (state: GameState): Table =>
   state.phase === 'playing' && state.table ? state.table : refuse('not-playing');
+
+/** Null when no game runs. */
+export const turnStepOf = ({ phase, table }: GameState): Turn['step'] | null =>
+  phase === 'playing' && table ? table.turn.step : null;
 
 export const withTurn = (state: GameState, change: Partial<Turn>): GameState => {
   const table = tableOf(state);

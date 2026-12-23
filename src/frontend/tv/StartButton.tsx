@@ -5,10 +5,10 @@ import { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { DeckLoading } from './DeckLoading';
-import { sendHostAction } from './hostActions';
 import { Intro } from './Intro';
 import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';
+import { tvHost } from './tvHost';
 import { useTvText } from './tvLang';
 
 /** Plays the intro on the TV first and sends the start when it ends. */
@@ -29,7 +29,7 @@ export const StartButton = ({
 
   const startGame = (): void => {
     setIntro(false);
-    void run(() => sendHostAction({ name: 'start' }));
+    void run(() => tvHost.send({ name: 'start' }));
   };
 
   return (

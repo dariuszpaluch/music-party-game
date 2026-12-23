@@ -19,7 +19,7 @@ Design notes:
 
 ## Code
 
-- `src/server/game/gameRoutes.ts` - the `host-play/*` routes. Each plays the Move a phone plays with `by: 'host'` (`move.ts`), with the same undo steps. A stale `turnId` is `stale-turn` (`../architecture.md`).
+- `src/server/game/moveIntake.ts` - the `host-play/*` Moves (`HOST_MOVES`). Each plays the Move a phone plays with `by: 'host'` (`move.ts`), with the same undo steps. A stale `turnId` is `stale-turn` (`../architecture.md`).
 - `src/server/game/hostActions.ts` - `requirePhoneless` refuses a player with a phone (`has-phone`). `playMove` calls it for every Move `by: 'host'`.
 
 ## Decisions and limits

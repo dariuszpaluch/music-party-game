@@ -1,4 +1,14 @@
+import type { PLAYER_MOVE_ADDRESSES } from '../../shared/moves';
 import { sendPlayerAction, type PlayerAction } from './playerActions';
+
+// @ts-expect-error a wrong name
+void ({ name: 'selct', position: 1 } satisfies PlayerAction);
+// @ts-expect-error a wrong field
+void ({ name: 'select', positon: 1 } satisfies PlayerAction);
+// @ts-expect-error a field of another Move
+void ({ name: 'skip', position: 1 } satisfies PlayerAction);
+// @ts-expect-error a wrong address
+void ('/player/selct' satisfies (typeof PLAYER_MOVE_ADDRESSES)['select']);
 
 let fetchMock: jest.Mock;
 beforeEach(() => {

@@ -4,7 +4,7 @@ import path from 'path';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
 import { writeConfirmedYear } from './collections/confirmedYear';
-import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
+import { createDeckLoader } from './collections/deckLoader';
 import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
@@ -16,12 +16,15 @@ import { findPlayerByKey } from './game/lobby';
 import { withMusic } from './game/musicEffect';
 import { Refusal } from './game/refusal';
 import { withClockOverride } from './game/settings';
+import { turnStepOf } from './game/turn';
 import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
 import type { MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
+import { createMusicSettings } from './music/musicSettings';
+import { createSpeaker } from './music/speaker';
 import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHub } from './realtime/hub';
@@ -141,31 +144,20 @@ export const createApp = ({
       }
 
       clearTimeout(noTvTimeout);
-      noTvTimeout = setTimeout(() => void effects.stopBackgroundMusic(), NO_TV_GRACE_MS).unref();
+      noTvTimeout = setTimeout(() => void speaker.stopBackgroundMusic(), NO_TV_GRACE_MS).unref();
     },
   });
   const saveChange = createChangeGame(game, hub, log);
 
-  const changeWith =
-    (waitForCards: boolean): ChangeGame =>
-    async (change) => {
-      if (waitForCards) {
-        await deckLoader.ready();
-      }
+  const changeWithClock: ChangeGame = async (change) => {
+    const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
+    const played = await saveChange((state) =>
+      withClockOverride(lengths, () => settleClock(change(state), now().getTime())),
+    );
+    await clockTimer.sync();
 
-      const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
-      const played = await saveChange((state) =>
-        withClockOverride(lengths, () => settleClock(change(state), now().getTime())),
-      );
-      await clockTimer.sync();
-      const { after } = played;
-
-      if (after.table?.upcoming.length && after.table.deck.length < LOOK_AHEAD) {
-        deckLoader.refill().catch((error: unknown) => console.error(`[${NAME}] deck loading failed`, error));
-      }
-
-      return played;
-    };
+    return played;
+  };
 
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
@@ -181,7 +173,7 @@ export const createApp = ({
     dir: collectionsDir,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
-    afterCollectionChoice: () => effects.backgroundMusic.startIfIdle(),
+    afterCollectionChoice: () => speaker.backgroundMusic.startIfIdle(),
   });
   const yearCheck = createYearCheck({
     dir: collectionsDir,
@@ -195,6 +187,7 @@ export const createApp = ({
     game,
     saveChange,
     cards: async () => (await collections.buildGameDeck()).cards,
+    switchedOff: switchedOffSongs.list,
     songData: music.track,
   });
 
@@ -202,34 +195,33 @@ export const createApp = ({
     covers.clear?.();
   };
 
-  const musicRoutes = createMusicRoutes({
+  const musicSettings = createMusicSettings(store);
+  const speaker = createSpeaker({
     music,
-    store,
-    publicUrl,
-    loginOrigin,
-    quietVolumePlays: async () => {
-      const { phase, table } = await game.get();
-
-      return phase === 'playing' ? table?.turn.step !== 'revealed' : !effects.backgroundMusic.isHeld();
-    },
-    afterSpeakerChoice: () => effects.backgroundMusic.start(),
-    holdSpeaker: (play) => effects.backgroundMusic.hold(play),
-    now: () => now().getTime(),
-  });
-  const effects = createTurnEffects({
-    game,
-    changeGame: changeWith(true),
-    player: music.player,
-    speaker: musicRoutes.speaker,
-    revealVolume: musicRoutes.revealVolume,
-    quietVolume: musicRoutes.quietVolume,
-    cover: covers,
+    settings: musicSettings,
+    turnStep: async () => turnStepOf(await game.get()),
     backgroundSongs: async () => (await collections.buildGameDeck()).cards.map(({ spotifyId }) => spotifyId),
     random: Math.random,
     canPlayBackground: hub.hasTv,
   });
-  const changeGame = withMusic(changeWith(true), effects);
-  const endGameChange = withMusic(changeWith(false), effects);
+  const musicRoutes = createMusicRoutes({
+    music,
+    settings: musicSettings,
+    speaker,
+    publicUrl,
+    loginOrigin,
+    now: () => now().getTime(),
+  });
+  const changeAtOnce = deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'accept' });
+  const effects = createTurnEffects({
+    game,
+    changeGame: changeAtOnce,
+    changeWithNextCard: deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'wait-or-accept' }),
+    speaker,
+    cover: covers,
+  });
+  const changeGame = withMusic(deckLoader.keepCardsReady(changeWithClock), effects);
+  const endGameChange = withMusic(changeAtOnce, effects);
   const clockTimer = createClockTimer({
     game,
     changeGame,
@@ -241,7 +233,7 @@ export const createApp = ({
     clockTimer.stop();
     isAppStopped = true;
     clearTimeout(noTvTimeout);
-    effects.backgroundMusic.stop();
+    speaker.backgroundMusic.stop();
   };
 
   app.locals.deckIdle = deckLoader.idle;
@@ -286,21 +278,7 @@ export const createApp = ({
     switchedOffSongs,
     game,
     changeGame,
-    preview: async (spotifyId) => {
-      const device = await musicRoutes.speaker();
-
-      await effects.backgroundMusic.hold(async () => {
-        if (device.supportsVolume) {
-          await music.player.setVolume(await musicRoutes.revealVolume(), device.id);
-        }
-
-        return music.player.play(`spotify:track:${spotifyId}`, device.id);
-      });
-    },
-    stopPreview: async () => {
-      await music.player.pause((await musicRoutes.speaker()).id);
-      await effects.backgroundMusic.release();
-    },
+    speaker,
     songEdits,
   });
   const playerRoutes = createPlayerRoutes({ game, hostActions, hub, changeGame, now });
@@ -309,7 +287,7 @@ export const createApp = ({
     '/host',
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(204).end()),
-    createHostRoutes({ game, hub, publicUrl, afterTvOpen: () => effects.backgroundMusic.startIfIdle() }),
+    createHostRoutes({ game, hub, publicUrl, afterTvOpen: speaker.backgroundMusic.startIfIdle }),
     hostActions.host,
     musicRoutes.host,
     collections.host,

@@ -1,6 +1,5 @@
 import { DEFAULT_SETTINGS, type NextView, type RevealView, type TurnView, type TvPlayer } from '../../../shared/game';
-import { DICTIONARY } from '../../shared/i18n';
-import { mainScreen, nextLabelOf, type GameView } from './mainScreen';
+import { mainScreen, type GameView } from './mainScreen';
 
 const player = (id: string, years: number[] = [1990]): TvPlayer => ({
   id,
@@ -101,22 +100,5 @@ describe('mainScreen', () => {
     const ended = { ...REVEALED, position: null, reveal: { ...REVEAL, outcome: 'timeout' as const } };
 
     expect(mainScreen(view(ended), null)).toMatchObject({ kind: 'reveal' });
-  });
-});
-
-describe('nextLabelOf', () => {
-  const t = DICTIONARY.en;
-
-  it('names the next player only after the Reveal', () => {
-    expect(nextLabelOf(t, view(PLACING, { kind: 'turn', playerId: 'Ola' }))).toBe(t.nextAfterReveal);
-    expect(nextLabelOf(t, view(REVEALED, { kind: 'turn', playerId: 'Ola' }))).toBe(t.nextPlayer('Ola'));
-  });
-
-  it('shows the results when Next ends the game', () => {
-    expect(nextLabelOf(t, view(REVEALED, { kind: 'end' }))).toBe(t.showResults);
-  });
-
-  it('names nobody when nobody can play', () => {
-    expect(nextLabelOf(t, view(REVEALED, { kind: 'nobody' }))).toBe(t.nextAfterReveal);
   });
 });

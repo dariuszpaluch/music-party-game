@@ -19,10 +19,12 @@ import { isReadOnlyError } from '../collections/confirmedYear';
 import type { CollectionFileRow } from '../collections/parseCsv';
 import { hasCheckResult, isUnsureYear } from '../collections/songYear';
 import { HttpError, parseWith } from '../core';
+import { editCard, removeFromDeck } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
 import { MusicError } from '../music/musicPlayer';
+import type { Speaker } from '../music/speaker';
 import { plain } from '../text/normalize';
 import type { SongEditsStore } from './songEdits';
 import type { SwitchedOffSongs } from './switchedOffSongs';
@@ -63,8 +65,7 @@ type SongRouteOptions = {
   switchedOffSongs: SwitchedOffSongs;
   game: GameDocument;
   changeGame: ChangeGame;
-  preview: (spotifyId: string) => Promise<void>;
-  stopPreview: () => Promise<void>;
+  speaker: Pick<Speaker, 'playOverBackground' | 'returnToBackground'>;
   songEdits: SongEditsStore;
 };
 
@@ -115,8 +116,7 @@ export const createSongRoutes = ({
   switchedOffSongs,
   game,
   changeGame,
-  preview,
-  stopPreview,
+  speaker,
   songEdits,
 }: SongRouteOptions) => {
   const host = express.Router();
@@ -211,18 +211,7 @@ export const createSongRoutes = ({
       return void res.status(204).end();
     }
 
-    await changeGame((state) =>
-      state.table
-        ? {
-            ...state,
-            table: {
-              ...state.table,
-              deck: state.table.deck.filter((card) => !spotifyIds.includes(card.spotifyId)),
-              upcoming: state.table.upcoming.filter((id) => !spotifyIds.includes(id)),
-            },
-          }
-        : state,
-    );
+    await changeGame((state) => removeFromDeck(state, spotifyIds));
     res.status(204).end();
   });
 
@@ -249,30 +238,6 @@ export const createSongRoutes = ({
     }
   };
 
-  const changeCards = async (spotifyId: string, change: Partial<Card>): Promise<void> => {
-    if (!(await game.get()).table) {
-      return;
-    }
-
-    const changed = <T extends { spotifyId: string }>(card: T): T =>
-      card.spotifyId === spotifyId ? { ...card, ...change } : card;
-    await changeGame((state) =>
-      state.table
-        ? {
-            ...state,
-            table: {
-              ...state.table,
-              deck: state.table.deck.map(changed),
-              turn: {
-                ...state.table.turn,
-                card: changed(state.table.turn.card),
-              },
-            },
-          }
-        : state,
-    );
-  };
-
   host.put('/songs/:spotifyId', async (req, res) => {
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
     const { title, artist, year } = parseWith(editSchema, req.body);
@@ -291,7 +256,7 @@ export const createSongRoutes = ({
       await songEdits.set(spotifyId, edit);
     }
 
-    await changeCards(spotifyId, { title, artist, year });
+    await changeGame((state) => editCard(state, spotifyId, { title, artist, year }));
     res.status(204).end();
   });
 
@@ -300,7 +265,7 @@ export const createSongRoutes = ({
     const { year } = parseWith(yearSchema, req.body);
     await findSong(spotifyId);
     await saveConfirmedYear(spotifyId, year);
-    await changeCards(spotifyId, { year });
+    await changeGame((state) => editCard(state, spotifyId, { year }));
     res.status(204).end();
   });
 
@@ -308,13 +273,13 @@ export const createSongRoutes = ({
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
 
     await refuseWhileGameRuns();
-    await preview(spotifyId);
+    await speaker.playOverBackground(`spotify:track:${spotifyId}`, refuseWhileGameRuns);
     res.status(204).end();
   });
 
   host.post('/songs/preview/stop', async (_req, res) => {
     await refuseWhileGameRuns();
-    await stopPreview();
+    await speaker.returnToBackground();
     res.status(204).end();
   });
 

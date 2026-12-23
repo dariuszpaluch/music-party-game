@@ -5,8 +5,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { DEFAULT_SETTINGS, type PublicPlayer } from '../../shared/game';
+import { HostControlsContext } from '../hostControls/hostControls';
 import { DICTIONARY } from '../shared/i18n';
-import { SettingsDialog } from './SettingsDialog';
+import { tvHost } from './tvHost';
+import { TvSettingsDialog } from './TvSettingsDialog';
 import type { useMusic } from './useMusic';
 
 const SETTINGS_ROUTE = '/api/host/game/settings';
@@ -46,19 +48,21 @@ afterEach(() => {
   host.remove();
 });
 
-describe('SettingsDialog', () => {
+describe('TvSettingsDialog', () => {
   it('shows the refusal of a settings change', async () => {
     act(() =>
       root.render(
-        <SettingsDialog
-          variant="lobby"
-          target={10}
-          settings={DEFAULT_SETTINGS}
-          music={music}
-          players={[]}
-          table={null}
-          onClose={() => undefined}
-        />,
+        <HostControlsContext.Provider value={{ t, sender: tvHost }}>
+          <TvSettingsDialog
+            variant="lobby"
+            target={10}
+            settings={DEFAULT_SETTINGS}
+            music={music}
+            players={[]}
+            table={null}
+            onClose={() => undefined}
+          />
+        </HostControlsContext.Provider>,
       ),
     );
 
@@ -87,15 +91,17 @@ describe('SettingsDialog', () => {
     });
     act(() =>
       root.render(
-        <SettingsDialog
-          variant="game"
-          paused={false}
-          settings={{ ...DEFAULT_SETTINGS, phoneHost: 'Ola' }}
-          music={music}
-          players={[player('Ola', true), player('Babcia', false), player('Kasia', true)]}
-          table={null}
-          onClose={() => undefined}
-        />,
+        <HostControlsContext.Provider value={{ t, sender: tvHost }}>
+          <TvSettingsDialog
+            variant="game"
+            paused={false}
+            settings={{ ...DEFAULT_SETTINGS, phoneHost: 'Ola' }}
+            music={music}
+            players={[player('Ola', true), player('Babcia', false), player('Kasia', true)]}
+            table={null}
+            onClose={() => undefined}
+          />
+        </HostControlsContext.Provider>,
       ),
     );
     const select = host.querySelector<HTMLSelectElement>('[data-testid="phone-host"]')!;
@@ -136,15 +142,17 @@ describe('SettingsDialog', () => {
     );
     await act(async () =>
       root.render(
-        <SettingsDialog
-          variant="lobby"
-          target={10}
-          settings={DEFAULT_SETTINGS}
-          music={music}
-          players={[]}
-          table={null}
-          onClose={() => undefined}
-        />,
+        <HostControlsContext.Provider value={{ t, sender: tvHost }}>
+          <TvSettingsDialog
+            variant="lobby"
+            target={10}
+            settings={DEFAULT_SETTINGS}
+            music={music}
+            players={[]}
+            table={null}
+            onClose={() => undefined}
+          />
+        </HostControlsContext.Provider>,
       ),
     );
     await act(async () => host.querySelector<HTMLElement>('[data-testid="years-show-unsure"]')!.click());

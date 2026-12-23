@@ -5,8 +5,7 @@ import path from 'path';
 import { STEAL_MS } from '../../../shared/game';
 import { createCollections } from '../../collections/collectionRoutes';
 import { createGameDocument } from '../../game/gameStore';
-import { createFakeMusic } from '../../music/fakeMusic';
-import { createMusicRoutes } from '../../music/musicRoutes';
+import { createMusicSettings } from '../../music/musicSettings';
 import { createSpotifyMusic } from '../../music/spotifyMusic';
 import { createSongEdits } from '../../songs/songEdits';
 import { createSwitchedOffSongs } from '../../songs/switchedOffSongs';
@@ -212,10 +211,10 @@ describe('kv data saved before the glossary sync', () => {
   });
 
   it('reads the music settings with the Reveal volume and the Quiet volume, and the Spotify login', async () => {
-    const music = createMusicRoutes({ music: createFakeMusic(), store });
+    const { revealVolume, quietVolume } = await createMusicSettings(store).get();
     const spotify = createSpotifyMusic({ store, clientId: 'client', clientSecret: 'secret', fetchFn: jest.fn() });
 
-    expect([await music.revealVolume(), await music.quietVolume()]).toEqual([70, 25]);
+    expect([revealVolume, quietVolume]).toEqual([70, 25]);
     expect(await spotify.connected()).toBe(true);
   });
 });
