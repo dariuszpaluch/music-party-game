@@ -6,7 +6,6 @@ import { readSavedData, SAVED_RENAMES, toSavedData, type DocumentRenames, type K
 
 export type KvSchema<T> = { parse(raw: unknown): T };
 
-/** Gives only key names and issue codes for a `ZodError`: the values of a saved game are private. */
 const misfitReason = (error: unknown): string => {
   if (error instanceof ZodError) {
     const issues = error.issues.map(
@@ -28,7 +27,8 @@ const reportReset = (key: KvDocumentKey, error: unknown): void => {
 /**
  * One validated, cached document with reads and writes serialized in call order. It reads old saved data with the
  * renames of `SAVED_RENAMES`. A stored value that does not fit throws. Only a document with an `oldestVersion` there
- * starts from its defaults instead: the reason is logged and reported, and the next write replaces the stored value.
+ * starts from its defaults instead: the reason is logged and reported with no stored value in it, and the next write
+ * replaces the stored value.
  */
 export class KvDocument<T> {
   private cached: { value: T } | undefined;

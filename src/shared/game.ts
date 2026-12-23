@@ -159,7 +159,7 @@ export type ClockView<Name extends ClockName = ClockName> = {
 };
 
 type EveryReveal = {
-  /** A hash of the Spotify id, never the id itself. */
+  /** Random, never made from the Spotify id. */
   turnId: string;
   card: PublicCard;
   cover: string | null;
@@ -289,9 +289,8 @@ type TvEveryPhase = {
   settings: GameSettings;
 };
 
-/** What only the TV gets about the Turn. An ended game keeps its last Turn. */
 type TvTurn = {
-  /** A hash that names the song of the turn, so a skip or repeat click that comes too late cannot hit the next song. */
+  /** Random, and new with each new Card, so a click that comes too late cannot hit the next song. */
   turnId: string;
   problem: MusicProblem | null;
   /** As the speaker reported it; null when unknown. */
@@ -318,6 +317,7 @@ export type PlayingTvView = TvEveryPhase &
     canChangeSong: boolean;
   };
 
+/** An ended game keeps its last Turn. */
 export type EndedTvView = TvEveryPhase &
   TvTurn & {
     phase: 'ended';

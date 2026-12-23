@@ -73,7 +73,6 @@ describe('PhoneGame frame', () => {
         <PhoneGame t={t} view={view} />
       </PlayerKeyContext.Provider>,
     );
-  /** The requests of the Moves, without those of the host actions. */
   const sentMoves = () =>
     jest.mocked(postAction).mock.calls.filter(([url]) => !url.startsWith('/api/player/phone-host'));
   const move = (address: string, data: object = {}) => [`/api/player/${address}`, data, { 'X-Player-Key': 'x' }];

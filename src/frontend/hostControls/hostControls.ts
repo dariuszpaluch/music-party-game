@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import type { PlayingTvView, TableView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 
-/** The running game that the screen shows now, as the view of the server says. */
+/** Only a game that runs: a screen gives null in the lobby and after the end. */
 export type HostedGame = Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'> & {
   paused: boolean;
   /** `next` does not always say it: with no Card to draw it ends the game, also with nobody left. */
@@ -21,7 +21,6 @@ export const hostedGameOf = (
   isNobodyLeft: !order.length && !turnSkip.length,
 });
 
-/** `game` is null when no game runs: in the lobby and after the end. */
 type ScreenOfHost = { t: Dictionary; game: HostedGame | null };
 
 export type TvControls = ScreenOfHost & { sender: 'tv' };

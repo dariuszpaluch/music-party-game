@@ -9,7 +9,6 @@ import styles from './PlayerBoard.module.css';
 
 type LineUnderName = { kind: 'status'; text: string } | { kind: 'outcome'; outcome: RevealView['outcome'] };
 
-/** The tab of the Active player on top of their Timeline. */
 export const PlayerTab = ({ player, line }: { player: PublicPlayer; line: LineUnderName | null }): ReactNode => {
   const t = useTvText();
 

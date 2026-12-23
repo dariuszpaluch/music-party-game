@@ -5,7 +5,6 @@ const HOST_KEY = 'party-key';
 const TV = 'the TV only';
 const BOTH = 'the TV and the Phone host';
 
-/** Written by hand, not read from the table: a wrong sender in the table must fail here. */
 const SENDERS = {
   'POST /game/next': BOTH,
   'POST /game/verdict': BOTH,
@@ -67,7 +66,7 @@ describe('who may send each host action', () => {
     return statuses;
   };
 
-  it('opens each route only to its senders', async () => {
+  it('opens each route only to the senders of the list written by hand, so a wrong sender in the table fails', async () => {
     party = await startTestParty();
     const [kasia] = await party.startGame({ players: ['Kasia', 'Ola'] });
     await party.send('/api/host/game/settings', { phoneHost: kasia.playerId });

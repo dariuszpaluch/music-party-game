@@ -66,7 +66,6 @@ const fakeFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Respon
   return Promise.resolve(method === 'GET' ? answer(PAGE) : ({ ok: true, status: 204 } as Response));
 };
 
-/** Like the real fetch: an aborted request fails, also when its answer comes later. */
 const untilAbort = (response: Promise<Response>, signal?: AbortSignal | null): Promise<Response> =>
   new Promise((resolve, reject) => {
     signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));

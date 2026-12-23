@@ -12,7 +12,6 @@ import type { SpendAction } from './turn/SpendActions';
 
 type Result = { reveal: RevealView; active: PublicPlayer };
 type Thief = NonNullable<StealWindow['thief']>;
-/** A Steal window that has its Thief. */
 export type ClaimedSteal = StealWindow & { thief: Thief };
 type InSteal = { active: PublicPlayer; steal: StealWindow; activeConfirmedSelection: number };
 

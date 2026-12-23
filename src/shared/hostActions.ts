@@ -59,7 +59,6 @@ export const HOST_ACTIONS = { ...HOST_MOVE_ACTIONS, ...GAME_ACTIONS, ...PLAYERS_
 
 export type HostActionName = keyof typeof HOST_ACTIONS;
 
-/** The names of the actions that the sender may send. */
 export type HostActionNameOf<Sender extends HostSender> = {
   [Name in HostActionName]: Sender extends (typeof HOST_ACTIONS)[Name]['senders'][number] ? Name : never;
 }[HostActionName];

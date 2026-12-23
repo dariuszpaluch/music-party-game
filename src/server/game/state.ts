@@ -72,7 +72,6 @@ const everyStep = {
   durationMs: z.number().nullable(),
 };
 
-/** What the Answer leaves for the steps after it. */
 const afterAnswer = {
   position: z.number().int(),
   ask: z.enum(ASK_STEPS).nullable(),

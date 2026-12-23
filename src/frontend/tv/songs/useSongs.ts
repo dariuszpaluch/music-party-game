@@ -170,7 +170,6 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
   };
 };
 
-/** What the host can do with the loaded songs. */
 export type SongActions = Omit<
   ReturnType<typeof useSongs>,
   'data' | 'loadedCollection' | 'loadFailed' | 'problem' | 'reload'

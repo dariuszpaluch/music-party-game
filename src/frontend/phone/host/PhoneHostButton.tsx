@@ -5,7 +5,6 @@ import { useHostControls } from '../../hostControls/hostControls';
 import { Button } from '../../ui/Button';
 import { PhoneHostSheet } from './PhoneHostSheet';
 
-/** The "Host" button and the Host sheet that it opens. */
 export const PhoneHostButton = (props: {
   table: TableView;
   players: PublicPlayer[];

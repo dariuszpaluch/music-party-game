@@ -129,7 +129,6 @@ export const makeReveal = (changes: Partial<AnsweredRevealView> = {}): AnsweredR
   ...changes,
 });
 
-/** The Turn ended with no Answer. */
 export const makeUnansweredReveal = (changes: Partial<UnansweredRevealView> = {}): UnansweredRevealView => ({
   turnId: 'turn-1',
   card: { title: 'Baśka', artist: 'Wilki', year: 1992 },

@@ -15,11 +15,9 @@ import { activeId } from './turnMoves';
 const MAX_STEPS = 40;
 
 type Case = {
-  /** Brings a new game to a step in which the action is possible. */
   reach: (sim: Sim) => Promise<void>;
   data?: (state: GameState) => object;
   playerId?: (state: GameState) => string;
-  /** The code of a running game, for an action that only the Lobby takes. */
   refusedInAGame?: string;
 };
 
