@@ -20,7 +20,8 @@ The speaker picker and the test icon are on the TV, and the picker stays in the 
 
 ## Code
 
-- `src/server/music/musicPlayer.ts` - `MusicBackend`. The real adapter (Authorization Code flow, `fetch`, no SDK) and the fake are in the same folder.
+- `src/server/music/musicPlayer.ts` - `MusicBackend`. The real adapter (`createSpotifyMusic`: the songs and the player commands) and the fake are in the same folder.
+- `src/server/music/spotifyConnection.ts` - `createSpotifyConnection`: the login (Authorization Code flow, `fetch`, no SDK), the token with its refresh, and the one way to send a request to Spotify. Only the real adapter uses it.
 - `src/server/music/speaker.ts` - the Speaker module (`createSpeaker`). It owns the one queue of the speaker calls, the choice of the device, the check if the device has a volume, and the rule for the volume that plays now (`volumeNow`). All music uses it: the music effects of a Turn (`playTurnMusic`), the Background music, a preview, its stop, the speaker test and the volume sliders (`changeVolume`). `musicSettings.ts` saves the picked speaker and the two volumes.
 - `src/server/game/musicEffect.ts` and `turnEffects.ts` - `musicEffectsOf` chooses the music of each change from the state before and after it; `createTurnEffects` runs each music effect: it asks the Speaker module for the device, checks the game again and saves a Music problem. It does not know the volumes.
 - `src/server/music/backgroundMusic.ts` - `createBackgroundMusic`: the random choice, the wait for the next song, the hold of a preview or the speaker test, the start only when nothing plays (`startIfIdle`), and no new song with no TV (`canPlay`). The Speaker module creates it, and its speaker calls run in the same queue. `app.ts` calls `stopBackgroundMusic` 10 s (`NO_TV_GRACE_MS`) after the hub says the last TV left (`onLastTvLeft`). The stop and the pause run in the same queue, and check again that no TV is open and no game runs.
