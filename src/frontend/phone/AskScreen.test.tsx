@@ -2,52 +2,34 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
 import { DICTIONARY } from '../shared/i18n';
+import { mount, type Mounted } from '../testing/mount';
 import { AskScreen } from './AskScreen';
 
 const t = DICTIONARY.pl;
-let host: HTMLElement;
-let root: Root;
 
-beforeAll(() => Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }));
-beforeEach(() => {
-  host = document.createElement('div');
-  document.body.append(host);
-  root = createRoot(host);
-});
-afterEach(() => {
-  act(() => root.unmount());
-  host.remove();
-});
-
-const render = (busy = false): { onNo: jest.Mock; onYes: jest.Mock } => {
+const render = (busy = false): Mounted & { onNo: jest.Mock; onYes: jest.Mock } => {
   const onNo = jest.fn();
   const onYes = jest.fn();
-  act(() =>
-    root.render(
-      <AskScreen
-        t={t}
-        chip={t.tradeChip}
-        title={t.tradeAsk}
-        lead={t.tradeAskLead}
-        busy={busy}
-        onNo={onNo}
-        onYes={onYes}
-      />,
-    ),
+  const mounted = mount(
+    <AskScreen
+      t={t}
+      chip={t.tradeChip}
+      title={t.tradeAsk}
+      lead={t.tradeAskLead}
+      busy={busy}
+      onNo={onNo}
+      onYes={onYes}
+    />,
   );
 
-  return { onNo, onYes };
+  return { ...mounted, onNo, onYes };
 };
-
-const button = (id: string) => host.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!;
 
 describe('AskScreen', () => {
   it('asks the question with its chip and lead, named for a screen reader', () => {
-    render();
-    const ask = host.querySelector('[role="alertdialog"]');
+    const ask = render().container.querySelector('[role="alertdialog"]');
 
     expect(ask?.textContent).toContain('3 żetony → 1 karta');
     expect(ask?.textContent).toContain('Nowa karta sama trafi w dobre miejsce na twojej osi.');
@@ -57,20 +39,20 @@ describe('AskScreen', () => {
   });
 
   it('answers NIE and TAK with the two big buttons', () => {
-    const { onNo, onYes } = render();
+    const { byTestId, onNo, onYes } = render();
 
-    act(() => button('ask-no').click());
+    act(() => byTestId('ask-no')!.click());
     expect(onNo).toHaveBeenCalledTimes(1);
     expect(onYes).not.toHaveBeenCalled();
 
-    act(() => button('ask-yes').click());
+    act(() => byTestId('ask-yes')!.click());
     expect(onYes).toHaveBeenCalledTimes(1);
   });
 
   it('takes no second answer while the first one is on its way', () => {
-    render(true);
+    const { byTestId } = render(true);
 
-    expect(button('ask-no').disabled).toBe(true);
-    expect(button('ask-yes').disabled).toBe(true);
+    expect(byTestId<HTMLButtonElement>('ask-no')!.disabled).toBe(true);
+    expect(byTestId<HTMLButtonElement>('ask-yes')!.disabled).toBe(true);
   });
 });

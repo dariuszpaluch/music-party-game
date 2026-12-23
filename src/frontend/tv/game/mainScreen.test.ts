@@ -1,59 +1,20 @@
-import { DEFAULT_SETTINGS, type NextView, type RevealView, type TurnView, type TvPlayer } from '../../../shared/game';
+import { DEFAULT_SETTINGS, type NextView, type TurnView } from '../../../shared/game';
+import { makeReveal, makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../../testing/viewFixtures';
 import { mainScreen, type GameView } from './mainScreen';
 
-const player = (id: string, years: number[] = [1990]): TvPlayer => ({
-  id,
-  name: id,
-  color: '#33c0e4',
-  avatar: 'avatar-1',
-  phone: true,
-  tokens: 2,
-  timeline: years.map((year) => ({ year, title: 'T', artist: 'A' })),
-  stats: { steals: 0, right: 0 },
-  canSkipSong: false,
-  canTrade: false,
-  canSteal: false,
-  away: false,
-});
-const PLACING: TurnView = {
-  playerId: 'Kasia',
-  cardKey: 'card-1',
-  step: 'placing',
-  position: null,
-  confirmedSelection: null,
-  selection: null,
-  steal: null,
-  clock: null,
-  ask: null,
-  reveal: null,
-};
-const REVEAL: RevealView = {
+const PLACING = makeTurn({ playerId: 'Kasia', step: 'placing' });
+const REVEAL = makeReveal({
   turnId: 'turn-1',
   card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
-  cover: null,
   outcome: 'right',
-  answer: null,
-  steals: [],
-  stolenBy: null,
-};
+});
 const REVEALED: TurnView = { ...PLACING, step: 'revealed', position: 1, reveal: REVEAL };
 
 const view = (turn: TurnView, next: NextView | null = null): GameView => ({
   phase: 'playing',
   undo: null,
-  players: [player('Kasia', [1980, 1992, 2000]), player('Ola')],
-  table: {
-    paused: false,
-    turnSkip: [],
-    round: 1,
-    target: 10,
-    order: ['Kasia', 'Ola'],
-    collections: [],
-    turn,
-    trade: null,
-    lastRound: false,
-    tieBreak: null,
-  },
+  players: [makeTvPlayer({ id: 'Kasia', timeline: makeTimeline([1980, 1992, 2000]) }), makeTvPlayer({ id: 'Ola' })],
+  table: makeTable({ turn }),
   turnId: 'turn-1',
   problem: null,
   songDurationMs: null,

@@ -1,38 +1,22 @@
 import {
   DEFAULT_SETTINGS,
-  type PublicPlayer,
   type RevealView,
   type Spends,
   type StealWindow,
   type TableView,
   type TurnView,
 } from '../../shared/game';
+import { makePhoneView, makePlayer, makeReveal, makeTurn } from '../testing/viewFixtures';
 import { gameScreen as screenOf, type GameView } from './gameScreen';
 
 const gameScreen = (...args: Parameters<typeof screenOf>) => screenOf(...args)?.kind;
 
-const player = (id: string): PublicPlayer => ({
-  id,
-  name: id,
-  color: '#33c0e4',
-  avatar: 'avatar-1',
-  phone: true,
-  tokens: 2,
-  timeline: [{ year: 1990, title: 'T', artist: 'A' }],
-  stats: { steals: 0, right: 0 },
-});
-const SELECTING: TurnView = {
+const KASIA = makePlayer({ id: 'Kasia' });
+const SELECTING = makeTurn({
   playerId: 'Kasia',
   cardKey: 'card-1',
-  step: 'placing',
-  position: null,
-  confirmedSelection: null,
-  selection: null,
-  steal: null,
   clock: { name: 'selection', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
-  ask: null,
-  reveal: null,
-};
+});
 const ANSWER_STEP: TurnView = {
   ...SELECTING,
   confirmedSelection: 1,
@@ -47,47 +31,20 @@ const WINDOW: StealWindow = {
   passed: [],
 };
 const STEALING: TurnView = { ...SELECTING, step: 'stealing', position: 1, clock: null, steal: WINDOW };
-const REVEAL: RevealView = {
-  turnId: 'x',
-  card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
-  cover: null,
-  outcome: 'wrong',
-  answer: null,
-  steals: [],
-  stolenBy: null,
-};
+const REVEAL = makeReveal({ outcome: 'wrong' });
 const REVEALED: TurnView = { ...STEALING, step: 'revealed', steal: null, reveal: REVEAL };
 
 const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false };
 const TRADE = { canTrade: true };
 
-const view = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): GameView => {
-  const me = { ...player('Ola'), ...NO_SPENDS, ...spends };
-
-  return {
-    phase: 'playing',
+const view = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): GameView =>
+  makePhoneView({
     answerMode: 'voice',
-    answerMs: 10_000,
-    me,
-    players: [player('Kasia'), me],
-    standings: null,
-    selection: null,
+    me: { id: 'Ola', ...NO_SPENDS, ...spends },
+    others: [KASIA],
+    table: { turn, ...table },
     phoneHost: null,
-    table: {
-      paused: false,
-      turnSkip: [],
-      round: 1,
-      target: 10,
-      order: ['Kasia', 'Ola'],
-      collections: [],
-      turn,
-      trade: null,
-      lastRound: false,
-      tieBreak: null,
-      ...table,
-    },
-  };
-};
+  });
 
 const MY_TURN: TurnView = { ...SELECTING, playerId: 'Ola' };
 
@@ -233,8 +190,6 @@ describe('gameScreen in the steal window', () => {
 });
 
 describe('gameScreen data', () => {
-  const kasia = player('Kasia');
-
   it('gives the Confirmed selection, the key of the Card and the clock to the Answer step, so the screen needs no check of the view', () => {
     expect(screenOf(view({ ...MY_TURN, confirmedSelection: 2, ask: 'yes', clock: ANSWER_STEP.clock }))).toEqual({
       kind: 'say',
@@ -253,14 +208,14 @@ describe('gameScreen data', () => {
   });
 
   it('gives the active player to the wait screen, and nothing when the view has no such player', () => {
-    expect(screenOf(view(SELECTING))).toEqual({ kind: 'wait', active: kasia });
+    expect(screenOf(view(SELECTING))).toEqual({ kind: 'wait', active: KASIA });
     expect(screenOf(view({ ...SELECTING, playerId: 'Nobody' }))).toBeNull();
   });
 
   it("gives the active player's Confirmed selection and the window to the steal screens", () => {
     expect(screenOf(view(STEALING))).toEqual({
       kind: 'steal',
-      active: kasia,
+      active: KASIA,
       steal: WINDOW,
       activeConfirmedSelection: 1,
     });
@@ -270,7 +225,7 @@ describe('gameScreen data', () => {
     const thiefClock = { name: 'thiefSelection' as const, remainingMs: 9_000, frozen: false, durationMs: 10_000 };
     expect(screenOf(view({ ...STEALING, steal: thief, clock: thiefClock }))).toEqual({
       kind: 'thiefSelection',
-      active: kasia,
+      active: KASIA,
       steal: thief,
       activeConfirmedSelection: 1,
       clock: thiefClock,
@@ -285,10 +240,10 @@ describe('gameScreen data', () => {
 
     expect(done([{ playerId: 'Ola', position: 3 }])).toEqual({
       kind: 'stealDone',
-      active: kasia,
+      active: KASIA,
       confirmedSelection: 3,
     });
-    expect(done([])).toEqual({ kind: 'stealDone', active: kasia, confirmedSelection: null });
+    expect(done([])).toEqual({ kind: 'stealDone', active: KASIA, confirmedSelection: null });
   });
 
   it('gives the Thief to otherThief, also when the Thief is not in the view', () => {
@@ -297,7 +252,7 @@ describe('gameScreen data', () => {
     expect(screenOf(view({ ...STEALING, steal: steal('Kasia'), playerId: 'Ola' }))).toEqual({
       kind: 'otherThief',
       steal: steal('Kasia'),
-      thief: kasia,
+      thief: KASIA,
     });
     expect(screenOf(view({ ...STEALING, steal: steal('Tomek') }))).toMatchObject({
       kind: 'otherThief',
@@ -309,6 +264,6 @@ describe('gameScreen data', () => {
     const revealed = view({ ...REVEALED, playerId: 'Ola' });
 
     expect(screenOf(revealed)).toEqual({ kind: 'bad', reveal: REVEAL, active: revealed.me });
-    expect(screenOf(view(REVEALED))).toEqual({ kind: 'reveal', reveal: REVEAL, active: kasia });
+    expect(screenOf(view(REVEALED))).toEqual({ kind: 'reveal', reveal: REVEAL, active: KASIA });
   });
 });

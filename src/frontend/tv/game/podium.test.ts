@@ -1,17 +1,9 @@
-import { AVATARS } from '../../../shared/avatars';
 import { START_TOKENS, type PublicPlayer } from '../../../shared/game';
+import { makePlayer, makeTimeline } from '../../testing/viewFixtures';
 import { podiumOf } from './podium';
 
-const player = (id: string, cards = 1, tokens = START_TOKENS): PublicPlayer => ({
-  id,
-  name: id,
-  color: '#fff',
-  avatar: AVATARS[0],
-  phone: true,
-  tokens,
-  timeline: Array.from({ length: cards }, () => ({ title: 't', artist: 'a', year: 1990 })),
-  stats: { steals: 0, right: 0 },
-});
+const player = (id: string, cards = 1, tokens = START_TOKENS): PublicPlayer =>
+  makePlayer({ id, tokens, timeline: makeTimeline(Array<number>(cards).fill(1990)) });
 
 const shown = (players: PublicPlayer[]) => {
   const podium = podiumOf(players);

@@ -1,62 +1,38 @@
 /**
  * @jest-environment jsdom
  */
-import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
-import type { PublicPlayer } from '../../../shared/game';
 import { HostControlsContext } from '../../hostControls/hostControls';
 import { DICTIONARY } from '../../shared/i18n';
+import { mount } from '../../testing/mount';
+import { makePlayer, makeTimeline } from '../../testing/viewFixtures';
 import { tvHost } from '../tvHost';
 import { TvEnd } from './TvEnd';
 
-const playerWith = (id: string, name: string, cardCount: number): PublicPlayer => ({
-  id,
-  name,
-  color: '#fff',
-  avatar: 'avatar-1',
-  phone: true,
-  tokens: 2,
-  timeline: Array.from({ length: cardCount }, () => ({
-    title: 'Song',
-    artist: 'Band',
-    year: 1980,
-  })),
-  stats: { steals: 0, right: 0 },
-});
+const playerWith = (id: string, name: string, cardCount: number) =>
+  makePlayer({ id, name, timeline: makeTimeline(Array<number>(cardCount).fill(1980)) });
 
-let container: HTMLDivElement;
-let root: Root;
+let container: HTMLElement;
 
 describe('TvEnd with a shared 1st place', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-
   beforeEach(() => {
-    container = document.createElement('div');
-    root = createRoot(container);
-    act(() =>
-      root.render(
-        <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: tvHost }}>
-          <TvEnd
-            players={[playerWith('p1', 'Ola', 10), playerWith('p2', 'Tomek', 10), playerWith('p3', 'Marta', 8)]}
-            standings={[
-              { playerId: 'p1', place: 1 },
-              { playerId: 'p2', place: 1 },
-              { playerId: 'p3', place: 3 },
-            ]}
-            rounds={9}
-            turnSkip={[]}
-            undo={null}
-            lastSong={null}
-          />
-        </HostControlsContext.Provider>,
-      ),
-    );
+    ({ container } = mount(
+      <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: tvHost }}>
+        <TvEnd
+          players={[playerWith('p1', 'Ola', 10), playerWith('p2', 'Tomek', 10), playerWith('p3', 'Marta', 8)]}
+          standings={[
+            { playerId: 'p1', place: 1 },
+            { playerId: 'p2', place: 1 },
+            { playerId: 'p3', place: 3 },
+          ]}
+          rounds={9}
+          turnSkip={[]}
+          undo={null}
+          lastSong={null}
+        />
+      </HostControlsContext.Provider>,
+    ));
   });
-
-  afterEach(() => act(() => root.unmount()));
 
   const all = (testId: string): HTMLElement[] => [
     ...container.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`),

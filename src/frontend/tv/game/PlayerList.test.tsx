@@ -1,80 +1,35 @@
 /**
  * @jest-environment jsdom
  */
-import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
-import type { TableView, TvPlayer } from '../../../shared/game';
+import { mount, type Mounted } from '../../testing/mount';
+import { makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../../testing/viewFixtures';
 import { PlayerList } from './PlayerList';
 
-const playerWith = ({
-  id,
-  name,
-  cardCount,
-  tokens,
-}: Pick<TvPlayer, 'id' | 'name' | 'tokens'> & { cardCount: number }): TvPlayer => ({
-  id,
-  name,
-  color: '#fff',
-  avatar: 'avatar-1',
-  phone: true,
-  tokens,
-  timeline: Array.from({ length: cardCount }, () => ({ title: 'Song', artist: 'Band', year: 1980 })),
-  stats: { steals: 0, right: 0 },
-  canSkipSong: false,
-  canTrade: false,
-  canSteal: false,
-  away: false,
-});
+const cards = (count: number) => makeTimeline(Array<number>(count).fill(1980));
 
 const PLAYERS = [
-  playerWith({ id: 'p1', name: 'Ola', cardCount: 7, tokens: 3 }),
-  playerWith({ id: 'p2', name: 'Kasia', cardCount: 3, tokens: 2 }),
-  playerWith({ id: 'p3', name: 'Tomek', cardCount: 4, tokens: 1 }),
-  playerWith({ id: 'p4', name: 'Marta', cardCount: 4, tokens: 2 }),
+  makeTvPlayer({ id: 'p1', name: 'Ola', timeline: cards(7), tokens: 3 }),
+  makeTvPlayer({ id: 'p2', name: 'Kasia', timeline: cards(3), tokens: 2 }),
+  makeTvPlayer({ id: 'p3', name: 'Tomek', timeline: cards(4), tokens: 1 }),
+  makeTvPlayer({ id: 'p4', name: 'Marta', timeline: cards(4), tokens: 2 }),
 ];
 
-const TABLE: TableView = {
-  paused: false,
-  turnSkip: [],
-  round: 4,
+const TABLE = makeTable({
   target: 10,
   order: ['p3', 'p4', 'p2', 'p1'],
-  collections: [],
-  turn: {
-    playerId: 'p2',
-    cardKey: 'card-1',
-    step: 'placing',
-    position: null,
-    confirmedSelection: null,
-    selection: null,
-    steal: null,
-    clock: null,
-    ask: null,
-    reveal: null,
-  },
-  trade: null,
-  lastRound: false,
-  tieBreak: null,
-};
+  turnSkip: [],
+  turn: makeTurn({ playerId: 'p2' }),
+});
 
-let container: HTMLDivElement;
-let root: Root;
+let screen: Mounted;
 
 describe('PlayerList', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-
   beforeEach(() => {
-    container = document.createElement('div');
-    root = createRoot(container);
-    act(() => root.render(<PlayerList active={PLAYERS[1]} players={PLAYERS} table={TABLE} nextId="p1" />));
+    screen = mount(<PlayerList active={PLAYERS[1]} players={PLAYERS} table={TABLE} nextId="p1" />);
   });
 
-  afterEach(() => act(() => root.unmount()));
-
-  const rows = (): HTMLElement[] => [...container.querySelectorAll<HTMLElement>('[data-testid="tv-player"]')];
+  const rows = (): HTMLElement[] => [...screen.container.querySelectorAll<HTMLElement>('[data-testid="tv-player"]')];
   const textsOf = (selector: string): (string | undefined)[] =>
     rows().map((row) => row.querySelector(selector)?.textContent ?? undefined);
 
@@ -93,16 +48,14 @@ describe('PlayerList', () => {
   });
 
   it('tags only the player who waits for the next Round', () => {
-    act(() =>
-      root.render(
-        <PlayerList active={PLAYERS[1]} players={PLAYERS} table={{ ...TABLE, turnSkip: ['p4'] }} nextId="p1" />,
-      ),
+    screen.rerender(
+      <PlayerList active={PLAYERS[1]} players={PLAYERS} table={{ ...TABLE, turnSkip: ['p4'] }} nextId="p1" />,
     );
 
     expect(textsOf('[data-testid="tv-turn-skip"]')).toEqual([undefined, 'od następnej rundy', undefined, undefined]);
   });
 
   it('says how many cards win', () => {
-    expect(container.querySelector('[data-testid="players-goal"]')?.textContent).toBe('kolejność tur · do wygranej 10');
+    expect(screen.byTestId('players-goal')?.textContent).toBe('kolejność tur · do wygranej 10');
   });
 });
