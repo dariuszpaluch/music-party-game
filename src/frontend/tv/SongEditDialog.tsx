@@ -9,7 +9,7 @@ import { Modal } from '../ui/Modal';
 import { Record } from '../ui/Record';
 import { YearFill } from '../ui/SongCard';
 import styles from './SongEditDialog.module.css';
-import { CheckCell, FoundYears, type CheckState } from './SongListRow';
+import { CheckCell, FoundYears, type CheckState } from './SongYearCheck';
 import { useTvText } from './tvLang';
 import type { SaveProblem, SongEdit } from './useSongs';
 import { YearChoices } from './YearChoices';

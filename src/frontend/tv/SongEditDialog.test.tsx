@@ -6,7 +6,7 @@ import { act } from 'react';
 import type { SongRow } from '../../shared/songs';
 import { mount, type Mounted, typeInto } from '../testing/mount';
 import { SongEditDialog, yearChipOf } from './SongEditDialog';
-import type { CheckState } from './SongListRow';
+import type { CheckState } from './SongYearCheck';
 
 const SONG: SongRow = {
   spotifyId: 'T1',

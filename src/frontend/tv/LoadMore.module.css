@@ -1,0 +1,10 @@
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  border-top: 1px solid var(--raised);
+  font-size: 14px;
+  color: var(--text-3);
+}
