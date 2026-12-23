@@ -12,11 +12,11 @@ type TypeProps = AnswerProps & {
   tokens: number;
 };
 
-export const TypeScreen = ({ t, playerKey, position, cardKey, clock, tokens }: TypeProps): ReactNode => {
+export const TypeScreen = ({ t, position, cardKey, clock, tokens }: TypeProps): ReactNode => {
   const [draft] = useState(() => loadDraft(cardKey));
   const [title, setTitle] = useState(draft.title);
   const [artist, setArtist] = useState(draft.artist);
-  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'type', cardKey);
+  const { sending, problem, send } = useGiveAnswer(position, 'type', cardKey);
   const titleField = useRef<HTMLInputElement>(null);
 
   useEffect(() => titleField.current?.focus({ preventScroll: true }), []);

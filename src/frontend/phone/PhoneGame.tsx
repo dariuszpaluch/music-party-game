@@ -26,25 +26,18 @@ import { SelectionTimeline } from './turn/SelectionTimeline';
 import { useSpend } from './turn/SpendActions';
 import { TypeScreen } from './turn/TypeScreen';
 import { WaitScreen } from './turn/WaitScreen';
+import { usePlayerKey } from './usePlayerActions';
 
 export type PhoneGameView = GameView;
 
 const URGENT = new Set<GameScreenKind | undefined>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 
-export const PhoneGame = ({
-  t,
-  view,
-  playerKey,
-}: {
-  t: Dictionary;
-  view: PhoneGameView;
-  playerKey: string;
-}): ReactNode => {
+export const PhoneGame = ({ t, view }: { t: Dictionary; view: PhoneGameView }): ReactNode => {
+  const playerKey = usePlayerKey();
   const { me, players, table, phoneHost } = view;
   const { turn } = table;
   const spend = useSpend({
     t,
-    playerKey,
     allowed: { skip: me.canSkipSong, trade: me.canTrade },
     turnKey: `${turn.playerId}:${turn.step}:${turn.confirmedSelection !== null}`,
     onSkipped: clearDraft,
@@ -136,21 +129,12 @@ export const PhoneGame = ({
           />
         );
       case 'ask':
-        return (
-          <AskStepScreen
-            t={t}
-            playerKey={playerKey}
-            mode={view.answerMode}
-            answerMs={view.answerMs}
-            clock={screen.clock}
-          />
-        );
+        return <AskStepScreen t={t} mode={view.answerMode} answerMs={view.answerMs} clock={screen.clock} />;
       case 'selection':
         return (
           <SelectionTimeline
             t={t}
             me={me}
-            playerKey={playerKey}
             selection={view.selection}
             clock={screen.clock}
             skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
@@ -159,7 +143,7 @@ export const PhoneGame = ({
       case 'say':
 
       case 'type': {
-        const props = { t, playerKey, position: screen.position, cardKey: screen.cardKey, clock: screen.clock };
+        const props = { t, position: screen.position, cardKey: screen.cardKey, clock: screen.clock };
 
         return screen.kind === 'say' ? <SayScreen {...props} /> : <TypeScreen {...props} tokens={me.tokens} />;
       }
@@ -180,7 +164,6 @@ export const PhoneGame = ({
         return (
           <StealOffer
             t={t}
-            playerKey={playerKey}
             canSteal={me.canSteal}
             active={screen.active}
             confirmedSelection={screen.activeConfirmedSelection}
@@ -193,7 +176,6 @@ export const PhoneGame = ({
         return (
           <ThiefSelection
             t={t}
-            playerKey={playerKey}
             active={screen.active}
             activeConfirmedSelection={screen.activeConfirmedSelection}
             steal={screen.steal}
@@ -208,6 +190,14 @@ export const PhoneGame = ({
         return <OtherSteals t={t} steal={screen.steal} thief={screen.thief} />;
       case 'ownSteal':
         return <OwnSteal t={t} me={me} confirmedSelection={screen.confirmedSelection} />;
+    }
+  };
+
+  const closeSheet = (closedByKeyboard: boolean): void => {
+    setSheet(false);
+
+    if (closedByKeyboard) {
+      opener.current?.focus();
     }
   };
 
@@ -252,19 +242,7 @@ export const PhoneGame = ({
             </Button>
           </div>
         )}
-        {sheet && !URGENT.has(kind) && (
-          <TimelineSheet
-            t={t}
-            me={me}
-            onClose={(closedByKeyboard) => {
-              setSheet(false);
-
-              if (closedByKeyboard) {
-                opener.current?.focus();
-              }
-            }}
-          />
-        )}
+        {sheet && !URGENT.has(kind) && <TimelineSheet t={t} me={me} onClose={closeSheet} />}
       </section>
     </HostControlsContext.Provider>
   );

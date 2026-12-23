@@ -5,18 +5,23 @@ import { act } from 'react';
 
 import type { ClockView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
+import { postAction } from '../../shared/postAction';
 import { mount, type Mounted } from '../../testing/mount';
-import { sendPlayerAction } from '../playerActions';
+import { PlayerKeyContext } from '../usePlayerActions';
 import { AskStepScreen } from './AskStepScreen';
 
-jest.mock('../playerActions', () => ({ sendPlayerAction: jest.fn() }));
+jest.mock('../../shared/postAction', () => ({ postAction: jest.fn() }));
 
 const t = DICTIONARY.pl;
 const CLOCK: ClockView = { name: 'ask', remainingMs: 7_000, frozen: false, durationMs: 10_000 };
 const show = (mode: 'type' | 'voice' = 'type'): Mounted =>
-  mount(<AskStepScreen t={t} playerKey="key-1" mode={mode} answerMs={20_000} clock={CLOCK} />);
+  mount(
+    <PlayerKeyContext.Provider value="key-1">
+      <AskStepScreen t={t} mode={mode} answerMs={20_000} clock={CLOCK} />
+    </PlayerKeyContext.Provider>,
+  );
 
-const sent = jest.mocked(sendPlayerAction);
+const sent = jest.mocked(postAction);
 beforeEach(() => sent.mockResolvedValue(null));
 
 describe('AskStepScreen', () => {
@@ -43,8 +48,8 @@ describe('AskStepScreen', () => {
     const other = show();
     await act(async () => other.byTestId('ask-no')?.click());
     expect(sent.mock.calls).toEqual([
-      ['key-1', { name: 'ask', knows: true }],
-      ['key-1', { name: 'ask', knows: false }],
+      ['/api/player/ask', { knows: true }, { 'X-Player-Key': 'key-1' }],
+      ['/api/player/ask', { knows: false }, { 'X-Player-Key': 'key-1' }],
     ]);
   });
 

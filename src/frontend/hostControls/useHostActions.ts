@@ -10,10 +10,8 @@ import {
 } from '../../shared/hostActions';
 import type { GameProblem, JoinProblem } from '../shared/i18n';
 import { jsonPost, postAction, sendRequest } from '../shared/postAction';
-import { useAction, type ActionResult } from '../shared/useAction';
+import { useAction, type Act } from '../shared/useAction';
 import { useHostControls, type HostControls, type TvControls } from './hostControls';
-
-type Act<Data> = (...data: keyof Data extends never ? [] : [data: Data]) => Promise<ActionResult>;
 
 export type HostActions<Sender extends HostSender> = {
   [Name in HostActionNameOf<Sender>]: Act<Omit<HostActionData<Sender>[Name], 'turnId'>>;

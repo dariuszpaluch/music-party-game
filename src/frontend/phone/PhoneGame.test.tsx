@@ -16,12 +16,8 @@ import { postAction } from '../shared/postAction';
 import { mount, type Mounted, typeInto } from '../testing/mount';
 import { makePhoneView, makePlayer, makeReveal, makeTimeline, makeTurn } from '../testing/viewFixtures';
 import { PhoneGame, type PhoneGameView } from './PhoneGame';
-import { sendPlayerAction } from './playerActions';
+import { PlayerKeyContext } from './usePlayerActions';
 
-jest.mock('./playerActions', () => ({
-  ...jest.requireActual('./playerActions'),
-  sendPlayerAction: jest.fn(async () => null),
-}));
 jest.mock('../shared/postAction', () => ({ postAction: jest.fn(async () => null) }));
 
 const t = DICTIONARY.pl;
@@ -64,10 +60,20 @@ const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<T
 describe('PhoneGame frame', () => {
   let screen: Mounted;
   const byId = (id: string) => screen.byTestId(id);
-  const show = (view: PhoneGameView): void => screen.rerender(<PhoneGame t={t} view={view} playerKey="x" />);
+  const show = (view: PhoneGameView): void =>
+    screen.rerender(
+      <PlayerKeyContext.Provider value="x">
+        <PhoneGame t={t} view={view} />
+      </PlayerKeyContext.Provider>,
+    );
+  /** The requests of the Moves, without those of the host actions. */
+  const sentMoves = () =>
+    jest.mocked(postAction).mock.calls.filter(([url]) => !url.startsWith('/api/player/phone-host'));
+  const move = (address: string, data: object = {}) => [`/api/player/${address}`, data, { 'X-Player-Key': 'x' }];
 
   beforeEach(() => {
     screen = mount(null);
+    jest.mocked(postAction).mockClear();
   });
 
   describe('the Verdict of the Phone host', () => {
@@ -123,8 +129,6 @@ describe('PhoneGame frame', () => {
     };
 
     const flush = () => act(async () => undefined);
-
-    beforeEach(() => jest.mocked(postAction).mockClear());
 
     it('has the Host button only on the phone of the Phone host', () => {
       show(gameView(SELECTING));
@@ -334,7 +338,7 @@ describe('PhoneGame frame', () => {
     it.each(['failed', 'paused'] as const)(
       'keeps my Selection and shows the problem after "%s", and I can confirm it again',
       async (problem) => {
-        jest.mocked(sendPlayerAction).mockResolvedValueOnce(problem);
+        jest.mocked(postAction).mockResolvedValueOnce(problem);
         show(gameView(THIEF_SELECTING));
         act(() => byId('steal-position-0')?.click());
         await act(async () => byId('steal-confirm')?.click());
@@ -344,8 +348,8 @@ describe('PhoneGame frame', () => {
 
         await act(async () => byId('steal-confirm')?.click());
 
-        const confirmSteal = ['x', { name: 'confirmSteal', position: 0 }];
-        expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([confirmSteal, confirmSteal]);
+        const confirmSteal = move('steal', { position: 0 });
+        expect(sentMoves()).toEqual([confirmSteal, confirmSteal]);
         expect(byId('steal-problem')).toBeNull();
       },
     );
@@ -367,7 +371,7 @@ describe('PhoneGame frame', () => {
       ['the Steal window', { ...STEAL_OPEN, steal: { ...STEAL_OPEN.steal!, confirmedSelections: MY_STEAL } }],
       ['the Reveal', { ...SELECTING, step: 'revealed', position: 1, reveal: makeReveal({ steals: MY_STEAL }) }],
     ])('has no Selection after an Undo when only %s showed that my Steal was accepted', async (_place, accepted) => {
-      jest.mocked(sendPlayerAction).mockResolvedValueOnce('failed');
+      jest.mocked(postAction).mockResolvedValueOnce('failed');
       show(gameView(THIEF_SELECTING));
       act(() => byId('steal-position-0')?.click());
       await act(async () => byId('steal-confirm')?.click());
@@ -455,16 +459,16 @@ describe('PhoneGame frame', () => {
     });
 
     it('sends my Confirmed selection once on a double tap', () => {
-      jest.mocked(sendPlayerAction).mockReturnValueOnce(new Promise(() => undefined));
+      jest.mocked(postAction).mockReturnValueOnce(new Promise(() => undefined));
       show({ ...gameView(mine, SKIP), selection: 1 });
       act(() => byId('confirm-selection')?.click());
       act(() => byId('confirm-selection')?.click());
 
-      expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([['x', { name: 'confirm', position: 1 }]]);
+      expect(sentMoves()).toEqual([move('confirm', { position: 1 })]);
     });
 
     it('shows the problem of my latest tap: a new Selection clears a confirm refusal, and its own refusal shows', async () => {
-      jest.mocked(sendPlayerAction).mockResolvedValueOnce('time-over').mockResolvedValueOnce(null);
+      jest.mocked(postAction).mockResolvedValueOnce('time-over').mockResolvedValueOnce(null);
       show({ ...gameView(mine, SKIP), selection: 1 });
       await act(async () => byId('confirm-selection')?.click());
       expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors['time-over']);
@@ -472,13 +476,13 @@ describe('PhoneGame frame', () => {
       await act(async () => byId('position-0')?.click());
       expect(byId('confirm-selection-problem')).toBeNull();
 
-      jest.mocked(sendPlayerAction).mockResolvedValueOnce('paused');
+      jest.mocked(postAction).mockResolvedValueOnce('paused');
       await act(async () => byId('position-1')?.click());
       expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors.paused);
     });
 
     it('clears the last skip refusal when I open the skip question again', async () => {
-      jest.mocked(sendPlayerAction).mockResolvedValueOnce('paused');
+      jest.mocked(postAction).mockResolvedValueOnce('paused');
       show(gameView(mine, SKIP));
       act(() => byId('skip')?.click());
       await act(async () => byId('ask-yes')?.click());
@@ -563,9 +567,7 @@ describe('PhoneGame frame', () => {
       show(gameView(answering));
       act(() => byId('give-answer')?.click());
 
-      expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([
-        ['x', { name: 'answer', position: 1, title: '', artist: '', mode: 'voice' }],
-      ]);
+      expect(sentMoves()).toEqual([move('answer', { position: 1, title: '', artist: '', mode: 'voice' })]);
     });
 
     it('shows two fields, the ring and "Wyślij" when the host chose typing', () => {

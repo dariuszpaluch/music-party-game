@@ -22,6 +22,7 @@ import { PhoneGame } from './PhoneGame';
 import { PhoneRules } from './PhoneRules';
 import styles from './PhoneScreen.module.css';
 import { readPlayerKey, savePlayerKey } from './playerKey';
+import { PlayerKeyContext } from './usePlayerActions';
 
 const SESSION_RETRY_MS = 2_000;
 
@@ -135,7 +136,11 @@ export const PhoneScreen = (): ReactNode => {
     }
 
     if (view?.table) {
-      return <PhoneGame t={t} view={{ ...view, table: view.table }} playerKey={joinedPlayer.playerKey} />;
+      return (
+        <PlayerKeyContext.Provider value={joinedPlayer.playerKey}>
+          <PhoneGame t={t} view={{ ...view, table: view.table }} />
+        </PlayerKeyContext.Provider>
+      );
     }
 
     return view ? <PhoneLobby t={t} view={view} /> : <p className={styles.connecting}>{t.connecting}</p>;

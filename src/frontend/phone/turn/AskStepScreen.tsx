@@ -2,8 +2,7 @@ import { useState, type ReactNode } from 'react';
 
 import type { AnswerMode, ClockView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
-import { useAction } from '../../shared/useAction';
-import { sendPlayerAction } from '../playerActions';
+import { usePlayerActions } from '../usePlayerActions';
 import { AskRing } from './AskRing';
 import { AskScreen } from './AskScreen';
 import styles from './AskStepScreen.module.css';
@@ -12,18 +11,16 @@ const MS_PER_S = 1_000;
 
 export const AskStepScreen = ({
   t,
-  playerKey,
   mode,
   answerMs,
   clock,
 }: {
   t: Dictionary;
-  playerKey: string;
   mode: AnswerMode;
   answerMs: number;
   clock: ClockView | null;
 }): ReactNode => {
-  const asking = useAction();
+  const asking = usePlayerActions();
   const [answered, setAnswered] = useState(false);
 
   const answer = (knows: boolean): void => {
@@ -31,13 +28,11 @@ export const AskStepScreen = ({
       return;
     }
 
-    void asking
-      .run(() => sendPlayerAction(playerKey, { name: 'ask', knows }))
-      .then((result) => {
-        if (result === 'accepted') {
-          setAnswered(true);
-        }
-      });
+    void asking.actions.ask({ knows }).then((result) => {
+      if (result === 'accepted') {
+        setAnswered(true);
+      }
+    });
   };
 
   return (

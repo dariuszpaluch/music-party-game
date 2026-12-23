@@ -7,6 +7,9 @@ export type ActionResult = 'accepted' | 'refused' | 'busy';
 
 type Send<Problem> = () => Promise<Problem | null>;
 
+/** A named action: it takes its data only when it has some. */
+export type Act<Data> = (...data: keyof Data extends never ? [] : [data: Data]) => Promise<ActionResult>;
+
 /**
  * The "in flight" and "problem" state of one action button (or a group of buttons that must not send at the same time).
  * `send` resolves to the refusal, or to null when the server took the request. `run` and `runAlways` clear the last

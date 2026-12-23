@@ -1,33 +1,25 @@
 import type { AnswerMode, ClockView } from '../../../shared/game';
 import type { Dictionary, GameProblem } from '../../shared/i18n';
-import { useAction } from '../../shared/useAction';
 import { clearDraft, saveDraft, type Draft } from '../draft';
-import { sendPlayerAction } from '../playerActions';
+import { usePlayerActions } from '../usePlayerActions';
 
 export type AnswerProps = {
   t: Dictionary;
-  playerKey: string;
   position: number;
   cardKey: string;
   clock: ClockView | null;
 };
 
 export const useGiveAnswer = (
-  playerKey: string,
   position: number,
   mode: AnswerMode,
   cardKey: string,
 ): { sending: boolean; problem: GameProblem | null; send: (answer: Draft) => void } => {
-  const giving = useAction();
+  const giving = usePlayerActions();
 
   const send = (answer: Draft): void => {
-    const sendAndClearDraft = (): Promise<GameProblem | null> => {
-      clearDraft();
-
-      return sendPlayerAction(playerKey, { name: 'answer', position, ...answer, mode });
-    };
-
-    void giving.run(sendAndClearDraft).then((result) => {
+    clearDraft();
+    void giving.actions.answer({ position, ...answer, mode }).then((result) => {
       if (result === 'refused') {
         saveDraft(cardKey, answer);
       }

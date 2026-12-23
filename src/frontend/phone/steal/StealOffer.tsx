@@ -3,30 +3,26 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { PublicPlayer, StealWindow } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
-import { useAction } from '../../shared/useAction';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
-import { sendPlayerAction } from '../playerActions';
+import { usePlayerActions } from '../usePlayerActions';
 import { DrainButton } from './DrainButton';
 import styles from './StealOffer.module.css';
 
 export const StealOffer = ({
   t,
-  playerKey,
   canSteal,
   active,
   confirmedSelection,
   steal,
 }: {
   t: Dictionary;
-  playerKey: string;
   canSteal: boolean;
   active: PublicPlayer;
   confirmedSelection: number;
   steal: StealWindow;
 }): ReactNode => {
-  const { sending, problem, run } = useAction();
-  const send = (name: 'claimSteal' | 'pass'): void => void run(() => sendPlayerAction(playerKey, { name }));
+  const { actions, sending, problem } = usePlayerActions();
 
   return (
     <div className={styles.offer} data-testid="steal-offer">
@@ -52,7 +48,7 @@ export const StealOffer = ({
           </p>
         )}
         {canSteal ? (
-          <DrainButton t={t} steal={steal} disabled={sending} onClick={() => send('claimSteal')} />
+          <DrainButton t={t} steal={steal} disabled={sending} onClick={() => void actions.claimSteal()} />
         ) : (
           <p className={styles.noToken} data-testid="steal-no-token">
             {t.stealNoTokens}
@@ -65,7 +61,7 @@ export const StealOffer = ({
             full
             disabled={sending}
             data-testid="steal-pass"
-            onClick={() => send('pass')}
+            onClick={() => void actions.pass()}
           >
             {t.stealPass}
           </Button>

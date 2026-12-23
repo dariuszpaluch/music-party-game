@@ -1,15 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { Dictionary } from '../../shared/i18n';
-import { useAction } from '../../shared/useAction';
-import { sendPlayerAction } from '../playerActions';
+import { usePlayerActions } from '../usePlayerActions';
 import styles from './SpendActions.module.css';
 
 export type SpendAction = 'skip' | 'trade';
 
 type SpendOptions = {
   t: Dictionary;
-  playerKey: string;
   /** What the server allows now (`canSkipSong`, `canTrade` of the view). */
   allowed: Record<SpendAction, boolean>;
   /** Names the turn and its step. The open question closes when it changes (a pause keeps it). */
@@ -19,7 +17,6 @@ type SpendOptions = {
 
 export const useSpend = ({
   t,
-  playerKey,
   allowed,
   turnKey,
   onSkipped,
@@ -33,29 +30,27 @@ export const useSpend = ({
   problem: ReactNode;
 } => {
   const [asking, setAsking] = useState<SpendAction | null>(null);
-  const spending = useAction();
+  const spending = usePlayerActions();
   const question = asking && allowed[asking] ? asking : null;
   useEffect(() => setAsking(null), [turnKey]);
 
   const ask = (action: SpendAction): void => {
-    spending.clear();
+    spending.clearProblem();
     setAsking(action);
   };
 
   const confirm = (action: SpendAction): void => {
-    void spending
-      .run(() => sendPlayerAction(playerKey, { name: action }))
-      .then((result) => {
-        if (result === 'busy') {
-          return;
-        }
+    void spending.actions[action]().then((result) => {
+      if (result === 'busy') {
+        return;
+      }
 
-        if (result === 'accepted' && action === 'skip') {
-          onSkipped?.();
-        }
+      if (result === 'accepted' && action === 'skip') {
+        onSkipped?.();
+      }
 
-        setAsking(null);
-      });
+      setAsking(null);
+    });
   };
 
   const { problem } = spending;

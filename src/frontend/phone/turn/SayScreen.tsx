@@ -9,8 +9,8 @@ import { useGiveAnswer, type AnswerProps } from './useGiveAnswer';
 
 const EMPTY_ANSWER: Draft = { title: '', artist: '' };
 
-export const SayScreen = ({ t, playerKey, position, cardKey, clock }: AnswerProps): ReactNode => {
-  const { sending, problem, send } = useGiveAnswer(playerKey, position, 'voice', cardKey);
+export const SayScreen = ({ t, position, cardKey, clock }: AnswerProps): ReactNode => {
+  const { sending, problem, send } = useGiveAnswer(position, 'voice', cardKey);
 
   return (
     <>

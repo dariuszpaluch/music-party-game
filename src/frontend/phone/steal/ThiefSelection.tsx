@@ -3,18 +3,16 @@ import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import type { ClockView, PublicPlayer, StealWindow } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
-import { useAction } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { PositionButton } from '../../ui/PositionButton';
 import { CardRow } from '../CardRow';
-import { sendPlayerAction } from '../playerActions';
+import { usePlayerActions } from '../usePlayerActions';
 import { ThiefRing } from './ThiefRing';
 import styles from './ThiefSelection.module.css';
 
 export const ThiefSelection = ({
   t,
-  playerKey,
   active,
   activeConfirmedSelection,
   steal,
@@ -23,7 +21,6 @@ export const ThiefSelection = ({
   onPosition,
 }: {
   t: Dictionary;
-  playerKey: string;
   active: PublicPlayer;
   activeConfirmedSelection: number;
   steal: StealWindow;
@@ -32,7 +29,7 @@ export const ThiefSelection = ({
   position: number | null;
   onPosition: (position: number | null) => void;
 }): ReactNode => {
-  const { sending, problem, run } = useAction();
+  const { actions, sending, problem } = usePlayerActions();
   const listRef = useRef<HTMLDivElement>(null);
   const { timeline } = active;
   useEffect(() => {
@@ -47,7 +44,7 @@ export const ThiefSelection = ({
       return;
     }
 
-    void run(() => sendPlayerAction(playerKey, { name: 'confirmSteal', position })).then((result) => {
+    void actions.confirmSteal({ position }).then((result) => {
       if (result === 'accepted') {
         onPosition(null);
       }

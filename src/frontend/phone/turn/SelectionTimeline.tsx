@@ -1,14 +1,13 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { ClockView, PublicPlayer } from '../../../shared/game';
-import type { Dictionary, GameProblem } from '../../shared/i18n';
+import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
-import { useAction } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { PositionButton } from '../../ui/PositionButton';
 import { CardRow } from '../CardRow';
 import styles from '../PhoneGame.module.css';
-import { sendPlayerAction } from '../playerActions';
+import { usePlayerActions } from '../usePlayerActions';
 import { SelectionRing } from './SelectionRing';
 
 const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
@@ -24,39 +23,36 @@ const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null })
 export const SelectionTimeline = ({
   t,
   me,
-  playerKey,
   selection,
   clock,
   skip,
 }: {
   t: Dictionary;
   me: PublicPlayer;
-  playerKey: string;
   selection: number | null;
   clock: ClockView | null;
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
   const { timeline } = me;
   const [mySelection, setMySelection] = useState(selection);
-  const selecting = useRef(0);
-  const [selectProblem, setSelectProblem] = useState<GameProblem | null>(null);
-  const confirming = useAction();
-  const problem = confirming.problem ?? selectProblem;
+  const unanswered = useRef(0);
+  // Two groups: the answer to an earlier tap must not clear the refusal of the confirm.
+  const selecting = usePlayerActions();
+  const confirming = usePlayerActions();
+  const problem = confirming.problem ?? selecting.problem;
 
   useEffect(() => {
-    if (!selecting.current) {
+    if (!unanswered.current) {
       setMySelection(selection);
     }
   }, [selection]);
 
   const select = (next: number): void => {
     setMySelection(next);
-    setSelectProblem(null);
-    confirming.clear();
-    selecting.current += 1;
-    void sendPlayerAction(playerKey, { name: 'select', position: next }).then((refused) => {
-      selecting.current -= 1;
-      setSelectProblem(refused);
+    confirming.clearProblem();
+    unanswered.current += 1;
+    void selecting.actions.select({ position: next }).then(() => {
+      unanswered.current -= 1;
     });
   };
 
@@ -65,8 +61,8 @@ export const SelectionTimeline = ({
       return;
     }
 
-    setSelectProblem(null);
-    void confirming.run(() => sendPlayerAction(playerKey, { name: 'confirm', position: mySelection }));
+    selecting.clearProblem();
+    void confirming.actions.confirm({ position: mySelection });
   };
 
   const positionButton = (index: number): ReactNode => {

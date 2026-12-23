@@ -1,12 +1,13 @@
 /**
  * @jest-environment jsdom
  */
-import { act, useState } from 'react';
+import { act, useState, type ReactNode } from 'react';
 
 import type { PublicPlayer, StealWindow } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted } from '../../testing/mount';
 import { makePlayer, makeTimeline } from '../../testing/viewFixtures';
+import { PlayerKeyContext } from '../usePlayerActions';
 import { OtherSteals } from './OtherSteals';
 import { OwnSteal } from './OwnSteal';
 import { StealDone } from './StealDone';
@@ -24,17 +25,16 @@ const WINDOW: StealWindow = {
   thief: null,
   passed: [],
 };
+const asPlayer = (screen: ReactNode): ReactNode => (
+  <PlayerKeyContext.Provider value="x">{screen}</PlayerKeyContext.Provider>
+);
+
 describe('StealOffer', () => {
   const offer = (canSteal: boolean, steal: Partial<StealWindow> = {}) =>
     mount(
-      <StealOffer
-        t={t}
-        playerKey="x"
-        canSteal={canSteal}
-        active={ACTIVE}
-        confirmedSelection={2}
-        steal={{ ...WINDOW, ...steal }}
-      />,
+      asPlayer(
+        <StealOffer t={t} canSteal={canSteal} active={ACTIVE} confirmedSelection={2} steal={{ ...WINDOW, ...steal }} />,
+      ),
     );
 
   it('shows who bets on which position and the "Kradnę!" button with its cost and the seconds', () => {
@@ -76,9 +76,8 @@ describe('StealOffer', () => {
     jest.useFakeTimers();
 
     try {
-      const offerOf = (steal: StealWindow) => (
-        <StealOffer t={t} playerKey="x" canSteal active={ACTIVE} confirmedSelection={2} steal={steal} />
-      );
+      const offerOf = (steal: StealWindow) =>
+        asPlayer(<StealOffer t={t} canSteal active={ACTIVE} confirmedSelection={2} steal={steal} />);
       const screen = mount(offerOf(WINDOW));
       const drainLayer = () => screen.container.querySelector('.drain');
 
@@ -125,7 +124,6 @@ const ThiefSelectionHolder = () => {
   return (
     <ThiefSelection
       t={t}
-      playerKey="x"
       active={ACTIVE}
       activeConfirmedSelection={2}
       steal={WINDOW}
@@ -137,7 +135,7 @@ const ThiefSelectionHolder = () => {
 };
 
 describe('ThiefSelection', () => {
-  const thiefSelection = () => mount(<ThiefSelectionHolder />);
+  const thiefSelection = () => mount(asPlayer(<ThiefSelectionHolder />));
 
   it('names the task, shows the thief ring, the Confirmed selection of the active player with its text and no Selection on it', () => {
     const { byTestId } = thiefSelection();
