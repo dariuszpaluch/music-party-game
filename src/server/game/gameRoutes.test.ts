@@ -143,14 +143,22 @@ describe('game routes (start, Answer, next)', () => {
     });
   });
 
-  it('plays the reveal again, not the song, on retry after the reveal', async () => {
+  it('plays the song again on retry after the reveal, at the Reveal volume', async () => {
     const { ola } = await started();
     await party.send('/api/player/answer', { position: 0 }, ola);
     const before = music.calls.length;
 
     expect((await party.send('/api/host/game/retry')).status).toBe(204);
 
-    expect(music.calls.slice(before)).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 50 }]);
+    expect(music.calls.slice(before)).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
+      {
+        action: 'play',
+        deviceId: 'sonos-salon',
+        trackUri: `spotify:track:${(await secretCard()).spotifyId}`,
+        positionMs: 30_000,
+      },
+    ]);
     expect((await party.phoneView(ola)).table!.turn.reveal!.cover).toBe(COVER);
   });
 

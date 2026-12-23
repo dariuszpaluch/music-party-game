@@ -1,4 +1,5 @@
 import { card, lobby, runningGame } from '../testing/gameFixtures';
+import { finishGame } from './ending';
 import { setCover, setDuration, setProblem, skipUnavailable } from './musicResults';
 import { giveAnswer, reveal } from './turn';
 
@@ -33,6 +34,21 @@ describe('song problems and the cover', () => {
     const stuck = skipUnavailable(lastCard, 'song-3');
 
     expect(stuck.table!.turn).toMatchObject({ card: card(3, 1992), problem: 'song-unavailable' });
+  });
+
+  it('keeps the card and shows the problem when the Answer is already given', () => {
+    const revealed = reveal(giveAnswer(started, 'p2', 0));
+
+    expect(skipUnavailable(revealed, 'song-3')).toEqual(setProblem(revealed, 'song-3', 'song-unavailable'));
+  });
+
+  it('ignores a music result that comes after the end of the game', () => {
+    const ended = finishGame(reveal(giveAnswer(started, 'p2', 0)));
+
+    expect(setProblem(ended, 'song-3', 'failed')).toBe(ended);
+    expect(setDuration(ended, 'song-3', 225_000)).toBe(ended);
+    expect(setCover(ended, 'song-3', 'https://i.scdn.co/x')).toBe(ended);
+    expect(skipUnavailable(ended, 'song-3')).toBe(ended);
   });
 
   it('records why the song does not play and clears it', () => {

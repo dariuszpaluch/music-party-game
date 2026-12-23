@@ -77,7 +77,7 @@ On the phone the end screen shows the player's own record in a neon card with a 
 
 - **The speaker is not in the list.** Open the Spotify app on a phone or on the speaker, play a song, then switch back to the TV page. The list refreshes when the page gets focus.
 - **"Nie widzę tego głośnika".** The speaker is off or Spotify lost it. Switch it on, open Spotify on it, press "Spróbuj ponownie".
-- **"Spróbuj ponownie" on the TV during a turn.** Spotify did not start the song. The turn waits. Fix the speaker (see above) and press the button. The game is not lost.
+- **"Spróbuj ponownie" on the TV during a turn.** Spotify did not start the song or change its volume. Fix the speaker (see above) and press the button. It works in every step, also on the reveal: the song plays again from the "Piosenka gra od" second and the message goes away. During a pause press "Wznów" first. The game is not lost.
 - **"Logowanie do Spotify wygasło".** Press "Zaloguj się ponownie".
 - **"Sterowanie odtwarzaniem wymaga konta Spotify Premium".** Log in with a Premium account.
 - **A phone lost Wi-Fi.** Nothing to do. The phone keeps its player, cards and tokens and catches up when the network is back. If the page is closed, open the join link again in the same browser: the player comes back by itself.

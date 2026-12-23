@@ -233,7 +233,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
       {view.problem && (
         <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
           <span>{t.musicProblems[view.problem]}</span>
-          {!revealed && (
+          {screen.kind !== 'nobody' && (
             <Button
               variant="secondary"
               icon="refresh-cw"
