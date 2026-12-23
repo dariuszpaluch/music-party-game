@@ -1,0 +1,77 @@
+import { useState, type ReactNode } from 'react';
+
+import type { GameSettings } from '../../../shared/game';
+import { useAction } from '../../shared/useAction';
+import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
+import { Intro } from '../Intro';
+import { tvHost } from '../tvHost';
+import { useTvText } from '../tvLang';
+import { DeckLoading } from './DeckLoading';
+import styles from './StartButton.module.css';
+import type { Missing } from './startMissing';
+
+/** Plays the intro on the TV first and sends the start when it ends. */
+export const StartButton = ({
+  missing,
+  target,
+  settings,
+  onSettings,
+}: {
+  missing: Missing[];
+  target: number;
+  settings: GameSettings;
+  onSettings: () => void;
+}): ReactNode => {
+  const t = useTvText();
+  const [intro, setIntro] = useState(false);
+  const { sending: starting, problem, run } = useAction();
+
+  const startGame = (): void => {
+    setIntro(false);
+    void run(() => tvHost.send({ name: 'start' }));
+  };
+
+  return (
+    <div className={styles.startBox}>
+      {problem && (
+        <p className={styles.problem} role="alert" data-testid="start-problem">
+          {t.gameErrors[problem]}
+        </p>
+      )}
+      <div className={styles.startRow}>
+        <Button variant="secondary" size="xl" icon="settings" data-testid="settings-open" onClick={onSettings}>
+          {t.settings}
+        </Button>
+        <Button
+          variant="primary"
+          size="xl"
+          icon="play"
+          className={styles.start}
+          data-testid="start-game"
+          data-led
+          disabled={starting || missing.length > 0}
+          onClick={() => setIntro(true)}
+        >
+          {starting ? t.starting : t.startGame}
+        </Button>
+      </div>
+      {missing.length > 0 && (
+        <p className={styles.missing} role="status" data-testid="start-missing">
+          {t.startMissing(missing.map((item) => t.missing[item]).join(', '))}
+        </p>
+      )}
+      <span className={styles.targetSummary} data-testid="target-summary">
+        <Icon name="trophy" size={18} />
+        <span>
+          {t.playingTo}{' '}
+          <b>
+            {target} {t.cardsUnit(target)}
+          </b>
+        </span>
+      </span>
+      {intro && <Intro settings={settings} target={target} onClose={startGame} />}
+      {starting && <DeckLoading />}
+    </div>
+  );
+};
