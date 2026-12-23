@@ -3,8 +3,8 @@ import path from 'path';
 import { z } from 'zod';
 
 import type { CollectionCode, CollectionInfo } from '../../shared/collections';
-import { mergeRepeats, parseCollectionRows, type CollectionFileRow } from './parseCsv';
-import { findDisputedSongs, findUnevenSongs, withSongYears } from './songYear';
+import { parseCollectionRows } from './parseCsv';
+import { findDisputedSongs, findUnevenSongs, mergeRepeats, withSongYears, type CollectionFileRow } from './songYear';
 
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';

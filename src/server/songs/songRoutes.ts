@@ -16,8 +16,7 @@ import {
   type PickedCollections,
 } from '../collections/collectionFilter';
 import { isReadOnlyError } from '../collections/confirmedYear';
-import type { CollectionFileRow } from '../collections/parseCsv';
-import { hasCheckResult, isUnsureYear } from '../collections/songYear';
+import { hasCheckResult, isUnsureYear, type CollectionFileRow } from '../collections/songYear';
 import { HttpError, parseWith } from '../core';
 import { editCard, removeFromDeck } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';

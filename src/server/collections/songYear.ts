@@ -1,9 +1,8 @@
 import type { AiAnswer } from '../../shared/years';
-import type { CollectionFileRow } from './parseCsv';
 
 /**
- * The words of the `status` column, the strongest first. `confirmed`: the host chose the year. `auto-confirmed`: the
- * Year check confirmed it. `to-confirm`: the host must look.
+ * The Year statuses, the strongest first. `confirmed`: the host chose the year. `auto-confirmed`: the Year check
+ * confirmed it. `to-confirm`: the host must look.
  */
 export const SONG_YEAR_STATUSES = ['confirmed', 'auto-confirmed', 'to-confirm'] as const;
 export type SongYearStatus = (typeof SONG_YEAR_STATUSES)[number];
@@ -17,6 +16,14 @@ export type SongYear = {
   yearStatus: SongYearStatus | undefined;
   proposedMusicBrainz: number | undefined;
   proposedAi: AiAnswer | undefined;
+};
+
+/** An empty `title` or `artist`, or no `year`: the file does not have it. The other fields are as in `SongYear`. */
+export type CollectionFileRow = Omit<SongYear, 'year'> & {
+  spotifyId: string;
+  title: string;
+  artist: string;
+  year: number | undefined;
 };
 
 /** The host or a Year check settled the year, or the host must decide it. */
@@ -70,7 +77,7 @@ const hasStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): bool
  * weakest. Of two rows with the same year and status, the one with a Proposed year of MusicBrainz is stronger, then the
  * earliest one. Then the same for AI, where `unknown` comes after every year.
  */
-export const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): CollectionFileRow =>
+const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): CollectionFileRow =>
   hasStrongerYear(other, row)
     ? {
         ...row,
@@ -80,6 +87,17 @@ export const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRo
         proposedAi: other.proposedAi,
       }
     : row;
+
+/** One row for each song: the first one, with the strongest year of its repeats. */
+export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFileRow[] => {
+  const bySpotifyId = new Map<string, CollectionFileRow>();
+  rows.forEach((row) => {
+    const first = bySpotifyId.get(row.spotifyId);
+    bySpotifyId.set(row.spotifyId, first ? withStrongerYear(first, row) : row);
+  });
+
+  return [...bySpotifyId.values()];
+};
 
 const hasSongYear = (row: CollectionFileRow, songYear: SongYear): boolean =>
   row.year === songYear.year &&
@@ -91,16 +109,12 @@ const hasSongYear = (row: CollectionFileRow, songYear: SongYear): boolean =>
  * The year, the status and the Proposed years of the strongest row of each song, by Spotify id. A song without a year is
  * left out.
  */
-export const findSongYears = (rows: readonly CollectionFileRow[]): Map<string, SongYear> => {
-  const strongest = new Map<string, CollectionFileRow>();
-  rows.forEach((row) => strongest.set(row.spotifyId, withStrongerYear(strongest.get(row.spotifyId) ?? row, row)));
-
-  return new Map(
-    [...strongest].flatMap(([spotifyId, { year, yearStatus, proposedMusicBrainz, proposedAi }]) =>
+export const findSongYears = (rows: readonly CollectionFileRow[]): Map<string, SongYear> =>
+  new Map(
+    mergeRepeats(rows).flatMap(({ spotifyId, year, yearStatus, proposedMusicBrainz, proposedAi }) =>
       year === undefined ? [] : [[spotifyId, { year, yearStatus, proposedMusicBrainz, proposedAi }] as const],
     ),
   );
-};
 
 /**
  * The Spotify ids of the songs with `confirmed` rows of different years. Only the host can say which one is right. A row

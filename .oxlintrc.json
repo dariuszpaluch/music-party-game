@@ -28,6 +28,10 @@
     {
       "files": ["src/frontend/{hostControls,shared,ui}/**"],
       "rules": { "no-restricted-imports": ["error", { "patterns": ["**/tv/**", "**/phone/**"] }] }
+    },
+    {
+      "files": ["src/server/collections/songYear.ts"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": ["**/parseCsv"] }] }
     }
   ],
   "ignorePatterns": ["vendor/sentry-browser.min.js"]

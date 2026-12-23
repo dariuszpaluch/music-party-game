@@ -1,16 +1,12 @@
 import { parse } from 'csv-parse/sync';
 
 import type { AiAnswer } from '../../shared/years';
-import { SONG_YEAR_STATUSES, withStrongerYear, type SongYear, type SongYearStatus } from './songYear';
+import { SONG_YEAR_STATUSES, type CollectionFileRow, type SongYearStatus } from './songYear';
 
-/** An empty `title` or `artist`, or no `year`: the file does not have it. The other fields are as in `SongYear`. */
-export type CollectionFileRow = Omit<SongYear, 'year'> & {
-  spotifyId: string;
-  title: string;
-  artist: string;
-  year: number | undefined;
-};
-
+const ARTIST_COLUMN = 'artist';
+const TITLE_COLUMN = 'title';
+export const YEAR_COLUMN = 'year';
+export const SPOTIFY_COLUMN = 'spotify';
 export const STATUS_COLUMN = 'status';
 export const PROPOSED_MUSICBRAINZ_COLUMN = 'proposed_musicbrainz';
 export const PROPOSED_AI_COLUMN = 'proposed_ai';
@@ -55,18 +51,19 @@ export const parseCollectionRows = (
   }) as Record<string, string | undefined>[];
   const skippedConfirmed: string[] = [];
   const rows = records.flatMap((record) => {
-    const { artist = '', title = '', year = '', spotify = '' } = record;
-    const spotifyId = spotifyIdOf(spotify);
-    const yearStatus = yearStatusOf(record[STATUS_COLUMN] ?? '');
-    const proposedMusicBrainz = proposedYearOf(record[PROPOSED_MUSICBRAINZ_COLUMN] ?? '');
-    const proposedAi = aiAnswerOf(record[PROPOSED_AI_COLUMN] ?? '');
+    const cellOf = (column: string): string => record[column] ?? '';
+    const year = cellOf(YEAR_COLUMN);
+    const spotifyId = spotifyIdOf(cellOf(SPOTIFY_COLUMN));
+    const yearStatus = yearStatusOf(cellOf(STATUS_COLUMN));
+    const proposedMusicBrainz = proposedYearOf(cellOf(PROPOSED_MUSICBRAINZ_COLUMN));
+    const proposedAi = aiAnswerOf(cellOf(PROPOSED_AI_COLUMN));
 
     if (spotifyId && (year === '' || YEAR.test(year))) {
       return [
         {
           spotifyId,
-          title,
-          artist,
+          title: cellOf(TITLE_COLUMN),
+          artist: cellOf(ARTIST_COLUMN),
           year: year === '' ? undefined : Number(year),
           yearStatus,
           proposedMusicBrainz,
@@ -83,15 +80,4 @@ export const parseCollectionRows = (
   });
 
   return { rows, skipped: records.length - rows.length, skippedConfirmed };
-};
-
-/** One row for each song: the first one, with the strongest year of its repeats. */
-export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFileRow[] => {
-  const bySpotifyId = new Map<string, CollectionFileRow>();
-  rows.forEach((row) => {
-    const first = bySpotifyId.get(row.spotifyId);
-    bySpotifyId.set(row.spotifyId, first ? withStrongerYear(first, row) : row);
-  });
-
-  return [...bySpotifyId.values()];
 };

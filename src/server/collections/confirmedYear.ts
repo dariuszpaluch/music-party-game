@@ -2,9 +2,16 @@ import { randomUUID } from 'crypto';
 import { readdir, readFile, realpath, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
 
-import { mergeRepeats, parseCollectionRows, type CollectionFileRow } from './parseCsv';
+import { parseCollectionRows } from './parseCsv';
 import { setYearsInFile } from './setYearInCsv';
-import { findSongYears, findUnevenSongs, type SongYear, type SongYearStatus } from './songYear';
+import {
+  findSongYears,
+  findUnevenSongs,
+  mergeRepeats,
+  type CollectionFileRow,
+  type SongYear,
+  type SongYearStatus,
+} from './songYear';
 import { appendYearChanges, YEAR_CHANGE_LOG, type YearChange } from './yearChangeLog';
 
 const READ_ONLY_ERRORS = ['EACCES', 'EPERM', 'EROFS'];
