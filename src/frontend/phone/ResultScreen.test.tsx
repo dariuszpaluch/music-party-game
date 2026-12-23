@@ -10,7 +10,7 @@ import { ResultScreen, type ResultKind } from './ResultScreen';
 
 const t = DICTIONARY.pl;
 const ME = makePlayer({ id: 'Ola' });
-const KASIA = makePlayer({ id: 'Kasia', timeline: makeTimeline([1977, 1983, 1992, 2001]) });
+const KASIA = makePlayer({ id: 'Kasia', color: '#ff5d8f', timeline: makeTimeline([1977, 1983, 1992, 2001]) });
 const TOMEK = makePlayer({ id: 'Tomek' });
 const SONG = { year: 1999, title: 'T1999', artist: 'A1999' };
 const ANSWER: AnswerView = { title: 'a', artist: 'b', mode: 'type', verdict: 'given', tokenGranted: true };
@@ -129,14 +129,29 @@ describe('ResultScreen', () => {
     ['ended', {}, t.resultDropped('Kasia')],
     ['wrong', { stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', position: 3 }] }, t.resultTaken('Tomek')],
   ] as [Outcome, Partial<RevealView>, string][])(
-    'reveal for the others, %s %j: the card and one line',
+    'reveal for the others, %s %j: whose Turn it was, the card and one line',
     (outcome, extra, line) => {
       const { container, byTestId } = render('reveal', { outcome, ...extra });
+      const turn = byTestId('reveal-turn');
 
+      expect(turn?.textContent).toBe('Tura: Kasia');
+      expect(turn?.style.color).toBe('rgb(255, 93, 143)');
+      expect(container.querySelector<HTMLElement>('img')?.style.width).toBe('104px');
+      expect(container.querySelector<HTMLElement>('img')?.style.getPropertyValue('--ring')).toBe(KASIA.color);
       expect(byTestId('phone-card')?.textContent).toContain('T1999');
       expect(byTestId('phone-result')?.textContent).toContain(line);
       expect(byTestId('phone-result')?.getAttribute('data-outcome')).toBe(outcome);
       expect(container.querySelector('[role="img"]')).toBeNull();
+    },
+  );
+
+  it.each(['good', 'bad', 'stealWon', 'stealLost'] as const)(
+    '%s, my own result: no avatar and no "Tura:"',
+    (screen) => {
+      const { container, byTestId } = render(screen);
+
+      expect(byTestId('reveal-turn')).toBeNull();
+      expect(container.querySelector('img')).toBeNull();
     },
   );
 });

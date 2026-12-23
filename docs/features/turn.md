@@ -50,6 +50,7 @@ Design notes:
 - The podium opens once: its height grows from 0 and it slides in from the top, so the list moves down. `TvGame` remembers that it was shown, because the turn and the reveal each mount their own player list. A TV that loads after the first point shows it at once. With reduced motion it is in place at once.
 - No progress pills on the TV turn clock. The Answer step clock is blue (not yellow).
 - Texts avoid gendered verbs and genitive names ("tura: Kasia"). Do not decline a player name in code.
+- On the phones of the other players, the Reveal starts with the avatar of the Active player and "Tura: Kasia" in the player's colour, over the song card. A guest then does not take it for their own result. A thief sees their own Steal result instead.
 - After the reveal show, a card that landed on my timeline is marked there and not shown as a separate row on my phone. Other phones see the song as a row.
 - The reveal show does not replay on a repeated turn (same turn id). It and the intro do not pause the game. It ends within 7 s (`MAX_SHOW_S`), because the room waits for the summary.
 
