@@ -43,7 +43,7 @@ export const claimSteal = (state: GameState, playerId: string, nowMs: number): G
 
 export const passSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
   const { turn } = unpausedTableOf(state);
-  const checked = checkStealWindow(turn, findPlayer(state, playerId), { playerId, nowMs });
+  const checked = checkStealWindow(turn, findPlayer(state, playerId), nowMs);
 
   if (!checked.ok) {
     return refuse(checked.error);

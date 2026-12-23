@@ -48,7 +48,7 @@ const stealRefusal = (
   request: SpendRequest & { spend: 'steal' },
 ): GameError | null => {
   const { turn } = table;
-  const checked = checkStealWindow(turn, me, request);
+  const checked = checkStealWindow(turn, me, request.nowMs);
 
   if (!checked.ok) {
     return checked.error;
