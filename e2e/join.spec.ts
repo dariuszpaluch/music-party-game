@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from './support';
 
@@ -6,6 +6,17 @@ const joinAs = async (phone: Page, name: string): Promise<void> => {
   await phone.getByTestId('name-input').fill(name);
   await phone.getByTestId('join-button').click();
 };
+
+const boxOf = async (target: Locator) => (await target.boundingBox())!;
+
+/** The name field and its error text stand between the top of the screen and the bar of the button. */
+const expectNameInView = async (page: Page, part: Locator): Promise<void> =>
+  expect(async () => {
+    const box = await boxOf(part);
+    const bar = await boxOf(page.getByTestId('join-bar'));
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  }).toPass({ timeout: 5_000 });
 
 const chips = (screen: Page) => screen.getByTestId('player-chip');
 
@@ -172,5 +183,99 @@ test(
 
     await joinAs(page, 'Tomek');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/You're\s+in the game!/);
+  },
+);
+
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+  { width: 320, height: 300 },
+]) {
+  test(
+    `the join button stays at the bottom of the screen at ${width}x${height}, and the form scrolls behind it to its end`,
+    { tag: '@phone-only' },
+    async ({ page, party: _game }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const button = page.getByTestId('join-button');
+      const bar = page.getByTestId('join-bar');
+
+      const expectAtBottom = async (): Promise<void> => {
+        await expect(button).toBeInViewport({ ratio: 1 });
+        const box = await boxOf(bar);
+        expect(box.y + box.height).toBeCloseTo(height, 0);
+        expect(box.x).toBe(0);
+        expect(box.width).toBe(width);
+      };
+
+      await expect(page.getByTestId('avatar-option')).toHaveCount(24);
+      await expectAtBottom();
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expectAtBottom();
+      const lastText = await boxOf(page.getByTestId('join-start'));
+      expect(lastText.y + lastText.height).toBeLessThanOrEqual((await boxOf(bar)).y);
+
+      await button.click();
+      await expect(page.getByRole('alert')).toHaveText('Wpisz swoje imię.');
+      await expectNameInView(page, page.getByRole('alert'));
+      await expectNameInView(page, page.getByTestId('name-input'));
+      await expectAtBottom();
+    },
+  );
+}
+
+test(
+  'the name field stays in view when the keyboard makes the page lower',
+  { tag: '@phone-only' },
+  async ({ page, party: _game }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    await page.getByTestId('name-input').focus();
+    await page.setViewportSize({ width: 320, height: 300 });
+
+    await expect(page.getByTestId('join-button')).toBeInViewport({ ratio: 1 });
+    await expectNameInView(page, page.getByTestId('name-input'));
+  },
+);
+
+test(
+  'the join button and the name field stay above a keyboard that covers the page, as in iOS Safari',
+  { tag: ['@phone-only', '@ios'] },
+  async ({ page, party: _game }) => {
+    // Playwright has no on-screen keyboard: this visual viewport gets lower and the page keeps its height
+    await page.addInitScript(() => {
+      const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+      Object.defineProperty(window, 'visualViewport', { value: viewport });
+    });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    await page.getByTestId('name-input').focus();
+
+    const moveViewport = (event: 'resize' | 'scroll', change: { height?: number; offsetTop?: number }) =>
+      page.evaluate(
+        ([name, next]) => {
+          Object.assign(window.visualViewport!, next);
+          window.visualViewport!.dispatchEvent(new Event(name));
+        },
+        [event, change] as const,
+      );
+
+    const barBottom = async (): Promise<number> => {
+      const { y, height } = await boxOf(page.getByTestId('join-bar'));
+
+      return Math.round(y + height);
+    };
+
+    await moveViewport('resize', { height: 300 });
+    await expect.poll(barBottom).toBe(300);
+    await expectNameInView(page, page.getByTestId('name-input'));
+
+    await moveViewport('scroll', { offsetTop: 100 });
+    await expect.poll(barBottom).toBe(400);
+
+    await moveViewport('resize', { height: 568, offsetTop: 0 });
+    await expect.poll(barBottom).toBe(568);
   },
 );
