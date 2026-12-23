@@ -3,9 +3,13 @@ import { freezeDeadline, resumeDeadline } from './deadline';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState } from './state';
+import { endIfAllPassed } from './steal';
 import { tableOf, unpausedTableOf } from './table';
 
-/** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
+/**
+ * Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines, or reveals when a
+ * removal in the pause left nobody who can steal.
+ */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {
   const table = tableOf(state);
 
@@ -20,7 +24,7 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   const stealWindow =
     turn.step === 'stealing' && turn.stealWindow && !thiefSelects ? pause(turn.stealWindow, nowMs) : turn.stealWindow;
 
-  return { ...state, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } };
+  return endIfAllPassed({ ...state, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } });
 };
 
 /** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game runs. */

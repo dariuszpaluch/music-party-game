@@ -182,6 +182,46 @@ const NAMING_TURN: Record<keyof typeof STALE_TURN, TurnRow> = {
   'stop-auto-advance': { state: revealed, move: (turnId) => ({ kind: 'stop-auto-advance', turnId }) },
 };
 
+describe('playMove: a Trade in the Steal window', () => {
+  const tradeOf = (tokens: number, phone = true) => {
+    const before = withPlayer(windowOpen(), 'p1', { tokens, phone });
+
+    return {
+      before,
+      after: playMove(before, { kind: 'trade', playerId: 'p1', by: phone ? 'player' : 'host' }, NOW),
+    };
+  };
+
+  it.each([
+    ['a player with a phone', true],
+    ['a Phoneless player', false],
+  ])('ends the window when %s pays with the last Token, and one undo takes both back', (_who, phone) => {
+    const { before, after } = tradeOf(3, phone);
+
+    expect(turnOf(after)).toMatchObject({
+      step: 'revealed',
+      stealWindow: null,
+    });
+    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.at(-1)).toMatchObject({
+      move: 'trade',
+      player: 'Kasia',
+    });
+
+    const back = undoLast(after, NOW + 1_000);
+    expect(turnOf(back)).toMatchObject({
+      step: 'stealing',
+      stealWindow: { endsAt: NOW + 1_000 + STEAL_MS },
+    });
+    expect(back.players).toEqual(before.players);
+    expect(back.table!.deck).toEqual(before.table!.deck);
+  });
+
+  it('keeps the window open when the player can still pay for a Steal', () => {
+    expect(turnOf(tradeOf(4).after).step).toBe('stealing');
+  });
+});
+
 describe('playMove: a host click that names a Turn', () => {
   const rows = Object.entries(NAMING_TURN).map(([kind, row]) => ({
     kind,

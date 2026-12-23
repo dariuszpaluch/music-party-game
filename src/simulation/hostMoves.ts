@@ -27,7 +27,7 @@ const passPart = async (sim: Sim, state: GameState, quarters: number): Promise<b
   return true;
 };
 
-const pauseMove = fc.constantFrom(0, 0, 1, 2, 3).map((quarters) =>
+const pauseAfter = (quarters: number): SimCommand =>
   move(`pause${quarters ? 'Later' : ''}`, async (sim, state) => {
     if (quarters) {
       await passPart(sim, state, quarters);
@@ -38,16 +38,17 @@ const pauseMove = fc.constantFrom(0, 0, 1, 2, 3).map((quarters) =>
       expect: playingTable(state) ? 'ok' : 'refused',
       changes: pauseChange(sim.now()),
     } satisfies Sent;
-  }),
-);
+  });
 
-const resumeMove = fc.constant(
-  move('resume', async (sim, state) =>
-    playingTable(state)?.paused
-      ? ({ res: await sim.send('/host/game/resume'), expect: 'ok', changes: resumeChange(sim.now()) } satisfies Sent)
-      : null,
-  ),
+export const pause = pauseAfter(0);
+const pauseMove = fc.constantFrom(0, 0, 1, 2, 3).map(pauseAfter);
+
+export const resume = move('resume', async (sim, state) =>
+  playingTable(state)?.paused
+    ? ({ res: await sim.send('/host/game/resume'), expect: 'ok', changes: resumeChange(sim.now()) } satisfies Sent)
+    : null,
 );
+const resumeMove = fc.constant(resume);
 
 const timePassesMove = fc
   .constantFrom(1, 2, 3)
@@ -111,7 +112,7 @@ const toAnswerStep = move('toAnswerStep', async (sim, state) => {
   } satisfies Sent;
 });
 
-const toWindow = move('toWindow', async (sim, state) => {
+export const toWindow = move('toWindow', async (sim, state) => {
   const position = positionOf(state, 'right');
 
   if (!mayChoosePosition(state, position)) {

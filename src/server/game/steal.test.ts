@@ -412,11 +412,29 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(allPassed(passSteal(withPlayer(open, 'p1', { tokens: 0 }), 'p3', NOW))).toBe(true);
   });
 
-  it('runs the full time while any other player is a Phoneless player, with or without a token', () => {
-    const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
+  it('keeps the window open for a Phoneless player with a token, and ends it when that player has none', () => {
+    const lastPass = (state: GameState): GameState => playMove(state, { kind: 'pass', playerId: 'p3' }, NOW);
+    const withToken = lastPass(window(1, offline()));
 
-    expect(allPassed(passSteal(open, 'p3', NOW))).toBe(false);
-    expect(allPassed(passSteal(withPlayer(open, 'p1', { tokens: 0 }), 'p3', NOW))).toBe(false);
+    expect(turnOf(withToken)).toMatchObject({
+      step: 'stealing',
+      stealWindow: { endsAt: NOW + STEAL_MS },
+    });
+    expect(turnOf(end(withToken)).step).toBe('revealed');
+    expect(turnOf(lastPass(window(1, withPlayer(offline(), 'p1', { tokens: 0 })))).step).toBe('revealed');
+  });
+
+  it('does not open when the only other players have no token, also a Phoneless player', () => {
+    const noTokens = withPlayer(withPlayer(offline(), 'p1', { tokens: 0 }), 'p3', { tokens: 0 });
+
+    expect(turnOf(window(1, noTokens)).step).toBe('revealed');
+  });
+
+  it('keeps the window open after a Thief is done while a Phoneless player with no token sits at the table', () => {
+    const claimed = claim(window(1, withPlayer(offline(), 'p1', { tokens: 0 })), 'p3');
+
+    expect(turnOf(thiefConfirms(claimed, 'p3', 0, NOW + 3_000)).step).toBe('stealing');
+    expect(turnOf(thiefTimeout(claimed, NOW + 3_000)).step).toBe('stealing');
   });
 
   it('does not end the window while a thief selects, but ends it after the Confirmed selection', () => {

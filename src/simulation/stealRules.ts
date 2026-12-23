@@ -1,7 +1,7 @@
 import type { GameState, Turn } from '../server/game/state';
 import { STEAL_COST } from '../shared/game';
 import type { Invariant, Sent } from './harness';
-import { noOneLeftAfterThief, revealGivesCardOnce } from './reveals';
+import { noOneLeftAfterThief, revealGivesCardOnce, windowMustEnd } from './reveals';
 import { tokensOf } from './tokenRules';
 import { activeTimeline } from './turnMoves';
 
@@ -67,6 +67,13 @@ export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
   }
 };
 
+/** No move leaves a running window that nobody can steal in. */
+export const openWindowHasAPossibleThief: Invariant = (state) => {
+  if (windowMustEnd(state)) {
+    throw new Error('the steal window is open, but nobody can steal');
+  }
+};
+
 export const mayClaim = (state: GameState, playerId: string): boolean => {
   const open = windowOf(state);
 
@@ -113,22 +120,19 @@ export const mayPass = (state: GameState, playerId: string): boolean => {
   );
 };
 
-const isLastPass = (state: GameState, passingId: string): boolean => {
-  const open = windowOf(state);
-
-  return (
-    !open?.thief?.selecting &&
-    state.players.every(
-      ({ id, phone }) =>
-        id === open?.playerId ||
-        (phone &&
-          (id === passingId ||
-            open?.passed.includes(id) ||
-            open?.thief?.playerId === id ||
-            tokensOf(state, id) < STEAL_COST)),
-    )
-  );
-};
+const withPass = (state: GameState, playerId: string): GameState =>
+  state.table
+    ? {
+        ...state,
+        table: {
+          ...state.table,
+          turn: {
+            ...state.table.turn,
+            passed: [...state.table.turn.passed, playerId],
+          },
+        },
+      }
+    : state;
 
 /**
  * The pass that leaves nobody who can still steal (and no thief selecting) reveals at once. A Phoneless player that
@@ -139,7 +143,7 @@ export const passChange =
   (before, after) => {
     const now = after.table?.turn;
 
-    if (isLastPass(before, playerId)) {
+    if (windowMustEnd(withPass(before, playerId))) {
       passCounts.early += 1;
 
       if (now?.step !== 'revealed') {

@@ -100,6 +100,7 @@ test(
     await tv.getByTestId('undo').click();
     await tv.getByTestId('confirm-yes').click();
     await expect(tv.getByTestId('host-steal-for').filter({ hasText: other })).toBeVisible();
+    await expect(tv.getByTestId('host-end-steal')).toHaveText('Nikt nie kradnie');
     await tv.getByTestId('host-end-steal').click();
 
     await expect(tv.getByTestId('reveal')).toBeVisible();

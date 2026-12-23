@@ -9,7 +9,7 @@
   3. **Kradzież.** The steal window opens. "Kradnij za <name>" (or "Kradnij" on the player's row) for a Phoneless player, then click the Position that player chose. Phone players press "Kradnę!" on their phones. "Nikt nie kradnie" or "Odsłoń kartę" ends the window now.
   4. **Sprawdzenie.** The card is revealed. When the app did not accept the answer, the host presses "Dobrze · +1 żeton" or "Źle". "Następny" goes on.
 - On the row of a Phoneless player, "3 → karta" trades 3 tokens. In the player's own Turn the button shows only after the reveal.
-- A Phoneless player, with or without tokens, keeps the steal window full-length (the host steals for it or waits; `steal.md`). The host has no pass button.
+- A Phoneless player with a token keeps the steal window open for its full time (the host steals for it or waits). The host has no pass button. A Phoneless player with no token does not keep it open, except after a thief is done (`steal.md`).
 - Typed answers are on phones only, never on the TV: the host types the answer of a Phoneless player.
 
 ## Design

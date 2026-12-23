@@ -157,6 +157,26 @@ const ROWS: Row[] = [
   ['Undo of a verdict: the Reveal volume is not set again', judged, undo, none],
   ['Undo of the Next that ended the game', ended, undo, revealPlay],
   ['removal of a player who is not on turn', placing, (state) => removePlayer(state, 'p1'), none],
+  [
+    'Trade that spends the last Token for a Steal',
+    () => withPlayer(windowOpen(), 'p1', { tokens: 3 }),
+    move({ kind: 'trade', playerId: 'p1', by: 'player' }),
+    reveal,
+  ],
+  [
+    'Undo of that Trade, back to the Steal window',
+    () => move({ kind: 'trade', playerId: 'p1', by: 'player' })(withPlayer(windowOpen(), 'p1', { tokens: 3 })),
+    undo,
+    level,
+  ],
+  ['removal of the last player who can steal', windowOpen, (state) => removePlayer(state, 'p1'), reveal],
+  [
+    'Resume after the removal of the last player who can steal',
+    () => removePlayer(setPaused(windowOpen(), true, NOW), 'p1'),
+    (state) => setPaused(state, false, NOW),
+    [...resume, ...reveal],
+    'resume',
+  ],
   ['removal of the active player', placing, (state) => removePlayer(state, 'p2'), quietPlay],
   ['removal of the last player', () => removePlayer(placing(), 'p1'), (state) => removePlayer(state, 'p2'), pause],
   [

@@ -64,6 +64,7 @@ const FOLLOW_ON: Partial<Record<Move, (state: GameState, nowMs: number) => GameS
   answer: startSteal,
   'ask-no': startSteal,
   pass: endIfAllPassed,
+  trade: endIfAllPassed,
 };
 
 type Played = { state: GameState; undo: Move | null; playerId: string | null };

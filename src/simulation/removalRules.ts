@@ -4,6 +4,7 @@ import type { GameState, Player, Table } from '../server/game/state';
 import { MAX_TOKENS, STEAL_COST } from '../shared/game';
 import { queueIds, type Sent } from './harness';
 import { countPlayerCase } from './playerRules';
+import { endsWindowEarly } from './reveals';
 import { tokensOf } from './tokenRules';
 
 type Removal = { gone: Player; before: GameState; after: GameState };
@@ -23,6 +24,15 @@ const paidForUnplayedSteal = ({ gone, before: { table } }: Removal): string[] =>
 
   return [...steals.map(({ playerId }) => playerId), ...(thief?.selecting ? [thief.playerId] : [])];
 };
+
+const withoutPlayer = ({ gone, before }: Removal): GameState => ({
+  ...before,
+  players: before.players.filter(({ id }) => id !== gone.id),
+  table: before.table && {
+    ...before.table,
+    droppedCards: [...before.table.droppedCards, ...gone.timeline],
+  },
+});
 
 const playerIsOut = ({ gone, after }: Removal): void => {
   if (after.players.some(({ id }) => id === gone.id)) {
@@ -141,7 +151,8 @@ const activePlayerIsInTheOrder = ({ now }: RunningRemoval): void => {
 /**
  * A removal must take one player out and no one else. The thieves who paid for a steal that is not played get their
  * token back only when the active player goes in the window. When the active player goes, the next one starts with a
- * new card, or nobody is left and the turn waits.
+ * new card, or nobody is left and the turn waits. When another player goes, the turn stays, except in a steal window that
+ * loses its last player who can steal: then the card is revealed.
  */
 export const removeChange =
   (id: string): NonNullable<Sent['changes']> =>
@@ -156,6 +167,11 @@ export const removeChange =
     playerIsOut(removal);
     playerIsRemembered(removal);
     undoStepsAreCleared(removal);
+
+    if (endsWindowEarly(withoutPlayer(removal), after, 'removal')) {
+      return;
+    }
+
     onlyUnplayedStealsAreRefunded(removal);
     othersKeepTheirCards(removal);
 

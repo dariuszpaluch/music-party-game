@@ -47,17 +47,19 @@ export const musicEffectsOf = ({ before, after }: GameChange, request?: MusicReq
     return ['pause'];
   }
 
+  const effects: MusicEffect[] = [];
+
   if (request === 'resume' || tableBefore.paused !== tableAfter.paused) {
-    return [tableAfter.paused ? 'pause' : 'resume'];
+    effects.push(tableAfter.paused ? 'pause' : 'resume');
   }
 
   const wasRevealed = tableBefore.turn.step === 'revealed';
 
-  if (wasRevealed === (step === 'revealed')) {
-    return [];
+  if (wasRevealed !== (step === 'revealed')) {
+    effects.push(wasRevealed ? 'level' : 'reveal');
   }
 
-  return wasRevealed ? ['level'] : ['reveal'];
+  return effects;
 };
 
 const RUN: Readonly<Record<MusicEffect, (effects: TurnEffects) => Promise<void>>> = {

@@ -55,6 +55,22 @@ describe('buildRules', () => {
     expect(buildRules('en', times, 10)[5].text).toContain('"I do not steal"');
   });
 
+  it.each([
+    [
+      'pl' as const,
+      'Gdy nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu. Przy graczu bez telefonu okno może trwać do końca czasu.',
+    ],
+    [
+      'en' as const,
+      'When nobody can steal any more (everyone tapped "I do not steal" or has no token, or someone already stole), the reveal comes at once. With a player without a phone at the table, the window can run its full time.',
+    ],
+  ])('ends the steal rule and the steal scene with the end of the window (%s)', (lang, ending) => {
+    const scene = buildIntroScenes(lang, times, 10).find(({ id }) => id === 'steal')!;
+
+    expect(buildRules(lang, times, 10)[5].text.endsWith(` ${ending}`)).toBe(true);
+    expect(scene.text.endsWith(` ${ending}`)).toBe(true);
+  });
+
   it('says that the active player trades only after the reveal', () => {
     expect(buildRules('pl', times, 10)[7].text).toBe(
       '3 żetony możesz wymienić na kartę. W swojej turze dopiero po odsłonie.',

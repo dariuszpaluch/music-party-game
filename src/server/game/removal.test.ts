@@ -1,10 +1,12 @@
-import { JOINED_AT, card, join, lobby, refusal, runningGame } from '../testing/gameFixtures';
+import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { nextDeadline, settleClock } from './clock';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { playMove } from './move';
 import { next } from './nextTurn';
 import { removePlayer } from './removal';
 import type { GameState } from './state';
+import { claimSteal, thiefTimeout } from './steal';
 import { withTurn } from './table';
 import { judgeAnswer, giveAnswer, reveal } from './turn';
 
@@ -152,5 +154,83 @@ describe('removePlayer', () => {
     const ended = removePlayer(state, 'p2');
 
     expect(refusal(() => removePlayer(ended, 'p1'))).toBe('not-playing');
+  });
+});
+
+describe('removePlayer in the Steal window', () => {
+  const NOW = 1_000;
+  const window = (state = playing('Kasia', 'Ola', 'Tomek')): GameState =>
+    playMove(
+      state,
+      {
+        kind: 'answer',
+        playerId: 'p2',
+        position: 1,
+        answer: { title: '', artist: '' },
+        by: 'player',
+      },
+      NOW,
+    );
+  const pass = (state: GameState, playerId: string): GameState => playMove(state, { kind: 'pass', playerId }, NOW);
+  const stepOf = (state: GameState) => state.table?.turn.step;
+
+  it('ends the window when the last player who can steal is removed', () => {
+    const after = removePlayer(pass(window(), 'p1'), 'p3');
+
+    expect(after.table?.turn).toMatchObject({
+      playerId: 'p2',
+      step: 'revealed',
+      stealWindow: null,
+    });
+    expect(after.undo).toEqual([]);
+  });
+
+  it('ends the window when the removed player is a Phoneless player, the last one with a Token', () => {
+    const phoneless = withPlayer(playing('Kasia', 'Ola', 'Tomek'), 'p3', {
+      phone: false,
+    });
+
+    expect(stepOf(removePlayer(pass(window(phoneless), 'p1'), 'p3'))).toBe('revealed');
+  });
+
+  it('keeps the window open while another player can steal', () => {
+    expect(stepOf(removePlayer(window(), 'p3'))).toBe('stealing');
+  });
+
+  it('ends the window when the Thief is removed while selecting: nobody else may steal in it', () => {
+    expect(stepOf(removePlayer(claimSteal(window(), 'p1', NOW), 'p1'))).toBe('revealed');
+  });
+
+  it('keeps the window of a selecting Thief when another player is removed', () => {
+    expect(stepOf(removePlayer(claimSteal(window(), 'p1', NOW), 'p3'))).toBe('stealing');
+  });
+
+  it('ends the window of a Thief who is done when the last Phoneless player is removed', () => {
+    const phoneless = withPlayer(playing('Kasia', 'Ola', 'Tomek'), 'p3', {
+      phone: false,
+    });
+    const done = thiefTimeout(claimSteal(window(phoneless), 'p1', NOW), NOW);
+
+    expect(stepOf(done)).toBe('stealing');
+    expect(stepOf(removePlayer(done, 'p3'))).toBe('revealed');
+  });
+
+  it('waits for the end of a pause: the window ends at the resume', () => {
+    const paused = removePlayer(setPaused(pass(window(), 'p1'), true, NOW), 'p3');
+
+    expect(paused.table).toMatchObject({
+      paused: true,
+      turn: { step: 'stealing' },
+    });
+    expect(setPaused(paused, false, NOW).table).toMatchObject({
+      paused: false,
+      turn: { step: 'revealed' },
+    });
+  });
+
+  it('goes on with the window at the resume when a player who can steal joined in the pause', () => {
+    const paused = removePlayer(setPaused(pass(window(), 'p1'), true, NOW), 'p3');
+
+    expect(stepOf(setPaused(join(paused, 'Ala'), false, NOW))).toBe('stealing');
   });
 });

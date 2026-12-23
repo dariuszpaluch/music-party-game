@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'util';
 
 import type { GameState, Table, Turn } from '../server/game/state';
 import type { Invariant, Sent } from './harness';
+import { endsWindowEarly } from './reveals';
 
 const PAUSE_STEPS = ['selection', 'ask', 'answerStep', 'window', 'thiefSelection', 'reveal'] as const;
 type PauseStep = (typeof PAUSE_STEPS)[number];
@@ -107,6 +108,10 @@ export const resumeChange =
 
     if (table.paused) {
       throw new Error('the game is still paused');
+    }
+
+    if (endsWindowEarly({ ...before, table: { ...before.table!, paused: false } }, after, 'resume')) {
+      return;
     }
 
     const { turn } = table;

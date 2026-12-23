@@ -8,7 +8,12 @@
 - The thief selects a free Position of the active player's timeline and confirms it ("Zatwierdź miejsce"). The active player's Position counts as taken. A tap alone is only a Selection, not a Confirmed selection.
 - A thief who runs out of time has no Confirmed selection. The token is lost and the window runs on.
 - "Nie kradnę" is a final pass in this window. A player with 0 tokens counts as passed.
-- The window ends early (reveal at once) when nobody can steal any more: a thief has finished, or every other player has passed or has no token. A thief who is still selecting keeps the window open. When any other player is a Phoneless player, the window always runs its full time (the host steals for that player; the host has no pass button).
+- The window ends early (reveal at once) when nobody can steal any more:
+  - With no thief: every other player has passed or has no token. A Phoneless player with a token keeps the window open for its full time, because the host has no pass button. A Phoneless player with no token does not.
+  - After a thief is done: only when every other player has a phone. With a Phoneless player at the table, with or without a token, the window runs its full time.
+  - A thief who is still selecting keeps the window open.
+- These changes can end the window: a pass, the end of the thief's Selection, a trade that spends the last token for a steal, and a removal. When the host removes a thief who is still selecting, the thief counts as done.
+- A removal in a paused game does not reveal the card. The window ends at "Wznów", if nobody can steal then.
 - With nobody who can steal, the window does not open: the reveal comes at once.
 - Reveal: when the active Position is wrong, the card goes to the thief if the thief's Position is right (same-year rule). The card is inserted into the thief's timeline and counts as a steal. Otherwise it is a Dropped card.
 - The active player can change nothing in the window. A trade by them is refused until the reveal (`not-revealed`). Other players may trade.
@@ -35,7 +40,7 @@ Design notes:
 - Undo into the steal window gives it a full length again, not the time left at the snapshot.
 - `stats.steals` counts only cards taken from another player's turn. A wrong steal costs a token and counts nothing.
 - A press or a Confirmed selection after the deadline is refused (`not-stealing`, `time-over`): the `ClockTimer` fires a little after the deadline.
-- A pass and the reveal it causes are one undo step (`endIfAllPassed`): when undone, the last player can still steal.
+- A pass or a trade and the reveal it causes are one undo step (`endIfAllPassed`): when undone, the last player can still steal. A removal clears the undo steps, so its reveal cannot be undone.
 - The phone keeps the thief's Selection in `PhoneGame` (`thiefSelection`), because a pause unmounts the task area and the Selection must survive it. Its key is the Card and the active player's Confirmed selection. After an Undo, an old Selection never shows for another Card, and it is never on the Position that the active player confirmed. A refusal or a network problem keeps the Selection, so the thief can try again. An accepted Steal clears it, also when the answer of the server was lost and only the view shows the Steal. `ThiefSelection` moves the focus to the first free Position on mount, because "Kradnę!" removed the button that had it; it does not do it when a Position is already selected (after a pause the focus must not jump away).
 - Only a Confirmed selection counts as a steal: a Selection that is not sent when the time runs out is not one (the token is paid at "Kradnę!"). A thief whose time ran out without a Confirmed selection gets its own message (`StealDone`) and no check, and `OtherSteals` does not show them as stealing. While the thief selects, the window stands still; once the Confirmed selection is sent it runs on. The pass ("Nie kradnę") is final. `gameScreen` gives `stealDone` also for a Thief's Selection that ran out of time.
 - `DrainButton` ("Kradnę!"): the lime layer and the lit frame follow the real window, not a fixed loop: they start from the time left in the view and stand still while it is frozen. They are CSS animations (`transform`, `opacity`) that the browser runs at full frame rate; a React value set 10 times a second made them jump. Each new time left in a view starts them again (`key`), because a running CSS animation does not move when its delay changes. Only the seconds come from `useCountdown`.
