@@ -5,12 +5,12 @@ import { createHostSender, type PhoneHostAction } from '../../hostControls/hostA
 import { HostControlsContext } from '../../hostControls/hostControls';
 import { HostNextButton } from '../../hostControls/HostNextButton';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
-import { SettingsDialog } from '../../hostControls/settings/SettingsDialog';
 import { UndoButton } from '../../hostControls/UndoButton';
 import type { Dictionary } from '../../shared/i18n';
 import { useAction } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import styles from './PhoneHostSheet.module.css';
+import { PhoneSettingsDialog } from './PhoneSettingsDialog';
 
 const PHONE_HOST_BASE = '/api/player/phone-host';
 
@@ -137,7 +137,7 @@ export const PhoneHostSheet = ({
           <PlayersDialog players={players} table={table} onClose={() => setHostWindow(null)} />
         )}
         {hostWindow === 'settings' && (
-          <SettingsDialog settings={sheetView.settings} onClose={() => setHostWindow(null)} />
+          <PhoneSettingsDialog settings={sheetView.settings} onClose={() => setHostWindow(null)} />
         )}
       </HostControlsContext.Provider>
     </dialog>

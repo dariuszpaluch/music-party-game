@@ -4,8 +4,8 @@ import { CLOCK_MAX_S, CLOCK_MIN_S, CLOCK_STEP_S, type ClockSetting } from '../..
 import { useDebounce } from '../../shared/useDebounce';
 import { Input } from '../../ui/Input';
 import { useHostControls } from '../hostControls';
-import type { Change } from './change';
-import styles from './SettingsDialog.module.css';
+import styles from './Settings.module.css';
+import type { Change } from './useSettingsChange';
 
 const TYPE_DEBOUNCE_MS = 400;
 

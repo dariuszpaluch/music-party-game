@@ -1,0 +1,23 @@
+import type { ReactNode } from 'react';
+
+import { SONG_START_MAX_S, SONG_START_STEP_S, type GameSettings } from '../../../shared/game';
+import { RangeControl } from '../../ui/RangeControl';
+import { useHostControls } from '../hostControls';
+import type { Change } from './useSettingsChange';
+
+export const SongStartField = ({ settings, change }: { settings: GameSettings; change: Change }): ReactNode => {
+  const { t } = useHostControls();
+
+  return (
+    <RangeControl
+      id="song-start"
+      label={t.songStartLabel}
+      min={0}
+      max={SONG_START_MAX_S}
+      step={SONG_START_STEP_S}
+      unit={` ${t.timesUnit}`}
+      saved={settings.songStart}
+      onChange={(songStart) => change({ name: 'settings', songStart })}
+    />
+  );
+};

@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { ANSWER_MODES, type GameSettings } from '../../../shared/game';
 import { Segmented } from '../../ui/Segmented';
 import { useHostControls } from '../hostControls';
-import type { Change } from './change';
-import styles from './SettingsDialog.module.css';
+import styles from './Settings.module.css';
+import type { Change } from './useSettingsChange';
 
 export const AnswerModeSwitch = ({ settings, change }: { settings: GameSettings; change: Change }): ReactNode => {
   const { t } = useHostControls();

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer } from '../../../shared/game';
-import type { SendChange } from '../../hostControls/settings/SettingsDialog';
-import windowStyles from '../../hostControls/settings/SettingsDialog.module.css';
+import windowStyles from '../../hostControls/settings/Settings.module.css';
+import type { SendChange } from '../../hostControls/settings/useSettingsChange';
 import { Select } from '../../ui/Select';
 import panelStyles from '../SettingsPanel.module.css';
 import { tvHost } from '../tvHost';
