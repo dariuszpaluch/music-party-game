@@ -32,7 +32,7 @@ Board: `UI-SongControls`.
 
 - The stack is in the kv document `game`, so a server restart keeps it. A snapshot leaves out the Deck: an undo step holds only the cards the move drew, so the document stays small.
 - A game saved with the old move names loads with the new ones: `answer` for a Verdict, `disable` and `repeat` become `verdict`, `omit-song` and `repeat-turn` (step 6 of the old-data reader), and the old name of the Answer move becomes `answer` (step 9).
-- A song that Spotify could not play and the game swapped after the move is not put back in the deck by an undo.
+- When the game swapped a Song that Spotify could not play after the move, the undo puts back both Cards: the one that did not play and the one that replaced it (`keepDrawn`).
 - After an undo of an Answer, every screen already knows the song. The turn opens again with the same song.
 - A restored turn leaves `upcoming` as it is now: the deck loader moved those ids on since the snapshot, and the old list would load them twice.
 - A thief who is still selecting keeps the steal window frozen after an undo: the steal clock runs on after the Confirmed selection.
