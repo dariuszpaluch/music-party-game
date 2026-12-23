@@ -12,12 +12,15 @@
   min-height: 0;
 }
 
+/* The tab goes 1 px into the timeline box, so no line shows between them at a browser zoom such as 110%. The bottom
+   padding is 1 px larger, so the content of the tab does not move */
 .tab {
   display: flex;
   grid-area: tab;
   align-items: center;
   min-width: 0;
-  padding: 24px 28px;
+  margin-bottom: -1px;
+  padding: 24px 28px 25px;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--surface);
 }
@@ -113,7 +116,7 @@
   }
 
   .tab {
-    padding: 8px 24px;
+    padding: 8px 24px 9px;
   }
 
   .timelineBox {

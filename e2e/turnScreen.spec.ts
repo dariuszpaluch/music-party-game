@@ -600,7 +600,10 @@ test(
             songIsCut: false,
           });
           expect(timelineBox.bottom <= viewport.height && timelineBox.right <= viewport.width, step).toBe(true);
-          expect({ step, tabJoinsTimeline: tab.left === timelineBox.left && tab.bottom === timelineBox.top }).toEqual({
+          expect({
+            step,
+            tabJoinsTimeline: tab.left === timelineBox.left && tab.bottom === timelineBox.top + 1,
+          }).toEqual({
             step,
             tabJoinsTimeline: true,
           });
